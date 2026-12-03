@@ -110,7 +110,7 @@ export default function RaceFinder({ sha, total, series = {} }: { sha: string; t
           : (
             <>
               <p className="field-hint">{state === 'loading' ? 'Loading the list…' : <button type="button" className="btn btn-secondary is-compact" onClick={open}>Show all {total} marathons</button>}</p>
-              {/* The list's room, held from the moment it starts to load (while it is still below the screen), so the
+              {/* The list's room, held from the moment it starts to load (below the screen, when scrolling brought it near), so the
                   end of the page is not pushed away under a reader who is already there when the rows arrive. */}
               {state === 'loading' ? <div className="race-finder-wait" aria-hidden="true" /> : null}
             </>

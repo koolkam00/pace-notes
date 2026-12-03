@@ -90,7 +90,7 @@ a.race-row-name { justify-self: start; display: inline-flex; align-items: center
 .race-row-meta, .race-row .race-row-tiers { font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); overflow-wrap: anywhere; }
 .race-finder-more { margin-top: var(--s-4); }
 /* The room the first 50 rows take, held while the list loads: the least they took at any width measured on December 3,
-   2026 (4,374 px in one column, 2,215 px in two), so the hold never outgrows the list. */
+   2026 (4,374 px in one column, 2,215 px in two), so at the widths measured the hold never outgrows the list. */
 .race-finder-wait { min-height: 4370px; }
 @media (min-width: 900px) {
   .race-finder-wait { min-height: 2210px; }
