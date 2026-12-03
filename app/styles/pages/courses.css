@@ -92,7 +92,7 @@ a.race-row-name { justify-self: start; display: inline-flex; align-items: center
 /* The room the first 50 rows, their count and "Show more" take, held while the list loads (RaceFinder: `.race-finder-wait`).
    Rows wrap more as the list narrows, so the hold steps with the list's own width: each step is the least that room
    measured in its range on December 3, 2026 (the widest list of the range), so at the widths measured the hold never
-   outgrows the list and falls short of it by little on a phone 360 to 430 px wide. The first rows are the alphabet's
+   outgrows the list and falls short of it by 125 px at most on a phone 360 to 430 px wide (20 px at 390 px). The first rows are the alphabet's
    first 50 races: measure again when the directory changes much. A browser without container queries keeps the least. */
 .race-finder { container: race-finder / inline-size; }
 .race-finder-wait { min-height: 4450px; }
