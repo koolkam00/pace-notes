@@ -89,7 +89,24 @@
 a.race-row-name { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .race-row-meta, .race-row .race-row-tiers { font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); overflow-wrap: anywhere; }
 .race-finder-more { margin-top: var(--s-4); }
+/* The room the first 50 rows, their count and "Show more" take, held while the list loads (RaceFinder: `.race-finder-wait`).
+   Rows wrap more as the list narrows, so the hold steps with the list's own width: each step is the least that room
+   measured in its range on December 3, 2026 (the widest list of the range), so at the widths measured the hold never
+   outgrows the list and falls short of it by 125 px at most on a phone 360 to 430 px wide (20 px at 390 px). The first rows are the alphabet's
+   first 50 races: measure again when the directory changes much. A browser without container queries keeps the least. */
+.race-finder { container: race-finder / inline-size; }
+.race-finder-wait { min-height: 4450px; }
+@container race-finder (max-width: 551px) { .race-finder-wait { min-height: 4530px; } }
+@container race-finder (max-width: 397px) { .race-finder-wait { min-height: 4605px; } }
+@container race-finder (max-width: 364px) { .race-finder-wait { min-height: 4625px; } }
+@container race-finder (max-width: 348px) { .race-finder-wait { min-height: 4775px; } }
+@container race-finder (max-width: 328px) { .race-finder-wait { min-height: 4900px; } }
+@container race-finder (max-width: 308px) { .race-finder-wait { min-height: 5060px; } }
+/* "Loading the list…" stays under the header while a reader scrolls through the held room, so that room never reads as
+   an empty page. */
+.race-finder-loading { position: sticky; top: calc(var(--header-h) + var(--s-4)); }
 @media (min-width: 900px) {
+  .race-finder .race-finder-wait { min-height: 2290px; }
   .race-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); border-top: 0; }
   .race-rows .race-row:nth-child(-n + 2) { border-top: 1px solid var(--rule); }
 }
