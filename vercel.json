@@ -1,58 +1,35 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "test \"$VERCEL_ENV\" = preview && node scripts/write-version.cjs && mkdir -p out/data && cp -R mobile-preview/. out/ && cp public/version.json out/ && cp -R public/data/runners public/data/runner-context out/data/",
+  "outputDirectory": "out",
   "trailingSlash": false,
-  "redirects": [
-    {
-      "source": "/",
-      "has": [{ "type": "host", "value": "htw-live-study.vercel.app" }],
-      "destination": "https://splithappens.run/",
-      "permanent": true
-    },
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "htw-live-study.vercel.app" }],
-      "destination": "https://splithappens.run/:path*",
-      "permanent": true
-    },
-    { "source": "/htw", "destination": "/slowdown", "permanent": true },
-    { "source": "/packs/smyth_htw", "destination": "/slowdown", "permanent": true },
-    { "source": "/tools/marathon-pace", "destination": "/tools/marathon-pace-chart", "permanent": true },
-    { "source": "/courses/melbourne", "destination": "/courses", "permanent": true },
-    { "source": "/courses/vienna", "destination": "/courses", "permanent": true },
-    { "source": "/packs", "destination": "/methodology#downloads", "permanent": true },
-    { "source": "/packs/:id*", "destination": "/methodology#downloads", "permanent": true },
-    { "source": "/research/personalized", "destination": "/research", "permanent": true },
-    { "source": "/analyses/warming-and-pacing", "destination": "/analyses/race-day-weather#warming", "permanent": true },
-    { "source": "/analyses/wind-and-pacing", "destination": "/analyses/race-day-weather#wind", "permanent": true }
+  "rewrites": [
+    { "source": "/planner", "destination": "/index.html" },
+    { "source": "/pacing", "destination": "/index.html" },
+    { "source": "/compare", "destination": "/index.html" },
+    { "source": "/courses", "destination": "/index.html" },
+    { "source": "/results", "destination": "/index.html" },
+    { "source": "/start", "destination": "/index.html" },
+    { "source": "/insights", "destination": "/index.html" },
+    { "source": "/insights/:story", "destination": "/index.html" },
+    { "source": "/methodology", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Referrer-Policy", "value": "strict-origin" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Permissions-Policy", "value": "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), browsing-topics=()" }
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
       ]
-    },
-    {
-      "source": "/((?!robots\\.txt$).*\\.txt)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
-    },
-    {
-      "source": "/data/:path*",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
     {
       "source": "/version.json",
-      "headers": [
-        { "key": "Cache-Control", "value": "no-store" },
-        { "key": "X-Robots-Tag", "value": "noindex" }
-      ]
-    },
-    {
-      "source": "/runners",
-      "has": [{ "type": "query", "key": "q" }],
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
     }
   ]
 }
