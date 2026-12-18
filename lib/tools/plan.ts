@@ -4,23 +4,30 @@
  */
 import type { CourseContext, CourseGoal, CourseGoalRow } from '@/lib/tools/data';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
-import { formatHM, parseDuration } from '@/lib/tools/time';
+import { formatHM, readTime, timeProblem } from '@/lib/tools/time';
 import { count } from '@/lib/viz/format';
 
 export const COURSE_GOAL_FILE = 'tools/course-goal.json';
 /** The goals the planner takes: the pace band's 1:30 to 8:00. */
 export const PLAN_GOAL_MIN_S = 90 * 60;
 export const PLAN_GOAL_MAX_S = 480 * 60;
-export const GOAL_PROBLEM = 'Pick a goal between 1:30 and 8:00.';
-export const EMPTY_GOAL_PROBLEM = 'Type a goal between 1:30 and 8:00, such as 3:30.';
+/** A marathon goal field's reading and range, shared by every goal tool (lib/tools/time.ts, readTime). */
+export const MARATHON_GOAL = { context: 'marathon', min: PLAN_GOAL_MIN_S, max: PLAN_GOAL_MAX_S } as const;
+/** The step of a goal's − and + buttons: 5 minutes. */
+export const GOAL_STEP_S = 300;
+/** The help under a marathon goal field: what it takes, in the two forms most typed, and its range. */
+export const GOAL_HINT = 'Type 3:45 or 345. From 1:30 to 8:00.';
+/** The one message for a goal the planner cannot use, with no plan on show: "Enter a time from 1:30 to 8:00." */
+export const GOAL_PROBLEM = timeProblem({ min: PLAN_GOAL_MIN_S, max: PLAN_GOAL_MAX_S, format: fmtGoal, kept: false });
+export const EMPTY_GOAL_PROBLEM = GOAL_PROBLEM;
 
-/** A goal from the address or the field: whole seconds from 1:30 to 8:00, else the message to show (and any readable time). */
+/**
+ * A goal from the address or the field: whole seconds from 1:30 to 8:00, else the message to show (and any readable time).
+ * Digits alone are the clock they stand for: goal=345 is 3:45 and goal=4 is 4:00 (readTime).
+ */
 export function readPlanGoal(text: string): { seconds: number | null; read: number | null; problem: string | null } {
-  if (!text.trim()) return { seconds: null, read: null, problem: EMPTY_GOAL_PROBLEM };
-  const parsed = parseDuration(text, 'race');
-  const read = parsed === null ? null : Math.round(parsed);
-  if (read === null || read < PLAN_GOAL_MIN_S || read > PLAN_GOAL_MAX_S) return { seconds: null, read, problem: GOAL_PROBLEM };
-  return { seconds: read, read, problem: null };
+  const { seconds, read, problem } = readTime(text, MARATHON_GOAL);
+  return { seconds, read, problem: problem === null ? null : GOAL_PROBLEM };
 }
 
 /**

@@ -2,6 +2,7 @@ import { PERSONAL_QUESTIONS, type Profile } from './personalized-catalog';
 import type { CityData, PersonalCohort, PersonalSummary, Distribution, CheckpointData, Sample } from './personalized-types';
 import type { ChartSpec } from './research-data';
 import { MARATHON_SECTION_ENDS, sectionLabel } from './section-labels';
+import { digitsToClock } from './keypad';
 
 export const GUIDE_PACK = 'ext_personalized_guide';
 export const defaultProfile: Profile = { city: 'New York', age: 'all', gender: 'all', goal: 180, previous: null, focus: 'prepare' };
@@ -12,17 +13,19 @@ export const clock = (seconds: number, showSeconds = false) => {
 };
 /** A duration as minutes and seconds ("19:56"). */
 const minSec = (seconds: number) => { const s = Math.round(Math.abs(seconds)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-// The guide's time readers. A dot or comma between groups is read as a colon ("3.30", "2.50.00"), as a keypad types it.
+// The guide's time readers. A dot or comma between groups is read as a colon ("3.30", "2.50.00"), as a keypad types it,
+// and digits alone are the clock they stand for ("345" is 3:45, "23000" is 2:30:00; digitsToClock in lib/keypad.ts).
+const typedClock = (text: string) => digitsToClock(text) ?? text.trim();
 export const parseMinutes = (text: string) => {
-  const match = /^(\d{1,2})[:.,]([0-5]\d)$/.exec(text.trim());
+  const match = /^(\d{1,2})[:.,]([0-5]\d)$/.exec(typedClock(text));
   return match ? Number(match[1]) * 60 + Number(match[2]) : null;
 };
 export const parseElapsed = (text: string) => {
-  const match = /^(\d{1,2})[:.,]([0-5]\d)(?:[:.,]([0-5]\d))?$/.exec(text.trim());
+  const match = /^(\d{1,2})[:.,]([0-5]\d)(?:[:.,]([0-5]\d))?$/.exec(typedClock(text));
   return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3] || 0) : null;
 };
 export const parseSection = (text: string) => {
-  const match = /^(\d{1,3})[:.,]([0-5]\d)$/.exec(text.trim());
+  const match = /^(\d{1,3})[:.,]([0-5]\d)$/.exec(typedClock(text));
   return match ? Number(match[1]) * 60 + Number(match[2]) : null;
 };
 export const priorBand = (previous: number | null) => previous === null ? 'all' : String(Math.floor(previous / 15) * 15);

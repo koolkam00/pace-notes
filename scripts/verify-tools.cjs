@@ -25,8 +25,10 @@ let checks = 0;
 const ok = () => { checks += 1; };
 
 // ---- time parsing
+// 2026-12-18: digits alone are the clock they stand for, never a count of minutes ('210' is 2:10, where it was 210 minutes,
+// 3:30): a phone's "345" read 5:45 in every goal field (scripts/verify-time-input.cjs holds the whole table).
 for (const [text, mode, expected] of [
-  ['3:30', 'race', 12600], ['3:30:15', 'race', 12615], ['1:45:00', 'race', 6300], ['210', 'race', 12600], ['3h30', 'race', 12600],
+  ['3:30', 'race', 12600], ['3:30:15', 'race', 12615], ['1:45:00', 'race', 6300], ['210', 'race', 7800], ['345', 'race', 13500], ['3h30', 'race', 12600],
   ['3h 30m 15s', 'race', 12615], ['45m', 'race', 2700], ['3.30.15', 'race', 12615], ['3.30', 'race', 12600], ['8:05', 'pace', 485], ['8', 'pace', 480],
   ['8.5', 'pace', 510], ['8.05', 'pace', 485], ['0:25:30', 'race', 1530],
 ]) { assert.equal(time.parseDuration(text, mode), expected, `parse ${text} (${mode})`); ok(); }
@@ -290,9 +292,11 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   for (const bad of [89, 481, 237.5, NaN]) { assert.equal(links.planHref('Berlin', bad), null, `no planner link for ${bad}`); ok(); }
   for (const m of [90, 237, 480]) { assert.equal(plan.readPlanGoal(query(links.planHref('Boston', m)).get('goal')).seconds, m * 60, 'The planner reads the goal its link carries'); ok(); }
   // readPlanGoal: every form the tools parse, whole seconds, and the two messages.
-  assert.deepEqual(['3:30', '3:30:00', '210', '3h30', '3.30', '3:32:30'].map((t) => plan.readPlanGoal(t).seconds), [12600, 12600, 12600, 12600, 12600, 12750]); ok();
+  // 2026-12-18: '210' is 2:10 (digits alone are a clock, not minutes), and '330' is 3:30.
+  assert.deepEqual(['3:30', '3:30:00', '210', '330', '3h30', '3.30', '3:32:30'].map((t) => plan.readPlanGoal(t).seconds), [12600, 12600, 7800, 12600, 12600, 12600, 12750]); ok();
   assert.deepEqual([plan.readPlanGoal('1:20'), plan.readPlanGoal('8:00:01'), plan.readPlanGoal('abc')].map((r) => [r.seconds, r.read, r.problem]),
-    [[null, 4800, 'Pick a goal between 1:30 and 8:00.'], [null, 28801, 'Pick a goal between 1:30 and 8:00.'], [null, null, 'Pick a goal between 1:30 and 8:00.']]); ok();
+    // 2026-12-18: one message for every time field (lib/tools/time.ts timeProblem), which names the range.
+    [[null, 4800, 'Enter a time from 1:30 to 8:00.'], [null, 28801, 'Enter a time from 1:30 to 8:00.'], [null, null, 'Enter a time from 1:30 to 8:00.']]); ok();
   assert.equal(plan.readPlanGoal(' ').problem, plan.EMPTY_GOAL_PROBLEM); assert.deepEqual([plan.readPlanGoal('1:30').seconds, plan.readPlanGoal('8:00').seconds], [5400, 28800]); checks += 2;
   assert.deepEqual([band.fmtGoal(12600), band.fmtGoal(12750), band.fmtGoal(4800)], ['3:30', '3:32:30', '1:20'], 'The address keeps H:MM, or H:MM:SS with seconds'); ok();
   // publishedGoal: the nearest goal on the file's 5-minute grid, half a step beyond each end and no further.
