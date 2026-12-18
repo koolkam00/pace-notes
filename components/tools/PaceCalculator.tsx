@@ -2,12 +2,13 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, DurationField, ShareBar } from '@/components/tools/ui';
+import { Choice, ShareBar } from '@/components/tools/ui';
+import TimeField from '@/components/tools/TimeField';
 import Values from '@/components/ui/Values';
 import { MarathonHandoffs, ToolHandoffs } from '@/components/tools/Handoffs';
 import { useQueryState } from '@/components/tools/useQueryState';
 import { DISTANCES, MARATHON_KM, SPLIT_KM, kmh, mph, paceChart, paceFrom, perKm, perUnit, splitTable, unitKm, type SplitInterval } from '@/lib/tools/pace';
-import { formatDuration, formatHM, parseDuration } from '@/lib/tools/time';
+import { formatDuration, formatHM, readTime, roundRange, type TimeRange } from '@/lib/tools/time';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
 
 type Field = 'distance' | 'time' | 'pace';
@@ -31,6 +32,20 @@ const MIN_KM = 0.1;
 const MAX_KM = 1000;
 /** Split tables never pass this many rows: shorter intervals are offered only while they fit. */
 const MAX_ROWS = 500;
+/**
+ * The paces the calculator reads, per mile or kilometre: from a sprinter's (a 400 m lap at 1:30/km is 36 seconds) to a slow
+ * walk. Round in each unit, so the message can name them. A time is checked against the same paces over its distance, so
+ * no pair of fields can give 94,000 mph or a 30-hour marathon.
+ */
+const calcPace = (units: UnitSystem): TimeRange => (units === 'mi' ? { context: 'pace', min: 150, max: 1920 } : { context: 'pace', min: 90, max: 1200 });
+/** With no distance to check it against (the distance is the value worked out): any time from 10 seconds to 99:59:59. */
+const ANY_TIME: TimeRange = { context: 'long', min: 10, max: 359999 };
+/** The times a distance (in the visitor's units) can take at those paces; hours first from 15 km, minutes first below. */
+const timeRange = (km: number, units: UnitSystem): TimeRange => {
+  const pace = calcPace(units);
+  const d = km / unitKm(units);
+  return roundRange({ context: km >= 15 ? 'long' : 'short', min: Math.max(1, d * pace.min), max: d * pace.max });
+};
 const PLAIN_DECIMAL = /^\d*[.,]?\d*$/;
 type DistanceCheck = { km: number | null; problem: 'format' | 'range' | 'incomplete' | null };
 /**
@@ -87,9 +102,12 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
     : distCheck.problem === 'range' || (distCheck.problem === 'incomplete' && (distText === null || distBlurred)) ? rangeMessage(units)
     : null;
   const distanceKm = preset ? preset.km : stored.km;
-  const timeS = q.t ? parseDuration(q.t, 'race') : null;
-  const paceUnitS = q.p ? parseDuration(q.p, 'pace') : null;
   const solve = (['distance', 'time', 'pace'].includes(q.solve) ? q.solve : 'pace') as Field;
+  // Each field has its own range and says so itself: a pace from calcPace, a time from the same paces over the distance.
+  const paceField = calcPace(units);
+  const timeField = solve !== 'distance' && distanceKm ? timeRange(distanceKm, units) : ANY_TIME;
+  const timeS = q.t ? readTime(q.t, timeField).seconds : null;
+  const paceUnitS = q.p ? readTime(q.p, paceField).seconds : null;
 
   // The field being solved is derived from the other two.
   let km = distanceKm;
@@ -192,14 +210,15 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
               ) : null}
             </div>
             {/* The solved box holds the third value, and typing in it makes it one of the two. */}
-            <DurationField label={`Time${solve === 'time' ? ' (solved)' : ''}`} large solved={solve === 'time'}
-              value={solve === 'time' ? (ready ? Math.round(seconds!) : null) : timeS}
-              onChange={(s) => edit('time', { t: s === null ? '' : formatDuration(s, true) })}
-              placeholder="4:00:00" />
-            <DurationField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometre'}${solve === 'pace' ? ' (solved)' : ''}`} mode="pace" large solved={solve === 'pace'}
-              value={solve === 'pace' ? (ready ? Math.round(perUnit(paceKm!, units)) : null) : paceUnitS}
-              onChange={(s) => edit('pace', { p: s === null ? '' : formatDuration(s) })}
-              placeholder={units === 'mi' ? '8:00' : '5:00'} />
+            <TimeField label={`Time${solve === 'time' ? ' (solved)' : ''}`} large solved={solve === 'time'} {...timeField}
+              value={solve === 'time' ? (ready ? Math.round(seconds!) : null) : timeS} rejected={solve === 'time' ? '' : q.t}
+              onChange={(s) => { if (s !== null) edit('time', { t: formatDuration(s, true) }); }}
+              format={(s) => formatDuration(s, true)} formatRange={(s) => formatDuration(s, s >= 3600)} result="splits"
+              hint={timeField.context === 'short' ? 'Type 22:30 or 2230.' : 'Type 3:45:00 or 345.'} placeholder="4:00:00" />
+            <TimeField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometre'}${solve === 'pace' ? ' (solved)' : ''}`} large solved={solve === 'pace'} {...paceField}
+              value={solve === 'pace' ? (ready ? Math.round(perUnit(paceKm!, units)) : null) : paceUnitS} rejected={solve === 'pace' ? '' : q.p}
+              onChange={(s) => { if (s !== null) edit('pace', { p: formatDuration(s) }); }} result="splits"
+              hint={units === 'mi' ? 'Type 8:45 or 845.' : 'Type 5:30 or 530.'} placeholder={units === 'mi' ? '8:00' : '5:00'} />
             {/* The card above gives the pace in the other unit and the treadmill speed. */}
             {ready ? null : <p className="tool-empty">{solvedOutOfRange ? solvedMessage(km!, units) : 'Enter two of distance, time and pace to see splits.'}</p>}
           </form>

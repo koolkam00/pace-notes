@@ -4,14 +4,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import Arrow from '@/components/ui/Arrow';
-import { DataState, DurationField, GoalBar, ReadingFoot, Stepper } from '@/components/tools/ui';
+import { DataState, GoalBar, ReadingFoot } from '@/components/tools/ui';
+import TimeField from '@/components/tools/TimeField';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
 import { useQueryState } from '@/components/tools/useQueryState';
 import { loadInsight } from '@/lib/insights';
 import type { CourseContext, CourseGoal, CourseGoalRow } from '@/lib/tools/data';
 import { planHref } from '@/lib/tools/links';
 import { MARATHON_KM, perUnit } from '@/lib/tools/pace';
-import { formatDuration, formatHM, parseDuration } from '@/lib/tools/time';
+import { formatDuration, formatHM, readTime } from '@/lib/tools/time';
 import type { UnitSystem } from '@/lib/units';
 import { count } from '@/lib/viz/format';
 import { loadErrorText } from '@/lib/error-text';
@@ -62,10 +63,13 @@ const monthText = (months: number[]) => (months.length ? months.map((m) => MONTH
  * Read ?goal= and snap it to the published 5-minute grid, saying so when the link asked for something else.
  * An empty value (a link with goal=) is not read here: the tool shows its prompt instead of a goal.
  */
+/** A goal from a link: any marathon time from an hour up is read, then shown at the nearest published goal with a note. */
+const LINK_GOAL = { context: 'marathon', min: 3600, max: 24 * 3600 } as const;
+
 function readGoal(text: string, range: [number, number], step: number): { minutes: number; note: string | null } {
-  // A bare 2 to 6 in a hand-typed link means hours (goal=4 is 4:00); other bare numbers are minutes (goal=210 is 3:30).
-  const seconds = /^\s*[2-6]\s*$/.test(text) ? Number(text) * 3600 : parseDuration(text, 'race');
-  if (seconds === null || seconds < 3600) {
+  // Digits alone in a hand-typed link are the clock they stand for (goal=4 is 4:00, goal=345 is 3:45), as in every field.
+  const { seconds } = readTime(text, LINK_GOAL);
+  if (seconds === null) {
     return { minutes: DEFAULT_GOAL, note: `“${text.slice(0, 12)}” is not a marathon time (try H:MM, such as 3:30), so this shows ${hm(DEFAULT_GOAL)}.` };
   }
   const exact = seconds / 60;
@@ -176,7 +180,8 @@ export default function CourseChooser({ sha, screened }: {
 
   const setGoal = (m: number) => setQ({ goal: hm(Math.min(range[1], Math.max(range[0], m))) });
   // The field shows the goal as typed or linked (it snaps for the results only), so typing is never overwritten.
-  const typed = noGoal ? null : (() => { const sec = parseDuration(q.goal, 'race'); return sec !== null && sec >= 3600 ? sec : goal * 60; })();
+  const fieldRange = { context: 'marathon', min: range[0] * 60, max: range[1] * 60 } as const;
+  const typed = noGoal ? null : readTime(q.goal, fieldRange).seconds ?? goal * 60;
   // The steppers stay focusable at the ends of the range (aria-disabled, not disabled), so keyboard focus never drops to the page.
   const canFaster = !noGoal && goal > range[0];
   const canSlower = !noGoal && goal < range[1];
@@ -276,13 +281,10 @@ export default function CourseChooser({ sha, screened }: {
           <h2>Your goal</h2>
           {/* The goal control every goal tool shares (a typed goal snaps to the published 5-minute grid, and the note
               under it says so); the − / + buttons step a grid goal at a time. */}
-          <div className="tool-goal course-chooser-goal">
-            <Stepper label="Goal" step={step * 60} onStep={(d) => setGoal((noGoal ? DEFAULT_GOAL : goal) + d / 60)}>
-              <DurationField id="course-chooser-goal" label="Goal finish time" large value={typed} placeholder="4:00" format={fmtGoal}
-                onChange={(sec) => { if (sec !== null && sec >= 3600) setQ({ goal: fmtGoal(sec) }); }}
-                hint={`h:mm, from ${hm(range[0])} to ${hm(range[1])} in ${step}-minute steps.`} />
-            </Stepper>
-          </div>
+          <TimeField className="course-chooser-goal" id="course-chooser-goal" label="Goal finish time" large value={typed} {...fieldRange}
+            step={step * 60} stepName="Goal" stepStart={DEFAULT_GOAL * 60} result="courses" placeholder="4:00" format={fmtGoal}
+            onChange={(sec) => { if (sec !== null) setQ({ goal: fmtGoal(sec) }); }}
+            hint={`Type 3:45 or 345. From ${hm(range[0])} to ${hm(range[1])}, in ${step}-minute steps.`} />
           {note ? <p className="tool-field-hint">{note}</p> : null}
         </form>
 

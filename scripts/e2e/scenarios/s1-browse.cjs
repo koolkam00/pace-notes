@@ -201,7 +201,9 @@ async function homeForm(h) {
     await page.waitForTimeout(1500);
     const shown = await page.evaluate(() => ({
       plan: document.querySelector('#plan-headline-title')?.textContent.trim() ?? null,
-      asks: /Type a goal between/.test(document.querySelector('.tool-workspace')?.textContent ?? ''),
+      // 2026-12-18: the planner asks in the one message every time field shows ("Enter a time from 1:30 to 8:00.");
+      // until then its words for an emptied goal were "Type a goal between 1:30 and 8:00, such as 3:30."
+      asks: /Enter a time from 1:30 to 8:00\./.test(document.querySelector('.tool-workspace')?.textContent ?? ''),
       goal: new URLSearchParams(location.search).get('goal'),
     }));
     await run.close();

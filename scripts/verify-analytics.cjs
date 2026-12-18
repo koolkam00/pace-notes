@@ -536,7 +536,9 @@ for (const [token, files] of Object.entries(required)) {
 // Every tool input sits in a component that renders the masked workspace.
 for (const file of sourceFiles('components/tools')) {
   const source = read(file);
-  if (file.endsWith('ui.tsx') || !/<(?:input|textarea|select|DurationField)\b/.test(source)) continue;
+  // 2026-12-18: the tools' one time field moved from ui.tsx (DurationField) to a file of its own, TimeField.tsx, which like
+  // ui.tsx is a shared part with no workspace of its own; every tool that uses it is still held to the workspace.
+  if (file.endsWith('ui.tsx') || file.endsWith('TimeField.tsx') || !/<(?:input|textarea|select|TimeField|ElapsedField|RaceTimeField)\b/.test(source)) continue;
   assert.ok(toolComponents.includes(file) && hasClass(source, 'tool-workspace'), `${file} has form fields outside a .tool-workspace`);
 }
 // The home page's form fields sit in its masked course-and-goal form, and the form goes to the planner by GET.

@@ -5,7 +5,8 @@ import { flushSync } from 'react-dom';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import { checkedDate } from '@/components/tools/QualifyingRaceText';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, DurationField, ShareBar } from '@/components/tools/ui';
+import { Choice, ShareBar } from '@/components/tools/ui';
+import TimeField from '@/components/tools/TimeField';
 import Values from '@/components/ui/Values';
 import { useQueryState } from '@/components/tools/useQueryState';
 import { useWidth } from '@/components/viz/useSize';
@@ -14,7 +15,7 @@ import {
   BOSTON_CUTOFFS, CHICAGO_ROUTE, STANDARDS, VERIFIED_AT, bostonDownhillIndex, bostonDownhillIndexMetres, clearedCutoffs, comparisonText, evaluate,
   type Band, type Division, type QualifyInput, type QualifyResult, type Standard,
 } from '@/lib/tools/qualifying';
-import { formatDuration, parseDuration } from '@/lib/tools/time';
+import { formatDuration, readTime } from '@/lib/tools/time';
 import { METRES_PER_FOOT, type UnitSystem } from '@/lib/units';
 
 /* ---------- Constants ---------- */
@@ -253,6 +254,9 @@ function useSettled<T>(value: T, ms: number): T {
   return settled;
 }
 
+/** The chip times the checker reads: no marathon has been run under 2:00:00 in a race, and none here runs past 12 hours. */
+const CHIP_TIME = { context: 'marathon', min: 7200, max: 12 * 3600 } as const;
+
 export default function QualifyingChecker() {
   const { units } = useUnits();
   const [q, setQ, queryReady, fromUrl] = useQueryState(DEFAULTS);
@@ -316,7 +320,9 @@ export default function QualifyingChecker() {
   const division = divEntry.division;
   const raceDate = q.race;
   const setRaceDate = (v: string) => { mark('race'); setQ({ race: v }); };
-  const seconds = q.t ? parseDuration(q.t, 'race') : null;
+  // A marathon chip time from the world record's side of 2:00:00 to 12:00:00; digits alone are the clock (329 is 3:29:00).
+  const timeRead = readTime(q.t, CHIP_TIME);
+  const seconds = timeRead.seconds;
   const dropUnit = dropUnitChoice ?? (units === 'mi' ? 'ft' : 'm');
   const dropNumber = dropText.trim() === '' ? null : Number(dropText.replace(/,/g, ''));
   const dropValid = dropNumber === null || Number.isFinite(dropNumber);
@@ -326,7 +332,8 @@ export default function QualifyingChecker() {
 
   const birthOk = validDate(birth);
   const raceOk = validDate(raceDate);
-  const tooFast = seconds !== null && seconds < 7200;
+  // A time from a link the field would not have passed on (t=1:45:00).
+  const tooFast = timeRead.read !== null && timeRead.read < CHIP_TIME.min;
   // While the time field has focus, keep showing the last complete result: "3:" or "3" (3 minutes) on the way to "3:29" should not blank the page.
   const usable = seconds !== null && !tooFast ? seconds : null;
   const [held, setHeld] = useState<number | null>(null);
@@ -422,8 +429,8 @@ export default function QualifyingChecker() {
           onChangeCapture={() => setInteracted(true)} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) setInteracted(true); }}>
           <h2>Your marathon</h2>
           <div className="qualifying-time" onFocus={() => setTimeFocused(true)} onBlur={() => setTimeFocused(false)}>
-            <DurationField label="Chip (net) time" large value={seconds} placeholder="3:29:00" error={timeError}
-              onChange={(s) => { mark('t'); setQ({ t: s === null ? '' : formatDuration(s, true) }); }} hint="h:mm:ss, e.g. 3:29:00 or 3:29." />
+            <TimeField label="Chip (net) time" large value={seconds} rejected={q.t} {...CHIP_TIME} placeholder="3:29:00" error={timeError} result="result"
+              format={(s) => formatDuration(s, true)} onChange={(s) => { if (s !== null) { mark('t'); setQ({ t: formatDuration(s, true) }); } }} hint="Type 3:29:00, 3:29 or 329." />
           </div>
           <div className="tool-field">
             {/* Men, Women, Non-binary say what they are: the group's name is for screen readers. */}

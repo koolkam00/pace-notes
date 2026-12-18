@@ -1,0 +1,197 @@
+'use client';
+
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import KeypadHint from '@/components/KeypadHint';
+import { keypadInput } from '@/lib/keypad';
+import { formatDuration, readTime, readWith, stepTime, timeProblem, type TimeContext } from '@/lib/tools/time';
+
+/** A readable time is taken this long after the last key, so "3" on the way to "345" never flashes a 3:00 result. */
+export const TIME_COMMIT_MS = 400;
+/** A problem with the text shows this long after the last key (and at once on leaving the field), never mid-word. */
+export const TIME_PAUSE_MS = 900;
+
+export interface TimeFieldProps {
+  label: ReactNode;
+  /** The time in use, in seconds: the last one the field gave, or the parent's own (a preset, a link, a stepper). */
+  value: number | null;
+  /**
+   * Called only with a time the field can use: readable and inside the range. Text it cannot use is never passed on, so
+   * the parent's results, and the address they are kept in, stay at the last good time. Null only from an `optional`
+   * field that was emptied.
+   */
+  onChange: (seconds: number | null) => void;
+  /** What the field is for (lib/tools/time.ts, TimeContext): it settles how "345" or "3:45" is read. */
+  context: TimeContext;
+  /**
+   * A tool's own reader of the text, for a field with readings the shared one has not (a mile's hundredths): built on
+   * parseDuration, so digits alone read the same. The field still applies the range.
+   */
+  reader?: (text: string) => number | null;
+  /** The range, in seconds, both ends allowed. */
+  min: number;
+  max: number;
+  /** Seconds a press of − or + moves the time. Leave out for a field with no buttons. */
+  step?: number;
+  /** Names for the two directions in the buttons' labels. */
+  stepLabels?: [string, string];
+  /** The buttons' name in their labels, "Goal: 5 minutes faster" (default: the label, when it is plain text). */
+  stepName?: string;
+  /** The time a first press of − or + starts from when the field has none (default: the middle of the range). */
+  stepStart?: number;
+  /** The noun in "Showing your last valid …" (default "result"). */
+  result?: string;
+  /** The format help under the field; it should match what the field takes. */
+  hint?: ReactNode;
+  /** A message from the caller about a time the field accepted (e.g. it does not agree with another field). */
+  error?: ReactNode;
+  /** How a time is written back into the field (a goal reads "4:00", not "4:00:00"). */
+  format?: (seconds: number) => string;
+  /** How the range's ends are written in the message (default: `format`). */
+  formatRange?: (seconds: number) => string;
+  /**
+   * Text the parent holds that the field cannot use, from a link (goal=9:00) or a time another field's change left
+   * outside the range: shown in the field with the message while `value` is null.
+   */
+  rejected?: string;
+  /** An empty field is a value of its own (null), not a problem. */
+  optional?: boolean;
+  /** The value is worked out from other fields: shown quieter, and selected on focus so typing replaces it. */
+  solved?: boolean;
+  placeholder?: string;
+  id?: string;
+  large?: boolean;
+  autoFocus?: boolean;
+  /** A class for the field's outer box, beside its own. */
+  className?: string;
+  inputRef?: RefObject<HTMLInputElement>;
+  /** False where the caller places the "Tap . for :" line itself (a grid whose button sits between). */
+  keypadHint?: boolean;
+  /** The message on show (the field's own problem, not `error`), or null: for a parent that says it elsewhere too. */
+  onProblem?: (message: string | null) => void;
+  /** Told when the visitor starts typing (true) and when they leave the field (false). */
+  onEditing?: (editing: boolean) => void;
+}
+
+/**
+ * The one time field of the runner tools: a goal, a finish time, a race time or a pace.
+ *
+ * - Reading: lib/tools/time.ts readTime, for the field's context and range. Digits alone are read as the clock they stand
+ *   for ("345" is 3:45, "4" is 4:00), so a phone's number pad needs no colon; its dot key types one too (lib/keypad.ts).
+ * - Text the field cannot use (empty, unreadable, outside the range) is never passed to the parent: the results stay at
+ *   the last good time and the message under the field names the range ("Enter a time from 1:30 to 8:00. Showing your
+ *   last valid plan."). The message waits for a pause in typing or for the field to be left, sets aria-invalid, is the
+ *   field's description (aria-describedby) and is announced politely (a role="status" copy for screen readers).
+ * - − and + (with `step`): 44 px buttons round the field that move the time to the next multiple of the step, inside the
+ *   range. They work from the time in use, so they also get a visitor out of text the field could not read.
+ */
+export default function TimeField({
+  label, value, onChange, context, reader, min, max, step, stepLabels = ['faster', 'slower'], stepName, stepStart, result, hint, error, format, formatRange,
+  rejected = '', optional = false, solved = false, placeholder, id, large = false, autoFocus, className, inputRef, keypadHint = true, onProblem, onEditing,
+}: TimeFieldProps) {
+  const auto = useId();
+  const inputId = id ?? auto;
+  const pace = context === 'pace';
+  const show = (s: number) => (format ? format(s) : formatDuration(s, !pace));
+  const range = { context, min, max };
+  // Whole seconds, whichever reader: the field writes its time back in whole seconds, so nothing finer is kept.
+  const read = (typed: string) => (reader ? readWith((t) => { const sec = reader(t); return sec === null ? null : Math.round(sec); }, typed, range) : readTime(typed, range));
+
+  const [text, setText] = useState(value === null ? rejected : show(value));
+  // A problem shows once the field has been left with it, or the typing has paused on it, and only for text the visitor
+  // typed or a link supplied (`own`): a value the parent worked out is never judged against the range.
+  const [left, setLeft] = useState(value === null && rejected !== '');
+  const [paused, setPaused] = useState(false);
+  const [own, setOwn] = useState(value === null && rejected !== '');
+  // The value last seen from, or given to, the parent: the text follows the parent only when its value changes by
+  // another hand (a stepper, a preset, the address, the units), never in answer to the field's own typing.
+  const seen = useRef(value);
+  const seenRejected = useRef(rejected);
+  const commitTimer = useRef<number | undefined>(undefined);
+  const pauseTimer = useRef<number | undefined>(undefined);
+  const editing = useRef(false);
+  useEffect(() => () => { window.clearTimeout(commitTimer.current); window.clearTimeout(pauseTimer.current); }, []);
+  useEffect(() => {
+    const fresh = value === null && rejected !== '' && rejected !== seenRejected.current && !editing.current;
+    seenRejected.current = rejected;
+    if (value === seen.current && !fresh) return;
+    seen.current = value;
+    // A parent that answers a typed time with a slightly different one (a pace kept inside its band) never rewrites the
+    // text under the visitor's fingers; the field shows the parent's value once it changes by another hand.
+    if (editing.current && value !== null) return;
+    window.clearTimeout(commitTimer.current);
+    const held = value === null && rejected !== '';
+    setText(value === null ? rejected : show(value));
+    setLeft(held);
+    setOwn(held);
+    setPaused(false);
+  }, [value, rejected]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const send = (s: number | null) => { if (s !== seen.current) { seen.current = s; onChange(s); } };
+  const reading = read(text);
+  const usable = reading.problem === null || (optional && reading.problem === 'empty');
+  const problem = usable ? null : timeProblem({ what: pace ? 'pace' : 'time', min, max, format: formatRange ?? show, result, kept: value !== null });
+  const shown = problem !== null && own && (left || paused) ? problem : null;
+  useEffect(() => { onProblem?.(shown); }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Leaving the field or Enter: take a usable time now and write it out in the field's own form. */
+  const settle = (typed: string) => {
+    if (!own) return;
+    window.clearTimeout(commitTimer.current);
+    const r = read(typed);
+    if (r.seconds !== null) { setText(show(r.seconds)); setOwn(false); send(r.seconds); } else if (optional && r.problem === 'empty') send(null);
+  };
+  const press = (delta: number) => {
+    window.clearTimeout(commitTimer.current);
+    window.clearTimeout(pauseTimer.current);
+    const next = stepTime(value, delta, { min, max, start: stepStart ?? Math.round((min + max) / 2) });
+    setText(show(next));
+    setLeft(false);
+    setPaused(false);
+    setOwn(false);
+    send(next);
+  };
+
+  const message = shown ?? (error || null);
+  const hintId = `${inputId}-hint`;
+  const keypad = pace || !keypadHint ? null : <KeypadHint />;
+  const field = (
+    <div className={`tool-field${large ? ' is-large' : ''}${solved ? ' is-solved' : ''}${!step && className ? ` ${className}` : ''}`}>
+      <label htmlFor={inputId}>{label}</label>
+      <input id={inputId} ref={inputRef} inputMode="decimal" autoComplete="off" spellCheck={false} enterKeyHint="done" placeholder={placeholder}
+        autoFocus={autoFocus} value={text} aria-invalid={message ? true : undefined} aria-describedby={message || hint ? hintId : undefined}
+        onFocus={solved ? (e) => e.currentTarget.select() : undefined}
+        onChange={(e) => {
+          const typed = keypadInput(e.target, e.nativeEvent, pace ? 'pace' : 'race');
+          setText(typed);
+          setOwn(true);
+          if (!editing.current) { editing.current = true; onEditing?.(true); }
+          setPaused(false);
+          window.clearTimeout(pauseTimer.current);
+          pauseTimer.current = window.setTimeout(() => setPaused(true), TIME_PAUSE_MS);
+          window.clearTimeout(commitTimer.current);
+          const r = read(typed);
+          if (r.seconds !== null) { const s = r.seconds; commitTimer.current = window.setTimeout(() => send(s), TIME_COMMIT_MS); }
+          else if (optional && r.problem === 'empty') commitTimer.current = window.setTimeout(() => send(null), TIME_COMMIT_MS);
+        }}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); settle(text); setLeft(true); } }}
+        onBlur={() => { setLeft(true); settle(text); if (editing.current) { editing.current = false; onEditing?.(false); } }} />
+      {message ? <p className="tool-field-hint is-error" id={hintId}>{message}{keypad}</p>
+        : hint ? <p className="tool-field-hint" id={hintId}>{hint}{keypad}</p> : pace || !keypadHint ? null : <KeypadHint block />}
+      {/* The same words for a screen reader the moment they show: a live region that is always in the page. */}
+      <span className="sr-only" role="status">{shown ?? ''}</span>
+    </div>
+  );
+  if (!step) return field;
+  const amount = step >= 60 ? `${step / 60} minute${step === 60 ? '' : 's'}` : `${step} seconds`;
+  const name = stepName ?? (typeof label === 'string' ? label : 'Time');
+  const atEnd = (delta: number) => value !== null && (delta < 0 ? value <= min : value >= max);
+  return (
+    <div className={`tool-goal${className ? ` ${className}` : ''}`}>
+      <div className="tool-stepper">
+        <button type="button" aria-label={`${name}: ${amount} ${stepLabels[0]}`} aria-disabled={atEnd(-step) || undefined} onClick={() => { if (!atEnd(-step)) press(-step); }}>−</button>
+        <div className="tool-stepper-value">{field}</div>
+        <button type="button" aria-label={`${name}: ${amount} ${stepLabels[1]}`} aria-disabled={atEnd(step) || undefined} onClick={() => { if (!atEnd(step)) press(step); }}>+</button>
+      </div>
+    </div>
+  );
+}

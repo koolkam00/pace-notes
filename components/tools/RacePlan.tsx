@@ -7,7 +7,8 @@ import BandChoice, { KickerText, TerrainLine } from '@/components/tools/BandChoi
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import PaceBandStrip from '@/components/tools/PaceBandStrip';
 import StretchTables from '@/components/tools/StretchTables';
-import { DataLead, DurationField, GoalBar, ReadingFoot, ShareBar, Stepper } from '@/components/tools/ui';
+import { DataLead, GoalBar, ReadingFoot, ShareBar } from '@/components/tools/ui';
+import TimeField from '@/components/tools/TimeField';
 import { useQueryState } from '@/components/tools/useQueryState';
 import Values from '@/components/ui/Values';
 import { loadInsight } from '@/lib/insights';
@@ -15,10 +16,10 @@ import { loadShard, type CourseGoal, type CourseGoalRow, type PaceBandIndex, typ
 import { bandChoice, bandKicker, bandMinute, bandRows, bandView, cardMats, climbs, climbsLine, goalPace, matRows, noTerrainLine, tidyChoice, unitSplits, type BandMode } from '@/lib/tools/terrain-band';
 import { MARATHON_KM, perUnit } from '@/lib/tools/pace';
 import { PACE_BAND_INDEX, cellOf, fmtGoal, fmtPace, paceBandShardPath, type PaceBandCell } from '@/lib/tools/pace-band-data';
-import { COURSE_GOAL_FILE, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, courseGoalResult, goalPaceNote, goalShare, publishedGoal, readPlanGoal, roundedNote } from '@/lib/tools/plan';
+import { COURSE_GOAL_FILE, GOAL_HINT, GOAL_STEP_S, MARATHON_GOAL, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, courseGoalResult, goalPaceNote, goalShare, publishedGoal, readPlanGoal, roundedNote } from '@/lib/tools/plan';
 import type { NoTerrainWhy, TerrainCourse } from '@/lib/tools/terrain-data';
 import { PACES_LABEL, pacesNote, pacesUnit, stretchCount, stretchesName, stretchesTitle, stripPaces, tidyPaces } from '@/lib/tools/stretch-paces';
-import { formatDuration, formatHM } from '@/lib/tools/time';
+import { formatDuration, formatHM, stepTime } from '@/lib/tools/time';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
 
 /** A course the planner offers, with the tools and pages that publish it (read from their index files at build time). */
@@ -198,19 +199,16 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, example 
   const setQ = useCallback((patch: Partial<typeof DEFAULTS>) => { setTouched(true); setQuery(patch); }, [setQuery]);
   const isExample = ready && Array.from(fromUrl).every((key) => key === 'paces') && !touched;
 
-  const { seconds: goal, read, problem } = readPlanGoal(q.goal);
-  // A goal in any form the tools read (210, 3:30:00, 3h30) is kept in the address as H:MM, or H:MM:SS with seconds.
+  const { seconds: goal, problem } = readPlanGoal(q.goal);
+  // A goal in any form the tools read (345, 3:30:00, 3h30) is kept in the address as H:MM, or H:MM:SS with seconds. Only
+  // a goal the planner can use is ever written: the field (TimeField) passes on nothing else, so the address a visitor
+  // copies always opens a plan (December 18, 2026; before, a half-typed "4" wrote goal=0:04).
   useEffect(() => {
-    if (ready && read !== null && fmtGoal(read) !== q.goal) setQuery({ goal: fmtGoal(read) });
-  }, [ready, read, q.goal, setQuery]);
-  const setGoal = (s: number | null) => setQ({ goal: s === null ? '' : fmtGoal(s) });
-  // ±1 minute, snapping in the direction of travel when the goal has seconds (3:30:30 → 3:31 or 3:30). A goal outside
-  // 1:30–8:00 goes to the nearer end first.
-  const step = (delta: number) => {
-    if (goal === null && read !== null) { setGoal(clampGoal(read)); return; }
-    const m = (goal ?? 4 * 3600) / 60;
-    setGoal(clampGoal((delta > 0 ? Math.floor(m) + delta / 60 : Math.ceil(m) + delta / 60) * 60));
-  };
+    if (ready && goal !== null && fmtGoal(goal) !== q.goal) setQuery({ goal: fmtGoal(goal) });
+  }, [ready, goal, q.goal, setQuery]);
+  const setGoal = (s: number | null) => { if (s !== null) setQ({ goal: fmtGoal(clampGoal(s)) }); };
+  // The goal bar's − and +: 5 minutes, to the next multiple in the direction pressed (3:32 → 3:35 or 3:30), as the field's.
+  const step = (delta: number) => setGoal(stepTime(goal, delta, { min: PLAN_GOAL_MIN_S, max: PLAN_GOAL_MAX_S, start: 4 * 3600 }));
 
   const isAll = q.course === 'all' || q.course === '';
   const course = isAll ? null : courses.find((c) => c.slug === q.course) ?? null;
@@ -364,7 +362,8 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, example 
     return () => window.clearTimeout(t);
   }, [summary]);
 
-  const fieldError = read !== null && goal === null ? problem : undefined;
+  // A goal from a link that the planner cannot use (goal=9:00, goal=): the field says so until a usable one is typed.
+  const fieldError = goal === null ? problem : undefined;
   const planned = goal !== null && pKm !== null && minute !== null;
   const unitWord = units === 'mi' ? 'mile' : 'km';
   const city = course?.city ?? null;
@@ -451,12 +450,9 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, example 
               {courses.map((c) => <option key={c.slug} value={c.slug}>{c.city}</option>)}
             </select>
           </div>
-          <div className="plan-goal tool-goal">
-            <Stepper label="Goal" onStep={step}>
-              <DurationField label="Goal finish time" large value={read} onChange={setGoal} placeholder="4:00" format={fmtGoal}
-                hint="h:mm or h:mm:ss, from 1:30 to 8:00." error={fieldError} />
-            </Stepper>
-          </div>
+          <TimeField className="plan-goal" label="Goal finish time" large value={goal} onChange={setGoal} {...MARATHON_GOAL}
+            step={GOAL_STEP_S} stepName="Goal" stepStart={4 * 3600} result="plan" placeholder="4:00" format={fmtGoal}
+            hint={GOAL_HINT} error={fieldError} />
           {planned ? <BandChoice id="plan-band-choice" state={bandState} mode={mode} onChange={chooseBand} line={noTerrain} /> : null}
         </form>
 
@@ -529,7 +525,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, example 
               ) : null}
               {/* No next-step row: the journey's finish card follows, the page's one way forward (section 00, cut 4). */}
               {dataError && !goalData.error ? <DataProblem error={dataError} onRetry={retry} /> : null}
-              <GoalBar label="Goal" onStep={step}>
+              <GoalBar label="Goal" step={GOAL_STEP_S} onStep={step}>
                 <b>{fmtGoal(goal)}</b><span>{goalPace(pKm, units, Boolean(banded))}</span>
               </GoalBar>
             </>

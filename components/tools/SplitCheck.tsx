@@ -18,7 +18,7 @@ import { loadShard, type PaceBandIndex, type PaceBandShard } from '@/lib/tools/d
 import type { PaceBandCell } from '@/lib/tools/pace-band-data';
 import { MARATHON_KM, MATS_KM, perUnit } from '@/lib/tools/pace';
 import { SECTION_KM, SECTION_NAMES, SPLIT_EXAMPLE, classify, readSplits, validateSplits, type SplitReading } from '@/lib/tools/splits';
-import { formatDuration, formatHM, parseDuration } from '@/lib/tools/time';
+import { digitsToClock, formatDuration, formatHM, parseDuration } from '@/lib/tools/time';
 import { keypadInput } from '@/lib/keypad';
 import { KM_PER_MILE, matLabel, sectionLabel, type UnitSystem } from '@/lib/units';
 import { SECTION_BOUNDS, count, signedPct } from '@/lib/viz/format';
@@ -46,11 +46,14 @@ const GENDER_OPTIONS: { value: Gender; label: string }[] = [{ value: 'all', labe
  * One elapsed mat time as trackers print it. Three groups are h:mm:ss. Two groups are mm:ss when the first is 10 or more
  * ("25:50") and h:mm below 10 ("3:58"): no marathon mat is passed in under ten minutes. Given the previous mat's time, a
  * two-group entry that would go backwards as mm:ss is read as h:mm up to 12 hours ("10:30" after a 9:20:00 40 km mat).
- * Also "2h05m31s" and keypad dots.
+ * Also "2h05m31s", keypad dots and digits alone ("2550", "14554").
  */
 export function parseMatTime(input: string, prev: number | null = null, typed = false): number | null {
-  const text = typed ? input.trim().toLowerCase().replace(/,/g, '.') : input.trim().toLowerCase();
-  if (!text) return null;
+  const raw = typed ? input.trim().toLowerCase().replace(/,/g, '.') : input.trim().toLowerCase();
+  if (!raw) return null;
+  // Digits alone, as a phone's number pad gives them, are the clock they stand for (lib/tools/time.ts): "2550" is 25:50,
+  // "14554" is 1:45:54 and "4" is 4:00, each then read as the same clock typed with its colons.
+  const text = digitsToClock(raw) ?? raw;
   const twoGroups = (a: number, b: number, fraction: number) => {
     if (a < 10) return a * 3600 + b * 60;
     const mmss = Math.round(a * 60 + b + fraction);
@@ -79,6 +82,27 @@ export function parseMatTime(input: string, prev: number | null = null, typed = 
   const seconds = parseDuration(text, 'race');
   return seconds !== null && seconds > 0 ? Math.round(seconds) : null;
 }
+
+/**
+ * Each field's problem, so the exact box is marked: text that is no time, a time not later than the mat before it, a
+ * stretch faster than 2:00 or slower than 20:00 per km, a finish outside 1:30:00 to 12:00:00.
+ */
+export function fieldIssues(texts: string[], parsed: (number | null)[]): (FieldIssue | null)[] {
+  return parsed.map((t, i): FieldIssue | null => {
+    if (texts[i].trim() && t === null) return 'unreadable';
+    if (t === null) return null;
+    const prev = i ? parsed[i - 1] : 0;
+    if (prev === null) return null;
+    if (t <= prev) return 'order';
+    const pace = (t - prev) / SECTION_KM[i];
+    if (pace < 120 - 1e-6 || pace > 1200 + 1e-6) return 'pace';
+    if (i === 8 && (t < 5400 || t > 43200)) return 'finish';
+    return null;
+  });
+}
+
+/** The address follows the nine fields this long after the last key (and at once when a field is left). */
+const MIRROR_MS = 400;
 
 /** The nine fields in order, each read in the context of the last earlier mat that has a time. */
 export function parseAll(texts: string[]): (number | null)[] {
@@ -325,18 +349,39 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
 
   const parsed = useMemo(() => parseAll(texts), [texts]);
   const setTimes = (next: (number | null)[]) => {
+    window.clearTimeout(mirror.current);
+    latest.current = null;
     setTouched(true);
-    setTexts(displayAll(next));
-    setQ({ s: serialize(next) });
+    const shown = displayAll(next);
+    setTexts(shown);
+    // Pasted times the page flags stay out of the address too; a cleared grid (no times) clears it.
+    if (fieldIssues(shown, parseAll(shown)).every((issue) => issue === null)) setQ({ s: serialize(next) });
   };
   const editField = (i: number, value: string) => {
     const next = texts.map((t, k) => (k === i ? value : t));
     setTyping(i);
     setTouched(true);
     setTexts(next);
-    setQ({ s: serialize(parseAll(next)) });
+    // The address follows the fields once the typing pauses, and only while every time in them passes its checks, so a
+    // copied link never carries a half-typed time or one the page flags (December 18, 2026; before, each key went into
+    // the address, a 5K box holding 5:45:00 included).
+    latest.current = next;
+    window.clearTimeout(mirror.current);
+    mirror.current = window.setTimeout(mirrorNow, MIRROR_MS);
   };
+  const latest = useRef<string[] | null>(null);
+  const mirror = useRef<number | undefined>(undefined);
+  const mirrorNow = () => {
+    window.clearTimeout(mirror.current);
+    const next = latest.current;
+    latest.current = null;
+    if (!next) return;
+    const times = parseAll(next);
+    if (fieldIssues(next, times).every((issue) => issue === null)) setQ({ s: serialize(times) });
+  };
+  useEffect(() => () => window.clearTimeout(mirror.current), []);
   const blurField = (i: number) => {
+    mirrorNow();
     setTyping(null);
     const s = parsed[i];
     if (s !== null) setTexts((prev) => prev.map((t, k) => (k === i ? displayTime(s, i) : t)));
@@ -362,17 +407,7 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
   };
 
   // Field-level problems, so the exact box is marked, plus the shared eligibility rules for the whole race.
-  const fieldProblem = parsed.map((t, i): FieldIssue | null => {
-    if (texts[i].trim() && t === null) return 'unreadable';
-    if (t === null) return null;
-    const prev = i ? parsed[i - 1] : 0;
-    if (prev === null) return null;
-    if (t <= prev) return 'order';
-    const pace = (t - prev) / SECTION_KM[i];
-    if (pace < 120 - 1e-6 || pace > 1200 + 1e-6) return 'pace';
-    if (i === 8 && (t < 5400 || t > 43200)) return 'finish';
-    return null;
-  });
+  const fieldProblem = fieldIssues(texts, parsed);
   const entered = parsed.filter((t) => t !== null).length;
   const complete = entered === 9;
   const problem = complete ? validateSplits(parsed) : null;
@@ -546,7 +581,7 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
           </fieldset>
           {/* The example's line takes the hint's place, under the times it describes (the data beat above links the term). */}
           <p className={`tool-field-hint${hintIssue ? ' is-error' : ''}`} id={hintId}>
-            {gridMessage ?? (isExample ? 'A made-up race with a sustained slowdown from 30K. Type over it or paste your own.' : 'Chip time at each mat (h:mm:ss or mm:ss).')}<KeypadHint />
+            {gridMessage ?? (isExample ? 'A made-up race with a sustained slowdown from 30K. Type over it or paste your own.' : 'Chip time at each mat: 25:50 or 2550, 1:45:54 or 14554.')}<KeypadHint />
           </p>
           {/* An issue is announced from a live region that is always in the page (role="alert" as a plain attribute), so a
               recording never differs by an attribute that says whether a typed time was accepted. */}

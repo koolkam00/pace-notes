@@ -71,9 +71,10 @@ export function FinishTimeStart() {
   return <form className="runner-start runner-start-time" action="/analyses/pacing-pattern" method="get" onSubmit={async event => {
     event.preventDefault();
     let seconds: number | null = null;
-    try { seconds = text.trim() ? (await import('@/lib/tools/time')).parseDuration(text, 'race') : null; } catch { setError('The time could not be read. Reload the page and try again.'); return; }
+    // The tools' one reader, for a marathon finish from 1:30:00 to 12:00:00: digits alone are the clock ("40530" is 4:05:30).
+    try { seconds = (await import('@/lib/tools/time')).readTime(text, { context: 'marathon', min: 5400, max: 43200 }).seconds; } catch { setError('The time could not be read. Reload the page and try again.'); return; }
     const href = seconds === null ? null : pacingPatternHref(Math.floor(seconds / 60));
-    if (!href) { setError('Enter a finish time from 1:30:00 to 12:00:00, such as 4:05:30.'); return; }
+    if (!href) { setError('Enter a time from 1:30:00 to 12:00:00, such as 4:05:30 or 40530.'); return; }
     window.location.assign(unitHref(href, units));
   }}>
     <label htmlFor="runner-finish-time"><b>Only know your finish time?</b><span>Type it to see how finishes near it were paced.</span></label>
