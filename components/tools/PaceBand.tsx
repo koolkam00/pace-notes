@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
-import { useUnits } from '@/components/UnitsProvider';
+import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import AsRunTable, { AsRunNote } from '@/components/tools/AsRunTable';
 import BandChoice, { KickerText, TerrainLine } from '@/components/tools/BandChoice';
 import PaceBandStrip, { type RouteProfile } from '@/components/tools/PaceBandStrip';
@@ -314,6 +314,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
                 profile={profile} showBack={showBack} onBack={(v) => setQ({ back: v ? '1' : '0' })} onPrint={printAs} waiting={held}
                 mats={mats} terrain={Boolean(banded)} table={wrist} paces={paces} pacesOn={pacesOn} paceUnits={paceUnits} onPaces={(v) => setQ({ paces: v ? '1' : '' })}
                 stretches={pacesOn ? stretches : null}
+                cardHref={`/tools/plan?${[`goal=${fmtGoal(goal)}`, scope && course !== 'all' ? `course=${course}` : '', banded || !offered ? '' : 'pace=even'].filter(Boolean).join('&')}`}
                 controls={<>
                   <div className="tool-field">
                     <span className="tool-label" id="pace-band-rows">Rows</span>
@@ -481,7 +482,9 @@ export function Wristband({ rows, goal, pKm, units, overrun, even = null, featur
  * folded under it: rows, a watch that reads long, the back strip, the full page and the band as a table. The full page
  * prints that table (`table`) in place of the strips.
  */
-function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, genderWord, kicker, line, choice, busy, profile, showBack, onBack, onPrint, waiting, controls, values, optionsOpen = false, mats, terrain, table, paces, pacesOn, paceUnits, onPaces, stretches }: {
+function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, genderWord, kicker, line, choice, busy, profile, showBack, onBack, onPrint, waiting, controls, values, optionsOpen = false, mats, terrain, table, paces, pacesOn, paceUnits, onPaces, stretches, cardHref }: {
+  /** The planner with this goal, course and basis: its pace card is the same splits as an image for a lock screen. */
+  cardHref: string;
   goal: number; pKm: number; units: UnitSystem; rows: ReturnType<typeof splitTable>; interval: SplitInterval; overrun: number; place: string; genderWord: string;
   kicker: string; line: ReactNode; choice: ReactNode; busy: boolean;
   profile: RouteProfile | null; showBack: boolean; onBack: (v: boolean) => void; onPrint: (mode: 'strip' | 'page') => void;
@@ -511,6 +514,7 @@ function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, genderWo
         profile={profile} showBack={showBack} waiting={waiting} mats={mats} terrain={terrain} paces={paces} />
       <ShareBar extra={<button type="button" className="btn btn-primary is-compact" data-not-edit disabled={waiting} aria-describedby={waiting ? 'pace-band-print-held' : undefined} onClick={() => onPrint('strip')}>Print wristband strips</button>} />
       {waiting ? <p className="tool-note" id="pace-band-print-held">Fix the goal below to print. The preview still shows {fmtGoal(goal)}.</p> : null}
+      <p className="tool-note no-print pace-band-card-link">Rather carry it on your phone? <Link href={cardHref}>Save a pace card in the planner</Link></p>
       {/* One control for the beat: the print options fold into one disclosure (rows, a watch that reads long, the back,
           the whole page instead of the strips). */}
       <details className="tool-more pace-band-options no-print" open={optionsOpen || undefined}>

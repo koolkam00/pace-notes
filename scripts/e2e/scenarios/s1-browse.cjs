@@ -210,7 +210,8 @@ async function homeForm(h) {
     return shown;
   };
   const example = await planner('course=berlin');
-  h.check('with the goal left out the planner opens at its 4:00 example on the chosen course', example.plan === '4:00 in Berlin' && !example.asks, example);
+  // 2026-12-18: the rebuilt planner's card names the course first ("Berlin · 4:00"); until then its kicker read "4:00 in Berlin".
+  h.check('with the goal left out the planner opens at its 4:00 example on the chosen course', example.plan === 'Berlin · 4:00' && !example.asks, example);
   const cleared = await planner('course=berlin&goal=');
   h.check('with goal= the planner shows no plan and asks for a goal (its rule: a cleared goal stays cleared)', cleared.plan === null && cleared.asks, cleared);
   // A keypad's 3.30 typed before (or without) the page's JavaScript is sent as it is; the planner reads it as 3:30 and
@@ -279,7 +280,7 @@ async function keypad(h) {
   await page.waitForTimeout(1500);
   const plan = await page.evaluate(() => ({ plan: document.querySelector('#plan-headline-title')?.textContent.trim() ?? null, field: document.querySelector('.plan-goal input')?.value ?? null }));
   const sentGoal = new URL(request.url()).searchParams.get('goal');
-  h.check('phone: the form sends goal=3:30 and the planner shows 3:30', sentGoal === '3:30' && plan.plan === '3:30 in Berlin', { sentGoal, ...plan });
+  h.check('phone: the form sends goal=3:30 and the planner shows 3:30', sentGoal === '3:30' && plan.plan === 'Berlin · 3:30', { sentGoal, ...plan });
 
   await page.goto(SITE + '/tools/pace-calculator', { waitUntil: 'load' });
   await page.waitForTimeout(1200);

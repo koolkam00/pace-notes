@@ -52,10 +52,11 @@ export function ToolPageHeader({ path, title, dek, trail, children }: {
 }
 
 /** The opener of a registered tool: its name and purpose from lib/tools/registry.ts (one name: the H1 is the title). */
-export function ToolHeader({ slug, title, children }: { slug: string; title?: ReactNode; children?: ReactNode }) {
+/** `dek={null}` leaves the registry's line out (the planner, whose inputs are the first thing on the screen). */
+export function ToolHeader({ slug, title, dek, children }: { slug: string; title?: ReactNode; dek?: ReactNode | null; children?: ReactNode }) {
   const tool = toolBySlug(slug)!;
   return (
-    <ToolPageHeader path={`/tools/${slug}`} title={title ?? tool.title} dek={tool.dek}
+    <ToolPageHeader path={`/tools/${slug}`} title={title ?? tool.title} dek={dek === undefined ? tool.dek : dek}
       trail={[...(tool.group === 'reference' ? [['Reference'] as [string]] : []), [tool.title]]}>
       {children}
     </ToolPageHeader>

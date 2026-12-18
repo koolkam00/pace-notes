@@ -187,7 +187,13 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   assert.equal(home.HOME_GOAL_PROBLEM, plan.GOAL_PROBLEM);
   assert.match(read('components/home/PlanFormUnits.tsx'), new RegExp(`min: ${plan.PLAN_GOAL_MIN_S}, max: ${plan.PLAN_GOAL_MAX_S} `));
   // Every goal tool takes the shared marathon range and step.
-  for (const file of ['RacePlan.tsx', 'PaceBand.tsx', 'WeatherMatch.tsx']) { const source = read(`components/tools/${file}`); assert.match(source, /\{\.\.\.MARATHON_GOAL\}/, file); assert.match(source, /step=\{GOAL_STEP_S\}/, file); }
+  // 2026-12-18: the planner takes its goal through the shared large goal field (components/tools/GoalField.tsx), which
+  // holds the marathon range itself and steps one minute (the site-ten spec, section 2); the other goal tools keep the
+  // five-minute step.
+  { const planner = read('components/tools/RacePlan.tsx'), field = read('components/tools/GoalField.tsx');
+    assert.match(planner, /<GoalField className="plan-goal" value=\{goal\} onChange=\{setGoal\}/, 'RacePlan.tsx'); assert.match(field, /<TimeField big [^>]*\{\.\.\.MARATHON_GOAL\}/, 'GoalField.tsx');
+    assert.match(field, /export const GOAL_FIELD_STEP_S = 60;/); assert.match(field, /step=\{GOAL_FIELD_STEP_S\}/); }
+  for (const file of ['PaceBand.tsx', 'WeatherMatch.tsx']) { const source = read(`components/tools/${file}`); assert.match(source, /\{\.\.\.MARATHON_GOAL\}/, file); assert.match(source, /step=\{GOAL_STEP_S\}/, file); }
   // Time fields are 16 px or more, so iOS does not zoom the page on focus.
   const css = read('app/styles/pages/tools/tools.css');
   assert.match(css, /\.tool-page \.tool-field input:not\(\[type='checkbox'\]\)[^{]*\{[^}]*font-size: (?:1rem|var\(--t-body\)|16px|1\.\d+rem)/, 'tool inputs are at least 16 px');
