@@ -82,7 +82,9 @@ export default function SiteHeader({ brand, hints }: { brand: ReactNode; hints: 
     const onPop = (event: PopStateEvent) => {
       const entry = menuEntry(), same = window.location.href === at.current;
       if (same && (entry || shown.current)) event.stopImmediatePropagation();
-      if (!entry) settle();
+      // Chromium reads the entry's scroll mode after this event, so handing it back here would undo it (measured
+      // December 18, 2026: the page jumped to the #section); it goes back once the step is over.
+      if (!entry) window.setTimeout(() => { if (!menuEntry()) settle(); }, 60);
       setOpen(entry && same && !wide.matches);
     };
     window.addEventListener('popstate', onPop, true);

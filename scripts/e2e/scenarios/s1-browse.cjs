@@ -9,7 +9,8 @@
 // switch: it works on /research and /methodology opened directly, and every page served with the inert placeholder
 // reads the same in miles and kilometres (a moved address's stub forwards before anyone reads it, keeping the query, to
 // a page with the working switch, so it is left out). Then a course page's contents link, a link away and Back, and a
-// link to a /methodology topic two folds deep.
+// link to a /methodology topic two folds deep. The Menu's own jobs: its Open data link, and the Back button, which
+// closes the open Menu instead of leaving the page.
 const fs = require('node:fs');
 const path = require('node:path');
 const { SITE, wiggle, openMenu, type } = require('../browser.cjs');
@@ -478,6 +479,46 @@ async function menuOpenData(h) {
   h.check('page views: /about, then /methodology once', JSON.stringify(paths) === JSON.stringify(['/about', '/methodology']), paths);
 }
 
+// The open Menu is one entry in the tab's history (components/SiteHeader.tsx), so a phone's Back button closes the sheet
+// and stays on the page (added December 18, 2026: before, Back with the menu open left the page). A link followed from
+// the menu takes that entry's place, so the Back after it goes to the page before. On an address with a #section, Back
+// closes the menu without jumping to that section again. The menu's own entry sends no page view.
+async function menuBack(h) {
+  const run = await h.run('the Menu and the Back button', PHONE);
+  const page = await run.newPage();
+  const open = async () => { await page.locator('.site-header .nav-toggle').click(); await page.waitForFunction(() => document.querySelector('#site-sheet.is-open')); await page.waitForTimeout(500); };
+  const state = () => page.evaluate(() => ({ path: location.pathname, hash: location.hash, y: Math.round(scrollY), open: !!document.querySelector('#site-sheet.is-open'),
+    dialog: document.querySelector('#site-sheet').getAttribute('role'), inert: document.querySelector('main').hasAttribute('inert'), locked: document.documentElement.classList.contains('has-sheet-open'),
+    focus: document.activeElement ? (document.activeElement.className || document.activeElement.tagName) : null, entry: !!(history.state && history.state.paceNotesMenu) }));
+  await page.goto(SITE + '/research', { waitUntil: 'load' });
+  await page.waitForTimeout(800);
+  await open();
+  await page.locator('#site-menu a[href="/tools"]').click();
+  await page.waitForURL(url => new URL(url).pathname === '/tools');
+  await page.waitForTimeout(800);
+  await page.evaluate(() => scrollTo(0, 500)); await page.waitForTimeout(300);
+  await page.evaluate(() => scrollTo(0, 380)); await page.waitForTimeout(500);
+  await open();
+  const shown = await state();
+  h.check('the open Menu is a dialog with the focus on Close, the page behind inert and its scroll locked', shown.open && shown.dialog === 'dialog' && shown.inert && shown.locked && /menu-close/.test(shown.focus) && shown.entry, shown);
+  await page.goBack(); await page.waitForTimeout(700);
+  const closed = await state();
+  h.check('Back closes the Menu and stays on the page, where it was scrolled, with the focus on the Menu button', !closed.open && closed.path === '/tools' && Math.abs(closed.y - 380) <= 2 && !closed.inert && !closed.locked && /nav-toggle/.test(closed.focus) && !closed.entry, closed);
+  await page.goBack(); await page.waitForTimeout(900);
+  const before = await state();
+  h.check('the next Back goes to the page before (a followed link took the Menu\'s entry)', before.path === '/research' && !before.open, before);
+  await page.goto(SITE + '/methodology#downloads', { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  await page.evaluate(() => scrollTo(0, 300)); await page.waitForTimeout(400);
+  await open();
+  await page.goBack(); await page.waitForTimeout(800);
+  const hashed = await state();
+  h.check('on an address with a #section, Back closes the Menu and the page stays where it was', !hashed.open && hashed.hash === '#downloads' && Math.abs(hashed.y - 300) <= 2 && !hashed.inert, hashed);
+  await run.close();
+  const paths = run.events().filter(({ e }) => e.event === '$pageview').map(({ e }) => e.properties.$pathname);
+  h.check('page views: /research, /tools, /research, /methodology (none for the Menu\'s entry)', JSON.stringify(paths) === JSON.stringify(['/research', '/tools', '/research', '/methodology']), paths);
+}
+
 // A /methodology topic two folds deep (#story-half-to-full inside Stories, #tools-predictor inside Tools), followed from
 // a page's own link client-side, on a phone: MethodsHash opens both folds without their opening animation and, two
 // animation frames later, brings the topic's summary under the header. Chromium ignores a scroll into a fold still drawn
@@ -527,6 +568,7 @@ module.exports = {
     { name: 'units switch', weight: 12, run: unitSwitch },
     { name: 'course page Back', weight: 8, run: h => courseBack(h, PHONE) },
     { name: 'Menu Open data', weight: 8, run: menuOpenData },
+    { name: 'Menu Back', weight: 8, run: menuBack },
     { name: 'methods link two folds deep', weight: 6, run: methodsDeepLink },
     { name: 'goal retype', weight: 8, run: goalRetype },
   ],
