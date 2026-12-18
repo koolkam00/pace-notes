@@ -30,7 +30,8 @@ const menuEntry = () => { try { return !!window.history.state?.[MENU_ENTRY]; } c
  * The open menu is one entry in the tab's history (pushed with the page's own URL and state, plus MENU_ENTRY), so the
  * phone's Back button or gesture closes the sheet instead of leaving the page; Close, Escape, the scrim and a drag step
  * back over that entry, and a link followed from the menu takes its place (Link `replace`), so Back from the next page
- * returns to this one, closed. Forward onto the entry opens the menu again.
+ * returns to this one, closed. Forward onto the entry opens the menu again (closing it then, on an address with a
+ * #section, lets Chromium scroll to that section: the entry behind was given its scroll back when the menu first closed).
  *
  * `brand` (the Pace Notes link and the credit) and `hints` (the menu rows' counts, lib/menu.ts) come from the root
  * layout, a server component, so neither their markup nor the data behind the counts is part of a page's JavaScript.
@@ -38,15 +39,28 @@ const menuEntry = () => { try { return !!window.history.state?.[MENU_ENTRY]; } c
 export default function SiteHeader({ brand, hints }: { brand: ReactNode; hints: MenuHints }) {
   const header = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
+  // For the popstate listener: whether the menu is open, and the address its history entry was pushed on.
+  const shown = useRef(false), at = useRef('');
+  shown.current = open;
+  const mode = useRef<ScrollRestoration | null>(null);
+  const settle = () => {
+    if (mode.current) { try { window.history.scrollRestoration = mode.current; } catch { /* Nothing to restore. */ } }
+    mode.current = null;
+  };
   // Close, Escape, the scrim, a drag: step back over the menu's own entry (popstate then confirms it is closed).
   const close = useCallback(() => {
     setOpen(false);
     if (menuEntry()) window.history.back();
   }, []);
   // A followed link takes the entry's place, so only the sheet closes.
-  const follow = useCallback(() => setOpen(false), []);
+  const follow = useCallback(() => { setOpen(false); window.setTimeout(() => { if (!menuEntry()) settle(); }, 400); }, []);
   const toggle = () => {
     if (open) { close(); return; }
+    at.current = window.location.href;
+    // Stepping back onto an address with a #section, a browser scrolls to that section again and focuses it (Chromium,
+    // measured December 18, 2026) unless the entry restores its scroll by hand. So this entry does while the menu is
+    // open; `settle` gives the browser its job back.
+    try { mode.current = window.history.scrollRestoration; window.history.scrollRestoration = 'manual'; } catch { mode.current = null; }
     try { window.history.pushState({ ...(window.history.state ?? {}), [MENU_ENTRY]: true }, ''); } catch { /* No entry: Back leaves the page, as before. */ }
     setOpen(true);
   };
@@ -55,17 +69,24 @@ export default function SiteHeader({ brand, hints }: { brand: ReactNode; hints: 
   // The reading bar's code loads only on a page that has one (a root with data-reading), once the page is interactive.
   const [ReadingBar, setReadingBar] = useState<ComponentType | null>(null);
 
-  useEffect(() => { setOpen(false); }, [path]);
+  useEffect(() => { setOpen(false); if (!menuEntry()) settle(); }, [path]);
   useEffect(() => {
     if (!ReadingBar && document.querySelector('main[data-reading], main [data-reading]')) import('./ReadingBar.client').then((m) => setReadingBar(() => m.default)).catch(() => {});
   }, [path, ReadingBar]);
 
   // Back closes the menu and Forward onto its entry opens it again (under 1000 px only: wider, there is no menu).
+  // Such a step changes no address, so it is the menu's alone and stops here, in the capture phase, before the router
+  // and the pages hear of it: the router would treat it as a visit and scroll to the address's #section again.
   useEffect(() => {
     const wide = window.matchMedia(WIDE);
-    const onPop = () => setOpen(menuEntry() && !wide.matches);
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    const onPop = (event: PopStateEvent) => {
+      const entry = menuEntry(), same = window.location.href === at.current;
+      if (same && (entry || shown.current)) event.stopImmediatePropagation();
+      if (!entry) settle();
+      setOpen(entry && same && !wide.matches);
+    };
+    window.addEventListener('popstate', onPop, true);
+    return () => window.removeEventListener('popstate', onPop, true);
   }, []);
   // An open menu closes when the page crosses 1000 px (the links are in the header there).
   useEffect(() => {

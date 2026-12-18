@@ -52,7 +52,9 @@ async function browse(h, device) {
   // A story from the home page's chapter list (its story cards left it in the redesign, WP1, October 17, 2026).
   await click('main .chapter-list a[href^="/stories/"]', /^\/stories\/[a-z-]+$/);
   for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 800); await page.waitForTimeout(120); }
-  for (const [, href] of MAIN) {
+  // 2026-12-18: Research is the fourth link now (it was the last), and the next step follows an analysis from /research,
+  // so the walk visits the five in an order that ends there.
+  for (const [, href] of [...MAIN.filter(([, h]) => h !== '/research'), ...MAIN.filter(([, h]) => h === '/research')]) {
     const from = new URL(page.url()).pathname, left = Date.now();
     await click(`nav.main-nav a[href="${href}"]`, href);
     // Leaving the runner search, the recorder starts again with a full snapshot of the next page.

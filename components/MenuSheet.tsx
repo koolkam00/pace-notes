@@ -45,6 +45,10 @@ export default function MenuSheet({ open, onClose, onFollow, hints }: { open: bo
   const sheet = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null), handOff = useRef(false);
   const drag = useRef<{ id: number; from: number; by: number } | null>(null);
+  // Lifts the page's inertness early, when a link is followed (see `followed`).
+  const release = useRef<(() => void) | null>(null);
+  // True when the press now being handled was on a link that goes nowhere, which `aim` stopped.
+  const stopped = useRef(false);
 
   // Before useDialog, so on closing the page is live again before the focus goes back to the Menu button.
   useEffect(() => {
@@ -54,6 +58,7 @@ export default function MenuSheet({ open, onClose, onFollow, hints }: { open: bo
       undo?.(); undo = null;
       sheet.current?.toggleAttribute('inert', !wide.matches && !open);
       if (open && !wide.matches && sheet.current) undo = inertOutside(sheet.current);
+      release.current = () => { undo?.(); undo = null; };
     };
     apply();
     // Each time it opens, the menu starts at its top, with no hand-off pending.
@@ -81,9 +86,16 @@ export default function MenuSheet({ open, onClose, onFollow, hints }: { open: bo
   const aim = (event: MouseEvent<HTMLDivElement>) => {
     handOff.current = false;
     const link = samePage(event);
-    if (link && !link.hash) { event.preventDefault(); onClose(); }
+    stopped.current = !!link && !link.hash;
+    if (stopped.current) { event.preventDefault(); onClose(); }
   };
-  const followed = (event: MouseEvent<HTMLDivElement>) => { if (samePage(event)?.hash) onFollow(); };
+  // A followed link makes the page live again at once: the next page's section takes the focus as it arrives (Next
+  // focuses a link's #id), before the header has seen the new path and closed the menu, and an inert page cannot take it.
+  const followed = (event: MouseEvent<HTMLDivElement>) => {
+    const link = samePage(event);
+    if (open && !stopped.current && event.target instanceof Element && event.target.closest('a[href]')) release.current?.();
+    if (link?.hash) onFollow();
+  };
 
   // The grab bar and the sheet's head drag the sheet down with the finger; let go past 30% of its height and it closes.
   const move = (y: number) => { if (panel.current) panel.current.style.transform = y > 0 ? `translateY(${y}px)` : ''; };

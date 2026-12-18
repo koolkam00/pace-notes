@@ -74,7 +74,8 @@
   .main-nav > a { flex-direction: column; align-items: flex-start; gap: 2px; }
   .nav-hint { text-align: left; }
   .menu-units { flex-direction: column; align-items: flex-start; }
-  .units-choice button { padding: 0 var(--s-2); }
+  .units-choice { grid-auto-columns: auto; }
+  .units-choice button { min-width: 44px; padding: 0 6px; font-size: var(--t-label); }
   .nav-more { grid-template-columns: 1fr; }
 }
 
