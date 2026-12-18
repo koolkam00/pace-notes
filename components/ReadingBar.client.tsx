@@ -11,7 +11,7 @@ type Page = { marker?: string; short?: string; ticks: number[] };
 /**
  * The reading bar (the redesign spec, sections 2.4 and 3.5), mounted by SiteHeader under its row: on a page whose root
  * carries data-reading (lib/chapters.ts readingAttrs), it takes the header's place while the header is away (scrolling
- * down, under 1180 px). Left, the chapter's marker and the page's short title; right, the minutes left; along the bottom
+ * down, under 1000 px). Left, the chapter's marker and the page's short title; right, the minutes left; along the bottom
  * a 2 px line, ink up to the reading position, a signal dot at it and a tick at every beat ([data-beat]) start.
  *
  * Minutes left: the words of the beats still below the screen ÷ 238 (Values tables left out), plus 12 s for each figure

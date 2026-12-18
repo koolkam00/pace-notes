@@ -57,7 +57,7 @@ const INTERACTIONS = [
       if (ctx.profile === 'zoom') {
         const links = await page.evaluate(async () => {
           const out = [];
-          for (const a of document.querySelectorAll('#site-menu a, #site-sheet .chapter-link')) {
+          for (const a of document.querySelectorAll('#site-sheet a')) {
             a.scrollIntoView({ block: 'nearest' });
             await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
             const box = a.getBoundingClientRect();
@@ -69,9 +69,6 @@ const INTERACTIONS = [
           return { h: innerHeight, out };
         });
         for (const l of links.out) if (l.top < 0 || l.bottom > links.h || l.over > 1) problems.push(`"${l.text}" cannot be scrolled fully into view or overflows its row (${JSON.stringify(l)})`);
-        await page.evaluate(() => { const a = document.querySelector('#site-sheet .chapter-link'); if (a) a.scrollIntoView({ block: 'start' }); });
-        await pause(page, 300);
-        await snap('menu-chapters');
       }
       await page.keyboard.press('Escape');
       await pause(page, 650);

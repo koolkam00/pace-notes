@@ -1,6 +1,7 @@
-/* The site header (components/SiteHeader.tsx; the redesign spec, section 2.4). 56 px on phones, 64 px from 900 px: the
-   brand, the units switch and the Menu button; from 1180 px the five links inline and the Chapters button (menu.css).
-   Solid paper: a frosted surface went muddy over the night bands and ghosted the words under it. Under 1180 px it slides up out of view while the
+/* The site header (components/SiteHeader.tsx; the site-ten spec, section 9). 56 px on phones, 64 px from 900 px, page
+   ground with a hairline below: the mark and the name, the units switch and the Menu button; from 1000 px "by Andrew
+   Kam" beside the name and the five places as words (menu.css). No orange control: the mark is the only orange.
+   Solid paper: a frosted surface went muddy over the night bands and ghosted the words under it. Under 1000 px it slides up out of view while the
    reader scrolls down and returns on the way back up, by transform only, so nothing below it moves.
 
    Its surface is drawn by ::before, never the header itself: a transform on the header would become the containing
@@ -15,81 +16,89 @@
 .header-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: var(--header-h); }
 
 /* ---------- Brand ---------- */
-/* The brand and, under the name at every width, the owner's credit: quiet and small, on a tight second line that keeps
-   the row 56 px (the credit lets taps through to the link above it). */
-.header-brand { display: grid; justify-items: start; min-width: 0; }
-.header-credit { margin: -11px 0 0 36px; font-family: var(--sans); font-size: .75rem; font-weight: 500; line-height: 1.3; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+/* The mark and the name; from 1000 px the owner's credit sits beside the name, quiet and small. Under 1000 px the menu's
+   last line carries it (and the footer, at every width). */
+.header-brand { display: flex; align-items: center; gap: 12px; min-width: 0; margin-right: auto; }
+.header-credit { display: none; padding-top: 3px; font-family: var(--sans); font-size: var(--t-label); font-weight: 400; line-height: 1; color: var(--ink-3); white-space: nowrap; }
 .site-title {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; color: var(--ink); white-space: nowrap;
   font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440;
-  font-size: 1.25rem; line-height: 1; letter-spacing: -.015em;
+  font-size: 1.1875rem; line-height: 1; letter-spacing: -.01em;
 }
 .site-title:hover { color: var(--ink); text-decoration: none; }
-.brand-mark { position: relative; display: block; flex: none; width: 26px; height: 26px; overflow: hidden; border-radius: 50%; background: var(--accent); }
-.brand-mark i { position: absolute; display: block; height: 2.6px; border-radius: 2px; background: var(--on-accent); }
-.brand-mark i:nth-child(1) { left: 5px; right: 5px; top: 7.5px; }
-.brand-mark i:nth-child(2) { left: 8px; right: 5px; top: 12.4px; }
-.brand-mark i:nth-child(3) { left: 5px; right: 9px; top: 17.3px; }
+.site-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
+/* The mark: three ink lines on the accent disc, drawn on a 26 px box and scaled with it (--mark). */
+.brand-mark { --mark: 26px; position: relative; display: block; flex: none; width: var(--mark); height: var(--mark); overflow: hidden; border-radius: 50%; background: var(--accent); }
+.brand-mark i { position: absolute; display: block; height: calc(var(--mark) * .1); border-radius: 2px; background: var(--on-accent); }
+.brand-mark i:nth-child(1) { left: 19.2%; right: 19.2%; top: 28.8%; }
+.brand-mark i:nth-child(2) { left: 30.8%; right: 19.2%; top: 47.7%; }
+.brand-mark i:nth-child(3) { left: 19.2%; right: 34.6%; top: 66.5%; }
 
-/* ---------- Controls: units, Menu, Chapters ---------- */
-.header-controls { display: flex; align-items: center; gap: var(--s-1); margin-left: auto; }
+/* ---------- Controls: units, Menu ---------- */
+.header-controls { display: flex; align-items: center; gap: var(--s-2); }
 
-/* The units switch (components/UnitsProvider.tsx, markup unchanged): a segmented pair, MI and KM on screen and Miles and
-   Kilometres as the buttons' names. Each button is a 44 px target; the track and the thumb are drawn inside it. */
-.unit-switch { position: relative; display: flex; flex: none; align-items: center; height: 44px; }
-.unit-switch::before { content: ''; position: absolute; inset: 6px 0; border-radius: var(--r-pill); background: var(--paper-sunk); }
+/* The units switch (components/UnitsProvider.tsx): a 50 px sunk pill with two 44 px thumbs, MI and KM on screen and
+   Miles and Kilometers as the buttons' names. The raised thumb is the chosen unit. */
+.unit-switch { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; height: 50px; padding: 3px; overflow: hidden; border-radius: var(--r-pill); background: var(--paper-sunk); }
 .unit-switch button {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; height: 44px; padding: 0 10px;
+  position: relative; z-index: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; height: 44px; padding: 0 var(--s-2);
   border: 0; border-radius: var(--r-pill); background: transparent; box-shadow: none; color: var(--ink-3);
-  font-family: var(--sans); font-size: .75rem; font-weight: 600; letter-spacing: .06em; line-height: 1; text-transform: uppercase;
+  font-family: var(--sans); font-size: var(--t-label); font-weight: 600; letter-spacing: .04em; line-height: 1; text-transform: uppercase;
   transition: color var(--d-quick) var(--ease-out);
 }
-.unit-switch button::before { content: ''; position: absolute; inset: 9px 3px; z-index: -1; border-radius: var(--r-pill); background: var(--control-thumb); box-shadow: var(--shadow-raise); opacity: 0; transform: scale(.9); transition: opacity var(--d-quick) var(--ease-out), transform var(--d-toggle) var(--spring); }
-.unit-switch button { z-index: 0; }
+.unit-switch button::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--r-pill); background: var(--control-thumb); box-shadow: var(--shadow-raise); opacity: 0; transition: opacity var(--d-quick) var(--ease-out); }
 .unit-switch button[aria-pressed='true'] { color: var(--ink); }
-.unit-switch button[aria-pressed='true']::before { opacity: 1; transform: none; }
+.unit-switch button[aria-pressed='true']::before { opacity: 1; }
 .unit-switch button:hover { border-color: transparent; color: var(--ink); }
-.unit-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
+.unit-switch button:active::before { opacity: 1; background: var(--rule); }
+.unit-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 .unit-switch .unit-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 /* The inert copy on the few pages whose text never changes with the units (the moved addresses' stubs and the 404): it
    keeps the switch's room, unseen, so the header is the same on every page (Menu and Chapters never shift). */
 .unit-switch-placeholder { visibility: hidden; }
-.unit-switch-placeholder::before { content: none; }
 .unit-switch-placeholder button { width: 44px; padding: 0; font-size: 0; pointer-events: none; }
 
-.nav-toggle, .chapters-toggle {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-width: 44px; min-height: 44px; padding: 0 12px;
-  border: 0; border-radius: var(--r-pill); background: transparent; box-shadow: none; color: var(--ink);
-  font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1;
-  transition: background-color var(--d-quick) var(--ease-out), transform var(--d-release) var(--spring);
+/* The Menu button: the word and a two-line glyph. */
+.nav-toggle {
+  display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s-2); min-width: 44px; min-height: 44px; padding: 0 0 0 6px;
+  border: 0; border-radius: var(--r-sm); background: transparent; box-shadow: none; color: var(--ink);
+  font-family: var(--sans); font-size: 1rem; font-weight: 600; line-height: 1;
 }
-.nav-toggle:hover, .chapters-toggle:hover { border-color: transparent; background: var(--paper-sunk); }
-.nav-toggle:active, .chapters-toggle:active { transform: scale(.96); transition-duration: var(--d-press); }
-.nav-toggle:focus-visible, .chapters-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.nav-toggle svg, .chapters-toggle svg { flex: none; }
-.chapters-toggle { display: none; }
+.nav-toggle:hover { border-color: transparent; background: transparent; }
+.nav-toggle:active { color: var(--ink-2); }
+.nav-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.nav-toggle-glyph { flex: none; width: 18px; height: 8px; border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; }
 /* The no-JavaScript stand-in for Menu (a link to the contents): shown only by app/layout.tsx's noscript style. */
 .nav-fallback { display: none; align-items: center; min-height: 44px; padding: 0 12px; color: var(--ink); font-family: var(--sans); font-size: .9375rem; font-weight: 600; text-decoration: none; }
 
 /* Narrow (a 320 px phone, or zoom): the Menu button is its glyph alone; "Menu" stays its name. */
 @media (max-width: 359.98px) {
-  .nav-toggle { width: 44px; padding: 0; }
+  .nav-toggle { width: 44px; padding: 0; justify-content: center; }
   .nav-toggle-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 }
 /* 200% zoom on a phone (195 px): the controls take a second row under the brand. The header's height token then follows
-   both rows (the brand row: the 44 px title and the credit's 1.3 lines of .75rem pulled up 11 px; the 44 px controls;
+   both rows (the 44 px brand row; the 50 px controls;
    the row's foot), so anchors, focused controls and sticky rails clear the whole header: with the one-row 56 px, Shift+Tab
    left focused controls half under it (post-merge review, round 3, October 31, 2026). Set here, beside the wrap, not in
    tokens.css, whose bytes every share card's stamp binds. */
 @media (max-width: 299.98px) {
-  :root { --header-h: calc(44px + .75rem * 1.3 - 11px + 44px + var(--s-1)); }
+  :root { --header-h: calc(44px + 50px + var(--s-1)); }
   .header-inner { flex-wrap: wrap; gap: 0; padding-bottom: var(--s-1); }
   .header-controls { flex: 1 1 100%; justify-content: space-between; margin-left: 0; }
   /* With no unit switch the Menu button is alone on its row: it keeps to the right, where it sits on row one. */
   .header-controls > .unit-switch-placeholder + .nav-toggle { margin-left: auto; }
 }
-@media (min-width: 1180px) {
+/* From 600 px there is room: the name and the mark at full size, the switch's thumbs wider, Menu at 88 px. */
+@media (min-width: 600px) {
+  .header-inner { gap: var(--s-4); }
+  .site-title { gap: 10px; font-size: 1.3125rem; }
+  .brand-mark { --mark: 28px; }
+  .header-controls { gap: var(--s-4); }
+  .unit-switch button { min-width: 46px; padding: 0 14px; }
+  .nav-toggle { min-width: 88px; gap: 10px; padding: 0 4px 0 8px; }
+}
+@media (min-width: 1000px) {
+  .header-credit { display: inline; }
   .nav-toggle { display: none; }
-  .chapters-toggle { display: inline-flex; }
-  .header-controls { gap: var(--s-2); }
+  .header-controls { align-self: stretch; gap: var(--s-3); }
 }
