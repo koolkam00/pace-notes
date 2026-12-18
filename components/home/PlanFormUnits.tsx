@@ -1,23 +1,33 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useUnits } from '@/components/UnitsProvider';
 import { keypadInput } from '@/lib/keypad';
 
+/** The planner's goals, 1:30 to 8:00 (lib/tools/plan.ts PLAN_GOAL_MIN_S and PLAN_GOAL_MAX_S; verify-tools holds the two together). */
+const GOAL = { context: 'marathon', min: 5400, max: 28800 } as const;
+/** The words of lib/tools/plan.ts GOAL_PROBLEM, written here so the home page does not load the planner's library for them. */
+export const HOME_GOAL_PROBLEM = 'Enter a time from 1:30 to 8:00.';
+
 /**
  * The home page's course-and-goal form is a plain GET form to /tools/plan, so it works before (and without) the page's
- * JavaScript. Once this has run it adds the two things only the browser knows: the visitor's units, as `units=km` when
+ * JavaScript. Once this has run it adds the things only the browser can do: the visitor's units, as `units=km` when
  * kilometres are chosen (a disabled field is not sent, so miles, the default, add nothing), and an empty goal left out,
  * so the planner opens at its 4:00 example, as the field's placeholder shows (with All courses left out too, since that
  * is the planner's default). Before then, or without JavaScript, an
- * empty goal is sent as `goal=`, which the planner reads as a cleared goal and asks for one (S1 checks both). It also
+ * empty goal is sent as `goal=`, which the planner reads as no goal and asks for one (S1 checks both). It also
  * makes the goal's dot key type a colon (lib/keypad.ts: the numeric keypad has no colon); without it a typed "3.30" is
  * sent as it is, and the planner reads it as 3:30 too.
- * Nothing is read or sent anywhere else: the form submits as it would without this.
+ * The goal is read before it is sent (December 18, 2026), by the tools' one reader (lib/tools/time.ts readTime, loaded when
+ * the field takes focus, so the page does not carry it): "345" goes as goal=3:45, and a goal the planner cannot use
+ * (9:00, abc) is not sent at all: the form stays, the field is marked (aria-invalid, described by the message) and the
+ * message under it names the range. Without JavaScript the text goes as typed and the planner reads it the same way.
+ * Nothing is read or sent anywhere else.
  */
 export default function PlanFormUnits() {
   const { units, resolved } = useUnits();
   const field = useRef<HTMLInputElement>(null);
+  const [problem, setProblem] = useState(false);
   useEffect(() => {
     const form = field.current?.form;
     if (!form) return;
@@ -29,13 +39,51 @@ export default function PlanFormUnits() {
       if (event.formData.get('course') === 'all') event.formData.delete('course');
     };
     const goal = form.elements.namedItem('goal');
-    const colons = (event: Event) => { if (event.target instanceof HTMLInputElement) keypadInput(event.target, event); };
+    if (!(goal instanceof HTMLInputElement)) {
+      form.addEventListener('formdata', dropEmptyGoal);
+      return () => form.removeEventListener('formdata', dropEmptyGoal);
+    }
+    type Reader = typeof import('@/lib/tools/time');
+    let reader: Reader | null = null;
+    const load = () => import('@/lib/tools/time').then((m) => { reader = m; return m; });
+    const mark = (bad: boolean) => {
+      setProblem(bad);
+      if (bad) { goal.setAttribute('aria-invalid', 'true'); goal.setAttribute('aria-describedby', 'home-plan-goal-problem'); }
+      else { goal.removeAttribute('aria-invalid'); goal.removeAttribute('aria-describedby'); }
+    };
+    /** True when the goal can go to the planner: empty (its example), or readable, then written as H:MM or H:MM:SS. */
+    const check = (m: Reader) => {
+      const { seconds } = m.readTime(goal.value, GOAL);
+      if (seconds === null) { mark(true); goal.focus(); return false; }
+      goal.value = seconds % 60 ? m.formatDuration(seconds, true) : m.formatHM(seconds);
+      return true;
+    };
+    const submit = (event: Event) => {
+      if (!goal.value.trim()) return;
+      if (reader) { if (!check(reader)) event.preventDefault(); return; }
+      // The reader has not arrived yet (the field never had focus: a restored or autofilled goal): wait for it, then send.
+      // If it cannot load, the form goes as it would without JavaScript and the planner reads the goal.
+      event.preventDefault();
+      load().then((m) => { if (check(m)) form.submit(); }, () => form.submit());
+    };
+    const typed = (event: Event) => { keypadInput(goal, event); mark(false); };
+    const warm = () => { void load().catch(() => undefined); };
     form.addEventListener('formdata', dropEmptyGoal);
-    if (goal instanceof HTMLInputElement) goal.addEventListener('input', colons);
+    form.addEventListener('submit', submit);
+    goal.addEventListener('input', typed);
+    goal.addEventListener('focus', warm, { once: true });
     return () => {
       form.removeEventListener('formdata', dropEmptyGoal);
-      if (goal instanceof HTMLInputElement) goal.removeEventListener('input', colons);
+      form.removeEventListener('submit', submit);
+      goal.removeEventListener('input', typed);
+      goal.removeEventListener('focus', warm);
     };
   }, []);
-  return <input ref={field} type="hidden" name="units" value="km" disabled={!(resolved && units === 'km')} />;
+  return (
+    <>
+      <input ref={field} type="hidden" name="units" value="km" disabled={!(resolved && units === 'km')} />
+      {/* Always in the page, so the words are announced the moment they show; empty, it takes no room (home.css). */}
+      <p className="home-plan-problem" id="home-plan-goal-problem" role="status">{problem ? HOME_GOAL_PROBLEM : ''}</p>
+    </>
+  );
 }

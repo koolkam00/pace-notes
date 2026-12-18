@@ -84,6 +84,10 @@
 .home-plan select:hover, .home-plan input:hover { border-color: transparent; }
 /* The cell draws the focus ring, so the control itself needs none of its own. */
 .home-plan select:focus, .home-plan input:focus, .home-plan select:focus-visible, .home-plan input:focus-visible { outline: none; border-color: transparent; box-shadow: none; }
+/* The goal's problem (PlanFormUnits): a status line that is always in the page, out of the layout while it is empty. */
+.home-plan-problem { margin: 0; font-size: var(--t-small); font-weight: 600; line-height: 1.45; color: var(--night-signal-ink); }
+.home-plan-problem:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.home-plan input[aria-invalid='true'] { color: var(--night-signal-ink); }
 .home-plan-button { margin: 0; }
 
 /* The other two: a quiet line of links under the button, no boxes. */
