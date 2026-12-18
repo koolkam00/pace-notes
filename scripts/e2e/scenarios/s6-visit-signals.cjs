@@ -744,6 +744,14 @@ async function raceReport(h) {
   await inSheet('Copy link').click();
   await page.waitForTimeout(400);
   const copied = await page.evaluate(() => window.__e2eCopied || '');
+  // 2026-12-18: wait for the last press's event to be sent before the tab closes. The SDK batches these four events and
+  // sends the batch 3 s after the first of them, which is about when this visit ends (measured here: the batch at 7.71
+  // to 7.79 s, the close at 7.82 to 7.89 s). A tab that closes before the batch's timer has them in the unload beacon,
+  // and one that closes after the request has them too; one that closes in between, while posthog-js is still
+  // compressing the batch (asynchronously, before it calls fetch), has emptied the queue and sent nothing, so all four
+  // were lost (CI, pull request #110: 5 events, both lists empty, a $pageleave beacon without them). The checks below
+  // are unchanged, and an event that is never sent still fails them once this wait gives up.
+  await waitFor(() => named(run, 'tool_used').some(p => p.$pathname === '/report' && p.action === 'copy_link'), 15000, 100);
   await run.close();
   h.inspect.invariants(run);
   const exported = named(run, 'report_exported').map(p => `${p.$pathname}:${p.format}`);
