@@ -7,17 +7,18 @@ import Steppers from './Steppers';
 /**
  * The scrubber (the redesign spec, section 3.5): touch the data.
  *
- * `mode="needle"` (default): a 1.5 px signal needle down the plot, drawn behind the marks, a gap for the tick labels,
- * then a stem to a 20 px crown in the row under the axis. With `points.y` (a histogram) the needle instead stops just
+ * `mode="needle"` (default): a dashed 1 px ink needle down the plot, drawn behind the marks, ending in an open ink
+ * ring on the axis (`.scrub-foot`). Orange stays the reading; the reader's selection is ink. The readout carries two
+ * 48 px steppers (`Steppers`, "Previous/Next {stepName}") that move one point, so nothing needs a drag. With `points.y` (a histogram) the needle instead stops just
  * above the top of the column it reads, so the column itself stays in view (`points.yAlt` gives the tops under the
  * figure's other lens); while it is away from the headline's point (`home`, default `initial`) the root carries
- * is-away, and the reading mark turns ink so only one orange mark shows. A horizontal drag (a 6 px move with
+ * is-away (the reading mark keeps its orange). A horizontal drag (a 6 px move with
  * |dx| > 1.2·|dy|) scrubs and a vertical one scrolls (touch-action: pan-y); a tap sets the needle; on desktop, hover moves
  * it and leaving returns it to the last tap. The needle sits on the nearest point and never eases; within 8 px of a detent
  * it snaps there, the detent's dot flashes and Android ticks (navigator.vibrate(3)).
  *
  * `mode="pick"`: the nearest point to a tap (in both directions) is ringed and read out, for dot strips, scatters and
- * waffles. No needle and no crown. With `prompt`, nothing is ringed or read out until the reader picks a point (a tap,
+ * waffles. No needle. With `prompt`, nothing is ringed or read out until the reader picks a point (a tap,
  * a key, or on desktop a hover): the readout holds the prompt in its reserved space, so nothing moves when it fills.
  *
  * Keyboard: role="slider"; arrows step one point, PageUp and PageDown go to the next and previous detent (with none that
@@ -27,7 +28,7 @@ import Steppers from './Steppers';
  * words first, not a reading before its H1 (the predictor's status line waits the same way; a scrolly's 'scrub-to'
  * moves the needle without speaking). It speaks only for a move the focused slider's own value does not announce, and
  * empties four seconds later. The default position is the detent the headline names, so the H1 and the readout agree.
- * Without JavaScript the slider is no focus stop and its crown row is hidden (app/layout.tsx), so nothing invites a
+ * Without JavaScript the slider is no focus stop and its steppers and axis ring are hidden (app/layout.tsx), so nothing invites a
  * move that cannot happen.
  */
 export type ScrubPoints = {
