@@ -452,15 +452,23 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   // The pace card's panel is not in the page until it is asked for (its canvas code loads then).
   assert.doesNotMatch(html, /pace-card/, 'The pace card loads on demand'); ok();
   // What follows the visitor's goal and course is left out of recordings (.tool-results, lib/replay-policy.ts): the answer,
-  // the splits and the data panel on the first render (the basis too, where a course has one), and the pace card's panel.
-  assert.deepEqual([...html.matchAll(/class="tool-results ([\w-]+)/g)].map((m) => m[1]), ['plan-answer-slot', 'plan-splits-slot', 'plan-data-slot']); ok();
+  // the basis (its box is always in the page, empty where a course has no terrain splits), the splits, the data panel and
+  // the print block, and the pace card's panel.
+  // 2026-12-19: the list gained the basis and the print block. The browser comparison (S2, I9) found the print block's
+  // classes in a recording and the basis's box on one course only; both are now left-out regions on every course.
+  assert.deepEqual([...html.matchAll(/class="tool-results ([\w-]+)/g)].map((m) => m[1]), ['plan-answer-slot', 'plan-basis', 'plan-splits-slot', 'plan-data-slot', 'print-only']); ok();
+  assert.match(html, /<div class="tool-results print-only"><div class="plan-print print-only">/, 'The print block is inside a left-out region'); ok();
   assert.match(sourceOf('components/tools/PaceCardSheet.tsx'), /<div className="tool-results pace-card" data-not-edit="">/, 'The pace card\'s panel is left out of recordings and is not an edit'); ok();
   const planSource = sourceOf('components/tools/RacePlan.tsx');
   assert.match(planSource, /const PaceCardSheet = dynamic\(\(\) => import\('@\/components\/tools\/PaceCardSheet'\), \{ ssr: false \}\);/, 'The pace card is a lazy import'); ok();
   assert.doesNotMatch(planSource, /from '@\/lib\/tools\/pace-card'/, 'The planner never imports the canvas code itself'); ok();
   assert.match(planSource, /useQueryState\(DEFAULTS\)/); assert.match(planSource, /const DEFAULTS = \{ course: 'all', goal: '4:00', pace: '', paces: '' \};/, 'The planner keeps exactly course, goal, the band\'s even-pace choice and the stretch-pace option in its address'); checks += 2;
   // On all courses (the example) the band is even pace: no Terrain | Even pace choice, no terrain line and no badge on the band.
-  assert.doesNotMatch(html, /band-choice|plan-basis|Terrain|terrain splits|evidence-research|Ground/, 'All courses: even pace, no terrain, no choice and no ground'); ok();
+  // 2026-12-19: the basis's box is always in the page now (see the left-out regions above); on all courses it is empty,
+  // which `.plan-basis:empty` hides, so the check is that the box holds nothing, and no basis control or words exist.
+  assert.match(html, /<div class="tool-results plan-basis no-print" id="plan-band-choice"><\/div>/, 'All courses: the basis\'s box is empty'); ok();
+  assert.match(sourceOf('app/styles/pages/tools/plan.css'), /\.plan-basis:empty \{ display: none; \}/, 'An empty basis takes no room'); ok();
+  assert.doesNotMatch(html, /[" ]band-choice[" ]|plan-basis-|Terrain|terrain splits|evidence-research|Ground/, 'All courses: even pace, no terrain, no choice and no ground'); ok();
   assert.doesNotMatch(planSource, /trackAnalytics|posthog/i, 'The planner sends no event of its own'); ok();
 }
 
