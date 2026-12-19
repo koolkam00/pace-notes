@@ -74,6 +74,10 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
   const hollow = page.listed.filter((l) => l.use !== 'counted').map((l) => ({ year: l.year, display: tierWords(l.tier, l.weakerSource) }));
   const valueDomain: [number, number] = [0, Math.max(0.1, Math.ceil(Math.max(...editions.map((e) => e.slowdown)) * 10) / 10)];
   const extremeLabel = (p: YearPoint) => `${p.year} · ${p.display}`;
+  // The strip's value scale: a labelled gridline every 10 points (every 20 where the domain passes 30%), from the
+  // domain the strip is drawn on, so the scale and the stems agree.
+  const gridStep = valueDomain[1] > 0.3 + 1e-9 ? 0.2 : 0.1;
+  const grid = Array.from({ length: Math.floor(valueDomain[1] / gridStep + 1e-9) }, (_, k) => (k + 1) * gridStep).map((v) => ({ value: v, label: pct(v) }));
   // With the sentence, the strip opens on the edition it accents (the high end), so the needle, the readout and the
   // orange word name one year, and no other label: the sentence names the low end, and a label beside the needle read
   // as the needle's own (critic round 2). Without it, the latest edition the policy keeps, with the extremes labelled.
@@ -86,7 +90,8 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
       selected={opening}
       valueDomain={valueDomain} average={s.slowdown} averageLabel="Average year" averageOnLine gaps="not in the data" hollow={hollow}
       extremeLabel={extremeLabel} labelled={labelled}
-      label={`Sustained slowdown in ${display}, edition by edition, ${span}`} height={100} heightMd={168} signal={reading.guard} />
+      grid={grid} axisTitle="Share of finishes with a sustained slowdown, each edition"
+      label={`Sustained slowdown in ${display}, edition by edition, ${span}`} height={132} heightMd={176} signal={reading.guard} />
   );
   // Two editions are two lollipops (their numbers are in "All numbers"): the strip is drawn from three.
   const stripped = editions.length >= 3;

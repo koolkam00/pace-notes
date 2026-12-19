@@ -68,13 +68,15 @@ type Props = {
   onIndex?: (index: number) => void;
   /** Pick mode: the readout's words until a point is picked ("Choose a dot to see its course"); nothing is ringed till then. */
   prompt?: string;
+  /** The value axis's title in words (FrameHead's AxisTitle), drawn between the readout and the plot. */
+  title?: ReactNode;
   /** What one step of the steppers is, in the singular, for their names ("Previous minute"); "value" without it. */
   stepName?: string;
 };
 
 const SNAP_PX = 8;
 
-export default function Scrubber({ points, initial, home, detents = [], label, mode = 'needle', children, axis, tone = 'ink', onIndex, prompt, stepName = 'value' }: Props) {
+export default function Scrubber({ points, initial, home, detents = [], label, mode = 'needle', children, axis, tone = 'ink', onIndex, prompt, stepName = 'value', title }: Props) {
   const n = points.x.length;
   const clamp = (i: number) => Math.max(0, Math.min(n - 1, i));
   const [index, setIndex] = useState(clamp(initial));
@@ -257,6 +259,7 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
       {waiting ? <Readout hidden keyText={prompt} value="" steps={steps} />
         : <Readout hidden keyText={points.keys[index]} value={points.values[index]} tone={tone} side={points.side?.map((s) => ({ label: s.label, value: s.values[index] }))} steps={steps} />}
       <p className="sr-only" aria-live="polite">{settled}</p>
+      {title}
       <div className="scrub-area" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(e) => end(e, false)} onPointerCancel={(e) => end(e, true)} onPointerLeave={onPointerLeave}>
         {/* A focus stop only once the island runs (the frame measured): the static page's slider ignored every key
             (round 5 review). */}

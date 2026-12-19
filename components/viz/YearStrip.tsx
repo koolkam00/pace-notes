@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import ChartFrame from './ChartFrame';
+import { AxisTitle } from './FrameHead';
 import Axis from './Axis';
-import Plot, { Baseline, RefLine } from './Plot';
+import Plot, { Baseline, Gridlines, RefLine } from './Plot';
 import Scrubber from './Scrubber.client';
 import Annotation from './Annotation';
 import { placedBox, placeLabels, REF_WIDTH, textWidth, widthClass, type LabelItem, type PlacedLabel } from './labels';
@@ -16,6 +17,8 @@ import { extent, linear, pc, yScale } from './scale';
  * The years it labels (by default the highest and lowest) keep one label format, lifted on a leader where neighbours
  * crowd them; the label under the needle hides, since the readout says it. The average is a dashed reference, named in
  * the key or (`averageOnLine`) on the line itself. With `gaps`, a year between editions gets a faint tick at its foot.
+ * With `grid` the value scale is drawn: labelled gridlines whose labels sit in a gutter at the left, clear of the stems
+ * (December 18, 2026: the course pages' strip had years on x and no y scale; the site-ten critique).
  */
 export type YearPoint = { year: number; value: number; display: string; side?: string[] };
 
@@ -54,15 +57,23 @@ export function yearPad(first: number, last: number): number {
 
 /** A year with results that has no value on the strip (a course page's edition that is not counted): a hollow mark at the foot, a scrub point whose readout names it. */
 export type HollowYear = { year: number; display: string };
-type LayoutProps = { editions: YearPoint[]; selected?: number; valueDomain?: [number, number]; average?: number; height: number; extremeLabel?: (p: YearPoint) => string; labelled?: number[]; gaps?: string; hollow?: HollowYear[] };
+/** A labelled gridline of the value scale ("20%"). */
+export type GridTick = { value: number; label: string };
+type LayoutProps = { editions: YearPoint[]; selected?: number; valueDomain?: [number, number]; average?: number; height: number; extremeLabel?: (p: YearPoint) => string; labelled?: number[]; gaps?: string; hollow?: HollowYear[]; grid?: GridTick[] };
+
+/** The px a value scale's labels take at the plot's left, so no stem stands in them. */
+const GRID_GUTTER = 38;
 
 /** The strip's scales, scrub points and placed labels (shared by the chart and stripLabels). */
-function layout({ editions, selected, valueDomain, average, height, extremeLabel, labelled, gaps, hollow = [] }: LayoutProps) {
+function layout({ editions, selected, valueDomain, average, height, extremeLabel, labelled, gaps, hollow = [], grid }: LayoutProps) {
   const sorted = [...editions].sort((a, b) => a.year - b.year);
   const open = hollow.filter((h) => !sorted.some((e) => e.year === h.year));
   const first = Math.min(sorted[0].year, ...open.map((h) => h.year)), last = Math.max(sorted[sorted.length - 1].year, ...open.map((h) => h.year));
   const pad = yearPad(first, last);
-  const x = linear([first - pad, last + pad]);
+  // With a value scale, the years start a gutter in from the left (at the narrowest phone), where its labels sit.
+  const g = GRID_GUTTER / REF_WIDTH;
+  const padLeft = grid?.length ? Math.max(pad, (g * (last - first + pad)) / (1 - g)) : pad;
+  const x = linear([first - padLeft, last + pad]);
   const [lo, hi] = valueDomain ?? [0, extent(sorted.map((e) => e.value))[1]];
   const y = yScale(lo, hi, { top: 0.22 });
   const maxI = sorted.reduce((b, e, i) => (e.value > sorted[b].value ? i : b), 0);
@@ -123,7 +134,7 @@ export function stripLabels(props: LayoutProps): { year: number; minWidth: numbe
   return placed.map((l) => ({ year: sorted[Number(l.id.slice(1))].year, minWidth: l.minWidth, under: !!l.under }));
 }
 
-export default function YearStrip({ editions, selected, sideLabels = [], valueDomain, average, averageLabel = 'Average', averageOnLine = false, gaps, hollow, label, values, height = 160, heightMd = 200, extremeLabel, labelled, signal = false }: {
+export default function YearStrip({ editions, selected, sideLabels = [], valueDomain, average, averageLabel = 'Average', averageOnLine = false, gaps, hollow, label, values, height = 160, heightMd = 200, extremeLabel, labelled, signal = false, grid, axisTitle }: {
   editions: YearPoint[]; selected?: number; sideLabels?: string[]; valueDomain?: [number, number]; average?: number; averageLabel?: string;
   /** Name the average on its own line (its right end, else its left, clear of every stem that crosses it), not in a key. */
   averageOnLine?: boolean;
@@ -142,8 +153,12 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
   extremeLabel?: (p: YearPoint) => string;
   /** The years to label; default the highest and lowest editions. */
   labelled?: number[];
+  /** The value scale: labelled gridlines (3 to 5 with the baseline), their labels in a gutter at the plot's left. */
+  grid?: GridTick[];
+  /** The value axis's title in words, above the plot. */
+  axisTitle?: ReactNode;
 }) {
-  const { sorted, first, last, x, y, maxI, minI, sel, scrubOf, placed, years, missing, open } = layout({ editions, selected, valueDomain, average, height, extremeLabel, labelled, gaps, hollow });
+  const { sorted, first, last, x, y, maxI, minI, sel, scrubOf, placed, years, missing, open } = layout({ editions, selected, valueDomain, average, height, extremeLabel, labelled, gaps, hollow, grid });
   const hollowOf = new Map(open.map((h) => [h.year, h.display]));
   const byYear = new Map(sorted.map((e) => [e.year, e]));
   // The average's own label, on its line at the narrowest phone plot: at the right end, else the left, never across a
@@ -166,7 +181,8 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
   })();
   const plot = (
     <Plot>
-      {average !== undefined ? <RefLine y={y(average)} dashed /> : null}
+      {grid?.length ? <Gridlines max={grid.length} lines={grid.map((t) => ({ y: y(t.value), label: t.label }))} /> : null}
+      {average !== undefined ? (grid?.length ? <line className="ref-line is-dashed" x1={pc(x(first - 0.5))} x2="100%" y1={pc(y(average))} y2={pc(y(average))} /> : <RefLine y={y(average)} dashed />) : null}
       {avgSpot ? <text className="viz-label is-quiet is-sm" x={pc(avgSpot.right ? 1 : avgSpot.x0)} y={pc(y(average!))} dy={-6} textAnchor={avgSpot.right ? 'end' : 'start'}>{averageLabel}</text> : null}
       {missing.map((yr) => <rect key={`gap${yr}`} className="gap-tick" x={pc(x(yr))} width={1} transform="translate(-0.5 0)" y={pc(1 - 5 / height)} height={pc(5 / height)} />)}
       {open.map((h) => <circle key={`h${h.year}`} className="m-hollow" cx={pc(x(h.year))} cy={pc(1 - 6 / height)} r={4} />)}
@@ -201,7 +217,7 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
   };
   return (
     <ChartFrame className="year-strip" label={label} height={height} heightMd={heightMd}
-      scrub={<Scrubber points={points} initial={scrubOf(sorted[sel].year)} detents={[...new Set([maxI, minI, sel])].map((i) => scrubOf(sorted[i].year))} label={label} stepName="edition" axis={axis}>{plot}</Scrubber>}
+      scrub={<Scrubber points={points} initial={scrubOf(sorted[sel].year)} detents={[...new Set([maxI, minI, sel])].map((i) => scrubOf(sorted[i].year))} label={label} stepName="edition" title={axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : undefined} axis={axis}>{plot}</Scrubber>}
       keys={average !== undefined && !avgSpot ? [{ label: averageLabel, mark: 'dash' as const }] : undefined}
       values={values}
     />
