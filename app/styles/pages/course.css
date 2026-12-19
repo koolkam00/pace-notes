@@ -410,7 +410,7 @@
 /* The route instrument. A selection is an open ink ring (spec 0.2); the run part of the route is inked, the rest quiet. */
 .cinst { --route-h: 96px; margin: 0; min-width: 0; }
 .cinst-route { padding: 20px 8px; }
-.cinst-route-box { position: relative; width: min(100%, calc(var(--route-h) * var(--ratio))); aspect-ratio: var(--ratio); margin-inline: auto; }
+.cinst-route-box { position: relative; width: min(100%, calc(var(--route-h) * var(--ratio, 2))); aspect-ratio: var(--ratio, 2); margin-inline: auto; }
 .cinst-route-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cinst-route-box path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .cinst-route-box.is-tall { --route-h: 124px; }
@@ -437,7 +437,7 @@
 .cprof:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cprof-plot { position: absolute; left: var(--y-gutter, 44px); right: 22px; top: 16px; bottom: 54px; }
 .cprof-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.cprof-area { fill: var(--fill-quiet); opacity: .55; }
+.cprof-area { fill: var(--fill-quiet); stroke: var(--mark-quiet); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .55; }
 .cprof-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .cprof-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--rule); }
 .cprof-grid.is-foot { border-top-color: var(--rule-strong); }
