@@ -70,7 +70,7 @@
 .home-replay-first s { left: calc(var(--first) * 100%); top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--night-signal); }
 .home-replay-back { --w: 7.25rem; top: calc(var(--back-y) * 100%); left: 0; right: 0; height: 0; }
 .home-replay-back b, .home-replay-back em { position: absolute; width: var(--w); left: max(0px, calc(var(--back) * 100% - 6px - var(--w))); }
-.home-replay-back b { bottom: 30px; font-weight: 650; color: var(--night-ink); }
+.home-replay-back b { bottom: 30px; font-weight: 650; color: var(--night-ink); text-shadow: 0 0 3px var(--night), 0 0 6px var(--night); }
 .home-replay-back em { bottom: 13px; font-weight: 500; color: var(--night-ink-2); font-variant-numeric: tabular-nums; }
 .home-replay-back s { left: calc(var(--back) * 100%); top: 0; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: var(--night); box-shadow: inset 0 0 0 1.75px var(--night-ink); }
 /* The ring steps between runners as the back of the field changes hands; it glides there. While the field is still
@@ -190,7 +190,7 @@
   .home-plan-field + .home-plan-field { border-left: 0; border-top: 1px solid var(--night-rule-strong); }
   .home-plan-field-head { flex-wrap: wrap; }
   .home-plan-button { min-height: 56px; }
-  .home-plan-pace { white-space: normal; }
+  .home-plan-pace { white-space: nowrap; }
   /* A row's figure goes under its words, and the plot's inner tick names step aside for the ends. */
   .home-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
   .home-row-figure { text-align: left; }
