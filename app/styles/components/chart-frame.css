@@ -356,10 +356,28 @@
   margin: 2px 0 0; font-family: var(--serif); font-weight: 440; font-optical-sizing: auto; font-size: var(--t-h2); line-height: 1.12;
   letter-spacing: -.015em; color: var(--ink); text-wrap: balance;
 }
-.cframe-take { margin: var(--s-3) 0 0; max-width: 36rem; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
-.cframe-take em { font-style: normal; font-weight: 650; color: var(--signal-ink); }
-.cframe-take a { color: inherit; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
-.viz-frame .cframe-readout { min-height: 104px; margin-top: 18px; margin-bottom: 10px; }
+/* The headline is the finding: the takeaway sentence, its one accent the italic phrase in the signal ink (the site-ten
+   spec, sections 0.5 and 4). A sentence over 90 characters is set a size down so it keeps to four lines on a phone. */
+.cframe-title.is-long { font-size: var(--t-sentence); line-height: 1.24; letter-spacing: -.01em; }
+.cframe-title em { font-style: italic; color: var(--signal-ink); }
+.cframe-title a { color: inherit; text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--ink-3); text-underline-offset: .14em; }
+/* The readout keeps its height whatever the mark says, so the plot never moves; the words sit at its top and the
+   steppers level with the figure, wherever a comparison line comes and goes under it. */
+.viz-frame .cframe-readout { min-height: 104px; margin-top: 18px; margin-bottom: 10px; align-items: flex-start; }
+.viz-frame .cframe-readout .readout-steps { margin-top: 22px; }
+.cframe-layer { position: relative; }
+.cframe-layer.is-wide { display: none; }
+@media (min-width: 600px) {
+  .cframe-layer.is-phone { display: none; }
+  .cframe-layer.is-wide { display: block; }
+}
+/* On the page the sentence carries the reading's number in the signal ink and the readout carries the figure, so a
+   value printed at a bar's end reads in ink: the orange is the bar and its name. */
+.cframe .cx .cx-value.is-signal { fill: var(--ink); }
+.cframe-axis-still { margin-top: var(--s-5); }
+.cframe-plot.is-still.has-axis { margin-top: 0; }
+/* The evidence badge in a frame's kicker row is a 44 px target in its own box, not only in its hit area. */
+.frame-head a.evidence-badge { display: inline-flex; align-items: center; min-height: 44px; }
 .viz-frame .cframe-readout .readout-text { display: block; }
 .cframe-readout .readout-key { display: block; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
 .cframe-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }

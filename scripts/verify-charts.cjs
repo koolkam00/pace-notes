@@ -170,7 +170,7 @@ const resolveFilename = Module._resolveFilename;
 Module._resolveFilename = function (request, ...rest) { return resolveFilename.call(this, request.startsWith('@/') ? path.join(root, request.slice(2)) : request, ...rest); };
 const { CHART_TEXT, chartWords } = require(path.join(root, 'lib/charts/registry.ts'));
 const { readingMarks } = require(path.join(root, 'lib/charts/neutral.ts'));
-const { chartPageState, chartCardPath } = require(path.join(root, 'lib/charts/page.ts'));
+const { chartPageState, chartCardPath, PAGE_CANVAS } = require(path.join(root, 'lib/charts/page.ts'));
 const { THEME_NAMES } = require(path.join(root, 'lib/charts/types.ts'));
 const { typo } = require(path.join(root, 'lib/charts/typo.ts'));
 const React = require('react');
@@ -181,8 +181,10 @@ const { tableOf } = require(path.join(root, 'lib/charts/table.ts'));
 const { chartRings } = require(path.join(root, 'components/charts/ChartSvg.tsx'));
 // The frame as the page draws it (components/charts/ChartPage.tsx hands ChartFrame the same state; before December 18,
 // 2026 the page drew the night card, ChartCard, which is now only the image), as text and markup.
-const drawn = (c, state) => renderToStaticMarkup(React.createElement(ChartFrame.default, { number: c.number, total: catalog.length, theme: THEME_NAMES[c.theme], title: state.words.title,
-  takeaway: state.words.plain, body: React.createElement(ChartFrame.ChartBody, { spec: state.plot, label: state.words.plain, units: 'mi', plain: !state.words.guard }) }));
+// Since December 19, 2026 the frame's H1 is the takeaway sentence (the title names the chart in the tab, the hub and the
+// pager), and the drawing is `state.drawing`: the plot with the page's own direct labels where the chart's words give them.
+const drawn = (c, state) => renderToStaticMarkup(React.createElement(ChartFrame.default, { number: c.number, total: catalog.length, theme: THEME_NAMES[c.theme],
+  takeaway: state.words.plain, body: React.createElement(ChartFrame.ChartBody, { spec: state.plot, drawing: state.drawing, label: state.words.plain, units: 'mi', plain: !state.words.guard, axis: state.words.axis, unit: state.words.unit }) }));
 const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
 const titles = new Set(), descriptions = new Set();
 // The charts whose takeaway's guard does not hold on these values. They are in the fallback state (AGENTS rule 13): a
@@ -198,7 +200,18 @@ for (const c of scope(catalog)) {
   const state = chartPageState(c, doc);
   assert.deepEqual(state.words, words, `${c.slug}: the page's words are the chart's words`);
   const html = drawn(c, state);
-  ok((/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html) || [])[1] !== undefined && textOf(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)[1]).trim() === words.title, `${c.slug}: the page's H1 is the title`);
+  // 2026-12-19: the expectation moved with the page. The H1 was the title with the takeaway as a dek under it; the frame
+  // now sets the takeaway sentence itself as its one headline (the site-ten spec, sections 0.5 and 4), so the reading's
+  // number is printed once over the readout. Exactly one H1, and it is the takeaway (the fallback sentence when the guard fails).
+  ok((html.match(/<h1[\s>]/g) || []).length === 1 && textOf(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)[1]).trim() === words.plain, `${c.slug}: the page's one H1 is the takeaway sentence`);
+  ok(!/class="cframe-take"/.test(html), `${c.slug}: the frame repeats the takeaway as a dek under its headline`);
+  // The page's direct labels are words: the sentence and the readout carry the figure, so a label never repeats a number.
+  if (state.drawing !== state.plot) {
+    ok(words.guard, `${c.slug}: page labels on a chart in the fallback state`);
+    const { notes: pageNotes, ...restDrawing } = state.drawing, { notes: _own, ...restPlot } = state.plot;
+    assert.deepEqual(restDrawing, restPlot, `${c.slug}: the page's drawing differs from the plot in more than its labels`);
+    for (const nt of pageNotes) ok(!/\d|\{v\}/.test(nt.text) && nt.value === undefined, `${c.slug}: a page label carries a number (${nt.text})`);
+  }
   if (words.guard) {
     ok((words.headline.match(/\*/g) || []).length === 2, `${c.slug}: the takeaway has exactly one *…* accent`);
     ok(state.plot === doc.plot && state.card === chartCardPath(c.number), `${c.slug}: the page draws the chart's own spec and links its card`);
@@ -225,17 +238,24 @@ for (const c of scope(catalog)) {
   // the fallback state no mark carries a comparison line, and the markup holds none. A form with a readout has a ring
   // for every mark, inside the drawing.
   for (const units of ['mi', 'km']) {
-    const walk = walkOf(state.plot, units, !words.guard), table = tableOf(state.plot, units), rings = chartRings(state.plot, units);
-    ok((walk === null) === (rings === null), `${c.slug}: a readout and its rings come together`);
+    // 2026-12-19: the page lays the drawing out on its own canvases (lib/charts/page.ts PAGE_CANVAS) instead of scaling
+    // the card's, so the rings are checked on each of them, in the page's drawing mode.
+    const walk = walkOf(state.plot, units, !words.guard), table = tableOf(state.plot, units);
+    const ringSets = PAGE_CANVAS.map((cv) => chartRings(state.drawing, units, false, cv.w, true));
+    ok(ringSets.every((rings) => (walk === null) === (rings === null)), `${c.slug}: a readout and its rings come together`);
     if (!walk) continue;
-    ok(walk.marks.length >= 2 && rings.length === walk.marks.length && walk.start >= 0 && walk.start < walk.marks.length, `${c.slug}: a ring for each of the readout's marks, and a first mark among them`);
-    ok(rings.every((r) => r.x >= 0 && r.x <= 1 && r.y >= 0 && r.y <= 1), `${c.slug}: a ring outside the drawing`);
+    ok(walk.marks.length >= 2 && walk.start >= 0 && walk.start < walk.marks.length, `${c.slug}: a first mark among the readout's marks`);
+    for (const rings of ringSets) {
+      ok(rings.length === walk.marks.length, `${c.slug}: a ring for each of the readout's marks`);
+      ok(rings.every((r) => r.x >= 0 && r.x <= 1 && r.y >= 0 && r.y <= 1), `${c.slug}: a ring outside the drawing`);
+    }
     const plot = state.plot;
     const lineXs = plot.form === 'lines' ? [...new Set(plot.series.flatMap((se) => se.points.map((q) => q[0])))].sort((x, y) => x - y) : [];
     walk.marks.forEach((m, i) => {
       const where = `${c.slug} readout mark ${i + 1} (${units})`;
       // A line chart's marks are its main series' points: the table lists every series' x in order, one row each.
-      const row = plot.form === 'lines' ? table.rows[lineXs.indexOf(mainSeries(plot).points[i][0])] : table.rows[i];
+      // A big figure's marks are its comparison bars: the table's rows after the figure's own (2026-12-19).
+      const row = plot.form === 'lines' ? table.rows[lineXs.indexOf(mainSeries(plot).points[i][0])] : plot.form === 'big' ? table.rows[i + 1] : table.rows[i];
       ok(row && row.includes(m.figure) && (plot.form !== 'lines' || m.label.endsWith(row[0])), `${where}: its figure ${m.figure} is not in its row of the table`);
       ok(plot.form === 'lines' || plot.form === 'histogram' || row[0] === m.label, `${where}: its label is its row's name`);
       if (!words.guard) ok(m.cmp === undefined, `${where}: a comparison line in the fallback state`);
@@ -245,8 +265,13 @@ for (const c of scope(catalog)) {
       } else if (m.cmp && (plot.form === 'dumbbell' || plot.form === 'range' || plot.form === 'lines')) {
         ok(row.includes(m.cmp.lead), `${where}: the comparison's ${m.cmp.lead} is not in its row of the table`);
       } else if (m.cmp) {
-        const lit = walk.marks.filter((o) => o.cmp === undefined);
-        ok(lit.length === 1 && m.cmp.lead === lit[0].figure && m.cmp.rest.endsWith(lit[0].label), `${where}: the comparison names a mark that is not the chart's one signal mark`);
+        // 2026-12-19: the signal mark's own line now names the chart's one ink mark (the comparator the sentence names),
+        // where there is exactly one; every other mark still names the one signal mark. The tones are read from the spec.
+        const tones = plot.form === 'bars' ? plot.rows.map((r) => r.tone) : plot.form === 'columns' ? plot.cols.map((r) => r.tone) : plot.form === 'big' ? plot.compare.map((r) => r.tone) : plot.bins.map((r) => r.tone);
+        const only1 = (tone) => { const hit = tones.map((t, k) => (t === tone ? k : -1)).filter((k) => k >= 0); return hit.length === 1 ? hit[0] : -1; };
+        const lit = only1('signal'), ink = only1('ink');
+        const named = i === lit ? ink : lit;
+        ok(lit >= 0 && named >= 0 && m.cmp.lead === walk.marks[named].figure && m.cmp.rest === ` · ${walk.marks[named].label}`, `${where}: the comparison names a mark that is not the chart's one signal mark (or, on it, its one ink mark)`);
       }
       for (const [re, what] of BANNED) ok(!re.test(walkText(m)), `${where}: ${what}`);
     });

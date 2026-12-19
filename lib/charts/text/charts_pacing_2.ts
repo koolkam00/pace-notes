@@ -22,6 +22,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
       headline: `*${cap(approxWords(n(v.slow), 'finishes'))}* ran their slowest 5K at 35–40K, and ${approxWords(n(v.quick))} their quickest before 15K.`,
       fallback: 'Which 5K was each finish’s quickest and which its slowest.',
     }),
+    axis: 'Share of finishes whose quickest, or slowest, 5K was the one named',
   },
   'where-the-slow-day-happened': {
     title: 'Quickest vs slowest finish: most lost after 20K',
