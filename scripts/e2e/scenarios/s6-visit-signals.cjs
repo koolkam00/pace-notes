@@ -15,7 +15,9 @@ const { ROOT } = require('../inspect.cjs');
 
 const PHONE = { viewport: { width: 390, height: 844 }, mobile: true };
 // The home page's sections since the redesign (WP1, October 17, 2026): the steps and the story teaser are gone.
-const HOME_SECTIONS = ['hero', 'paths', 'stakes', 'guide', 'cta'];
+// 2026-12-19: the rebuilt home page (the site-ten spec, section 1) keeps the five ids; the rows (guide) now come
+// before the finding (stakes), and cta is the closing trust line.
+const HOME_SECTIONS = ['hero', 'paths', 'guide', 'stakes', 'cta'];
 // The home page's links to a story: its chapter list (the guide), since the story cards left it.
 const HOME_STORY = 'main .chapter-list a[href^="/stories/"]';
 const SENTINEL = 'E2E sentinel Private Name 3:16:41';
@@ -108,7 +110,7 @@ async function reading(h) {
   const sections = named(run, 'section_viewed').filter(p => p.$pathname === '/' && views[0] && p.$pageview_id === views[0].$pageview_id).map(p => p.section);
   h.check('each home section is counted once, in page order', JSON.stringify(sections) === JSON.stringify(order), { sent: sections, page: order });
   // The home page's sections since October 16, 2026, and none of them a chapter-* (autopilot/metrics.md counts those on /).
-  h.check('the home page marks hero, paths, stakes, guide and cta, in that order', JSON.stringify(order) === JSON.stringify(HOME_SECTIONS), order);
+  h.check('the home page marks hero, paths, guide, stakes and cta, in that order', JSON.stringify(order) === JSON.stringify(HOME_SECTIONS), order);
   h.check('no chapter-* section is sent from the home page', !named(run, 'section_viewed').some(p => p.$pathname === '/' && String(p.section).startsWith('chapter-')), shown(named(run, 'section_viewed').filter(p => p.$pathname === '/')));
   // Once the SDK has loaded, the site's events join its batch (sent every few seconds) instead of one request each.
   const perRequest = run.sent.map(r => (r.events || []).filter(e => e.event === 'section_viewed').length).filter(n => n);

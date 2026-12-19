@@ -102,8 +102,10 @@ async function firstScreen(h) {
     });
     await run.close();
     const fits = seen.scrollY === 0 && seen.what.length === 1 && seen.what[0] > seen.title[0] && seen.what[0] < seen.button[0] && seen.button.length === 1 && seen.doors.length === 2 && [...seen.title, ...seen.what, ...seen.button, ...seen.doors].every(b => b <= seen.innerHeight);
-    h.check(`${viewport.width} x ${viewport.height}: the title, the line that says what Pace Notes is, the Plan your race button and both other ways to start end above the screen's bottom`, fits, seen);
-    h.check(`${viewport.width} x ${viewport.height}: Plan your race is the only orange control on the first screen`, JSON.stringify(seen.orange) === '["Plan your race"]', seen.orange);
+    h.check(`${viewport.width} x ${viewport.height}: the title, the line that says what Pace Notes is, the Plan this race button and both other ways to start end above the screen's bottom`, fits, seen);
+    // 2026-12-19: the button reads "Plan this race · 9:09 /mi" (the site-ten spec, section 1): its words, then the even
+    // pace of the goal in the field, which this check reads as a pace and does not pin.
+    h.check(`${viewport.width} x ${viewport.height}: Plan this race, with its pace, is the only orange control on the first screen`, seen.orange.length === 1 && /^Plan this race · \d{1,2}:\d\d \/mi$/.test(seen.orange[0].replace(/\s+/g, ' ')), seen.orange);
     h.note(`${viewport.width} x ${viewport.height}: bottoms (px of ${seen.innerHeight}) title ${seen.title}, what ${seen.what}, button ${seen.button}, doors ${seen.doors.join(' and ')}`);
   }
 }
@@ -164,15 +166,19 @@ async function zoomed(h) {
 // JavaScript (units=km only when kilometres are chosen) and with an empty goal. The page's script leaves an empty goal
 // out, so the planner opens at its 4:00 example; without it (or before it runs) the form sends goal=, which the planner
 // reads as a cleared goal and asks for one.
+// 2026-12-19 (the site-ten spec, section 1): the goal field opens on the 4:00 example as a value, and the button says
+// its pace, so an untouched form now sends goal=4:00 (it used to send nothing). "Empty" here is a goal the visitor
+// cleared (goal: ''); `goal: null` leaves the field as the page drew it.
 async function homeForm(h) {
   const submit = async (options, { km = false, goal = '3:30', course = 'berlin' } = {}) => {
-    const run = await h.run(`form${options.javaScript === false ? ' without JavaScript' : ''}${km ? ', kilometres' : ''}${goal ? '' : ', empty goal'}`, { ...PHONE, ...options });
+    const run = await h.run(`form${options.javaScript === false ? ' without JavaScript' : ''}${km ? ', kilometres' : ''}${goal ? '' : goal === null ? ', untouched goal' : ', empty goal'}`, { ...PHONE, ...options });
     const page = await run.newPage();
     await page.goto(SITE + '/', { waitUntil: 'load' });
     await page.waitForTimeout(800);
     if (km) { await page.click('.unit-switch button:has-text("Kilometers")'); await page.waitForTimeout(300); }
     await page.selectOption('#home-plan-course', course);
     if (goal) await type(page, '#home-plan-goal', goal);
+    else if (goal === '') await page.locator('#home-plan-goal').fill('');
     // The address the form asked for, before the planner tidies its own query.
     const [request] = await Promise.all([
       page.waitForRequest(r => r.isNavigationRequest() && new URL(r.url()).pathname === '/tools/plan', { timeout: 15000 }),
@@ -196,6 +202,8 @@ async function homeForm(h) {
   // November 11, 2026 (design review D10): nothing typed on All courses sends nothing, so the planner shows its example label.
   const untouched = await submit({}, { goal: '', course: 'all' });
   h.check('an empty goal on All courses sends no query, so the planner opens at its labelled example', sent(untouched) === sent([]), untouched);
+  const asDrawn = await submit({}, { goal: null, course: 'all' });
+  h.check('the form as the page drew it sends the example goal the button names (course=all, goal=4:00)', sent(asDrawn) === sent([['course', 'all'], ['goal', '4:00']]), asDrawn);
   const emptyNoScript = await submit({ javaScript: false }, { goal: '' });
   h.check('without JavaScript an empty goal is sent as goal=', sent(emptyNoScript) === sent([['course', 'berlin'], ['goal', '']]), emptyNoScript);
   // What the planner then shows, for each address (with its JavaScript).

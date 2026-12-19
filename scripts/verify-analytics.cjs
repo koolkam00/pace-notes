@@ -710,7 +710,10 @@ const homeSource = read('app/(home)/page.tsx').replace(/<HomeDoors\b/, tag => re
 const homeSections = [...withoutComments('app/(home)/page.tsx').replace(/<HomeDoors\b/, tag => withoutComments('components/home/HomeDoors.tsx') + tag).matchAll(/data-track-section="([^"]+)"/g)].map(m => m[1]);
 // Since the redesign (WP1, October 17, 2026, on feat/redesign) the home page is four things: the hero with the three
 // ways to start, one guess, the chapters and the closing call; the three steps and the story teaser are gone.
-assert.deepEqual(homeSections, ['hero', 'paths', 'stakes', 'guide', 'cta'], 'Home sections: hero, the three ways to start, the guess, the chapters and the closing call');
+// 2026-12-19: the home page was rebuilt to the site-ten spec (section 1). It keeps the five ids, so home_depth@v2 still
+// counts three sections below the hero, but they are now, in reading order: guide ("What do you want to do?", five
+// rows), stakes (the one finding, where the guess was) and cta (the closing trust line, where the night call was).
+assert.deepEqual(homeSections, ['hero', 'paths', 'guide', 'stakes', 'cta'], 'Home sections: hero, the ways to start, the five rows, the finding and the closing line');
 assert.ok(!homeSections.some(id => id.startsWith('chapter-')), 'The home page has no chapter-* sections');
 assert.match(homeSource, /<HomeDoors\b/, 'The home page renders its three ways to start');
 // autopilot/metrics.md @v2 (November 9, 2026) reads section ids by name. Renaming one would make a metric read zero

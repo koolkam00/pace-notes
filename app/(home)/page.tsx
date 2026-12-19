@@ -120,7 +120,7 @@ export default function Page() {
           <p className="home-finding-top"><span className="t-kicker">Chart {finding.number} of {finding.total}</span><span className="t-kicker">{finding.theme}</span></p>
           <p className="home-finding-reading">
             <span className="home-finding-figure">{finding.ratio}<small>×</small></span>
-            <span className="t-sentence home-finding-sentence">as many finishes in <em>the minute before {finding.mark}</em> as in the minute after.</span>
+            <span className="t-sentence home-finding-sentence">as many finishes in <em>the minute before{'\u00a0'}{finding.mark}</em> as in the minute after.</span>
           </p>
           <FindingBars finding={finding} />
           <p className="home-finding-foot"><EvidenceTag kind="data" /><Link href={finding.href} className="home-finding-link">See the chart<Arrow /></Link></p>

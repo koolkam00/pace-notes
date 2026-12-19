@@ -6,7 +6,8 @@
  * - the pace in the button and the "Plan a race" row: an even pace for the example goal over the marathon distance;
  * - "finish after 4:00": one minus the finishes in the minutes before that goal (finish-times.json, one-minute bins),
  *   over every eligible finish;
- * - the courses with a page of their own (the courses.pages nugget) and the chapters (lib/chapters.ts);
+ * - the courses (the marathons with eligible finishes, the site.totals nugget's cities, as the page's description counts
+ *   them) and the chapters (lib/chapters.ts);
  * - the finding: chart 1 of the catalog, its ratio and its own bars, shown only while the chart's guard holds;
  * - the replay's still: the edition and the moment of the replay.back nugget (the first finish, and how far the back of
  *   the whole field had come).
@@ -108,7 +109,7 @@ export function homeFigures(): HomeFigures {
     goal: goalLabel(HOME_GOAL_S),
     pace: { mi: evenPace(HOME_GOAL_S, 'mi'), km: evenPace(HOME_GOAL_S, 'km') },
     after: 1 - sooner / finishes,
-    courses: Number(getNugget('courses.pages').values.pages),
+    courses: Number(totals.values.cities),
     chapters: CHAPTERS.length,
     finding: finding(),
     replay: replayStill(),
