@@ -141,6 +141,29 @@
 .plan-strip-others { height: 20px; margin: 0; }
 .plan-strip-others > span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-size: var(--t-label); line-height: 1.5; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
+/* A phone zoomed to twice its size (195 px wide): the card's unit goes under its figure, the four clocks take two
+   rows, the split-list choice takes the line, and the ground keeps its words without its picture. */
+@media (max-width: 299.98px) {
+  .plan-headline-big { flex-wrap: wrap; gap: 4px 10px; }
+  .plan-headline-figure { font-size: 3.5rem; }
+  .plan-headline-unit, .plan-headline-unit b { white-space: nowrap; }
+  .plan-card-mats { grid-template-columns: repeat(2, auto); }
+  .plan-splits-head > .tool-choice.seg { width: 100%; }
+  .plan-view .seg-btn { min-width: 0; padding: 0 6px; }
+  .plan-data-lead { flex-wrap: wrap; gap: 4px 14px; }
+  .plan-data-lead .tool-lead-line { max-width: none; }
+  .plan-asrun { overflow-x: auto; }
+  .plan-headline-top { flex-wrap: wrap; gap: 2px var(--s-3); }
+  .plan-basis { grid-template-columns: minmax(0, 1fr); }
+  .plan-basis > p { grid-row: auto; }
+  .plan-splits-table thead th.is-ground, .plan-splits-table td.is-ground { display: none; }
+  .plan-splits-table tbody th, .plan-splits-table td.is-pace { width: auto; }
+  .plan-splits-table td.is-clock { width: auto; font-size: 1.0625rem; }
+  .plan-strip-names > span { display: none; }
+  .plan-splits-table tr.is-finish td.is-clock { font-size: 1.125rem; }
+  .plan-splits-table td.is-pace { padding-right: 6px; font-size: 1rem; }
+}
+
 /* ---------- From 900 px: the inputs, the answer, the basis and the actions left; the splits, then the data, right ---------- */
 @media (min-width: 900px) {
   .plan-page .tool-header { padding: var(--s-5) 0 var(--s-5); }

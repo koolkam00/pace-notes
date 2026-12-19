@@ -1163,7 +1163,8 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     checks += isBand ? 17 : 11;
   }
   assert.match(planSource, /const chooseBand = \(m: BandMode\) => setQ\(\{ pace: bandChoice\(m\) \}\);/, 'The planner: the basis writes only even pace to the address'); ok();
-  assert.match(planSource, /\{planned && offered && city \? \(\s*<div className="tool-results plan-basis no-print" id="plan-band-choice">\s*\{banded \? <EvidenceTag kind="research" \/> : <span className="plan-basis-plain" \/>\}\s*<button type="button" className="plan-basis-toggle" onClick=\{\(\) => chooseBand\(banded \? 'even' : 'terrain'\)\}>\{banded \? 'Use even pace' : 'Use course terrain'\}<\/button>/,
+  // 2026-12-19: the box is outside the condition (always in the page, see the left-out regions); its contents keep the rule.
+  assert.match(planSource, /<div className="tool-results plan-basis no-print" id="plan-band-choice">\s*\{planned && offered && city \? \(\s*<>\s*\{banded \? <EvidenceTag kind="research" \/> : <span className="plan-basis-plain" \/>\}\s*<button type="button" className="plan-basis-toggle" onClick=\{\(\) => chooseBand\(banded \? 'even' : 'terrain'\)\}>\{banded \? 'Use even pace' : 'Use course terrain'\}<\/button>/,
     'The planner: the basis only where the course has terrain splits (rule 7), the Published research badge while they are on and none at even pace (rule 16)'); ok();
   assert.match(planSource, /<>Paces follow \{city\}’s hills\. The finish stays <span className="nowrap">\{formatDuration\(goal, true\)\}<\/span>\.<\/> : <>Every \{unitWord\} at the same pace\.<\/>/, 'The basis says what it does, and that the finish stays the goal'); ok();
   assert.match(planSource, /const strip = !isAll && course\?\.terrain \? strips\[course\.slug\] \?\? null : null;/, 'The ground slivers only on a terrain course, from its corrected profile'); ok();
