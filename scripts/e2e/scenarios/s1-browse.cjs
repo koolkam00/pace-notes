@@ -9,7 +9,8 @@
 // switch: it works on /research and /methodology opened directly, and every page served with the inert placeholder
 // reads the same in miles and kilometres (a moved address's stub forwards before anyone reads it, keeping the query, to
 // a page with the working switch, so it is left out). Then a course page's contents link, a link away and Back, and a
-// link to a /methodology topic two folds deep.
+// link to a /methodology topic two folds deep. The Menu's own jobs: its Open data link, and the Back button, which
+// closes the open Menu instead of leaving the page.
 const fs = require('node:fs');
 const path = require('node:path');
 const { SITE, wiggle, openMenu, type } = require('../browser.cjs');
@@ -17,9 +18,12 @@ const { experimentPlant } = require('../inspect.cjs');
 
 const DESKTOP = { viewport: { width: 1280, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, mobile: true };
-// The five main links, in order, then the Menu's quieter line (components/SiteNav.tsx, in components/MenuSheet.tsx).
-const MAIN = [['Plan your race', '/tools/plan'], ['Analyze a past race', '/runners'], ['Courses', '/courses'], ['Tools', '/tools'], ['Research', '/research']];
-const MORE = [['About', '/about'], ['Request an analysis', '/request-analysis'], ['Open data', '/methodology#downloads']];
+// The five places, in order, then the Menu's six smaller links (components/SiteNav.tsx, in components/MenuSheet.tsx).
+// 2026-12-18: the header of the site-ten spec (section 9) replaced "Plan your race" (an orange pill), "Analyze a past
+// race", Courses, Tools, Research and the About / Request an analysis / Open data line; no header link is orange now, and
+// the home page's header shows all five (the hero no longer stands in for two of them).
+const MAIN = [['Plan a race', '/tools/plan'], ['Find a runner', '/runners'], ['Courses', '/courses'], ['Research', '/research'], ['Tools', '/tools']];
+const MORE = [['Compare your finish', '/finish-times'], ['Half marathon', '/half'], ['About', '/about'], ['Methods & sources', '/methodology'], ['Open data', '/methodology#downloads'], ['Privacy', '/privacy']];
 const BLOCKED = ['/runners'];
 
 async function browse(h, device) {
@@ -36,21 +40,22 @@ async function browse(h, device) {
   await page.goto(SITE + '/', { waitUntil: 'load' });
   h.check('the recorder starts on /', await run.waitForRecording(page));
   await openMenu(page);
-  const links = await page.evaluate(() => [...document.querySelectorAll('#site-menu a')].map(a => ({ text: a.textContent.trim(), href: a.getAttribute('href'), primary: a.classList.contains('nav-primary'), shown: a.getClientRects().length > 0, more: !!a.closest('.nav-more') })));
-  // On a wide screen the home page's header leaves out its two doors (Plan your race, Analyze a past race): the hero
-  // holds them, one path to each page per screen. The Menu on a phone lists all five.
-  const expected = device.mobile ? [...MAIN, ...MORE] : MAIN.slice(2);
+  const links = await page.evaluate(() => [...document.querySelectorAll('#site-sheet a')].map(a => ({ text: (a.querySelector('.nav-name') || a).textContent.trim(), href: a.getAttribute('href'), orange: getComputedStyle(a).backgroundColor === 'rgb(255, 91, 46)', shown: a.getClientRects().length > 0, more: !!a.closest('.nav-more') })));
+  // A phone's Menu lists the five places and the six smaller links; a wide header shows the five as words.
+  const expected = device.mobile ? [...MAIN, ...MORE] : MAIN;
   const shown = links.filter(l => l.shown);
-  h.check(`the navigation shows ${device.mobile ? 'the five links in order, then About, Request an analysis and Open data on the Menu\'s quieter line' : 'Courses, Tools and Research on the home page (the hero holds the other two doors) and nothing else'}`,
+  h.check(`the navigation shows ${device.mobile ? 'the five places in order, then the six smaller links' : 'the five places in order and nothing else'}`,
     JSON.stringify(shown.map(l => [l.text, l.href])) === JSON.stringify(expected) && shown.filter(l => l.more).length === (device.mobile ? MORE.length : 0), shown);
-  h.check('Plan your race is the primary (orange) link', links[0] && links[0].primary && links.filter(l => l.primary).length === 1, links);
+  h.check('no link in the header or the Menu is orange (the page holds the one primary control)', links.length === MAIN.length + MORE.length && !links.some(l => l.orange), links);
   // The Menu is a modal sheet over the header (components/MenuSheet.tsx): close it again with Escape.
   if (device.mobile) { await page.keyboard.press('Escape'); await page.waitForTimeout(700); }
   for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 700); await page.waitForTimeout(120); }
   // A story from the home page's chapter list (its story cards left it in the redesign, WP1, October 17, 2026).
   await click('main .chapter-list a[href^="/stories/"]', /^\/stories\/[a-z-]+$/);
   for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 800); await page.waitForTimeout(120); }
-  for (const [, href] of MAIN) {
+  // 2026-12-18: Research is the fourth link now (it was the last), and the next step follows an analysis from /research,
+  // so the walk visits the five in an order that ends there.
+  for (const [, href] of [...MAIN.filter(([, h]) => h !== '/research'), ...MAIN.filter(([, h]) => h === '/research')]) {
     const from = new URL(page.url()).pathname, left = Date.now();
     await click(`nav.main-nav a[href="${href}"]`, href);
     // Leaving the runner search, the recorder starts again with a full snapshot of the next page.
@@ -138,7 +143,7 @@ async function zoomed(h) {
     await page.waitForTimeout(300);
     const menu = await page.evaluate(async () => {
       const links = [];
-      for (const a of document.querySelectorAll('#site-menu a')) {
+      for (const a of document.querySelectorAll('#site-sheet a')) {
         a.scrollIntoView({ block: 'nearest' });
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const box = a.getBoundingClientRect();
@@ -150,7 +155,7 @@ async function zoomed(h) {
       return { innerHeight, links };
     });
     await run.close();
-    h.check(`200% zoom (${viewport.width} px): every link in the open Menu can be scrolled into view, its text inside its pill`,
+    h.check(`200% zoom (${viewport.width} px): every link in the open Menu can be scrolled into view, its text inside its row`,
       menu.links.length >= 8 && menu.links.every(l => l.top >= 0 && l.bottom <= menu.innerHeight && l.overflow <= 1), menu);
   }
 }
@@ -439,7 +444,7 @@ async function menuOpenData(h) {
   };
   const follow = async () => {
     await openByKey();
-    await page.locator('#site-menu .nav-more a[href="/methodology#downloads"]').focus();
+    await page.locator('#site-sheet .nav-more a[href="/methodology#downloads"]').focus();
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => location.pathname === '/methodology' && location.hash === '#downloads', null, { timeout: 15000 });
     await page.waitForTimeout(1200);
@@ -472,6 +477,53 @@ async function menuOpenData(h) {
   await run.close();
   const paths = run.events().filter(({ e }) => e.event === '$pageview').map(({ e }) => e.properties.$pathname);
   h.check('page views: /about, then /methodology once', JSON.stringify(paths) === JSON.stringify(['/about', '/methodology']), paths);
+}
+
+// The open Menu is one entry in the tab's history (components/SiteHeader.tsx), so a phone's Back button closes the sheet
+// and stays on the page (added December 18, 2026: before, Back with the menu open left the page). A link followed from
+// the menu takes that entry's place, so the Back after it goes to the page before. On an address with a #section, Back
+// closes the menu without jumping to that section again. The menu's own entry sends no page view.
+async function menuBack(h) {
+  const run = await h.run('the Menu and the Back button', PHONE);
+  const page = await run.newPage();
+  // Pressed at its place on the screen: a locator's click first scrolls the page to the sticky header's place in the
+  // document (the top), which would hide what this job measures (the scroll kept).
+  const open = async () => {
+    const box = await page.locator('.site-header .nav-toggle').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForFunction(() => document.querySelector('#site-sheet.is-open'));
+    await page.waitForTimeout(500);
+  };
+  const state = () => page.evaluate(() => ({ path: location.pathname, hash: location.hash, y: Math.round(scrollY), open: !!document.querySelector('#site-sheet.is-open'),
+    dialog: document.querySelector('#site-sheet').getAttribute('role'), inert: document.querySelector('main').hasAttribute('inert'), locked: document.documentElement.classList.contains('has-sheet-open'),
+    focus: document.activeElement ? (document.activeElement.className || document.activeElement.tagName) : null, entry: !!(history.state && history.state.paceNotesMenu) }));
+  await page.goto(SITE + '/research', { waitUntil: 'load' });
+  await page.waitForTimeout(800);
+  await open();
+  await page.locator('#site-menu a[href="/tools"]').click();
+  await page.waitForURL(url => new URL(url).pathname === '/tools');
+  await page.waitForTimeout(800);
+  await page.evaluate(() => scrollTo(0, 500)); await page.waitForTimeout(300);
+  await page.evaluate(() => scrollTo(0, 380)); await page.waitForTimeout(500);
+  await open();
+  const shown = await state();
+  h.check('the open Menu is a dialog with the focus on Close, the page behind inert and its scroll locked', shown.open && shown.dialog === 'dialog' && shown.inert && shown.locked && /menu-close/.test(shown.focus) && shown.entry, shown);
+  await page.goBack(); await page.waitForTimeout(700);
+  const closed = await state();
+  h.check('Back closes the Menu and stays on the page, where it was scrolled, with the focus on the Menu button', !closed.open && closed.path === '/tools' && Math.abs(closed.y - 380) <= 2 && !closed.inert && !closed.locked && /nav-toggle/.test(closed.focus) && !closed.entry, closed);
+  await page.goBack(); await page.waitForTimeout(900);
+  const before = await state();
+  h.check('the next Back goes to the page before (a followed link took the Menu\'s entry)', before.path === '/research' && !before.open, before);
+  await page.goto(SITE + '/methodology#downloads', { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  await page.evaluate(() => scrollTo(0, 300)); await page.waitForTimeout(400);
+  await open();
+  await page.goBack(); await page.waitForTimeout(800);
+  const hashed = await state();
+  h.check('on an address with a #section, Back closes the Menu and the page stays where it was', !hashed.open && hashed.hash === '#downloads' && Math.abs(hashed.y - 300) <= 2 && !hashed.inert, hashed);
+  await run.close();
+  const paths = run.events().filter(({ e }) => e.event === '$pageview').map(({ e }) => e.properties.$pathname);
+  h.check('page views: /research, /tools, /research, /methodology (none for the Menu\'s entry)', JSON.stringify(paths) === JSON.stringify(['/research', '/tools', '/research', '/methodology']), paths);
 }
 
 // A /methodology topic two folds deep (#story-half-to-full inside Stories, #tools-predictor inside Tools), followed from
@@ -523,6 +575,7 @@ module.exports = {
     { name: 'units switch', weight: 12, run: unitSwitch },
     { name: 'course page Back', weight: 8, run: h => courseBack(h, PHONE) },
     { name: 'Menu Open data', weight: 8, run: menuOpenData },
+    { name: 'Menu Back', weight: 8, run: menuBack },
     { name: 'methods link two folds deep', weight: 6, run: methodsDeepLink },
     { name: 'goal retype', weight: 8, run: goalRetype },
   ],
