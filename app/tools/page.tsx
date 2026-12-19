@@ -1,4 +1,5 @@
 import { UnitLink as Link } from '@/components/UnitsProvider';
+import MyRace from '@/components/tools/MyRace';
 import IndexLineText from '@/components/ui/IndexLine';
 import { IndexRowBody, indexRowClass } from '@/components/ui/IndexRow';
 import { toolRows } from '@/lib/index/rows';
@@ -30,6 +31,8 @@ export default function ToolsPage() {
       <header className="index-hero">
         <h1 className="t-title">Tools</h1>
         <p className="index-dek">For one race: pick it, plan it, pace it, follow it, then read it back.</p>
+        {/* A race planned before on this device, offered back (lib/tools/my-race.ts): nothing here without one. */}
+        <MyRace />
       </header>
       {GROUPS.map(({ group, title }) => (
         <section key={group} className="index-group" aria-labelledby={`tools-${group}`}>

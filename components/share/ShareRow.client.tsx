@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { dataFetch } from '@/lib/data-fetch';
 
 type Copy = 'idle' | 'done' | 'failed';
 type Save = 'idle' | 'busy' | 'done' | 'failed';
@@ -45,7 +46,9 @@ export default function ShareRow({ title, image, imageName }: {
     setSave('busy');
     const name = imageName ?? 'pace-notes.png';
     try {
-      const response = await fetch(image);
+      // The site's own file, through the one fetch every data request uses, so a failure is reported as its kind
+      // (verify-analytics; December 19, 2026).
+      const response = await dataFetch(image);
       if (!response.ok) throw new Error('No image');
       const blob = await response.blob();
       const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;

@@ -246,6 +246,8 @@ label.runner-race-row { cursor: pointer; }
 .rc-report { margin-top: var(--s-7); padding-top: var(--s-6); border-top: 1px solid var(--rule); }
 .rc-report > .btn { margin-top: var(--s-4); }
 .rc-report .race-report-root { margin-top: 0; }
+/* The record's share row (components/runner/RaceShare.tsx): the site's ruled strip of words, under the report button. */
+.rc-share { max-width: 680px; margin-top: var(--s-5); }
 .rc-multi { margin-top: var(--s-7); padding-top: var(--s-6); border-top: 1px solid var(--rule); }
 .rc-multi > h2 { margin: 0; font-family: var(--serif); font-weight: 440; font-size: var(--t-sentence); line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; }
 .rc-multi > .values { margin-top: var(--s-5); }

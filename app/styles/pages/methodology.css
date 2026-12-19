@@ -63,7 +63,8 @@
 .fold-body p.methods-links { margin-top: var(--s-2); }
 .methods-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-small); font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: .18em; overflow-wrap: anywhere; }
 .methods-links a:hover { text-decoration-color: currentColor; }
-.methods-page code { overflow-wrap: anywhere; }
+/* Never under 12 px: a digest in a 14 px line came to 11.8 px (phone sweep, December 19, 2026). */
+.methods-page code { overflow-wrap: anywhere; font-size: max(.75rem, .84em); }
 
 /* ---------- Definitions: the term, its rule, an instrument, then "More" ---------- */
 .methods-definition { padding: var(--s-5) 0 0; border-bottom: 1px solid var(--rule); }

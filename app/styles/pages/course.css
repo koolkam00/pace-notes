@@ -246,7 +246,8 @@
 .course-alike { margin: var(--s-4) 0 0; max-width: var(--measure); font-size: var(--t-small); line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
 .course-alike-link { position: relative; white-space: nowrap; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: var(--rule-strong); }
 .course-alike-link:hover { text-decoration-color: var(--ink); }
-.course-alike-link::after { content: ''; position: absolute; inset: -12px -2px; }
+/* 17 px of text and 14 px each way: a 45 px target for a link that is navigation, not prose (phone sweep, December 19, 2026: 41 px). */
+.course-alike-link::after { content: ''; position: absolute; inset: -14px -2px; }
 #plan[tabindex="-1"]:focus { outline: none; }
 
 /* ---------- From 600 px ---------- */

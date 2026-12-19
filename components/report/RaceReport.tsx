@@ -83,6 +83,8 @@ export interface RaceReportProps {
   focusOnOpen?: boolean;
   /** /report: these times in the split check, offered in the share sheet (the runner view has its own link). */
   onward?: string | null;
+  /** The runner view's "Save image": the report opens on its share sheet, where the picture is drawn. */
+  openShare?: boolean;
 }
 
 /**
@@ -94,7 +96,7 @@ export interface RaceReportProps {
  * data badge for the rest. The same component serves /report (typed or linked times) and the runner view,
  * where it adds the record's own edition and never names the runner.
  */
-export default function RaceReport({ times, course, gender, data, level, example = false, fromRecord = false, record, focusOnOpen = false, onward = null }: RaceReportProps) {
+export default function RaceReport({ times, course, gender, data, level, example = false, fromRecord = false, record, focusOnOpen = false, onward = null, openShare = false }: RaceReportProps) {
   const { units } = useUnits();
   const id = useId();
   const index = useVerified<PaceBandIndex>(PACE_BAND_INDEX, data.indexSha);
@@ -119,7 +121,7 @@ export default function RaceReport({ times, course, gender, data, level, example
   return (
     <div className="race-report-root ph-no-capture">
       <ReportCard id={cardId} model={model} units={units} level={level} gender={gender} dropped={dropped} retryComparison={retry} retryType={archetypes.retry} handoff={handoff} example={example} year={record?.year ?? null} />
-      {example ? null : <ReportActions id={`${id}-actions`} model={model} units={units} link={link} cardId={cardId} gender={gender} onward={onward} />}
+      {example ? null : <ReportActions id={`${id}-actions`} model={model} units={units} link={link} cardId={cardId} gender={gender} onward={onward} openShare={openShare} />}
     </div>
   );
 }

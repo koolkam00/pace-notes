@@ -500,8 +500,9 @@ let lookedUp = 0;
 assert.equal(replay.replayAttribute('d', 'M70.6 60.4 L131.7 58.9', () => { lookedUp++; return true; }), 'M70.6 60.4 L131.7 58.9');
 assert.equal(lookedUp, 0, 'The masked region is only looked up for attributes that can be masked');
 assert.equal(replay.maskText('Women'), '***'); assert.equal(replay.maskText('Non-binary'), '***'); assert.equal(replay.maskText('  '), '  ');
+const withoutCommentsOf = source => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 const maskedSelectors = replay.REPLAY_MASKED_TEXT.split(', ');
-for (const selector of ['.tool-workspace', '.analysis-layout', '.personalized-guide', '.which-card', '.finish-lookup', '.home-plan', '[role="status"]', '[role="alert"]', '[aria-live]']) assert.ok(maskedSelectors.includes(selector), `${selector} text is masked in replays`);
+for (const selector of ['.tool-workspace', '.analysis-layout', '.personalized-guide', '.which-card', '.finish-lookup', '.home-plan', '.my-race', '[role="status"]', '[role="alert"]', '[aria-live]']) assert.ok(maskedSelectors.includes(selector), `${selector} text is masked in replays`);
 const blockedSelectors = replay.REPLAY_BLOCKED_ELEMENTS.split(', ');
 for (const selector of ['.tool-results', '.tool-workspace svg', '.analysis-layout svg', '.personalized-guide svg', '.which-card svg', '.finish-lookup svg', '.viz svg', '.replay']) assert.ok(blockedSelectors.includes(selector), `${selector} is left out of replays`);
 
@@ -538,7 +539,19 @@ const required = { 'tool-workspace': toolComponents, 'tool-results': toolCompone
   // .personalized-guide stays in the policy (harmless) but has no file since the guide was removed (WP8, spec 6.6).
   // .finish-lookup stays in the policy (harmless) but has no file since the round-numbers lookup was cut (October 19, 2026).
   'which-card': ['components/story/ArchetypeStory.tsx', 'components/ui/GuessFirst.client.tsx'],
-  'home-plan': ['components/home/HomeDoors.tsx'] };
+  'home-plan': ['components/home/HomeDoors.tsx'],
+  // 2026-12-19 (site-ten): "Your race", the course and goal last planned on this device, shown on / and /tools.
+  'my-race': ['components/tools/MyRace.tsx'] };
+// The remembered race is read and written in one module, never named in an event, and its head script sends nothing.
+{
+  const myRace = read('lib/tools/my-race.ts');
+  assert.doesNotMatch(withoutCommentsOf(myRace), /trackAnalytics|posthog|fetch|sendBeacon|XMLHttpRequest|cookie|sessionStorage/, 'lib/tools/my-race.ts only reads and writes its own localStorage key');
+  for (const file of ['app', 'components', 'lib'].flatMap(sourceFiles)) {
+    if (file === path.join('lib', 'tools', 'my-race.ts')) continue;
+    assert.doesNotMatch(read(file), /pace-notes-my-race/, `${file} names the remembered race's storage key; use lib/tools/my-race.ts`);
+  }
+  assert.doesNotMatch(read('components/tools/MyRaceRow.client.tsx'), /trackAnalytics|data-track|aria-live|role="status"/, 'The "Your race" row sends no event');
+}
 for (const [token, files] of Object.entries(required)) {
   for (const file of files) assert.ok(hasClass(read(file), token), `${file} still renders .${token}`);
   assert.ok(maskedSelectors.includes('.' + token) || blockedSelectors.includes('.' + token), `.${token} is masked or left out`);

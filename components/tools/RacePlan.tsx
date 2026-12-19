@@ -22,6 +22,7 @@ import { groundNet, groundSliver, lineClock, linePace, matLines, netLabel, paceC
 import type { CourseOutline } from '@/lib/tools/course-outline';
 import type { NoTerrainWhy, TerrainCourse, TerrainStrip } from '@/lib/tools/terrain-data';
 import { PACES_LABEL, pacesUnit, stretchesTitle, stripPaces, tidyPaces } from '@/lib/tools/stretch-paces';
+import { saveMyRace } from '@/lib/tools/my-race';
 import { formatDuration, formatHM } from '@/lib/tools/time';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
 import { count } from '@/lib/viz/format';
@@ -261,8 +262,10 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
   how?: string;
 }) {
   const { units } = useUnits();
-  const [q, setQuery, ready] = useQueryState(DEFAULTS);
-  const setQ = setQuery;
+  const [q, setQuery, ready, fromUrl] = useQueryState(DEFAULTS);
+  // A course or a goal the visitor chose here (not the page's example): what "Your race" remembers, below.
+  const [chosen, setChosen] = useState(false);
+  const setQ = (patch: Partial<typeof DEFAULTS>) => { if ('course' in patch || 'goal' in patch) setChosen(true); setQuery(patch); };
 
   const { seconds: goal, problem } = readPlanGoal(q.goal);
   // A goal in any form the tools read (345, 3:30:00, 3h30) is kept in the address as H:MM, or H:MM:SS with seconds. Only
@@ -284,6 +287,14 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
   const bandIndex = useInsight<PaceBandIndex>(PACE_BAND_INDEX, paceBandSha);
   const shardScope = isAll ? 'all' : course?.band ? course.slug : null;
   const shard = useShard(bandIndex.data, shardScope ? paceBandShardPath(shardScope, 'all') : null);
+
+  // "Your race" (lib/tools/my-race.ts): the course and goal planned here are remembered on this device, so the home page
+  // and /tools can offer them back. Only a race the visitor chose or opened by its address, never the page's example,
+  // and never an unknown course. Nothing is sent anywhere.
+  const mine = fromUrl.has('course') || fromUrl.has('goal') || chosen;
+  useEffect(() => {
+    if (ready && mine && goal !== null && !unknown) saveMyRace({ course: course ? course.slug : 'all', goal: fmtGoal(goal) });
+  }, [ready, mine, goal, unknown, course]);
 
   const pKm = goal === null ? null : goal / MARATHON_KM;
   // The pace band's windows use whole minutes: a goal with seconds uses the minute at or below it, so every finish beat it.

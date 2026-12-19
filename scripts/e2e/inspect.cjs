@@ -355,7 +355,9 @@ function blockedPages(run) {
 const ALLOWED_LOCAL = new Set(['marathon-analytics-disabled', 'marathon-study-units',
   // Written by the tools only when the visitor saves something on this device (docs/TOOLS.md), and the site's motion
   // switch; never analytics.
-  'pace-notes-qualifying-birth', 'pace-notes-projector-runners', 'pace-notes-projector-start', 'pace-notes-motion']);
+  'pace-notes-qualifying-birth', 'pace-notes-projector-runners', 'pace-notes-projector-start', 'pace-notes-motion',
+  // The course and goal last planned, offered back on / and /tools (lib/tools/my-race.ts; December 19, 2026). Never analytics.
+  'pace-notes-my-race']);
 // PostHog's own keys are ph_<project token>_… (the token compiled into the build); no other ph_ key is the SDK's.
 const tokens = new Map();
 function posthogPrefix(out) {
