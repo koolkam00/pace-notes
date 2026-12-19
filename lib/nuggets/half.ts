@@ -367,7 +367,7 @@ export function halfPaceFasterFrom(p: HalfPacing | null): Nugget {
     guard,
     // The two stretches are named by the timing mat ("10K"), never by a distance in one unit: until December 19, 2026
     // the sentence said "the last 11.1 km … the first 10 km" under a unit switch set to miles.
-    headline: o ? `*${pct(o.faster)}* ran from 10K to the finish faster than from the start to 10K.` : '',
+    headline: o ? `*${pct(o.faster)}* ran faster from 10K to the finish than before it.` : '',
     fallback: 'Pace from 10K to the finish against the pace to 10K, result by result.',
     figure: null,
   };

@@ -216,7 +216,7 @@ module.exports = function half({ json, eq, ok, core }) {
     eq([n.values.faster, n.values.editions_equal_faster, n.values.without_label_min, n.values.without_label_max],
       [pacing.overall.faster, pacing.editions_equal.faster, pacing.leave_label_out.faster_min, pacing.leave_label_out.faster_max], 'half.paceFaster: values');
     // 2026-12-19: the two stretches are named by the mat, with no distance in one unit.
-    if (n.guard) eq(shown(n), `*${pct(pacing.overall.faster)}* ran from 10K to the finish faster than from the start to 10K.`, 'half.paceFaster: the sentence');
+    if (n.guard) eq(shown(n), `*${pct(pacing.overall.faster)}* ran faster from 10K to the finish than before it.`, 'half.paceFaster: the sentence');
   };
 
   // Every half nugget: one family per page, H2s of at most 12 words, a neutral fallback.
@@ -302,7 +302,7 @@ module.exports = function half({ json, eq, ok, core }) {
     eq(d.guessMore, lower && sexesHold ? sides.map(([pf, pm], k) => (k === 0 ? `After a ${clock(pf.h)} half: ${pct(pf.sus)} of recorded women’s, against ${pct(pm.sus)} of men’s.` : `After a ${clock(pf.h)} half: ${pct(pf.sus)} against ${pct(pm.sus)}.`)).join(' ') : null, 'half deks: after the guess, women lower at both neighbouring halves');
     // The pacing surface's dek: each part only while its own guard holds; the bands' part names the first and the last
     // published band from 1:20 on, and only while the last one's printed median is the larger.
-    eq(d.paceFaster, fasterGuard(pacing) ? `${pct(pacing.overall.faster)} ran from 10K to the finish faster than from the start to 10K.` : null, 'half deks: the pacing surface, the share faster only under its guard');
+    eq(d.paceFaster, fasterGuard(pacing) ? `${pct(pacing.overall.faster)} ran faster from 10K to the finish than before it.` : null, 'half deks: the pacing surface, the share faster only under its guard');
     {
       const b = bandsFrom120(pacing), a = b[0], z = b[b.length - 1];
       const say = bandsGuard(pacing) && Math.round(z.median * 100) > Math.round(a.median * 100);
