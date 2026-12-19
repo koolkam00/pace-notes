@@ -1,4 +1,5 @@
-import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
+import Arrow from '@/components/ui/Arrow';
+import Button from '@/components/ui/Button';
 import { EditionKey, editionKey, RowTags } from './EditionKey';
 import { HowLink } from '@/components/ui/Values';
 import { UnitLink as Link } from '@/components/UnitsProvider';
@@ -13,23 +14,34 @@ import { CourseSection, Fact } from './Fact';
  * "finish times only" and gun timing where they apply, each a link to its definition on /methodology), and states no
  * figure: no share, no median, no comparison, since no edition of the race supplies one. The one sentence is the
  * page's empty state.
+ *
+ * Since December 19, 2026 (the site-ten review, round 1) its top is the course page's own (the way back "Courses", the
+ * H1, one line of what there is: the editions, their years and their recorded results, a neutral count summed from
+ * the table), the sentence across the width (the spec's state for a course with no profile) and one door, the courses
+ * that have pacing figures. Until then it opened on the chapter's kicker and ended on the next chapter's card, the
+ * largest thing on a page that had nothing to do with it.
  */
 export default function CourseEditionList({ course }: { course: CourseList }) {
   const { race, display, slug, listed } = course;
   const years = listed.map((e) => e.year);
   const span = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0] ?? '');
   const how = howWeKnowOf(`/courses/${slug}`);
+  // Every recorded result of the race: the sum of the editions the table lists (a neutral count, no reading).
+  const total = listed.reduce((a, e) => a + e.results, 0);
   // A label true of most rows is said once, above the table (lead decision D48).
   const key = editionKey(listed);
   return (
     <>
-      <section className="night course-hero is-routeless is-stripless" data-track-section="hero" data-course-list="">
-        <div className="course-hero-head">
-          <div className="reading-crumbs t-kicker course-crumbs"><ChapterCrumbs path={`/courses/${slug}`} place={<Link href="/courses" className="crumb-courses">Courses</Link>} /></div>
-          <h1 className="course-title t-title">{race}</h1>
-          <p className="hero-dek">{listed.length === 1 ? `One edition, ${span}` : `${listed.length} editions, ${span}`}</p>
+      <section className="night course-top is-plain is-list" data-track-section="hero" data-course-list="">
+        <p className="course-back-row"><Link href="/courses" className="course-back"><Arrow dir="left" />Courses</Link></p>
+        <div className="course-top-grid">
+          <div className="course-top-head">
+            <h1 className="course-title t-title">{race}</h1>
+            <p className="hero-dek">{listed.length === 1 ? `One edition, ${span}` : `${listed.length} editions, ${span}`}{'\u00a0· '}<Fact k="rr.total" v={total}>{count(total)}</Fact> recorded results</p>
+          </div>
+          <p className="course-hero-sentence t-sentence">No pacing figures for this race.</p>
+          <div className="course-top-actions"><Button href="/courses" variant="secondary">Courses with pacing figures</Button></div>
         </div>
-        <p className="course-hero-sentence t-sentence">No pacing figures for this race.</p>
       </section>
       <CourseSection id="editions" beat="Editions" title={`${display}, edition by edition`}>
         <EditionKey model={key} />

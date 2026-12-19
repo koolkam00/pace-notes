@@ -9,7 +9,7 @@ import { heroKeyLead, profileUnderWater } from '@/lib/nuggets/courses';
 import { count, courseInstrument, routeClimb, type CoursePageData } from '@/lib/course-page';
 import { planHref } from '@/lib/tools/links';
 import CourseInstrument from './CourseInstrument.client';
-import { Fact, Said, SectionLink } from './Fact';
+import { Fact, Said } from './Fact';
 
 /**
  * The top of a course page (the site-ten spec, section 7; December 19, 2026): one night screen that shows the course at
@@ -29,7 +29,6 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
   const reading = getNugget('course.slowdown', { city });
   // Two races under one label (Warsaw: plan decision D29): named where the page states a reading across years.
   const series = getNugget('course.series', { city });
-  const also = getNugget('course.also', { city });
   const inst = courseInstrument(page);
   // A profile that reads the water under a bridge misstates the climb: the hero prints none there (#elevation is left out).
   const climb = profileUnderWater(page) ? null : routeClimb(page);
@@ -67,12 +66,12 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
         <div id="plan" tabIndex={-1} className="course-top-actions" data-track-section="cta">
           <Button href={planHref(city) ?? '/tools/plan'} block>Plan your {display}</Button>
         </div>
-        {/* The years with results that are not counted, linked to the edition table, and the two races under one label:
-            under the dek from 900 px, after the action on a phone, where the first screen keeps to one reading. */}
-        {also.guard || series.guard ? (
+        {/* The two races under one label: under the dek from 900 px, after the action on a phone, where the first screen
+            keeps to one reading. The years with results that are not counted are #slowdown's note, under the strip that
+            marks them (CourseSlowdown; until December 19, 2026 they stood here, between the dek and the figure). */}
+        {series.guard ? (
           <div className="course-top-notes">
-            {also.guard ? <p className="hero-dek course-also"><SectionLink to="all-numbers" className="course-also-link"><Said nugget={also} /></SectionLink></p> : null}
-            {series.guard ? <p className="hero-dek course-series"><Said nugget={series} /></p> : null}
+            <p className="hero-dek course-series"><Said nugget={series} /></p>
           </div>
         ) : null}
       </div>
