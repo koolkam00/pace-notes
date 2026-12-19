@@ -291,7 +291,34 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
     <div className="pace-band-root" data-print={printMode}>
       <p className="sr-only" role="status">{status}</p>
       <div className="tool-workspace">
-        {/* The answer first (the analyses' grammar): the band's pace for the example, then the inputs that make it yours. */}
+        {/* A tool opens on its inputs (the site-ten spec, section 10, item 4; review round 1, December 19, 2026: the goal
+            that drives the band sat a full phone screen under its preview): the goal, the course and the recorded
+            gender, then the band. From 900 px they are the left column beside it, as before. */}
+        <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Pace band inputs">
+          <h2>Your race</h2>
+          <TimeField className="pace-band-goal" label="Goal finish time" large value={goal} onChange={setGoal} {...MARATHON_GOAL}
+            step={GOAL_STEP_S} stepName="Goal" stepStart={4 * 3600} result="band" placeholder="4:00" format={fmtGoal} hint={GOAL_HINT}
+            error={goal === null ? GOAL_PROBLEM : undefined} onProblem={setFieldProblem}
+            onEditing={(on) => { if (on) setChanged((c) => (c.any ? c : { ...c, any: true })); }} />
+          <div className="tool-field">
+            <label htmlFor="pace-band-course">Course</label>
+            <select id="pace-band-course" value={course} onChange={(e) => setQ({ course: e.target.value })}>
+              <option value="all">All courses</option>
+              {index ? (
+                <>
+                  {!scope && course !== 'all' ? <option value={course} disabled>{known ? `${known.city} · not published` : 'Unknown course'}</option> : null}
+                  {index.scopes.filter((s) => s.slug !== 'all').map((s) => <option key={s.slug} value={s.slug}>{s.city ?? s.slug}</option>)}
+                </>
+              ) : course !== 'all' ? <option value={course}>{city ?? 'Loading courses…'}</option> : null}
+            </select>
+          </div>
+          <div className="tool-field">
+            <span className="tool-label" id="pace-band-gender">Recorded gender</span>
+            <div role="group" aria-labelledby="pace-band-gender" className="ph-no-capture"><Choice label="Recorded gender" value={gender} onChange={(v) => setQ({ g: v })} options={GENDER_OPTIONS} small /></div>
+          </div>
+        </form>
+
+        {/* The band the three fields above make: the page's answer, right under them. */}
         <div className="tool-results tool-answer">
           {goal === null || pKm === null ? (
             <p className="tool-empty">
@@ -334,30 +361,6 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
             </>
           )}
         </div>
-
-        <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Pace band inputs">
-          <h2>Your race</h2>
-          <TimeField className="pace-band-goal" label="Goal finish time" large value={goal} onChange={setGoal} {...MARATHON_GOAL}
-            step={GOAL_STEP_S} stepName="Goal" stepStart={4 * 3600} result="band" placeholder="4:00" format={fmtGoal} hint={GOAL_HINT}
-            error={goal === null ? GOAL_PROBLEM : undefined} onProblem={setFieldProblem}
-            onEditing={(on) => { if (on) setChanged((c) => (c.any ? c : { ...c, any: true })); }} />
-          <div className="tool-field">
-            <label htmlFor="pace-band-course">Course</label>
-            <select id="pace-band-course" value={course} onChange={(e) => setQ({ course: e.target.value })}>
-              <option value="all">All courses</option>
-              {index ? (
-                <>
-                  {!scope && course !== 'all' ? <option value={course} disabled>{known ? `${known.city} · not published` : 'Unknown course'}</option> : null}
-                  {index.scopes.filter((s) => s.slug !== 'all').map((s) => <option key={s.slug} value={s.slug}>{s.city ?? s.slug}</option>)}
-                </>
-              ) : course !== 'all' ? <option value={course}>{city ?? 'Loading courses…'}</option> : null}
-            </select>
-          </div>
-          <div className="tool-field">
-            <span className="tool-label" id="pace-band-gender">Recorded gender</span>
-            <div role="group" aria-labelledby="pace-band-gender" className="ph-no-capture"><Choice label="Recorded gender" value={gender} onChange={(v) => setQ({ g: v })} options={GENDER_OPTIONS} small /></div>
-          </div>
-        </form>
 
         <div className="tool-results">
           {goal !== null && pKm !== null ? (
@@ -512,6 +515,7 @@ function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, genderWo
       {line}
       <PaceBandStrip goal={goal} pKm={pKm} units={units} rows={rows} interval={interval} overrun={overrun} place={place} genderWord={genderWord}
         profile={profile} showBack={showBack} waiting={waiting} mats={mats} terrain={terrain} paces={paces} />
+      <p className="tool-note no-print pace-band-swipe">Swipe the band sideways to read every time.</p>
       <ShareBar extra={<button type="button" className="btn btn-primary is-compact" data-not-edit disabled={waiting} aria-describedby={waiting ? 'pace-band-print-held' : undefined} onClick={() => onPrint('strip')}>Print wristband strips</button>} />
       {waiting ? <p className="tool-note" id="pace-band-print-held">Fix the goal below to print. The preview still shows {fmtGoal(goal)}.</p> : null}
       <p className="tool-note no-print pace-band-card-link">Rather carry it on your phone? <Link href={cardHref}>Save a pace card in the planner</Link></p>

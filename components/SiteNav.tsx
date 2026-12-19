@@ -42,6 +42,8 @@ export default function SiteNav({ id, hints, replace = false }: { id?: string; h
   const current = (place: MenuPlace, href: string) => {
     if (place === 'research') return RESEARCH.some((route) => within(path, route));
     if (place === 'tools') return within(path, '/tools') && !within(path, '/tools/plan');
+    // A race report is a runner's race on one page: it sits under Find a runner (review round 1, December 19, 2026).
+    if (place === 'runners') return within(path, href) || within(path, '/report');
     return within(path, href);
   };
   return <nav id={id} aria-label="Main" className="main-nav">

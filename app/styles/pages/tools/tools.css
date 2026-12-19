@@ -73,7 +73,8 @@
 .tool-field-hint { margin: 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
 .tool-field-hint.is-error { color: var(--signal-ink); font-weight: 600; }
 .tool-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--t-small); color: var(--ink-2); line-height: 1.35; cursor: pointer; }
-.tool-check input { flex: none; width: 20px; height: 20px; min-height: 20px; margin: 0; accent-color: var(--ink); }
+/* A 24 px box (the runner rows' size) inside the label's 44 px row, which is the target (review round 1, December 19, 2026). */
+.tool-check input { flex: none; width: 24px; height: 24px; min-height: 24px; margin: 0; accent-color: var(--ink); }
 
 /* A choice of 2 to 5 options: the site's segmented control, filling its cell. */
 /* It may shrink inside a row and scroll sideways in its own track (a phone at 200% text); each option is at least 44 px. */
@@ -336,11 +337,15 @@
     /* A scroll cue: a soft edge at the bottom while more of the panel is below, covered once it is scrolled to the end. */
     background: linear-gradient(transparent, var(--paper) 70%) center bottom / 100% 32px no-repeat local, linear-gradient(transparent, var(--rule-strong)) center bottom / 100% 10px no-repeat scroll; }
   .tool-results { gap: var(--s-7); }
-  /* The closing stack sits under the results column, so it lines up with what it follows (the columns are 5fr and 7fr). */
+  /* The closing stack starts at the inputs' left edge and spans the workspace, 64 px under it: the next card across
+     both columns, the way back and "How we know" at its two ends, then the feedback row (review round 1, December 19,
+     2026: it sat under the results column alone, so once the inputs ended the left half of the page was empty down to
+     the footer). */
+  .tool-page > .chapter-end { margin-top: var(--s-8); }
   @supports selector(:has(a)) {
-    .tool-page:has(.tool-workspace) > .chapter-end { max-width: none; margin-left: calc((100% - var(--s-7)) * 5 / 12 + var(--s-7)); }
-    /* Where the content above the closing stack runs the full width (the course chooser's list, the qualifying checker's
-       race list), the stack starts at the same left edge, so the page keeps one axis. */
+    .tool-page:has(.tool-workspace) > .chapter-end { max-width: none; margin-left: 0; }
+    /* Where the content above the closing stack is one reading column (the course chooser's list, the qualifying
+       checker's race list), the stack keeps that column's measure. */
     .tool-page:has(.course-chooser) > .chapter-end, .tool-page:has(.qrace-more) > .chapter-end { max-width: var(--measure-figure); margin-left: 0; }
   }
 }

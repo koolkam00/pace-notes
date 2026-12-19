@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ComponentType } from 'react';
+import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { matLabel, paceLabel, paceValue, sectionLabel, type UnitSystem } from '@/lib/units';
 import { paceTicks } from '@/lib/pace-ticks';
 import { TIERS, runnerDuration, runnerMetrics, type RunnerManifest, type RunnerMetrics, type RunnerRace } from '@/lib/runner-search';
@@ -8,7 +8,9 @@ import { UnitLink } from './UnitsProvider';
 import Segmented from './ui/Segmented.client';
 import Arrow from './ui/Arrow';
 import Values from './ui/Values';
+import BigNumber from './ui/BigNumber';
 import LineProfile from './viz/LineProfile';
+import { AxisTitle } from './viz/FrameHead';
 import ShareBar from './viz/ShareBar';
 import LapList from './report/LapList';
 import { courseSlug, reportHref, splitCheckHref } from '@/lib/tools/links';
@@ -45,30 +47,13 @@ const split = (seconds: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
 };
 type MeasuredRace = { race: RunnerRace; metrics: RunnerMetrics };
-/**
- * Whether a line crosses the box a gridline's label takes at the plot's right end (LineProfile: labels 12 px, 5 px over
- * the line, about 60 px wide on the narrowest phone plot, 200 px tall, the domain from 0.96 down to 0.12 of it).
- */
-function crosses(values: number[], xs: number[], tick: number, [lo, hi]: [number, number]) {
-  const H = 200, x0 = xs[0], x1 = xs[xs.length - 1], from = 1 - 64 / 288;
-  const fy = (v: number) => (0.96 - ((v - lo) / (hi - lo || 1)) * 0.84) * H;
-  const gy = fy(tick);
-  for (let i = 1; i < xs.length; i++) {
-    const a = (xs[i - 1] - x0) / (x1 - x0), b = (xs[i] - x0) / (x1 - x0);
-    if (b < from) continue;
-    for (let t = 0; t <= 1; t += 0.125) {
-      if (a + (b - a) * t < from) continue;
-      const y = fy(values[i - 1] + (values[i] - values[i - 1]) * t);
-      if (y > gy - 21 && y < gy + 1) return true;
-    }
-  }
-  return false;
-}
 /** A climb, a descent or a net change in whole feet or metres, as the course pages print them. */
 const elevationLabel = (metres: number, units: UnitSystem) => {
   const v = Math.round(units === 'mi' ? metres / 0.3048 : metres);
   return `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-US')} ${units === 'mi' ? 'ft' : 'm'}`;
 };
+/** A section's net climb, signed from the number as printed: a climb that rounds to nothing is "0 ft", never "+0 ft". */
+const netLabel = (metres: number, units: UnitSystem) => { const text = elevationLabel(metres, units); return /^0 /.test(text) || text.startsWith('−') ? text.replace(/^−(0 )/, '$1') : `+${text}`; };
 const temperature = (value: number, units: UnitSystem, delta = false) => `${decimal(units === 'mi' ? value * 1.8 + (delta ? 0 : 32) : value)}°${units === 'mi' ? 'F' : 'C'}`;
 const wind = (value: number, units: UnitSystem) => `${decimal(value * (units === 'mi' ? 2.2369362920544 : 3.6))} ${units === 'mi' ? 'mph' : 'km/h'}`;
 const precipitation = (value: number | null, units: UnitSystem) => value === null ? 'Not available' : `${decimal(value * (units === 'mi' ? 1 / 25.4 : 1), units === 'mi' ? 3 : 2)} ${units === 'mi' ? 'in' : 'mm'}`;
@@ -101,11 +86,32 @@ export const defaultGroup = (race: RunnerRace): ComparisonKey => runnerAgeBand(r
  * words. With the race report open, the report takes the view's place (its card carries the finding and the mats). The
  * view's one way on is the race report (round 4: the split check is in the report's share sheet).
  */
-export function PacingReadings({ race, metrics, manifest, units }: MeasuredRace & { manifest: RunnerManifest; units: UnitSystem }) {
-  const id = useId();
+/** The race's reading from its whole seconds (the split check's rules), and the verdict the report states. */
+function pacingOf(metrics: RunnerMetrics) {
   const times = wholeSeconds(metrics);
   const reading = times ? readSplits(times) : null;
-  const verdict = reading ? timesVerdict(reading) : null;
+  return { reading, verdict: reading ? timesVerdict(reading) : null };
+}
+
+/**
+ * The verdict as one sentence, the race's voice (a name search can find a namesake's record): the words the race report
+ * prints, with the term linked to its definition. `lead` wraps the phrase the sentence turns on (the hero's italic).
+ */
+function verdictSentence(metrics: RunnerMetrics, lead: (phrase: ReactNode) => ReactNode = phrase => phrase) {
+  const { verdict } = pacingOf(metrics);
+  const term = <UnitLink className="term-link" href="/methodology#sustained-slowdown">sustained slowdown</UnitLink>;
+  // Ranges never break at their dash ("5–20K", "30–35K"): joinRanges puts a word joiner after each.
+  return !verdict ? <>{joinRanges(`From 30K, the pace was ${difference(metrics.lateChange)} the 5–20K pace.`)}</>
+    : verdict.slowdown ? <>{lead(<>A {term}</>)} {joinRanges(`from ${matLabel(verdict.onsetKm)}, ${verdict.off} off the 5–20K pace.`)}</>
+      : verdict.worst ? <>{lead(<>No {term}</>)}: {joinRanges(`the slowest stretch after 20K, ${sectionLabel(metrics.sections[verdict.worst.index].start, metrics.sections[verdict.worst.index].end)}, ran ${verdict.worst.off} off the 5–20K pace.`)}</>
+        : <>{lead(<>No {term}</>)}: {joinRanges('every stretch after 20K held the 5–20K pace or better.')}</>;
+}
+
+export function PacingReadings({ race, metrics, manifest, units, heading: withHeading = true }: MeasuredRace & { manifest: RunnerManifest; units: UnitSystem;
+  /** false where the view's hero already states the verdict above the tabs: the list keeps a heading for screen readers only. */
+  heading?: boolean }) {
+  const id = useId();
+  const { reading, verdict } = pacingOf(metrics);
   // Each row names its section ("30–35K"), the words the section comparison beside it uses (round 6: "35K 1:17:09" and
   // "30–35K +35:44" named one stretch two ways on one screen).
   const rows = metrics.sections.map((section, i) => {
@@ -114,16 +120,10 @@ export function PacingReadings({ race, metrics, manifest, units }: MeasuredRace 
     const vs = reading ? reading.vsBaseline[i] : section.pace / metrics.baseline - 1;
     return { mat: sectionLabel(section.start, section.end), split: split(section.elapsed), pace: paceLabel(section.pace, units), vs, lit: reading ? toneOf(reading, i) === 'qualify' : false, sr: `${sectionLabel(section.start, section.end)}: ${paceLabel(section.pace, units)}, ${sectionChange(vs, i)} against the 5–20K pace` };
   });
-  const term = <UnitLink className="term-link" href="/methodology#sustained-slowdown">sustained slowdown</UnitLink>;
-  // Ranges never break at their dash ("5–20K", "30–35K"): joinRanges puts a word joiner after each.
-  const heading = !verdict ? <>{joinRanges(`From 30K, the pace was ${difference(metrics.lateChange)} the 5–20K pace.`)}</>
-    : verdict.slowdown ? <>A {term} {joinRanges(`from ${matLabel(verdict.onsetKm)}, ${verdict.off} off the 5–20K pace.`)}</>
-      : verdict.worst ? <>No {term}: {joinRanges(`the slowest stretch after 20K, ${sectionLabel(metrics.sections[verdict.worst.index].start, metrics.sections[verdict.worst.index].end)}, ran ${verdict.worst.off} off the 5–20K pace.`)}</>
-        : <>No {term}: {joinRanges('every stretch after 20K held the 5–20K pace or better.')}</>;
   const opening = reading ? reading.opening : metrics.openingChange / 100;
   return <section className="rc-view" aria-labelledby={`${id}-title`}>
     {/* The race's voice, as the report beside it speaks: a name search can find a namesake's record. */}
-    <h3 id={`${id}-title`} className="rc-h">{heading}</h3>
+    {withHeading ? <h3 id={`${id}-title`} className="rc-h">{verdictSentence(metrics)}</h3> : <h3 id={`${id}-title`} className="sr-only">Pace, section by section</h3>}
     {/* The first 5K only where it parted from the early pace by 1% or more: a smaller difference says nothing. In the
         report's words and precision ("5.3% quicker"), so the two never disagree. */}
     {Math.abs(opening) >= 0.01 ? <p className="rc-copy">The first 5K was {openingPct(opening)} {opening < 0 ? 'quicker' : 'slower'} than the {joinRanges('5–20K')} pace.</p> : null}
@@ -178,12 +178,13 @@ export function RunnerPeerComparison({ comparison, metrics, units, edition }: { 
   const pace = comparison.pace;
   const p = comparison.percentile;
   // In the race report's own words ("Ahead of 51 in every 100 other …", whole numbers down), so the two never disagree,
-  // and without a count, which would stand beside the pace group's different one; the lit segment is the finishes
-  // behind this race, the share the sentence names, and both segments are named under the bar.
+  // and without a count, which would stand beside the pace group's different one; the ink segment is the finishes
+  // behind this race, the share the sentence names (ink: it is this race's own mark, and orange is kept for a reading;
+  // review round 1, December 19, 2026), and both segments are named under the bar.
   const ahead = Math.floor(p);
   const among = comparison.key === 'all' ? `other finishes in ${edition}` : 'other finishes in this group';
   const placement = <>
-    <ShareBar labels="under" segments={[{ id: 'behind', label: 'Behind it', share: p / 100, display: `${ahead}%`, tone: 'signal' }, { id: 'ahead', label: 'In front of it', share: 1 - p / 100, display: `${100 - ahead}%`, tone: 'quiet' }]}
+    <ShareBar labels="under" segments={[{ id: 'behind', label: 'Behind it', share: p / 100, display: `${ahead}%`, tone: 'ink' }, { id: 'ahead', label: 'In front of it', share: 1 - p / 100, display: `${100 - ahead}%`, tone: 'quiet' }]}
       label={`Ahead of ${ahead} in every 100 ${among}`} />
     <p className="rc-copy">Ahead of {ahead} in every 100 {among}.</p>
   </>;
@@ -194,20 +195,26 @@ export function RunnerPeerComparison({ comparison, metrics, units, edition }: { 
   const axis = paceTicks(Math.min(...yours, ...lo), Math.max(...yours, ...hi), units, 6);
   const grid = axis ? [...new Set([axis.ticks[0], axis.ticks[Math.floor((axis.ticks.length - 1) / 2)], axis.ticks[axis.ticks.length - 1]])] : [];
   const tick = (v: number) => paceLabel(v / paceValue(1, units), units);
-  // Gridline labels sit at the right end, over the line: a label the lines would cross there keeps its line, unlabelled.
-  const clear = (v: number) => !axis || ![yours, median].some(values => crosses(values, xs, v, axis.domain));
+  // The chart grammar of the site-ten spec (section 0.5; review round 1, December 19, 2026): the value axis named in
+  // words above the plot, three labelled gridlines (their labels at the left on the page's halo, so a line never strikes
+  // one through), each series named on the plot at its right end instead of a key under it, and this race in ink with a
+  // ring at each end (a ring is the reader's own mark; orange is a reading, and this chart states none).
+  const end = xs.length - 1, lastX = xs[end];
   return <>
     {placement}
     <section className="rc-peer-pacing">
       <h3 className="rc-h">{joinRanges(lateWords(metrics.lateChange, pace.late_change.median))}</h3>
       <p className="rc-copy">{count(pace.n)} finishes from {runnerDuration(pace.from_sec)} to under {runnerDuration(pace.to_sec)} in this same edition.</p>
+      <AxisTitle>{units === 'mi' ? 'Pace per mile' : 'Pace per kilometre'}, slower upward</AxisTitle>
       <LineProfile x={xs} xDomain={[5, 42.195]} yDomain={axis ? axis.domain : undefined}
         xTicks={[5, 10, 20, 30, 42.195].map(km => ({ value: km, label: matLabel(km) }))}
-        yTicks={grid.map(v => ({ value: v, label: clear(v) ? tick(v) : '' }))}
-        layers={[{ id: 'pace', label: 'Pace', series: [{ id: 'median', values: median, dashed: true }, { id: 'you', values: yours, tone: 'signal' }], band: { lo, hi } }]}
+        yTicks={grid.map(v => ({ value: v, label: tick(v) }))} gridSide="left" gridMax={3}
+        layers={[{ id: 'pace', label: 'Pace', series: [{ id: 'median', values: median, dashed: true }, { id: 'you', values: yours, tone: 'ink' }], band: { lo, hi },
+          points: [{ x: xs[0], y: yours[0], kind: 'best' }, { x: lastX, y: yours[end], kind: 'best' }],
+          labels: [{ x: lastX, y: yours[end], text: 'This race', tone: 'ink', priority: 3, prefer: 'above-left' }, { x: lastX, y: median[end], text: 'Median', tone: 'quiet', priority: 2, prefer: 'above-left' },
+            { x: lastX, y: (yours[end] >= median[end] ? lo : hi)[end], text: 'Middle 50%', tone: 'quiet', priority: 1, prefer: 'above-left' }] }]}
         label={`Pace by section, higher is slower: this race beside the group median and its middle 50%. ${lateWords(metrics.lateChange, pace.late_change.median)}`}
-        keys={[{ label: 'This race', mark: 'line', tone: 'signal' }, { label: 'Group median', mark: 'dash' }, { label: 'Middle 50%', mark: 'band' }]}
-        height={200} heightMd={240}
+        height={220} heightMd={260}
         values={<Values id={`rc-peers-${comparison.key}`} caption="This race beside the group" columns={[{ key: 's', label: 'Section' }, { key: 'y', label: 'This race' }, { key: 'm', label: 'Median' }, { key: 'r', label: 'Middle 50%' }]}
           rows={metrics.sections.map((section, i) => [sectionLabel(section.start, section.end), paceLabel(section.pace, units), paceLabel(pace.median[i], units), `${paceLabel(pace.q25[i], units)}–${paceLabel(pace.q75[i], units)}`])} />} />
     </section>
@@ -246,7 +253,7 @@ function TerrainContext({ terrain, metrics, units }: { terrain: RunnerTerrain; m
       <div className="rc-terrain-head" aria-hidden="true"><span>Section</span><span>Net climb</span><span>Pace</span></div>
       <ol className="rc-terrain-rows" aria-label="Each section's net climb and the pace">{terrain.sections.map(section => {
         const pace = metrics.sections.find(row => Math.abs(row.start - section.start_km) < 0.0001 && Math.abs(row.end - section.end_km) < 0.0001)?.pace;
-        return <li key={section.end_km}><span>{sectionLabel(section.start_km, section.end_km)}</span><span className="rc-terrain-change"><span className="rc-delta-track" aria-hidden="true"><b className={section.net_m > 0 ? 'is-up' : undefined} style={{ left: section.net_m < 0 ? `${50 - 50 * Math.abs(section.net_m) / max}%` : '50%', width: `${Math.max(0.5, 50 * Math.abs(section.net_m) / max)}%` }} /></span><small>{section.net_m > 0 ? '+' : ''}{elevationLabel(section.net_m, units)}</small></span><strong>{pace === undefined ? 'Not available' : paceLabel(pace, units)}</strong></li>;
+        return <li key={section.end_km}><span>{sectionLabel(section.start_km, section.end_km)}</span><span className="rc-terrain-change"><span className="rc-delta-track" aria-hidden="true"><b className={section.net_m > 0 ? 'is-up' : undefined} style={{ left: section.net_m < 0 ? `${50 - 50 * Math.abs(section.net_m) / max}%` : '50%', width: `${Math.max(0.5, 50 * Math.abs(section.net_m) / max)}%` }} /></span><small>{netLabel(section.net_m, units)}</small></span><strong>{pace === undefined ? 'Not available' : paceLabel(pace, units)}</strong></li>;
       })}</ol>
     </figure>
     <details className="values rc-details"><summary><span>Climbing and descending by section</span><span className="values-glyph" aria-hidden="true" /></summary><div className="rc-table-wrap table-wrap" role="region" aria-label="Terrain by section" tabIndex={0}><table className="table"><caption>Course sections</caption><thead><tr><th scope="col">Section</th><th scope="col">Climbing</th><th scope="col">Descending</th><th scope="col">Net change</th></tr></thead><tbody>{terrain.sections.map(section => <tr key={section.end_km}><th scope="row">{sectionLabel(section.start_km, section.end_km)}</th><td>{elevationLabel(section.gain_m, units)}</td><td>{elevationLabel(section.loss_m, units)}</td><td>{elevationLabel(section.net_m, units)}</td></tr>)}</tbody></table></div></details>
@@ -312,12 +319,17 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
   const selectedGroup = groupState?.race === focus.race.key ? groupState.key : 'all';
   const comparison = context?.comparisons[selectedGroup];
   const age = runnerAgeBand(focus.race.age), gender = runnerGender(focus.race.sex);
-  const groupOptions: { key: ComparisonKey; label: string; available: boolean }[] = [
-    { key: 'all', label: 'All eligible runners', available: true },
-    { key: 'gender', label: gender || 'Recorded gender unavailable', available: !!gender },
-    { key: 'age', label: age ? `Ages ${age.replace('-', '–')}` : 'Usable exact age unavailable', available: !!age },
-    { key: 'age_gender', label: age && gender ? `${gender}, ages ${age.replace('-', '–')}` : 'Age and gender comparison unavailable', available: !!age && !!gender },
+  // Only the groups this record can be placed in are choices (review round 1, December 19, 2026: the select listed
+  // "Usable exact age unavailable" and "Age and gender comparison unavailable" as disabled options); what the record
+  // lacks is one quiet line under the select. "Everyone" is every eligible finish in the edition, as before.
+  const groupOptions: { key: ComparisonKey; label: string }[] = [
+    { key: 'all', label: 'Everyone' },
+    ...(gender ? [{ key: 'gender' as const, label: gender }] : []),
+    ...(age ? [{ key: 'age' as const, label: `Ages ${age.replace('-', '–')}` }] : []),
+    ...(age && gender ? [{ key: 'age_gender' as const, label: `${gender}, ages ${age.replace('-', '–')}` }] : []),
   ];
+  const lacks = [gender ? null : 'gender', age ? null : focus.race.age === null ? 'age' : 'usable age'].filter(Boolean);
+  const groupNote = !lacks.length ? null : `No ${lacks.join(' or ')} on this record, so no ${lacks.length === 2 ? 'gender or age-group' : gender ? 'age-group' : 'gender'} comparison.`;
   const others = valid.filter(row => row.race.key !== focus.race.key);
   const reference = others.find(row => row.race.key === referenceId) || others.find(row => manifest.editions[row.race.edition].city === manifest.editions[focus.race.edition].city) || others[0];
   const unavailable = <>{loading && <p className="rc-copy" role="status">Loading this edition’s comparisons and conditions…</p>}{failure && <div className="runner-error" role="alert"><p>{failure}</p><button type="button" className="btn btn-secondary is-compact" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}{!loading && !failure && !context && <p className="rc-copy rc-none">No comparison is available for this edition.</p>}</>;
@@ -335,8 +347,16 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
   const raceName = ({ race, metrics }: MeasuredRace) => `${titleFor(race, manifest)} · ${runnerDuration(metrics.finish)}`;
   const optionText = (row: MeasuredRace, rows: MeasuredRace[]) => rows.filter(other => raceName(other) === raceName(row)).length > 1 ? `${raceName(row)} · record ${row.race.key}` : raceName(row);
   return <section ref={sectionRef} tabIndex={-1} className="runner-context ph-no-capture" aria-labelledby={`${id}-title`}>
-    {/* One heading: the race in view (with two or more, the focus race the select picks). */}
-    <header className="rc-heading"><h2 id={`${id}-title`} className={valid.length < 2 ? undefined : 'sr-only'}>{`${titleFor(focus.race, manifest)}, ${runnerDuration(focus.metrics.finish)}`}</h2><label className="rc-focus" htmlFor={`${id}-focus`} hidden={valid.length < 2}>Focus race<select id={`${id}-focus`} className="select" value={focus.race.key} onChange={event => { setReportPressed(false); setFocusId(event.target.value); }}>{valid.map(row => <option key={row.race.key} value={row.race.key}>{optionText(row, valid)}</option>)}</select></label>
+    {/* With two or more races, the select picks the one in view. */}
+    <label className="rc-focus" htmlFor={`${id}-focus`} hidden={valid.length < 2}>Focus race<select id={`${id}-focus`} className="select" value={focus.race.key} onChange={event => { setReportPressed(false); setFocusId(event.target.value); }}>{valid.map(row => <option key={row.race.key} value={row.race.key}>{optionText(row, valid)}</option>)}</select></label>
+    {/* The answer, as the race report opens (review round 1, December 19, 2026: the finish sat inside a serif heading of
+        the weight of everything under it, and the two surfaces read as two products): on night, the race as the kicker,
+        the finish as the figure, one serif sentence with the verdict, then the edition's labels. One heading: the race
+        in view and its finish. The sentence's italic is orange only where no row under it is (a sustained slowdown lights
+        its rows), as on the report. */}
+    <header className="rc-heading rc-hero night">
+      <h2 id={`${id}-title`} className="rc-hero-title"><span className="rc-hero-race">{titleFor(focus.race, manifest)}</span><span className="sr-only">, </span><BigNumber value={runnerDuration(focus.metrics.finish)} sr={runnerDuration(focus.metrics.finish)} size="l" /><span className="rc-hero-average"><span className="sr-only">, </span>average {paceLabel(focus.metrics.pace, units)}</span></h2>
+      <p className={`rc-hero-sentence${pacingOf(focus.metrics).verdict?.slowdown ? ' is-quiet' : ''}`}>{verdictSentence(focus.metrics, phrase => <em>{phrase}</em>)}</p>
       {/* Every race in view shows its edition's tier (D16); a race of an edition that is not counted keeps its own pacing and is compared with no one (R4). */}
       <p className="rc-labels"><EditionLabels edition={edition} link /></p>
       {focus.race.counted ? null : <p className="rc-copy rc-own">{RECORD_OFFER_WORDS.own_pacing}: this race is compared with no other finishes.</p>}</header>
@@ -345,8 +365,8 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
     {showReport ? null : <>
     {focus.race.counted ? <Segmented className="rc-tabs" label="Race detail view" options={TABS} value={tab} onChange={setTab} block /> : null}
     <div className="rc-panel" id={`${id}-panel`}>
-      {(tab === 'pacing' || !focus.race.counted) && <PacingReadings {...focus} manifest={manifest} units={units} />}
-      {tab === 'peers' && focus.race.counted && <><label className="rc-group-control" htmlFor={`${id}-group`}>Compare with runners in this edition<select id={`${id}-group`} className="select" value={selectedGroup} onChange={event => setGroupState({ race: focus.race.key, key: event.target.value as ComparisonKey })}>{groupOptions.map(option => <option key={option.key} value={option.key} disabled={!option.available}>{option.label}</option>)}</select></label>{unavailable}{context && (comparison ? <RunnerPeerComparison comparison={comparison} metrics={focus.metrics} units={units} edition={titleFor(focus.race, manifest)} /> : <div className="rc-empty"><h3 className="rc-h">This group is too small for a reliable comparison.</h3><p className="rc-copy">The recorded pacing is under “Pacing.”</p>{selectedGroup !== 'all' && <button type="button" className="btn btn-secondary is-compact" onClick={() => setGroupState({ race: focus.race.key, key: 'all' })}>Compare with all eligible runners</button>}</div>)}</>}
+      {(tab === 'pacing' || !focus.race.counted) && <PacingReadings {...focus} manifest={manifest} units={units} heading={false} />}
+      {tab === 'peers' && focus.race.counted && <><label className="rc-group-control" htmlFor={`${id}-group`}>Compare with runners in this edition<select id={`${id}-group`} className="select" value={selectedGroup} onChange={event => setGroupState({ race: focus.race.key, key: event.target.value as ComparisonKey })}>{groupOptions.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}</select>{groupNote ? <span className="rc-group-note">{groupNote}</span> : null}</label>{unavailable}{context && (comparison ? <RunnerPeerComparison comparison={comparison} metrics={focus.metrics} units={units} edition={titleFor(focus.race, manifest)} /> : <div className="rc-empty"><h3 className="rc-h">This group is too small for a reliable comparison.</h3><p className="rc-copy">The recorded pacing is under “Pacing.”</p>{selectedGroup !== 'all' && <button type="button" className="btn btn-secondary is-compact" onClick={() => setGroupState({ race: focus.race.key, key: 'all' })}>Compare with everyone</button>}</div>)}</>}
       {tab === 'conditions' && focus.race.counted && <>{unavailable}{context && <RunnerConditions context={context} metrics={focus.metrics} units={units} wet={wetFocus} />}</>}
     </div>
     {reference && <section className="rc-multi" aria-labelledby={`${id}-comparison-title`}>

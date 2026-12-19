@@ -143,6 +143,9 @@ async function copyEditionJourney(h) {
   // One race report button, for the field the copies repeat; with the copies alone selected, none.
   const reports = await page.evaluate(() => ({ buttons: [...document.querySelectorAll('.rc-report button')].filter(b => b.textContent.includes('Make a race report')).length, title: document.querySelector('.rc-report h3')?.textContent || '' }));
   h.check('one race report button, for the eligible race only', reports.buttons === 1 && reports.title.startsWith(`${city} ${source}`) && !copies.some(copy => reports.title.includes(String(copy.year))), reports);
+  // December 19, 2026 (review round 1): once a reading is open the search and the profile fold to one line; Change
+  // opens them again.
+  await page.click('.runner-edit');
   await page.locator('#runner-profile .runner-race', { has: page.locator('strong', { hasText: `${city} ${source}` }) }).locator('input[type="checkbox"]').uncheck();
   await page.click('.runner-selection-actions .button-primary');
   await page.waitForSelector('.runner-analysis', { timeout: 30000 });
@@ -252,7 +255,12 @@ async function journey(h, blocklist) {
   const QUERY = reportQuery(h.out);
   const analysed = '#runner-profile .runner-race[data-offer="report"]:not(.is-possible)';
   const openProfile = async () => {
+    // December 19, 2026 (review round 1): a profile with one race of its own opens that race's reading at once, and an
+    // open reading folds the search and the profile to one line with Change. So the profile is waited for attached,
+    // Change is pressed where the fold is in place, and the view button is pressed only where there is one.
+    const unfold = async () => { if (await page.locator('.runner-edit').count()) { await page.click('.runner-edit'); await page.waitForTimeout(300); } };
     for (let match = 0; ; match++) {
+      await unfold();
       await page.waitForSelector('#runner-name:not([disabled])', { timeout: 30000 });
       await page.locator('#runner-name').fill('');
       await page.locator('#runner-name').pressSequentially(QUERY, { delay: 20 });
@@ -260,14 +268,16 @@ async function journey(h, blocklist) {
       await page.waitForSelector('.runner-matches li', { timeout: 30000 });
       if (match >= await page.locator('.runner-match').count()) throw new Error('no match of the chosen name has a race with its race report');
       await page.locator('.runner-match').nth(match).click();
-      await page.waitForSelector('.runner-profile', { timeout: 30000 });
+      await page.waitForSelector('.runner-profile', { timeout: 30000, state: 'attached' });
+      await page.waitForTimeout(600);
       if (await page.locator(analysed).count()) break;
     }
+    await unfold();
     // Up to three races, in the profile's order, with the first analysed one among them.
     const boxes = page.locator('.runner-races input[type="checkbox"]');
     for (let i = 0; i < Math.min(await boxes.count(), 3); i++) await boxes.nth(i).check();
     await page.locator(analysed).first().locator('input[type="checkbox"]').check();
-    await page.click('.runner-selection-actions .button-primary');
+    if (await page.locator('.runner-selection-actions .button-primary').count()) await page.click('.runner-selection-actions .button-primary');
     await page.waitForSelector('.runner-context', { timeout: 30000 });
     await page.waitForTimeout(1500);
     // A viewed selection folds to one quiet row (October 19, 2026); Edit opens its chips again, whose remove buttons

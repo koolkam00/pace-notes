@@ -48,6 +48,15 @@
 
 /* A row that might not fit scrolls sideways inside the gutter rather than clipping. */
 
+/* On a phone each option is a 44 px button of its own on a 48 px track (the site-ten spec, section 0.7; review round 1,
+   December 19, 2026: the button measured 38 px, its 44 px reach an overlay a finger cannot see). */
+@media (max-width: 699.98px) {
+  .seg { min-height: 48px; padding: 2px; }
+  .seg-btn { min-height: 44px; }
+  .seg-btn::after { inset: 0; }
+  .seg-thumb { top: 2px; bottom: 2px; }
+}
+
 /* Under 360 px (200% zoom) a long control keeps 44 px buttons and scrolls sideways inside its track. */
 @media (max-width: 359.98px) {
   .seg-btn { padding: 0 10px; }

@@ -247,7 +247,7 @@ label.runner-race-row { cursor: pointer; }
 .rc-report > .btn { margin-top: var(--s-4); }
 .rc-report .race-report-root { margin-top: 0; }
 /* The record's share row (components/runner/RaceShare.tsx): the site's ruled strip of words, under the report button. */
-.rc-share { max-width: 680px; margin-top: var(--s-5); }
+.rc-share { max-width: none; margin-top: var(--s-5); }
 .rc-multi { margin-top: var(--s-7); padding-top: var(--s-6); border-top: 1px solid var(--rule); }
 .rc-multi > h2 { margin: 0; font-family: var(--serif); font-weight: 440; font-size: var(--t-sentence); line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; }
 .rc-multi > .values { margin-top: var(--s-5); }
@@ -297,7 +297,7 @@ label.runner-race-row { cursor: pointer; }
 /* The race view: its edition's labels under the heading; an own-record race says it is compared with no one. */
 .rc-labels { margin: var(--s-2) 0 0; }
 .rc-own, .rc-none { margin-top: var(--s-2); }
-/* The press that loads more says its size ("Show names that start with these words (412 KB)"): it wraps at phone width. */
+/* The press that loads more says what it lists ("Show names that start with ..."): it wraps at phone width. */
 .runner-more { margin-top: var(--s-4); }
 .runner-more-go { max-width: 100%; height: auto; min-height: 44px; white-space: normal; text-align: left; }
 
@@ -307,3 +307,28 @@ label.runner-race-row { cursor: pointer; }
   .runner-race-body { grid-template-columns: minmax(0, 1fr); }
   .runner-race-body > .runner-recorded-finish { grid-column: 1; grid-row: auto; text-align: left; }
 }
+
+/* December 19, 2026. The race view opens on its answer: one night panel with the race as its kicker, the finish as the
+   big number and the verdict in one sentence, as the race report's first screen does. The race picker, when several
+   races are chosen, sits above it. */
+.runner-context > .rc-focus { margin-bottom: var(--s-4); }
+.rc-hero { gap: var(--s-3); padding: var(--s-5); border-radius: var(--r-md); background: var(--paper); color: var(--ink); box-shadow: var(--night-edge); }
+.rc-heading .rc-hero-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-4); margin: 0; font-size: inherit; font-weight: inherit; letter-spacing: 0; }
+.rc-hero-race { flex: 0 0 100%; font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.3; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.rc-hero-average { font-family: var(--sans); font-size: var(--t-small); font-weight: 500; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rc-hero-sentence { margin: 0; max-width: 34rem; font-family: var(--serif); font-weight: 440; font-size: 1.25rem; line-height: 1.3; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
+.rc-hero-sentence em { font-style: italic; color: var(--signal-ink); }
+.rc-hero-sentence.is-quiet em { color: inherit; }
+.rc-hero .rc-labels, .rc-hero .rc-own { margin-top: 0; }
+@media (min-width: 700px) { .rc-hero { padding: var(--s-6); } .rc-hero-sentence { font-size: 1.5rem; } }
+/* Why a comparison group is not offered: one quiet line under the picker. */
+.rc-group-note { display: block; font-weight: 500; color: var(--ink-3); }
+/* The runner's own line on the pace chart is the ink one, a touch heavier than the group's median. */
+.rc-peer-pacing .l-ink { stroke-width: 2.5px; }
+/* One very common word: the first-name field under the count, then the few records stored under the word alone. */
+.runner-narrow-form { margin: var(--s-4) 0 0; padding: 0; border: 0; background: none; }
+.runner-narrow-form .input, .runner-narrow-form .runner-search-go { min-height: 48px; }
+.runner-narrow-form .input { font-size: 1rem; }
+.runner-under { margin-top: var(--s-5); }
+/* Once a reading is open the steps above it fold to the one quiet line with Change. */
+.runner-steps[hidden], .runner-side[hidden] { display: none; }

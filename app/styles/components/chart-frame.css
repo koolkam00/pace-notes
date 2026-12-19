@@ -245,6 +245,9 @@
 .viz-frame.share-bar.is-under .share-bar-track { height: 12px; }
 .viz-frame.share-bar.is-under .share-bar-seg { border-radius: 2px; }
 .viz-frame.share-bar.is-under .is-quiet { background: var(--mark-quiet); box-shadow: none; }
+/* The reader's own share in ink (a ring or ink is you; orange is a reading): the rest is the quiet fill. */
+.viz-frame.share-bar .is-ink { background: var(--ink); color: var(--paper); }
+.viz-frame.share-bar.is-under:has(.is-ink) .is-quiet { background: var(--fill-quiet); }
 .viz-frame.share-bar .share-bar-under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--s-4); margin: 8px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); }
 .viz-frame.share-bar .share-bar-under b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 

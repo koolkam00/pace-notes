@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Arrow from '@/components/ui/Arrow';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { POSSIBLE_MATCH, inline, possibleMatchCount } from '@/lib/tiers';
@@ -8,11 +10,11 @@ import { distanceWords, editionLabel, editionRace } from './records';
 // What a name search lists on /runners (lookup version 2, split out of components/RunnerSearch.tsx): one row per
 // profile and recorded spelling, and the states of a search that cannot list everything at once. A search runs on whole
 // words first; names that start with the typed words are listed when nothing matches or on a press; a step past
-// 300 KB waits for a press that says its size, and nothing past 1 MB is ever loaded.
+// 300 KB waits for a press, and nothing past 1 MB is ever loaded. The press says what it lists in a visitor's words
+// ("Show all names"), never the download's size (review round 1, December 19, 2026: "(460 KB)" and "these words" were
+// the page talking to itself).
 
 const count = (value: number) => value.toLocaleString('en-US');
-/** A download's size as a visitor reads it: "74 KB", "0.4 MB" (1 KB is 1,000 bytes). */
-export const sizeLabel = (bytes: number): string => bytes < 995000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
 /** A row's identity on the page: its profile and its spelling. */
 export const matchKey = (row: RunnerMatch): string => `${row.shard}:${row.position}:${row.name}`;
 /** A row's name, its country code quiet after it ("Brian Suozzo · USA"). */
@@ -89,19 +91,36 @@ export function MatchRows({ rows, manifest, openKey, loadingKey, onOpen, alike =
 }
 
 /**
- * What a search could not list by itself, in one message with, where a press may load it, the button that says how
- * much: one very common word typed alone (its count and a request for a second word), names that start with the typed
- * words, and a search too large to load at all.
+ * "Add a first name": the field under a one-word search that lists too much to read (a very common surname, or more
+ * than a page or two of names). The first name is searched together with the word already typed; nothing is sent
+ * anywhere (the search runs on this device's copy of the index). It takes focus only after a search the visitor pressed
+ * for (`focus`), so a restored search never opens a phone's keyboard.
+ */
+export function NarrowForm({ surname, focus, busy, onNarrow }: { surname: string; focus: boolean; busy: boolean; onNarrow: (first: string) => void }) {
+  const [first, setFirst] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (focus) input.current?.focus({ preventScroll: true }); }, [focus]);
+  return <form className="runner-narrow-form ph-no-capture" onSubmit={event => { event.preventDefault(); if (first.trim()) onNarrow(first); else input.current?.focus(); }}>
+    <label htmlFor="runner-first-name" className="runner-search-label">Add a first name</label>
+    <div className="runner-search-fields"><input ref={input} id="runner-first-name" className="input" type="search" enterKeyHint="search" autoComplete="given-name" maxLength={60} value={first} onChange={event => setFirst(event.target.value)} placeholder={`First name, then “${surname.trim()}”`} /><button className="btn btn-secondary runner-search-go" type="submit" aria-busy={busy || undefined}>Search</button></div>
+  </form>;
+}
+
+/**
+ * What a search could not list by itself, in one message with, where a press may load it, the button that says what
+ * it lists: names that start with the typed words, a list too long to load unasked, and a search too large to load at
+ * all. One very common word typed alone has its count in the results' heading and the first-name field under it
+ * (RunnerSearch), so nothing here repeats them.
  */
 export function SearchMore({ result, searched, busy, onMore }: { result: RunnerSearchResult; searched: string; busy: boolean; onMore: (step: 'whole' | 'beginnings') => void }) {
   const { matches, alone, more, capped } = result;
-  const button = (label: string) => more ? <button type="button" className="btn btn-secondary is-compact runner-more-go" aria-busy={busy || undefined} onClick={() => onMore(more.step)}>{busy ? 'Loading…' : `${label}${more.bytes > 0 ? ` (${sizeLabel(more.bytes)})` : ''}`}</button> : null;
+  const word = searched.trim();
+  const button = (label: string) => more ? <button type="button" className="btn btn-secondary is-compact runner-more-go" aria-busy={busy || undefined} onClick={() => onMore(more.step)}>{busy ? 'Loading…' : label}</button> : null;
   return <>
-    {alone ? <p className="runner-note runner-narrow">{count(alone.names)} recorded names include “{searched.trim()}”. {matches.length ? 'These are the ones recorded under that one word. ' : ''}Add a first name or a surname.</p> : null}
-    {more?.step === 'whole' ? <div className="runner-more"><p className="runner-note">Listing these names is a larger download.</p>{button('List them')}</div> : null}
-    {more?.step === 'beginnings' ? <div className="runner-more">{matches.length ? null : <p className="runner-note">{alone ? 'Names that start with these letters can be listed too.' : 'No recorded name has exactly these words. Names that start with them can be listed.'}</p>}{button('Show names that start with these words')}</div> : null}
-    {capped === 'whole' ? <p className="runner-note runner-narrow">Too many recorded names match to list. Add another name.</p> : null}
-    {capped === 'beginnings' && !matches.length ? <p className="runner-note runner-narrow">Too many recorded names start with these letters to list. Type more of the name.</p> : null}
+    {more?.step === 'whole' ? <div className="runner-more"><p className="runner-note">{alone ? 'Or list every one of them.' : 'Many names match.'}</p>{button('Show all names')}</div> : null}
+    {more?.step === 'beginnings' ? <div className="runner-more">{matches.length || alone ? null : <p className="runner-note">No recorded name has exactly “{word}”.</p>}{button(`Show names that start with “${word}”`)}</div> : null}
+    {capped === 'whole' && !alone ? <p className="runner-note runner-narrow">Too many recorded names match to list. Add another name.</p> : null}
+    {capped === 'beginnings' && !matches.length && !alone ? <p className="runner-note runner-narrow">Too many recorded names start with “{word}” to list. Type more of the name.</p> : null}
   </>;
 }
 

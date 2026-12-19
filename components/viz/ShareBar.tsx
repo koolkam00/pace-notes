@@ -12,9 +12,10 @@ import { REF_WIDTH, textWidth } from './labels';
  * at the narrowest phone, so every segment is labelled the same way; else it keeps the callout. With `labels="under"`
  * (two segments), the bar is a thin data bar with no text on it and each segment is named under its own end, the first
  * at the left and the last at the right, so it never reads as a pair of buttons; the quiet segment takes the quiet mark
- * colour instead of an outline.
+ * colour instead of an outline. Tone `ink` is the reader's own share (a race, a typed time): ink, never signal, and
+ * with `labels="under"` its neighbour takes --fill-quiet so the two read as one mark and its rest.
  */
-export type ShareSegment = { id: string; label: string; share: number; display: string; tone?: 'signal' | 'quiet' | 1 | 2 | 3 | 4 };
+export type ShareSegment = { id: string; label: string; share: number; display: string; tone?: 'signal' | 'ink' | 'quiet' | 1 | 2 | 3 | 4 };
 
 const HOLDS_TEXT = new Set<ShareSegment['tone']>(['quiet', undefined, 1, 3, 4]);
 
@@ -27,7 +28,7 @@ export default function ShareBar({ segments, label, values, inside: labelsInside
 }) {
   const drawn = segments.filter((s) => s.share > 0);
   const total = drawn.reduce((sum, s) => sum + s.share, 0) || 1;
-  const tone = (s: ShareSegment) => (s.tone === 'signal' ? 'is-signal' : s.tone === 'quiet' || s.tone === undefined ? 'is-quiet' : `is-ord-${s.tone}`);
+  const tone = (s: ShareSegment) => (s.tone === 'signal' ? 'is-signal' : s.tone === 'ink' ? 'is-ink' : s.tone === 'quiet' || s.tone === undefined ? 'is-quiet' : `is-ord-${s.tone}`);
   // Inside each segment: its name and share where both fit at the narrowest phone, else its share alone, else nothing.
   const inside = drawn.map((s) => {
     if (!labelsInside) return '';
