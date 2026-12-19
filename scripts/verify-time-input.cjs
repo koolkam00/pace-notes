@@ -165,6 +165,9 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   const linked = renderToStaticMarkup(React.createElement(TimeField, { id: 'r', label: 'Goal', value: null, rejected: '9:00', onChange() {}, ...plan.MARATHON_GOAL, format: time.formatHM, result: 'plan' }));
   assert.match(linked, /aria-invalid="true" aria-describedby="r-hint" value="9:00"/); assert.match(linked, /<p class="tool-field-hint is-error" id="r-hint">Enter a time from 1:30 to 8:00\./);
   assert.doesNotMatch(linked, /last valid/, 'with no time in use there is no last valid result to name');
+  // 2026-12-19 (review round 1): the goal field (`big`) shows the time in use as its placeholder, so an emptied field is not blank.
+  const bigField = renderToStaticMarkup(React.createElement(TimeField, { id: 'b', big: true, label: 'Goal time', value: 14400, onChange() {}, ...plan.MARATHON_GOAL, format: time.formatHM, step: 60 }));
+  assert.match(bigField, /placeholder="4:00"[^>]*value="4:00"/, 'the goal field keeps its time as a placeholder'); checks += 1;
   const paceField = renderToStaticMarkup(React.createElement(TimeField, { label: 'Pace per mile', value: 525, onChange() {}, ...PACE }));
   assert.match(paceField, /value="8:45"/); assert.doesNotMatch(paceField, /<button/, 'no step, no buttons');
   checks += 12;

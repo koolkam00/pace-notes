@@ -24,20 +24,24 @@ const unbroken = (title: string) => title.split(/(\S+-\S+)/).map((part, i) => (i
  * its chapter's next card (ToolEnd). The breadcrumb is also JSON-LD. No hue, no rule, no icon, and no row of badges:
  * each badge sits on the panel its evidence feeds.
  */
-export function ToolPageHeader({ path, title, dek, trail, children }: {
+export function ToolPageHeader({ path, title, dek, trail, crumbs = true, children }: {
   path: string; title: ReactNode; dek?: ReactNode;
+  /** `false` leaves the visible crumb line out (Compare your finish, whose title is the first thing on the screen); the JSON-LD stays. */
+  crumbs?: boolean;
   /** The breadcrumb below "Tools": [label, href?] pairs, the page's own name last. */
   trail: [string, string?][]; children?: ReactNode;
 }) {
   const parent = trail.slice(0, -1);
   return (
     <header className="tool-header" data-tool-path={path}>
-      <div className="reading-crumbs t-kicker tool-crumbs is-plain">
-        <Link href="/tools" className="crumb-chapter">Tools</Link>
-        {parent.map(([label, href]) => (
-          <Fragment key={label}><span aria-hidden="true">·</span>{href ? <Link href={href} className="crumb-chapter">{label}</Link> : <span>{label}</span>}</Fragment>
-        ))}
-      </div>
+      {crumbs ? (
+        <div className="reading-crumbs t-kicker tool-crumbs is-plain">
+          <Link href="/tools" className="crumb-chapter">Tools</Link>
+          {parent.map(([label, href]) => (
+            <Fragment key={label}><span aria-hidden="true">·</span>{href ? <Link href={href} className="crumb-chapter">{label}</Link> : <span>{label}</span>}</Fragment>
+          ))}
+        </div>
+      ) : null}
       <h1 className="tool-title t-title">{typeof title === 'string' ? unbroken(title) : title}</h1>
       {dek ? <p className="tool-dek">{dek}</p> : null}
       {children}

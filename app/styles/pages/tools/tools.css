@@ -12,7 +12,8 @@
 .tool-page p + p { margin-top: 0; }
 
 .tool-header { display: grid; gap: var(--s-3); max-width: 44rem; padding: var(--s-4) 0 var(--s-6); }
-/* The crumb's 3 px of focus room is taken back at each side, so its text starts on the H1's edge (December 19, 2026). */
+/* The crumb row keeps the reading crumbs' 3 px inline padding (room for a focus ring inside its clip) and takes it
+   back with the same negative margin, so "Tools" starts on the H1's left edge (review of December 19, 2026). */
 .tool-crumbs { margin: 0 -3px; flex-wrap: wrap; color: var(--ink-3); }
 /* The crumb row sits 8 px above the H1, as a Reading's does (the header's 12 px gap less 4 px), so the tools' H1 lands
    where every chapter template's does (round 5 merge). A hidden crumb row takes its margin with it. */
