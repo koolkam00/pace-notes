@@ -62,3 +62,19 @@ function place(field: HTMLInputElement, next: string): string {
   }
   return next;
 }
+
+/**
+ * Digits typed with no separator, as a phone's number pad gives them, written as the clock they stand for: the colons go
+ * in from the right, two digits to a group, and one or two digits are the first group on their own. "345" is "3:45",
+ * "1030" is "10:30", "34530" is "3:45:30", "4" is "4:00" and "90" is "90:00". Never a count of minutes: "345" typed into a
+ * marathon goal is 3:45, not 345 minutes (5:45), and "400" is 4:00. Which unit the first group is follows from the field,
+ * exactly as it does for the same clock typed with its colons (parseDuration's modes, readTime's contexts). Null for
+ * anything but one to six digits.
+ */
+export function digitsToClock(input: string): string | null {
+  const digits = input.trim();
+  if (!/^\d{1,6}$/.test(digits)) return null;
+  if (digits.length <= 2) return `${digits}:00`;
+  if (digits.length <= 4) return `${digits.slice(0, -2)}:${digits.slice(-2)}`;
+  return `${digits.slice(0, -4)}:${digits.slice(-4, -2)}:${digits.slice(-2)}`;
+}

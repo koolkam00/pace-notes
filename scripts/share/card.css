@@ -1,0 +1,73 @@
+/* The share cards as image pixels (the site-ten spec, section 6; mock s6-share.html): 1200 x 630 and 1080 x 1350, on the
+   night ground. scripts/build-chart-cards.cjs loads this after the site's fonts, tokens, chart canvas and glyph sheets. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow: hidden; background: var(--night); }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+p { margin: 0; }
+.sc { position: relative; overflow: hidden; background: var(--night); color: var(--ink); }
+.sc-k { font: 600 22px/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
+.sc-f { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .14em; row-gap: 0; font-family: var(--bib); font-weight: 660; line-height: .9;
+  letter-spacing: -.04em; font-variant-numeric: tabular-nums lining-nums; color: var(--signal); }
+.sc-f-big { white-space: nowrap; }
+.sc-f-small { font-size: .34em; line-height: 1.05; letter-spacing: -.02em; white-space: nowrap; }
+.sc-f.is-words { line-height: .98; letter-spacing: -.035em; }
+.sc-f.is-words .sc-f-big { white-space: normal; text-wrap: balance; }
+.sc-s { font-family: var(--serif); font-weight: 440; font-optical-sizing: auto; letter-spacing: -.012em; line-height: 1.16; color: var(--ink); text-wrap: balance; }
+.sc-s em { font-style: italic; }
+.sc-foot { position: absolute; display: flex; align-items: center; gap: 14px; font-weight: 550; color: var(--ink-2); white-space: nowrap; }
+.sc-foot b { font-family: var(--serif); font-weight: 440; font-optical-sizing: auto; color: var(--ink); margin-right: auto; }
+.sc-mark { position: relative; display: block; flex: none; overflow: hidden; border-radius: 50%; background: var(--accent); }
+.sc-mark i { position: absolute; display: block; border-radius: 4px; background: var(--on-accent); height: 10%; }
+.sc-mark i:nth-child(1) { left: 20%; right: 20%; top: 29%; }
+.sc-mark i:nth-child(2) { left: 30%; right: 20%; top: 47.5%; }
+.sc-mark i:nth-child(3) { left: 20%; right: 33%; top: 66%; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.sc-chip { padding: 4px 13px; border: 1px solid var(--rule-strong); border-radius: 999px; font: 500 18px/1.3 var(--sans); color: var(--ink-2); white-space: nowrap; }
+.is-tall .sc-chip { font-size: 24px; padding: 6px 18px; }
+.sc-url { font-variant-numeric: normal; }
+.sc-art { position: absolute; display: flex; flex-direction: column; justify-content: center; }
+.sc-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sc-art .iglyph { width: 100%; height: auto; }
+
+/* Wide: the words at the left, the drawing at the right. */
+.sc.is-wide { width: 1200px; height: 630px; }
+.is-wide .sc-txt { position: absolute; left: 64px; top: 60px; width: 508px; }
+.is-wide.is-bare .sc-txt { width: 1072px; }
+.is-wide .sc-k { width: 1072px; }
+.is-wide .sc-f { margin: 30px 0 20px; font-size: 150px; }
+.is-wide .sc-f.is-words { font-size: 84px; }
+.is-wide .sc-s { font-size: 40px; }
+.is-wide.is-bare .sc-f { font-size: 200px; margin: 34px 0 26px; }
+.is-wide.is-bare .sc-s { max-width: 900px; }
+.is-wide .sc-art { right: 64px; top: 104px; width: 520px; height: 404px; }
+.is-wide .sc-art.is-glyph { top: 124px; height: 340px; }
+.is-wide .sc-foot { left: 64px; right: 64px; bottom: 44px; height: 40px; font-size: 24px; }
+.is-wide .sc-foot b { font-size: 32px; }
+.is-wide .sc-mark { width: 40px; height: 40px; }
+
+/* Tall: the same content stacked, the drawing across the full width. */
+.sc.is-tall { width: 1080px; height: 1350px; }
+.is-tall .sc-txt { position: absolute; left: 72px; right: 72px; top: 84px; }
+.is-tall .sc-k { font-size: 26px; }
+.is-tall .sc-f { margin: 44px 0 30px; font-size: 220px; }
+.is-tall .sc-f.is-words { font-size: 120px; }
+.is-tall .sc-s { font-size: 62px; }
+.is-tall .sc-art { left: 72px; right: 72px; }
+.is-tall .sc-foot { left: 72px; right: 72px; bottom: 60px; height: 48px; font-size: 28px; }
+.is-tall .sc-foot b { font-size: 38px; }
+.is-tall .sc-mark { width: 48px; height: 48px; }
+
+/* The course drawing: the route's outline over its elevation profile. */
+.sc-route { fill: none; stroke: var(--ink); stroke-linejoin: round; stroke-linecap: round; }
+.sc-finish { fill: var(--signal); }
+.sc-start { fill: var(--night); stroke: var(--ink); }
+.sc-prof-fill { fill: var(--fill-quiet); }
+.sc-prof-line { fill: none; stroke: var(--ink); stroke-linejoin: round; }
+.sc-prof-base { stroke: var(--ink-3); }
+.sc-end { font-family: var(--sans); font-weight: 500; fill: var(--ink-3); }
+.sc-unit { fill: var(--fill-quiet); }
+.sc-unit.is-lit { fill: var(--signal); }
+/* Tall with no drawing: the kicker stays at the top and the reading stands on the foot, like a poster. */
+.is-tall.is-bare .sc-txt { bottom: 164px; display: flex; flex-direction: column; }
+.is-tall.is-bare .sc-k { margin-bottom: auto; }
+.is-tall.is-bare .sc-f { font-size: 300px; margin: 44px 0 36px; }

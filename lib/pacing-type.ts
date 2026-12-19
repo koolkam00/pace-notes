@@ -4,11 +4,16 @@
  * own times, and the page runs it at build on its example, so the beat's heading gives the example's reading from the
  * same rule (round 5: the heading was a question the beat then answered).
  */
+import { digitsToClock } from './keypad';
+
 const SECTION_KM = [5, 5, 5, 5, 5, 5, 5, 5, 2.195];
 
-/** A checkpoint time, h:mm:ss or mm:ss; dots or commas between the groups are read as colons. */
+/**
+ * A checkpoint time, h:mm:ss or mm:ss; dots or commas between the groups are read as colons, and digits alone are the
+ * clock they stand for ("2530" is 25:30, "14554" is 1:45:54).
+ */
 export function parseClock(text: string): number | null {
-  const t = text.trim();
+  const t = digitsToClock(text) ?? text.trim();
   const m = t.replace(/[.,]/g, ':').match(/^(?:(\d{1,2}):)?([0-5]?\d):([0-5]\d)$/);
   if (!m) return null;
   return Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);

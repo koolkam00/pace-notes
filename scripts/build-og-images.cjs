@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
  * Renders the 1200x630 social share cards (Open Graph and X) into public/og/:
- *   public/og/stories/<slug>.png   one per story in lib/stories.ts (kicker and title)
+ *   public/og/stories/<slug>.png   a story whose share card is withdrawn (kicker and title); every other story's card
+ *                                  is the site-ten share card of scripts/build-chart-cards.cjs --set stories
  *   public/og/tools/<slug>.png     one per tool in lib/tools/registry.ts (group and heading), plus the marathon and
  *                                  half-marathon pace charts
  *   public/og/tools/marathon-pace/<goal>.png  one per goal page in GOAL_PAGE_MINUTES (lib/tools/pace-chart.ts): "4:00 marathon pace"
  *   public/og/tools/qualifying/<race>.png     one per race in STANDARDS (lib/tools/qualifying.ts): the race name and
  *                                             "qualifying times" (London: "Good For Age times", as its page says)
- *   public/og/courses/<slug>.png   one per course page (the race name, and the supplied route outline when there is one)
+ *   public/og/courses/<slug>.png   one per results page and per course page without a share card (the race name, and
+ *                                  the supplied route outline when there is one); a course page with a sustained-slowdown
+ *                                  share carries the share card of scripts/build-chart-cards.cjs --set courses
  *   public/og/pages/<page>.png     top-level pages outside the sections: /finish-times and /research
  *   public/og/sections/<name>.png  stories, tools, courses, analyses and packs (the research archive)
  * public/og/default.png is kept as it is. lib/og-paths.ts picks the image for each page.
@@ -141,8 +144,13 @@ function cardSpecs() {
   const summaries = manifest.files['courses.json'] ? readInsight('courses.json').courses : [];
   const slug = (value) => { if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) throw new Error(`Unsafe card slug: ${value}`); return value; };
   const cards = [];
+  // The stories and the course pages carry the site-ten share card (a figure, its sentence and the page's drawing;
+  // scripts/build-chart-cards.cjs --set stories|courses, December 19, 2026). This script draws its words-only card for
+  // one only while that card is withdrawn with its reading (AGENTS rule 13), so the page still has a picture of its own.
+  const shared = new Set(require('./share/planned.cjs').plannedShareCards().map((file) => file.replace(/^\/og\//, '')));
   // A published story only: a half story needs the half data in this build (lib/stories.ts storyPublished).
   for (const story of STORIES.filter(storyPublished)) {
+    if (shared.has(`stories/${slug(story.slug)}.png`)) continue;
     cards.push({ file: `stories/${slug(story.slug)}.png`, eyebrow: `Data story · ${story.kicker}`, title: story.title, accent: story.accent });
   }
   for (const tool of TOOLS) {
@@ -163,6 +171,7 @@ function cardSpecs() {
   for (const city of getCourseNames()) {
     const route = geometry.find((c) => c.city === city);
     const summary = summaries.find((c) => c.city === city);
+    if (shared.has(`courses/${slug(slugifyCity(city))}.png`)) continue;
     cards.push({ file: `courses/${slug(slugifyCity(city))}.png`, eyebrow: 'Courses · Course profile', title: raceName(city, route, summary), accent: TOKENS.teal,
       route: route ? route.route.map(([x, y]) => [Number(x.toFixed(4)), Number(y.toFixed(4))]) : null });
   }
@@ -388,7 +397,9 @@ function check(cards, fonts) {
     if (!info.stamp || info.stamp.hash !== expected.hash) problems.push(`changed  ${card.file}: ${info.stamp ? `was "${info.stamp.title}"` : 'no stamp'}, now "${expected.title}"`);
   }
   if (!fs.existsSync(path.join(OG_DIR, 'default.png'))) problems.push('missing  default.png');
-  const orphans = existingCards().filter((file) => !wanted.has(file)).map((file) => `orphan   ${file} (no story, tool, tool page, course, page or section uses it; delete it)`);
+  // A share card of scripts/build-chart-cards.cjs in these folders is that script's to check, not an orphan here.
+  const shared = new Set(require('./share/planned.cjs').plannedShareCards().map((file) => file.replace(/^\/og\//, '')));
+  const orphans = existingCards().filter((file) => !wanted.has(file) && !shared.has(file)).map((file) => `orphan   ${file} (no story, tool, tool page, course, page or section uses it; delete it)`);
   return { problems, orphans };
 }
 

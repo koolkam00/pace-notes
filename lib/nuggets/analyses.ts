@@ -113,7 +113,8 @@ export function kickSweetSpotFrom(curve: CurvePoint[]): Nugget {
     guard: !!band && !!best && band.from >= 0 && best.lo > 0 && band.bins.every((c) => c.finish_s < 0),
     // Short: the band only, against the 5–20K pace it is measured on ("the rest" read as the rest of the field, critic
     // round 5); the washed band on the curve shows how flat its top is.
-    headline: `Best: a first 5K *${words}* than the next 15K.`,
+    // An observed average, said as one (December 19, 2026: "Best: a first 5K …" read as advice; rule 12).
+    headline: `Best average finish: a first 5K *${words}* than the next 15K.`,
     fallback: best ? `The best average finish went with a first 5K ${openingWords(best.lo)} than the pace that followed.` : 'The finish against the same pace, by first 5K.',
     figure: best ? { value: delta(best.finish_s), sr: `${spokenTime(Math.abs(best.finish_s))} ${best.finish_s < 0 ? 'ahead' : 'behind'}` } : null,
   };

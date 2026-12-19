@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { useUnits } from '@/components/UnitsProvider';
-import { Choice, DurationField, ReadingFoot } from '@/components/tools/ui';
+import { Choice, ReadingFoot } from '@/components/tools/ui';
+import TimeField from '@/components/tools/TimeField';
+import { MARATHON_GOAL } from '@/lib/tools/plan';
 import { useQueryState } from '@/components/tools/useQueryState';
 import KeypadHint from '@/components/KeypadHint';
 import Arrow from '@/components/ui/Arrow';
@@ -11,8 +13,7 @@ import { useWidth } from '@/components/viz/useSize';
 import { loadInsight } from '@/lib/insights';
 import { loadShard, shareUnder, type ProjectorCells, type ProjectorIndex, type ProjectorShard } from '@/lib/tools/data';
 import { MARATHON_KM, MATS_KM, perKm, perUnit } from '@/lib/tools/pace';
-import { formatClock, formatDuration, formatHM, parseClock, parseDuration, parseTrackerText, type MatReading } from '@/lib/tools/time';
-import { keypadInput } from '@/lib/keypad';
+import { digitsToClock, formatClock, formatDuration, formatHM, paceRange, parseClock, parseDuration, parseTrackerText, readTime, type MatReading, type TimeRange } from '@/lib/tools/time';
 import { count } from '@/lib/viz/format';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
 import { loadErrorText } from '@/lib/error-text';
@@ -62,8 +63,10 @@ const VARIANT_SUFFIX: Record<string, string> = {
 /** Elapsed chip time as trackers show it. "24:53" (or "24:53.4") is minutes:seconds; "2:21" is hours:minutes; three groups are h:mm:ss. */
 export function parseElapsed(input: string): number | null {
   // One time, never a list, so a comma is a keypad's dot ("24:53,4" is 24:53.4).
-  const text = input.trim().replace(/,/g, '.');
-  if (!text || text === 'none') return null;
+  const typed = input.trim().replace(/,/g, '.');
+  if (!typed || typed === 'none') return null;
+  // Digits alone are the clock they stand for (lib/tools/time.ts): "2453" is 24:53 and "22130" is 2:21:30.
+  const text = digitsToClock(typed) ?? typed;
   // Tenths only after a real colon: a dotted "10.30.15" is a walker's h:mm:ss, read below.
   const two = text.match(/^(\d{1,2})[:.](\d{2})$/) ?? text.match(/^(\d{1,2}):(\d{2})\.(\d{1,3})$/);
   if (two && (!two[3] || Number(two[1]) >= 10)) {
@@ -251,46 +254,20 @@ function writeCards(cards: RunnerCard[]) {
 /* Inputs                                                              */
 /* ------------------------------------------------------------------ */
 
-function ElapsedField({ label, value, onChange, placeholder, hint, large = false, inputRef, error, id: given, keypadHint = true }: {
-  label: ReactNode; value: number | null; onChange: (seconds: number | null) => void; placeholder?: string; hint?: ReactNode;
+/** The times a mat's field takes: the chip time at `km` at any pace from 2:00 to 20:00 per kilometre, read by parseElapsed. */
+export const elapsedRange = (km: number): TimeRange => ({ context: km <= 10 ? 'short' : 'long', min: km * 120, max: km * 1200 });
+
+/** The chip time at a mat, as the tracker shows it: the tools' one time field (TimeField), written back as elapsedText. */
+function ElapsedField({ label, value, onChange, km, placeholder, hint, large = false, inputRef, error, id, keypadHint = true, optional = false, rejected }: {
+  label: ReactNode; value: number | null; onChange: (seconds: number | null) => void; km: number; placeholder?: string; hint?: ReactNode;
   large?: boolean; inputRef?: RefObject<HTMLInputElement>; error?: string | null; id?: string;
   /** False where the caller places the "Tap . for :" line itself (the runner card's grid, below its Update button). */
   keypadHint?: boolean;
+  /** An empty field is no time (the earlier mat, a card's next mat), not a problem. */
+  optional?: boolean; rejected?: string;
 }) {
-  const auto = useId();
-  const id = given ?? auto;
-  const own = useRef<HTMLInputElement>(null);
-  const ref = inputRef ?? own;
-  const [text, setText] = useState(value === null ? '' : elapsedText(value));
-  const [touched, setTouched] = useState(false);
-  const last = useRef(value);
-  useEffect(() => {
-    // Follow outside changes (Next mat, paste, opening a card), but never rewrite text the visitor is typing.
-    if (value === last.current) return;
-    last.current = value;
-    if (document.activeElement === ref.current) return;
-    if (value === null ? text !== '' : parseElapsed(text) !== value) setText(value === null ? '' : elapsedText(value));
-  }, [value, text, ref]);
-  const parsed = text.trim() ? parseElapsed(text) : null;
-  const invalid = touched && text.trim() !== '' && parsed === null;
-  const message = invalid ? 'Try 2:05:31, 1:42 (h:mm) or 24:53 (min:sec).' : error;
-  return (
-    <div className={`tool-field${large ? ' is-large' : ''}`}>
-      <label htmlFor={id}>{label}</label>
-      <input id={id} ref={ref} inputMode="decimal" autoComplete="off" spellCheck={false} placeholder={placeholder} value={text}
-        aria-invalid={invalid || !!error || undefined} aria-describedby={hint || message ? `${id}-hint` : undefined}
-        onChange={(e) => {
-          const typed = keypadInput(e.target, e.nativeEvent);
-          setText(typed);
-          const next = typed.trim() ? parseElapsed(typed) : null;
-          last.current = next;
-          onChange(next);
-        }}
-        onBlur={() => { setTouched(true); if (parsed !== null) setText(elapsedText(parsed)); }} />
-      {message ? <p className="tool-field-hint is-error" id={`${id}-hint`}>{message}{keypadHint && <KeypadHint />}</p>
-        : hint ? <p className="tool-field-hint" id={`${id}-hint`}>{hint}{keypadHint && <KeypadHint />}</p> : keypadHint && <KeypadHint block />}
-    </div>
-  );
+  return <TimeField id={id} label={label} value={value} onChange={onChange} {...elapsedRange(km)} reader={parseElapsed} format={elapsedText} placeholder={placeholder}
+    hint={hint} large={large} inputRef={inputRef} error={error} keypadHint={keypadHint} optional={optional} rejected={rejected} result="projection" />;
 }
 
 function MatChips({ mat, units, onChange }: { mat: number; units: UnitSystem; onChange: (km: number) => void }) {
@@ -487,7 +464,7 @@ function RunnerCardView({ card, index, units, onUpdate, onRemove, onOpen }: {
       <div className="projector-card-actions">
         {card.mat < 40 ? (
           <div className="projector-card-update">
-            <ElapsedField label={`Time at ${matName(nextKm, units)}`} value={next} onChange={setNext} placeholder="h:mm:ss" keypadHint={false} />
+            <ElapsedField label={`Time at ${matName(nextKm, units)}`} km={nextKm} optional value={next} onChange={setNext} placeholder="h:mm:ss" keypadHint={false} />
             <button type="button" className="btn btn-secondary is-compact" disabled={next === null || next <= card.t}
               onClick={() => { if (next !== null && next > card.t) { onUpdate({ ...card, prev: card.t, t: next, mat: nextKm }); setNext(null); } }}>Update</button>
             <KeypadHint block />
@@ -519,13 +496,10 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
   const mat = parseMat(q.mat);
   const E = parseElapsed(q.t);
   const prevRaw = mat > 5 ? parseElapsed(q.prev) : null;
-  const targetRaw = q.target && q.target !== 'none' ? parseDuration(q.target, 'race') : null;
-  // A target outside 1:30–8:00 (often a bare "4", read as 4 minutes) stays in the field, flagged, and is not used.
+  const targetRaw = q.target && q.target !== 'none' ? readTime(q.target, { ...MARATHON_GOAL, min: 0, max: 99 * 3600 }).seconds : null;
+  // A link's target outside 1:30–8:00 stays in the field, flagged, and is not used (the field itself passes on none).
   const targetProblem = targetProblemOf(targetRaw);
   const target = targetProblem ? null : targetRaw;
-  // Flag it only once typing has paused, so "3" on the way to "3:30" does not flash an error; a fix clears it at once.
-  const settledTargetProblem = useSettled(targetProblem, 700);
-  const targetError = targetProblem !== null && targetProblem === settledTargetProblem ? targetProblem : null;
   const pref = (PREFS as string[]).includes(q.v) ? (q.v as Pref) : 'trend';
   // The course and the optional fields wait in one disclosure, open once any of them holds a value (typed, or from a
   // link) or a linked course could not be shown.
@@ -870,12 +844,12 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
               setEntry(v);
             }} options={[{ value: 'time', label: 'Elapsed time' }, { value: 'pace', label: 'Average pace' }]} />
             {entry === 'time' ? (
-              <ElapsedField id="projector-time" label={`Time at ${matName(mat, units)}`} large value={E} inputRef={timeRef}
-                onChange={(s) => { setExampleTime(false); setQ({ t: s === null ? 'none' : elapsedText(s) }); }} placeholder={mat <= 10 ? '0:49:30' : '2:21:30'}
-                hint="Chip time as the tracker shows it." />
+              <ElapsedField id="projector-time" label={`Time at ${matName(mat, units)}`} km={mat} large value={E} inputRef={timeRef}
+                onChange={(s) => { if (s !== null) { setExampleTime(false); setQ({ t: elapsedText(s) }); } }} placeholder={mat <= 10 ? '0:49:30' : '2:21:30'}
+                hint={`Chip time as the tracker shows it: ${mat <= 10 ? '49:30 or 4930' : '2:21:30 or 22130'}.`} />
             ) : (
-              <DurationField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometre'}`} mode="pace" large value={paceTyped}
-                onChange={(s) => { setExampleTime(false); setPaceTyped(s); setQ({ t: s === null ? 'none' : elapsedText(perKm(s, units) * mat) }); }}
+              <TimeField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} large value={paceTyped} result="projection"
+                onChange={(s) => { if (s !== null) { setExampleTime(false); setPaceTyped(s); setQ({ t: elapsedText(perKm(s, units) * mat) }); } }}
                 placeholder={units === 'mi' ? '9:06' : '5:39'} hint={E !== null ? `Read as ${formatDuration(E, true)} at ${matName(mat, units)}.` : 'As the tracker shows it.'} />
             )}
             {quick ? <div className={`projector-quick${jump ? ' is-jump' : ''}`}>{quick}</div> : null}
@@ -894,12 +868,12 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
                 {courseNotice ? <p className="tool-field-hint" id="projector-course-hint">The linked course is not in the projector data, so All courses is shown.</p> : null}
               </div>
               {mat > 5 ? (
-                <ElapsedField id="projector-prev" label={<>Time at {matName(mat - 5, units)} <span className="projector-optional">optional</span></>} value={prevRaw}
+                <ElapsedField id="projector-prev" label={<>Time at {matName(mat - 5, units)} <span className="projector-optional">optional</span></>} km={mat - 5} optional value={prevRaw}
                   onChange={(s) => setQ({ prev: s === null ? '' : elapsedText(s) })} placeholder="h:mm:ss" error={prevError}
                   hint={trend ? `Last 5K at ${paceText(trend.lastPace, units)}: ${trend.r >= 0 ? '+' : '−'}${Math.abs(trend.r * 100).toFixed(1)}% against the average so far.${Math.abs(trend.r) > 0.3 ? ' That is an unusually large change: check both times.' : ''}` : 'Adds the trend of the last 5K.'} />
               ) : null}
-              <DurationField label={<>Target finish <span className="projector-optional">optional</span></>} value={targetRaw}
-                onChange={(s) => setQ({ target: s === null ? '' : targetText(Math.round(s)) })} placeholder="4:00" hint="Hours and minutes, e.g. 3:59." error={targetError} />
+              <TimeField label={<>Target finish <span className="projector-optional">optional</span></>} optional value={target} rejected={target === null ? q.target : ''} {...MARATHON_GOAL}
+                format={targetText} onChange={(s) => setQ({ target: s === null ? '' : targetText(Math.round(s)) })} placeholder="4:00" hint="Type 3:59 or 359. From 1:30 to 8:00." result="projection" />
               <div className="tool-field projector-pref">
                 <label htmlFor="projector-compare">Compare with finishes on</label>
                 <select id="projector-compare" value={pref} onChange={(e) => setQ({ v: e.target.value })} aria-describedby="projector-compare-hint">

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Index rows | Pace Notes</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.page { padding: 20px 0 56px; }
+.cols { display: grid; gap: 64px; }
+.idx h1 { font-size: 2rem; }
+.idx .dek { margin: 6px 0 18px; color: var(--ink-2); font-size: 1rem; max-width: 26em; }
+/* one row shape for /tools, /research and /charts: [marker] title + one line, then the row's own figure at 96 x 48 */
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; column-gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--rule); min-height: 84px; }
+.row.lead { grid-template-columns: 56px minmax(0, 1fr) 96px; column-gap: 12px; }
+.row:last-of-type { border-bottom: 1px solid var(--rule); }
+.row h3 { font: 440 1.3125rem/1.18 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+.row p { font-size: .9375rem; line-height: 1.38; color: var(--ink-3); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.row p b { color: var(--ink); font-weight: 650; }
+.row svg { width: 96px; height: 48px; overflow: visible; }
+.row.lead.n { grid-template-columns: 30px minmax(0, 1fr) 96px; }
+.row .no { font: 660 1.125rem/1 var(--figure); font-variant-numeric: tabular-nums; color: var(--ink-3); align-self: start; padding-top: 5px; }
+.row .mat { justify-self: start; align-self: start; margin-top: 3px; }
+.more { display: flex; margin-top: 4px; }
+@media (min-width: 900px) {
+  .page { padding: 48px 0 96px; }
+  .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; align-items: start; }
+  .idx h1 { font-size: 2.5rem; } .idx .dek { min-height: 3em; }
+}
+</style></head><body>
+<div id="hdr"></div>
+<main class="page"><div class="wrap"><div class="cols">
+  <section class="idx"><h1 class="t-title">Tools</h1><p class="dek">For one race: pick it, plan it, pace it, then read it back.</p><div id="tools"></div><a class="door more" href="#">All 11 tools</a></section>
+  <section class="idx"><h1 class="t-title">Research</h1><p class="dek">The race, start to finish, in twelve chapters.</p><div id="research"></div><a class="door more" href="#">All twelve chapters</a></section>
+  <section class="idx"><h1 class="t-title">Top 100 charts</h1><p class="dek">One hundred findings, one picture each.</p><div id="charts"></div><a class="door more" href="#">All 100 charts</a></section>
+</div></div></main>
+
+<script src="data.js"></script><script src="lib.js"></script>
+<script>
+const P = PN; document.getElementById('hdr').outerHTML = L.header('tools');
+const W = 96, H = 48, base = `<line x1="0" x2="${W}" y1="${H - .5}" y2="${H - .5}" stroke="var(--mark-quiet)"/>`;
+const svg = s => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+const bars = (vals, tone, o = {}) => { const m = o.max || Math.max(...vals), bw = W / vals.length; return vals.map((v, i) => { const h = Math.max(1, v / m * (H - 6)); return `<rect x="${(i * bw + .4).toFixed(2)}" y="${(H - 1 - h).toFixed(1)}" width="${Math.max(1, bw - .8).toFixed(2)}" height="${h.toFixed(1)}" fill="${tone(i)}"/>`; }).join('') + base; };
+const G = {
+  plan() { const m = P.terrainBoston.strip.m, k = P.terrainBoston.km, X = L.scale(0, m.length - 1, 0, W), Y = L.scale(0, 150, H - 1, 8), pts = m.map((v, i) => [X(i), Y(v)]); return `<path d="${L.path(pts)}L${W} ${H}L0 ${H}Z" fill="var(--fill-quiet)" opacity=".7"/><path d="${L.path(pts)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/>` + [5, 10, 15, 20, 25, 30, 35, 40].map(x => `<line x1="${x / L.KM * W}" x2="${x / L.KM * W}" y1="${H - 7}" y2="${H}" stroke="var(--ink)" stroke-width="1.25"/>`).join('') + base; },
+  chooser() { const X = L.scale(.04, .29, 5, W - 5); return `<line x1="0" x2="${W}" y1="30" y2="30" stroke="var(--mark-quiet)"/>` + [...P.goal240].sort((a, b) => (a.city === 'Boston') - (b.city === 'Boston')).map(c => `<circle cx="${X(c.under)}" cy="30" r="3.6" fill="${c.city === 'Boston' ? 'var(--signal)' : 'var(--fill-quiet)'}" stroke="${c.city === 'Boston' ? 'none' : 'var(--mark-quiet)'}" stroke-width="1.2"/>`).join(''); },
+  band() { const k = P.terrainBoston.km, cuts = [0, 5, 10, 15, 20, 25, 30, 35, 40].map(x => x ? k[x - 1] : 0).concat(1); let s = `<rect x=".75" y="18" width="${W - 1.5}" height="22" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 2.5"/>`; cuts.slice(1, -1).forEach(c => s += `<line x1="${c * W}" x2="${c * W}" y1="18" y2="40" stroke="var(--ink)" stroke-width="1"/>`); return s + `<circle cx="${P.terrainBoston.half * W}" cy="29" r="3.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>`; },
+  check() { const t = P.typical, bw = W / t.length; return t.map((v, i) => `<rect x="${i * bw + 1.5}" y="${v > 0 ? 26 : 26 + v * 2.4}" width="${bw - 3}" height="${Math.max(1, Math.abs(v) * 2.4)}" fill="${v === Math.max(...t) ? 'var(--signal)' : 'var(--ink)'}"/>`).join('') + `<line x1="0" x2="${W}" y1="26" y2="26" stroke="var(--mark-quiet)"/>`; },
+  field(t) { const h = P.hist.all, v = []; for (let i = 0; i < 300; i += 6) v.push(h.slice(i, i + 6).reduce((a, b) => a + b, 0)); const x = ((t || L.quantile(.5)) / 60 - 120) / 300 * W; return bars(v, i => t && (i + .5) * 6 > t / 60 - 120 ? 'var(--ink)' : 'var(--mark-quiet)') + (t ? `<circle cx="${x}" cy="4" r="3.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>` : `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="var(--ink)" stroke-width="1.5"/>`); },
+  after30() { const p = P.top[8].plot.parts, a = p[0].share * W; return `<rect x="0" y="16" width="${a - 1}" height="16" fill="var(--signal)"/><rect x="${a + 1}" y="16" width="${W - a - 1}" height="16" fill="var(--fill-quiet)" stroke="var(--mark-quiet)" stroke-width="1"/>`; },
+  minute(lo = 0) { const b = P.c1.bins; return bars(b.map(x => x.v), i => b[i].x1 === 10800 ? 'var(--signal)' : b[i].x0 === 10800 ? 'var(--ink)' : 'var(--mark-quiet)'); },
+  wm(rows) { const r = rows || [P.top[2].plot.rows[0]], X = L.scale(0, .7, 4, W - 4), step = (H - 8) / r.length; return r.map((d, i) => { const y = 6 + step * i + step / 2 - 2; return `<line x1="${X(d.a)}" x2="${X(d.b)}" y1="${y}" y2="${y}" stroke="var(--mark-quiet)" stroke-width="1.5"/><circle cx="${X(d.a)}" cy="${y}" r="${r.length > 1 ? 2.6 : 5}" fill="var(--signal)"/><circle cx="${X(d.b)}" cy="${y}" r="${r.length > 1 ? 2.6 : 5}" fill="var(--ink)"/>`; }).join(''); },
+  shapes() { const X = L.scale(0, 8, 3, W - 3), Y = L.scale(-9, 13, 4, H - 4); return `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mark-quiet)" stroke-dasharray="2 3"/>` + P.courses.filter(c => c.editions >= 3).map(c => `<path d="${L.path(c.curve.map((v, i) => [X(i), Y(v)]))}" fill="none" stroke="${c.city === 'Boston' ? 'var(--signal)' : 'var(--mark-quiet)'}" stroke-width="${c.city === 'Boston' ? 1.8 : .8}" opacity="${c.city === 'Boston' ? 1 : .7}"/>`).join(''); },
+  second() { const c = P.top[3].plot.compare; return c.map((d, i) => `<rect x="0" y="${12 + i * 20}" width="${d.value / .25 * W}" height="12" fill="${i ? 'var(--ink)' : 'var(--signal)'}"/>`).join('') + `<line x1=".5" x2=".5" y1="6" y2="50" stroke="var(--mark-quiet)"/>`; },
+  place() { const r = P.top[10].plot.rows, bh = (H - 2) / r.length; return r.map((d, i) => `<rect x="0" y="${1 + i * bh}" width="${d.value * W}" height="${bh - 1.4}" fill="${d.tone === 'signal' ? 'var(--signal)' : d.tone === 'ink' ? 'var(--ink)' : 'var(--mark-quiet)'}"/>`).join(''); },
+  banked() { const s = P.top[14].plot.series, X = L.scale(0, 8.439, 2, W - 2), Y = L.scale(-60, 480, H - 2, 3); return `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1"/>` + s.map(d => `<path d="${L.path(d.points.map(p => [X(p[0]), Y(p[1])]))}" fill="none" stroke="${d.tone === 'signal' ? 'var(--signal)' : 'var(--mark-quiet)'}" stroke-width="${d.tone === 'signal' ? 2 : 1}"/>`).join(''); },
+};
+const v2 = P.top[2].values, v3 = P.top[3].values, v8 = P.top[8].values, v10 = P.top[10].values, v14 = P.top[14].values, r1 = P.c1.values.ratio;
+const row = (lead, title, line, glyph) => `<a class="row${lead ? ' lead' : ''}${lead && lead.includes('"no"') ? ' n' : ''}" href="#">${lead || ''}<div><h3>${title}</h3><p>${line}</p></div>${svg(glyph)}</a>`;
+L.$('#tools').innerHTML = [
+  ['Plan a race', 'Splits and a pace card for your course and goal', G.plan()],
+  ['Compare your finish', `4:00 is faster than <b>${L.pct(v10.all)}</b> of finishes. And yours?`, G.field(14400)],
+  ['Course chooser', 'How a goal pace held up, course by course', G.chooser()],
+  ['Pace band', 'A wristband to print, every timing mat on it', G.band()],
+  ['Split check', 'Your race afterwards, read 5K by 5K', G.check()],
+].map(r => row('', ...r)).join('');
+const mat = t => `<span class="mat">${t}</span>`;
+L.$('#research').innerHTML = [
+  [mat('START'), 'The field', `<b>${L.hm(L.quantile(.5))}</b> median finish`, G.field()],
+  [mat('30K'), 'After 30K', `<b>${L.pct(v8.late)}</b> of sustained slowdowns began at 30K or later`, G.after30()],
+  [mat('FINISH'), 'The finish line', `<b>${r1.toFixed(1)}×</b> the finishes in 2:59 as in 3:00`, G.minute()],
+  [mat('07'), 'Who holds pace', `<b>${L.pct(v2.w)}</b> of women’s finishes had a sustained slowdown, <b>${L.pct(v2.m)}</b> of men’s`, G.wm()],
+].map(r => row(...r)).join('');
+const no = n => `<span class="no">${n}</span>`;
+L.$('#charts').innerHTML = [
+  [no(1), 'Finishes pile up just before the hour', `The minute before 3:00 holds <b>${r1.toFixed(2)}×</b> the minute after`, G.minute()],
+  [no(2), 'Women’s finishes slowed down far less often', `A sustained slowdown: <b>${L.pct(v2.w)}</b> against <b>${L.pct(v2.m)}</b>`, G.wm(P.top[2].plot.rows)],
+  [no(3), 'Few finishes ran the second 20K quicker', `<b>${(v3.all * 100).toFixed(1)}%</b> ran 20–40K in less time than 0–20K`, G.second()],
+  [no(10), 'Same 4:00, very different place in the field', `Ahead of <b>${L.pct(v10.wash)}</b> in Washington, <b>${L.pct(v10.val)}</b> in Valencia`, G.place()],
+  [no(14), 'The 3:59 crowd banked minutes, then spent them', `<b>${L.pace(v14.peak)}</b> ahead at ${v14.peak_mat}, <b>${L.pace(v14.ahead40)}</b> at 40K`, G.banked()],
+].map(r => row(...r)).join('');
+</script>
+</body></html>

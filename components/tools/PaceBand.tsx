@@ -1,16 +1,16 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
-import { useUnits } from '@/components/UnitsProvider';
+import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import AsRunTable, { AsRunNote } from '@/components/tools/AsRunTable';
 import BandChoice, { KickerText, TerrainLine } from '@/components/tools/BandChoice';
 import PaceBandStrip, { type RouteProfile } from '@/components/tools/PaceBandStrip';
 import StretchTables from '@/components/tools/StretchTables';
 import MatLines, { aheadText } from '@/components/tools/MatLines';
-import { Choice, GoalBar, ShareBar, Stepper } from '@/components/tools/ui';
+import { Choice, GoalBar, ShareBar } from '@/components/tools/ui';
+import TimeField from '@/components/tools/TimeField';
 import { useQueryState } from '@/components/tools/useQueryState';
-import KeypadHint from '@/components/KeypadHint';
 import Values from '@/components/ui/Values';
 import { loadInsight } from '@/lib/insights';
 import { loadShard, type PaceBandIndex, type PaceBandShard } from '@/lib/tools/data';
@@ -19,8 +19,8 @@ import { MARATHON_KM, splitTable, watchTarget, type SplitInterval } from '@/lib/
 import { CHECKPOINTS, PACE_BAND_INDEX, cellOf, fmtGoal, fmtPace, paceBandShardPath, type PaceBandCell as Cell } from '@/lib/tools/pace-band-data';
 import type { NoTerrainWhy, TerrainCourse, TerrainFeature } from '@/lib/tools/terrain-data';
 import { PACES_LABEL, pacesNote, pacesUnit, stretchCount, stretchesName, stretchesTitle, stripPaces, tidyPaces, type StripPaces } from '@/lib/tools/stretch-paces';
-import { formatDuration, formatHM, parseDuration } from '@/lib/tools/time';
-import { keypadInput } from '@/lib/keypad';
+import { formatDuration, formatHM, readTime, stepTime } from '@/lib/tools/time';
+import { GOAL_HINT, GOAL_PROBLEM, GOAL_STEP_S, MARATHON_GOAL } from '@/lib/tools/plan';
 import { DEFAULT_UNITS, KM_PER_MILE, matLabel, type UnitSystem } from '@/lib/units';
 import { unitHref } from '@/lib/unit-preference';
 import { count } from '@/lib/viz/format';
@@ -34,11 +34,6 @@ const GOAL_MAX_S = 480 * 60;
 const OBS_MIN = 150;
 const OBS_MAX = 390;
 /** The course chooser covers goals from 2:30 to 6:30 (minutes). */
-/** Typing commits a readable goal after this pause, so a prefix such as "3:3" on the way to "3:35" is not taken as the goal. */
-const COMMIT_MS = 400;
-/** After this pause, an unreadable or out-of-range goal is flagged even before the field loses focus. */
-const PAUSE_MS = 900;
-const EMPTY_GOAL = 'Type a goal, such as 3:30.';
 /**
  * `pace=even` keeps the visitor's even-pace choice; terrain, the default where the course has it, stays out. `paces=1`
  * keeps each stretch's pace on the strips; off, the default, stays out.
@@ -84,20 +79,17 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
   // The goal field's own problem (unreadable, out of range or empty) once it shows; the results then hold the last good goal.
   const [fieldProblem, setFieldProblem] = useState<string | null>(null);
 
-  const parsed = parseDuration(q.goal, 'race');
-  const goal = parsed !== null && parsed >= GOAL_MIN_S && parsed <= GOAL_MAX_S ? Math.round(parsed) : null;
+  // Digits alone are the clock they stand for (goal=345 is 3:45); the one reader every goal field uses.
+  const goal = readTime(q.goal, MARATHON_GOAL).seconds;
   const course = q.course || 'all';
   const gender: Gender = q.g === 'men' || q.g === 'women' ? q.g : 'all';
   const interval: SplitInterval = q.split === 'mi' || q.split === 'km' || q.split === '5k' ? q.split : units === 'mi' ? 'mi' : 'km';
   const overrun = [0, 0.5, 1, 1.5].includes(Number(q.watch)) ? Number(q.watch) / 100 : 0;
   const printMode = q.print === 'page' ? 'page' : 'strip';
-  const setGoal = (s: number | null) => setQ({ goal: s === null ? '' : fmtGoal(clampGoal(s)) });
-  // ±1 minute, snapping in the direction of travel when the goal has seconds (3:30:30 → 3:31 or 3:30).
-  const step = (delta: number) => {
-    if (goal === null) { setGoal(14400 + delta); return; }
-    const m = goal / 60;
-    setGoal((delta > 0 ? Math.floor(m) + delta / 60 : Math.ceil(m) + delta / 60) * 60);
-  };
+  // Only a goal the band can use is ever set (the field passes on nothing else), so the address never holds a broken one.
+  const setGoal = (s: number | null) => { if (s !== null) setQ({ goal: fmtGoal(clampGoal(s)) }); };
+  // The goal bar's − and +: 5 minutes, to the next multiple in the direction pressed (3:32 → 3:35 or 3:30), as the field's.
+  const step = (delta: number) => setGoal(stepTime(goal, delta, { min: GOAL_MIN_S, max: GOAL_MAX_S, start: 4 * 3600 }));
 
   // The address carries units=km when the band is in kilometres (rows follow the units); miles, the default, need no
   // parameter, so the miles address stays clean. The Copy link button always names the units on screen.
@@ -310,7 +302,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
             <>
               {held ? (
                 <p className="tool-note pace-band-held">
-                  Showing <b>{fmtGoal(goal)}</b>. {fieldProblem === EMPTY_GOAL ? 'Type a goal below to update the band.' : 'Fix the goal below to update the band; nothing here follows it until then.'}
+                  Showing <b>{fmtGoal(goal)}</b>. Fix the goal below to update the band; nothing here follows it until then.
                 </p>
               ) : null}
               {/* The answer is the band itself (critic round 3): the wristband to print opens the page, its one Print
@@ -322,6 +314,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
                 profile={profile} showBack={showBack} onBack={(v) => setQ({ back: v ? '1' : '0' })} onPrint={printAs} waiting={held}
                 mats={mats} terrain={Boolean(banded)} table={wrist} paces={paces} pacesOn={pacesOn} paceUnits={paceUnits} onPaces={(v) => setQ({ paces: v ? '1' : '' })}
                 stretches={pacesOn ? stretches : null}
+                cardHref={`/tools/plan?${[`goal=${fmtGoal(goal)}`, scope && course !== 'all' ? `course=${course}` : '', banded || !offered ? '' : 'pace=even'].filter(Boolean).join('&')}`}
                 controls={<>
                   <div className="tool-field">
                     <span className="tool-label" id="pace-band-rows">Rows</span>
@@ -344,8 +337,10 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
 
         <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Pace band inputs">
           <h2>Your race</h2>
-          <GoalField seconds={goal} raw={q.goal} onChange={setGoal} onStep={step} onProblem={setFieldProblem}
-            onEdit={() => setChanged((c) => (c.any ? c : { ...c, any: true }))} />
+          <TimeField className="pace-band-goal" label="Goal finish time" large value={goal} onChange={setGoal} {...MARATHON_GOAL}
+            step={GOAL_STEP_S} stepName="Goal" stepStart={4 * 3600} result="band" placeholder="4:00" format={fmtGoal} hint={GOAL_HINT}
+            error={goal === null ? GOAL_PROBLEM : undefined} onProblem={setFieldProblem}
+            onEditing={(on) => { if (on) setChanged((c) => (c.any ? c : { ...c, any: true })); }} />
           <div className="tool-field">
             <label htmlFor="pace-band-course">Course</label>
             <select id="pace-band-course" value={course} onChange={(e) => setQ({ course: e.target.value })}>
@@ -426,89 +421,13 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
 
               {/* No next-step row: the chapter's next card follows, the page's one way forward (section 00, cut 4). */}
 
-              <GoalBar label="Goal" onStep={step}>
+              <GoalBar label="Goal" step={GOAL_STEP_S} onStep={step}>
                 <b>{fmtGoal(goal)}</b><span>{goalPace(pKm, units, Boolean(banded))}</span>
               </GoalBar>
             </>
           ) : null}
         </div>
       </div>
-    </div>
-  );
-}
-
-/**
- * Goal input in h:mm with −/+ one-minute steppers. Keeps the visitor's text while they type. A readable goal from 1:30
- * to 8:00 is committed after a short pause, on Enter or when the field loses focus, so a prefix on the way to a longer
- * entry ("99" before "99:99", "3:3" before "3:3x") is never taken as the goal. An emptied field is committed on blur.
- * Unreadable or out-of-range text is flagged (after blur or a pause) and reported upward, so the results can say they
- * still show the last good goal.
- */
-function GoalField({ seconds, raw, onChange, onStep, onEdit, onProblem }: {
-  seconds: number | null; raw: string; onChange: (s: number | null) => void; onStep: (delta: number) => void;
-  onEdit: () => void; onProblem: (problem: string | null) => void;
-}) {
-  const id = useId();
-  const [text, setText] = useState(seconds === null ? raw : fmtGoal(seconds));
-  const [touched, setTouched] = useState(seconds === null && raw.trim() !== '');
-  const [paused, setPaused] = useState(false);
-  const last = useRef(seconds);
-  // The goal when this edit began: unreadable text left on blur goes back to it, so a paused-on prefix ("99" on the way
-  // to "99:99" is 1:39) never stays as the goal.
-  const before = useRef(seconds);
-  const commitTimer = useRef<number | undefined>(undefined);
-  const pauseTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => { window.clearTimeout(commitTimer.current); window.clearTimeout(pauseTimer.current); }, []);
-  useEffect(() => {
-    if (seconds !== last.current) {
-      last.current = seconds;
-      window.clearTimeout(commitTimer.current);
-      // The field never commits unreadable text, so a null here came from the link: show what it said (flagged unless empty).
-      if (seconds === null) { setText(raw); setTouched(raw.trim() !== ''); return; }
-      const typed = parseDuration(text, 'race');
-      if (typed === null || Math.round(typed) !== seconds) setText(fmtGoal(seconds));
-    }
-  }, [seconds, text, raw]);
-  const readGoal = (value: string) => {
-    const p = value.trim() ? parseDuration(value, 'race') : null;
-    return p !== null && p >= GOAL_MIN_S && p <= GOAL_MAX_S ? Math.round(p) : null;
-  };
-  const send = (s: number | null) => { if (s !== last.current) { last.current = s; onChange(s); } };
-  // Blur and Enter: commit a readable goal now (and tidy its text), or an emptied field. Anything else stays flagged in
-  // the field, and on blur the results go back to the goal from before the edit.
-  const commitNow = (value: string, leaving: boolean) => {
-    window.clearTimeout(commitTimer.current);
-    if (!value.trim()) { send(null); return; }
-    const s = readGoal(value);
-    if (s !== null) { setText(fmtGoal(s)); send(s); before.current = s; } else if (leaving && before.current !== null) send(before.current);
-  };
-  const parsed = text.trim() ? parseDuration(text, 'race') : null;
-  const problem = !text.trim() ? EMPTY_GOAL : parsed === null ? 'Try 3:30, 3:30:00 or 210 (minutes).'
-    : parsed < GOAL_MIN_S || parsed > GOAL_MAX_S ? 'Goals from 1:30 to 8:00.' : null;
-  const show = problem !== null && (touched || paused);
-  useEffect(() => { onProblem(show ? problem : null); }, [show, problem, onProblem]);
-  return (
-    <div className="tool-field is-large pace-band-goal">
-      <label htmlFor={id}>Goal finish time</label>
-      <Stepper label="Goal" onStep={onStep}>
-        <input id={id} inputMode="decimal" autoComplete="off" spellCheck={false} placeholder="4:00" value={text} enterKeyHint="done"
-          aria-invalid={show || undefined} aria-describedby={`${id}-hint`}
-          onChange={(e) => {
-            const value = keypadInput(e.target, e.nativeEvent);
-            setText(value);
-            onEdit();
-            setPaused(false);
-            window.clearTimeout(pauseTimer.current);
-            pauseTimer.current = window.setTimeout(() => setPaused(true), PAUSE_MS);
-            window.clearTimeout(commitTimer.current);
-            const s = readGoal(value);
-            if (s !== null) commitTimer.current = window.setTimeout(() => send(s), COMMIT_MS);
-          }}
-          onFocus={() => { before.current = last.current; }}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitNow(text, false); } }}
-          onBlur={() => { setTouched(true); commitNow(text, true); }} />
-      </Stepper>
-      <p className={`tool-field-hint${show ? ' is-error' : ''}`} id={`${id}-hint`}>{show ? problem : 'h:mm or h:mm:ss, from 1:30 to 8:00.'}<KeypadHint /></p>
     </div>
   );
 }
@@ -563,7 +482,9 @@ export function Wristband({ rows, goal, pKm, units, overrun, even = null, featur
  * folded under it: rows, a watch that reads long, the back strip, the full page and the band as a table. The full page
  * prints that table (`table`) in place of the strips.
  */
-function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, genderWord, kicker, line, choice, busy, profile, showBack, onBack, onPrint, waiting, controls, values, optionsOpen = false, mats, terrain, table, paces, pacesOn, paceUnits, onPaces, stretches }: {
+function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, genderWord, kicker, line, choice, busy, profile, showBack, onBack, onPrint, waiting, controls, values, optionsOpen = false, mats, terrain, table, paces, pacesOn, paceUnits, onPaces, stretches, cardHref }: {
+  /** The planner with this goal, course and basis: its pace card is the same splits as an image for a lock screen. */
+  cardHref: string;
   goal: number; pKm: number; units: UnitSystem; rows: ReturnType<typeof splitTable>; interval: SplitInterval; overrun: number; place: string; genderWord: string;
   kicker: string; line: ReactNode; choice: ReactNode; busy: boolean;
   profile: RouteProfile | null; showBack: boolean; onBack: (v: boolean) => void; onPrint: (mode: 'strip' | 'page') => void;
@@ -593,6 +514,7 @@ function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, genderWo
         profile={profile} showBack={showBack} waiting={waiting} mats={mats} terrain={terrain} paces={paces} />
       <ShareBar extra={<button type="button" className="btn btn-primary is-compact" data-not-edit disabled={waiting} aria-describedby={waiting ? 'pace-band-print-held' : undefined} onClick={() => onPrint('strip')}>Print wristband strips</button>} />
       {waiting ? <p className="tool-note" id="pace-band-print-held">Fix the goal below to print. The preview still shows {fmtGoal(goal)}.</p> : null}
+      <p className="tool-note no-print pace-band-card-link">Rather carry it on your phone? <Link href={cardHref}>Save a pace card in the planner</Link></p>
       {/* One control for the beat: the print options fold into one disclosure (rows, a watch that reads long, the back,
           the whole page instead of the strips). */}
       <details className="tool-more pace-band-options no-print" open={optionsOpen || undefined}>

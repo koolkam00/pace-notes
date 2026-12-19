@@ -175,10 +175,14 @@ const { THEME_NAMES } = require(path.join(root, 'lib/charts/types.ts'));
 const { typo } = require(path.join(root, 'lib/charts/typo.ts'));
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-const ChartCard = require(path.join(root, 'components/charts/ChartCard.tsx')).default;
-// The card as the page draws it (components/charts/ChartPage.tsx hands ChartCard the same state), as text and markup.
-const drawn = (c, state) => renderToStaticMarkup(React.createElement(ChartCard, { number: c.number, theme: THEME_NAMES[c.theme], title: state.words.title,
-  takeaway: state.words.plain, label: state.words.plain, spec: state.plot, units: 'mi', heading: 'h1', foot: null }));
+const ChartFrame = require(path.join(root, 'components/charts/ChartFrame.tsx'));
+const { walkOf, walkText, mainSeries } = require(path.join(root, 'lib/charts/walk.ts'));
+const { tableOf } = require(path.join(root, 'lib/charts/table.ts'));
+const { chartRings } = require(path.join(root, 'components/charts/ChartSvg.tsx'));
+// The frame as the page draws it (components/charts/ChartPage.tsx hands ChartFrame the same state; before December 18,
+// 2026 the page drew the night card, ChartCard, which is now only the image), as text and markup.
+const drawn = (c, state) => renderToStaticMarkup(React.createElement(ChartFrame.default, { number: c.number, total: catalog.length, theme: THEME_NAMES[c.theme], title: state.words.title,
+  takeaway: state.words.plain, body: React.createElement(ChartFrame.ChartBody, { spec: state.plot, label: state.words.plain, units: 'mi', plain: !state.words.guard }) }));
 const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
 const titles = new Set(), descriptions = new Set();
 // The charts whose takeaway's guard does not hold on these values. They are in the fallback state (AGENTS rule 13): a
@@ -215,6 +219,40 @@ for (const c of scope(catalog)) {
     ok(!mark, `${c.slug}: the fallback drawing's markup still carries a reading's mark (${mark && mark[0]})`);
     ok(state.card === null, `${c.slug}: in the fallback state the page links no share card`);
   }
+  // The readout (lib/charts/walk.ts; the site-ten spec, section 4), recounted from the chart's file in both unit
+  // systems: every mark is a row of the table twin and its figure is that row's own text; a count histogram's
+  // comparison line is the two displayed counts divided; a line that names another mark quotes that mark's figure; in
+  // the fallback state no mark carries a comparison line, and the markup holds none. A form with a readout has a ring
+  // for every mark, inside the drawing.
+  for (const units of ['mi', 'km']) {
+    const walk = walkOf(state.plot, units, !words.guard), table = tableOf(state.plot, units), rings = chartRings(state.plot, units);
+    ok((walk === null) === (rings === null), `${c.slug}: a readout and its rings come together`);
+    if (!walk) continue;
+    ok(walk.marks.length >= 2 && rings.length === walk.marks.length && walk.start >= 0 && walk.start < walk.marks.length, `${c.slug}: a ring for each of the readout's marks, and a first mark among them`);
+    ok(rings.every((r) => r.x >= 0 && r.x <= 1 && r.y >= 0 && r.y <= 1), `${c.slug}: a ring outside the drawing`);
+    const plot = state.plot;
+    const lineXs = plot.form === 'lines' ? [...new Set(plot.series.flatMap((se) => se.points.map((q) => q[0])))].sort((x, y) => x - y) : [];
+    walk.marks.forEach((m, i) => {
+      const where = `${c.slug} readout mark ${i + 1} (${units})`;
+      // A line chart's marks are its main series' points: the table lists every series' x in order, one row each.
+      const row = plot.form === 'lines' ? table.rows[lineXs.indexOf(mainSeries(plot).points[i][0])] : table.rows[i];
+      ok(row && row.includes(m.figure) && (plot.form !== 'lines' || m.label.endsWith(row[0])), `${where}: its figure ${m.figure} is not in its row of the table`);
+      ok(plot.form === 'lines' || plot.form === 'histogram' || row[0] === m.label, `${where}: its label is its row's name`);
+      if (!words.guard) ok(m.cmp === undefined, `${where}: a comparison line in the fallback state`);
+      if (m.cmp && plot.form === 'histogram' && plot.y.fmt === 'count') {
+        const a = plot.bins[i].v, b = plot.bins[i + 1].v;
+        ok(m.cmp.lead === `${(a / b).toFixed(2)}×` && m.cmp.rest.includes(` ${b.toLocaleString('en-US')} `) && m.figure === a.toLocaleString('en-US'), `${where}: ${m.cmp.lead}${m.cmp.rest} is not ${a} over ${b}`);
+      } else if (m.cmp && (plot.form === 'dumbbell' || plot.form === 'range' || plot.form === 'lines')) {
+        ok(row.includes(m.cmp.lead), `${where}: the comparison's ${m.cmp.lead} is not in its row of the table`);
+      } else if (m.cmp) {
+        const lit = walk.marks.filter((o) => o.cmp === undefined);
+        ok(lit.length === 1 && m.cmp.lead === lit[0].figure && m.cmp.rest.endsWith(lit[0].label), `${where}: the comparison names a mark that is not the chart's one signal mark`);
+      }
+      for (const [re, what] of BANNED) ok(!re.test(walkText(m)), `${where}: ${what}`);
+    });
+  }
+  if (!words.guard) ok(!/cframe-cmp"><b/.test(html), `${c.slug}: the fallback readout still carries a comparison line`);
+  ok(new RegExp(`Chart <!-- -->${c.number}<!-- --> of <!-- -->${catalog.length}|Chart ${c.number} of ${catalog.length}`).test(html), `${c.slug}: the kicker names its place among the ${catalog.length} charts`);
   if (text.neutral !== undefined) {
     ok(typo(text.neutral).length <= 47, `${c.slug}: the neutral title is ${typo(text.neutral).length} characters (at most 47)`);
     for (const [re, what] of BANNED) ok(!re.test(text.neutral), `${c.slug} neutral title: ${what}: ${text.neutral}`);

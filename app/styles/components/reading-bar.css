@@ -23,6 +23,7 @@
 .reading-bar-fill { position: absolute; inset: 0; background: var(--ink); transform-origin: left center; transform: scaleX(var(--p, 0)); }
 .reading-bar-dot { position: absolute; top: 50%; left: calc(var(--p, 0) * (100% - 10px) + 5px); width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
 
-@media (min-width: 1180px) {
+/* From 1000 px the header stays (it holds the five links), so there is no bar. */
+@media (min-width: 1000px) {
   .reading-bar { display: none; }
 }

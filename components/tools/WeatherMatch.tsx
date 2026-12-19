@@ -3,7 +3,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, DurationField, ReadingFoot, Stepper } from '@/components/tools/ui';
+import { Choice, ReadingFoot } from '@/components/tools/ui';
+import TimeField from '@/components/tools/TimeField';
+import { GOAL_HINT, GOAL_STEP_S, MARATHON_GOAL } from '@/lib/tools/plan';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
 import Values, { AllNumbers } from '@/components/ui/Values';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -12,7 +14,7 @@ import { fitTicks } from '@/components/tools/ticks';
 import { loadInsight } from '@/lib/insights';
 import type { WeatherEdition, WeatherMatch as WeatherMatchData, WeatherRow } from '@/lib/tools/data';
 import { MARATHON_KM, perKm, perUnit } from '@/lib/tools/pace';
-import { formatClock, formatDuration, formatHM, parseClock, parseDuration } from '@/lib/tools/time';
+import { formatClock, formatDuration, formatHM, paceRange, parseClock, readTime } from '@/lib/tools/time';
 import { WEATHER_EXAMPLE, WEATHER_REFERENCE, acsmFlag, cToF, dewPointBand, ely, fToC, hadley, mantzios, relativeHumidity, wetBulb, type Flag, type PercentRange } from '@/lib/tools/weather';
 import { SECTION_BOUNDS, checkpointLabel, count, mss } from '@/lib/viz/format';
 import { sectionLabel as sectionName, type UnitSystem } from '@/lib/units';
@@ -270,9 +272,9 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
   // A link with ?pace= and no ?by= is a pace link.
   const by = q.by === 'pace' || (q.by === '' && q.pace !== '') ? 'pace' : 'goal';
   // An empty goal (goal=) or the older goal=none means cleared.
-  const goalS = by === 'goal' && q.goal !== '' && q.goal !== 'none' ? parseDuration(q.goal, 'race') : null;
+  const goalS = by === 'goal' && q.goal !== '' && q.goal !== 'none' ? readTime(q.goal, MARATHON_GOAL).seconds : null;
   const pu: UnitSystem = q.pu === 'km' || q.pu === 'mi' ? q.pu : units;
-  const paceIn = by === 'pace' && q.pace && q.pace !== 'none' ? parseDuration(q.pace, 'pace') : null;
+  const paceIn = by === 'pace' && q.pace && q.pace !== 'none' ? readTime(q.pace, paceRange(pu)).seconds : null;
   const paceKm = by === 'goal' ? (goalS ? goalS / MARATHON_KM : null) : paceIn ? perKm(paceIn, pu) : null;
   const goalForResearch = paceKm !== null ? (by === 'goal' ? goalS! : paceKm * MARATHON_KM) : null;
 
@@ -415,19 +417,15 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
             </div>
           </div>
           {by === 'goal' ? (
-            // The goal control every goal tool shares: − / + a minute round the field, "Goal finish time", shown as h:mm.
-            <div className="tool-goal">
-              <Stepper label="Goal" onStep={(d) => { const m = (goalS ?? 4 * 3600) / 60; setQ({ goal: fmtGoal(Math.max(90, Math.min(480, d > 0 ? Math.floor(m) + 1 : Math.ceil(m) - 1)) * 60) }); }}>
-                <DurationField label="Goal finish time" large value={goalS} placeholder="4:00" format={fmtGoal}
-                  onChange={(s) => setQ({ goal: s === null ? '' : fmtGoal(s) })}
-                  hint={paceKm !== null ? <>Even pace {yourPace} ({paceText(paceKm, units === 'mi' ? 'km' : 'mi', bandSpan)}).</> : 'h:mm or h:mm:ss, such as 4:00 or 3:45.'} />
-              </Stepper>
-            </div>
+            // The goal control every goal tool shares: − / + five minutes round the field, "Goal finish time", shown as h:mm.
+            <TimeField label="Goal finish time" large value={goalS} {...MARATHON_GOAL} step={GOAL_STEP_S} stepName="Goal" stepStart={4 * 3600}
+              result="match" placeholder="4:00" format={fmtGoal} onChange={(s) => { if (s !== null) setQ({ goal: fmtGoal(s) }); }}
+              hint={paceKm !== null ? <>Even pace {yourPace} ({paceText(paceKm, units === 'mi' ? 'km' : 'mi', bandSpan)}).</> : GOAL_HINT} />
           ) : (
-            <DurationField label={`Planned 5–20K pace per ${units === 'mi' ? 'mile' : 'kilometre'}`} mode="pace" large placeholder={units === 'mi' ? '9:09' : '5:41'}
-              value={paceIn !== null ? paceSeconds(perKm(paceIn, pu), units, bandSpan) : null}
-              onChange={(s) => setQ({ by: 'pace', pace: s === null ? '' : formatDuration(s), pu: units })}
-              hint={paceKm !== null ? <>Held for the whole race: {formatDuration(Math.round(paceKm * MARATHON_KM), true)}.</> : `Type a pace such as ${units === 'mi' ? '9:09' : '5:41'}.`} />
+            <TimeField label={`Planned 5–20K pace per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} large placeholder={units === 'mi' ? '9:09' : '5:41'}
+              value={paceIn !== null ? paceSeconds(perKm(paceIn, pu), units, bandSpan) : null} result="match"
+              onChange={(s) => { if (s !== null) setQ({ by: 'pace', pace: formatDuration(s), pu: units }); }}
+              hint={paceKm !== null ? <>Held for the whole race: {formatDuration(Math.round(paceKm * MARATHON_KM), true)}.</> : `Type a pace such as ${units === 'mi' ? '9:09 or 909' : '5:41 or 541'}.`} />
           )}
 
           {/* The dew point is one optional row (critic round 4: a fold of its own was one of four on the page); it feeds the

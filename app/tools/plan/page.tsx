@@ -5,8 +5,9 @@ import { getInsightsManifest, readInsight } from '@/lib/insights-server';
 import { pageMetadata } from '@/lib/seo';
 import type { CourseGoal, PaceBandIndex } from '@/lib/tools/data';
 import { PACE_BAND_INDEX } from '@/lib/tools/pace-band-data';
-import { COURSE_GOAL_FILE, goalShare } from '@/lib/tools/plan';
-import { TERRAIN_FILE, type TerrainIndex } from '@/lib/tools/terrain-data';
+import { courseOutlines } from '@/lib/tools/course-outline';
+import { COURSE_GOAL_FILE, goalShare, goalSpread } from '@/lib/tools/plan';
+import { TERRAIN_FILE, terrainProps, type TerrainIndex } from '@/lib/tools/terrain-data';
 import { optionalInsight, planCourses } from '@/lib/tools/plan-courses';
 
 export const metadata = pageMetadata({
@@ -20,16 +21,14 @@ const optional = optionalInsight;
 
 /**
  * The example's lead (4:00 on every course), read here from the verified course-goal file the page loads in the browser,
- * so the first paint opens on it: the pooled share and every listed course with 100 such finishes, lowest first.
+ * so the first paint opens on it: the pooled share and every listed course with 100 such finishes, lowest first (goalSpread).
  */
 function planExample(goal: CourseGoal | null): PlanExample | null {
   if (!goal) return null;
   const minutes = EXAMPLE_PROFILE.goal;
   const share = goalShare(goal.rows, minutes);
   if (!share) return null;
-  const listed = new Set(goal.courses.map((c) => c.city));
-  const rows = goal.rows.filter((r) => r.goal === minutes && listed.has(r.city) && r.n >= 100).sort((a, b) => a.under - b.under || a.city.localeCompare(b.city));
-  return { minutes, tolerance: goal.tolerance, n: share.n, under: share.under, courses: share.courses, rows };
+  return { minutes, tolerance: goal.tolerance, n: share.n, under: share.under, courses: share.courses, spread: goalSpread(goal.rows, goal.courses.map((c) => c.city), minutes, null) };
 }
 
 export default function PlanPage() {
@@ -40,11 +39,14 @@ export default function PlanPage() {
   const band = optional<PaceBandIndex>(PACE_BAND_INDEX);
   const terrainIndex = optional<TerrainIndex>(TERRAIN_FILE);
   const courses = planCourses(goal, band, terrainIndex);
+  // The corrected route profile under the splits (the ground slivers), and each course's route outline for the course box.
+  const { strips = {} } = terrainProps(terrainIndex, true);
+  const outlines = courseOutlines(optional<{ courses: { city: string; route?: number[][] }[] }>('course-geometry.json')?.courses);
 
   return (
-    <div className="tool-page">
-      <ToolHeader slug="plan" />
-      <RacePlan courseGoalSha={courseGoalSha} paceBandSha={paceBandSha} courses={courses} example={courseGoalSha ? planExample(goal) : null} how="/methodology#tools-plan" />
+    <div className="tool-page plan-page">
+      <ToolHeader slug="plan" dek={null} />
+      <RacePlan courseGoalSha={courseGoalSha} paceBandSha={paceBandSha} courses={courses} strips={strips} outlines={outlines} example={courseGoalSha ? planExample(goal) : null} how="/methodology#tools-plan" />
       <ToolEnd path="/tools/plan" how="/methodology#tools-plan" numbers />
     </div>
   );

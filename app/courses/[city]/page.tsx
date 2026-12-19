@@ -12,6 +12,7 @@ import CourseSlowdown from '@/components/course/CourseSlowdown';
 import CourseToc from '@/components/course/CourseToc';
 import CourseWeatherByYear, { WEATHER_MIN_MORNINGS } from '@/components/course/CourseWeatherByYear';
 import ResultsPage from '@/components/races/ResultsPage';
+import SharePanel from '@/components/share/SharePanel';
 import { readingAttrs } from '@/lib/chapters';
 import { getNugget } from '@/lib/nuggets';
 import { profileUnderWater } from '@/lib/nuggets/courses';
@@ -115,6 +116,8 @@ export default function CityPage({ params }: { params: { city: string } }) {
       <CourseGoals page={page} />
       <CourseWeatherByYear page={page} />
       <CourseNumbers page={page} />
+      {/* The course's share row and the picture a link to the page shows (the site-ten spec, section 6). */}
+      <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" /></div>
       <CourseOthers page={page} />
     </div>
   );

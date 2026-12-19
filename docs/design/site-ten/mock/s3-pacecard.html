@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pace card | Pace Notes</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* ---- the card: a 1080 × 1920 image; every size below is in image pixels ---- */
+.card { width: 1080px; height: 1920px; position: relative; overflow: hidden; background: #0E1116; color: #F5F0E6; font-family: var(--sans); --c2: #B9B3A6; --c3: #8E897E; --cr: #2B323E; --sig: #FF6A3D; --bg: #0E1116; }
+.card.paper { background: #F5F0E6; color: #15171C; --c2: #3C3F47; --c3: #66625A; --cr: #D3C9B6; --sig: #B4380D; --bg: #F5F0E6; }
+.card .head { position: absolute; left: 72px; right: 72px; top: 540px; display: flex; align-items: flex-end; justify-content: space-between; }
+.card .race { font: 440 76px/1 var(--serif); letter-spacing: -.015em; }
+.card .race small { display: block; font: 600 30px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--c3); margin-bottom: 18px; }
+.card .avg { text-align: right; font: 660 76px/1 var(--figure); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.card .avg small { display: block; font: 600 30px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--c3); margin-bottom: 18px; }
+.card .avg span { font: 500 36px/1 var(--sans); letter-spacing: 0; color: var(--c2); margin-left: 6px; }
+.card .cols { position: absolute; left: 72px; right: 72px; top: 708px; display: grid; grid-template-columns: 56px 250px 1fr auto; font: 600 28px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--c3); }
+.card .cols span:first-child { grid-column: 2; }
+.card ol { position: absolute; left: 72px; right: 72px; top: 756px; margin: 0; padding: 0; list-style: none; border-top: 3px solid currentColor; }
+.card li { height: 88px; display: grid; grid-template-columns: 56px 250px 1fr auto; align-items: center; border-bottom: 2px solid var(--cr); font-variant-numeric: tabular-nums; position: relative; }
+.card li::before { content: ''; position: absolute; left: 14px; top: -2px; bottom: -2px; border-left: 3px dashed var(--c3); }
+.card li i { position: relative; width: 31px; height: 5px; background: currentColor; }
+.card li.half i, .card li.fin i { width: 31px; height: 31px; border-radius: 50%; }
+.card li.half i { background: var(--bg); border: 5px solid currentColor; }
+.card li.fin::before { bottom: 50%; }
+.card li b { font-size: 50px; font-weight: 650; letter-spacing: -.01em; }
+.card li span { font-size: 42px; font-weight: 500; color: var(--c2); }
+.card li span small { font-size: 28px; color: var(--c3); margin-left: 4px; }
+.card li strong { font: 660 82px/1 var(--figure); letter-spacing: -.035em; }
+.card li.fin { border-bottom: 0; }
+.card li.fin strong { color: var(--sig); }
+.card .foot { position: absolute; left: 72px; right: 72px; top: 1668px; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 32px; font-weight: 550; color: var(--c2); }
+.card .foot svg { width: 44px; height: 44px; }
+.card .foot b { font: 440 40px/1 var(--serif); color: inherit; margin-right: auto; }
+.card.paper .foot b, .card .foot b { color: currentColor; }
+
+/* ---- the surface page ---- */
+.page { padding: 18px 0 120px; }
+.page .t-kicker { margin-bottom: 8px; }
+.opt { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 8px 0; margin-bottom: 20px; font-weight: 600; }
+.opt .seg button { letter-spacing: 0; font-size: .9375rem; padding: 0 18px; }
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--rule); z-index: 4; }
+figure.alt, #howD { display: none; }
+.page h1 { font-size: 2rem; }
+.page .dek { margin: 8px 0 16px; max-width: 30em; }
+.frames { display: grid; gap: 28px; justify-items: center; }
+.phone { position: relative; border-radius: 44px; overflow: hidden; box-shadow: 0 0 0 9px #1c1f26, 0 0 0 10.5px #3a404b, var(--shadow-raise); }
+.phone .card { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.phone .lock { position: absolute; inset: 0; pointer-events: none; color: #F5F0E6; text-align: center; font-family: var(--sans); }
+.phone.p .lock { color: #15171C; }
+.phone .lock .d { position: absolute; top: 9.5%; left: 0; right: 0; font-size: 1.05em; font-weight: 600; opacity: .7; }
+.phone .lock .t { position: absolute; top: 12%; left: 0; right: 0; font-size: 5em; font-weight: 640; letter-spacing: -.03em; opacity: .7; line-height: 1.1; }
+.phone .lock .q { position: absolute; bottom: 4.2%; width: 2.9em; height: 2.9em; border-radius: 50%; background: currentColor; opacity: .16; }
+.phone .lock .bar { position: absolute; bottom: 1%; left: 32%; right: 32%; height: 5px; border-radius: 3px; background: currentColor; opacity: .55; }
+.cap { text-align: center; margin-top: 16px; }
+.how { margin-top: 28px; border-top: 1px solid var(--rule); padding-top: 18px; display: grid; gap: 10px; max-width: 28rem; }
+.how ol { counter-reset: n; display: grid; gap: 8px; margin-top: 4px; }
+.how li { counter-increment: n; display: grid; grid-template-columns: 28px 1fr; font-size: 1rem; color: var(--ink-2); }
+.how li::before { content: counter(n); font: 660 1rem/1.5 var(--figure); color: var(--ink); }
+@media (min-width: 900px) {
+  .page { padding: 48px 0 96px; } .page h1 { font-size: 3.25rem; }
+  .lay { display: grid; grid-template-columns: 4fr 8fr; gap: 64px; align-items: start; }
+  .frames { grid-template-columns: 1fr 1fr; } figure.alt, #howD { display: block; } #howD ol { margin-bottom: 24px; }
+  .savebar { position: static; border: 0; background: none; backdrop-filter: none; padding: 0; } .savebar .wrap { padding: 0; }
+  .how { border-top: 0; padding-top: 0; }
+}
+body.raw { background: none; } body.raw > :not(#raw) { display: none; }
+</style></head><body>
+<div id="hdr"></div>
+<div id="raw"></div>
+<main class="page"><div class="wrap"><div class="lay">
+  <div>
+    <p class="t-kicker">Plan a race · Boston · 4:00</p>
+    <h1 class="t-title">Your pace card</h1>
+    <p class="t-body dek">An image for your lock screen. Raise the phone, find the mat you are coming to, read the clock time beside it.</p>
+    <div class="opt"><span id="lk">Look</span><div class="seg" role="group" aria-labelledby="lk"><button aria-pressed="true">Night</button><button aria-pressed="false">Paper</button></div></div>
+    <div class="how" id="howD"></div>
+  </div>
+  <div>
+    <div class="frames">
+      <figure><div class="phone n" data-v="night"></div><figcaption class="cap t-small">Night, on a lock screen</figcaption></figure>
+      <figure class="alt"><div class="phone p" data-v="paper"></div><figcaption class="cap t-small">Paper, for bright sun</figcaption></figure>
+    </div>
+    <div class="how" id="howM">
+      <ol><li>Save the image to Photos.</li><li>Open it, tap Share, then Use as Wallpaper.</li><li>Choose Lock Screen. The phone’s clock sits in the clear space at the top.</li></ol>
+    </div>
+  </div>
+</div></div></main>
+<div class="savebar"><div class="wrap"><a class="btn btn-primary btn-block" href="#">Save image</a></div></div>
+
+<script src="data.js"></script><script src="lib.js"></script>
+<script>
+const P = PN, G = 14400, T = P.terrainBoston;
+const mats = [[5, '5K'], [10, '10K'], [15, '15K'], [20, '20K'], [L.KM / 2, 'Half'], [25, '25K'], [30, '30K'], [35, '35K'], [40, '40K'], [L.KM, 'Finish']];
+const frac = km => km === L.KM ? 1 : km === L.KM / 2 ? T.half : T.km[km - 1];
+let pk = 0, pt = 0;
+const rows = mats.map(([km, name]) => { const t = G * frac(km), half = name === 'Half'; const r = { name, t, pace: half ? null : (t - pt) / (km - pk) * 1.609344 }; if (!half) { pk = km; pt = t; } return r; });
+const card = v => `<div class="card ${v}">
+  <div class="head"><div class="race"><small>Pace card</small>Boston · 4:00</div><div class="avg"><small>Average</small>${L.pace(G / L.MI)}<span>/mi</span></div></div>
+  <div class="cols"><span>Mat</span><span>Pace /mi</span><span>Clock</span></div>
+  <ol>${rows.map(r => `<li class="${r.name === 'Half' ? 'half' : r.name === 'Finish' ? 'fin' : ''}"><i></i><b>${r.name}</b><span>${r.pace ? L.pace(r.pace) : ''}</span><strong>${L.hms(r.t, r.t >= 3600)}</strong></li>`).join('')}</ol>
+  <div class="foot">${L.mark}splithappens.run</div>
+</div>`;
+const raw = new URLSearchParams(location.search).get('raw');
+if (innerWidth >= 900) { L.$('#howD').append(...L.$('#howM').children, L.$('.savebar')); L.$('#howM').remove(); }
+if (raw) { document.body.className = 'raw'; L.$('#raw').innerHTML = card(raw); }
+else {
+  document.getElementById('hdr').outerHTML = L.header('plan');
+  const w = innerWidth >= 900 ? 330 : Math.min(innerWidth - 60, 330);
+  document.querySelectorAll('.phone').forEach(p => { p.style.width = w + 'px'; p.style.height = w * 1920 / 1080 + 'px'; p.style.fontSize = w / 22 + 'px';
+    p.innerHTML = card(p.dataset.v) + '<div class="lock"><div class="d">Monday, April 19</div><div class="t">9:41</div><div class="q" style="left:12%"></div><div class="q" style="right:12%"></div><div class="bar"></div></div>'; p.firstChild.style.transform = `scale(${w / 1080})`; });
+}
+</script>
+</body></html>

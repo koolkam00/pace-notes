@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pace Notes: home</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.hero { padding: 18px 0 22px; }
+.hero h1 { max-width: 12em; }
+.what { margin-top: 10px; font-size: 1.0625rem; line-height: 1.42; color: var(--ink-2); max-width: 30em; }
+.what b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.replay { margin-top: 18px; }
+.hud { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.hud .clock { font-size: 1.75rem; display: block; margin-top: 4px; }
+.hud .clock small { font: 500 .8125rem/1 var(--sans); letter-spacing: 0; color: var(--ink-3); margin-left: 8px; }
+.pp { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--rule-strong); display: grid; place-items: center; flex: none; }
+.pp::before { content: ''; width: 10px; height: 12px; border-left: 3.5px solid var(--ink); border-right: 3.5px solid var(--ink); }
+
+.plan { margin-top: 14px; }
+.duo { display: grid; grid-template-columns: 1.35fr 1fr; border: 1.5px solid var(--rule-strong); border-radius: var(--r-md); background: var(--paper-raised); }
+.duo label { display: block; position: relative; min-width: 0; }
+.duo label + label { border-left: 1px solid var(--rule-strong); }
+.duo span { position: absolute; left: 14px; top: 9px; font-size: var(--t-kicker); font-weight: 600; color: var(--ink-3); pointer-events: none; }
+.duo select, .duo input { width: 100%; height: 64px; border: 0; background: none; padding: 24px 14px 4px; font-size: 1.1875rem; font-weight: 600; outline: none; appearance: none; -webkit-appearance: none; }
+.duo input { font: 660 1.5rem/1 var(--figure); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.duo label:first-child::after { content: ''; position: absolute; right: 16px; bottom: 19px; width: 8px; height: 8px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); }
+.duo label:focus-within { box-shadow: inset 0 0 0 2px var(--focus); border-radius: 14px; }
+.plan .btn { margin-top: 10px; min-height: 56px; }
+.plan .btn span { font-weight: 500; font-variant-numeric: tabular-nums; }
+.doors { display: flex; justify-content: space-between; gap: 16px; margin-top: 6px; flex-wrap: wrap; }
+
+/* what do you want to do */
+.goals { padding: 44px 0 8px; }
+.goals h2 { margin-bottom: 16px; }
+.goal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--rule); min-height: 84px; }
+.goal:last-child { border-bottom: 1px solid var(--rule); }
+.goal h3 { font: 440 1.375rem/1.15 var(--serif); letter-spacing: -.01em; }
+.goal p { font-size: .9375rem; line-height: 1.35; color: var(--ink-3); margin-top: 3px; }
+.goal .n { text-align: right; }
+.goal .n b { display: block; font: 660 1.5rem/1 var(--figure); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.goal .n span { display: block; font-size: var(--t-label); color: var(--ink-3); margin-top: 4px; white-space: nowrap; }
+
+/* one finding */
+.finding { padding: 40px 0 8px; }
+.finding .top { display: flex; justify-content: space-between; border-top: 1.5px solid var(--ink); padding-top: 12px; }
+.finding .fig { display: block; font-size: var(--t-figure-xl); letter-spacing: -.045em; line-height: .86; margin: 18px 0 14px -.04em; }
+.finding .fig small { font-size: .42em; letter-spacing: 0; margin-left: .04em; }
+.finding .t-sentence { max-width: 19em; }
+.finding .bars { margin-top: 20px; }
+.finding .foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--rule); margin-top: 10px; }
+.trust { font-size: var(--t-small); color: var(--ink-3); padding: 20px 0 40px; max-width: 34em; }
+
+@media (min-width: 900px) {
+  .hero { padding: 72px 0 80px; }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 64px; }
+  .hero h1 { font-size: 3.75rem; max-width: none; }
+  .hero .left:first-child { grid-row: 2; } .hero .plan { grid-row: 3; }
+  .what { font-size: 1.1875rem; margin-top: 20px; }
+  .replay { margin: 0; grid-column: 2; grid-row: 1 / -1; align-self: center; }
+  .left { grid-column: 1; }
+  .plan { margin-top: 32px; max-width: 30rem; }
+  .hud .clock { font-size: 2.25rem; }
+  .lower .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 88px; align-items: start; }
+  .goals { padding: 88px 0 40px; } .goals h2 { margin-bottom: 24px; }
+  .goal { padding: 18px 0; } .goal h3 { font-size: 1.625rem; } .goal p { font-size: 1.0625rem; } .goal .n b { font-size: 1.75rem; }
+  .finding { padding: 88px 0 0; } .finding .fig { font-size: 8.5rem; }
+  .trust { grid-column: 1 / -1; padding: 8px 0 72px; }
+}
+</style></head><body>
+<div id="hdr"></div>
+
+<section class="hero night"><div class="wrap">
+  <div class="left">
+    <h1 class="t-display">The same 26.2 miles, run <em>4.1 million</em> ways.</h1>
+    <p class="what">Free pacing research from the recorded splits of <b id="n"></b> marathon finishes.</p>
+  </div>
+
+  <figure class="replay">
+    <div class="hud">
+      <div><span class="t-kicker">Chicago 2026 · race clock</span><span class="fig clock" id="clock"></span></div>
+      <button class="pp" aria-label="Pause the replay"></button>
+    </div>
+    <div id="replay"></div>
+  </figure>
+
+  <form class="plan left" onsubmit="return false">
+    <div class="duo">
+      <label><span>Course</span><select id="course"></select></label>
+      <label><span>Goal time</span><input id="goal" value="4:00" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-describedby="live"></label>
+    </div>
+    <button class="btn btn-primary btn-block">Plan this race <span id="live"></span></button>
+    <div class="doors"><a class="door" href="#">Find my result</a><a class="door" href="#">Explore the research</a></div>
+  </form>
+</div></section>
+
+<div class="lower"><div class="wrap">
+  <section class="goals">
+    <h2 class="t-h2">What do you want to do?</h2>
+    <div id="rows"></div>
+  </section>
+  <section class="finding" aria-labelledby="fs">
+    <div class="top"><span class="t-kicker">Chart 1 of 100</span><span class="t-kicker">Finish times</span></div>
+    <span class="fig" id="ratio"></span>
+    <p class="t-sentence" id="fs">as many finishes in <em style="color:var(--signal-ink)">the minute before 3:00</em> as in the minute after.</p>
+    <div class="bars" id="bars"></div>
+    <div class="foot"><a class="badge" href="#">Pace Notes data</a><a class="door" href="s4-chart.html">See the chart</a></div>
+  </section>
+  <p class="trust">Free, nothing to sign up for, and the code and data are public. Not a training plan or a promise of a result.</p>
+</div></div>
+
+<script src="data.js"></script><script src="lib.js"></script>
+<script>
+const P = PN, wide = innerWidth >= 900;
+document.getElementById('hdr').outerHTML = L.header('');
+L.$('#n').textContent = L.int(P.n);
+const T = P.replay.first;
+L.$('#clock').innerHTML = L.hms(T) + '<small>since the gun</small>';
+
+/* the replay frame at the first finish: every dot a finish, placed by distance covered; two direct labels */
+(() => {
+  const W = wide ? 640 : Math.min(innerWidth, 430) - 32, H = wide ? 420 : 196, pl = 2, pr = 8, pt = 36, pb = 26;
+  const X = L.scale(0, L.KM, pl, W - pr), Y = L.scale(0, 1, pt, H - pb), d = L.replay(T), r = wide ? 1.5 : 1.15;
+  const marks = [[0, 'Start'], [10, '10K'], [20, '20K'], [30, '30K'], [L.KM, 'Finish']];
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Chicago 2026 at ${L.hms(T)}: the first runner has finished and the back of the field has covered ${(P.replay.moments.back_km_at_first / 1.609344).toFixed(1)} miles.">`;
+  marks.forEach(([km, t], i) => { const x = X(km); s += `<line x1="${x}" x2="${x}" y1="${pt - 4}" y2="${H - pb + 4}" stroke="${km === L.KM ? 'var(--mark-quiet)' : 'var(--rule)'}" ${km === L.KM ? 'stroke-dasharray="2 4"' : ''}/><text x="${x}" y="${H - 6}" font-size="12" fill="var(--ink-3)" text-anchor="${i === 0 ? 'start' : i === 4 ? 'end' : 'middle'}">${t}</text>`; });
+  s += `<line x1="${pl}" x2="${W - pr}" y1="${H - pb + 4}" y2="${H - pb + 4}" stroke="var(--rule-strong)"/>`;
+  d.forEach((p, i) => { if (i) s += `<circle cx="${X(p.km).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${r}" fill="var(--ink)" opacity=".92"/>`; });
+  // the one signal mark: the first finisher
+  s += `<circle cx="${X(L.KM)}" cy="${Y(0)}" r="5" fill="var(--signal)"/><text x="${X(L.KM) + 6}" y="${Y(0) - 14}" font-size="13" font-weight="650" fill="var(--signal-ink)" text-anchor="end">First finisher</text>`;
+  // the back of the field, from the full field (not the sample): an open mark and its label
+  const bx = X(P.replay.moments.back_km_at_first), by = Y(1);
+  s += `<circle cx="${bx}" cy="${by}" r="4.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.75"/>`;
+  s += `<g font-size="13" paint-order="stroke" stroke="var(--paper)" stroke-width="5" stroke-linejoin="round"><text x="${pl + 2}" y="${by - 30}" font-weight="650" fill="var(--ink)">Back of the field</text><text x="${pl + 2}" y="${by - 13}" fill="var(--ink-2)" font-weight="500">mile ${(P.replay.moments.back_km_at_first / 1.609344).toFixed(1)}</text></g>`;
+  L.$('#replay').innerHTML = s + '</svg>';
+})();
+
+const sel = L.$('#course'); sel.innerHTML = '<option>Any course</option>' + P.courses.map(c => `<option>${c.city}</option>`).join('');
+const live = () => { const t = L.parseGoal(L.$('#goal').value); L.$('#live').textContent = t ? '· ' + L.pace(t / L.MI) + ' /mi' : ''; };
+L.$('#goal').addEventListener('input', live); live();
+
+const c4 = L.slowerShare(14400);
+const ROWS = [
+  ['Plan a race', 'Splits and a lock-screen pace card for your course and goal', L.pace(14400 / L.MI), 'per mile for 4:00'],
+  ['Find a runner', 'Search recorded finishes by name, then read the race back', L.int(P.n), 'finishes'],
+  ['Compare your finish', 'Where one finish time sits among all of them', L.pct(c4.slower), 'finish after 4:00'],
+  ['Choose a course', 'Hills, weather and pacing, race by race', P.courses.length, 'courses'],
+  ['Read the research', 'The race in twelve chapters, start to finish line', '12', 'chapters'],
+];
+L.$('#rows').innerHTML = ROWS.map(([t, p, n, u]) => `<a class="goal" href="#"><div><h3>${t}</h3><p>${p}</p></div><div class="n"><b>${n}</b><span>${u}</span></div></a>`).join('');
+
+/* the finding: chart 1's own bars, the pair inked */
+L.$('#ratio').innerHTML = P.c1.values.ratio.toFixed(2) + '<small>×</small>';
+(() => {
+  const b = P.c1.bins, W = wide ? 440 : Math.min(innerWidth, 430) - 32, H = 110, bw = W / b.length, Y = L.scale(0, 20000, H - 22, 14);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Finishes in each minute from 2:40 to 3:10: ${L.int(P.c1.values.before)} in the minute before 3:00, ${L.int(P.c1.values.after)} in the minute after.">`;
+  b.forEach((x, i) => { const on = x.x1 === 10800, af = x.x0 === 10800; s += `<rect x="${(i * bw + 1).toFixed(1)}" y="${Y(x.v).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(Y(0) - Y(x.v)).toFixed(1)}" fill="${on ? 'var(--signal)' : af ? 'var(--ink)' : 'var(--mark-quiet)'}" opacity="${on || af ? 1 : .6}"/>`; });
+  s += `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--rule-strong)"/>`;
+  [[9600, 'start', 0], [10200, 'middle', W / 3], [10800, 'middle', W * 2 / 3], [11400, 'end', W]].forEach(([t, a, x]) => s += `<text x="${x}" y="${H - 4}" font-size="12" fill="var(--ink-3)" text-anchor="${a}">${L.hm(t)}</text>`);
+  L.$('#bars').innerHTML = s + '</svg>';
+})();
+</script>
+</body></html>

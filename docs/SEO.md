@@ -76,6 +76,7 @@ Pages written for what runners search for, each static, indexable, its own canon
 | `/tools/marathon-pace/<goal>` (one per `GOAL_PAGE_MINUTES`: 3-00, 3-30, 4-00, 4-30, 5-00) | `app/tools/marathon-pace/[goal]/page.tsx` | Even-pace splits for the goal beside what finishes in the five minutes under it ran at each mat (the pace band's All-courses group), held pace against sustained slowdown, and finish-time bunching under the goal when the data shows it | calculated splits; Pace Notes data panels badged | `lib/seo-pages/pace.ts`, the later of the insights `as_of` date and 2026-10-08, when the pages were written (`GOAL_PAGES_WRITTEN`) |
 | `/tools/qualifying/<race>` (one per `STANDARDS` key: boston, nyc, london, chicago, berlin, sydney) | `app/tools/qualifying/[race]/page.tsx`, `components/tools/QualifyingRace.tsx` | The race's official standards, window, age and application rules, what meeting a standard does not guarantee, Boston's published cut-offs, and even pace for each standard | official standards (dated `VERIFIED_AT`) and calculated even pace | `lib/seo-pages/qualifying.ts`, `VERIFIED_AT` |
 | `/finish-times` | `app/finish-times/page.tsx`, `components/FinishTimeSummary.tsx` | Median finish (all, recorded women, recorded men), the minute-by-minute spread, observed shares under round times, percentiles and what the data covers | Pace Notes data (`lib/finish-times-summary.ts` reads `finish-times.json`, `courses.json` and the insights manifest) | `lib/seo-pages/finish-times.ts`, the later of the insights `as_of` date and 2026-10-08, when the page was written |
+| `/tools/compare` | `app/tools/compare/page.tsx`, `components/tools/CompareFinish.tsx` | One finish time among the recorded marathon finishes: the share it is faster than, for every race or by race, recorded sex and age band (December 19, 2026; sitemap entry `lib/seo-pages/compare.ts`, lastmod the later of the data's as-of day and the day the page was written) | Pace Notes data |
 
 Five goal pages only, on purpose: one page per minute would be mass-produced near-duplicates. Internal links: the `/tools` index links both charts and the goal pages, the marathon chart links the goal pages, the qualifying checker and each race page link the race pages, and two pages link `/finish-times`: the round-numbers story (`/stories/round-numbers`, in its first section) and the finish-time-context analysis (`/analyses/finish-time-context`, in the aside after the analysis). No other analysis page links it.
 
@@ -98,7 +99,7 @@ One page per course at `/courses/<slug>` (`getCourseNames()` in `lib/course-data
 - **New pages of the combined release** (November 19, 2026, pull request #101): the 35 results pages join `COURSE_SLUGS` and the sitemap with the course pages; `/half/races` is added to the sitemap in `lib/seo-routes.ts` (`add('/half/races', 'content', 'half')`); the four stories of chapter 10 (`/stories/fast-and-slow-years`, `/stories/race-to-race`, `/stories/recorded-bests`, `/stories/getting-older`) are in the sitemap through `lib/stories.ts`. Their `CONTENT_DATES` and `published` dates held 2026-11-19 on November 20, 2026 and take the merge day in the merge-ready commit ([known issues](KNOWN_ISSUES.md)). `verify-seo` passed 27 of 27 on the export of `9aa61af43` (2026-11-20).
 - **`lastmod`** of a course page is the later of the insights `as_of`, the course-profile pack's `as_of` and `COURSE_PAGES_WRITTEN` (in `lib/seo-routes.ts`, also accepted by `allSourceDates()`). Change that date when the pages' text is rewritten.
 
-What a page shows, in order (`app/courses/[city]/page.tsx`): the night hero (the race name as H1, the course's reading and `#plan`, "Plan your {race}", the call to action), a contents row when four or more sections show, then one finding and one chart per section, each only where the course's data gives it something to show:
+What a page shows, in order (`app/courses/[city]/page.tsx`): the night top (since December 19, 2026, the site-ten spec, section 7: the way back to `/courses`, the race name as H1, one line with the counted editions, their years and their finishes, the course's reading, the route instrument where the course has a route and a profile that can be drawn, and `#plan`, "Plan your {race}", the call to action; [architecture](WEBSITE_ARCHITECTURE.md#course-pages) has the instrument's rules), a row of tabs when four or more sections show (the section in view underlined), then one finding and one chart per section, each only where the course's data gives it something to show. The sentence on how far the share ran edition by edition and its year strip are the second picture of `#slowdown`:
 
 | Section | Anchor | `section_viewed` id | Shown when |
 | --- | --- | --- | --- |
@@ -150,13 +151,14 @@ Every page's `og:image` and X card is a 1200×630 PNG picked by `ogImageFor(path
 
 | Page | Card | Text on the card |
 | --- | --- | --- |
-| `/stories/<slug>` | `og/stories/<slug>.png` | "Data story" and the kicker, the story title (`lib/stories.ts`) |
+| `/stories/<slug>` | `og/stories/<slug>.png` | the story's share card (below): the chapter, the story's figure and its key sentence. While the story's reading fails its guard, the words-only card: "Data story" and the kicker, the story title (`lib/stories.ts`) |
 | `/tools/<slug>` | `og/tools/<slug>.png` | "Runner tools" and the group, the heading or title (`lib/tools/registry.ts`) |
 | `/tools/marathon-pace-chart`, `/tools/half-marathon-pace-chart` | `og/tools/<slug>.png` | "Runner tools · Pace charts", the page's heading |
 | `/tools/marathon-pace/<goal>` | `og/tools/marathon-pace/<goal>.png` | "Runner tools · Marathon pace chart", "4:00 marathon pace" (one per `GOAL_PAGE_MINUTES` in `lib/tools/pace-chart.ts`) |
 | `/tools/qualifying/<race>` | `og/tools/qualifying/<race>.png` | "Runner tools · Qualifying times", the race name and the page's noun: "Boston Marathon qualifying times", London's "Good For Age times" (one per `STANDARDS` in `lib/tools/qualifying.ts`; no race year) |
 | any other page below `/tools/<slug>` | the parent tool's card | |
-| `/courses/<slug>` | `og/courses/<slug>.png` | "Courses · Course profile", the race name, and the supplied route outline when there is one |
+| `/courses/<slug>` | `og/courses/<slug>.png` | a full course page: the course's share card (below), its sustained-slowdown figure and sentence over the route and the profile. A page with no reading, a list-only page and a results page: the words-only card, "Courses · Course profile", the race name, and the supplied route outline when there is one |
+| `/charts/<number>` | `og/charts/<number>.png` | the chart's share card (below); a chart in the fallback state uses `og/sections/charts.png` |
 | `/finish-times` | `og/pages/finish-times.png` | "Finish times · Median and distribution", "Marathon finish times" (`PAGE_CARDS` in the script; any top-level page outside the sections can have a card in `og/pages/`) |
 | `/research` | `og/pages/research.png` | "Research · Stories, analyses and open data", "Explore the research" (October 16, 2026) |
 | `/half` | `og/pages/half.png` | "Half marathon · Finish times", "The half marathon". The half story's card is the usual `og/stories/half-to-full.png`, made only when the story is published (`storyPublished`) |
@@ -166,6 +168,8 @@ Every page's `og:image` and X card is a 1200×630 PNG picked by `ogImageFor(path
 | everything else (home, about, methodology, slowdown, …) | `og/default.png` | |
 
 If a page has no card yet, it falls back to the parent tool's card, then the section card, then the default, so a page never points at a missing file. `verify-seo` warns when a page uses a less specific card than the one the script makes for it: it reads the script's card list (`plannedCards()` in `scripts/build-og-images.cjs`, no browser needed), so a new goal page, race or story is expected to have its own card as soon as its list includes it. A goal time on a card ("4:00 marathon pace") is the page's name, not a data number.
+
+**Share cards with a figure** (December 19, 2026, the site-ten spec, section 6). A story, a chart and a full course page use a card that states the page's reading: the night ground, a kicker, the figure in orange, the sentence that completes it, a drawing with direct labels (the chart, counted squares, or the route over the profile) and a foot with the mark and the page's address. `lib/share-card.ts` builds each card's model from the page's own nugget or chart words, so every number comes from a data file and carries the guard: a card whose reading fails is withdrawn (AGENTS rule 13), its files are removed, and the page falls back to the words-only or section card. `node scripts/build-chart-cards.cjs` draws them (`--set charts`, `stories`, `courses`; [Top 100 charts](TOP_100_CHARTS.md#pages-cards-and-captions)), each stamped with a hash of its model, code and fonts; `--check` for the three sets runs in `npm run verify:data` and fails on a stale, missing or leftover card. A story and a chart also have a portrait card (1080 × 1350: `public/share/stories/<slug>.png`, `public/charts/cards/<number>.png`) that the page's "Save image" saves; a course saves its wide card. `scripts/build-og-images.cjs` leaves these files to that script and draws its words-only card for a story or a course only while the share card is withdrawn. `verify-seo` `share-card` fails when such a page's `og:image` or `twitter:image` is not its own card, when the page lacks the share row, when "Save image" links anything but the card it saves, or when a withdrawn card is still used. The rules below are the words-only cards'.
 
 **Rules for the cards:** words only (the brand, a section label, the title or race name, and "by Andrew Kam"); no data numbers, because they would go stale; no runner names; 1200×630; at most 120 KB each (63 cards, 32–81 KB, 3.2 MB in all on October 8, 2026). The race name follows the course page's rule: the supplied route's race name, else the course summary's, else the city plus " Marathon". "Washington Marathon" is shown as the data names it; if the owner renames that race, re-run the script.
 
@@ -357,6 +361,14 @@ curl -sf 'https://splithappens.run/data/live.json' | python3 -m json.tool > /dev
 
 ## History
 
+### Until December 19, 2026: stories and courses used words-only cards
+
+Replaced in the table of "Share cards (`public/og/`)" by the share cards with a figure, word for word:
+
+> | `/stories/<slug>` | `og/stories/<slug>.png` | "Data story" and the kicker, the story title (`lib/stories.ts`) |
+>
+> | `/courses/<slug>` | `og/courses/<slug>.png` | "Courses · Course profile", the race name, and the supplied route outline when there is one |
+
 The lines the post-merge half review (branch `fix/half-followups`) rewrote are kept word for word, as `main` held them at `f8869591`, in [history](history/half-followups-2026-11.md) (moved November 4, 2026).
 
 ### The site review's lines (moved November 10, 2026)
@@ -415,3 +427,7 @@ Replaced by the race list and results pages (branch `claude/release-20261113-m6`
 ### An edition table's key (moved November 20, 2026)
 
 Replaced in "Review round (November 20, 2026 …)" by lead decision D53 (a label goes in the key only when the rows it is not true of number at most three; November 20, 2026, after the second review), word for word: "In an edition table, on course and results pages alike, a label true of more than half the rows (a tier, "Finish times only", "Gun times") is said once in a key above the table, with the years it is not true of ("…, except 2015.", or "…, every year."), and rows show it only where they differ; a table of fewer than three rows keeps every label on its rows (`components/course/EditionKey.tsx`; lead decision D48, review M5)."
+
+### The course page's opening (moved December 19, 2026)
+
+Replaced in [Course pages](#course-pages-october-2026) by the site-ten spec, section 7 (the owner's "full control" of December 18, 2026), word for word: "What a page shows, in order (`app/courses/[city]/page.tsx`): the night hero (the race name as H1, the course's reading and `#plan`, "Plan your {race}", the call to action), a contents row when four or more sections show, then one finding and one chart per section, each only where the course's data gives it something to show:"

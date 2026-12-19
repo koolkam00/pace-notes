@@ -1,21 +1,28 @@
 #!/usr/bin/env node
-// The Instagram cards of the Top 100 charts: one 1080 × 1350 PNG per chart in public/charts/cards/<number>.png, drawn
-// from the same ChartCard the page renders (components/charts), at 400 × 500 CSS px and a device scale of 2.7. The plot
-// takes the height the card leaves it (measured in the browser, then the chart is laid out to fill it), so the image and
-// the page share one drawing. Each PNG carries a stamp: the hash of everything it was drawn from (the chart's data file,
-// its words, the chart code and styles, the fonts). `--check` needs no browser: it recomputes the stamps and fails on a
-// missing, changed, oversized or orphaned card, so a served image never shows numbers the adopted release does not.
+// The share cards, drawn in Chromium from the same components and data the pages use, and checked without a browser.
+//
+// Since December 19, 2026 the cards are in the site-ten design (docs/design/site-ten/SPEC.md section 6;
+// scripts/share/cards.cjs, lib/share-card.ts, components/share/ShareCard.tsx): night ground, the figure in the night
+// signal, the serif sentence that completes it, the page's drawing with its direct labels, and a foot with the mark
+// and the page's address. Three sets:
+//   (default)       the Top 100 charts: public/og/charts/<n>.png (1200 x 630, the page's og:image and twitter:image)
+//                   and public/charts/cards/<n>.png (1080 x 1350, the page's "Save image")
+//   --set stories   public/og/stories/<slug>.png and public/share/stories/<slug>.png
+//   --set courses   public/og/courses/<slug>.png (the route over its elevation profile where the course has a route)
+// Each PNG carries a stamp: the hash of everything it was drawn from (its model, read from the data, and the code,
+// styles and fonts). `--check` needs no browser: it recomputes the stamps and fails on a missing, changed, oversized
+// or orphaned card, so a served image never shows numbers the adopted release does not.
 // `--captions` writes docs/CHARTS_INSTAGRAM.md, a caption per chart for the series.
 //
-// A chart whose takeaway's guard does not hold on the published values is in the fallback state (AGENTS rule 13) and
-// its card is withdrawn: none is drawn, a run removes the image it had, `--check` reports a leftover image, the chart's
-// page links none and `--captions` writes no caption for it.
+// A card whose reading's guard does not hold on the published values is withdrawn (AGENTS rule 13): none is drawn, a
+// run removes the images it had, `--check` reports a leftover image, the page links none and `--captions` writes no
+// caption for it.
 //
-// `--set half` works on the four unnumbered "From the half" cards instead (scripts/half/card-images.cjs): the same
-// card, size and stamp scheme, in public/charts/cards/half-<…>.png. Each set checks only its own files; a file neither
-// set owns is an orphan of the default set. `--captions` appends the half cards' captions under their own heading.
+// `--set half` works on the four unnumbered "From the half" cards (scripts/half/card-images.cjs), which keep the
+// earlier card (components/charts/ChartCard.tsx, 400 x 500 CSS px at a scale of 2.7) and its stamp scheme, in
+// public/charts/cards/half-<…>.png. Each set checks only its own files.
 //
-//   node scripts/build-chart-cards.cjs [--set half] [--check] [--force] [--only 12|slug] [--captions]
+//   node scripts/build-chart-cards.cjs [--set half|stories|courses] [--check] [--force] [--only 12|slug] [--captions]
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), Module = require('node:module');
 const { createHash } = require('node:crypto');
 const { stampPng, readPng } = require('./lib/png-stamp.cjs');
@@ -38,8 +45,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const ChartCard = require('../components/charts/ChartCard.tsx').default;
 const { chartWords } = require('../lib/charts/registry.ts');
-const { THEME_NAMES } = require('../lib/charts/types.ts');
-const { CATALOG, readChart, getChartsManifest } = require('../lib/charts-server.ts');
+const { CATALOG, readChart } = require('../lib/charts-server.ts');
 
 /** The files a card's drawing depends on besides its own data: the chart code, the styles, the words and the fonts. */
 const CODE = ['components/charts/ChartCard.tsx', 'components/charts/ChartSvg.tsx', 'components/charts/kit.tsx', 'components/charts/rows.tsx', 'components/charts/xy.tsx',
@@ -66,44 +72,18 @@ function accent(text) {
     ? React.createElement('em', { key: i }, part.slice(1, -1)) : React.createElement('span', { key: i }, part)));
 }
 
-/** Development previews (--preview) read chart files from a folder of their own, without the manifest check. */
-let previewDir = null;
 function cardInputs(item) {
-  const file = previewDir ? JSON.parse(fs.readFileSync(path.join(previewDir, `${item.slug}.json`), 'utf8')) : readChart(item.slug);
-  const words = chartWords(item, file);
-  return { item, file, words };
-}
-
-function cardHtml({ item, file, words }, fit) {
-  const mark = React.createElement('span', { className: 'chart-mark', 'aria-hidden': 'true' }, React.createElement('i'), React.createElement('i'), React.createElement('i'));
-  const foot = React.createElement(React.Fragment, null, React.createElement('b', null, mark, 'Pace Notes'), React.createElement('span', null, `splithappens.run/charts/${item.number}`));
-  const card = React.createElement(ChartCard, {
-    number: item.number, theme: THEME_NAMES[item.theme], title: words.title, takeaway: accent(words.headline), label: words.plain,
-    spec: file.plot, units: 'mi', heading: 'h2', foot, fit,
-  });
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${STYLE}</style></head><body><div class="chart-image">${renderToStaticMarkup(card)}</div></body></html>`;
-}
-
-function stampOf({ item, file, words }, code) {
-  const data = previewDir ? sha(JSON.stringify(file)) : getChartsManifest().files[`${item.slug}.json`].sha256;
-  return { chart: item.number, slug: item.slug, title: words.title, hash: sha([code, data, words.title, words.headline].join('\n')).slice(0, 20) };
+  const file = readChart(item.slug);
+  return { item, file, words: chartWords(item, file) };
 }
 
 /** The half cards' files (scripts/half/card-images.cjs); every other file in the folder belongs to the Top 100. */
 const isHalfCard = (f) => f.startsWith('half-');
 
-/** The Top 100 as a card set: one card per catalog row whose takeaway's guard holds, `<number>.png`. */
-function topSet() {
-  const all = () => CATALOG.filter((item) => !previewDir || fs.existsSync(path.join(previewDir, `${item.slug}.json`)))
-    .map((item) => ({ id: item.number, slug: item.slug, file: previewDir ? `${item.number}-${item.slug}.png` : `${item.number}.png`, inputs: cardInputs(item) }));
-  return {
-    name: 'top100', label: 'chart cards', owns: (f) => !isHalfCard(f), orphan: 'no chart has this number', code: codeHash,
-    items: () => all().filter((it) => it.inputs.words.guard),
-    // The charts in the fallback state: their cards are withdrawn.
-    withdrawn: () => all().filter((it) => !it.inputs.words.guard),
-    html: cardHtml, stamp: stampOf, title: (inputs) => inputs.words.title,
-  };
-}
+/** The site-ten share cards (scripts/share/cards.cjs): the Top 100, the stories and the course pages. */
+let shareMemo = null;
+const share = () => (shareMemo ??= require('./share/cards.cjs')({ React, renderToStaticMarkup, root: ROOT, sha }));
+const SHARE_SETS = { top100: 'charts', charts: 'charts', stories: 'stories', courses: 'courses' };
 
 /** The four unnumbered half cards as a card set (loaded only with --set half, so the Top 100 never reads half data). */
 function halfSet() {
@@ -240,30 +220,36 @@ async function main() {
   if (args.includes('--captions')) return captions();
   const si = args.indexOf('--set');
   const setName = si >= 0 ? args[si + 1] : 'top100';
-  if (!['top100', 'half'].includes(setName)) throw new Error(`Unknown card set "${setName}" (top100 or half).`);
-  const pv = args.indexOf('--preview');
-  if (pv >= 0) {
-    // node scripts/build-chart-cards.cjs --preview <charts folder> <out folder> [--only slug,slug] (the Top 100 only)
-    if (setName !== 'top100') throw new Error('--preview draws Top 100 charts from a folder; the half cards render from public/data/half.');
-    previewDir = path.resolve(args[pv + 1]);
-    const at = args.indexOf('--only');
-    const results = await render(topSet(), { force: true, only: at >= 0 ? args[at + 1] : null, out: path.resolve(args[pv + 2]) });
+  if (setName !== 'half' && !SHARE_SETS[setName]) throw new Error(`Unknown card set "${setName}" (top100, stories, courses or half).`);
+  const at = args.indexOf('--only');
+  const only = at >= 0 ? args[at + 1] : null;
+  const run = `node scripts/build-chart-cards.cjs${setName === 'top100' ? '' : ` --set ${setName}`}`;
+  const report = (problems) => { console.error(problems.join('\n')); console.error(`\n${problems.length} card problem(s). Run: ${run}`); process.exit(1); };
+  if (setName !== 'half') {
+    const kit = share(), set = kit.sets[SHARE_SETS[setName]];
+    if (args.includes('--check')) {
+      const { problems, count, withdrawn } = kit.check(set);
+      if (problems.length) report(problems);
+      console.log(`${set.label}: ${count} current${withdrawn ? `, ${withdrawn} withdrawn` : ''}`);
+      return;
+    }
+    const results = await kit.render(set, { force: args.includes('--force'), only, chromium: loadPlaywright().chromium });
     for (const r of results) console.log(JSON.stringify(r));
+    const { problems } = kit.check(set);
+    if (!only && problems.length) report(problems);
     return;
   }
-  const set = setName === 'half' ? halfSet() : topSet();
-  const run = set.name === 'half' ? 'node scripts/build-chart-cards.cjs --set half' : 'node scripts/build-chart-cards.cjs';
+  const set = halfSet();
   if (args.includes('--check')) {
     const { problems, count, withdrawn } = check(set);
-    if (problems.length) { console.error(problems.join('\n')); console.error(`\n${problems.length} card problem(s). Run: ${run}`); process.exit(1); }
+    if (problems.length) report(problems);
     console.log(`${set.label}: ${count} current${withdrawn ? `, ${withdrawn} withdrawn` : ''}`);
     return;
   }
-  const at = args.indexOf('--only');
-  const results = await render(set, { force: args.includes('--force'), only: at >= 0 ? args[at + 1] : null });
+  const results = await render(set, { force: args.includes('--force'), only });
   for (const r of results) console.log(JSON.stringify(r));
   const { problems } = check(set);
-  if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+  if (problems.length) report(problems);
 }
 
-main().catch((error) => { console.error(error.message || error); process.exit(1); });
+main().catch((error) => { console.error(error.stack || error.message || error); process.exit(1); });

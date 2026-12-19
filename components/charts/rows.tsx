@@ -8,7 +8,13 @@ import {
   T, Txt, W, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, Notes, type Ctx,
 } from './kit';
 
-export type Drawn = { height: number; node: ReactNode };
+/**
+ * Where a mark's selection ring sits on the canvas (units), for the page's readout (lib/charts/walk.ts: mark i is row i
+ * of the table): on the axis under or beside the mark, or `around` the dot that stands for the row's value; `from` is
+ * where a needle rises to (a line's own point above the axis).
+ */
+export type Mark = { x: number; y: number; around?: boolean; from?: number };
+export type Drawn = { height: number; node: ReactNode; marks?: Mark[] };
 
 const rowHeight = (n: number) => (n <= 6 ? 34 : n <= 10 ? 30 : n <= 14 ? 25 : 21);
 /** A row height that fills a fixed frame (the card) when one is set: from 18 units up to a third over the natural one. */
@@ -66,7 +72,7 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
       <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
     </g>
   );
-  return { height, node };
+  return { height, node, marks: s.rows.map((_, i) => ({ x: zero, y: cyOf(i) })) };
 }
 
 export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
@@ -142,7 +148,7 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
       <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
     </g>
   );
-  return { height, node };
+  return { height, node, marks: s.rows.map((r, i) => ({ x: x(r.b), y: top + i * rh + rh / 2, around: true })) };
 }
 
 export function Range(s: RangeSpec, ctx: Ctx): Drawn {
@@ -192,7 +198,7 @@ export function Range(s: RangeSpec, ctx: Ctx): Drawn {
       <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
     </g>
   );
-  return { height, node };
+  return { height, node, marks: s.rows.map((r, i) => ({ x: x(r.mid), y: top + i * rh + rh / 2, around: true })) };
 }
 
 export function Slope(s: SlopeSpec, ctx: Ctx): Drawn {

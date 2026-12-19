@@ -88,7 +88,7 @@ export default function Scatter({ points, xTicks, yTicks, xDomain, yDomain, labe
   const scrub = { x: points.map((p) => x(p.x)), y: points.map((p) => y(p.y)), keys: points.map((p) => p.key), values: points.map((p) => p.value), side };
   return (
     <ChartFrame className="scatter" label={label} height={height} heightMd={heightMd}
-      scrub={<Scrubber mode="pick" points={scrub} initial={first} label={label} axis={axis} prompt={prompt}>{plot}</Scrubber>}
+      scrub={<Scrubber mode="pick" points={scrub} initial={first} label={label} axis={axis} prompt={prompt} stepName="dot">{plot}</Scrubber>}
       keys={keys ?? (pair.length === 2 ? [{ label: 'Other editions', mark: 'dot', tone: 'quiet' }] : undefined)}
       values={values}
     />

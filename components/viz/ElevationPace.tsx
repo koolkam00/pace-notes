@@ -107,7 +107,7 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   };
   return (
     <ChartFrame className="elevation-pace" label={label} height={Math.round(height * share)} heightMd={Math.round(heightMd * share)}
-      scrub={<Scrubber points={points} initial={start} detents={[...new Set([start, ...(focus !== undefined ? [focus] : [])])]} label={label} axis={axis}>{plot}</Scrubber>}
+      scrub={<Scrubber points={points} initial={start} detents={[...new Set([start, ...(focus !== undefined ? [focus] : [])])]} label={label} axis={axis} stepName="section">{plot}</Scrubber>}
       values={values}
     />
   );

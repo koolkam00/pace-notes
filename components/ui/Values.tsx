@@ -5,10 +5,11 @@ import { UnitLink as Link } from '@/components/UnitsProvider';
 
 /**
  * The page's one deep link to its methods, at the foot of its numbers (round 6: a "How we know" in the closing row and the
- * footer's were two paths to /methodology on one phone screen): the method sits with the figures it explains.
+ * footer's were two paths to /methodology on one phone screen): the method sits with the figures it explains. Under a
+ * page's "All numbers" it is a line of its own outside the fold (`door`), seen without opening the tables.
  */
-export function HowLink({ href }: { href: string }) {
-  return <p className="values-how"><Link href={href} className="values-how-link">How these were measured<Arrow /></Link></p>;
+export function HowLink({ href, door = false }: { href: string; door?: boolean }) {
+  return <p className={`values-how${door ? ' is-door' : ''}`}><Link href={href} className="values-how-link">How these were measured<Arrow /></Link></p>;
 }
 
 /**
@@ -93,16 +94,21 @@ export default function Values({ id, caption, columns, rows, reading, count, ope
 export function AllNumbers({ tables, id = 'all-numbers', className, how }: { tables: ReactNode[]; id?: string; className?: string; how?: string }) {
   const list = tables.filter(Boolean);
   if (!list.length) return null;
+  // The methods door is one visible line under the fold (December 19, 2026: inside the closed fold nobody met it), so
+  // a reader of the findings is one tap from how they were measured without opening the tables.
   return (
-    <details className={`values all-numbers${className ? ` ${className}` : ''}`} id={id}>
-      <summary>
-        {/* A real space opens the count: the name reads "All numbers 3 tables" (it ran together as "All numbers3
-            tables"), and at 200% zoom the line breaks there, not inside "All numbers" (round 5 review). */}
-        <span>All numbers<span className="values-count"> {list.length}{'\u00a0'}{list.length === 1 ? 'table' : 'tables'}</span></span>
-        <span className="values-glyph" aria-hidden="true" />
-      </summary>
-      <div className="values-body all-numbers-body">{list.map((t, i) => <Fragment key={i}>{t}</Fragment>)}{how ? <HowLink href={how} /> : null}</div>
-    </details>
+    <>
+      <details className={`values all-numbers${className ? ` ${className}` : ''}`} id={id}>
+        <summary>
+          {/* A real space opens the count: the name reads "All numbers 3 tables" (it ran together as "All numbers3
+              tables"), and at 200% zoom the line breaks there, not inside "All numbers" (round 5 review). */}
+          <span>All numbers<span className="values-count"> {list.length}{'\u00a0'}{list.length === 1 ? 'table' : 'tables'}</span></span>
+          <span className="values-glyph" aria-hidden="true" />
+        </summary>
+        <div className="values-body all-numbers-body">{list.map((t, i) => <Fragment key={i}>{t}</Fragment>)}</div>
+      </details>
+      {how ? <HowLink href={how} door /> : null}
+    </>
   );
 }
 

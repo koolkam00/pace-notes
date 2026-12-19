@@ -4,6 +4,7 @@ import { MIN_EDITIONS } from '@/lib/nuggets/courses';
 import { pct } from '@/lib/nuggets/format';
 import type { CoursePageData } from '@/lib/course-page';
 import { CourseSection, Said } from './Fact';
+import CourseYears from './CourseYears';
 
 /**
  * "#slowdown": every course on one strip by its share of finishes with a sustained slowdown (the same courses.json
@@ -11,7 +12,8 @@ import { CourseSection, Said } from './Fact';
  * hollow (the key names both kinds), the extremes among the rest labelled. The H2 says this course's share and where it
  * sits among the other courses with three or more editions (course.among), so the readout opens on a prompt rather than
  * repeating it, and a tap reads out a course; this course's dot is drawn on top of its stack, so its leader crosses no
- * other dot.
+ * other dot. Under it, the same share edition by edition (CourseYears: the sentence and year strip the hero carried
+ * until December 19, 2026).
  */
 export default function CourseSlowdown({ page }: { page: CoursePageData }) {
   const { city, display, field } = page;
@@ -26,6 +28,7 @@ export default function CourseSlowdown({ page }: { page: CoursePageData }) {
         domain={[0.1, top]} ticks={ticks.filter((t) => t.value >= 0.1)} keyLabels={{ filled: 'Three or more counted editions', hollow: 'Fewer counted editions' }}
         labelSubject subjectOnTop prompt="Choose a dot to read its course"
         label={`Sustained slowdown on every course, ${display} among them`} />
+      <CourseYears page={page} />
     </CourseSection>
   );
 }

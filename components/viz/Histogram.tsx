@@ -32,7 +32,7 @@ type Props = {
   lens?: { count: string; ratio: string; label: string };
   /** false: both layers are drawn but no control is (a scrolly's steps turn the lens, ScrollyLens). */
   lensControl?: boolean;
-  scrub?: { points: ScrubPoints; initial: number; detents: number[]; label: string; home?: number };
+  scrub?: { points: ScrubPoints; initial: number; detents: number[]; label: string; home?: number; stepName?: string };
   labels?: { x: number; text: string; tone?: 'ink' | 'signal' }[];
   values?: ReactNode;
   height?: number;
@@ -136,7 +136,7 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
   return (
     <ChartFrame label={label} height={height} heightMd={heightMd} k={lens ? 'count' : undefined}
       lens={lens && lensControl ? <Lens label={lens.label} options={[{ value: 'count', label: lens.count }, { value: 'ratio', label: lens.ratio }]} defaultValue="count" /> : undefined}
-      scrub={scrub ? <Scrubber points={{ ...scrub.points, y: scrub.points.y ?? needleTops, yAlt: scrub.points.yAlt ?? needleTopsAlt }} initial={scrub.initial} home={scrub.home} detents={scrub.detents} label={scrub.label} axis={axis}>{plot}</Scrubber> : undefined}
+      scrub={scrub ? <Scrubber points={{ ...scrub.points, y: scrub.points.y ?? needleTops, yAlt: scrub.points.yAlt ?? needleTopsAlt }} initial={scrub.initial} home={scrub.home} detents={scrub.detents} label={scrub.label} stepName={scrub.stepName} axis={axis}>{plot}</Scrubber> : undefined}
       plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} readout={scrub ? undefined : readout}
       keys={[{ label: keyLabels.bin, mark: 'square', tone: 'quiet' }, ...(marks.length && keyLabels.mark ? [{ label: keyLabels.mark, mark: 'square' as const }] : []), ...(curve && keyLabels.curve ? [{ label: keyLabels.curve, mark: 'line' as const }] : [])]}
       values={values}

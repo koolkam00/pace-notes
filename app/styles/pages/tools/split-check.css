@@ -22,7 +22,7 @@
 /* The miles sit right after their mat name, so "5K 3.1 mi" never runs into the next column's name. */
 .split-check-cell label { position: absolute; top: 7px; left: 10px; right: 6px; z-index: 1; display: flex; align-items: baseline; justify-content: flex-start; gap: 5px;
   font-size: .75rem; font-weight: 600; line-height: 1.2; color: var(--ink-2); white-space: nowrap; overflow: hidden; pointer-events: none; }
-.split-check-cell label small { font-size: .6875rem; font-weight: 400; color: var(--ink-3); }
+.split-check-cell label small { font-size: .75rem; font-weight: 400; color: var(--ink-3); }
 .tool-page .split-check-cell input { width: 100%; min-height: 56px; padding: 20px 6px 5px 10px; border: 1px solid var(--rule-strong); border-radius: var(--r-sm); background: var(--paper-raised); color: var(--ink);
   box-shadow: none; text-align: left; font-family: var(--sans); font-size: 1.0625rem; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .tool-page .split-check-cell input:focus { outline: 2px solid var(--focus); outline-offset: 2px; }

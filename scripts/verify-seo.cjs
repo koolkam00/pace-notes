@@ -44,7 +44,11 @@ const { finishesM } = require(path.join(ROOT, 'lib/seo.tsx'));
 const { ogImageCandidates } = require(path.join(ROOT, 'lib/og-paths.ts'));
 // The cards scripts/build-og-images.cjs makes (no browser needed), as image paths: /og/tools/qualifying/boston.png.
 const { plannedCards, cardStamp, sectionLabel } = require(path.join(ROOT, 'scripts/build-og-images.cjs'));
-const PLANNED_CARDS = new Set(plannedCards().map((file) => `/og/${file}`));
+// …and the share cards scripts/build-chart-cards.cjs makes for the charts, the stories and the course pages (lib/share-card.ts).
+const { plannedShareCards, shareKit } = require(path.join(ROOT, 'scripts/share/planned.cjs'));
+// Each chart, story and course page with its share card's model (lib/share-card.ts), or null while the card is withdrawn.
+const SHARE_PAGES = new Map(Object.values(shareKit().sets).flatMap((set) => set.all().map((it) => [`/${set.name}/${it.id}`, it.card])));
+const PLANNED_CARDS = new Set([...plannedCards().map((file) => `/og/${file}`), ...plannedShareCards().filter((file) => file.startsWith('/og/'))]);
 const { SITE_URL, NOINDEX, FORWARD_ONLY, ROBOTS_DISALLOW } = routes;
 const MOVED_PAGES = routes.movedPages();
 const MOVED_TEXT = 'This page has moved';
@@ -63,6 +67,7 @@ const CHECKS = {
   'moved-links': 'No page links a moved address: every link goes straight to where the page moved',
   'social-tags': 'Indexable pages have og:title, og:description, og:image, twitter:card, and og:url equal to the canonical',
   'og-image': 'Every og:image and twitter:image is a file in the export, on the production host, 1200x630',
+  'share-card': 'Every chart, story and course page ends on the share row; while its reading holds, its og:image and twitter:image are its own share card (1200x630) and "Save image" links the card it saves (the 1080x1350 portrait where it has one), both in the export; a page whose card is withdrawn links no image to save and uses no share card',
   duplicates: 'Indexable pages have unique titles and descriptions',
   sitemap: 'sitemap.xml parses, lists exactly the indexable self-canonical pages (sitemapEntries()), with honest lastmod dates',
   'robots-txt': 'robots.txt names the sitemap and blocks only the runner-name folders, in every group (a crawler obeys only the group that names it)',
@@ -509,6 +514,33 @@ for (const page of pages) {
     const size = imageSize(path.join(OUT, decodeURIComponent(url.pathname)));
     if (size.error) fail('og-image', where, `${url.pathname} ${size.error}`);
     else if (size.width !== 1200 || size.height !== 630) fail('og-image', where, `${url.pathname} is ${size.width}x${size.height}, not 1200x630`);
+  }
+  // The share row and the page's own card (the site-ten spec, section 6).
+  if (SHARE_PAGES.has(page.path) && !page.notFound) {
+    const card = SHARE_PAGES.get(page.path);
+    const rows = (page.html.match(/data-share-row/g) || []).length;
+    if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
+    const saves = [...page.html.matchAll(/<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '');
+    const used = images.map((image) => { try { return new URL(image).pathname; } catch { return image; } });
+    if (card) {
+      for (const key of ['og:image', 'twitter:image']) {
+        const value = (page.social[key] || [])[0];
+        const at = (() => { try { return new URL(value).pathname; } catch { return value || 'missing'; } })();
+        if (at !== card.wide) fail('share-card', where, `${key} is ${at}, not its share card ${card.wide}`);
+      }
+      const save = card.tall ?? card.wide;
+      if (saves.length !== 1 || saves[0] !== save) fail('share-card', where, `"Save image" links ${saves.join(', ') || 'nothing'}, not ${save}`);
+      const size = imageSize(path.join(OUT, save));
+      const [w, h] = card.tall ? [1080, 1350] : [1200, 630];
+      if (size.error) fail('share-card', where, `${save} ${size.error}`);
+      else if (size.width !== w || size.height !== h) fail('share-card', where, `${save} is ${size.width}x${size.height}, not ${w}x${h}`);
+      if (!page.html.includes(`src="${card.wide}"`)) fail('share-card', where, `does not show its card ${card.wide} over the share row`);
+    } else {
+      if (saves.length) fail('share-card', where, `its share card is withdrawn, but "Save image" links ${saves.join(', ')}`);
+      if (page.html.includes('class="share-card"')) fail('share-card', where, 'its share card is withdrawn, but the page shows a card over the share row');
+      const [section] = page.path.split('/').filter(Boolean);
+      if (section === 'charts' && used.some((at) => at.startsWith('/og/charts/'))) fail('share-card', where, `its share card is withdrawn, but its image is ${used.join(', ')}`);
+    }
   }
   for (const [key, want] of [['og:image:width', '1200'], ['og:image:height', '630']]) {
     for (const value of page.social[key] || []) if (value !== want) fail('og-image', where, `${key} is ${value}, not ${want}`);

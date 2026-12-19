@@ -455,7 +455,9 @@ test('ChapterList: compact without readings or ids, expanded with ids and every 
   assert.equal((compact.match(/class="chapter-row"/g) || []).length, 12);
   assert.doesNotMatch(compact, /chapter-reading|id="chapter-/);
   const expanded = render('components/ui/ChapterList.tsx', { variant: 'expanded', readingOf, Figure });
-  assert.deepEqual([...expanded.matchAll(/<li class="chapter-row" id="(chapter-\d\d)"/g)].map((m) => m[1]), C.CHAPTERS.map((c) => c.id));
+  // December 19, 2026: the expanded contents (/research) draws each chapter as an index row with its pages under it,
+  // so its list item is `chapter-entry`; the ids and their order are unchanged (scripts/verify-index.cjs reads the row).
+  assert.deepEqual([...expanded.matchAll(/<li class="chapter-entry" id="(chapter-\d\d)"/g)].map((m) => m[1]), C.CHAPTERS.map((c) => c.id));
   // Every chain page, and each chapter's hub (Every course) after its chain.
   assert.equal((expanded.match(/class="chapter-page-link"/g) || []).length, live.length + C.CHAPTERS.filter((c) => c.hub).length);
   const full = render('components/ui/ChapterList.tsx', { variant: 'full', readingOf, Figure });

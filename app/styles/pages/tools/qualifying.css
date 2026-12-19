@@ -46,7 +46,9 @@
 .qualifying-races-axis { display: block; margin: 0 0 -4px; padding-left: calc(38% + var(--s-3)); padding-right: calc(6.25rem + var(--s-3)); font-size: .75rem; line-height: 1.4; color: var(--ink-3); white-space: nowrap; }
 .qualifying-races-axis-track { position: relative; display: block; height: 1.4em; }
 .qualifying-races-axis-track > span { position: absolute; top: 0; padding-inline: 6px; }
-.qualifying-race-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+/* min-width (here and on .qualifying-boston): the open cut-off table must scroll in its own region, never widen the
+   page (phone sweep, December 19, 2026: 536 px at 390 with Boston and its table open). */
+.qualifying-race-list { min-width: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .qualifying-race-list > li { margin: 0; border-bottom: 1px solid var(--rule); }
 .qualifying-race > summary { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) 6.25rem; align-items: center; gap: var(--s-3); min-height: 60px; padding: 8px 0; list-style: none; cursor: pointer; }
 .qualifying-race > summary::-webkit-details-marker { display: none; }
@@ -85,7 +87,7 @@
 .qualifying-fine ul { display: grid; gap: 8px; margin: 0; padding: 0 0 0 1.1rem; list-style: disc; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); max-width: var(--measure); }
 
 /* ---------- Boston's past cut-offs ---------- */
-.qualifying-boston { display: grid; gap: var(--s-3); }
+.qualifying-boston { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); min-width: 0; }
 .qualifying-boston h3 { margin: 0; font-family: var(--serif); font-optical-sizing: auto; font-size: 1.125rem; font-weight: 440; line-height: 1.35; color: var(--ink); }
 .qualifying-boston h3 b { font-family: var(--sans); font-weight: 600; }
 .qualifying-cutoff-chart svg { display: block; overflow: visible; }

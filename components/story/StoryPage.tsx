@@ -4,12 +4,15 @@ import Reading, { type Figure } from '@/components/ui/Reading';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import ChapterRail from '@/components/ChapterRail';
 import ChapterEnd from '@/components/ChapterEnd';
+import SharePanel from '@/components/share/SharePanel';
+import RelatedTool from './RelatedTool';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { AllNumbers } from '@/components/ui/Values';
 import type { TRACKED_SECTIONS } from '@/lib/analytics-policy';
 import { howWeKnowOf, readingAttrs } from '@/lib/chapters';
 import { readingOf, type Nugget, type NuggetText } from '@/lib/nuggets';
+import { STORIES } from '@/lib/stories';
 
 type Track = (typeof TRACKED_SECTIONS)[number];
 
@@ -77,7 +80,11 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
   // The page's methods are the last line of its All numbers (they sit with the figures they explain), so the closing row
   // is the way back alone; a page with no tables keeps "How we know" in that row (round 6: one methods link per screen).
   const tables = numbers.some(Boolean);
-  const body = <>{children}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} /></>;
+  // A story ends on the tool that takes the reader's own race (RelatedTool), then its share row (the site-ten spec,
+  // section 6), over the chapter's closing stack and its next card; an analysis or an explainer drawn with this shell
+  // has no tool row, no card and no share row.
+  const story = path.startsWith('/stories/') ? STORIES.find((s) => `/stories/${s.slug}` === path) : undefined;
+  const body = <>{children}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} />{story ? <RelatedTool slug={story.slug} /> : null}{story ? <SharePanel path={path} title={`${story.title} | Pace Notes`} label="Share this story" /> : null}</>;
   return (
     <div className={`story-page with-rail${className ? ` ${className}` : ''}`} {...readingAttrs(path)}>
       <ChapterRail path={path} />

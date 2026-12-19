@@ -2,22 +2,31 @@
 
 export type DurationMode = 'race' | 'pace';
 
-/** The dot key types a colon in clock-style time fields (lib/keypad.ts, kept apart so pages without this reader stay small). */
-export { keypadColons } from '@/lib/keypad';
+/** The dot key types a colon in clock-style time fields, and digits alone are read as a clock (lib/keypad.ts, kept apart so pages without this reader stay small). */
+export { keypadColons, digitsToClock } from '@/lib/keypad';
+import { digitsToClock } from '@/lib/keypad';
 
 const NUM = /^\d+(?:\.\d+)?$/;
 
 /**
  * Parse a duration typed the way runners type it.
- * - race mode: "3:30" = 3 h 30 min, "3:30:15", "1:45:00", "210" (minutes), "3h30", "3h 30m 15s", "45m", "45:00:00"
- * - pace mode: "8:05" = 8 min 5 s, "8" or "8.5" = minutes
+ * - race mode: "3:30" = 3 h 30 min, "3:30:15", "1:45:00", "3h30", "3h 30m 15s", "45m", "45:00:00"
+ * - pace mode: "8:05" = 8 min 5 s, "8.5" = 8.5 minutes
+ * Digits alone are the clock they stand for (digitsToClock): "345" is 3:45 and "4" is 4:00, hours and minutes in race mode
+ * and minutes and seconds in pace mode ("845" is 8:45). Until December 18, 2026 a bare number was a count of minutes, so a
+ * phone's "345" read 5:45.
  * Dots or commas between groups ("3.30.15", "8.05", keypads without a colon) are read as separators; "8.5" is 8.5 minutes.
  * Returns seconds or null.
  */
 export function parseDuration(input: string, mode: DurationMode = 'race'): number | null {
   // A comma is a dot: keypads in some locales have a comma where others have the dot, so "8,5" is 8.5 minutes too.
-  const text = input.trim().toLowerCase().replace(/\s+/g, ' ').replace(/,/g, '.');
+  let text = input.trim().toLowerCase().replace(/\s+/g, ' ').replace(/,/g, '.');
   if (!text) return null;
+  if (/^\d+$/.test(text)) {
+    const clock = digitsToClock(text);
+    if (clock === null) return null;
+    text = clock;
+  }
   // A clock time with a unit after it reads as the clock, the unit naming its first group: "3:30h" is 3 h 30 min and
   // "25:50 min" is 25 min 50 s.
   const clock = text.match(/^(\d+):([0-5]\d)(?::([0-5]\d))?\s*(h(?:rs?|ours?)?|m(?:in(?:utes?|s)?)?)$/);
@@ -73,6 +82,86 @@ export function parseDuration(input: string, mode: DurationMode = 'race'): numbe
   return mode === 'race' ? a * 3600 + b * 60 : a * 60 + b;
 }
 
+/**
+ * What a time field is for, which settles the readings a clock of two groups can have ("3:45" is hours and minutes for a
+ * marathon, minutes and seconds for a mile):
+ * - 'marathon', 'half', 'long': hours first. The other reading (minutes and seconds) is taken only when the hours reading
+ *   is outside the field's range and it is inside: "90" in a marathon goal is 90:00, which as hours is no marathon and as
+ *   minutes is 1:30, and "59:30" in a half-marathon field is 59 minutes 30 seconds.
+ * - 'short': minutes first (a 5K's "22:30"), hours when only that is in range (a 10K walked in "1:05").
+ * - 'pace': minutes and seconds per mile or kilometre, never hours ("845" is 8:45).
+ */
+export type TimeContext = 'marathon' | 'half' | 'long' | 'short' | 'pace';
+
+export interface TimeRange { context: TimeContext; min: number; max: number }
+
+/**
+ * A field's reading of its text: `seconds` is the time when it is readable and inside the range, else null; `read` is what
+ * the text says when it is readable at all (so a field can tell "9:00 is outside 1:30 to 8:00" from "abc"); `problem` is
+ * why there is no time.
+ */
+export interface TimeReading { seconds: number | null; read: number | null; problem: 'empty' | 'unreadable' | 'range' | null }
+
+/**
+ * The one reader every time field uses: the text (digits alone, a clock, "3h45", a keypad's dots) read for the field's
+ * context and checked against its range, in whole seconds. Of a context's readings the first inside the range is the
+ * time; when none is, `read` is the context's own reading and the problem is the range.
+ */
+export function readTime(text: string, { context, min, max }: TimeRange): TimeReading {
+  if (!text.trim()) return { seconds: null, read: null, problem: 'empty' };
+  const modes: DurationMode[] = context === 'pace' ? ['pace'] : context === 'short' ? ['pace', 'race'] : ['race', 'pace'];
+  const readings = modes.map((mode) => parseDuration(text, mode)).filter((s): s is number => s !== null).map((s) => Math.round(s));
+  if (!readings.length) return { seconds: null, read: null, problem: 'unreadable' };
+  const inside = readings.find((s) => s >= min && s <= max);
+  return inside === undefined ? { seconds: null, read: readings[0], problem: 'range' } : { seconds: inside, read: inside, problem: null };
+}
+
+/** A tool's own reader (the predictor's, the projector's: both built on parseDuration) with a field's emptiness and range. */
+export function readWith(read: (text: string) => number | null, text: string, { min, max }: { min: number; max: number }): TimeReading {
+  if (!text.trim()) return { seconds: null, read: null, problem: 'empty' };
+  const seconds = read(text);
+  if (seconds === null) return { seconds: null, read: null, problem: 'unreadable' };
+  return seconds >= min && seconds <= max ? { seconds, read: seconds, problem: null } : { seconds: null, read: seconds, problem: 'range' };
+}
+
+/**
+ * The one message a time field shows for text it cannot use (empty, unreadable or outside its range): the range, in the
+ * field's own format, and that the results are still the last good ones when there are any. "Enter a time from 1:30 to
+ * 8:00. Showing your last valid plan."
+ */
+export function timeProblem({ what = 'time', min, max, format, result, kept }: {
+  what?: string; min: number; max: number; format: (seconds: number) => string; result?: string; kept: boolean;
+}): string {
+  return `Enter a ${what} from ${format(min)} to ${format(max)}.${kept ? ` Showing your last valid ${result ?? 'result'}.` : ''}`;
+}
+
+/**
+ * A pace field's range in the visitor's units: 2:00 to 20:00 per kilometre, 3:00 to 32:00 per mile (the same paces in
+ * round numbers). Faster than any road record at the fast end; a slow walk at the other.
+ */
+export const paceRange = (units: 'mi' | 'km'): TimeRange => (units === 'mi' ? { context: 'pace', min: 180, max: 1920 } : { context: 'pace', min: 120, max: 1200 });
+
+/**
+ * A range's ends as a message can name them: from an hour up, whole minutes (the start rounded up, the end down), so a
+ * range worked out from a distance and a pace reads "1:06:00 to 13:59:00", never "1:05:32 to 13:59:01".
+ */
+export function roundRange(range: TimeRange): TimeRange {
+  const min = range.min >= 3600 ? Math.ceil(range.min / 60) * 60 : Math.ceil(range.min);
+  const max = range.max >= 3600 ? Math.floor(range.max / 60) * 60 : Math.floor(range.max);
+  return { ...range, min, max };
+}
+
+/**
+ * A step of a − / + button from a time: to the next multiple of the step in the direction pressed (3:32 goes to 3:35 or
+ * 3:30 with a 5-minute step), kept inside the range. With no time yet, the range's nearest multiple to `start`.
+ */
+export function stepTime(seconds: number | null, delta: number, { min, max, start }: { min: number; max: number; start: number }): number {
+  const step = Math.abs(delta);
+  const from = seconds ?? start;
+  const next = seconds === null ? Math.round(from / step) * step : delta > 0 ? Math.floor(from / step) * step + step : Math.ceil(from / step) * step - step;
+  return Math.min(max, Math.max(min, next));
+}
+
 /** "3:30:00", or "45:12" when under an hour (unless forceHours). Rounds to whole seconds once. */
 export function formatDuration(seconds: number, forceHours = false): string {
   if (!Number.isFinite(seconds)) return '—';
@@ -109,7 +198,9 @@ export function formatClock(secondsAfterMidnight: number): string {
 
 /** Parse a clock time of day ("8:05", "8:05 am", "20:05", or with keypad dots: "8.05 am") to seconds after midnight. */
 export function parseClock(input: string): number | null {
-  const m = input.trim().toLowerCase().match(/^(\d{1,2})(?:[:.,](\d{2}))?(?:[:.,](\d{2}))?\s*(am|pm|a|p)?$/);
+  // Three or four digits alone are the clock they stand for ("941" is 9:41); one or two are the hour, as before.
+  const typed = input.trim().toLowerCase();
+  const m = (/^\d{3,4}$/.test(typed) ? digitsToClock(typed) ?? typed : typed).match(/^(\d{1,2})(?:[:.,](\d{2}))?(?:[:.,](\d{2}))?\s*(am|pm|a|p)?$/);
   if (!m) return null;
   let h = Number(m[1]);
   const min = Number(m[2] ?? 0);

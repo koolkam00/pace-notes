@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chart frame | Pace Notes</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.page { padding: 20px 0 56px; }
+.grid { display: grid; gap: 64px; }
+.chart .kick { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.chart h2 { font-size: 1.625rem; line-height: 1.16; margin-top: 2px; }
+.chart h2 em { color: var(--signal-ink); }
+/* the picker inside a sentence: the word is the control */
+.pick { font: inherit; font-style: normal; display: inline; padding: 9px 2px; margin: -9px -2px; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .16em; }
+.pick::after { content: ''; display: inline-block; width: .3em; height: .3em; margin-left: .3em; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: translateY(-.28em) rotate(45deg); }
+.chart .readout { margin-top: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); min-height: 104px; }
+.axis-title { font-size: var(--t-label); color: var(--ink-3); margin-top: 10px; }
+.plot { touch-action: pan-y; }
+@media (min-width: 900px) {
+  .page { padding: 56px 0 96px; }
+  .grid { grid-template-columns: 1fr 1fr; gap: 88px; align-items: start; }
+  .chart h2 { font-size: 2.125rem; min-height: 2.4em; }
+  .readout .fig { font-size: 3rem; }
+}
+</style></head><body>
+<div id="hdr"></div>
+<main class="page"><div class="wrap">
+  <div class="grid">
+    <figure class="chart" id="c1"></figure>
+    <figure class="chart" id="c2"></figure>
+  </div>
+</div></main>
+
+<script src="data.js"></script><script src="lib.js"></script>
+<script>
+const P = PN; document.getElementById('hdr').outerHTML = L.header('research');
+const W = innerWidth >= 900 ? 560 : Math.min(innerWidth, 430) - 32;
+/* the frame: kicker + badge, sentence headline, readout + steppers, axis title, plot, actions */
+const frame = (id, o) => {
+  const el = L.$(id); let i = o.start;
+  el.innerHTML = `<div class="kick"><span class="t-kicker">${o.kicker}</span><a class="badge" href="#">Pace Notes data</a></div>
+    <h2 class="t-h2">${o.headline}</h2>
+    <div class="readout"><div aria-live="polite" aria-atomic="true"><span class="lab"></span><div class="val"><span class="fig"></span><span class="unit"></span></div><span class="cmp"></span></div><div class="steps"><button aria-label="Previous ${o.step}"></button><button aria-label="Next ${o.step}"></button></div></div>
+    <p class="axis-title">${o.axis}</p><div class="plot"></div>${L.acts(o.n)}`;
+  const b = el.querySelectorAll('.steps button');
+  const draw = () => { const r = o.read(i); L.$('.lab', el).textContent = r[0]; L.$('.fig', el).textContent = r[1]; L.$('.unit', el).textContent = r[2]; L.$('.cmp', el).innerHTML = r[3] || '&nbsp;'; L.$('.plot', el).innerHTML = o.plot(i); b[0].disabled = i === 0; b[1].disabled = i === o.n - 1; };
+  b[0].onclick = () => { i = Math.max(0, i - 1); draw(); }; b[1].onclick = () => { i = Math.min(o.n - 1, i + 1); draw(); };
+  el.addEventListener('keydown', e => { if (e.target.closest('.steps') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.key === 'ArrowLeft' ? b[0].click() : b[1].click(); } });
+  draw();
+};
+/* the needle: where the reader is. An ink ring on the axis, a hairline to the mark. */
+const needle = (x, y0, y1) => `<line x1="${x}" x2="${x}" y1="${y0}" y2="${y1}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 3"/><circle cx="${x}" cy="${y1}" r="5.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`;
+
+/* ---- 1. finishes by finish minute, 2:40 to 3:10 ---- */
+const bins = P.c1.bins, H1 = 250, pl = 52, pr = 4, pt = 22, pb = 34;
+const X1 = L.scale(bins[0].x0, bins[bins.length - 1].x1, pl, W - pr), Y1 = L.scale(0, 20000, H1 - pb, pt), bw = (W - pl - pr) / bins.length;
+const iB = bins.findIndex(b => b.x1 === 10800), iA = iB + 1;
+frame('#c1', {
+  n: bins.length, start: iB, step: 'minute', axis: 'Finishes in each minute', kicker: 'Chart 1 of 100 · Finish times',
+  headline: `The minute before <button class="pick" aria-haspopup="listbox" aria-label="Mark: 3:00. Change">3:00</button> holds <em>${P.c1.values.ratio.toFixed(2)}×</em> the finishes of the minute after.`,
+  read: i => [`Finished in ${L.hm(bins[i].x0)}`, L.int(bins[i].v), 'finishes', i < bins.length - 1 ? `<b>${(bins[i].v / bins[i + 1].v).toFixed(2)}×</b> the ${L.int(bins[i + 1].v)} of the next minute` : ''],
+  plot: i => {
+    let s = `<svg viewBox="0 0 ${W} ${H1}" width="100%" role="img" aria-label="Finishes in each minute from 2:40 to 3:10. The minute before 3:00 holds ${L.int(bins[iB].v)}, the minute after ${L.int(bins[iA].v)}.">`;
+    [0, 5000, 10000, 15000, 20000].forEach(v => s += `<line x1="${pl}" x2="${W - pr}" y1="${Y1(v)}" y2="${Y1(v)}" stroke="${v ? 'var(--rule)' : 'var(--rule-strong)'}"/><text x="${pl - 8}" y="${Y1(v) + 4}" font-size="12" fill="var(--ink-3)" text-anchor="end">${L.int(v)}</text>`);
+    bins.forEach((b, k) => { const x = X1(b.x0) + 1, y = Y1(b.v); s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(Y1(0) - y).toFixed(1)}" fill="${k === iB ? 'var(--signal)' : k === iA ? 'var(--ink)' : 'var(--mark-quiet)'}" opacity="${k === iB || k === iA ? 1 : .62}"/>`; });
+    [9600, 10200, 10800, 11400].forEach((t, k) => s += `<text x="${X1(t)}" y="${H1 - 6}" font-size="12" fill="var(--ink-3)" text-anchor="${k === 0 ? 'start' : k === 3 ? 'end' : 'middle'}">${L.hm(t)}</text>`);
+    // direct labels for the pair the sentence compares
+    s += `<text x="${X1(bins[iB].x0) - 6}" y="${Y1(bins[iB].v) + 4}" font-size="13" font-weight="650" fill="var(--signal-ink)" text-anchor="end">minute before</text>`;
+    { const ax = X1(bins[iA].x0) + bw / 2, ly = Y1(14600); s += `<text x="${ax - 3}" y="${ly}" font-size="13" font-weight="650" fill="var(--ink)">minute after</text><line x1="${ax}" x2="${ax}" y1="${ly + 6}" y2="${Y1(bins[iA].v) - 4}" stroke="var(--ink)"/>`; }
+    return s + needle(X1(bins[i].x0) + bw / 2, Y1(bins[i].v) > Y1(0) - 12 ? Y1(0) : Y1(0), Y1(0) + 9).replace(/<line[^>]*>/, '') + '</svg>';
+  },
+});
+
+/* ---- 2. pace by 5K section, Boston against every course ---- */
+const B = P.courses.find(c => c.city === 'Boston'), t = B.curve, ty = P.typical, sec = P.sections, H2 = 250, pl2 = 44, X2 = L.scale(0, 8, pl2 + 12, W - 16), Y2 = L.scale(-8, 12, H2 - pb, pt), kMax = t.indexOf(Math.max(...t));
+const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)) + '%';
+frame('#c2', {
+  n: t.length, start: kMax, step: 'section', axis: 'Slower (+) or quicker (−) than the race’s average pace, in each 5K to the mat named', kicker: `Pacing · ${B.editions} editions`,
+  headline: `In <button class="pick" aria-haspopup="listbox" aria-label="Course: Boston. Change">Boston</button> the slowest 5K is <em>${sec[kMax]}K</em>.`,
+  read: i => [`${sec[i]}K`, sg(t[i]), (t[i] < 0 ? 'quicker' : 'slower') + ' than average pace', `${sg(ty[i])} across every course`],
+  plot: i => {
+    let s = `<svg viewBox="0 0 ${W} ${H2}" width="100%" role="img" aria-label="Pace in each 5K section against average pace, Boston and every course. Boston is slowest from ${sec[kMax]}K.">`;
+    [[-5, '−5%'], [0, '0'], [5, '+5%'], [10, '+10%']].forEach(([v, lab]) => s += `<line x1="${pl2}" x2="${W}" y1="${Y2(v)}" y2="${Y2(v)}" stroke="${v ? 'var(--rule)' : 'var(--mark-quiet)'}"/><text x="${pl2 - 8}" y="${Y2(v) + 4}" font-size="12" fill="var(--ink-3)" text-anchor="end">${lab}</text>`);
+    const q = ty.map((v, k) => [X2(k), Y2(v)]), pts = t.map((v, k) => [X2(k), Y2(v)]);
+    s += `<path d="${L.path(q)}" fill="none" stroke="var(--mark-quiet)" stroke-width="1.5" stroke-linejoin="round"/><text x="${q[7][0] + 4}" y="${q[7][1] - 10}" font-size="13" fill="var(--ink-3)" text-anchor="middle">Every course</text>`;
+    s += `<path d="${L.path(pts)}" fill="none" stroke="var(--ink)" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>`;
+    pts.forEach((p, k) => s += k === kMax ? `<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="var(--signal)" stroke="var(--paper)" stroke-width="2"/>` : `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--ink)"/>`);
+    s += `<text x="${pts[5][0] - 12}" y="${pts[5][1] - 8}" font-size="13" font-weight="650" fill="var(--ink)" text-anchor="end">Boston</text>`;
+    ['5K', '', '15K', '', '25K', '', '35K', '', 'Finish'].forEach((lab, k) => { if (lab) s += `<text x="${k === 8 ? W : X2(k)}" y="${H2 - 6}" font-size="12" fill="var(--ink-3)" text-anchor="${k === 8 ? 'end' : 'middle'}">${lab}</text>`; });
+    s += `<line x1="${pl2}" x2="${W}" y1="${H2 - pb}" y2="${H2 - pb}" stroke="var(--rule-strong)"/>`;
+    return s + needle(pts[i][0], pts[i][1] + (i === kMax ? 9 : 5), H2 - pb + 9) + '</svg>';
+  },
+});
+</script>
+</body></html>

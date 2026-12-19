@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boston Marathon | Pace Notes</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.hero { padding: 6px 0 28px; }
+.back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9375rem; font-weight: 550; color: var(--ink-2); }
+.back::before { content: '←'; color: var(--ink-3); }
+.hero h1 { font-size: 2rem; }
+.sub { font-size: .9375rem; color: var(--ink-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.lead { display: flex; align-items: flex-end; gap: 14px; margin-top: 18px; }
+.lead .fig { font-size: 5rem; } .lead .fig small { font-size: .42em; margin-left: 3px; color: var(--ink-2); }
+.lead p { font-size: 1.0625rem; line-height: 1.32; color: var(--ink); padding-bottom: 6px; max-width: 13em; }
+.lead u { text-decoration: underline dotted var(--ink-3); text-underline-offset: 4px; }
+
+.inst { margin-top: 20px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.inst .route { margin: 0 0 6px; }
+.readout .steps button { box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+#prof { margin-top: 8px; touch-action: none; cursor: ew-resize; user-select: none; }
+.whole { display: flex; justify-content: space-between; gap: 12px; font-size: .9375rem; color: var(--ink-2); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.whole b { color: var(--ink); font-weight: 650; }
+.cta { margin-top: 20px; }
+.tabs { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--rule); padding: 0 var(--gutter); white-space: nowrap; }
+.tabs a { flex: none; min-height: 48px; min-width: 44px; padding: 0 4px; display: inline-flex; align-items: center; font-size: .9375rem; font-weight: 550; color: var(--ink-3); }
+.tabs a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+@media (min-width: 900px) {
+  .hero { padding: 28px 0 64px; }
+  .hero .grid { display: grid; grid-template-columns: 5fr 7fr; gap: 80px; align-items: center; }
+  .hero h1 { font-size: 4.25rem; } .sub { font-size: 1.0625rem; margin-top: 12px; }
+  .lead { margin-top: 44px; } .lead .fig { font-size: 8rem; } .lead p { font-size: 1.3125rem; padding-bottom: 14px; }
+  .inst { border-top: 0; margin-top: 0; padding-top: 0; }
+  .cta { margin-top: 40px; } .cta .btn { width: auto; display: inline-flex; padding: 0 40px; }
+  .tabs { justify-content: center; gap: 36px; }
+}
+</style></head><body>
+<div id="hdr"></div>
+<section class="hero night"><div class="wrap">
+  <a class="back" href="#">Courses</a>
+  <div class="grid">
+    <div>
+      <h1 class="t-title">Boston Marathon</h1>
+      <p class="sub" id="sub"></p>
+      <div class="lead"><span class="fig"><span id="sd"></span><small>%</small></span><p>of finishes in an average year had a <u>sustained slowdown</u></p></div>
+      <div class="cta" id="ctaD"></div>
+    </div>
+    <div>
+      <figure class="inst">
+        <div class="route" id="route"></div>
+        <div class="readout"><div aria-live="polite"><span class="lab" id="lab"></span><span class="val"><span class="fig" id="val"></span><span class="unit" id="unit"></span></span></div><div class="steps"><button aria-label="Back one mile"></button><button aria-label="On one mile"></button></div></div>
+        <div id="prof" role="slider" tabindex="0" aria-label="Place on the course" aria-valuemin="0" aria-valuemax="26.2"></div>
+        <div class="whole"><span>Climbs <b id="up"></b></span><span>Descends <b id="dn"></b></span></div>
+      </figure>
+      <div class="cta" id="ctaM"><a class="btn btn-primary btn-block" href="s2-plan.html">Plan your Boston</a></div>
+    </div>
+  </div>
+</div></section>
+<nav class="tabs" aria-label="On this page"><a aria-current="true" href="#">At a glance</a><a href="#">Finish times</a><a href="#">Elevation</a><a href="#">Pacing</a><a href="#">Slowdowns</a><a href="#">Goals</a><a href="#">Weather</a></nav>
+
+<script src="data.js"></script><script src="lib.js"></script>
+<script>
+const P = PN, g = P.geo.Boston, FT = 3.28084, MIK = 1.609344, wide = innerWidth >= 900;
+document.getElementById('hdr').outerHTML = L.header('courses');
+const cg = P.cgcourses.find(c => c.city === 'Boston'), co = P.courses.find(c => c.city === 'Boston');
+L.$('#up').textContent = L.int(cg.gain_m * FT) + ' ft'; L.$('#dn').textContent = L.int(cg.loss_m * FT) + ' ft';
+L.$('#sub').textContent = `${co.editions} counted editions, ${co.years[0]}–${co.years.at(-1)} · ${L.int(co.finishes)} finishes`;
+L.$('#sd').textContent = Math.round(P.courses.find(c => c.city === 'Boston').slowdown * 100);
+if (wide) L.$('#ctaD').append(...L.$('#ctaM').children), L.$('#ctaM').remove();
+const W = wide ? 640 : Math.min(innerWidth, 430) - 32, RH = wide ? 210 : 112, PH = wide ? 230 : 168;
+const R = L.route('Boston', W, RH, 24);
+const elev = km => { const i = Math.min(g.elev.length - 1, Math.max(0, km / g.step)), a = Math.floor(i), b = Math.min(g.elev.length - 1, a + 1); return (g.elev[a] + (g.elev[b] - g.elev[a]) * (i - a)) * FT; };
+const pl = 44, pr = 12, pt = 16, pb = 54, X = L.scale(0, L.MI, pl, W - pr), Y = L.scale(0, 500, PH - pb, pt);
+let mi = 20.5;
+const draw = () => {
+  const km = mi * MIK, p = R.at(Math.min(km, g.dist));
+  // the route: run part inked, the rest quiet, ring at the start, dot at the finish
+  const done = R.pts.filter((_, i) => g.route_km[i] <= km).concat([p]);
+  L.$('#route').innerHTML = `<svg viewBox="0 0 ${W} ${RH}" width="100%" role="img" aria-label="The Boston route, Hopkinton to Boston">
+    <path d="${R.d}" fill="none" stroke="var(--mark-quiet)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${L.path(done)}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${R.pts[0][0]}" cy="${R.pts[0][1]}" r="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/><text x="${R.pts[0][0] - 2}" y="${R.pts[0][1] + 20}" font-size="12" fill="var(--ink-3)">Hopkinton</text>
+    <circle cx="${R.pts.at(-1)[0]}" cy="${R.pts.at(-1)[1]}" r="5" fill="var(--ink)"/><text x="${R.pts.at(-1)[0] + 6}" y="${R.pts.at(-1)[1] - 13}" font-size="12" fill="var(--ink-3)" text-anchor="end">Boston</text>
+    <circle cx="${p[0]}" cy="${p[1]}" r="7" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/></svg>`;
+  let s = `<svg viewBox="0 0 ${W} ${PH}" width="100%" aria-hidden="true">`;
+  [0, 250, 500].forEach(v => s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v ? 'var(--rule)' : 'var(--rule-strong)'}"/><text x="${pl - 8}" y="${Y(v) + 4}" font-size="12" fill="var(--ink-3)" text-anchor="end">${v}${v === 500 ? ' ft' : ''}</text>`);
+  const pts = []; for (let k = 0; k <= g.dist + .001; k += g.step) pts.push([X(Math.min(L.MI, k / MIK)), Y(elev(k))]);
+  s += `<path d="${L.path(pts)}L${X(L.MI)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="var(--fill-quiet)" opacity=".55"/><path d="${L.path(pts)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+  const nx0 = X(mi); [0, 5, 10, 15, 20, 26.2].filter(m => Math.abs(X(Math.min(m, L.MI)) - nx0) > 16 || m === 0 || m > 26).forEach((m) => s += `<line x1="${X(Math.min(m, L.MI))}" x2="${X(Math.min(m, L.MI))}" y1="${Y(0)}" y2="${Y(0) + 5}" stroke="var(--mark-quiet)"/><text x="${X(Math.min(m, L.MI))}" y="${Y(0) + 19}" font-size="12" fill="var(--ink-3)" text-anchor="${m === 0 ? 'start' : m > 26 ? 'end' : 'middle'}">${m === 0 ? 'Start' : m > 26 ? '26.2 mi' : m}</text>`);
+  const x = X(mi), y = Y(elev(km));
+  s += `<line x1="${x}" x2="${x}" y1="${pt - 8}" y2="${Y(0) + 26}" stroke="var(--ink)" stroke-width="1.25"/><circle cx="${x}" cy="${y}" r="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>`;
+  // the thumb: 44 px hit area under the axis
+  s += `<g transform="translate(${x} ${PH - 13})"><rect x="-22" y="-22" width="44" height="44" fill="transparent"/><rect x="-22" y="-12" width="44" height="24" rx="12" fill="var(--ink)"/><path d="M-9 -4l-4 4 4 4M9 -4l4 4-4 4" fill="none" stroke="var(--paper)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  L.$('#prof').innerHTML = s + '</svg>';
+  const gr = (elev(Math.min(g.dist, km + .25)) - elev(Math.max(0, km - .25))) / FT / (Math.min(g.dist, km + .25) - Math.max(0, km - .25)) / 10;
+  L.$('#lab').textContent = `Mile ${mi.toFixed(1)}`; L.$('#val').textContent = L.int(elev(km)); L.$('#unit').textContent = 'ft · ' + (Math.abs(gr) < .5 ? 'level' : (gr > 0 ? 'climbing ' : 'dropping ') + Math.abs(gr).toFixed(1) + '%');
+  L.$('#prof').setAttribute('aria-valuenow', mi.toFixed(1)); L.$('#prof').setAttribute('aria-valuetext', `Mile ${mi.toFixed(1)}, ${L.int(elev(km))} feet`);
+};
+const set = v => { mi = Math.max(0, Math.min(L.MI, v)); draw(); };
+const b = document.querySelectorAll('.steps button'); b[0].onclick = () => set(Math.ceil(mi - 1.0001)); b[1].onclick = () => set(Math.floor(mi + 1.0001));
+b[0].setAttribute('aria-label', 'Back one mile'); b[1].setAttribute('aria-label', 'On one mile');
+const pf = L.$('#prof'); let down = false;
+const at = e => { const r = pf.getBoundingClientRect(); set(Math.round(((e.clientX - r.left) / r.width * W - pl) / (W - pl - pr) * L.MI * 10) / 10); };
+pf.onpointerdown = e => { down = true; pf.setPointerCapture(e.pointerId); at(e); }; pf.onpointermove = e => down && at(e); pf.onpointerup = () => down = false;
+pf.onkeydown = e => { if (e.key === 'ArrowLeft') set(mi - .1); if (e.key === 'ArrowRight') set(mi + .1); };
+draw();
+</script>
+</body></html>

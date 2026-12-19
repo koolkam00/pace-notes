@@ -4,6 +4,8 @@
  *
  * Most specific first:
  *   /stories/<slug>, /tools/<slug>, /courses/<slug>   their own card, public/og/<section>/<slug>.png
+ *   /charts/<n>                                       its own card, public/og/charts/<n>.png, while its takeaway holds
+ *                                                     (a withdrawn card leaves the section card)
  *   /tools/<slug>/<more>                              its own card, public/og/tools/<slug>/<more>.png (the goal pages
  *                                                     /tools/marathon-pace/<goal>, the race pages /tools/qualifying/<race>),
  *                                                     else the parent tool's card, public/og/tools/<slug>.png
@@ -14,8 +16,9 @@
  *                                                     (/finish-times, /research)
  *   anything else                                     public/og/default.png
  *
- * The cards are rendered by scripts/build-og-images.cjs (1200x630 PNG, words only); its card list says which pages
- * have their own card. scripts/verify-seo.cjs checks every og:image in the build exists and is 1200x630, and warns
+ * The cards are rendered by scripts/build-og-images.cjs (1200x630 PNG, words only), and the cards of the charts, the
+ * stories and the course pages by scripts/build-chart-cards.cjs (the site-ten share cards: a figure, its sentence and the
+ * page's drawing; lib/share-card.ts); their card lists say which pages have their own card. scripts/verify-seo.cjs checks every og:image in the build exists and is 1200x630, and warns
  * when a page uses a fallback although the script makes a more specific card for it. See docs/SEO.md.
  */
 import fs from 'node:fs';
@@ -24,7 +27,7 @@ import path from 'node:path';
 export const DEFAULT_OG_IMAGE = '/og/default.png';
 
 /** Sections whose pages each have their own card. */
-const PAGE_CARD_SECTIONS: ReadonlySet<string> = new Set(['stories', 'tools', 'courses']);
+const PAGE_CARD_SECTIONS: ReadonlySet<string> = new Set(['stories', 'tools', 'courses', 'charts']);
 
 /** Sections with a section card; every page below them falls back to it. */
 const SECTION_CARDS: Readonly<Record<string, string>> = {

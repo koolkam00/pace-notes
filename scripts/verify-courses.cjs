@@ -171,6 +171,8 @@ const geometryFile = insight('course-geometry.json');
 const geometry = geometryFile.courses;
 const archetypes = insight('archetypes.json');
 const courseGoal = insight('tools/course-goal.json');
+// The corrected route profiles (the terrain splits' file): the course page's route instrument draws one where a course has it.
+const terrainFile = manifest.files['tools/course-terrain.json'] ? insight('tools/course-terrain.json') : null;
 const paceBand = insight('tools/pace-band.json');
 const projector = insight('tools/projector.json');
 const weatherMatch = insight('tools/weather-match.json');
@@ -755,6 +757,7 @@ if (html) {
   const said = (id, city) => { const n = N.getNugget(id, { city }); return plainText(N.textFor(n.guard ? n.headline : n.fallback, 'mi')); };
   const words = [];
   let factCount = 0;
+  const instruments = [];
 
   // A course of the story data without a page (fewer than three counted editions and not a kept course) is not exported.
   // Since November 19, 2026 such a course may have a results page instead (Toronto Waterfront), which is checked below.
@@ -1057,6 +1060,82 @@ if (html) {
       check(!promise, where, `#elevation promises "${promise && promise[0]}"`);
     }
     if (f.route && !f.wet) check((/<section class="night[\s\S]*?<\/section>/.exec(body)?.[0] ?? '').includes(`data-k="${f.terrain ? 'route.gain' : 'geo.gain'}"`), where, 'the hero does not print the climb');
+    // The top of the page (the site-ten spec, section 7; December 19, 2026), recounted here from the files on its own:
+    // the dek's editions, years and finishes; the route instrument only where the course has a route and a profile that
+    // can be drawn (the corrected one of tools/course-terrain.json where the course has one, else the route file's own
+    // unless it reads the water under a bridge); the place it opens on (the highest sample of the second half), its
+    // height and, on a corrected profile only, its grade; the height scale; the route's climb and descent under it; one
+    // primary action; and the tabs.
+    {
+      const hero = /<section class="night[\s\S]*?<\/section>/.exec(body)?.[0] ?? '';
+      check(/^<section class="night course-top/.test(hero), where, 'the top of the page is not the night course-top section');
+      const dek = textOf(/<p class="hero-dek">([\s\S]*?)<\/p>/.exec(hero)?.[1] ?? '');
+      const years = f.cells.map((c) => c.year), span = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0]);
+      const counts = f.counted.editions === f.cells.length && f.cells.reduce((a, c) => a + c.n, 0) + f.smallFinishes === f.s.finishes;
+      const wantDek = `${f.cells.length === 1 ? 'One counted edition' : `${f.cells.length} counted editions`}, ${span}${counts ? ` · ${f.s.finishes.toLocaleString('en-US')} finishes` : ''}`;
+      check(dek.replace(/\u00a0/g, ' ') === wantDek, where, `the hero's dek "${dek}" is not "${wantDek}"`);
+      check((hero.match(/<h1\b/g) ?? []).length === 1 && (body.match(/<h1\b/g) ?? []).length === 1 && textOf(/<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(hero)?.[1] ?? '') === f.race, where, 'the H1 is not the race, once');
+      check(/<a class="course-back" href="\/courses">/.test(hero), where, 'no way back to /courses');
+      check((hero.match(/class="btn btn-primary/g) ?? []).length === 1, where, 'the hero has not exactly one primary action');
+      const strip = terrainFile?.courses.find((c) => c.slug === slug)?.strip ?? null;
+      const profile = strip ? { m: strip.m, step: strip.step_km, len: 42.195 } : f.route && !f.wet ? { m: f.route.elevation_m, step: f.route.elevation_step_km, len: f.route.distance_km } : null;
+      const drawn = !!f.route && !!profile;
+      check(hero.includes('<figure class="cinst') === drawn, where, `the route instrument is ${drawn ? 'missing' : 'drawn without a route and a sound profile'}`);
+      check(hero.includes('course-top is-plain') === !drawn, where, 'the hero\'s layout does not follow whether it has an instrument');
+      if (drawn) {
+        const KM = 42.195, MILE = 1.609344;
+        const elev = (km) => { const i = Math.min(profile.m.length - 1, Math.min(KM, Math.max(0, km)) * profile.len / KM / profile.step), a = Math.floor(i), b = Math.min(profile.m.length - 1, a + 1); return profile.m[a] + (profile.m[b] - profile.m[a]) * (i - a); };
+        // Opens on the highest sample at or past halfway (the first of equals), shown to the nearest tenth of a mile.
+        let best = -Infinity, open = KM / 2;
+        profile.m.forEach((m, i) => { const km = Math.min(KM, i * profile.step * KM / profile.len); if (km >= KM / 2 && m > best) { best = m; open = km; } });
+        const place = Math.min(262, Math.round(open / MILE * 10));
+        const km = place >= 262 ? KM : place / 10 * MILE;
+        const label = place >= 262 ? 'Finish' : `Mile ${(place / 10).toFixed(1)}`;
+        const feet = Math.round(elev(km) / 0.3048) || 0;
+        const height = `${feet < 0 ? '−' : ''}${Math.abs(feet).toLocaleString('en-US')}`;
+        let grade = null;
+        if (strip) {
+          const a = Math.max(0, km - 0.5), b = Math.min(KM, km + 0.5);
+          const g = Math.round((elev(b) - elev(a)) / ((b - a) * profile.len / KM * 1000) * 1000) / 10;
+          grade = Math.abs(g) < 0.5 ? 'level' : `${g > 0 ? 'climbing' : 'dropping'} ${Math.abs(g).toFixed(1)}%`;
+        }
+        const readout = norm(textOf(/<div class="cinst-readout-text"[^>]*>([\s\S]*?)<\/div>/.exec(hero)?.[1] ?? ''));
+        const wantReadout = `${label} ${height} ft${grade ? ` · ${grade}` : ''}`;
+        check(readout === wantReadout, where, `the instrument opens on "${readout}", the recount gives "${wantReadout}" (${strip ? 'corrected profile' : 'route profile'})`);
+        const slider = /<div class="cprof"[^>]*>/.exec(hero)?.[0] ?? '';
+        const spoken = `${label}, ${height} feet${grade ? `, ${grade}` : ''}`;
+        check(attr(slider, 'role') === 'slider' && attr(slider, 'tabindex') === '0' && attr(slider, 'aria-valuemin') === '0' && attr(slider, 'aria-valuemax') === '26.2' && attr(slider, 'aria-valuenow') === String(place / 10) && attr(slider, 'aria-valuetext') === spoken && (attr(slider, 'aria-label') ?? '').includes(f.race), where, `the profile is not a slider that says "${spoken}": ${slider}`);
+        check(/class="step-prev" aria-label="Previous mile"/.test(hero) && /class="step-next" aria-label="Next mile"/.test(hero), where, 'the instrument has no mile steppers');
+        // The height scale: the shortest of two or three equal steps that holds the profile, 200 ft at least.
+        const lo = Math.min(...profile.m) / 0.3048, hi = Math.max(...profile.m) / 0.3048;
+        let scale = null;
+        for (const step of [100, 200, 250, 500, 1000, 2000, 2500, 5000]) for (const n of [2, 3]) {
+          const foot = Math.floor(lo / step) * step;
+          if (foot + step * n >= hi && (!scale || step * n < scale[scale.length - 1] - scale[0])) scale = Array.from({ length: n + 1 }, (_, i) => foot + i * step);
+        }
+        const ticks = [...hero.matchAll(/<div class="cprof-grid[^"]*"[^>]*><span>([^<]*)<\/span>/g)].map((m) => decode(m[1]));
+        const wantTicks = (scale ?? []).map((v, i) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-US')}${i === scale.length - 1 ? ' ft' : ''}`);
+        check(JSON.stringify(ticks) === JSON.stringify(wantTicks), where, `the height scale reads ${ticks}, the recount ${wantTicks}`);
+        check(scale && scale[0] <= lo && scale[scale.length - 1] >= hi, where, 'the height scale does not hold the profile');
+        const xs = [...hero.matchAll(/<span class="cprof-x[^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => decode(m[1]));
+        check(JSON.stringify(xs) === JSON.stringify(['Start', '5', '10', '15', '20', '26.2 mi']), where, `the distance axis reads ${xs}`);
+        // The totals under the profile: the page's one climb and its descent, none on a profile under water.
+        const totals = /<p class="cinst-totals">([\s\S]*?)<\/p>/.exec(hero)?.[1] ?? null;
+        const gainKey = f.terrain ? 'route.gain' : 'geo.gain', lossKey = f.terrain ? 'route.loss' : 'geo.loss';
+        if (f.wet) check(totals === null, where, 'the instrument prints a climb on a profile under water');
+        else check(totals !== null && /^Climbs [\d,]+ ft Descends [\d,]+ ft$/.test(textOf(totals)) && totals.includes(`data-k="${gainKey}"`) && totals.includes(`data-k="${lossKey}"`), where, `the instrument's totals: "${totals === null ? 'missing' : textOf(totals)}"`);
+        // The route's own copy names no place the files do not hold: its two ends are "Start" and "Finish".
+        const names = [...hero.matchAll(/<span class="cinst-name"[^>]*>([^<]*)<\/span>/g)].map((m) => decode(m[1]));
+        check(JSON.stringify(names) === '["Start","Finish"]' || JSON.stringify(names) === '["Start and finish"]', where, `the route names ${names}`);
+        instruments.push(`${slug} ${strip ? 'corrected' : 'route'}`);
+      }
+      const toc = /<nav class="course-toc"[\s\S]*?<\/nav>/.exec(body)?.[0] ?? null;
+      if (toc) {
+        const tabs = [...toc.matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].map((m) => ({ href: attr(m[1], 'href'), current: attr(m[1], 'aria-current'), text: decode(m[2]) }));
+        check(tabs.length >= 4 && tabs.every((t) => /^#/.test(t.href ?? '') && sectionStart(body, t.href.slice(1)) >= 0), where, 'a tab names a section the page does not have');
+        check(tabs.filter((t) => t.current).length === 1 && tabs[0].current === 'location', where, 'the first tab is not the one marked current');
+      }
+    }
     // The hero counts counted editions, and names the years with results that are not counted on one line linked to the
     // edition table (review M9, November 20, 2026).
     {
@@ -1087,6 +1166,9 @@ if (html) {
       if (href.startsWith('#')) { check(ids.has(href.slice(1)), where, `${href} has no target`); continue; }
       if (/^https?:/.test(href)) { check(href.startsWith('https://splithappens.run/') || /^https:\/\/github\.com\/koolkam00\//.test(href), where, `outside link ${href}`); continue; }
       if (href.startsWith('/data/')) { check(fs.existsSync(path.join(root, 'public', href.split('?')[0])), where, `${href} is not a published file`); continue; }
+      // 2026-12-19: the share row's "Save image" links the page's own card, a picture and not a page; it must be the
+      // course's card and a published file (verify-seo's share-card check holds the rest).
+      if (href.startsWith('/og/')) { check(href === `/og/courses/${slugOf(city)}.png` && fs.existsSync(path.join(root, 'public', href)), where, `${href} is not this course's published card`); continue; }
       const url = new URL(href, 'https://splithappens.run');
       check(exported(url.pathname), where, `${href} is not an exported page`);
       check(!url.searchParams.has('units'), where, `${href} carries units`);
@@ -1300,7 +1382,7 @@ if (html) {
     for (const [pattern, label] of BANNED) check(!pattern.test(textOf(main)), where, `${label} on the page`);
   }
   words.sort((a, b) => a[1] - b[1]);
-  console.log(`Course pages: ${PAGE_CITIES.length} full pages and ${LIST_CITIES.length} that list their editions, ${RESULTS.length} results pages, ${factCount} printed figures checked; ${words[0][1]}–${words[words.length - 1][1]} words of main text (${words[0][0]} to ${words[words.length - 1][0]}).`);
+  console.log(`Course pages: ${PAGE_CITIES.length} full pages and ${LIST_CITIES.length} that list their editions, ${RESULTS.length} results pages, ${factCount} printed figures checked; ${instruments.length} route instruments recounted (${instruments.filter((i) => / corrected$/.test(i)).length} on a corrected profile); ${words[0][1]}–${words[words.length - 1][1]} words of main text (${words[0][0]} to ${words[words.length - 1][0]}).`);
 }
 
 if (failures.length) {

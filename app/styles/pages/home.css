@@ -1,213 +1,247 @@
-/* The home page (app/(home)/page.tsx, components/home/; the redesign spec, sections 00 and 7.1): the start line, four
-   things. The night hero opens on the race replay with the plan door under it (on the right from 900 px), then one
-   guess on 100 dots, the chapters as a course line, and the closing call on night. Beats are separated by whitespace,
-   never boxes; the guess is the page's one raised surface. S1 pins the phone's first screen: at 390 x 664 and
-   402 x 714 the title, the plan button and both other ways to start end above the fold, and the button is the only
-   orange control there. Since October 22, 2026 that screen also holds the line under the title that says what Pace
-   Notes is (the owner's orientation request), and the title keeps two lines at 360 px. */
+/* The home page (app/(home)/page.tsx, components/home/; the site-ten spec, section 1). The night hero: the title, one
+   line with the size of the data, one race on one clock, then Course and Goal time over the page's one orange button
+   and two doors. On paper: "What do you want to do?" (five ruled rows, each ending in a figure from data), one finding
+   in a frame, one trust line. Blocks are separated by whitespace and hairlines, never boxes. S1 pins the phone's first
+   screen: at 390 x 664 and 402 x 714 the title, the line under it, the plan button and both doors end above the fold,
+   and the button is the only orange control there; the replay's plot gives up height on a short screen to keep it so. */
 
-/* ---------- Night bands: full bleed out of main's column ---------- */
+/* ---------- The night band: full bleed out of main's column ---------- */
 .home-band { position: relative; width: 100vw; margin-left: calc(50% - 50vw); background: var(--night); color: var(--night-ink); }
-
 /* On the dark page a night band is its own surface by a shade; a hairline at each edge keeps it from dissolving. */
 .home-band { box-shadow: inset 0 1px 0 var(--night-edge-colour), inset 0 -1px 0 var(--night-edge-colour); }
 
 /* ---------- The hero ---------- */
-.home-start { padding: var(--s-3) 0 var(--s-6); }
-.home-start-grid { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-4); }
-.home-hero-copy, .home-hero-replay { min-width: 0; }
-/* On phones the replay comes first, above the title (the copy is first in the page's order). */
-.home-hero-replay { order: -1; }
-.home-hero-kicker { margin: 0; }
+.home-hero { padding: 18px 0 var(--s-4); }
+.home-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+.home-hero-copy, .home-replay, .home-doors { min-width: 0; }
 /* The title on the display curve with a 34 px floor (the token's is 36): below about 382 px the miles title keeps two
-   lines, so at 360 x 640 the plan button and both doors stay on the first screen (at 36 px it took three and pushed the
-   doors off; measured October 22, 2026). From 900 px the desktop size below takes over. */
-.home-hero-title { margin-top: var(--s-2); font-size: clamp(2.125rem, 8.6vw + .2rem, 5.25rem); }
+   lines (measured October 22, 2026). From 900 px the desktop size below takes over. */
+.home-hero-title { margin: 0; font-size: clamp(2.125rem, 8.6vw + .2rem, 5.25rem); line-height: 1.04; }
 .home-hero-title em { white-space: nowrap; }
-/* The line under the title says what Pace Notes is, at every width. Phones show only that line, a size smaller, so S1's
-   first screen still holds the title, the plan button and both other ways to start; from 600 px the form's sentence
-   follows it. */
-.home-hero-dek { margin: var(--s-3) 0 0; max-width: 30rem; font-size: var(--t-body); line-height: 1.5; color: var(--night-ink-2); text-wrap: pretty; }
-.home-hero-what { display: block; }
+.home-hero-dek { margin: 10px 0 0; max-width: 30rem; font-size: var(--t-body); line-height: 1.42; color: var(--night-ink-2); text-wrap: pretty; }
+.home-hero-dek b { font-weight: 600; color: var(--night-ink); font-variant-numeric: tabular-nums lining-nums; }
 
-/* The replay band (components/viz/ReplayFrame.tsx in its band variant): the race and clock, the field at a fifth of
-   the screen with the start, 20K and the finish labelled at its foot (the sentence says how far the back of the field
-   had come from the start), then the moment's sentence with play and pause beside it, so the band takes one row less. */
-.home-start .hero-replay.is-band .replay-frame { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3); }
-.home-start .hero-replay.is-band .replay-frame > * { grid-column: 1 / -1; }
-.home-start .hero-replay.is-band .replay-hud { grid-row: 1; }
-/* The band keeps the race, its clock and the share finished; the rank axis's name and the slowdown colour are the
-   stories' (the band's sentence is about distance), so its first screen has one accent, the H1's. */
-.home-start .hero-replay.is-band { --replay-h: calc(22vh - 20px); }
-@supports (height: 1svh) { .home-start .hero-replay.is-band { --replay-h: clamp(108px, calc(22svh - 20px), 180px); } }
-/* The mats sit in the box's foot, in a strip the plot stops short of (--plot-b: the 16 px row, its 4 px margin and
-   6 px of air), so no runner is drawn under Start or 20K. */
-.home-start .hero-replay.is-band .replay-box { grid-row: 3; --plot-b: 26px; }
-.home-start .hero-replay.is-band .replay-mats { display: block; grid-row: 3; align-self: end; z-index: 1; height: 16px; margin: 0 0 4px; pointer-events: none; }
-.home-start .hero-replay.is-band .replay-mats span:not(:first-child):not(:nth-child(3)):not(.is-finish) { display: none; }
-/* Under 300 px (200% zoom) the band is too short for a 20K label clear of the dots: Start and Finish name the ends. */
-@media (max-width: 299.98px) { .home-start .hero-replay.is-band .replay-mats span:nth-child(3) { display: none; } }
-.home-start .hero-replay.is-band .replay-moment { grid-column: 1; grid-row: 4; min-height: 2.6em; margin-top: var(--s-2); font-size: .9375rem; }
-/* From 308 to 405 px wide (a band up to 371.8 px) the sentence takes three lines in its own font, while the fallback font fits it
-   in two from 390 px: with two lines reserved, the first screen below it dropped 15 px when the font arrived (iPhones
-   of 390, 393 and 402 px are in that range). Three lines are reserved there, so the row is as tall before the font as after it.
-   The band is the container on a phone only, and the query is on its width, the sentence's own measure. That width is
-   the present sentence's, in miles and in kilometres (measured November 26, 2026): measure again if its words change. */
-@media (max-width: 599.98px) { .home-start .hero-replay.is-band { container: home-band / inline-size; } }
-@container home-band (max-width: 371.98px) { .home-start .hero-replay.is-band .replay-moment { min-height: 3.9em; } }
-.home-start .hero-replay.is-band .replay-scrub { grid-column: 2; grid-row: 4; align-self: center; margin-top: var(--s-2); }
+/* ---------- The replay (components/home/HomeReplay.client.tsx) ----------
+   The clock and the control, then the plot: hairlines at the start, 10K, 20K, 30K and the finish with their names
+   under the baseline, the dots on a canvas, and two named marks. --first and --back are the two marks' places along
+   the course (0 to 1) and --back-y the ring's place down the field; the component writes them each frame. */
+.home-replay { margin: 22px 0 0; }
+.home-replay-hud { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); min-height: 48px; }
+.home-replay-race { margin: 0; color: var(--night-ink-3); }
+.home-replay-clock { margin: 4px 0 0; font-family: var(--figure); font-size: 1.75rem; font-weight: 660; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--night-ink); }
+.home-replay-clock small { margin-left: 4px; font-family: var(--sans); font-size: var(--t-label); font-weight: 500; letter-spacing: 0; color: var(--night-ink-3); }
+.home-replay-pp {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0;
+  border: 0; border-radius: 50%; background: none; box-shadow: inset 0 0 0 1.5px var(--night-rule-strong); color: var(--night-ink); cursor: pointer;
+  transition: transform var(--d-release) var(--spring); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.home-replay-pp[hidden] { display: grid; visibility: hidden; }
+.home-replay-pp:hover { box-shadow: inset 0 0 0 1.5px var(--night-ink); }
+.home-replay-pp:active { transform: scale(.94); transition-duration: var(--d-press); }
+.home-replay-pp:focus-visible { outline: 2px solid var(--focus-night); outline-offset: 2px; }
 
-/* ---------- The three ways to start (components/home/HomeDoors.tsx) ---------- */
-.home-doors { display: grid; gap: var(--s-2); margin-top: var(--s-4); }
-.home-plan { display: grid; gap: var(--s-3); margin: 0; }
-/* One instrument row, two cells divided by a hairline: the label over the value. */
-.home-plan-fields { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); border: 1px solid var(--night-3); border-radius: var(--r-sm); background: var(--night-2); }
-.home-plan-field { position: relative; display: grid; align-content: start; min-width: 0; padding: 6px 0 0; border-radius: var(--r-sm) 0 0 var(--r-sm); }
-.home-plan-field + .home-plan-field { border-left: 1px solid var(--night-3); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+/* The plot's height: 220 px on a phone, less on a short screen so the button and the doors stay on the first one
+   (486 px is everything else on that screen: the header, the title's two lines, the line under it, the clock, the
+   field, the button and the doors). */
+.home-replay-box { --first: 1; --back: 0; --back-y: 1; position: relative; height: clamp(132px, calc(100vh - 486px), 220px); margin-top: 2px; }
+@supports (height: 1svh) { .home-replay-box { height: clamp(132px, calc(100svh - 486px), 220px); } }
+.home-replay-dots { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity var(--d-reveal) var(--ease-out); }
+.home-replay.is-ready .home-replay-dots { opacity: 1; }
+/* The inset is the component's PLOT: 36 px above for the first finisher's name, 26 px below for the tick names. */
+.home-replay-plot { position: absolute; inset: 36px 8px 26px 2px; }
+.home-replay-plot > i { position: absolute; top: -4px; bottom: -4px; width: 1px; margin-left: -.5px; background: var(--night-3); }
+.home-replay-plot > i.is-finish { background: repeating-linear-gradient(to bottom, var(--night-mark-quiet) 0 2px, transparent 2px 6px); }
+.home-replay-plot::after { content: ''; position: absolute; left: -2px; right: -8px; bottom: -4px; height: 1px; background: var(--night-rule-strong); }
+.home-replay-ticks { position: absolute; left: 2px; right: 8px; bottom: 0; height: 16px; }
+.home-replay-ticks span { position: absolute; bottom: 0; transform: translateX(-50%); font-size: var(--t-tick); line-height: 16px; color: var(--night-ink-3); white-space: nowrap; }
+.home-replay-ticks span:first-child { transform: none; }
+.home-replay-ticks span:last-child { transform: translateX(-100%); margin-left: 8px; }
+
+/* The two marks. Each name is a box of a fixed width whose right edge follows its mark, held at the plot's left edge
+   when the mark is nearer the start than the name is long; the words are set against that right edge. */
+.home-replay-first, .home-replay-back { position: absolute; display: block; pointer-events: none; }
+.home-replay-first s, .home-replay-back s { position: absolute; display: block; border-radius: 50%; text-decoration: none; }
+.home-replay-first b, .home-replay-back b, .home-replay-back em {
+  display: block; font-family: var(--sans); font-size: var(--t-label); font-style: normal; line-height: 17px; white-space: nowrap; text-align: right;
+  text-shadow: 0 0 2px var(--night), 0 0 4px var(--night), 0 0 6px var(--night);
+}
+.home-replay-first { --w: 5.75rem; top: 0; left: 0; right: 0; height: 0; }
+.home-replay-first b { position: absolute; bottom: 12px; width: var(--w); left: max(0px, calc(var(--first) * 100% + 6px - var(--w))); font-weight: 650; color: var(--night-signal-ink); }
+.home-replay-first s { left: calc(var(--first) * 100%); top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--night-signal); }
+.home-replay-back { --w: 7.25rem; top: calc(var(--back-y) * 100%); left: 0; right: 0; height: 0; }
+.home-replay-back b, .home-replay-back em { position: absolute; width: var(--w); left: max(0px, calc(var(--back) * 100% - 6px - var(--w))); }
+.home-replay-back b { bottom: 30px; font-weight: 650; color: var(--night-ink); text-shadow: 0 0 3px var(--night), 0 0 6px var(--night); }
+.home-replay-back em { bottom: 13px; font-weight: 500; color: var(--night-ink-2); font-variant-numeric: tabular-nums; }
+.home-replay-back s { left: calc(var(--back) * 100%); top: 0; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: var(--night); box-shadow: inset 0 0 0 1.75px var(--night-ink); }
+/* The ring steps between runners as the back of the field changes hands; it glides there. While the field is still
+   bunched at the start the two names would sit on the dots, so they wait until it has opened. */
+.home-replay-back { transition: top var(--d-quick) var(--ease-out); }
+.home-replay-first b, .home-replay-back b, .home-replay-back em { transition: opacity var(--d-quick) var(--ease-out); }
+.home-replay-box.is-bunched .home-replay-first b, .home-replay-box.is-bunched .home-replay-back b { opacity: 0; }
+/* The distance is the whole field's at the first finish, so it shows on that frame only. */
+.home-replay:not(.is-still) .home-replay-back em { visibility: hidden; }
+.home-replay:not(.is-still) .home-replay-back b { bottom: 13px; }
+
+/* ---------- The ways to start (components/home/HomeDoors.tsx) ---------- */
+.home-doors { display: grid; gap: 6px; margin-top: 14px; }
+/* "Your race" over the form, when this device remembers one: the plot gives up the line's height (44 px and the gap)
+   on a short screen, so the button and the doors stay on the first one. */
+.home-doors > .my-race { margin-top: -6px; }
+html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 530px), 220px); }
+@supports (height: 1svh) { html[data-my-race] .home-replay-box { height: clamp(132px, calc(100svh - 530px), 220px); } }
+.home-plan { display: grid; gap: 10px; margin: 0; }
+/* One field, two cells divided by a hairline: the label over the value. */
+.home-plan-fields { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); border: 1.5px solid var(--night-rule-strong); border-radius: var(--r-md); background: var(--night-2); }
+/* Each cell is the label's row (20 px) over the control's (44 px), so the label never lies on the control (S1's zoom check). */
+.home-plan-field { position: relative; display: grid; grid-template-rows: 20px 44px; min-width: 0; height: 64px; border-radius: 14px 0 0 14px; }
+.home-plan-field + .home-plan-field { border-left: 1px solid var(--night-rule-strong); border-radius: 0 14px 14px 0; }
 .home-plan-field:focus-within { box-shadow: inset 0 0 0 2px var(--focus-night); }
-.home-plan-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); padding-right: 14px; }
-.home-plan-field label { display: block; padding: 0 14px; font-family: var(--sans); font-size: var(--t-label); font-weight: 600; line-height: 1.25; color: var(--night-ink-3); }
-.home-plan-field-head label { padding-right: 0; }
-.home-plan .home-plan-field .keypad-hint { font-size: .75rem; font-weight: 500; line-height: 1.25; color: var(--night-ink-3); }
+.home-plan-field > label, .home-plan-field-head { align-self: end; min-width: 0; padding: 0 14px; }
+.home-plan-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+.home-plan-field label { display: block; font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 12px; color: var(--night-ink-3); white-space: nowrap; }
+.home-plan-field-head label { padding: 0; }
+.home-plan .home-plan-field .keypad-hint { font-size: .75rem; font-weight: 500; line-height: 12px; color: var(--night-ink-3); }
 .home-plan select, .home-plan input:not([type='hidden']) {
-  display: block; width: 100%; min-width: 0; min-height: 44px; height: 44px; margin: 0; padding: 0 14px;
+  display: block; width: 100%; min-width: 0; height: 44px; min-height: 44px; margin: 0; padding: 0 14px 4px;
   border: 0; border-radius: 0; background-color: transparent; box-shadow: none; color: var(--night-ink);
-  font-family: var(--sans); font-size: 1.0625rem; font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums;
+  font-family: var(--sans); font-size: 1.1875rem; font-weight: 600; line-height: 1.2;
 }
-.home-plan select {
-  appearance: none; -webkit-appearance: none; padding-right: 36px; text-overflow: ellipsis;
-  background-image: linear-gradient(45deg, transparent 50%, var(--night-ink-2) 50%), linear-gradient(135deg, var(--night-ink-2) 50%, transparent 50%);
-  background-position: calc(100% - 20px) 52%, calc(100% - 15px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
-}
+.home-plan input:not([type='hidden']) { font-family: var(--figure); font-size: 1.5rem; font-weight: 660; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; }
+.home-plan select { appearance: none; -webkit-appearance: none; background-image: none; padding-right: 36px; text-overflow: ellipsis; cursor: pointer; }
+/* The select's chevron: two strokes, drawn by the cell. */
+.home-plan-field.is-course::after { content: ''; position: absolute; right: 16px; bottom: 22px; width: 8px; height: 8px; border-right: 2px solid var(--night-ink-2); border-bottom: 2px solid var(--night-ink-2); transform: rotate(45deg); pointer-events: none; }
 .home-plan select option { color: var(--ink); background: var(--paper-raised); }
 .home-plan input::placeholder { color: var(--night-ink-3); opacity: 1; }
 .home-plan select:hover, .home-plan input:hover { border-color: transparent; }
 /* The cell draws the focus ring, so the control itself needs none of its own. */
 .home-plan select:focus, .home-plan input:focus, .home-plan select:focus-visible, .home-plan input:focus-visible { outline: none; border-color: transparent; box-shadow: none; }
-.home-plan-button { margin: 0; }
+/* The goal's problem (PlanFormUnits): a status line that is always in the page, out of the layout while it is empty. */
+.home-plan-problem { margin: 0; font-size: var(--t-small); font-weight: 600; line-height: 1.45; color: var(--night-signal-ink); }
+.home-plan-problem:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.home-plan input[aria-invalid='true'] { color: var(--night-signal-ink); }
+.home-plan-button { min-height: 56px; margin: 0; }
+.home-plan-button:active:not(:disabled) { transform: scale(.98); transition: transform var(--d-press) var(--ease-out); }
+.home-plan-button:focus-visible { outline-color: var(--focus-night); }
+.home-plan-pace { font-weight: 500; font-variant-numeric: tabular-nums lining-nums; white-space: pre; }
 
 /* The other two: a quiet line of links under the button, no boxes. */
 .home-door-others { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s-4); margin: 0; padding: 0; list-style: none; }
 .home-door-others li { margin: 0; }
 .home-door-link {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px;
-  border-radius: var(--r-xs); color: var(--night-ink); font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1.2;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0;
+  border-radius: var(--r-xs); color: var(--night-ink); font-family: var(--sans); font-size: clamp(.875rem, 4.1vw, 1rem); font-weight: 600; line-height: 1.2;
   text-decoration: none;
 }
-.home-door-link .arrow-icon { width: 14px; height: 14px; color: var(--night-ink-3); transition: transform var(--d-release) var(--spring); }
+.home-door-link .arrow-icon { width: 15px; height: 15px; color: var(--night-ink-3); transition: transform var(--d-release) var(--spring); }
 .home-door-link:hover { color: var(--night-ink); text-decoration: none; }
 .home-door-link:hover .arrow-icon { transform: translateX(3px); color: var(--night-ink); }
 .home-door-link:focus-visible { outline: 2px solid var(--focus-night); outline-offset: 2px; }
 
-/* ---------- The guess (components/ui/GuessFirst.client.tsx, on 100 dots) ---------- */
-.home-beat { padding-top: var(--beat-gap); }
-.home-beat-kicker { display: flex; align-items: center; gap: var(--s-3); margin: 0 0 var(--s-4); }
-.home-beat-kicker::before { content: ''; flex: none; width: 18px; height: 1px; background: var(--rule-strong); }
-.home-stakes .guess { max-width: none; }
-.home-stakes .guess-verdict em { white-space: nowrap; }
-
-/* ---------- The chapters (components/ui/ChapterList.tsx, full) ---------- */
-.home-guide-head { display: grid; gap: var(--s-3); margin-bottom: var(--s-5); max-width: var(--measure); }
-.home-guide-dek { margin: 0; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
-/* On a phone each chapter reads down its own column: its title, then its reading (the figure, its key under it), so no
-   title is squeezed beside a figure and every row has the same shape. The marker on the line says where in the race
-   it is; the pages it holds show from 600 px. */
-/* Each row ends in the contents' arrow (ink-3, nudged on hover), centred on the row in its own narrow column. */
-.home-chapters .chapter-go { align-self: center; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out), color var(--d-quick) var(--ease-out); }
-.home-chapters .chapter-link:hover .chapter-go { transform: translateX(3px); color: var(--ink); }
-.home-chapters .chapter-link:active { transform: scale(.99); transition: transform var(--d-press) var(--ease-out); }
-@media (max-width: 599.98px) {
-  .home-chapters .chapter-link { grid-template-columns: calc(var(--line-x, 28px) * 2) minmax(0, 1fr) auto; align-items: start; row-gap: 2px; min-height: 0; padding: 6px 0 12px; }
-  .home-chapters .chapter-go { grid-column: 3; grid-row: 1 / span 2; }
-  .home-chapters .chapter-text { padding: 11px 0 0; }
-  .home-chapters .chapter-sub { display: none; }
-  .home-chapters .chapter-reading { grid-column: 2; display: grid; justify-items: start; gap: 4px; max-width: none; text-align: left; }
-  .home-chapters .chapter-key { max-width: 30ch; }
+/* ---------- What do you want to do? ---------- */
+.home-goals { padding-top: 44px; }
+.home-goals h2 { margin: 0 0 var(--s-4); }
+.home-rows { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--rule); }
+.home-rows li { margin: 0; border-top: 1px solid var(--rule); }
+.home-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); min-height: 84px; padding: 14px 0;
+  color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent;
 }
+.home-row-text, .home-row-title, .home-row-line, .home-row-figure, .home-row-figure b, .home-row-figure > span { display: block; }
+.home-row-title { font-family: var(--serif); font-size: 1.375rem; font-weight: 440; line-height: 1.15; letter-spacing: -.01em; font-optical-sizing: auto; }
+.home-row-line { margin-top: 3px; font-size: .9375rem; line-height: 1.35; color: var(--ink-3); text-wrap: pretty; }
+.home-row-figure { text-align: right; }
+.home-row-figure b { font-family: var(--figure); font-size: 1.5rem; font-weight: 660; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; }
+.home-row-figure > span { margin-top: 4px; font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); white-space: nowrap; }
+.home-row:hover { text-decoration: none; }
+.home-row:hover .home-row-title { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .18em; }
+.home-row:active { background: var(--signal-wash); }
+.home-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 
-/* From 600 px the reading sits right of its chapter in a fixed column, the figure and its key flush left together, so
-   every key runs one or two even lines and the figures line up down the list. */
-@media (min-width: 600px) {
-  .home-chapters .chapter-link { grid-template-columns: calc(var(--line-x, 28px) * 2) minmax(0, 1fr) 15.5rem auto; align-items: start; }
-  .home-chapters .chapter-text { padding-top: 10px; }
-  .home-chapters .chapter-reading { justify-items: start; max-width: none; padding-top: 6px; text-align: left; }
-  .home-chapters .chapter-key { max-width: none; }
-}
+/* ---------- One finding ---------- */
+.home-finding { padding-top: 40px; }
+.home-finding-top { display: flex; justify-content: space-between; gap: var(--s-4); margin: 0; padding-top: 12px; border-top: 1.5px solid var(--ink); color: var(--ink-3); }
+.home-finding-reading { margin: 0; }
+.home-finding-figure { display: block; margin: 18px 0 14px -.04em; font-family: var(--figure); font-size: var(--t-figure-xl); font-weight: 660; line-height: .86; letter-spacing: -.045em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
+.home-finding-figure small { margin-left: .04em; font-size: .42em; letter-spacing: 0; }
+.home-finding-sentence { display: block; max-width: 19em; }
+.home-finding-bars { margin-top: var(--s-5); }
+.home-finding-bars svg { display: block; width: 100%; height: 96px; overflow: visible; border-bottom: 1px solid var(--rule-strong); }
+.home-finding-bars rect { fill: var(--mark-quiet); opacity: .6; }
+.home-finding-bars rect.is-reading { fill: var(--signal); opacity: 1; }
+.home-finding-bars rect.is-after { fill: var(--ink); opacity: 1; }
+.home-finding-ticks { position: relative; height: 22px; }
+.home-finding-ticks span { position: absolute; top: 5px; transform: translateX(-50%); font-size: var(--t-tick); line-height: 16px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.home-finding-ticks span.is-first { transform: none; }
+.home-finding-ticks span.is-last { transform: translateX(-100%); }
+.home-finding-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); margin: 10px 0 0; border-top: 1px solid var(--rule); }
+.home-finding-link { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; color: var(--ink); font-size: 1rem; font-weight: 600; text-decoration: none; }
+.home-finding-link .arrow-icon { width: 15px; height: 15px; color: var(--ink-3); transition: transform var(--d-release) var(--spring); }
+.home-finding-link:hover { text-decoration: none; }
+.home-finding-link:hover .arrow-icon { transform: translateX(3px); color: var(--ink); }
+.home-finding-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 
-/* ---------- The closing call ---------- */
-.home-cta { margin-top: var(--beat-gap); padding: var(--s-7) 0; }
-/* The home ends on the night call: the band runs down to the footer's hairline instead of leaving the footer's top
-   margin as a strip of paper under it. */
-.home-cta:last-child { margin-bottom: calc(-1 * var(--s-8)); }
-.home-cta-inner { display: grid; justify-items: start; gap: var(--s-5); }
-.home-cta-inner .t-h2 { max-width: 16ch; }
-.home-cta .btn-primary:focus-visible { outline-color: var(--focus-night); }
-
-/* ---------- Phones: the hero's one line (after the doors' rule, so its margin wins) ---------- */
-@media (max-width: 599.98px) {
-  .home-hero-dek { margin-top: var(--s-2); font-size: .9375rem; line-height: 1.4; }
-  .home-hero-how { display: none; }
-  .home-doors { margin-top: var(--s-3); }
-}
+/* ---------- The trust line ---------- */
+.home-trust { margin: 0; padding: var(--s-5) 0 0; max-width: 34em; font-size: var(--t-small); line-height: 1.5; color: var(--ink-3); text-wrap: pretty; }
 
 /* ---------- Narrow (320 px, and 200% zoom) ---------- */
 @media (max-width: 359.98px) {
   .home-door-others { flex-direction: column; align-items: flex-start; }
-  .home-hero-dek { font-size: var(--t-small); }
+  .home-row-figure b { font-size: 1.25rem; }
 }
 @media (max-width: 299.98px) {
-  /* The replay's two shares each take their own lines, and the readings step down a size, so nothing passes the edge. */
-  .home-start .hero-replay .replay-stats div { flex-wrap: wrap; }
-  .home-start .hero-replay .replay-stats dd { min-width: 0; text-align: left; }
-  .home-chapters .chapter-reading .big-number.is-s { font-size: 1.25rem; }
   /* The course and goal stack, so a typed 3:45:00 and the longest course name show in full. */
   .home-plan-fields { grid-template-columns: minmax(0, 1fr); }
   .home-plan-field, .home-plan-field + .home-plan-field { border-radius: 0; }
-  .home-plan-field + .home-plan-field { border-left: 0; border-top: 1px solid var(--night-3); }
+  .home-plan-field + .home-plan-field { border-left: 0; border-top: 1px solid var(--night-rule-strong); }
   .home-plan-field-head { flex-wrap: wrap; }
+  .home-plan-button { min-height: 56px; }
+  .home-plan-pace { white-space: nowrap; }
+  /* A row's figure goes under its words, and the plot's inner tick names step aside for the ends. */
+  .home-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+  .home-row-figure { text-align: left; }
+  .home-row-figure > span { white-space: normal; }
+  .home-replay-ticks span:nth-child(2), .home-replay-ticks span:nth-child(4) { display: none; }
+  .home-replay-hud { align-items: flex-start; }
+  /* The plot keeps a height the two names fit in. */
+  .home-replay-box, html[data-my-race] .home-replay-box { height: 176px; }
+  .home-finding-top { flex-direction: column; gap: 2px; }
+  .home-finding-foot { flex-direction: column; align-items: flex-start; gap: 0; padding-top: var(--s-3); }
 }
 
-/* ---------- Desktop: copy and form on the left half, the replay on the right ----------
-   The halves and the title's size are set together so the title takes two lines at every width from 900 px ("The same
-   26.2 miles, / run 3.9 million ways."), never a third with "run" left hanging (measured October 18, 2026, 900–1920 px). */
+/* ---------- Desktop: the title, the line and the form on the left, the replay on the right ---------- */
 @media (min-width: 900px) {
-  .home-start { padding: var(--s-8) 0; }
-  .home-start-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: var(--s-8); }
-  .home-hero-replay { order: 0; }
-  .home-hero-title { font-size: clamp(2.5rem, 4.4vw, 3.95rem); }
-  .home-doors { margin-top: var(--s-6); }
-  /* The full replay: a taller field, the mats, the race clock to scrub and the axis words. */
-  .home-start .hero-replay.is-band { --replay-h: clamp(300px, 46vh, 440px); }
-  .home-start .hero-replay.is-band .replay-frame { display: block; }
-  .home-start .hero-replay.is-band .replay-clock { font-size: 1.75rem; }
-  .home-start .hero-replay.is-band .replay-mats, .home-start .hero-replay.is-band .replay-axis-y { display: block; }
-  .home-start .hero-replay.is-band .replay-box { --plot-b: 0px; }
-  .home-start .hero-replay.is-band .replay-mats { height: 22px; margin: 6px 0 0; }
-  .home-start .hero-replay.is-band .replay-mats span:not(:first-child):not(:nth-child(3)):not(.is-finish) { display: block; }
-  .home-start .hero-replay.is-band .replay-track { display: block; }
-  .home-start .hero-replay.is-band .replay-moment { margin-top: var(--s-3); font-size: 1.0625rem; }
-  .home-start .hero-replay.is-band .replay-scrub { margin-top: var(--s-2); }
+  .home-hero { padding: 72px 0 80px; }
+  /* Rows 1 and 4 share what the replay's height leaves, so the copy and the form sit together at its middle. */
+  .home-hero-grid { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); grid-template-rows: 1fr auto auto 1fr; column-gap: var(--s-8); }
+  .home-hero-copy { grid-column: 1; grid-row: 2; }
+  .home-doors { grid-column: 1; grid-row: 3; max-width: 30rem; margin-top: var(--s-6); }
+  .home-replay { grid-column: 2; grid-row: 1 / -1; align-self: center; margin: 0; }
+  /* Without the replay (it could not load, or the data names no edition) the hero is one column. */
+  @supports selector(:has(a)) {
+    .home-hero-grid:not(:has(.home-replay)) { grid-template-columns: minmax(0, 40rem); grid-template-rows: auto; }
+    .home-hero-grid:not(:has(.home-replay)) > * { grid-column: 1; grid-row: auto; }
+  }
+  .home-hero-title { font-size: clamp(2.5rem, 4.4vw, 3.75rem); }
+  .home-hero-dek { margin-top: var(--s-5); font-size: 1.1875rem; }
+  .home-replay-clock { font-size: 2.25rem; }
+  .home-replay-box, html[data-my-race] .home-replay-box { height: clamp(300px, 46vh, 420px); }
+  .home-replay-first b, .home-replay-back b, .home-replay-back em { font-size: var(--t-label); }
 
-  /* The guess: the question and its controls on the left, the 100 dots on the right. */
-  .home-stakes .guess { grid-template-columns: minmax(0, 1fr) minmax(0, 23rem); grid-template-rows: repeat(5, auto) 1fr; column-gap: var(--s-8); align-items: start; }
-  .home-stakes .guess > * { grid-column: 1; }
-  .home-stakes .guess > .guess-marks { grid-column: 2; grid-row: 1 / -1; }
-  /* Beside the question the 100 dots fill their column. */
-  .home-stakes .guess-dots { max-width: 320px; gap: 10px; margin-top: 0; }
-
-  /* The chapters: the heading holds its place on the left while the list scrolls on the right. */
-  .home-guide { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: var(--s-8); align-items: start; }
-  .home-guide-head { position: sticky; top: calc(var(--header-h) + var(--s-6)); margin-bottom: 0; }
-  .home-cta { padding: var(--s-9) 0; }
-  /* The call and its button across the band: the line on the left, the button level with its last line. */
-  .home-cta-inner { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-  .home-chapters .chapter-reading .big-number.is-s { font-size: 2.5rem; }
+  .home-lower { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 88px; align-items: start; }
+  .home-goals { padding-top: 88px; }
+  .home-goals h2 { margin-bottom: var(--s-5); }
+  .home-row { min-height: 92px; padding: 18px 0; }
+  .home-row-title { font-size: 1.625rem; }
+  .home-row-line { font-size: 1.0625rem; }
+  .home-row-figure b { font-size: 1.75rem; }
+  .home-finding { padding-top: 88px; }
+  .home-finding-figure { font-size: 8.5rem; }
+  .home-trust { grid-column: 1 / -1; padding-top: var(--s-7); }
 }
-
-/* The half marathon's line under the chapters (components/half/HalfWays.tsx): a plain sentence whose last words link to
-   /half, never a door (.home-door-link) and below the first screen. Its bottom margin keeps the link's 14 px tap padding
-   (.arrow-line a) and some air clear of the rule above "Start at the gun" (round 4 review, October 30, 2026: with no
-   margin the underline sat 3 px over the rule and read as a doubled line). */
-.home-guide-half { margin: var(--s-4) 0 var(--s-5); font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }
-/* Beside the sticky heading it sits under the chapters, in their column; the way in keeps its place on the left. */
-@media (min-width: 900px) { .home-guide-half { grid-column: 2; grid-row: 2; } }
+/* Between the phone and the two-column page the rows and the finding keep a readable measure. */
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .home-hero { padding: var(--s-6) 0 var(--s-6); }
+  .home-doors { max-width: 30rem; }
+  .home-replay-box, html[data-my-race] .home-replay-box { height: clamp(220px, 40vh, 320px); }
+  .home-finding { max-width: 34rem; }
+}

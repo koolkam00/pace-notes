@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, DataState, DurationField, EvidencePanel, ExampleNote, ReadingFoot, Stat } from '@/components/tools/ui';
+import { Choice, DataState, EvidencePanel, ExampleNote, ReadingFoot, Stat } from '@/components/tools/ui';
+import TimeField from '@/components/tools/TimeField';
 import KeypadHint from '@/components/KeypadHint';
 import { useQueryState } from '@/components/tools/useQueryState';
 import { useWidth } from '@/components/viz/useSize';
@@ -11,8 +12,7 @@ import { loadInsight } from '@/lib/insights';
 import { loadShard, shareUnder, type ProjectorIndex, type ProjectorShard } from '@/lib/tools/data';
 import { HALF_KM, MARATHON_KM, perKm, perUnit, unitKm } from '@/lib/tools/pace';
 import { PREDICTOR_EXAMPLE, TANDA_RANGE_S, marathonRange, personalExponent, riegel, tandaPace, timeForVdot, vdot, type MarathonRange } from '@/lib/tools/predictor';
-import { formatDuration, formatHM, parseDuration } from '@/lib/tools/time';
-import { keypadInput } from '@/lib/keypad';
+import { formatDuration, formatHM, paceRange, parseDuration, roundRange, type TimeRange } from '@/lib/tools/time';
 import { count } from '@/lib/viz/format';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
 import type { HalfGroup } from '@/lib/half-types';
@@ -206,35 +206,23 @@ function checkRace(km: number | null, seconds: number | null, units: UnitSystem)
 /* Inputs                                                              */
 /* ------------------------------------------------------------------ */
 
-function RaceTimeField({ id, label, text, km, onText, error, hint, large = false, inputRef, onEditing }: {
-  id: string; label: ReactNode; text: string; km: number | null; onText: (text: string) => void;
-  error?: string | null; hint?: ReactNode; large?: boolean; inputRef?: RefObject<HTMLInputElement>;
+/**
+ * The times a race's field takes: the paces the tool reads (PACE_MIN to PACE_MAX per km) over its distance; any time while
+ * the distance is not known yet. Hours first from 15 km, minutes first below (parseRaceTime settles the rest).
+ */
+export const raceRange = (km: number | null): TimeRange => (km === null ? { context: 'long', min: 1, max: 99 * 3600 }
+  : roundRange({ context: km >= 15 ? 'long' : 'short', min: km * PACE_MIN, max: km * PACE_MAX }));
+
+/** A race's finish time: the tools' one time field (TimeField) with this tool's reader, parseRaceTime, for its distance. */
+function RaceTimeField({ id, label, value, rejected, km, onChange, error, hint, large = false, optional = false, inputRef, onEditing }: {
+  id: string; label: ReactNode; value: number | null; rejected?: string; km: number | null; onChange: (seconds: number | null) => void;
+  error?: string | null; hint?: ReactNode; large?: boolean; optional?: boolean; inputRef?: RefObject<HTMLInputElement>;
   /** Told when the visitor starts editing (true) and leaves the field (false). */
   onEditing?: (editing: boolean) => void;
 }) {
-  const [touched, setTouched] = useState(false);
-  // While the visitor is typing, a half-typed time ("1", "1:") is not an error yet: errors wait until they leave the field.
-  const [editing, setEditing] = useState(false);
-  const parsed = text.trim() ? parseRaceTime(text, km) : null;
-  const invalid = !editing && touched && text.trim() !== '' && parsed === null;
-  const message = editing ? null : invalid ? 'Try 1:55:00, 1:55 or 22:30.' : error;
-  return (
-    <div className={`tool-field${large ? ' is-large' : ''}`}>
-      <label htmlFor={id}>{label}</label>
-      <input id={id} ref={inputRef} inputMode="decimal" autoComplete="off" spellCheck={false} placeholder={large ? '1:55:00' : 'h:mm:ss'} value={text}
-        aria-invalid={invalid || !!message || undefined} aria-describedby={message || hint ? `${id}-hint` : undefined}
-        onChange={(e) => { if (!editing) { setEditing(true); onEditing?.(true); } onText(keypadInput(e.target, e.nativeEvent)); }}
-        onBlur={() => {
-          setTouched(true);
-          setEditing(false);
-          onEditing?.(false);
-          // Tidy the text only when it reads as a usable race time; an implausible reading is left as typed, next to its error.
-          if (parsed !== null && km !== null && checkRace(km, parsed, 'km').ok && fmtTime(parsed) !== text) onText(fmtTime(parsed));
-        }} />
-      {message ? <p className="tool-field-hint is-error" id={`${id}-hint`}>{message}<KeypadHint /></p>
-        : hint ? <p className="tool-field-hint" id={`${id}-hint`}>{hint}<KeypadHint /></p> : <KeypadHint block />}
-    </div>
-  );
+  return <TimeField id={id} label={label} value={value} rejected={rejected} onChange={onChange} {...raceRange(km)} reader={(text) => parseRaceTime(text, km)}
+    format={fmtTime} error={error} hint={hint} large={large} optional={optional} inputRef={inputRef} onEditing={onEditing} result="prediction"
+    placeholder={large ? '1:55:00' : 'h:mm:ss'} />;
 }
 
 /** A distance typed in the visitor's units, reported in km. Keeps the visitor's text while they type. */
@@ -676,7 +664,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
   };
 
   const pace1 = race1.ok ? race1.seconds / race1.km : null;
-  const timeHint = converted ?? (race1.ok && t1 !== null ? `Read as ${spoken(t1)} · ${fmtPace(pace1!, units)}.` : 'h:mm:ss, or mm:ss for short races.');
+  const timeHint = converted ?? (race1.ok && t1 !== null ? `Read as ${spoken(t1)} · ${fmtPace(pace1!, units)}.` : 'Type 1:55:00 or 15500; for short races 22:30 or 2230.');
   const race1Error = !race1.ok ? race1.message : null;
   const snapHint = (d: Distance) => (d.key === 'custom' && d.preset ? `Treated as ${withArticle(d.preset.name)} (${fmtKm(d.preset.km, units)}).` : undefined);
 
@@ -792,8 +780,8 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
             <DistanceField id={`${uid}-km1`} label="Race distance" km={dist1.typedKm} units={units} suffix={units} hint={snapHint(dist1)}
               onChange={(km) => setQ({ d: 'custom', km: km === null ? '' : String(km) })} />
           ) : null}
-          <RaceTimeField id={`${uid}-t1`} label="Finish time" large text={q.t} km={dist1.km} error={race1Error} onEditing={setTyping}
-            onText={(text) => { setConverted(null); setQ({ t: text }); }} hint={timeHint} />
+          <RaceTimeField id={`${uid}-t1`} label="Finish time" large value={race1.ok ? t1 : null} rejected={race1.ok ? '' : q.t} km={dist1.km} error={race1Error} onEditing={setTyping}
+            onChange={(s) => { if (s !== null) { setConverted(null); setQ({ t: fmtTime(s) }); } }} hint={timeHint} />
           <div className="tool-field predictor-target">
             <span className="tool-label" aria-hidden="true">Predict</span>
             {/* The recent race's own distance is not a prediction, so it is not offered (a greyed option read as broken). */}
@@ -813,10 +801,10 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
                 <DistanceField id={`${uid}-km2`} label="Race distance" km={dist2.typedKm} units={units} suffix={units} hint={snapHint(dist2)}
                   onChange={(km) => setQ({ d2: 'custom', km2: km === null ? '' : String(km) })} />
               ) : null}
-              <RaceTimeField id={`${uid}-t2`} label="Finish time" text={q.t2} km={dist2.km} inputRef={race2Ref}
+              <RaceTimeField id={`${uid}-t2`} label="Finish time" optional value={race2?.ok ? t2 : null} rejected={race2?.ok ? '' : q.t2} km={dist2.km} inputRef={race2Ref}
                 error={race2 && !race2.ok ? race2.message : est?.personal && 'error' in est.personal ? est.personal.error : null}
                 hint={race2?.ok && t2 !== null ? `Read as ${spoken(t2)} · ${fmtPace(race2.seconds / race2.km, units)}.` : undefined}
-                onText={(text) => setQ({ t2: text, d2: q.d2 || dist2.key })} />
+                onChange={(s) => setQ({ t2: s === null ? '' : fmtTime(s), d2: q.d2 || dist2.key })} />
               <AgoSelect id={`${uid}-ago2`} value={q.ago2} onChange={(v) => setQ({ ago2: v })} />
               <AgoSelect id={`${uid}-ago1`} label="When you ran your recent race" value={q.ago} onChange={(v) => setQ({ ago: v })} />
               {est?.personal && 'b' in est.personal ? est.personal.warnings.map((w) => <p key={w} className="tool-field-hint is-error">{w}</p>) : null}
@@ -843,7 +831,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
                 error={tandaIssue?.field === 'wk' && !tandaIssue.missing ? tandaIssue.error : null}
                 onChange={(km) => setQ({ wk: km === null ? '' : String(km) })} />
               {/* The pace is stored per km to 0.1 s; shown in whole seconds per unit, so a typed 9:30/mi reads back as 9:30 and the text is never rewritten mid-typing. */}
-              <DurationField label={`Average training pace (per ${units === 'mi' ? 'mile' : 'km'})`} mode="pace" value={tp === null ? null : Math.round(perUnit(tp, units))} placeholder={units === 'mi' ? '9:30' : '5:55'}
+              <TimeField label={`Average training pace (per ${units === 'mi' ? 'mile' : 'km'})`} {...paceRange(units)} optional value={tp === null ? null : Math.round(perUnit(tp, units))} placeholder={units === 'mi' ? '9:30' : '5:55'}
                 onChange={(s) => setQ({ tp: s === null ? '' : String(Math.round(perKm(s, units) * 10) / 10) })}
                 hint={tandaIssue?.field === 'tp' && tandaIssue.missing ? `${tandaIssue.error} All runs, not just easy ones.` : 'All runs, not just easy ones.'}
                 error={tandaIssue?.field === 'tp' && !tandaIssue.missing ? tandaIssue.error : undefined} />

@@ -42,7 +42,9 @@ export function printCard(cardId: string) {
  * image was saved or a share went through (`report_exported`), a copied link and a print (`tool_used`), and a failure's
  * kind (`site_error` `export`): never a time, a course or the link.
  */
-export default function ReportActions({ id, model, units, link, cardId, gender, onward = null }: { id: string; model: ReportModel; units: UnitSystem; link: string | null; cardId: string; gender: ReportGender; onward?: string | null }) {
+export default function ReportActions({ id, model, units, link, cardId, gender, onward = null, openShare = false }: { id: string; model: ReportModel; units: UnitSystem; link: string | null; cardId: string; gender: ReportGender; onward?: string | null;
+  /** Opened from the runner view's "Save image": the share sheet opens with the report, on its picture. */
+  openShare?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState<Note>(null);
@@ -50,6 +52,7 @@ export default function ReportActions({ id, model, units, link, cardId, gender, 
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const close = useCallback(() => setOpen(false), []);
+  useEffect(() => { if (openShare) { setMounted(true); setOpen(true); } }, [openShare]);
   const sheetId = `${id}-share`;
   const made = useRef<{ key: string; blob: Blob } | null>(null);
   // The image follows the units and the numbers on screen: a change draws it again, and drops the preview of the last one.
