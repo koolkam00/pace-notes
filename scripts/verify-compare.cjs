@@ -132,7 +132,20 @@ assert.equal(index.groups, Object.keys(all.groups).length + all.races.reduce((su
   assert.deepEqual([C.minuteAtPct(dist, 25), C.minuteAtPct(dist, 50), C.minuteAtPct(dist, 75), C.minuteAtPct(dist, 100)], [121, 121, 240, null], 'Nearest-rank minutes (ranks 3, 5, 8, 10)');
   assert.deepEqual(C.middleHalf(dist), { q25: 121, q50: 121, q75: 240 });
   assert.equal(C.middleHalf({ n: 4, after: 2, bins: dist.bins.map((_, i) => (i === 30 ? 2 : 0)) }), null, 'A quartile past the bins draws no bracket');
-  assert.deepEqual(C.undrawn({ n: 6, after: 1, bins: dist.bins.map((_, i) => (i === 29 ? 2 : i === 330 ? 3 : 0)) }), { before: 2, after: 4 }, 'Before 2:00, and from 7:00 on');
+  // 2026-12-19 (review round 1): a group with more than 3 in 100 of its finishes from 7:00 on is drawn to 8:00, so the
+  // picture's range is now an argument. The same hand-made group, on each range: 4 finishes from 7:00 on, 1 from 8:00 on.
+  const tail = { n: 6, after: 1, bins: dist.bins.map((_, i) => (i === 29 ? 2 : i === 330 ? 3 : 0)) };
+  assert.deepEqual(C.undrawn(tail, C.DRAWN), { before: 2, after: 4 }, 'Before 2:00, and from 7:00 on');
+  assert.deepEqual([C.drawnOf(tail), C.undrawn(tail)], [[120, 480], { before: 2, after: 1 }], 'A long tail is drawn to 8:00 and only what is past it is left out');
+  // The rule, at its edge: exactly 3 in 100 from 7:00 on keeps 7:00; one finish more widens.
+  const edge = (late) => ({ n: 1000, after: 0, bins: dist.bins.map((_, i) => (i === 150 ? 1000 - late : i === 350 ? late : 0)) });
+  assert.deepEqual([C.drawnOf(edge(30)), C.drawnOf(edge(31)), C.drawnOf(edge(0))], [[120, 420], [120, 480], [120, 420]], 'Wider only above 3 in 100');
+  assert.equal(C.columns(edge(31)).values.length, 360, 'The wide picture has a column for every minute to 8:00');
+  assert.equal(C.middleHalf({ n: 4, after: 0, bins: dist.bins.map((_, i) => (i === 30 ? 1 : i === 340 ? 3 : 0)) }, C.DRAWN), null, 'A quartile past 7:00 draws no bracket on the 7:00 picture');
+  assert.deepEqual(C.middleHalf({ n: 4, after: 0, bins: dist.bins.map((_, i) => (i === 30 ? 1 : i === 340 ? 3 : 0)) }), { q25: 120, q50: 430, q75: 430 }, 'and is drawn on the 8:00 one');
+  assert.deepEqual([C.pctThan({ value: 99, bound: 'over' }), C.pctThan({ value: 1, bound: 'under' }), C.pctThan({ value: 59, bound: null })], ['more than 99%', 'fewer than 1%', '59%'], 'After "faster than"');
+  assert.deepEqual([C.stepWords(1), C.stepWords(5), C.stepWords(10)], ['minute', '5-minute span', '10-minute span']);
+  assert.ok(C.samePct({ value: 1, bound: 'under' }, { value: 1, bound: 'under' }) && !C.samePct({ value: 1, bound: 'under' }, { value: 1, bound: null }));
   assert.deepEqual([C.gridlines(44609), C.gridlines(2103), C.gridlines(131), C.gridlines(60), C.gridlines(1), C.gridlines(0)], [[20000, 40000], [500, 1000], [50, 100], [20, 40], [1], []]);
   const big = { n: 300 * 70, after: 0, bins: Array.from({ length: BINS }, (_, i) => (i >= 30 && i < 330 ? 70 : 0)) };
   assert.deepEqual([C.columns(big).step, C.columns(big).values.length, C.columns(big).peak], [1, 300, 70]);
@@ -216,6 +229,7 @@ if (!skipRecords) {
   });
   ok();
 
+  const widened = [];
   // ---------- 3b. The helpers against the records: every minute the field takes, every published all-races group ----------
   C.COMPARE_SEXES.forEach((sex, si) => C.COMPARE_AGES.forEach((age, ai) => {
     const values = Float64Array.from(allCells[si * 7 + ai]).sort(), dist = all.groups[`${sex}.${age}`];
@@ -226,6 +240,12 @@ if (!skipRecords) {
     // The quartile minutes are the whole minutes of the ranked finishes.
     const at = (pct) => Math.floor(values[Math.max(1, Math.ceil((pct * values.length) / 100)) - 1] / 60);
     assert.deepEqual(C.middleHalf(dist), { q25: at(25), q50: at(50), q75: at(75) }, `${sex}.${age}: the middle half`);
+    // The picture's range, recounted: to 8:00 exactly when more than 3 in 100 of the group's finishes are at 7:00 or
+    // slower, and the caption counts only what the picture leaves out (review round 1, 2026-12-19).
+    const from7 = slowerFrom(values, 420), from8 = slowerFrom(values, 480), wider = 100 * from7 > 3 * values.length;
+    assert.deepEqual(C.drawnOf(dist), wider ? [120, 480] : [120, 420], `${sex}.${age}: the picture's range`);
+    assert.deepEqual(C.undrawn(dist), { before: values.length - slowerFrom(values, 120), after: wider ? from8 : from7 }, `${sex}.${age}: the finishes outside the picture`);
+    if (wider) widened.push(`${sex}.${age}`);
   }));
   ok();
 
@@ -279,11 +299,12 @@ if (!skipRecords) {
     lines.push('the built page read back');
     ok();
   } else lines.push('no export to read (run after a build to check the page)');
+  lines.push(`${widened.length} all-races groups drawn to 8:00 (${widened.join(', ')})`);
   lines.push(`${int(N)} finishes recounted from the cohort into ${index.groups} groups of ${all.races.length} races; ${clock(example)} is faster than ${share(example)}%`);
 }
 
 // ---------- Copy rules in the page's own source ----------
-for (const file of ['app/tools/compare/page.tsx', 'components/tools/CompareFinish.tsx', 'lib/tools/compare.ts', 'lib/tools/compare-server.ts', 'app/styles/pages/tools/compare.css']) {
+for (const file of ['app/tools/compare/page.tsx', 'components/tools/CompareFinish.tsx', 'lib/tools/compare.ts', 'lib/tools/compare-image.ts', 'lib/tools/compare-server.ts', 'app/styles/pages/tools/compare.css']) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   const lower = source.toLowerCase();
   for (const word of ['arithmetic', 'the wall', 'your chance', 'you would beat', 'you will', 'likely to', 'your odds', 'fastest', 'because']) assert.ok(!lower.includes(word), `${file}: contains "${word}"`);
@@ -299,6 +320,14 @@ for (const file of ['app/tools/compare/page.tsx', 'components/tools/CompareFinis
   // The floor's number is method text and lives on /methodology (rule 15; verify-tools); the sheet only says why a choice is off.
   assert.match(component, /const UNDER = 'Too few finishes';/); assert.equal(MIN, 100, 'The floor the data applies');
   assert.ok(!/trackAnalytics|posthog/i.test(component), 'The page sends no event of its own');
+  // Review round 1 (2026-12-19): a race with no age band says so in the age choice's place; the picture is a slider
+  // whose value text is the answer; the image is made in the browser by a module the page loads on the first press and
+  // carries the disclaimer; no figure in it is typed (the file is in the source list above).
+  assert.match(component, /const NO_AGES = 'No age groups for this race';/); assert.match(component, /\{hasAges \? \(/);
+  assert.match(component, /role="slider" tabIndex=\{0\}[^>]*aria-valuetext=\{said\}/, 'The picture is a slider that says the answer');
+  assert.match(component, /await import\('@\/lib\/tools\/compare-image'\)/, 'The image module is loaded on the press'); assert.match(component, /note: NOT_A_PREDICTION/);
+  const image = fs.readFileSync(path.join(root, 'lib/tools/compare-image.ts'), 'utf8');
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|trackAnalytics|posthog/i.test(image), 'The image is drawn in the browser and sent nowhere');
   assert.match(fs.readFileSync(path.join(root, 'components/methods/MethodsTools.tsx'), 'utf8'), /<Detail id="tools-compare" title="Compare your finish">/, '/methodology#tools-compare exists');
   ok();
 }
