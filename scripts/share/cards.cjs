@@ -74,12 +74,23 @@ module.exports = function shareSets(kit) {
 </svg>`;
   }
 
+  /** Counted squares, the first ones lit: against the right edge beside the words, from the left edge under them. */
+  function unitsSvg(g, w, h, shape) {
+    const rows = Math.ceil(g.total / g.cols), cell = Math.min(w / g.cols, h / rows), pad = cell * 0.09;
+    const x0 = shape === 'wide' ? w - cell * g.cols : 0, y0 = (h - cell * rows) / 2;
+    const lit = g.parts.reduce((a, part) => a + part.n, 0);
+    const sq = (i) => `M${(x0 + (i % g.cols) * cell + pad).toFixed(1)} ${(y0 + Math.floor(i / g.cols) * cell + pad).toFixed(1)}h${(cell - pad * 2).toFixed(1)}v${(cell - pad * 2).toFixed(1)}h${(-(cell - pad * 2)).toFixed(1)}z`;
+    const all = Array.from({ length: g.total }, (_, i) => i);
+    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true" data-lit="${lit}" data-total="${g.total}">
+<path class="sc-unit" d="${all.filter((i) => i >= lit).map(sq).join('')}"/><path class="sc-unit is-lit" d="${all.filter((i) => i < lit).map(sq).join('')}"/></svg>`;
+  }
+
   /** The drawing's markup for the box the words leave it. */
   function artMarkup(card, box, shape) {
     const art = card.art;
     if (!art) return '';
     if (art.kind === 'chart') return renderToStaticMarkup(React.createElement(ChartSvg, { spec: art.spec, label: art.label, units: 'mi', fit: Math.floor(((box.h - 2) * 340) / box.w) }));
-    if (art.kind === 'glyph') return renderToStaticMarkup(React.createElement(IndexGlyph, { glyph: art.glyph }));
+    if (art.kind === 'glyph') return art.glyph.kind === 'units' ? unitsSvg(art.glyph, Math.round(box.w), Math.round(box.h), shape) : renderToStaticMarkup(React.createElement(IndexGlyph, { glyph: art.glyph }));
     return courseSvg(art, Math.round(box.w), Math.round(box.h), shape);
   }
 
@@ -171,11 +182,16 @@ module.exports = function shareSets(kit) {
     const col = () => txt.getBoundingClientRect().width;
     const figureFits = () => (words ? f.getBoundingClientRect().height <= size * 0.98 * 2 + 2 && big.scrollWidth <= col() + 1 : big.getBoundingClientRect().width <= col() + 1);
     while (!figureFits() && size > floor) { size -= 2; f.style.fontSize = `${size}px`; }
-    const steps = wide ? [40, 36, 33, 30, 27] : [62, 56, 50, 46, 42];
+    const steps = wide ? (art ? [40, 36, 33, 30, 27] : [50, 46, 42, 38, 34, 30]) : art ? [62, 56, 50, 46, 42] : [76, 70, 62, 56, 50];
     const gap = wide ? 30 : 56, least = Math.max(400, need);
     const room = () => footTop - gap - (txt.getBoundingClientRect().bottom + gap);
     const lines = () => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight));
-    const fits = (step) => { s.style.fontSize = `${step}px`; return wide || !art ? txt.getBoundingClientRect().bottom <= footTop - gap : room() >= least; };
+    const fits = (step) => {
+      s.style.fontSize = `${step}px`;
+      if (wide) return txt.getBoundingClientRect().bottom <= footTop - gap;
+      // Tall with no drawing: the reading stands on the foot, so it fits while it stays clear of the kicker.
+      return art ? room() >= least : f.getBoundingClientRect().top - q('.sc-k').getBoundingClientRect().bottom >= 80;
+    };
     let sentence = steps.find(fits) ?? null;
     // A long sentence under a large figure: the figure gives way before the sentence goes under its smallest size.
     while (sentence === null && size > floor) { size = Math.max(floor, size - 10); f.style.fontSize = `${size}px`; sentence = steps.find(fits) ?? null; }
@@ -183,7 +199,7 @@ module.exports = function shareSets(kit) {
     const box = art ? art.getBoundingClientRect() : null;
     const faces = [...new Set([...document.fonts].filter((x) => x.status === 'loaded').map((x) => x.family.replace(/['"]/g, '')))];
     return { figure: size, figureFits: figureFits(), sentence, lines: lines(), box: box ? { w: box.width, h: box.height } : null, faces,
-      kicker: q('.sc-k').scrollWidth <= col() + 1, foot: foot.scrollWidth <= foot.clientWidth + 1 };
+      kicker: q('.sc-k').scrollWidth <= q('.sc-k').clientWidth + 1, foot: foot.scrollWidth <= foot.clientWidth + 1 };
   };
 
   async function render(set, { force, only, chromium }) {

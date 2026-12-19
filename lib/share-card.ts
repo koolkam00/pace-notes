@@ -83,15 +83,27 @@ export function accentSentence(headline: string): { accent: string; sentence: st
 export const chartWide = (number: number) => `/og/charts/${number}.png`;
 export const chartTall = (number: number) => `/charts/cards/${number}.png`;
 
+/**
+ * The drawing a chart's card shows: the page's own spec, except a "big number" chart, whose number is the card's figure
+ * already: the card draws the comparison under it as bars (the same values, labels and tones), or nothing without one.
+ */
+export function cardSpec(plot: ChartSpec): ChartSpec | null {
+  if (plot.form !== 'big') return plot;
+  if (!plot.compare?.length) return null;
+  const fmt = plot.compareFmt ?? plot.fmt;
+  return { form: 'bars', rows: plot.compare.map((c) => ({ label: c.label, tone: c.tone, value: c.value })), x: { min: 0, max: Math.max(...plot.compare.map((c) => c.value)), fmt }, fmt };
+}
+
 /** A Top 100 chart's card, or null while its takeaway's guard fails (the chart is in the fallback state). */
 export function chartShareCard(item: CatalogItem, file: ChartFile = readChart(item.slug)): ShareCardModel | null {
   const { words, plot } = chartPageState(item, file);
   if (!words.guard) return null;
   const said = accentSentence(words.headline);
   if (!said) return null;
+  const spec = cardSpec(plot);
   return {
     id: `charts/${item.number}`, page: `/charts/${item.number}`, kicker: `${THEME_NAMES[item.theme]} · No. ${item.number} of ${CATALOG.length}`,
-    figure: accentFigure(said.accent), sentence: said.sentence, chips: [], art: { kind: 'chart', spec: plot, label: words.plain },
+    figure: accentFigure(said.accent), sentence: said.sentence, chips: [], art: spec ? { kind: 'chart', spec, label: words.plain } : null,
     wide: chartWide(item.number), tall: chartTall(item.number),
   };
 }
@@ -104,14 +116,12 @@ function nuggetFigure(f: NuggetFigure): ShareFigure {
 }
 
 /**
- * The picture of a story's figure: the chapter's glyph when the story's nugget is the chapter's lead (lib/index/rows.ts
- * draws and scripts/verify-index.cjs recounts it), else squares counted from the figure the card prints ("47%" lights
- * 47 of 100; "17 of 53" lights 17 of 53), else none.
+ * The picture of a story's figure, where one reads without labels beside it: squares counted from the figure the card
+ * prints ("47%" lights 47 of 100; "17 of 53" lights 17 of 53), else the chapter's glyph when the story's nugget is the
+ * chapter's lead and the glyph is a histogram with its reading lit (lib/index/rows.ts draws it and
+ * scripts/verify-index.cjs recounts it), else none: a glyph of unnamed lines or columns says nothing at card size.
  */
 export function storyArt(nugget: Nugget): ShareArt | null {
-  const lead = CHAPTERS.find((c) => c.lead === nugget.id);
-  const glyph = lead ? chapterGlyph(lead) : null;
-  if (glyph) return { kind: 'glyph', glyph };
   const f = nugget.figure;
   if (!f) return null;
   const unit = (f.unit ?? '').trim();
@@ -121,7 +131,9 @@ export function storyArt(nugget: Nugget): ShareArt | null {
     const total = Number(of[1]);
     return { kind: 'glyph', glyph: { kind: 'units', total, cols: Math.ceil(Math.sqrt(total * 2)), parts: [{ n: Number(f.value), tone: 'signal' }] } };
   }
-  return null;
+  const lead = CHAPTERS.find((c) => c.lead === nugget.id);
+  const glyph = lead ? chapterGlyph(lead) : null;
+  return glyph && glyph.kind === 'cols' && glyph.values.length >= 20 && glyph.tones.includes('signal') ? { kind: 'glyph', glyph } : null;
 }
 
 export const storyWide = (slug: string) => `/og/stories/${slug}.png`;

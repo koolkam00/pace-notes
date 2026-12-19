@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
+import { joinRanges } from '@/components/ui/keepTogether';
 import type { ShareCardModel } from '@/lib/share-card';
 import { SHARE_HOST } from '@/lib/share-card';
 
 /** A sentence with its one *…* span in italics (the card's figure already carries the orange). */
 function sentence(text: string): ReactNode {
-  return text.split(/(\*[^*]+\*)/).filter(Boolean).map((part, i) => (part.startsWith('*') && part.endsWith('*') && part.length > 2
+  return joinRanges(text).split(/(\*[^*]+\*)/).filter(Boolean).map((part, i) => (part.startsWith('*') && part.endsWith('*') && part.length > 2
     ? <em key={i}>{part.slice(1, -1)}</em> : <span key={i}>{part}</span>));
 }
 
@@ -23,12 +24,12 @@ export default function ShareCard({ card, shape, art }: { card: ShareCardModel; 
         <p className="sc-k">{card.kicker}</p>
         <p className={`sc-f${f.words ? ' is-words' : ''}`}><span className="sc-f-big">{f.big}</span>{f.small ? <span className="sc-f-small">{f.small}</span> : null}</p>
         <p className="sc-s">{sentence(card.sentence)}</p>
+        {card.chips.length ? <p className="sc-chips">{card.chips.map((c) => <span key={c} className="sc-chip">{c}</span>)}</p> : null}
       </div>
       {card.art ? <div className={`sc-art is-${card.art.kind}`}>{art}</div> : null}
       <div className="sc-foot">
         <span className="sc-mark" aria-hidden="true"><i /><i /><i /></span>
         <b>Pace Notes</b>
-        {card.chips.length ? <span className="sc-chips">{card.chips.map((c) => <span key={c} className="sc-chip">{c}</span>)}</span> : null}
         <span className="sc-url">{SHARE_HOST}{card.page}</span>
       </div>
     </div>

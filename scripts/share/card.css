@@ -21,8 +21,9 @@ p { margin: 0; }
 .sc-mark i:nth-child(1) { left: 20%; right: 20%; top: 29%; }
 .sc-mark i:nth-child(2) { left: 30%; right: 20%; top: 47.5%; }
 .sc-mark i:nth-child(3) { left: 20%; right: 33%; top: 66%; }
-.sc-chips { display: flex; gap: 8px; margin-right: 6px; }
-.sc-chip { padding: 3px 12px; border: 1px solid var(--rule-strong); border-radius: 999px; font-size: .72em; font-weight: 500; color: var(--ink-2); }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.sc-chip { padding: 4px 13px; border: 1px solid var(--rule-strong); border-radius: 999px; font: 500 18px/1.3 var(--sans); color: var(--ink-2); white-space: nowrap; }
+.is-tall .sc-chip { font-size: 24px; padding: 6px 18px; }
 .sc-url { font-variant-numeric: normal; }
 .sc-art { position: absolute; display: flex; flex-direction: column; justify-content: center; }
 .sc-art svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -32,12 +33,14 @@ p { margin: 0; }
 .sc.is-wide { width: 1200px; height: 630px; }
 .is-wide .sc-txt { position: absolute; left: 64px; top: 60px; width: 508px; }
 .is-wide.is-bare .sc-txt { width: 1072px; }
+.is-wide .sc-k { width: 1072px; }
 .is-wide .sc-f { margin: 30px 0 20px; font-size: 150px; }
 .is-wide .sc-f.is-words { font-size: 84px; }
 .is-wide .sc-s { font-size: 40px; }
-.is-wide.is-bare .sc-s { max-width: 880px; }
-.is-wide .sc-art { right: 64px; top: 72px; width: 520px; height: 430px; }
-.is-wide .sc-art.is-glyph { top: 110px; height: 360px; }
+.is-wide.is-bare .sc-f { font-size: 200px; margin: 34px 0 26px; }
+.is-wide.is-bare .sc-s { max-width: 900px; }
+.is-wide .sc-art { right: 64px; top: 104px; width: 520px; height: 404px; }
+.is-wide .sc-art.is-glyph { top: 124px; height: 340px; }
 .is-wide .sc-foot { left: 64px; right: 64px; bottom: 44px; height: 40px; font-size: 24px; }
 .is-wide .sc-foot b { font-size: 32px; }
 .is-wide .sc-mark { width: 40px; height: 40px; }
@@ -62,3 +65,9 @@ p { margin: 0; }
 .sc-prof-line { fill: none; stroke: var(--ink); stroke-linejoin: round; }
 .sc-prof-base { stroke: var(--ink-3); }
 .sc-end { font-family: var(--sans); font-weight: 500; fill: var(--ink-3); }
+.sc-unit { fill: var(--fill-quiet); }
+.sc-unit.is-lit { fill: var(--signal); }
+/* Tall with no drawing: the kicker stays at the top and the reading stands on the foot, like a poster. */
+.is-tall.is-bare .sc-txt { bottom: 164px; display: flex; flex-direction: column; }
+.is-tall.is-bare .sc-k { margin-bottom: auto; }
+.is-tall.is-bare .sc-f { font-size: 300px; margin: 44px 0 36px; }
