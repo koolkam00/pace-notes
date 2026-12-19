@@ -10,7 +10,7 @@
 .cmp-side { display: contents; }
 .cmp-else.is-side { display: none; }
 /* The page ends as wide as it began: the way back at the left gutter, how we know at the right. */
-.tool-page.cmp-page > div.chapter-end { max-width: none; margin-top: var(--s-8, 64px); }
+.tool-page.cmp-page > div.chapter-end { max-width: none; margin-left: 0; margin-top: var(--s-8); }
 
 /* ---------- Compared with: one ruled row, the group in words and one way to change it ---------- */
 .cmp-among { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; margin-top: 14px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }

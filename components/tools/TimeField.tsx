@@ -90,7 +90,7 @@ export interface TimeFieldProps {
  *   for ("345" is 3:45, "4" is 4:00), so a phone's number pad needs no colon; its dot key types one too (lib/keypad.ts).
  * - Text the field cannot use (empty, unreadable, outside the range) is never passed to the parent: the results stay at
  *   the last good time and the message under the field names the range ("Enter a time from 1:30 to 8:00. Showing your
- *   last valid plan."). The message waits for a pause in typing or for the field to be left, sets aria-invalid, is the
+ *   last valid plan."; the goal field, `big`, names the range alone). The message waits for a pause in typing or for the field to be left, sets aria-invalid, is the
  *   field's description (aria-describedby) and is announced politely (a role="status" copy for screen readers).
  * - − and + (with `step`): 44 px buttons round the field that move the time to the next multiple of the step, inside the
  *   range. They work from the time in use, so they also get a visitor out of text the field could not read.
