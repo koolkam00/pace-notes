@@ -116,14 +116,13 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
   // Each bracketing line is labelled above itself, never below (a label under its line reads as the band below's), at
   // one fixed place: the plot's left edge, inside the plot, as the elevation and shape charts label theirs (round 6:
   // labels at the right end, mid-plot or beside the needle read as a ragged scale, and London's "4:30" beside the needle
-  // read as its label). Only where the chart opens with its needle in the left third (it would cross every label there)
-  // do all of them take the right edge instead. A label that would meet a mark, the edition's label or the resting
+  // read as its label). Since December 19, 2026 that edge is a gutter no edition stands in (above), so the labels never
+  // take the right edge. A label that would meet a mark, the edition's label or the resting
   // needle is never moved: it hides below the plot width at which it clears them (a width class), and where it clears
   // them at no width its line is drawn unlabelled.
   const marks = [...dots, ...along];
-  const right: boolean = false;
   // A thing at plot fraction fx, r px either side, clears a label wpx wide at the edge from this plot width up.
-  const clearFrom = (fx: number, r: number, wpx: number) => { const room = right ? 1 - fx : fx; return room > 0 ? (wpx + r) / room : Infinity; };
+  const clearFrom = (fx: number, r: number, wpx: number) => { const room = fx; return room > 0 ? (wpx + r) / room : Infinity; };
   const grid = lines.map((v) => {
     const text = hm(v);
     const wpx = textWidth(text, 12, 500) + 6;
@@ -138,8 +137,8 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
     // (keepClearOf, below).
     for (const t of taken) {
       if (!(t.y0 < bottom && top < t.y1)) continue;
-      // Left: off + fx·W − MARGIN ≥ wpx. Right: off + w + fx·W + MARGIN ≤ W − wpx.
-      const [gap, rate] = right ? [t.off + t.w + MARGIN + wpx, 1 - t.fx] : [wpx + MARGIN - t.off, t.fx];
+      // off + fx·W − MARGIN ≥ wpx.
+      const [gap, rate] = [wpx + MARGIN - t.off, t.fx];
       const from = gap <= 0 ? 0 : rate > 0 ? gap / rate : Infinity;
       if (from > REF_WIDTH) need = Math.max(need, from);
     }
@@ -151,7 +150,7 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
   // the Values table keep it (Frankfurt at 195 px, round 4 merge).
   for (const g of grid.filter((g) => !g.hidden)) {
     const w = textWidth(g.label, 12, 500) + 6;
-    keepClearOf(placed, (width) => ({ x0: right ? width - w : 0, x1: right ? width : w, y0: g.y * height - 14, y1: g.y * height - 3 }), height);
+    keepClearOf(placed, (width) => ({ x0: 0, x1: w, y0: g.y * height - 14, y1: g.y * height - 3 }), height);
   }
   // A label a gridline runs through breaks the line under it (a knockout halo), so the line never crosses the text.
   placed = placed.map((l) => {
@@ -165,7 +164,7 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
         {grid.map((g) => (
           <g key={g.label}>
             <rect className="grid-line" x="0" y={pc(g.y)} width="100%" height="1" />
-            {g.hidden ? null : <text className={`tick grid-label${g.cls ? ` ${g.cls}` : ''}`} x={right ? '100%' : '0'} y={pc(g.y)} dy={-5} textAnchor={right ? 'end' : undefined}>{g.label}</text>}
+            {g.hidden ? null : <text className={`tick grid-label${g.cls ? ` ${g.cls}` : ''}`} x="0" y={pc(g.y)} dy={-5}>{g.label}</text>}
           </g>
         ))}
       </g>
