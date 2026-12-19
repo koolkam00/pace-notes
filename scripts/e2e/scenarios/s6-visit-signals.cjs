@@ -15,9 +15,20 @@ const { ROOT } = require('../inspect.cjs');
 
 const PHONE = { viewport: { width: 390, height: 844 }, mobile: true };
 // The home page's sections since the redesign (WP1, October 17, 2026): the steps and the story teaser are gone.
-const HOME_SECTIONS = ['hero', 'paths', 'stakes', 'guide', 'cta'];
+// 2026-12-19: the rebuilt home page (the site-ten spec, section 1) keeps the five ids; the rows (guide) now come
+// before the finding (stakes), and cta is the closing trust line.
+const HOME_SECTIONS = ['hero', 'paths', 'guide', 'stakes', 'cta'];
 // The home page's links to a story: its chapter list (the guide), since the story cards left it.
+// 2026-12-19: the rebuilt home page has no chapter list. A reader reaches a story by its Research row and /research's
+// chapter list, so each story read below takes those two steps.
+const HOME_RESEARCH = 'main a.home-row[href="/research"]';
 const HOME_STORY = 'main .chapter-list a[href^="/stories/"]';
+const toResearch = async page => {
+  await page.evaluate(selector => document.querySelector(selector).click(), HOME_RESEARCH);
+  await page.waitForURL(url => new URL(url).pathname === '/research');
+  await page.waitForSelector(HOME_STORY, { timeout: 30000 });
+  await page.waitForTimeout(1500);
+};
 const SENTINEL = 'E2E sentinel Private Name 3:16:41';
 // A recording shows the elements a test adds to the page (a broken image, a missing script) like any other.
 const IN_RECORDING = /\(\/s\/\)/;
@@ -50,6 +61,7 @@ async function reading(h) {
     await page.waitForTimeout(400);
   };
   // Story A, read to the end, then back to the (much longer) home page by the header logo: a client-side navigation.
+  await toResearch(page);
   await page.evaluate(selector => document.querySelector(selector).click(), HOME_STORY);
   await page.waitForURL(url => new URL(url).pathname.startsWith('/stories/'));
   const storyA = new URL(page.url()).pathname;
@@ -75,6 +87,7 @@ async function reading(h) {
   await page.waitForSelector('#hero-title', { timeout: 30000 });
   await page.waitForTimeout(1500);
   // Story B, read to the end, then the tab leaves the site with a full load: the story's own $pageleave.
+  await toResearch(page);
   const storyB = await page.evaluate(([selector, a]) => [...document.querySelectorAll(selector)].map(el => new URL(el.href).pathname).find(href => href !== a), [HOME_STORY, storyA]);
   await page.evaluate(([selector, href]) => [...document.querySelectorAll(selector)].find(el => new URL(el.href).pathname === href).click(), [HOME_STORY, storyB]);
   await page.waitForURL(url => new URL(url).pathname === storyB);
@@ -108,14 +121,18 @@ async function reading(h) {
   const sections = named(run, 'section_viewed').filter(p => p.$pathname === '/' && views[0] && p.$pageview_id === views[0].$pageview_id).map(p => p.section);
   h.check('each home section is counted once, in page order', JSON.stringify(sections) === JSON.stringify(order), { sent: sections, page: order });
   // The home page's sections since October 16, 2026, and none of them a chapter-* (autopilot/metrics.md counts those on /).
-  h.check('the home page marks hero, paths, stakes, guide and cta, in that order', JSON.stringify(order) === JSON.stringify(HOME_SECTIONS), order);
+  h.check('the home page marks hero, paths, guide, stakes and cta, in that order', JSON.stringify(order) === JSON.stringify(HOME_SECTIONS), order);
   h.check('no chapter-* section is sent from the home page', !named(run, 'section_viewed').some(p => p.$pathname === '/' && String(p.section).startsWith('chapter-')), shown(named(run, 'section_viewed').filter(p => p.$pathname === '/')));
   // Once the SDK has loaded, the site's events join its batch (sent every few seconds) instead of one request each.
   const perRequest = run.sent.map(r => (r.events || []).filter(e => e.event === 'section_viewed').length).filter(n => n);
   h.check('section views are sent in batches, not one request each', perRequest.some(n => n >= 2), perRequest);
   h.check('units_changed only on a real change (km, then mi)', JSON.stringify(named(run, 'units_changed').map(p => p.units)) === '["km","mi"]', shown(named(run, 'units_changed')));
   const story = views.find(p => p.$pathname === storyA);
-  h.check('the story\'s page view names the home page and its reading figures', story && story.$prev_pageview_pathname === '/' && Number.isInteger(story.$prev_pageview_duration) && story.$prev_pageview_max_scroll_percentage > 0, story && shown([story]));
+  // 2026-12-19: the page after the home page is /research now (the story follows it), so /research's page view is the
+  // one that names the home page and its reading figures; the story's names /research.
+  const research = views.find(p => p.$pathname === '/research');
+  h.check('the page view after the home page names it and its reading figures', research && research.$prev_pageview_pathname === '/' && Number.isInteger(research.$prev_pageview_duration) && research.$prev_pageview_max_scroll_percentage > 0, research && shown([research]));
+  h.check('the story\'s page view names /research and its reading figures', story && story.$prev_pageview_pathname === '/research' && Number.isInteger(story.$prev_pageview_duration) && typeof story.$prev_pageview_max_scroll_percentage === 'number', story && shown([story]));
   // A story read to the end, then a client-side navigation to a longer page, stays read to the end (the next page's
   // height does not count), under the story's own path.
   const home = views.find(p => p.$pathname === '/' && p.$prev_pageview_pathname === storyA);
@@ -928,7 +945,10 @@ async function halfSections(h) {
 // Every page that fetches data, with each of its data requests failing. Tools are taken from the registry.
 const ERROR_STATE = '.tool-state.is-error, .projector-quick-text.is-error, [role="alert"], .feedback-error, .guide-error';
 const OTHER_DATA_PAGES = [
-  { path: '/', label: 'home page race replay' },
+  // 2026-12-19: the rebuilt home page removes the replay when its file fails (the site-ten spec, section 1: "failed
+  // (the plot is removed; H1, dek and form stand alone)"), so its error state is the figure's absence with the title
+  // and the form still shown, not a message.
+  { path: '/', label: 'home page race replay', stands: { gone: '.home-replay', kept: ['#hero-title', 'form.home-plan button[type="submit"]'] } },
   { path: '/stories/race-replay' },
   { path: '/tools/predictor?d=half&t=1:45:00', label: 'the predictor with a half typed' },
   { path: '/report?s=0:25:50,0:52:24,1:19:06,1:45:54,2:13:18,2:42:41,3:16:39,3:49:12,4:03:31&course=berlin', label: 'the race report' },
@@ -945,7 +965,9 @@ async function dataFailure(h, target) {
   await page.waitForTimeout(1500);
   if (target.act) await target.act(page).catch(error => h.check('the page could be used', false, String(error).split('\n')[0]));
   const reported = () => named(run, 'site_error').some(p => p.category === 'data_fetch');
-  const visible = () => page.evaluate(selector => [...document.querySelectorAll(selector)].some(el => el.getClientRects().length && el.textContent.trim())
+  const visible = () => target.stands
+    ? page.evaluate(({ gone, kept }) => !document.querySelector(gone) && kept.every(selector => { const el = document.querySelector(selector); return el && el.getClientRects().length && el.textContent.trim(); }), target.stands)
+    : page.evaluate(selector => [...document.querySelectorAll(selector)].some(el => el.getClientRects().length && el.textContent.trim())
     || /could not (be )?load|could not be verified/i.test(document.body.innerText), ERROR_STATE);
   const opened = Date.now();
   // Read once the page has settled: an action can retry the failed file (the runner search does on Enter), and for a

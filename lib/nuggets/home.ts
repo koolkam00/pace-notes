@@ -4,7 +4,8 @@
  *
  * - site.totals (one of WP0-C's reference nuggets): the H1's "N million" and the kicker's cities and years, all from the
  *   eligible family.
- * - home.second20k: the page's one guess (#stakes). Of every eligible finish, the share whose second 20K was faster
+ * - home.second20k: until December 19, 2026 the page's one guess (#stakes); the rebuilt home page asks no guess, and the
+ *   nugget now only feeds types.second20k on /stories/pacing-types (its `page` keeps the old address as a record). Of every eligible finish, the share whose second 20K was faster
  *   than its first, from the pacing-shapes pack (the "Faster second 20 km" row, its count over its n). "Only" needs the
  *   share under one half; the answer counts out of 100, as the guess does, then gives the plain fraction (inWords):
  *   "Only about 4 did: 1 in 25." The figure is that fraction. Same family as the
