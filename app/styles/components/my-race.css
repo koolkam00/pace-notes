@@ -23,6 +23,9 @@ html[data-my-race] .my-race { display: flex; align-items: center; justify-conten
 }
 .my-race-clear:hover { color: var(--ink); }
 
+/* Under an index title the row is as wide as the line above it, so Clear stays beside the race it clears. */
+.index-hero > .my-race { max-width: 30rem; }
+
 /* On a night band. */
 .my-race[data-tone='night'] .my-race-link { color: var(--night-ink); }
 .my-race[data-tone='night'] .my-race-label, .my-race[data-tone='night'] .my-race-link .arrow-icon, .my-race[data-tone='night'] .my-race-clear { color: var(--night-ink-3); }

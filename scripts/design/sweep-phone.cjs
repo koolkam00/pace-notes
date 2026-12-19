@@ -63,6 +63,9 @@ function inspect() {
     if (!el || seen.has(el) || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TITLE', 'DESC', 'OPTION'].includes(el.tagName)) continue;
     seen.add(el);
     if (hidden(el)) continue;
+    // The one exemption: the wristband sheet is a picture of the printed strips, scaled to the column and printed at
+    // full size (app/styles/pages/tools/pace-band-strip.css); its numbers are read on paper, not on the screen.
+    if (el.closest('.pace-band-sheet')) continue;
     let size = parseFloat(getComputedStyle(el).fontSize);
     const svg = el.closest('svg');
     if (svg && el !== svg) {
