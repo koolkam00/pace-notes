@@ -435,7 +435,8 @@ ok(!/Plan your race/.test(read('lib/tools/registry.ts') + read('lib/chapters.ts'
   const css = read('app/styles/components/index-row.css');
   ok(/\.irow-title \{[^}]*text-wrap: pretty/.test(css) && !/\.irow-title[^{]*\{[^}]*text-wrap: balance/.test(css), 'a row\'s title is never balanced into short lines');
   ok(/\.iglyph \{[^}]*width: 96px; height: 48px/.test(css), 'the glyph is 96 × 48');
-  ok(/@media \(min-width: 900px\) \{[\s\S]*?\.irows\.is-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); column-gap: 56px; \}/.test(css), 'three columns with a 56 px gap on a desktop');
+  ok(/@media \(min-width: 1180px\) \{\s*\.irows\.is-grid, \.irows\.is-grid\.is-sentences \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); column-gap: 56px; \}/.test(css), 'three columns with a 56 px gap on a desktop');
+  ok(/\.irows\.is-grid \.irow\.is-long\.has-lead \{ grid-template-areas: "lead title title" "lead line glyph"; \}/.test(css), 'in columns a sentence title takes the full row width, so it never breaks into three short lines');
   ok(/\.irow \{[^}]*min-height: 84px/.test(css), 'a row is a tap target of 84 px or more');
 }
 

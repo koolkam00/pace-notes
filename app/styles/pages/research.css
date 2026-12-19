@@ -102,7 +102,7 @@
 }
 /* Twelve chapters are four lines of three: on a desktop the three parts run on as one grid (their labels stay on
    narrower screens, where each part is a list of its own), and the markers carry the order. */
-@media (min-width: 900px) {
+@media (min-width: 1180px) {
   .chapter-list.is-expanded { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 56px; border-bottom: 1px solid var(--rule); }
   .chapter-list.is-expanded .chapter-part, .chapter-list.is-expanded .chapter-entries { display: contents; }
   .chapter-list.is-expanded .chapter-part-label { display: none; }

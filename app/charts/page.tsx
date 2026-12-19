@@ -35,7 +35,7 @@ export default function ChartsHub() {
         <h1 className="t-title">Top {rows.length} charts</h1>
         <p className="index-dek">{everyFinding(rows) ? `${n} findings, one picture each.` : `${n} charts, one picture each.`}</p>
       </header>
-      <ol className="irows is-grid" aria-label="Every chart">
+      <ol className="irows is-grid is-sentences" aria-label="Every chart">
         {rows.map((r) => (
           <li key={r.number}>
             <Link href={r.href} className={indexRowClass({ lead: 'no', long: true })} data-index-row={r.number}>

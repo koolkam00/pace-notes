@@ -89,20 +89,28 @@
 
 @media (min-width: 600px) {
   .irows.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
+  /* Rows whose titles are sentences (the charts) keep one column until two have room for them. */
+  .irows.is-grid.is-sentences { grid-template-columns: minmax(0, 1fr); }
 }
-/* Desktop: three columns. Rows of one line of the grid share a height, so the hairlines run level across the page. */
+/* A wide screen: more air, and the rows of one line of the grid share a height so the hairlines run level. */
 @media (min-width: 900px) {
   .index-page { padding: var(--s-8) 0 var(--s-9); }
   .index-hero { margin-bottom: var(--s-6); }
-  .irows.is-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 56px; }
+  .irows.is-grid { column-gap: 56px; }
   .irows.is-grid .irow { height: 100%; align-content: start; }
   .irows.is-grid .irow-title { align-self: start; }
   .irows.is-grid .iglyph { align-self: start; }
-  .irow.has-lead.is-no { grid-template-columns: 26px minmax(0, 1fr) 96px; column-gap: 10px; }
+  /* In columns a sentence title takes the row's full width, over the line and its glyph: beside the glyph it broke
+     into three short lines (a 47-character title in a third of the page). */
+  .irows.is-grid.is-sentences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .irows.is-grid .irow.is-long.has-lead { grid-template-areas: "lead title title" "lead line glyph"; }
+  .irows.is-grid .irow.is-long .iglyph { margin-top: 3px; }
+}
+/* Desktop: three columns (two stay until the row has room for its title beside the glyph). */
+@media (min-width: 1180px) {
+  .irows.is-grid, .irows.is-grid.is-sentences { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 56px; }
   .irows.is-grid .irow-title { font-size: 1.25rem; }
-  /* A chart's title is a sentence of up to 47 characters beside its glyph: one size down, so it sets in two lines
-     and never in three short ones. */
-  .irows.is-grid .irow.is-no .irow-title { font-size: 1.125rem; line-height: 1.2; letter-spacing: -0.005em; }
+  .irows.is-grid .irow.has-lead.is-no { grid-template-columns: 26px minmax(0, 1fr) 96px; column-gap: 10px; }
 }
 
 /* A half reading's distance label inside a row: plain small words under the line (the row is already a link, and a
