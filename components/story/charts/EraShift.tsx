@@ -29,7 +29,9 @@ function stack(xs: number[], { r, width }: { r: number; width: number }): number
   });
 }
 
-export default function EraShift({ rows, domain, ticks, label, axisTitle, values }: {
+export default function EraShift({ rows, domain, ticks, label, axisTitle, title, values }: {
+  /** The value axis's title in words, above the plot. */
+  title?: ReactNode;
   rows: ShiftRow[]; domain: [number, number]; ticks: { value: number; label: string }[]; label: string; axisTitle?: { start?: string; end?: string }; values?: ReactNode;
 }) {
   const x = linear(domain);
@@ -74,7 +76,7 @@ export default function EraShift({ rows, domain, ticks, label, axisTitle, values
     </Plot>
   );
   return (
-    <ChartFrame className="era-shift" label={label} height={phone.height} heightMd={wide.height} plot={plot}
+    <ChartFrame className="era-shift" label={label} height={phone.height} heightMd={wide.height} plot={plot} axisTitle={title}
       axis={<Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} title={axisTitle} />}
       values={values} />
   );

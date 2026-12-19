@@ -13,6 +13,9 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
       headline: `In the typical edition, women's finishes were *${pct(n(v.front), 1)}* slower than men's at the 5th percentile but ${pct(n(v.back), 1)} at the 90th.`,
       fallback: "Women's and men's finish times compared percentile by percentile.",
     }),
+    axis: "How much slower women's finishes were than men's, at each percentile of the field",
+    unit: 'slower',
+    noun: 'percentile',
   },
   'younger-finishes-slowed-more': {
     title: "Younger men's finishes slowed down more often",

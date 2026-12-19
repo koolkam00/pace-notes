@@ -4,8 +4,9 @@
  */
 import type { BigSpec, FlowSpec, HeatmapSpec, WaffleSpec } from '@/lib/charts/spec';
 import { fmt } from '@/lib/charts/fmt';
-import { T, Txt, W, fillOf, r1, textTone, tw, valueText, wrap, type Ctx } from './kit';
+import { T, Txt, widthOf, fillOf, r1, textTone, tw, valueText, wrap, type Ctx } from './kit';
 import type { Drawn } from './rows';
+import { bigSteps } from '@/lib/charts/walk';
 
 /** The row title's lines: the last is the longest run of final words that fits `gutter`, the rest wrap to `above`. */
 function rowTitleLines(text: string, gutter: number, above: number): string[] {
@@ -17,6 +18,7 @@ function rowTitleLines(text: string, gutter: number, above: number): string[] {
 }
 
 export function Heatmap(s: HeatmapSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const nr = s.rows.length, nc = s.cols.length;
   const lw = Math.min(120, Math.max(...s.rows.map((l) => tw(l, T.label))) + 10);
   const colTitle = s.colTitle ? 22 : 0;
@@ -75,6 +77,7 @@ function squares(shares: number[], keep: boolean[]): number[] {
 }
 
 export function Waffle(s: WaffleSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const items = [...s.parts.map((p) => ({ label: p.label, share: p.share, tone: p.tone as string })), ...(s.rest ? [{ label: s.rest, share: 1 - s.parts.reduce((a, p) => a + p.share, 0), tone: 'faint' }] : [])];
   // The grid takes the frame's height (or 230 units) and the legend the width left beside it, 120 units at least.
   const target = Math.min(230, (ctx.fit ?? 230) - 4);
@@ -114,7 +117,48 @@ export function Waffle(s: WaffleSpec, ctx: Ctx): Drawn {
   return { height, node };
 }
 
+/**
+ * A big figure on its chart's page (the site-ten spec, sections 0.5 and 4): the comparison bars are the picture, each
+ * 28 units tall under its own name, its value at its end. Where the bars can be stepped through (lib/charts/walk.ts
+ * bigSteps) the figure is the page readout's and is not drawn again; where they are another measure, the figure
+ * stands over them at the readout's size, in ink, with its caption. Before December 19, 2026 the page drew the card's
+ * 120-unit figure in the signal ink over two 16-unit bars.
+ */
+function BigOnPage(s: BigSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
+  const steps = bigSteps(s);
+  const cmp = s.compare ?? [];
+  const texts = cmp.map((c) => valueText(c.value, s.compareFmt ?? s.fmt, ctx));
+  const vw = cmp.length ? Math.max(...texts.map((t) => tw(t, T.value, 'i600'))) + 8 : 0;
+  const max = Math.max(...cmp.map((c) => c.value), 0);
+  const capLines = steps ? [] : wrap(s.caption, W, 17, 'i500');
+  const head = steps ? 0 : 44 + 8 + capLines.length * 22 + 10;
+  const rh = 62, bar = 28;
+  const cyOf = (i: number) => head + i * rh + 24 + bar / 2;
+  const height = head + cmp.length * rh + 2;
+  const node = (
+    <g>
+      {steps ? null : <text className="cx-big is-strong" x={0} y={40} style={{ fontSize: '44px', fontWeight: 660 }}>{fmt(s.value, s.fmt, ctx.units)}</text>}
+      {capLines.map((l, k) => <Txt key={k} x={0} y={44 + 24 + k * 22} cls="cx-caption">{l}</Txt>)}
+      {cmp.map((c, i) => {
+        const cy = cyOf(i);
+        const w = max > 0 ? ((W - vw) * c.value) / max : 0;
+        return (
+          <g key={c.label} className={c.tone === 'signal' ? 'is-lit' : undefined}>
+            <Txt x={0} y={cy - bar / 2 - 8} cls={`cx-label ${textTone(c.tone)}`}>{c.label}</Txt>
+            <rect className={fillOf(c.tone)} x={0} y={r1(cy - bar / 2)} width={r1(Math.max(1, w))} height={bar} rx={1.5} />
+            <Txt x={w + 6} y={cy + 5} cls={`cx-value ${textTone(c.tone)}`}>{texts[i]}</Txt>
+          </g>
+        );
+      })}
+    </g>
+  );
+  return { height, node, marks: steps ? cmp.map((_, i) => ({ x: 0, y: cyOf(i) })) : undefined };
+}
+
 export function Big(s: BigSpec, ctx: Ctx): Drawn {
+  if (ctx.page) return BigOnPage(s, ctx);
+  const W = widthOf(ctx);
   const figure = fmt(s.value, s.fmt, ctx.units);
   const size = Math.min(120, (W / Math.max(1, tw(figure, 1, 'b660'))) * 0.92);
   const capLines = wrap(s.caption, W, 17, 'i500');
@@ -152,6 +196,7 @@ export function Big(s: BigSpec, ctx: Ctx): Drawn {
 }
 
 export function Flow(s: FlowSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const height = ctx.fit ?? s.height ?? 330;
   const top = 26, bottom = height - 4;
   const nodeW = 10, gap = 6;

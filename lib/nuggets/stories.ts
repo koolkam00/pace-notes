@@ -516,8 +516,9 @@ export function roundTopFrom(marks: FinishTimes['marks']): Nugget {
     // The figure and its key say how far above expected; the sentence gives the count and the minute.
     headline: `${count(top.minute_before)} finishes landed between ${before}:00 and ${before}:59.`,
     fallback: `${count(top.minute_before)} finishes landed between ${before}:00 and ${before}:59.`,
-    // One decimal: the figure is a size a reader feels ("1.7×"); the towers' Values keep the two-decimal ratios.
-    figure: { value: top.ratio.toFixed(1), unit: '×', sr: `${top.ratio.toFixed(1)} times` }, key: `as many finishes as expected in the minute before ${top.mark}`,
+    // Two decimals (2026-12-19, the site-ten spec 0.4: a ratio is two decimals everywhere), so the hero, the towers'
+    // readout, All numbers and the goal page print one figure for one pile-up; its baseline is named in the key ("expected").
+    figure: { value: top.ratio.toFixed(2), unit: '×', sr: `${top.ratio.toFixed(2)} times` }, key: `as many finishes as expected in the minute before ${top.mark}`,
   };
 }
 

@@ -48,6 +48,7 @@ export type ChartsManifest = {
 };
 
 type V = Record<string, number | string>;
+import type { Note } from './spec';
 /** What a takeaway asserts: the sentence (one *…* accent) when the guard holds, a neutral one when it does not. */
 export type Takeaway = { guard: boolean; headline: string; fallback: string };
 
@@ -71,4 +72,20 @@ export type ChartText = {
    * (review round m9, November 20, 2026).
    */
   neutralPlot?: (plot: ChartSpec, v: V) => ChartSpec;
+  /**
+   * The value axis's title in words, set above the plot on the chart's page (the site-ten spec, section 0.5, step 4)
+   * where the spec's own axis carries none: what the bars or rows measure, with the unit, as a short label. It names a
+   * quantity and states no reading, so it stays in the fallback state. Added December 19, 2026.
+   */
+  axis?: string;
+  /** The unit of the page readout's figure ("slower") where the spec's axis names none. */
+  unit?: string;
+  /** The noun the page readout sets after a mark's name ("5th" reads "5th percentile"), where the name alone is bare. */
+  noun?: string;
+  /**
+   * The direct labels the page draws in place of the spec's notes (the card keeps the notes): words that name the
+   * marks the takeaway is about, with no number, since on the page the sentence and the readout carry the number
+   * (December 19, 2026: a first-phone-screen review counted the same figure three times). Only while the guard holds.
+   */
+  pageNotes?: (plot: ChartSpec, v: V) => Note[];
 };

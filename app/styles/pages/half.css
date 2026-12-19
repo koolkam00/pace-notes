@@ -49,8 +49,19 @@
    390 px phone). In a figure under 300 px (a 320 px phone, 200% zoom), where the form
    gives each name a line of its own, the two shares move up beside the city's name (the dense flow puts each row's value
    in the hole its label leaves) and the track takes the whole width below them. */
-.half-cities { max-width: var(--measure-figure); }
-.half-cities .viz-frame.dumbbell .dumbbell-rows, .half-cities .viz-frame.dumbbell .dumbbell-axis { grid-template-columns: 5.25rem minmax(0, 1fr) 4.75rem; }
+.half-cities { max-width: 36rem; }
+.half-cities .viz-frame.dumbbell .dumbbell-rows, .half-cities .viz-frame.dumbbell .dumbbell-axis { grid-template-columns: 5.25rem minmax(0, 1fr); }
+/* Your time: the needle stops on every published mark, so the axis carries no detent dots (they read as data points),
+   and the ring on the axis with its needle is the one mark of where the reader is (no second ring on the curve). The
+   recorded women's and men's shares sit on one line under the figure, so the steppers stay level with it. */
+.half-page .viz-frame.cdf .scrub-detents, .half-page .viz-frame.cdf .scrub-dot { display: none; }
+.half-page .viz-frame.cdf .readout-text { display: block; }
+.half-page .viz-frame.cdf .readout-side { gap: 2px var(--s-4); margin-top: 6px; }
+.half-page .viz-frame.cdf .readout-side div { display: inline-flex; align-items: baseline; gap: 6px; }
+.half-page .viz-frame.cdf .readout-side dt, .half-page .viz-frame.cdf .readout-side dd { font-size: var(--t-small); line-height: 1.4; }
+.half-page .viz-frame.cdf .readout-side dt { font-weight: 500; }
+/* The one signal mark of a half histogram: a 2 px rule at the time, or the change, its sentence names. */
+.half-page .viz-frame .half-mark { stroke: none; }
 @container (max-width: 299.98px) {
   .half-cities .viz-frame.dumbbell .dumbbell-rows { grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row dense; }
   .half-cities .viz-frame.dumbbell .dumbbell-label { grid-column: 1; }

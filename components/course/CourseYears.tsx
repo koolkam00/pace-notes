@@ -52,7 +52,7 @@ export default function CourseYears({ page }: { page: CoursePageData }) {
           <YearStrip
             editions={points}
             selected={opening}
-            valueDomain={valueDomain} average={s.slowdown} averageLabel="Average year" averageOnLine gaps="not in the data" hollow={hollow}
+            valueDomain={valueDomain} average={s.slowdown} averageLabel="Average year" averageOnLine gaps="not in the data" hollow={hollow} hollowKey="Not counted"
             extremeLabel={extremeLabel} labelled={labelled}
             grid={grid} axisTitle="Share of finishes with a sustained slowdown, each edition"
             label={`Sustained slowdown in ${display}, edition by edition, ${span}`} height={132} heightMd={176} signal={reading.guard} />

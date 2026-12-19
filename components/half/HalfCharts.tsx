@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ReactNode } from 'react';
-import ChartFrame, { type KeyItem } from '@/components/viz/ChartFrame';
+import ChartFrame from '@/components/viz/ChartFrame';
 import Axis from '@/components/viz/Axis';
 import Plot, { Baseline, Gridlines } from '@/components/viz/Plot';
 import Annotation from '@/components/viz/Annotation';
 import { REF_WIDTH, placeLabels, textWidth, type LabelItem, type PlacedLabel } from '@/components/viz/labels';
-import { linePath, linear, pc, stepEdge, stepPath, yScale } from '@/components/viz/scale';
-import { hm } from '@/lib/nuggets/format';
+import { linePath, linear, niceTicks, pc, stepEdge, stepPath, yScale } from '@/components/viz/scale';
+import { count, hm } from '@/lib/nuggets/format';
 import type { HalfField, HalfPacingHist, HalfRoundMark } from '@/lib/half-types';
 
 /**
@@ -21,108 +21,79 @@ import type { HalfField, HalfPacingHist, HalfRoundMark } from '@/lib/half-types'
 type Bin = { m: number; n: number };
 
 /**
- * The reading's instrument on /half: every whole minute of verified half finishes the file publishes (1:10 to 3:19 since
- * the stamp correction, October 30, 2026) as one silhouette,
- * the minutes under `mark` (2:00) in the signal tone and named with their share, the rest quiet; the two tails drawn as
- * one bar each past a one-minute gap ("<1:10", "3:20+"). Ticks every 15 minutes where they fit (every 30 on a
- * phone).
+ * One silhouette of whole-number bins in the chart frame's grammar (the site-ten spec, section 0.5): the value axis's
+ * title in words over the plot, three labelled gridlines for the scale, one quiet silhouette, and at most one mark in
+ * the signal, a rule at `mark` named in words on its low side. Until December 19, 2026 the two histograms had no scale
+ * and no axis title, washed the bins under the mark in the signal, and drew each tail (every result under the first bin
+ * and from the last) as one bar past a gap, which read as a stray dash at the left and a spike at the right. The tails
+ * are not drawn now: the picture is the bins the file publishes one by one, and the axis title says how far they run.
  */
-export function FieldHistogram({ field, mark, share, label, height = 120, heightMd = 170 }: {
-  field: HalfField; mark: number; share: string; label: string; height?: number; heightMd?: number;
+function Silhouette({ lo, counts, mark, name, ticks, axisTitle, label, height, heightMd }: {
+  lo: number; counts: number[]; mark: number | null; name: string | null; ticks: { x: number; label: string; priority?: number }[];
+  axisTitle: string; label: string; height: number; heightMd: number;
 }) {
-  const { lo, hi, counts, under_lo: under, at_or_over_hi: over } = field.minutes;
-  // The tails stand one minute clear of the histogram on either side, so they read as totals, not minutes, and the
-  // axis keeps a minute beyond each, where the tails' names sit at its ends: with the 1:10 to 3:19 range (stamp
-  // correction, October 30, 2026) names centred on the tails crowded 1:30 and 3:00 and hid on a phone.
-  const x0 = lo - 3, x1 = hi + 3;
-  const x = linear([x0, x1]);
-  const w = 1 / (x1 - x0);
-  const bins: Bin[] = counts.map((n, i) => ({ m: lo + i, n }));
-  const y = yScale(0, Math.max(...counts, under, over), { top: 0.18 });
-  const at = (list: Bin[]) => list.map((b) => ({ x: x(b.m), y: y(b.n) }));
-  const below = bins.filter((b) => b.m < mark), from = bins.filter((b) => b.m >= mark);
-  const tailUnder = [{ m: lo - 2, n: under }], tailOver = [{ m: hi + 1, n: over }];
-  // The share's name sits over the plot's top left, above the rising minutes and clear of the tallest one (the plot's top
-  // 18% is kept free for it), at every width down to 200% zoom.
-  const name: PlacedLabel = { id: 'share', text: share, x: 0, y: 0.13, priority: 3, tone: 'signal', anchor: 'start', dx: 0, dy: 0, minWidth: 0 };
+  const hi = lo + counts.length;
+  const x = linear([lo, hi]);
+  const w = 1 / (hi - lo);
+  const max = Math.max(...counts);
+  const y = yScale(0, max, { top: 0.2 });
+  const pts = counts.map((n, i) => ({ x: x(lo + i), y: y(n) }));
+  const lines = niceTicks(0, max, 3).filter((v) => v > 0 && v <= max).slice(-3);
+  // The mark's name sits at the plot's top on the low side of its rule, or on the high side where the low one has no room.
+  const at = mark === null ? 0 : x(mark);
+  const left = name ? at * REF_WIDTH >= textWidth(name, 14) + 10 : true;
+  const named: PlacedLabel[] = mark !== null && name ? [{ id: 'mark', text: name, x: at, y: 0, priority: 3, tone: 'signal', anchor: left ? 'end' : 'start', dx: left ? -7 : 7, dy: 13, minWidth: 0 }] : [];
   const plot = (
     <Plot>
+      <Gridlines lines={lines.map((v) => ({ y: y(v), label: count(v) }))} side="right" part="lines" />
       <svg className="viz-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">
-        <path className="a-signal" d={stepPath(at(below), w)} />
-        <path className="a-signal" d={stepPath(at(tailUnder), w)} />
-        <path className="a-silhouette" d={stepPath(at(from), w)} />
-        <path className="a-silhouette" d={stepPath(at(tailOver), w)} />
-        <path className="a-edge" d={stepEdge(at(from), w)} />
-        <path className="a-edge" d={stepEdge(at(tailOver), w)} />
-        <path className="l-signal" d={stepEdge(at(below), w)} />
-        <path className="l-signal" d={stepEdge(at(tailUnder), w)} />
+        <path className="a-silhouette" d={stepPath(pts, w)} />
+        <path className="a-edge" d={stepEdge(pts, w)} />
       </svg>
-      <Annotation labels={[name]} />
+      <Gridlines lines={lines.map((v) => ({ y: y(v), label: count(v) }))} side="right" part="labels" />
+      {mark !== null ? <rect className="m-signal half-mark" x={pc(at)} y="0" width={2} height="100%" transform="translate(-1 0)" /> : null}
+      <Annotation labels={named} />
       <Baseline />
     </Plot>
   );
-  const ticks = [
-    ...Array.from({ length: Math.floor((hi - 75) / 15) + 1 }, (_, i) => 75 + i * 15).filter((m) => m < hi)
-      .map((m) => ({ x: x(m), label: hm(m), priority: m % 30 === 0 ? 3 : 1 })),
-    // The tails in a short, matched pair (a long "Under 1:10" lost its own on a phone). The right one first of all: its
-    // bar holds every finish from 3:20 and stands over the minutes beside it, so unnamed it read as a spike at 3:20; at
-    // 320 px and 200% zoom the 3:00 tick gives way to it (review, October 30, 2026). The left one, a short bar, keeps
-    // its name where it fits beside 1:30.
-    { x: x(x0), label: `<${hm(lo)}`, priority: 2 },
-    { x: x(x1), label: `${hm(hi)}+`, priority: 4 },
-  ];
-  return <ChartFrame className="half-histogram" label={label} height={height} heightMd={heightMd} plot={plot} axis={<Axis ticks={ticks} />} />;
+  return <ChartFrame className="half-histogram" label={label} height={height} heightMd={heightMd} plot={plot} axisTitle={axisTitle} axis={<Axis ticks={ticks.map((t) => ({ ...t, x: x(t.x) }))} />} />;
+}
+
+/**
+ * The reading's instrument on /half: every whole minute of verified half finishes the file publishes (1:10 to 3:19 since
+ * the stamp correction, October 30, 2026) as one quiet silhouette with its scale, and the time the H1 names (2:00) as
+ * the one signal mark, a rule named "under 2:00" on its low side; the H1 carries the share, so the plot does not print
+ * it again. Ticks every 15 minutes where they fit (every 30 on a phone).
+ */
+export function FieldHistogram({ field, mark, label, height = 150, heightMd = 190 }: {
+  field: HalfField; mark: number; label: string; height?: number; heightMd?: number;
+}) {
+  const { lo, hi, counts } = field.minutes;
+  const ticks = Array.from({ length: Math.floor((hi - 75) / 15) + 1 }, (_, i) => 75 + i * 15).filter((m) => m < hi)
+    .map((m) => ({ x: m, label: hm(m), priority: m % 30 === 0 ? 3 : 1 }));
+  return <Silhouette lo={lo} counts={counts} mark={mark} name={`under ${hm(mark)}`} ticks={ticks} label={label} height={height} heightMd={heightMd}
+    axisTitle={`Finishes in each minute, ${hm(lo)} to ${hm(hi - 1)}`} />;
 }
 
 /** A change of pace in whole points as an axis label: "−10%", "0%", "+10%". */
 const points = (k: number) => `${k > 0 ? '+' : k < 0 ? '−' : ''}${Math.abs(k)}%`;
 
 /**
- * The pacing surface's figure: results by the change of pace over the last 11.1 km against the first 10 km, in the whole
- * points the file publishes (every bin and both tails hold at least 100 results), as one silhouette in the field
- * histogram's grammar, the two tails one bar each past a gap. With `faster` (the share's words, passed only while
- * half.paceFaster holds) the bins below zero are the signal and carry the share; without it the silhouette is quiet all
- * through and names nothing, so the chart keeps its values and marks no reading. Ticks every 10 points; zero first.
+ * The pacing surface's figure: results by the change of pace from 10K to the finish against the pace to 10K, in the
+ * whole points the file publishes (every bin holds at least 100 results), as one silhouette in the field histogram's
+ * grammar. With `faster` (the share's words, passed only while half.paceFaster holds) a signal rule stands at zero and
+ * carries the share on its low side; without it the silhouette names nothing, so the chart keeps its values and marks no
+ * reading. Ticks every 10 points; zero first.
  */
-export function ChangeHistogram({ hist, faster, label, height = 120, heightMd = 170 }: {
+export function ChangeHistogram({ hist, faster, label, height = 150, heightMd = 190 }: {
   hist: HalfPacingHist; faster: string | null; label: string; height?: number; heightMd?: number;
 }) {
-  const { lo, hi, counts, under_lo: under, at_or_over_hi: over } = hist;
-  const x0 = lo - 3, x1 = hi + 3;
-  const x = linear([x0, x1]);
-  const w = 1 / (x1 - x0);
-  const bins: Bin[] = counts.map((n, i) => ({ m: lo + i, n }));
-  const y = yScale(0, Math.max(...counts, under, over), { top: 0.18 });
-  const at = (list: Bin[]) => list.map((b) => ({ x: x(b.m), y: y(b.n) }));
-  const below = bins.filter((b) => b.m < 0), from = bins.filter((b) => b.m >= 0);
-  const tailUnder = [{ m: lo - 2, n: under }], tailOver = [{ m: hi + 1, n: over }];
-  const fill = faster ? 'a-signal' : 'a-silhouette', edge = faster ? 'l-signal' : 'a-edge';
-  const name: PlacedLabel | null = faster ? { id: 'share', text: faster, x: 0, y: 0.13, priority: 3, tone: 'signal', anchor: 'start', dx: 0, dy: 0, minWidth: 0 } : null;
-  const plot = (
-    <Plot>
-      <svg className="viz-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">
-        <path className={fill} d={stepPath(at(below), w)} />
-        <path className={fill} d={stepPath(at(tailUnder), w)} />
-        <path className="a-silhouette" d={stepPath(at(from), w)} />
-        <path className="a-silhouette" d={stepPath(at(tailOver), w)} />
-        <path className="a-edge" d={stepEdge(at(from), w)} />
-        <path className="a-edge" d={stepEdge(at(tailOver), w)} />
-        <path className={edge} d={stepEdge(at(below), w)} />
-        <path className={edge} d={stepEdge(at(tailUnder), w)} />
-      </svg>
-      {name ? <Annotation labels={[name]} /> : null}
-      <Baseline />
-    </Plot>
-  );
+  const { lo, hi, counts } = hist;
   const first = Math.ceil(lo / 10) * 10;
-  const ticks = [
-    ...Array.from({ length: Math.max(0, Math.floor((hi - 1 - first) / 10) + 1) }, (_, i) => first + i * 10)
-      .filter((k) => k - lo >= 4 && hi - k >= 4)
-      .map((k) => ({ x: x(k), label: points(k), priority: k === 0 ? 4 : k % 20 === 0 ? 3 : 1 })),
-    { x: x(x0), label: `<${points(lo)}`, priority: 2 },
-    { x: x(x1), label: `${points(hi)}+`, priority: 3 },
-  ];
-  return <ChartFrame className="half-histogram" label={label} height={height} heightMd={heightMd} plot={plot} axis={<Axis ticks={ticks} />} />;
+  const ticks = Array.from({ length: Math.max(0, Math.floor((hi - 1 - first) / 10) + 1) }, (_, i) => first + i * 10)
+    .map((k) => ({ x: k, label: points(k), priority: k === 0 ? 4 : k % 20 === 0 ? 3 : 1 }));
+  return <Silhouette lo={lo} counts={counts} mark={faster ? 0 : null} name={faster} ticks={ticks} label={label} height={height} heightMd={heightMd}
+    axisTitle={`Results at each change of pace after 10K, ${points(lo)} to ${points(hi - 1)}`} />;
 }
 
 /**
@@ -130,14 +101,12 @@ export function ChangeHistogram({ hist, faster, label, height = 120, heightMd = 
  * own line (1×, the plot's foot, so the times sit right under their columns) up to its ratio, with its interval as a
  * whisker. The mark the sentence names is the signal, one the dek names with it a step up from quiet (the mid tone, so
  * the signal reads first in both themes), the rest quiet. Each column carries its ratio over its whisker; below 240 px
- * (200% zoom) only the signal's and the named ones' do, and the first column's turns to start at its left edge. The key
- * says what the whisker is; the axis title above the plot and the labelled 1× baseline with its gridlines say what the
+ * (200% zoom) only the signal's and the named ones' do, and the first column's turns to start at its left edge. The
+ * axis title above the plot says what the whisker is, and it and the labelled 1× baseline with its gridlines say what the
  * foot is and give the scale. The figure keeps a column's width at any screen, so it is capped on a wide one.
  */
-export function RatioColumns({ marks, signal, ink, label, values, signalKey }: {
+export function RatioColumns({ marks, signal, ink, label, values }: {
   marks: HalfRoundMark[]; signal: number; ink: number[]; label: string; values?: ReactNode;
-  /** The orange column's key line (deks.crowdKey), first in the key, so a shorter orange column never reads as the tallest's. */
-  signalKey?: string | null;
 }) {
   const height = 170;
   const top = Math.max(...marks.map((m) => m.ratio_ci95[1]));
@@ -192,16 +161,15 @@ export function RatioColumns({ marks, signal, ink, label, values, signalKey }: {
       <Annotation labels={labels} />
     </Plot>
   );
-  // The columns are named by the H2 and their axis; the axis title says what they are a multiple of, the baseline is
-  // labelled 1× on the plot, and the key names the whisker by the whisker itself (a horizontal bar read as the
-  // baseline; round 5 review).
-  const keys: KeyItem[] = [...(signalKey ? [{ label: signalKey, mark: 'square' as const, tone: 'signal' as const }] : []),
-    { label: '95% interval', mark: 'whisker' }];
+  // The columns are named by the H2 and their axis; the axis title says what they are a multiple of and what the
+  // whiskers are, and the baseline is labelled 1× on the plot. Until December 19, 2026 a key under the plot named the
+  // orange column ("2:00: the most extra finishes", which the dek says in a sentence) and the whisker; the frame draws
+  // direct labels and no legend (the site-ten spec, section 0.5).
   return (
     <ChartFrame className="columns half-ratio" label={label} height={height} heightMd={210} plot={plot}
-      axisTitle="Finishes in the minute before each round time, as a multiple of the smooth curve (1×)"
+      axisTitle="Finishes in the minute before each round time, as a multiple of the smooth curve (1×); whiskers are 95% intervals"
       axis={<Axis ticks={marks.map((m, i) => ({ x: x(i + 0.5), label: m.mark, priority: tone(m) === 'signal' ? 4 : 2 }))} />}
-      keys={keys} values={values} />
+      values={values} />
   );
 }
 
@@ -268,7 +236,7 @@ export function ShareColumns({ bands, shares, signal, label, format, values }: {
     const k = i + 1, off = Math.abs(k - steps);
     return { x: x(k), label: hm(b.lo_s / 60), priority: k === signal ? 4 : off % 3 === 0 ? 3 : 1, ...(k !== signal && off % 3 !== 0 ? { group: 'quarter' } : {}) };
   });
-  return <ChartFrame className="columns half-share" label={label} height={height} heightMd={230} plot={plot} axis={<Axis ticks={ticks} />} values={values} />;
+  return <ChartFrame className="columns half-share" label={label} height={height} heightMd={230} plot={plot} axisTitle="Women’s share of recorded finishes, by finish time" axis={<Axis ticks={ticks} />} values={values} />;
 }
 
 /**
@@ -323,11 +291,13 @@ export function ShareCurve({ curve, xDomain, marks, xTicks, yTicks, label, tickG
 }
 
 /**
- * "Save the image" under a beat whose finding has a "From the half" card (public/charts/cards/, drawn by
- * scripts/build-chart-cards.cjs --set half). Nothing shows until the card's image is in the build.
+ * "Save image" under a beat whose finding has a "From the half" card (public/charts/cards/, drawn by
+ * scripts/build-chart-cards.cjs --set half), as the chart frame's actions row words it (components/viz/FrameActions:
+ * "Save image"; it read "Save the image" as an underlined link until December 19, 2026). Nothing shows until the card's
+ * image is in the build.
  */
 export function SaveImage({ slug }: { slug: string }) {
   const name = [`${slug}.png`, `half-${slug}.png`].find((f) => fs.existsSync(path.join(process.cwd(), 'public/charts/cards', f)));
   if (!name) return null;
-  return <p className="half-save"><a href={`/charts/cards/${name}`} download={`pace-notes-${slug}.png`}>Save the image</a></p>;
+  return <p className="frame-acts half-save"><a className="frame-act" href={`/charts/cards/${name}`} download={`pace-notes-${slug}.png`}>Save image</a></p>;
 }
