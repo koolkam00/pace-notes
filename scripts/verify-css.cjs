@@ -39,6 +39,11 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const STYLES = path.join(ROOT, 'app', 'styles');
 
+// 2026-12-18: nav (min-width: 1000px) and its complement joined the scale for the header alone: the five links sit in the
+// header from 1000 px (the site-ten spec, sections 9 and 10.1, a departure the owner accepted; the documented breakpoint
+// for the old links and Chapters drawer was lg, 1180 px). Only header.css, menu.css and reading-bar.css use it.
+const NAV_WIDTHS = new Set(['min-width:1000px', 'max-width:999.98px']);
+const NAV_FILES = new Set(['components/header.css', 'components/menu.css', 'components/reading-bar.css']);
 const WIDTHS = new Set(['max-width:359.98px', 'max-width:299.98px', 'min-width:600px', 'min-width:900px', 'min-width:1180px',
   'max-width:599.98px', 'max-width:899.98px', 'max-width:1179.98px', 'min-width:360px', 'min-width:300px']);
 const SMALL_TEXT_FILES = new Set(['components/chart-frame.css', 'components/scrubber.css']);
@@ -126,7 +131,7 @@ function check(file, css) {
     for (const c of r.context.filter((c) => c.startsWith('@media'))) {
       for (const m of c.matchAll(/\(\s*((?:min|max)-width)\s*:\s*([^)]+?)\s*\)/g)) {
         const key = `${m[1]}:${m[2].replace(/\s+/g, '')}`;
-        if (!WIDTHS.has(key)) add(r.line, `@media width "${m[1]}: ${m[2]}" is not on the breakpoint scale (narrow 359.98, tiny 299.98, sm 600, md 900, lg 1180)`);
+        if (!WIDTHS.has(key) && !(NAV_WIDTHS.has(key) && NAV_FILES.has(rel))) add(r.line, `@media width "${m[1]}: ${m[2]}" is not on the breakpoint scale (narrow 359.98, tiny 299.98, sm 600, md 900, lg 1180; nav 1000 in the header's sheets only)`);
       }
       if (/\bwidth\s*[<>]=?|[<>]=?\s*width\b/.test(c)) add(r.line, `range-syntax width query "${c}" is not allowed; use min-/max-width on the scale`);
     }

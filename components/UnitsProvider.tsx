@@ -75,6 +75,24 @@ export function UnitSwitch() {
   </div>;
 }
 
+/**
+ * The same switch in the phone menu, in words (the site-ten spec, section 9): a row "Distances in" with Miles and
+ * Kilometers, the group named by the row's label. Nothing on a page whose text never changes with the units. Its class
+ * is its own (.units-choice), so `.unit-switch` still names the header's switch alone.
+ */
+export function UnitChoice() {
+  const { units, setUnits } = useContext(UnitsContext);
+  const path = usePathname();
+  if (!unitSwitchShown(path)) return null;
+  return <div className="menu-units">
+    <span id="menu-units-label">Distances in</span>
+    <div className="units-choice" role="group" aria-labelledby="menu-units-label">
+      <button type="button" aria-pressed={units === 'mi'} onClick={() => setUnits('mi')}>Miles</button>
+      <button type="button" aria-pressed={units === 'km'} onClick={() => setUnits('km')}>Kilometers</button>
+    </div>
+  </div>;
+}
+
 /** Prose with kilometre figures, in the visitor's units. Text without one is the same in both and may go on any page. */
 export function UnitText({ children }: { children: string }) {
   const context = useContext(UnitsContext);

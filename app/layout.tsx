@@ -8,12 +8,12 @@ import SiteAnalytics from '@/components/SiteAnalytics';
 import SectionTracker from '@/components/SectionTracker';
 import { ExperimentHead } from '@/components/Experiment';
 import SiteFooter from '@/components/SiteFooter';
-import ChapterList from '@/components/ui/ChapterList';
 import type { Metadata } from 'next';
 import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, OG_LOCALE, SITE_NAME, SITE_URL, finishesM } from '@/lib/seo';
 import { RELOAD_ON_FAILED_FILE } from '@/lib/chunk-reload';
 import { listedAnalyses } from '@/lib/chapters';
 import { countWord } from '@/lib/nuggets/format';
+import { menuHints } from '@/lib/menu';
 
 // Site-wide defaults only. Pages set their own title, description, canonical and full openGraph through
 // pageMetadata() in lib/seo.tsx. Never put a canonical, openGraph.url or title.template here (docs/SEO.md).
@@ -40,7 +40,7 @@ export const viewport = {
   ],
 };
 
-// Without JavaScript the header's Menu and Chapters buttons, the footer's Motion switch and a guess's Lock it in and Skip
+// Without JavaScript the header's Menu button, the footer's Motion switch and a guess's Lock it in and Skip
 // cannot work, so they are hidden: a plain link to the contents stands in for Menu on a phone (components/SiteHeader.tsx,
 // .nav-fallback; under 300 px, 200% zoom, without its side padding, so it ends at the gutter instead of 3 px past the
 // screen), and a guess shows itself as Skip would (components/ui/GuessFirst.client.tsx): its answer from a <noscript>,
@@ -50,8 +50,8 @@ export const viewport = {
 // "Find your half below."); the needle stays as a still marker over its readout, and the slider is no focus stop until
 // its island runs (round 5 review).
 const NO_SCRIPT_STYLE = '<style>'
-  + '.nav-toggle,.chapters-toggle,.motion-toggle,.guess-actions,.guess-ask,.guess-range,.guess-key-you,.guess .guess-mark.is-you,.guess .guess-mark-label.is-you,.scrub-crown-row,.js-only{display:none!important}'
-  + '@media (max-width:1179.98px){.nav-fallback{display:inline-flex!important}}@media (max-width:299.98px){.nav-fallback{padding:0!important}}'
+  + '.nav-toggle,.motion-toggle,.guess-actions,.guess-ask,.guess-range,.guess-key-you,.guess .guess-mark.is-you,.guess .guess-mark-label.is-you,.scrub-crown-row,.js-only{display:none!important}'
+  + '@media (max-width:999.98px){.nav-fallback{display:inline-flex!important}}@media (max-width:299.98px){.nav-fallback{padding:0!important}}'
   + '.guess .guess-dot.is-you{box-shadow:none!important}.guess .guess-dot.is-truth-ns{border-color:var(--signal)!important;background:var(--signal)!important}'
   + '.guess .guess-mark.is-truth,.guess .guess-mark.is-compare{opacity:1!important;transform:none!important}.guess .guess-mark-label.is-truth,.guess .guess-key{opacity:1!important}'
   + '.guess .guess-dots-name.is-truth b{color:var(--signal-ink)}'
@@ -73,7 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="site-title"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span><span>Pace Notes</span></Link>
             <span className="header-credit">by Andrew Kam</span>
           </div>}
-          chapters={<ChapterList variant="compact" />}
+          hints={menuHints()}
         />
         <main id="main" className="container main-content">{children}</main>
         <SiteFooter />

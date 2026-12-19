@@ -4,7 +4,7 @@ export const metadata = { title: 'Page Not Found | Pace Notes', description: 'Th
 
 /**
  * The 404 (the redesign spec, sections 7.15 and 00): what happened, in one line, and two ways back onto the course. The
- * way back is the outline button, so the header's "Plan your race" stays the screen's one orange control.
+ * way back is the outline button: no orange control on this screen (the header holds none since December 18, 2026).
  */
 export default function NotFound() {
   return (
