@@ -1166,6 +1166,9 @@ if (html) {
       if (href.startsWith('#')) { check(ids.has(href.slice(1)), where, `${href} has no target`); continue; }
       if (/^https?:/.test(href)) { check(href.startsWith('https://splithappens.run/') || /^https:\/\/github\.com\/koolkam00\//.test(href), where, `outside link ${href}`); continue; }
       if (href.startsWith('/data/')) { check(fs.existsSync(path.join(root, 'public', href.split('?')[0])), where, `${href} is not a published file`); continue; }
+      // 2026-12-19: the share row's "Save image" links the page's own card, a picture and not a page; it must be the
+      // course's card and a published file (verify-seo's share-card check holds the rest).
+      if (href.startsWith('/og/')) { check(href === `/og/courses/${slugOf(city)}.png` && fs.existsSync(path.join(root, 'public', href)), where, `${href} is not this course's published card`); continue; }
       const url = new URL(href, 'https://splithappens.run');
       check(exported(url.pathname), where, `${href} is not an exported page`);
       check(!url.searchParams.has('units'), where, `${href} carries units`);
