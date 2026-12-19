@@ -141,9 +141,12 @@ export function ShareBar({ print = false, extra }: { print?: boolean; extra?: Re
   const { copied, copy } = useCopyLink();
   return (
     <div className="tool-share share-bar no-print">
-      <button type="button" className="btn btn-secondary is-compact" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
-      {print ? <button type="button" className="btn btn-secondary is-compact" data-not-edit onClick={() => window.print()}>Print</button> : null}
+      {/* The page's own action first (the pace band's print), then Print, then Copy link, the same underlined text
+          action it is on the planner and on every result card (December 19, 2026: it was a pill here, ahead of the
+          primary button). */}
       {extra}
+      {print ? <button type="button" className="btn btn-secondary" data-not-edit onClick={() => window.print()}>Print</button> : null}
+      <button type="button" className="tool-copy-button" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
       <span className="sr-only" aria-live="polite">{copied ? 'Link copied to the clipboard' : ''}</span>
     </div>
   );

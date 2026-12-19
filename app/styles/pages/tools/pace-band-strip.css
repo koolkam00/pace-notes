@@ -19,6 +19,8 @@
   .pace-band-sheet { font-size: min(1cm, calc((100cqw - 2px) / 19.3)); }
 }
 .pace-band-sheet-head { font-family: var(--sans); font-size: .2293em; letter-spacing: .02em; color: var(--strip-ink-3); }
+.pace-band-sheet-head b { font-weight: 700; color: var(--strip-ink); }
+.pace-band-sheet-head span { margin-left: .6em; }
 .pace-band-strip { position: relative; display: grid; grid-template-columns: repeat(var(--cells, 10), minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto;
   width: var(--strip); height: 2.5em; border: 1px dashed var(--strip-ink); background: var(--strip-paper); break-inside: avoid; }
 .pace-band-strip::before { content: '\2702'; position: absolute; left: -.38em; top: -.24em; font-size: .3175em; line-height: 1; color: var(--strip-ink); }
@@ -75,6 +77,9 @@
   .pace-band-sheet-wrap { margin: 0; padding: 0; background: none; }
   /* Width follows the printable area (strip 18.4 cm + .45 cm for the scissor marks), so A4 and Letter print unscaled. */
   .pace-band-sheet { font-size: 1cm; width: auto; max-width: calc(var(--strip) + .45em); margin-inline: 0; padding: 0 0 0 .45em; box-shadow: none; }
+  /* On paper the cells are the paper's own white between ink rules, so the band spends no ink on a tint; the halfway
+     cell alone keeps its grey (December 19, 2026: every cell printed cream). */
+  .pace-band-sheet { --strip-paper: white; --strip-rule: var(--strip-ink); background: none; }
   .pace-band-held-dim { opacity: 1 !important; }
   .pace-band-strip, .pace-band-cell, .pace-band-cell.is-half { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

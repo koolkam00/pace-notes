@@ -196,6 +196,9 @@ export default function TimeField({
       onBlur={() => { setLeft(true); settle(text); if (editing.current) { editing.current = false; onEditing?.(false); } }} />
   );
   if (big) {
+    // One line under the figure, so nothing below it moves when the message comes and goes: the range alone. The card
+    // under the field still shows the plan in use, and the screen reader's copy keeps the whole sentence.
+    const line = shown ? timeProblem({ what: pace ? 'pace' : 'time', min, max, format: formatRange ?? show, result, kept: false }) : message;
     return (
       <div className={`goalfield${message ? ' is-invalid' : ''}${text.length > 5 ? ' is-long' : ''}${className ? ` ${className}` : ''}`}>
         <div className="goalfield-top"><label htmlFor={inputId}>{label}</label>{note ? <span>{note}</span> : null}</div>
@@ -204,13 +207,13 @@ export default function TimeField({
           {input}
           {step ? <button type="button" aria-label={stepNames?.[1] ?? 'Slower'} aria-disabled={atEnd(1) || undefined} onClick={() => { if (!atEnd(1)) press(step); }}><span aria-hidden="true">+</span></button> : <span />}
         </div>
-        <p className="goalfield-hint" id={hintId}>{message ?? hint}</p>
+        <p className="goalfield-hint" id={hintId}>{line ?? hint}</p>
         <span className="sr-only" role="status">{shown ?? ''}</span>
       </div>
     );
   }
   const field = (
-    <div className={`tool-field${large ? ' is-large' : ''}${solved ? ' is-solved' : ''}${!step && className ? ` ${className}` : ''}`}>
+    <div className={`tool-field${large ? ' is-large' : ''}${large && text.length > 5 ? ' is-long' : ''}${solved ? ' is-solved' : ''}${!step && className ? ` ${className}` : ''}`}>
       <label htmlFor={inputId}>{label}</label>
       {input}
       {message ? <p className="tool-field-hint is-error" id={hintId}>{message}{keypad}</p>

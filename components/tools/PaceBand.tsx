@@ -512,7 +512,7 @@ function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, genderWo
       {line}
       <PaceBandStrip goal={goal} pKm={pKm} units={units} rows={rows} interval={interval} overrun={overrun} place={place} genderWord={genderWord}
         profile={profile} showBack={showBack} waiting={waiting} mats={mats} terrain={terrain} paces={paces} />
-      <ShareBar extra={<button type="button" className="btn btn-primary is-compact" data-not-edit disabled={waiting} aria-describedby={waiting ? 'pace-band-print-held' : undefined} onClick={() => onPrint('strip')}>Print wristband strips</button>} />
+      <ShareBar extra={<button type="button" className="btn btn-primary" data-not-edit disabled={waiting} aria-describedby={waiting ? 'pace-band-print-held' : undefined} onClick={() => onPrint('strip')}>Print wristband strips</button>} />
       {waiting ? <p className="tool-note" id="pace-band-print-held">Fix the goal below to print. The preview still shows {fmtGoal(goal)}.</p> : null}
       <p className="tool-note no-print pace-band-card-link">Rather carry it on your phone? <Link href={cardHref}>Save a pace card in the planner</Link></p>
       {/* One control for the beat: the print options fold into one disclosure (rows, a watch that reads long, the back,

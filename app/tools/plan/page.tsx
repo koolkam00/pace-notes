@@ -1,6 +1,7 @@
 import RacePlan, { type PlanCourse, type PlanExample } from '@/components/tools/RacePlan';
 import { EXAMPLE_PROFILE } from '@/lib/analysis-profile';
-import { ToolEnd, ToolHeader } from '@/components/tools/ToolShell';
+import PageFeedback from '@/components/PageFeedback';
+import { ToolHeader } from '@/components/tools/ToolShell';
 import { getInsightsManifest, readInsight } from '@/lib/insights-server';
 import { pageMetadata } from '@/lib/seo';
 import type { CourseGoal, PaceBandIndex } from '@/lib/tools/data';
@@ -46,8 +47,8 @@ export default function PlanPage() {
   return (
     <div className="tool-page plan-page">
       <ToolHeader slug="plan" dek={null} />
-      <RacePlan courseGoalSha={courseGoalSha} paceBandSha={paceBandSha} courses={courses} strips={strips} outlines={outlines} example={courseGoalSha ? planExample(goal) : null} how="/methodology#tools-plan" />
-      <ToolEnd path="/tools/plan" how="/methodology#tools-plan" numbers />
+      <RacePlan courseGoalSha={courseGoalSha} paceBandSha={paceBandSha} courses={courses} strips={strips} outlines={outlines} example={courseGoalSha ? planExample(goal) : null} how="/methodology#tools-plan" feedback={<PageFeedback />} />
+      {/* No closing stack (December 19, 2026): the planner ends on its own row of doors and "Was this useful?" (RacePlan). */}
     </div>
   );
 }

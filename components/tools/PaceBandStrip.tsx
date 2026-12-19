@@ -54,15 +54,15 @@ export default function PaceBandStrip({ goal, pKm, units, rows, interval, overru
     <>
       <div className={`pace-band-sheet-wrap${waiting ? ' pace-band-held-dim' : ''}`}>
         <div className="pace-band-sheet">
-          <p className="pace-band-sheet-head">Pace Notes · pace band · {fmtGoal(goal)} goal · {place}{onTerrain ? ' · terrain splits' : genderWord ? ` · ${genderWord}` : ''} · cut along the dashed lines</p>
+          {/* The printed head: what the band is, then what to do with it, as two phrases (December 19, 2026: six dot-joined fragments). */}
+          <p className="pace-band-sheet-head"><b>Pace Notes pace band · {place} · {fmtGoal(goal)} goal{onTerrain ? ' · terrain splits' : genderWord ? ` · ${genderWord}` : ''}</b> <span>Cut along the dashed lines.</span></p>
           <div className={`pace-band-strip is-mats${withPaces}`}>
             <div className="pace-band-cell is-lead">
               <span className="k">Goal</span>
               <b>{fmtGoal(goal)}</b>
-              {/* At even pace one line, as before; on terrain "avg" once, then the watch on its own line, each phrase whole. */}
-              <span className="h">{onTerrain
-                ? goalCell(pKm, overrun, units, true).map((line, i) => <Fragment key={i}>{i ? <br /> : null}{line.map((p, j) => <Fragment key={j}>{j ? ' · ' : ''}<span className="nowrap">{p}</span></Fragment>)}</Fragment>)
-                : goalCell(pKm, overrun, units, false)[0].join(' · ')}</span>
+              {/* Each phrase whole on a line of its own ("avg 9:09/mi", "5:41/km", then the watch), so the narrow cell
+                  never ends a line on a middle dot (December 19, 2026). */}
+              <span className="h">{goalCell(pKm, overrun, units, onTerrain).flat().map((p, i) => <Fragment key={i}>{i ? <br /> : null}<span className="nowrap">{p}</span></Fragment>)}</span>
             </div>
             {CHECKPOINTS.map((km, i) => (
               <div key={km} className={`pace-band-cell${i === 8 ? ' is-finish' : ''}`}>

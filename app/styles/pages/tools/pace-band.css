@@ -4,7 +4,6 @@
    with pace-band-strip.css. */
 
 /* ---------- The goal between its −/+ buttons ---------- */
-.pace-band-goal .tool-stepper { grid-template-columns: 44px minmax(0, 1fr) 44px; }
 .pace-band-goal input { text-align: center; }
 
 /* ---------- Held: the goal field holds text that is not a goal, so everything below shows the last good goal ---------- */
