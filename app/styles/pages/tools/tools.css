@@ -17,8 +17,9 @@
 .tool-crumbs { margin: 0 -3px; flex-wrap: wrap; color: var(--ink-3); }
 /* The crumb row sits where a Reading's does (its gap to the H1 less the header's own 12 px grid gap), so the tools' H1
    lands where every chapter template's does (round 5 merge). A hidden crumb row takes its margin with it. A tool the
-   menu names has no crumb row (Plan a race, Compare your finish): its H1 starts at --title-top (plan.css, compare.css). */
-.tool-header > .tool-crumbs { margin-bottom: calc(var(--crumb-gap) - var(--s-3)); }
+   menu names has no crumb row (Plan a race, Compare your finish): its H1 starts 32 px under the header (plan.css, compare.css). */
+.tool-header > .tool-crumbs { margin-bottom: calc(var(--s-2) - var(--s-3)); }
+@media (max-width: 899.98px) { .tool-header > .tool-crumbs { margin-bottom: calc(-2px - var(--s-3)); } }
 .tool-crumbs .crumb-chapter { min-height: 44px; }
 /* "Tools · Reference · …": the dots at a word space, as inside a chapter crumb. */
 .tool-crumbs.is-plain { gap: 0 .3em; }

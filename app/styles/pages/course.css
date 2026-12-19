@@ -497,9 +497,9 @@
   .course-toc ul { justify-content: center; gap: 36px; }
 }
 
-/* A phone's course page opens where every page with a line over its H1 does (tokens.css --page-top, December 19, 2026):
+/* A phone's course page opens where every page with a line over its H1 does (layout.css --page-top, December 19, 2026):
    the "Courses" row 10 px under the header, the H1 12 px under its text. */
 @media (max-width: 899.98px) {
   .course-top { padding-top: var(--page-top); }
-  .course-back-row { margin-bottom: var(--crumb-gap); }
+  .course-back-row { margin-bottom: -2px; }
 }

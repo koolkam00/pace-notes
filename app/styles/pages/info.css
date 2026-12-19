@@ -120,7 +120,7 @@
 /* ---------- The 404 and the error page: a kicker, the heading, one line and two ways on ---------- */
 /* The 404 starts where the info pages do (their kicker at the same height), not lower (round 5). */
 .info-stop { display: grid; gap: var(--s-3); justify-items: start; max-width: var(--measure); padding: var(--s-5) 0 var(--s-8); }
-/* The kicker 24 px under the header and the H1 12 px under it, as on every page with a line over its H1 (tokens.css). */
+/* The kicker 24 px under the header and the H1 12 px under it, as on every page with a line over its H1 (layout.css). */
 .info-stop > .t-kicker { margin: 0 0 -1px; }
 .info-stop > h1 { max-width: 14ch; }
 .info-stop h1:focus { outline: none; }

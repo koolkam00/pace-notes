@@ -16,7 +16,7 @@
 .analysis-page .term-link:hover { text-decoration-style: solid; text-decoration-color: currentColor; }
 /* Page-copy links take the ink, never the legacy blue (it is off the palette, and 2.7:1 on the dark page). */
 .analysis-page p a:not([class]) { color: inherit; }
-/* Opens where every page with a line over its H1 does (tokens.css). */
+/* Opens where every page with a line over its H1 does (layout.css). */
 .analysis-hero .reading { padding-top: var(--page-top); }
 .analysis-hero .reading-rule { margin: var(--s-5) 0 var(--s-5); }
 .analysis-hero .reading-figure { justify-items: stretch; }

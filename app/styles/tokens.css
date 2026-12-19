@@ -176,15 +176,9 @@
   --measure-figure: 52rem;
   --measure-wide: 75rem;
   --header-h: 56px;
-  /* The space from the header to a page's first line. Two offsets on a phone (December 19, 2026: a review measured the
-     H1 at seven heights): an H1 with no line over it starts 32 px under the header (--title-top); a page with a line
-     over its H1 (chapter crumbs, a tool's "Tools" line, a chart's kicker, the 404's) starts its 44 px row 10 px under
-     the header (--page-top), which puts the kicker's text 24 px under the header, and the H1 begins 12 px under that
-     text (the row's bottom margin is --crumb-gap). Until then --page-top was 16 px and the H1 sat 8 px under the row.
-     From 900 px both are 32 px, as before: the crumb row, or the H1 beside the rail. The home page keeps its own. */
-  --page-top: 10px;
-  --title-top: var(--s-6);
-  --crumb-gap: -2px;
+  /* The space from the header to a crumb-led page's first line (its crumb row on a phone, its H1 beside the rail):
+     one value on every chapter template, so paging through a chapter the title never steps (round 5). */
+  --page-top: var(--s-4);
   --reading-h: 36px;
   --chip-h: 48px;
 }
@@ -203,7 +197,6 @@
     --t-readout: 2rem;
     --header-h: 64px;
     --page-top: var(--s-6);
-    --crumb-gap: var(--s-2);
   }
 }
 
