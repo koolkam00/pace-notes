@@ -96,7 +96,8 @@ module.exports = function tools({ json, eq, ok, core }) {
     const wRow = (c, sd) => ({ c, hw: 2, pace: 330, n: 500, ed: [1, 2, 3], sd, after20: 0, late: 0, fin: [0, 0, 0], profile: [] });
     return [
       [T.planGoalFrom([{ goal: 240, city: 'X', n: 400, ed: 5, under: 0.6, sd: 0.2, after20: 0, fin: [0, 0, 0] }]), '60% of finishes within 2% of 4:00 pace through 20K made 4:00.'],
-      [T.planGoalFrom([]), 'Plan your race: a course, a goal and a pace band.'],
+      // 2026-12-19: the planner's plain name (the site-ten spec, section 5: "Plan a race") and what it makes, a pace card.
+      [T.planGoalFrom([]), 'Plan a race: a course, a goal and a pace card.'],
       [T.projectorRangeFrom(pjShard([14000, 14299, 14500, 14901, 15300, 15996, 16500]), Q), 'Finishes on course for 3:58–4:00 at 25K ended from 3:58 to 4:27.'],
       [T.projectorRangeFrom(null, Q), 'From a tracker time at any mat, the finishes that followed.'],
       [T.splitCheckShareFrom({ window_s: 300, groups: { all: pbGroup(0, 0, 50), held: pbGroup(0, 0, 40), slowdown: pbGroup(0, 0, 10) } }, 14611), 'Finishes from 4:01 to 4:05, mat by mat.'],

@@ -45,7 +45,7 @@ export default function PlanPage() {
 
   return (
     <div className="tool-page plan-page">
-      <ToolHeader slug="plan" title="Plan a race" dek={null} />
+      <ToolHeader slug="plan" dek={null} />
       <RacePlan courseGoalSha={courseGoalSha} paceBandSha={paceBandSha} courses={courses} strips={strips} outlines={outlines} example={courseGoalSha ? planExample(goal) : null} how="/methodology#tools-plan" />
       <ToolEnd path="/tools/plan" how="/methodology#tools-plan" numbers />
     </div>

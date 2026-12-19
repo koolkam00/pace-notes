@@ -343,19 +343,8 @@
   }
 }
 
-/* ---------- /tools: one list, one line per tool ---------- */
-/* The hub opens where /stories and /analyses open (their page's top padding): no crumbs above the H1. */
-.tools-index .tool-header { padding-top: var(--s-6); padding-bottom: var(--s-5); }
-.tools-group { margin: 0; padding-top: var(--s-6); }
-.tools-group-title { margin: 0 0 var(--s-3); font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
-.tools-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); max-width: var(--measure-figure); }
-.tools-list > li { margin: 0; border-bottom: 1px solid var(--rule); }
-.tools-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px var(--s-4); min-height: 72px; padding: 14px 0; color: var(--ink); text-decoration: none; }
-.tools-row:hover { text-decoration: none; }
-.tools-row:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .2em; }
-.tools-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.tools-row .arrow-icon { grid-column: 2; grid-row: 1; width: 18px; height: 18px; transition: transform var(--d-release) var(--spring); }
-.tools-row:hover .arrow-icon { transform: translateX(3px); }
+/* ---------- /tools: index rows (app/styles/components/index-row.css), then the goal pages ---------- */
+.tools-index .tools-goals { margin-top: var(--s-5); }
 .tools-row-text { display: grid; gap: 2px; min-width: 0; }
 .tools-row-text b { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
 .tools-row-text > span { font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
@@ -368,7 +357,6 @@
 .tool-page .tools-goal-links a, .tool-page .tools-goal-links a:hover { text-decoration: none; }
 .tools-goal-links a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (min-width: 900px) {
-  .tools-index .tool-header { padding-top: var(--s-8); }
   .tools-goals { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 }
 
