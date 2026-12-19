@@ -37,7 +37,7 @@ const RING = 12;
 /** Where `named` labels are placed: a plot this wide (they hide on narrower ones, and below a 900 px screen). */
 const WIDE = 720;
 
-export default function DotStrip({ items, domain, ticks, label, readoutKey, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, keepEnds = false }: {
+export default function DotStrip({ items, domain, ticks, label, readoutKey, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, keepEnds = false, lesser = 'hollow' }: {
   items: StripItem[]; domain?: [number, number]; ticks: { value: number; label: string }[]; label: string;
   /** The value axis's title in words, above the plot. */
   axisTitle?: ReactNode;
@@ -46,6 +46,9 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
   /** The two ends keep their names while the pick ring stands on them, so the strip never opens with one end named and
    *  the other, the ringed one, bare (/finish-times; the readout names the ringed dot as well). */
   keepEnds?: boolean;
+  /** How an item with too few editions (`hollow`) is drawn: a hollow dot, or (`small`) a smaller quiet dot, where an
+   *  open ring must stay the reader's own mark (the course pages; the site-ten spec, section 0.2). */
+  lesser?: 'hollow' | 'small';
   /** Name the subject on its dot too, extreme or not (it then never hides under the pick ring). */
   labelSubject?: boolean;
   /**
@@ -180,7 +183,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
       {leaders.map((l) => <rect key={`ld${l.i}`} className={`leader ${l.cls}`.trim()} data-scrub-i={labelSubject && l.i === subject ? undefined : l.i} x={pc(x(sorted[l.i].value))} width={1} transform="translate(-0.5 0)" y={pc(l.y0)} height={pc(Math.max(0, l.y1 - l.y0))} />)}
       {wide.map((n) => <rect key={`nl${n.i}`} className="leader w720 md-only" data-scrub-i={n.i} x={pc(x(sorted[n.i].value))} width={1} transform="translate(-0.5 0)" y={pc(n.y0)} height={pc(Math.max(0, n.y1 - n.y0))} />)}
       {sorted.map((s, i) => (
-        <circle key={s.id} className={s.subject ? 'm-signal' : s.hollow ? 'm-hollow' : 'm-context'} cx={pc(x(s.value))} cy={pc(yOf(levels[i]))} r={R} />
+        <circle key={s.id} className={s.subject ? 'm-signal' : s.hollow ? (lesser === 'small' ? 'm-context is-lesser' : 'm-hollow') : 'm-context'} cx={pc(x(s.value))} cy={pc(yOf(levels[i]))} r={s.hollow && !s.subject && lesser === 'small' ? 3.5 : R} />
       ))}
       <Annotation labels={labels} />
       {wide.length ? <g className="md-only"><Annotation labels={wide.map((n) => n.label)} /></g> : null}
@@ -199,7 +202,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
       scrub={<Scrubber mode="pick" points={points} initial={Math.max(0, subject)} label={label} axis={axis} prompt={prompt} stepName="dot" title={axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : undefined}>{plot}</Scrubber>}
       keys={[
         ...(prompt && subject >= 0 && !labelSubject ? [{ label: sorted[subject].label, mark: 'dot' as const, tone: 'signal' as const }] : []),
-        ...(keyLabels && sorted.some((s) => s.hollow) ? [...(keyLabels.filled ? [{ label: keyLabels.filled, mark: 'dot' as const, tone: 'quiet' as const }] : []), { label: keyLabels.hollow, mark: 'hollow' as const }] : []),
+        ...(keyLabels && sorted.some((s) => s.hollow) ? [...(keyLabels.filled ? [{ label: keyLabels.filled, mark: 'dot' as const, tone: 'quiet' as const }] : []), { label: keyLabels.hollow, mark: lesser === 'small' ? 'small' as const : 'hollow' as const }] : []),
       ]}
       caption={hint}
       values={values}
