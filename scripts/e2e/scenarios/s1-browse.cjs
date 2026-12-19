@@ -215,7 +215,8 @@ async function homeForm(h) {
     return shown;
   };
   const example = await planner('course=berlin');
-  h.check('with the goal left out the planner opens at its 4:00 example on the chosen course', example.plan === '4:00 in Berlin' && !example.asks, example);
+  // 2026-12-18: the rebuilt planner's card names the course first ("Berlin · 4:00"); until then its kicker read "4:00 in Berlin".
+  h.check('with the goal left out the planner opens at its 4:00 example on the chosen course', example.plan === 'Berlin · 4:00' && !example.asks, example);
   const cleared = await planner('course=berlin&goal=');
   h.check('with goal= the planner shows no plan and asks for a goal (its rule: a cleared goal stays cleared)', cleared.plan === null && cleared.asks, cleared);
   // A keypad's 3.30 typed before (or without) the page's JavaScript is sent as it is; the planner reads it as 3:30 and
@@ -223,7 +224,7 @@ async function homeForm(h) {
   const dotted = await submit({ javaScript: false }, { goal: '3.30' });
   h.check('without JavaScript a typed 3.30 is sent as goal=3.30', sent(dotted) === sent([['course', 'berlin'], ['goal', '3.30']]), dotted);
   const read = await planner('course=berlin&goal=3.30');
-  h.check('the planner opens goal=3.30 at 3:30 and rewrites its address to goal=3:30', read.plan === '3:30 in Berlin' && read.goal === '3:30', read);
+  h.check('the planner opens goal=3.30 at 3:30 and rewrites its address to goal=3:30', read.plan === 'Berlin · 3:30' && read.goal === '3:30', read);
 }
 
 // An iPhone's numeric keypad (inputMode="decimal") has a dot, or a comma in some locales, and no colon. In a race-time
@@ -284,7 +285,7 @@ async function keypad(h) {
   await page.waitForTimeout(1500);
   const plan = await page.evaluate(() => ({ plan: document.querySelector('#plan-headline-title')?.textContent.trim() ?? null, field: document.querySelector('.plan-goal input')?.value ?? null }));
   const sentGoal = new URL(request.url()).searchParams.get('goal');
-  h.check('phone: the form sends goal=3:30 and the planner shows 3:30', sentGoal === '3:30' && plan.plan === '3:30 in Berlin', { sentGoal, ...plan });
+  h.check('phone: the form sends goal=3:30 and the planner shows 3:30', sentGoal === '3:30' && plan.plan === 'Berlin · 3:30', { sentGoal, ...plan });
 
   await page.goto(SITE + '/tools/pace-calculator', { waitUntil: 'load' });
   await page.waitForTimeout(1200);
@@ -332,7 +333,8 @@ async function goalRetype(h) {
   for (const route of ['/tools/plan', '/tools/pace-band', '/tools/course-chooser', '/tools/weather-match']) {
     await page.goto(SITE + route, { waitUntil: 'load' });
     await page.waitForTimeout(1200);
-    const field = page.getByLabel('Goal finish time', { exact: true }).first();
+    // 2026-12-18: the rebuilt planner's large goal field is labelled "Goal time" (the site-ten spec, section 2); the other goal tools keep "Goal finish time".
+    const field = page.getByLabel(route === '/tools/plan' ? 'Goal time' : 'Goal finish time', { exact: true }).first();
     await field.scrollIntoViewIfNeeded({ timeout: 8000 });
     await field.click({ timeout: 8000 });
     await page.keyboard.press('End');

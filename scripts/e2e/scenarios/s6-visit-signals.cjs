@@ -349,9 +349,11 @@ async function planner(h) {
   for (let i = 0; i < 14; i++) { await page.mouse.wheel(0, 500); await page.waitForTimeout(250); }
   // window.print() would open the print dialog: the page's beforeprint stands in for it.
   await page.evaluate(() => { window.print = () => { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); }; });
-  await page.locator('button:has-text("Print wristband strips")').click();
+  // 2026-12-18: the rebuilt planner's actions sit under the splits on a phone (.plan-actions.is-flow; the copy under the
+  // basis is for 900 px and up): "Print wristband" and "Copy link".
+  await page.locator('.plan-actions.is-flow button:has-text("Print wristband")').click();
   await page.waitForTimeout(500);
-  await page.locator('#plan-band .share-bar button:has-text("Copy link")').click();
+  await page.locator('.plan-actions.is-flow button:has-text("Copy link")').click();
   await page.waitForTimeout(500);
   const copied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   await run.close();
@@ -363,18 +365,23 @@ async function planner(h) {
   // Since round 6 (October 2026) the data beat (comparison) leads the page, above the plan's card (result). It is marked
   // only once its finishes show, so on a linked course and goal (this run) it is first seen when its file loads, right
   // after the card; on the example, read at build, it is seen first. Either way each is seen once, the band last.
-  h.check('planner: the mat comparison, the course result and the pace band are each seen once, the band last', ['["comparison","result","pace-band"]', '["result","comparison","pace-band"]'].includes(JSON.stringify(own)) && sections.length - own.length <= 1 && (sections.length === own.length || sections[sections.length - 1] === 'related'), sections);
+  // 2026-12-18 (the site-ten spec, section 2): the answer card (result) is first on the screen, then the splits
+  // (pace-band), and the data panel (comparison) is last, so that is the order they are seen in, each once.
+  h.check('planner: the course result, the splits and the mat comparison are each seen once, in the page\'s order', JSON.stringify(own) === '["result","pace-band","comparison"]' && sections.length - own.length <= 1 && (sections.length === own.length || sections[sections.length - 1] === 'related'), sections);
   h.check('planner: the print button is a print and Copy link a copied link; neither is an edit', JSON.stringify(used) === '["/tools/plan:print","/tools/plan:copy_link"]', used);
   let link = null;
   try { link = new URL(copied); } catch { /* checked below */ }
   h.check('planner: the copied link opens the same course, goal and units, and carries nothing else', link && link.pathname === '/tools/plan' && JSON.stringify([...link.searchParams].sort()) === JSON.stringify([['course', 'berlin'], ['goal', '3:30'], ['units', 'mi']]), copied);
 }
 
-// The planner's Splits choice (October 23, 2026): on a course with terrain splits the band opens on Terrain (New York
-// 5:15: the card's average 12:01 and its climbs); pressing Even pace is the page's one edit (no event of its own), and the
-// copied link then carries pace=even beside the course, goal and units. The lead keeps the chapter's words in either
-// mode, and the control stays under the finger although the card above it loses the terrain's lines (October 29, 2026).
+// The planner's basis (October 23, 2026; rebuilt December 18, 2026): on a course with terrain splits the plan opens on
+// course terrain (New York 5:15: the average 12:01, its climbs under the splits); pressing "Use even pace" is the page's
+// one edit (no event of its own), and the copied link then carries pace=even beside the course, goal and units. The lead
+// keeps the chapter's words in either mode, and the control stays under the finger.
 async function plannerSplits(h) {
+  // 2026-12-18 (the site-ten spec, section 2): the Splits choice is now the basis under the card, one text button ("Use
+  // even pace" / "Use course terrain"). The card's figure is the goal's average in both modes and its height never
+  // changes, so the button stays under the finger; the climbs are named under the splits table.
   const run = await h.run('planner splits', { ...PHONE });
   await run.context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE });
   const page = await run.newPage();
@@ -383,54 +390,58 @@ async function plannerSplits(h) {
   await page.waitForSelector('.plan-comparison .tool-lead-line', { timeout: 20000 });
   await page.waitForTimeout(600);
   // The control in the middle of the screen, as a visitor has it when pressing it.
-  await page.evaluate(() => { const r = document.querySelector('.band-choice').getBoundingClientRect(); window.scrollBy(0, r.top - innerHeight / 2); });
+  await page.evaluate(() => { const r = document.querySelector('.plan-basis-toggle').getBoundingClientRect(); window.scrollBy(0, r.top - innerHeight / 2); });
   await page.waitForTimeout(300);
   const state = () => page.evaluate(() => ({
-    pressed: document.querySelector('.band-choice .seg-btn[aria-pressed="true"]')?.textContent ?? '',
-    figure: document.querySelector('.plan-headline .tool-reading-figure')?.textContent ?? '',
-    line: document.querySelector('.plan-headline .band-shape-line')?.textContent ?? '',
+    toggle: document.querySelector('.plan-basis-toggle')?.textContent ?? '',
+    badge: Boolean(document.querySelector('#plan-band-choice .evidence-badge, #plan-band-choice [class*="evidence"]')),
+    basis: document.querySelector('#plan-band-choice > p')?.textContent ?? '',
+    figure: document.querySelector('.plan-headline .plan-headline-figure')?.textContent ?? '',
+    first: document.querySelector('.plan-splits-table tbody tr td.is-pace')?.textContent ?? '',
+    line: document.querySelector('.plan-climbs')?.textContent ?? '',
     lead: document.querySelector('.plan-comparison .tool-lead-line')?.textContent ?? '',
-    top: Math.round(document.querySelector('.band-choice').getBoundingClientRect().top),
+    top: Math.round(document.querySelector('.plan-basis-toggle').getBoundingClientRect().top),
   }));
   const before = await state();
-  await page.locator('.band-choice .seg-btn', { hasText: 'Even pace' }).click();
+  await page.locator('.plan-basis-toggle').click();
   await page.waitForTimeout(400);
   const after = await state();
-  const figure = after.figure;
-  await page.locator('#plan-band .share-bar button:has-text("Copy link")').click();
+  await page.locator('.plan-actions.is-flow button:has-text("Copy link")').click();
   await page.waitForTimeout(500);
   const copied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   await run.close();
   const used = named(run, 'tool_used').map(p => `${p.$pathname}:${p.action}`);
-  h.check('planner: New York 5:15 opens on Terrain (average 12:01, the Verrazzano climb first), and Even pace shows even pace',
-    before.pressed === 'Terrain' && /^12:01per mile, average/.test(before.figure) && before.line.includes('Climbs: mile 1 (Verrazzano) 12:50') && /even pace/.test(figure), { before, figure });
+  h.check('planner: New York 5:15 opens on course terrain (average 12:01, the Verrazzano climb first), and "Use even pace" shows even pace',
+    before.toggle === 'Use even pace' && before.badge && before.figure === '12:01' && /Paces follow New York’s hills\. The finish stays 5:15:00\./.test(before.basis) && before.line.includes('Climbs: mile 1 (Verrazzano) 12:50')
+      && after.toggle === 'Use course terrain' && !after.badge && after.figure === '12:01' && after.basis === 'Every mile at the same pace.' && after.first === '12:01' && before.first !== '' && after.line === '', { before, after });
   h.check('planner: the lead keeps the chapter\'s words in either mode (within 2% of 5:15 pace)', /within 2% of 5:15 pace/.test(before.lead) && after.lead === before.lead && !/even 5:15/.test(after.lead), { before: before.lead, after: after.lead });
-  h.check('planner: pressing Even pace leaves the control where it was', Math.abs(after.top - before.top) <= 1, { before: before.top, after: after.top });
-  h.check('planner: the Splits choice is one edit, then Copy link a copied link', JSON.stringify(used) === '["/tools/plan:edit","/tools/plan:copy_link"]', used);
+  h.check('planner: pressing "Use even pace" leaves the control where it was', Math.abs(after.top - before.top) <= 1, { before: before.top, after: after.top });
+  h.check('planner: the basis is one edit, then Copy link a copied link', JSON.stringify(used) === '["/tools/plan:edit","/tools/plan:copy_link"]', used);
   let link = null;
   try { link = new URL(copied); } catch { /* checked below */ }
   h.check('planner: the copied link keeps even pace (pace=even) with the course, goal and units', link && JSON.stringify([...link.searchParams].sort()) === JSON.stringify([['course', 'new-york'], ['goal', '5:15'], ['pace', 'even'], ['units', 'mi']]), copied);
 
-  // A press of the option already pressed changes nothing and leaves nothing behind (October 29, 2026): pressing Terrain
-  // while it is on, scrolling on and partway back, then changing the course to Berlin (no terrain splits, so the mode
-  // changes) keeps the course select where it was on screen, give or take the browser's own scroll anchoring (1 px). A
-  // place kept by that press was spent then as a jump (100 px here).
+  // Pressing the basis twice (even pace, then back to terrain), scrolling on and partway back, then changing the course
+  // to Berlin (no terrain splits, so the basis row goes) keeps the course select where it was on screen, give or take
+  // the browser's own scroll anchoring (October 29, 2026: a place kept by a press was once spent then as a jump).
   const again = await h.run('planner splits repeat press', { ...PHONE });
   const repeat = await again.newPage();
   await repeat.goto(SITE + '/tools/plan?course=new-york&goal=5:15', { waitUntil: 'load' });
   await repeat.waitForSelector('.plan-headline.is-terrain', { timeout: 20000 });
   await repeat.waitForSelector('.plan-comparison .tool-lead-line', { timeout: 20000 });
   await repeat.waitForTimeout(600);
-  await repeat.evaluate(() => { const r = document.querySelector('.band-choice').getBoundingClientRect(); window.scrollBy(0, r.top - innerHeight / 2); });
+  await repeat.evaluate(() => { const r = document.querySelector('.plan-basis-toggle').getBoundingClientRect(); window.scrollBy(0, r.top - innerHeight / 2); });
   await repeat.waitForTimeout(300);
-  await repeat.locator('.band-choice .seg-btn', { hasText: 'Terrain' }).click();
+  await repeat.locator('.plan-basis-toggle').click();
+  await repeat.waitForTimeout(300);
+  await repeat.locator('.plan-basis-toggle').click();
   await repeat.waitForTimeout(400);
-  await repeat.evaluate(() => window.scrollBy(0, 500));
+  await repeat.evaluate(() => window.scrollBy(0, 300));
   await repeat.waitForTimeout(300);
-  await repeat.evaluate(() => window.scrollBy(0, -400));
+  await repeat.evaluate(() => window.scrollBy(0, -260));
   await repeat.waitForTimeout(300);
   const where = () => repeat.evaluate(() => ({
-    pressed: document.querySelector('.band-choice .seg-btn[aria-pressed="true"]')?.textContent ?? '',
+    toggle: document.querySelector('.plan-basis-toggle')?.textContent ?? '',
     select: Math.round(document.getElementById('plan-course').getBoundingClientRect().top),
     course: new URLSearchParams(location.search).get('course'),
     terrain: Boolean(document.querySelector('.plan-headline.is-terrain')),
@@ -441,8 +452,8 @@ async function plannerSplits(h) {
   await repeat.waitForTimeout(800);
   const moved = await where();
   await again.close();
-  h.check('planner: pressing Terrain while it is on, then changing the course to Berlin, leaves the course select where it was on screen',
-    held.pressed === 'Terrain' && held.terrain && held.select > 0 && held.select < 844 && moved.course === 'berlin' && !moved.terrain && Math.abs(moved.select - held.select) <= 2, { held, moved });
+  h.check('planner: back on course terrain, then changing the course to Berlin, leaves the course select where it was on screen and the basis gone',
+    held.toggle === 'Use even pace' && held.terrain && held.select > 0 && held.select < 844 && moved.course === 'berlin' && !moved.terrain && moved.toggle === '' && Math.abs(moved.select - held.select) <= 2, { held, moved });
 }
 
 // Each stretch's pace (October 29, 2026, on branch feat/terrain-paces): on the planner (New York 5:15) ticking "Add each
@@ -457,7 +468,8 @@ async function stretchPaces(h) {
   const page = await run.newPage();
   const strips = () => page.evaluate(() => {
     const cells = (sel) => [...document.querySelectorAll(`${sel} .pace-band-cell`)];
-    const pace = (cell) => { const p = cell?.querySelector('.p'); return p && p.getClientRects().length ? p.textContent : ''; };
+    // 2026-12-18: the planner's strips are on paper only now (.plan-print), so there a pace counts when it is in the strip.
+    const pace = (cell) => { const p = cell?.querySelector('.p'); return p && (p.getClientRects().length || p.closest('.plan-print')) ? p.textContent : ''; };
     return {
       at5k: pace(cells('.pace-band-strip.is-mats').find((c) => (c.querySelector('.k')?.textContent ?? '').startsWith('5K '))),
       finish: pace(cells('.pace-band-strip.is-mats').find((c) => (c.querySelector('.k')?.textContent ?? '').startsWith('Finish'))),
@@ -468,7 +480,7 @@ async function stretchPaces(h) {
       summary: document.querySelector('[id$="-stretch-values"] > summary')?.textContent ?? '',
       note: [...document.querySelectorAll('#plan-paces-note, #pace-band-paces-note')].filter((n) => n.getClientRects().length).map((n) => n.textContent).join(' | '),
       head: [...document.querySelectorAll('[id$="-stretch-values"] .stretch-table thead th')].map((th) => th.textContent).slice(0, 3).join(' · '),
-      kicker: document.querySelector('.plan-headline .tool-reading-kicker')?.textContent ?? '',
+      kicker: document.querySelector('#plan-headline-title')?.textContent ?? '',
       paces: new URL(location.href).searchParams.get('paces'),
     };
   });
@@ -476,12 +488,12 @@ async function stretchPaces(h) {
   await page.waitForSelector('.plan-headline.is-terrain', { timeout: 20000 });
   await page.waitForTimeout(600);
   const before = await strips();
-  await page.locator('#plan-band .band-paces input[type="checkbox"]').check();
+  await page.locator('.plan-actions.is-flow .band-paces input[type="checkbox"]').check();
   await page.waitForTimeout(400);
   const after = await strips();
   // The browser's clipboard is shared by the jobs running at once, so the copied text is caught in the page instead.
   await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { window.__e2eCopied = text; } } }); });
-  await page.locator('#plan-band .share-bar button:has-text("Copy link")').click();
+  await page.locator('.plan-actions.is-flow button:has-text("Copy link")').click();
   await page.waitForTimeout(500);
   const copied = await page.evaluate(() => window.__e2eCopied || '');
   await page.goto(SITE + '/tools/pace-band?course=new-york&goal=5:15&paces=1', { waitUntil: 'load' });
@@ -503,33 +515,36 @@ async function stretchPaces(h) {
   // The planner's example: the box shows the same plan another way, so "Example ·" stays when it is ticked and unticked,
   // and with a link holding only paces=1.
   await page.goto(SITE + '/tools/plan', { waitUntil: 'load' });
-  await page.waitForSelector('.plan-headline .tool-reading-kicker', { timeout: 20000 });
+  await page.waitForSelector('#plan-headline-title', { timeout: 20000 });
   await page.waitForTimeout(600);
   const example = [(await strips()).kicker];
-  await page.locator('#plan-band .band-paces input[type="checkbox"]').check();
+  await page.locator('.plan-actions.is-flow .band-paces input[type="checkbox"]').check();
   await page.waitForTimeout(400);
   const exampleOn = await strips();
   example.push(exampleOn.kicker);
-  await page.locator('#plan-band .band-paces input[type="checkbox"]').uncheck();
+  await page.locator('.plan-actions.is-flow .band-paces input[type="checkbox"]').uncheck();
   await page.waitForTimeout(400);
   example.push((await strips()).kicker);
   await page.goto(SITE + '/tools/plan?paces=1', { waitUntil: 'load' });
-  await page.waitForSelector('#plan-band .pace-band-strip.has-paces', { timeout: 20000 });
+  await page.waitForSelector('.plan-print .pace-band-strip.has-paces', { state: 'attached', timeout: 20000 });
   await page.waitForTimeout(600);
   example.push((await strips()).kicker);
   await run.close();
   const used = named(run, 'tool_used').map(p => `${p.$pathname}:${p.action}`);
   const NOTE = 'Under each 5K mat: the pace of the 5K before it (Finish: the last 2.2 km). Under each mile: that mile’s pace.';
-  h.check('stretch paces: the planner opens without paces; ticking the box puts 12:01/mi under 5K, 12:04/mi under the finish and 12:50/mi under Mi 1, none at halfway, with the line saying what each pace is and the fold named',
+  // 2026-12-18: on the rebuilt planner the option changes the printed wristband only (the splits table on the page already
+  // shows every stretch's pace), so its note and its fold of every 5K and mile are gone; the pace band keeps both.
+  h.check('stretch paces: the planner opens without paces; ticking the box puts 12:01/mi under 5K, 12:04/mi under the finish and 12:50/mi under Mi 1 on the wristband to print, none at halfway',
     before.count === 0 && before.note === '' && after.at5k === '12:01/mi' && after.finish === '12:04/mi' && after.mile1 === '12:50/mi' && after.count === 9 + 26 && after.half.length === 1 && after.half[0] === 0
-      && after.paces === '1' && after.fold === 'Every 5K and every mile: time and pace' && after.summary === 'All numbers each 5K and mile · 36 rows' && after.note === NOTE && after.head === 'Stretch · Time · Pace', { before, after });
+      && after.paces === '1', { before, after });
   h.check('stretch paces: the box is the planner\'s one edit, then Copy link a copied link, the watch the pace band\'s, the example\'s box the example page\'s; every action is one the policy allows',
     JSON.stringify(used) === '["/tools/plan:edit","/tools/plan:copy_link","/tools/pace-band:edit","/tools/plan:edit"]' && named(run, 'tool_used').every((p) => ['edit', 'print', 'copy_link'].includes(p.action)), used);
   h.check('stretch paces: on the pace band a watch that reads 1% long shows the watch\'s paces (11:54/mi under 5K, 12:42/mi under Mi 1, its time still 12:50) and says so',
     watch.at5k === '11:54/mi' && watch.mile1 === '12:42/mi' && watch.mile1Time === '12:50' && watch.count === 9 + 26 && watch.head === 'Stretch · Time · Watch pace'
       && watch.note === `${NOTE} Paces as a watch reading the course 1% long shows them.`, watch);
-  h.check('stretch paces: on the planner\'s example the box keeps "Example ·", ticked, unticked and from a link holding only paces=1',
-    example.length === 4 && example.every((k) => k.startsWith('Example · 4:00')) && exampleOn.count === 9 + 26 && exampleOn.paces === '1', { example, exampleOn: exampleOn.paces });
+  // 2026-12-18: the rebuilt card has no "Example ·" label; the box still never changes the plan the card names.
+  h.check('stretch paces: on the planner\'s first plan the box leaves the card as it was, ticked, unticked and from a link holding only paces=1',
+    example.length === 4 && example.every((k) => k === 'All courses · 4:00') && exampleOn.count === 9 + 26 && exampleOn.paces === '1', { example, exampleOn: exampleOn.paces });
   let link = null;
   try { link = new URL(copied); } catch { /* checked below */ }
   h.check('stretch paces: the copied link gains paces=1 beside the course, goal and units', link && link.pathname === '/tools/plan' && JSON.stringify([...link.searchParams].sort()) === JSON.stringify([['course', 'new-york'], ['goal', '5:15'], ['paces', '1'], ['units', 'mi']]), copied);
@@ -540,12 +555,12 @@ async function stretchPaces(h) {
 }
 
 // The terrain splits as both pages draw them (New York 5:15, the visitor's case), with no data file needed: the planner's
-// card and band are in place while every data file is still held back (2.5 s), with the Published research badge on the
-// card and the band and no data badge on either, the fold's terrain beside even pace, printing at once; then the As run
-// panel (Pace Notes data) with the forewarning and the medians as they ran. On the pace band the strips carry the terrain
+// card, basis and splits are in place while every data file is still held back (2.5 s), with the Published research badge on
+// the basis and no data badge there, both buttons working at once; then the data panel's as-run fold (Pace Notes data) with
+// the forewarning and the medians as they ran (rebuilt December 18, 2026). On the pace band the strips carry the terrain
 // splits, a recorded gender changes nothing on the band (Boston women 4:00 as all genders), the back strip names the
 // bridges, Even pace puts even pace on the band and stays in the address, pace=course is dropped. Berlin, Oslo and Prague
-// say they have no terrain splits on both pages (the reason is on /methodology), an unknown course says nothing, and
+// say they have no terrain splits on the pace band and show no basis on the planner (the reason is on /methodology), an unknown course says nothing, and
 // with its data failing the pace band still draws its terrain splits while the finishes section shows its error.
 async function terrainFigures(h) {
   const run = await h.run('terrain figures', { ...PHONE });
@@ -554,35 +569,39 @@ async function terrainFigures(h) {
   await page.route(/\/data\/insights\/tools\/.+\.json(\?|$)/, async (route) => { if (hold) await new Promise((r) => setTimeout(r, 2500)); await route.fallback(); });
   await page.goto(SITE + '/tools/plan?course=new-york&goal=5:15', { waitUntil: 'load' });
   await page.waitForSelector('.plan-headline.is-terrain', { timeout: 20000 });
+  // 2026-12-18 (the site-ten spec, section 2): the rebuilt planner. The card's four clocks and the basis under it (the
+  // badge, "Use even pace", its one sentence) are the page's own and need no data file; the as-run medians are a fold
+  // of the data panel (#plan-asrun-values), which arrives with the file. A course without terrain splits shows no
+  // basis at all: the line "Even pace: no terrain splits for …" is gone with the old band's Splits choice.
   const early = await page.evaluate(() => ({
     mats: [...document.querySelectorAll('.plan-card-mats > div')].map((d) => `${d.querySelector('dt')?.textContent} ${d.querySelector('dd')?.textContent}`).join(' · '),
-    line: document.querySelector('.plan-headline .band-shape-line')?.textContent ?? '',
-    print: document.querySelector('#plan-band .share-bar .btn-primary')?.disabled ?? null,
-    asRun: Boolean(document.querySelector('#plan-asrun')),
+    line: document.querySelector('#plan-band-choice > p')?.textContent ?? '',
+    first: document.querySelector('.plan-splits-table tbody tr td.is-clock')?.textContent ?? '',
+    print: [...document.querySelectorAll('.plan-actions.is-flow .btn')].map((b) => b.disabled),
+    asRun: Boolean(document.querySelector('#plan-asrun-values')),
   }));
   hold = false;
-  await page.waitForSelector('#plan-asrun', { timeout: 20000 });
+  await page.waitForSelector('#plan-asrun-values', { timeout: 20000 });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { document.querySelector('#plan-asrun-values').open = true; });
   await page.waitForTimeout(300);
   const plan = await page.evaluate(() => {
     const badges = (sel) => [...document.querySelectorAll(`${sel} .evidence-badge`)].map((b) => b.className.replace('evidence-badge', '').trim());
-    const table = document.querySelector('#plan-mat-values table');
-    const asRun = document.querySelector('#plan-asrun');
+    const asRun = document.querySelector('#plan-asrun-values');
     return {
-      card: badges('.plan-headline'), band: badges('#plan-band'), asRunBadges: badges('#plan-asrun'),
-      kicker: document.querySelector('#plan-band .plan-band-kicker')?.textContent ?? '',
-      head: [...(table?.querySelectorAll('thead th') ?? [])].map((t) => t.textContent), first: [...(table?.querySelectorAll('tbody tr:first-child td') ?? [])].map((t) => t.textContent),
-      finishesRow: /Finishes/.test(table?.textContent ?? ''),
-      title: asRun?.querySelector('#plan-asrun-title')?.textContent ?? '', note: asRun?.querySelector('.plan-asrun-note')?.textContent ?? '',
-      term: asRun?.querySelector('.plan-asrun-note a')?.getAttribute('href') ?? '',
+      card: badges('.plan-headline'), basis: badges('#plan-band-choice'), splits: badges('#plan-band'), data: badges('#plan-comparison'),
+      head: [...document.querySelectorAll('.plan-splits-table thead th')].map((t) => t.textContent),
+      first: [...document.querySelectorAll('.plan-splits-table tbody tr:first-child td:not(.is-ground)')].map((t) => t.textContent),
+      summary: asRun?.querySelector('summary')?.textContent ?? '', note: asRun?.textContent ?? '',
+      term: asRun?.querySelector('a[href^="/methodology"]')?.getAttribute('href') ?? '',
       all5k: asRun?.querySelector('table tbody tr:first-child td')?.textContent ?? '',
-      print: document.querySelector('#plan-band .share-bar .btn-primary')?.disabled ?? null,
     };
   });
-  // The planner's lines where there are no terrain splits, and nothing for a course nobody knows.
+  // The planner where there are no terrain splits, and for a course nobody knows: no basis, no sentence.
   const plannerLine = async (q) => {
     await page.goto(SITE + '/tools/plan?' + q, { waitUntil: 'load' });
     await page.waitForTimeout(900);
-    return page.evaluate(() => ({ seg: document.querySelectorAll('.band-choice .seg-btn').length, none: document.querySelector('.band-choice-none')?.textContent ?? '', terrain: Boolean(document.querySelector('.plan-headline.is-terrain')) }));
+    return page.evaluate(() => ({ toggle: document.querySelectorAll('.plan-basis-toggle').length, basis: document.querySelector('#plan-band-choice')?.textContent ?? null, shown: Boolean(document.querySelector('#plan-band-choice')?.getClientRects().length), terrain: Boolean(document.querySelector('.plan-headline.is-terrain')) }));
   };
   const lines = {};
   for (const [key, q] of [['berlin', 'course=berlin&goal=3:30'], ['oslo', 'course=oslo&goal=4:00'], ['prague', 'course=prague&goal=4:00'], ['nowhere', 'course=nowhere&goal=4:00'], ['all', 'goal=4:00']]) lines[key] = await plannerLine(q);
@@ -640,21 +659,19 @@ async function terrainFigures(h) {
   const failed = await bandNow();
   await run.close();
 
-  h.check('terrain: the planner\'s card shows New York 5:15\'s terrain splits before any data file arrives, with its line, and prints at once',
-    early.mats === '5K 37:19 · Half 2:37:11 · 30K 3:43:31 · Finish 5:15:00' && /^Terrain splits: 5:15 spread over New York’s climbs and descents at an even effort\. Not a prediction\./.test(early.line) && early.print === false && !early.asRun, early);
-  h.check('terrain: Published research on the card and the band, no Pace Notes data badge on either; the band\'s kicker; the fold\'s terrain beside even pace, no Finishes row',
-    JSON.stringify(plan.card) === '["evidence-research"]' && JSON.stringify(plan.band) === '["evidence-research"]' && plan.kicker === '5:15 · New York · terrain splits'
-      && JSON.stringify(plan.head) === '["Mat","Terrain","Even pace"]' && JSON.stringify(plan.first) === '["37:19","37:20"]' && !plan.finishesRow && plan.print === false, plan);
-  h.check('terrain: the As run panel, Pace Notes data, with the forewarning (48%, sustained slowdown linked) and the medians as they ran (5K 32:57)',
-    plan.title === 'As run near 5:15 in New York' && JSON.stringify(plan.asRunBadges) === '["evidence-data"]' && plan.note.includes('48%') && plan.note.includes('Not splits to copy.')
+  h.check('terrain: the planner\'s card shows New York 5:15\'s terrain splits before any data file arrives, with its basis sentence, and both buttons work at once',
+    early.mats === '5K 37:19 · Half 2:37:11 · 30K 3:43:31 · Finish 5:15:00' && early.line === 'Paces follow New York’s hills. The finish stays 5:15:00.' && early.first === '37:19' && JSON.stringify(early.print) === '[false,false]' && !early.asRun, early);
+  h.check('terrain: Published research on the basis alone (none on the card or the splits), Pace Notes data on the data panel alone; the splits name the mat, the ground, the pace and the clock',
+    JSON.stringify(plan.basis) === '["evidence-research"]' && plan.card.length === 0 && plan.splits.length === 0 && JSON.stringify(plan.data) === '["evidence-data"]'
+      && JSON.stringify(plan.head) === '["Mat","Ground","Pace /mi","Clock"]' && JSON.stringify(plan.first) === '["12:01","37:19"]', plan);
+  h.check('terrain: the as-run fold of the data panel, with the forewarning (48%, sustained slowdown linked) and the medians as they ran (5K 32:57)',
+    /as run near 5:15/.test(plan.summary) && plan.note.includes('48%') && plan.note.includes('Not splits to copy.')
       && plan.term === '/methodology#sustained-slowdown' && plan.all5k === '32:57', plan); // 32:52 on 1050; New York 2026 joins the cell (November 4, 2026)
   // November 19, 2026 (the combined release): 32:57. The As run panel is Pace Notes result data (rule 16), the median 5K
   // of New York finishes from 5:10:00 to 5:14:59 in tools/pace-band/new-york/all.json: 1,976 s over 17,566 finishes in 17
   // editions on master-20261103b, 1,977 s over 16,599 in 16 on the combined release. The terrain splits above read none
   // of it: course-terrain.json's courses and corrections digest and analysis/course_terrain/ are unchanged, and 37:19 holds.
-  h.check('terrain: the planner says Berlin, Oslo and Prague have no terrain splits (the same words for either reason), and nothing for an unknown course or on all courses', lines.berlin.none === 'Even pace: no terrain splits for Berlin.'
-    && lines.oslo.none === 'Even pace: no terrain splits for Oslo.' && lines.prague.none === 'Even pace: no terrain splits for Prague.' && lines.nowhere.none === '' && lines.all.none === ''
-    && Object.values(lines).every((l) => l.seg === 0 && !l.terrain), lines);
+  h.check('terrain: the planner shows no basis for Berlin, Oslo and Prague (no terrain splits), for an unknown course or on all courses', Object.values(lines).every((l) => l.toggle === 0 && l.basis === '' && !l.shown && !l.terrain), lines);
   h.check('terrain: the pace band\'s New York 5:15 strips (mile 1 12:50, mile 15 3:00:20), its badge and kicker, the forewarning, and the bridges on the back',
     ny.mile1 === '12:50' && ny.mile15 === '3:00:20' && ny.research && !ny.data && ny.pressed === 'Terrain' && ny.kicker === '5:15 · New York · terrain splits, avg 12:01/mi'
       && /As run, slowdowns included: 48% had a sustained slowdown\. Not splits to copy\./.test(ny.asRun) && ny.back.includes('Verrazzano') && ny.back.includes('Queensboro, 59th St'), ny);

@@ -1,113 +1,243 @@
-/* The race planner (/tools/plan; the redesign spec, section 7.13): the chapter's lead first (of finishes on the goal's
-   pace through 20K, the share that made it, and where that sits among the courses), the plan's pace and four mat times on
-   one night card, the course and goal that make it yours, then the pace band to print (its strips hold every mat). Every
-   class here is prefixed plan-. Imported by app/tools/plan/layout.tsx, with pace-band-strip.css. */
+/* The race planner (/tools/plan; the site-ten spec, section 2, December 18, 2026): the goal and the course first, the pace
+   they give on one night card on the same phone screen, the basis, the splits, the two things to take away (the pace
+   card and the wristband), then what finishes on that pace did there. The pace card's panel (section 3) is at the end.
+   Every class here is prefixed plan- or pace-card-. Imported by app/tools/plan/layout.tsx, with pace-band-strip.css. */
 
-/* The tracked-section wrappers are the results' grid items: they may shrink below their content (the strip preview). */
-.plan-root [data-track-section] { min-width: 0; }
-
-/* ---------- The plan ---------- */
+/* ---------- The page: the title, then the inputs, with nothing between ---------- */
+.plan-page .tool-header { gap: var(--s-2); padding: var(--s-3) 0 var(--s-3); }
+.plan-page .tool-title { font-size: 2rem; }
+.plan-root.tool-workspace { display: block; }
+.plan-cols { display: grid; grid-template-columns: minmax(0, 1fr); }
+.plan-col { min-width: 0; }
 .plan-problem { font-size: 1rem; }
-.plan-unavailable { color: var(--ink-2); }
+.plan-unavailable { margin-top: var(--s-5); color: var(--ink-2); }
 .plan-error { display: grid; gap: var(--s-3); justify-items: start; }
+.plan-loading { margin: var(--s-5) 0 0; padding: 0; }
 
-/* While a linked goal's finishes load, the lead keeps about its height, so the card under it does not jump. */
-.plan-loading { min-height: 15rem; margin: 0; padding: 0; }
-
-/* ---------- From 900 px: the lead across the page, then the inputs beside the card, then the band across the column ----------
-   (critic round 5: the data beat, the band and the finish card sat in the right column with the left one empty under
-   the inputs, the band clipped and the finish card half the width of every other closing card.) */
-@media (min-width: 900px) {
-  .plan-root .tool-workspace { grid-template-rows: auto auto auto; }
-  .plan-root .tool-workspace > .plan-lead-slot { grid-column: 1 / -1; grid-row: 1; }
-  .plan-root .tool-workspace > .tool-inputs { grid-row: 2; position: static; max-height: none; overflow: visible; background: none; }
-  .plan-root .tool-workspace > .tool-answer { grid-row: 2; }
-  .plan-root .tool-workspace > .tool-answer ~ .tool-results { grid-column: 1 / -1; grid-row: 3; max-width: var(--measure-figure); }
-  @supports selector(:has(a)) {
-    .tool-page:has(.plan-root .tool-workspace) > .chapter-end { max-width: var(--measure-figure); margin-left: 0; }
-  }
+/* ---------- The course: one 60 px box, the route's outline in it where the course has one ---------- */
+.plan-course { position: relative; display: block; height: 60px; margin-top: 14px; border: 1.5px solid var(--rule-strong); border-radius: var(--r-md); background: var(--paper-raised); }
+.plan-course:hover { border-color: var(--ink-3); }
+.plan-course-outline { position: absolute; left: 14px; top: 50%; width: 40px; height: 24px; margin-top: -12px; overflow: visible; pointer-events: none; }
+.plan-course-outline path { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.plan-course-outline circle { fill: var(--paper-raised); stroke: var(--ink); stroke-width: 1.5; }
+.plan-course select {
+  position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0 44px 0 18px;
+  appearance: none; -webkit-appearance: none; border: 0; border-radius: var(--r-md); background: none; box-shadow: none; color: var(--ink);
+  font-family: var(--sans); font-size: 1.0625rem; font-weight: 600; text-overflow: ellipsis; cursor: pointer;
 }
+.plan-course.has-outline select { padding-left: 68px; }
+.plan-course select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.plan-course::after { content: ''; position: absolute; right: 20px; top: 50%; width: 9px; height: 9px; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
 
-/* ---------- The card: the pace, then four mat times (in its right half from 900 px) ---------- */
-.plan-card-mats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin: 0; padding-top: var(--s-4); border-top: 1px solid var(--rule); }
+/* ---------- The answer: the average pace, large, then four clock times ---------- */
+.plan-answer-slot { margin-top: 14px; }
+/* The slots are .tool-results (left out of recordings); here each holds one thing, so the shared gap is not wanted. */
+.plan-root .tool-results { gap: 0; }
+.pace-card.tool-results { display: block; }
+.plan-headline { padding: 18px 20px 6px; border-radius: var(--r-md); }
+.plan-headline-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
+.plan-headline-top p { margin: 0; color: var(--ink-2); }
+.plan-headline-top p:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.plan-headline-top p:last-child { flex: none; }
+.plan-headline-big { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 0; }
+.plan-headline-figure { font-family: var(--figure); font-size: 4.75rem; font-weight: 660; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
+.plan-headline-unit { font-size: 1.0625rem; line-height: 1.25; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.plan-headline-unit b { display: block; font-weight: 600; color: var(--ink); }
+.plan-card-mats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: var(--s-2); margin: var(--s-4) 0 0; padding: var(--s-3) 0 10px; border-top: 1px solid var(--rule); }
 .plan-card-mats > div { min-width: 0; }
-.plan-card-mats dt { font-size: var(--t-label); font-weight: 500; line-height: 1.3; color: var(--ink-3); }
-.plan-card-mats dd { margin: 4px 0 0; font-family: var(--sans); font-size: 1.0625rem; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.plan-card-mats dt { font-size: var(--t-label); font-weight: 550; line-height: 1.3; color: var(--ink-3); }
+.plan-card-mats dd { margin: 2px 0 0; font-family: var(--sans); font-size: 1.125rem; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 @media (max-width: 359.98px) {
-  .plan-card-mats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-4); }
-}
-/* The terrain splits on the card: the even card's figure (the goal's average pace), then the lines that say what the
-   terrain splits are and where they climb (BandChoice TerrainLine). */
-.plan-shape-line { margin: 4px 0 0; }
-.plan-band-kicker { margin: 0; }
-@media (min-width: 900px) {
-  .plan-headline { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-6); }
-  .plan-card-mats { grid-template-columns: repeat(2, auto); gap: var(--s-4) var(--s-6); padding: 0 0 0 var(--s-6); border-top: 0; border-left: 1px solid var(--rule); }
-  .plan-card-mats dd { font-size: 1.5rem; letter-spacing: -.02em; }
-}
-/* On terrain the card's lines need the card's width: from 900 px to 1180 px (a tablet held sideways, a small laptop)
-   the four times stay under the figure in one row, as on a phone, instead of taking the card's right half and leaving
-   the climbs a few words wide. */
-@media (min-width: 900px) and (max-width: 1179.98px) {
-  .plan-headline.is-terrain { grid-template-columns: minmax(0, 1fr); }
-  .plan-headline.is-terrain .plan-card-mats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); padding: var(--s-4) 0 0; border-top: 1px solid var(--rule); border-left: 0; }
+  .plan-headline { padding-inline: var(--s-4); }
+  .plan-headline-figure { font-size: 4rem; }
+  .plan-card-mats dd { font-size: 1rem; }
 }
 
-/* ---------- The lead: where the share sits among the courses ---------- */
-/* Every course on one line (RacePlan CourseSpread): a hairline, a quiet dot per course stacked where they touch, the two
-   ends named under the line; the reading in signal (the chosen course's dot, or the "All courses" tick, 2 px), the other
-   tick quiet. A tick's leader stops 4 px under its label. */
-.plan-spread { --dot: 10px; --step: 10px; --label: 18px; --gap: 10px; max-width: var(--measure-figure); }
-.plan-spread-line { position: relative; height: calc(var(--label) + var(--gap) + var(--stack, 0) * var(--step) + var(--dot)); }
-.plan-spread-line::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(var(--dot) / 2); height: 1px; background: var(--rule-strong); }
-.plan-spread-dot { position: absolute; z-index: 1; bottom: calc(var(--level, 0) * var(--step)); width: var(--dot); height: var(--dot); margin-left: calc(var(--dot) / -2); border-radius: 50%; background: var(--mark-quiet); box-shadow: 0 0 0 1.5px var(--paper); }
-.plan-spread-dot.is-chosen { z-index: 2; background: var(--signal); }
-.plan-spread-tick { position: absolute; bottom: calc(var(--dot) / 2); width: 1px; height: calc(var(--gap) - 4px + var(--stack, 0) * var(--step) + var(--dot) / 2); margin-left: -.5px; background: var(--ink-3); }
-.plan-spread-tick.is-reading { z-index: 2; width: 2px; margin-left: -1px; background: var(--signal); }
-.plan-spread-all, .plan-spread-name { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-size: var(--t-label); line-height: var(--label); }
-.plan-spread-all { font-weight: 500; color: var(--ink-3); }
-.plan-spread-all.is-reading, .plan-spread-name { font-weight: 600; color: var(--ink); }
-.plan-spread-all.is-start, .plan-spread-name.is-start, .plan-spread-ends .is-start { transform: translateX(-6px); }
-.plan-spread-all.is-end, .plan-spread-name.is-end, .plan-spread-ends .is-end { transform: translateX(calc(-100% + 6px)); }
-.plan-spread-ends { position: relative; height: 22px; margin-top: 6px; }
-.plan-spread-ends span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-size: var(--t-label); font-weight: 500; line-height: 1.3; color: var(--ink-3); }
-/* From 900 px the lead's figure and line sit left, its strip right, on the workspace's two columns. */
-@media (min-width: 900px) {
-  .plan-comparison { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--s-7); align-items: end; }
-  .plan-comparison > * { grid-column: 1; }
-  .plan-comparison > .plan-spread { grid-column: 2; grid-row: 1 / span 3; align-self: end; max-width: none; }
-}
-.plan-mat-table tbody th small { display: block; font-size: .75rem; font-weight: 400; color: var(--ink-3); }
-.plan-mat-table tfoot td, .plan-mat-table tfoot th { height: 36px; }
+/* ---------- The basis: course terrain or even pace, on a course with terrain splits ---------- */
+.plan-basis { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--s-3); margin-top: var(--s-1); }
+.plan-basis > p { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
+.plan-basis:empty { display: none; }
+.plan-basis-plain { min-height: 44px; }
+.plan-basis-toggle { min-height: 44px; padding: 0 2px; margin: 0; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink); font-family: var(--sans); font-size: var(--t-small); font-weight: 600;
+  text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; cursor: pointer; }
+.plan-basis-toggle:hover { text-decoration-color: currentColor; }
+.plan-basis-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* ---------- The pace band ---------- */
-.plan-band .tool-share { margin-top: var(--s-2); }
-/* The option directly under the strips: each stretch's pace under its time, its unit in small type. */
-.band-paces { margin-top: var(--s-2); }
+/* ---------- The splits ---------- */
+.plan-splits-slot { margin-top: 26px; }
+.plan-splits-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: 10px; }
+.plan-splits-title { margin: 0; white-space: nowrap; font-family: var(--serif); font-size: 1.375rem; font-weight: 440; line-height: 1.2; letter-spacing: -.01em; }
+.plan-view .seg-btn { padding: 0 12px; font-size: var(--t-small); }
+.plan-splits-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.plan-splits-table thead th { padding: 0 0 var(--s-2); font-size: var(--t-label); font-weight: 550; line-height: 1.3; text-align: right; white-space: nowrap; color: var(--ink-3); }
+.plan-splits-table thead th:first-child, .plan-splits-table thead th.is-ground { text-align: left; }
+.plan-splits-table tbody th, .plan-splits-table td { height: 50px; padding: 0; border-top: 1px solid var(--rule); font-size: 1.0625rem; line-height: 1.2; text-align: right; white-space: nowrap; color: var(--ink); }
+.plan-splits-table tbody th { width: 62px; font-weight: 650; text-align: left; }
+.plan-splits-table td.is-ground { text-align: left; }
+.plan-splits-table td.is-pace { width: 60px; font-weight: 500; color: var(--ink-2); }
+.plan-splits-table td.is-clock { width: 104px; font-size: 1.1875rem; font-weight: 650; letter-spacing: -.01em; }
+.plan-splits-table tr.is-finish > * { height: 58px; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+.plan-splits-table tr.is-finish td.is-clock { font-family: var(--figure); font-size: 1.5rem; font-weight: 660; line-height: 1; letter-spacing: -.03em; }
+/* The ground under a stretch: the corrected profile on the course's one vertical scale, its net climb in words. */
+.plan-ground { display: flex; align-items: center; gap: var(--s-2); }
+.plan-ground svg { flex: none; width: 56px; height: 24px; overflow: visible; }
+.plan-ground .a-silhouette { fill: var(--fill-quiet); }
+.plan-ground-line { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5px; stroke-linejoin: round; stroke-linecap: round; }
+.plan-ground > span { font-size: var(--t-label); color: var(--ink-3); }
+.plan-climbs { margin: var(--s-3) 0 0; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+@media (max-width: 359.98px) {
+  .plan-splits-head { flex-wrap: wrap; }
+  .plan-ground svg { width: 36px; }
+  .plan-splits-table tbody th { width: 52px; }
+  .plan-splits-table td.is-clock { width: 88px; }
+}
+
+/* ---------- The two things to take away, and the link ---------- */
+.plan-actions { display: grid; gap: 10px; margin-top: var(--s-5); }
+.plan-actions.is-side { display: none; }
+.plan-actions-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.plan-actions-main .btn { width: 100%; }
+.plan-actions-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.plan-actions-row p { margin: 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); }
+.plan-actions-row .tool-copy-button { flex: none; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.plan-wristband { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-4); padding-top: var(--s-1); border-top: 1px solid var(--rule); }
+.plan-wristband .band-paces { margin: 0; }
 .band-paces small { font-size: inherit; color: var(--ink-3); }
-/* While it is on, one line under it says what each pace is, set under the label's text (the box is 20 px, then 10 px) and
-   held to the box rather than the panel's 16 px gap, as on the pace band. */
-.band-paces-note { margin-top: calc(-1 * var(--s-4)); padding-left: 30px; }
+.plan-wristband-more { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-small); font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; white-space: nowrap; }
+.plan-wristband-more:hover { text-decoration-color: currentColor; }
 
-/* ---------- As run: the finishes near the goal at the times they ran (Pace Notes data), after the band ---------- */
-.plan-asrun .evidence-badge { justify-self: start; }
-.plan-asrun-note { color: var(--ink-2); }
+/* ---------- Pace Notes data: of finishes on the goal's pace, the share that made it ---------- */
+.plan-data { margin-top: 36px; padding-top: var(--s-1); border-top: 1.5px solid var(--ink); }
+.plan-data-lead { display: flex; align-items: flex-end; gap: 14px; margin: 2px 0 0; font: inherit; }
+.plan-data-lead .big-number { flex: none; font-size: 5rem; }
+.plan-data-lead .tool-lead-line { max-width: 22ch; padding-bottom: var(--s-1); font-family: var(--serif); font-size: 1.25rem; font-weight: 440; line-height: 1.25; letter-spacing: -.01em; color: var(--ink); }
+.plan-data > .tool-note { margin-top: var(--s-3); }
+.plan-data-after { margin: var(--s-2) 0 0; padding-top: var(--s-3); border-top: 1px solid var(--rule); font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
+.plan-data-after b { font-weight: 600; color: var(--ink); }
+.plan-asrun { margin-top: var(--s-3); }
 .plan-asrun .as-run-table tbody th small { display: block; font-size: .75rem; font-weight: 400; color: var(--ink-3); }
 
+/* Where the share sits among the courses (RacePlan GoalStrip): a hairline from 0% to the axis's last ten, an open quiet
+   ring per course, the reading filled in the signal and named over it, an ink tick for the other courses' pooled share
+   named under the axis. Positions are percentages of the line, so type keeps its size at every width. */
+.plan-strip { --dot: 9px; position: relative; margin: 18px 0 2px; padding: 0 7px; }
+.plan-strip-names, .plan-strip-line, .plan-strip-axis, .plan-strip-others { position: relative; }
+.plan-strip-names { height: 22px; }
+.plan-strip-names > * { position: absolute; bottom: 4px; transform: translateX(-50%); white-space: nowrap; font-size: var(--t-label); line-height: 1.3; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.plan-strip-names > b { font-weight: 650; color: var(--signal-ink); }
+.plan-strip-names > .is-start, .plan-strip-others > .is-start { transform: translateX(-7px); }
+.plan-strip-names > .is-end, .plan-strip-others > .is-end { transform: translateX(calc(-100% + 7px)); }
+.plan-strip-line { height: 20px; }
+.plan-strip-line::before { content: ''; position: absolute; left: -7px; right: -7px; top: 50%; height: 1px; margin-top: -.5px; background: var(--rule-strong); }
+.plan-strip-tick { position: absolute; top: 50%; width: 1px; height: 5px; margin-left: -.5px; background: var(--rule-strong); }
+.plan-strip-dot { position: absolute; top: 50%; width: var(--dot); height: var(--dot); margin: calc(var(--dot) / -2) 0 0 calc(var(--dot) / -2); border: 1.5px solid var(--mark-quiet); border-radius: 50%; background: var(--paper); }
+.plan-strip-dot.is-reading { z-index: 2; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 0; background: var(--signal); box-shadow: 0 0 0 2px var(--paper); }
+.plan-strip-rest { position: absolute; z-index: 1; top: 1px; bottom: 1px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+.plan-strip-rest.is-reading { z-index: 2; width: 3px; margin-left: -1.5px; top: -1px; bottom: -1px; background: var(--signal); }
+.plan-strip-axis { height: 18px; }
+.plan-strip-axis span { position: absolute; top: 0; transform: translateX(-50%); font-size: var(--t-tick); line-height: 1.5; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.plan-strip-axis .is-start { transform: translateX(-7px); }
+.plan-strip-axis .is-end { transform: translateX(calc(-100% + 7px)); }
+.plan-strip-others { height: 20px; margin: 0; }
+.plan-strip-others > span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-size: var(--t-label); line-height: 1.5; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
-/* ---------- Print: one Letter or A4 page at the browser's default margins (the plan), or the wristband strips alone ---------- */
+/* A phone zoomed to twice its size (195 px wide): the card's unit goes under its figure, the four clocks take two
+   rows, the split-list choice takes the line, and the ground keeps its words without its picture. */
+@media (max-width: 299.98px) {
+  .plan-headline-big { flex-wrap: wrap; gap: 4px 10px; }
+  .plan-headline-figure { font-size: 3.5rem; }
+  .plan-headline-unit, .plan-headline-unit b { white-space: nowrap; }
+  .plan-card-mats { grid-template-columns: repeat(2, auto); }
+  .plan-splits-head > .tool-choice.seg { width: 100%; }
+  .plan-view .seg-btn { min-width: 0; padding: 0 6px; }
+  .plan-data-lead { flex-wrap: wrap; gap: 4px 14px; }
+  .plan-data-lead .tool-lead-line { max-width: none; }
+  .plan-asrun { overflow-x: auto; }
+  .plan-headline-top { flex-wrap: wrap; gap: 2px var(--s-3); }
+  .plan-basis { grid-template-columns: minmax(0, 1fr); }
+  .plan-basis > p { grid-row: auto; }
+  .plan-splits-table thead th.is-ground, .plan-splits-table td.is-ground { display: none; }
+  .plan-splits-table tbody th, .plan-splits-table td.is-pace { width: auto; }
+  .plan-splits-table td.is-clock { width: auto; font-size: 1.0625rem; }
+  .plan-strip-names > span { display: none; }
+  .plan-splits-table tr.is-finish td.is-clock { font-size: 1.125rem; }
+  .plan-splits-table td.is-pace { padding-right: 6px; font-size: 1rem; }
+}
+
+/* ---------- From 900 px: the inputs, the answer, the basis and the actions left; the splits, then the data, right ---------- */
+@media (min-width: 900px) {
+  .plan-page .tool-header { padding: var(--s-5) 0 var(--s-5); }
+  .plan-page .tool-title { font-size: 3.25rem; }
+  .plan-page { --plan-gap: clamp(40px, 6vw, 88px); }
+  .plan-cols { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--plan-gap); align-items: start; }
+  /* The closing stack lines up under the right column, which it follows (the tools' shared rule assumes 5fr and 7fr). */
+  .tool-page.plan-page > div.chapter-end { max-width: none; margin-left: calc((100% - var(--plan-gap)) * 5 / 11 + var(--plan-gap)); }
+  .plan-answer-slot { margin-top: 20px; }
+  .plan-actions.is-flow { display: none; }
+  .plan-actions.is-side { display: grid; }
+  .plan-actions-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-actions-main .btn { padding-inline: var(--s-3); }
+  .plan-splits-slot { margin-top: 0; }
+  /* Beside a wide table the choice is its own size at the right, never a long pill across the column. */
+  .plan-splits-head > .tool-choice.seg { flex: 0 0 auto; width: auto; }
+  .plan-headline { padding: 24px 28px 10px; }
+  .plan-headline-figure { font-size: 6rem; }
+  .plan-splits-table tbody th, .plan-splits-table td { height: 46px; }
+  .plan-ground svg { width: 140px; }
+  .plan-data { margin-top: 56px; }
+  .plan-data-lead .tool-lead-line { max-width: 30ch; text-wrap: balance; }
+}
+/* The inputs, the answer and the actions stay beside a long split list (every mile) where the window is tall enough to hold them. */
+@media (min-width: 900px) and (min-height: 860px) {
+  .plan-cols > .plan-col:first-child { position: sticky; top: calc(var(--header-h) + 20px); }
+}
+/* On a tablet held sideways or a small laptop the columns are narrower: the sliver gives way before the figures do. */
+@media (min-width: 900px) and (max-width: 1179.98px) {
+  .plan-ground svg { width: 84px; }
+  .plan-headline-figure { font-size: 5rem; }
+}
+
+/* ---------- The pace card's panel (components/tools/PaceCardSheet.tsx; the site-ten spec, section 3) ---------- */
+.pace-card-sheet .sheet-body { display: flex; flex-direction: column; padding-bottom: 0; }
+.pace-card { flex: 1 0 auto; padding-bottom: var(--s-5); }
+.pace-card-kicker { margin: 0 0 var(--s-2); color: var(--ink-3); }
+.pace-card-dek { margin: 0 0 var(--s-4); max-width: 30em; font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
+.pace-card-look { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: 20px; padding: var(--s-2) 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-weight: 600; }
+.pace-card-seg .seg-btn { padding: 0 18px; font-size: .9375rem; }
+.pace-card-seg .seg-btn[aria-checked='true'] { color: var(--ink); font-weight: 600; background: var(--control-thumb); box-shadow: 0 1px 2px var(--scrim); }
+.pace-card-figure { display: grid; justify-items: center; margin: 0; }
+/* A phone drawn around the picture: the picture is the whole screen, at the image's 9:16. */
+.pace-card-phone { --card-bg: var(--night); --card-ink: var(--night-ink); position: relative; width: min(100%, 264px); aspect-ratio: 9 / 16; border-radius: 36px; overflow: hidden; background: var(--card-bg); color: var(--card-ink);
+  box-shadow: 0 0 0 8px var(--night-2), 0 0 0 9.5px var(--night-rule-strong), var(--shadow-raise); margin: 10px; font-size: 10px; }
+/* The paper card is the same picture in both themes, so its screen takes the fixed pair, never the page's paper and ink. */
+.pace-card-phone.is-paper { --card-bg: var(--night-ink); --card-ink: var(--night); }
+.pace-card-phone img { display: block; width: 100%; height: 100%; }
+.pace-card-phone > p { position: absolute; inset: 40% 12% auto; margin: 0; font-size: var(--t-small); line-height: 1.4; text-align: center; }
+.pace-card-ghost { position: absolute; left: 7%; right: 7%; top: 39.5%; display: grid; gap: 0; }
+.pace-card-ghost i { display: block; height: 0; padding-top: 8.9%; border-bottom: 1px solid currentColor; opacity: .16; }
+.pace-card-lock { position: absolute; inset: 0; pointer-events: none; font-family: var(--sans); text-align: center; color: var(--card-ink); }
+.pace-card-lock span { position: absolute; top: 9.5%; left: 0; right: 0; font-size: 1.15em; font-weight: 600; opacity: .7; }
+.pace-card-lock b { position: absolute; top: 12%; left: 0; right: 0; font-size: 5.2em; font-weight: 640; line-height: 1.1; letter-spacing: -.03em; opacity: .7; font-variant-numeric: tabular-nums; }
+.pace-card-lock i { position: absolute; bottom: 4.2%; left: 11%; width: 3em; height: 3em; border-radius: 50%; background: currentColor; opacity: .16; }
+.pace-card-lock i + i { left: auto; right: 11%; }
+.pace-card-lock u { position: absolute; bottom: 1.2%; left: 32%; right: 32%; height: 4px; border-radius: 3px; background: currentColor; opacity: .55; }
+.pace-card-figure figcaption { margin-top: var(--s-3); font-size: var(--t-small); color: var(--ink-3); text-align: center; }
+.pace-card-steps { counter-reset: step; display: grid; gap: var(--s-2); margin: var(--s-5) 0 0; padding: 18px 0 0; border-top: 1px solid var(--rule); list-style: none; }
+.pace-card-steps li { counter-increment: step; display: grid; grid-template-columns: 28px minmax(0, 1fr); margin: 0; font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
+.pace-card-steps li::before { content: counter(step); font-family: var(--figure); font-weight: 660; color: var(--ink); }
+.pace-card-save { position: sticky; bottom: 0; z-index: 2; flex: none; margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); background: var(--paper-raised); }
+.pace-card-save-button { width: 100%; }
+.pace-card-save-note { margin: 0; font-size: var(--t-small); line-height: 1.4; text-align: center; color: var(--signal-ink); }
+.pace-card-save-note:not(:empty) { margin-top: var(--s-2); }
+@media (min-width: 600px) {
+  .pace-card-save { margin-inline: -28px; padding-inline: 28px; }
+  .pace-card-phone { width: min(100%, 280px); }
+}
+
+/* ---------- Print: the wristband strips alone, or the one-page plan ---------- */
 @media print {
-  .plan-root .tool-workspace { gap: .25cm; }
-  .plan-root .tool-results { display: flex; flex-direction: column; gap: .25cm; }
-  .plan-headline, .plan-root [data-track-section='result'], .plan-root [data-track-section='comparison'], .plan-error, .plan-unavailable, .plan-root .tool-handoffs, .plan-root .tool-example { display: none !important; }
-  /* Nothing below the source line, so a full page does not spill onto a blank second one. */
+  .plan-print { display: flex; flex-direction: column; gap: .25cm; }
   .plan-root .pace-band-strip { border-color: var(--accent); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .plan-root .tool-panel { padding: 0; border: 0; background: none; }
-  .plan-band > header { display: none; }
-  /* The "All numbers" fold is a screen control: the plan prints its own mat table (plan-print-mats), the strips none. */
-  .plan-band details.values { display: none !important; }
-  /* The As run panel prints in plan-print-mats, after the mat table, with its note and its source named. */
-  .plan-asrun { display: none !important; }
   .plan-print-asrun { display: grid; gap: .08cm; margin-top: .25cm; }
   .plan-print-asrun > p { margin: 0; font-family: var(--sans); font-size: 8pt; color: var(--night); }
   .plan-print-asrun-title { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 7.5pt !important; }
@@ -123,9 +253,9 @@
   .plan-root[data-print='plan'] .pace-band-sheet-head { display: none; }
   .plan-print-kicker { font-family: var(--sans); font-size: 7.5pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   .plan-print-title { font-family: var(--serif); font-size: 18pt; font-weight: 440; line-height: 1.1; }
-  .plan-root [data-track-section='pace-band'] { order: 2; }
+  .plan-print-strips { order: 2; }
   .plan-print-mats { order: 3; }
-  .plan-print-source { order: 4; padding-top: .15cm; border-top: .5pt solid var(--night); font-family: var(--sans); font-size: 7.5pt; color: var(--night); }
+  .plan-print-source { order: 4; margin: 0; padding-top: .15cm; border-top: .5pt solid var(--night); font-family: var(--sans); font-size: 7.5pt; color: var(--night); }
   /* With the option on, every stretch's time and pace, after the source line, on a page of its own (the plan fills one). */
   .plan-print-stretches { order: 5; display: grid; gap: .15cm; break-before: page; }
   .plan-print-stretches-title { margin: 0; font-family: var(--sans); font-size: 7.5pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--night); }
@@ -133,16 +263,11 @@
   .plan-mat-table thead th { font-size: 6.5pt; }
   .plan-mat-table tbody th small { display: inline; margin-left: .2cm; font-size: 7pt; }
   .plan-mat-table tr { break-inside: avoid; }
-  .plan-mat-table tfoot { display: table-row-group; }
 
   /* Wristband strips only */
-  .plan-root[data-print='strip'] .tool-results > :not([data-track-section='pace-band']) { display: none !important; }
-}
-@supports selector(:has(a)) {
-  @media print {
-    body:has(.plan-root) .skip-link, .tool-page:has(.plan-root) .tool-header { display: none !important; }
-    .tool-page:has(.plan-root) { padding-bottom: 0; }
-  }
+  .plan-root[data-print='strip'] .plan-print > :not(.plan-print-strips) { display: none !important; }
+  .plan-page .tool-header, .pace-card-sheet { display: none !important; }
+  .plan-page { padding-bottom: 0; }
 }
 
 /* ---------- The journey's finish: a checkered finish line across the top of the finish card (spec section 2.6) ---------- */

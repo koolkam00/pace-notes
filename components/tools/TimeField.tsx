@@ -70,6 +70,17 @@ export interface TimeFieldProps {
   onProblem?: (message: string | null) => void;
   /** Told when the visitor starts typing (true) and when they leave the field (false). */
   onEditing?: (editing: boolean) => void;
+  /**
+   * The goal field's form (components/tools/GoalField.tsx; the site-ten spec, section 2): the time as one large figure
+   * on an ink underline between two 52 px round steppers, the label over it with `note` at the right, the hint centred
+   * under it. The reading, the range, the message and the steppers' rule are the field's own, unchanged; in this form the
+   * Up and Down arrow keys also step (with Shift, five steps) and the text is selected on focus, so typing replaces it.
+   */
+  big?: boolean;
+  /** Beside the label in the `big` form: what the figure's groups are ("hours : minutes"). */
+  note?: ReactNode;
+  /** The two buttons' whole names in the `big` form ("One minute quicker", "One minute slower"). */
+  stepNames?: [string, string];
 }
 
 /**
@@ -87,6 +98,7 @@ export interface TimeFieldProps {
 export default function TimeField({
   label, value, onChange, context, reader, min, max, step, stepLabels = ['faster', 'slower'], stepName, stepStart, result, hint, error, format, formatRange,
   rejected = '', optional = false, solved = false, placeholder, id, large = false, autoFocus, className, inputRef, keypadHint = true, onProblem, onEditing,
+  big = false, note, stepNames,
 }: TimeFieldProps) {
   const auto = useId();
   const inputId = id ?? auto;
@@ -154,27 +166,53 @@ export default function TimeField({
   const message = shown ?? (error || null);
   const hintId = `${inputId}-hint`;
   const keypad = pace || !keypadHint ? null : <KeypadHint />;
+  const atEnd = (delta: number) => value !== null && (delta < 0 ? value <= min : value >= max);
+  const input = (
+    <input id={inputId} ref={inputRef} inputMode="decimal" autoComplete="off" spellCheck={false} enterKeyHint="done" placeholder={placeholder}
+      autoFocus={autoFocus} value={text} aria-invalid={message ? true : undefined} aria-describedby={message || hint ? hintId : undefined}
+      onFocus={solved || big ? (e) => e.currentTarget.select() : undefined}
+      onChange={(e) => {
+        const typed = keypadInput(e.target, e.nativeEvent, pace ? 'pace' : 'race');
+        setText(typed);
+        setOwn(true);
+        if (!editing.current) { editing.current = true; onEditing?.(true); }
+        setPaused(false);
+        window.clearTimeout(pauseTimer.current);
+        pauseTimer.current = window.setTimeout(() => setPaused(true), TIME_PAUSE_MS);
+        window.clearTimeout(commitTimer.current);
+        const r = read(typed);
+        if (r.seconds !== null) { const s = r.seconds; commitTimer.current = window.setTimeout(() => send(s), TIME_COMMIT_MS); }
+        else if (optional && r.problem === 'empty') commitTimer.current = window.setTimeout(() => send(null), TIME_COMMIT_MS);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); settle(text); setLeft(true); }
+        // The goal field: Up is a step slower and Down a step quicker, five with Shift, inside the range.
+        else if (big && step && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.altKey && !e.metaKey && !e.ctrlKey) {
+          e.preventDefault();
+          const dir = e.key === 'ArrowUp' ? 1 : -1;
+          if (!atEnd(dir)) press(dir * step * (e.shiftKey ? 5 : 1));
+        }
+      }}
+      onBlur={() => { setLeft(true); settle(text); if (editing.current) { editing.current = false; onEditing?.(false); } }} />
+  );
+  if (big) {
+    return (
+      <div className={`goalfield${message ? ' is-invalid' : ''}${text.length > 5 ? ' is-long' : ''}${className ? ` ${className}` : ''}`}>
+        <div className="goalfield-top"><label htmlFor={inputId}>{label}</label>{note ? <span>{note}</span> : null}</div>
+        <div className="goalfield-row">
+          {step ? <button type="button" aria-label={stepNames?.[0] ?? 'Quicker'} aria-disabled={atEnd(-1) || undefined} onClick={() => { if (!atEnd(-1)) press(-step); }}><span aria-hidden="true">−</span></button> : <span />}
+          {input}
+          {step ? <button type="button" aria-label={stepNames?.[1] ?? 'Slower'} aria-disabled={atEnd(1) || undefined} onClick={() => { if (!atEnd(1)) press(step); }}><span aria-hidden="true">+</span></button> : <span />}
+        </div>
+        <p className="goalfield-hint" id={hintId}>{message ?? hint}</p>
+        <span className="sr-only" role="status">{shown ?? ''}</span>
+      </div>
+    );
+  }
   const field = (
     <div className={`tool-field${large ? ' is-large' : ''}${solved ? ' is-solved' : ''}${!step && className ? ` ${className}` : ''}`}>
       <label htmlFor={inputId}>{label}</label>
-      <input id={inputId} ref={inputRef} inputMode="decimal" autoComplete="off" spellCheck={false} enterKeyHint="done" placeholder={placeholder}
-        autoFocus={autoFocus} value={text} aria-invalid={message ? true : undefined} aria-describedby={message || hint ? hintId : undefined}
-        onFocus={solved ? (e) => e.currentTarget.select() : undefined}
-        onChange={(e) => {
-          const typed = keypadInput(e.target, e.nativeEvent, pace ? 'pace' : 'race');
-          setText(typed);
-          setOwn(true);
-          if (!editing.current) { editing.current = true; onEditing?.(true); }
-          setPaused(false);
-          window.clearTimeout(pauseTimer.current);
-          pauseTimer.current = window.setTimeout(() => setPaused(true), TIME_PAUSE_MS);
-          window.clearTimeout(commitTimer.current);
-          const r = read(typed);
-          if (r.seconds !== null) { const s = r.seconds; commitTimer.current = window.setTimeout(() => send(s), TIME_COMMIT_MS); }
-          else if (optional && r.problem === 'empty') commitTimer.current = window.setTimeout(() => send(null), TIME_COMMIT_MS);
-        }}
-        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); settle(text); setLeft(true); } }}
-        onBlur={() => { setLeft(true); settle(text); if (editing.current) { editing.current = false; onEditing?.(false); } }} />
+      {input}
       {message ? <p className="tool-field-hint is-error" id={hintId}>{message}{keypad}</p>
         : hint ? <p className="tool-field-hint" id={hintId}>{hint}{keypad}</p> : pace || !keypadHint ? null : <KeypadHint block />}
       {/* The same words for a screen reader the moment they show: a live region that is always in the page. */}
@@ -184,7 +222,6 @@ export default function TimeField({
   if (!step) return field;
   const amount = step >= 60 ? `${step / 60} minute${step === 60 ? '' : 's'}` : `${step} seconds`;
   const name = stepName ?? (typeof label === 'string' ? label : 'Time');
-  const atEnd = (delta: number) => value !== null && (delta < 0 ? value <= min : value >= max);
   return (
     <div className={`tool-goal${className ? ` ${className}` : ''}`}>
       <div className="tool-stepper">

@@ -126,3 +126,21 @@ export function screenedReason(city: string, screens: CourseGoal['screens']): st
   ].filter(Boolean);
   return `No edition passed the data screens${parts.length ? ` (${parts.join('; ')})` : ''}.`;
 }
+
+/**
+ * Where a goal's share sits among the courses (the planner's data panel, December 18, 2026): every listed course with a
+ * row of at least 100 finishes at the published goal, lowest share first, and for a chosen course the share on the other
+ * courses of that list pooled by finishes (the tick on the strip). The strip's axis ends on the first whole ten percent
+ * at or above the highest share. Null with fewer than two courses, where there is nothing to place the reading among.
+ */
+export interface GoalSpread { rows: CourseGoalRow[]; top: number; others: { n: number; under: number; courses: number } | null }
+export function goalSpread(rows: CourseGoalRow[], listed: Iterable<string>, minutes: number, city: string | null): GoalSpread | null {
+  const names = new Set(listed);
+  const at = rows.filter((r) => r.goal === minutes && names.has(r.city) && r.n >= 100).sort((a, b) => a.under - b.under || a.city.localeCompare(b.city));
+  if (at.length < 2) return null;
+  const rest = city === null ? [] : at.filter((r) => r.city !== city);
+  const n = rest.reduce((sum, r) => sum + r.n, 0);
+  const others = city !== null && rest.length < at.length && n >= 100 ? { n, under: rest.reduce((sum, r) => sum + r.n * r.under, 0) / n, courses: rest.length } : null;
+  const top = Math.max(0.1, Math.ceil(at[at.length - 1].under * 10 - 1e-9) / 10);
+  return { rows: at, top, others };
+}
