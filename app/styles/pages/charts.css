@@ -156,8 +156,11 @@
 .chart-pager a:hover { border-color: var(--ink-3); }
 .chart-pager-next { justify-content: flex-end; text-align: right; }
 .chart-pager-n { display: block; font-size: var(--t-kicker); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-@media (max-width: 599.98px) {
-  .chart-page { padding-top: var(--s-2); }
+/* A phone's chart page opens where every page with a line over its H1 does (tokens.css --page-top, December 19, 2026):
+   the kicker row 10 px under the header, the sentence (the page's H1) 12 px under the kicker's text. */
+@media (max-width: 899.98px) {
+  .chart-page { padding-top: var(--page-top); }
+  .chart-page h1.cframe-title { margin-top: var(--crumb-gap); }
 }
 @media (min-width: 900px) {
   .chart-page { padding-top: var(--s-6); }

@@ -119,7 +119,9 @@
 
 /* ---------- The 404 and the error page: a kicker, the heading, one line and two ways on ---------- */
 /* The 404 starts where the info pages do (their kicker at the same height), not lower (round 5). */
-.info-stop { display: grid; gap: var(--s-3); justify-items: start; max-width: var(--measure); padding: var(--s-6) 0 var(--s-8); }
+.info-stop { display: grid; gap: var(--s-3); justify-items: start; max-width: var(--measure); padding: var(--s-5) 0 var(--s-8); }
+/* The kicker 24 px under the header and the H1 12 px under it, as on every page with a line over its H1 (tokens.css). */
+.info-stop > .t-kicker { margin: 0 0 -1px; }
 .info-stop > h1 { max-width: 14ch; }
 .info-stop h1:focus { outline: none; }
 
@@ -127,6 +129,11 @@
 @media (min-width: 900px) {
   .info-page { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: start; padding: var(--s-8) 0 var(--s-5); }
   .info-hero { position: sticky; top: calc(var(--header-h) + var(--s-6)); }
+  /* /about's title is two sentences. At the title token each broke in two in the side column, four short lines with
+     "The race" alone on one (a review at 1440 px, December 19, 2026). Here it is sized to the column, so "The race is
+     the rest." is one line and the title is three: the break after "number." and one inside the first sentence. */
+  .about-hero { container-type: inline-size; }
+  .about-hero > h1 { font-size: min(var(--t-title), 9.4cqi); }
   /* The info titles take the title token, the one H1 size of every page from 900 px (round 6). */
   .info-hero > h1, .info-stop > h1 { max-width: none; }
   .info-stop > h1 { max-width: 16ch; }

@@ -50,8 +50,9 @@ function ways(): Way[] {
  */
 export default function AboutPage() {
   return <article className="info-page">
-    <header className="info-hero">
-      {/* Two sentences, two lines: the break falls after "number.", never mid-thought. */}
+    <header className="info-hero about-hero">
+      {/* Two sentences: the break falls after "number.", never mid-thought. In the side column (from 900 px) the title is
+          sized to the column so the second sentence is one line (info.css). */}
       <h1 className="t-title"><span className="title-line">A finish time is one number.</span> <span className="title-line">The race is the rest.</span></h1>
       <p className="info-dek">Pace Notes reads the recorded splits of {finishesM()} million marathon finishes, so you can see how races like yours went. It is free, and there is nothing to sign up for.</p>
     </header>

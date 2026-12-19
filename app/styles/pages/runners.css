@@ -4,7 +4,8 @@
    races' analysis: the answer on night, then the race in context in three views. From 900 px it is one centred column
    at one measure. The race report's styles are in pages/report.css. */
 
-.runner-page { padding-top: var(--page-top); }
+/* No line over the H1 (one of the menu's five places), so it starts at the plain title's offset. */
+.runner-page { padding-top: var(--title-top); }
 /* Every heading here is set in the redesign's Fraunces: optical size following the size, weight 440. */
 .runner-page h1, .runner-page h2, .runner-page h3, .runner-page h4 { font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440; }
 .runner-head { max-width: 46rem; }

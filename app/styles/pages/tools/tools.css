@@ -11,11 +11,14 @@
 .tool-page li + li { margin-top: 0; }
 .tool-page p + p { margin-top: 0; }
 
-.tool-header { display: grid; gap: var(--s-3); max-width: 44rem; padding: var(--s-4) 0 var(--s-6); }
-.tool-crumbs { margin: 0; flex-wrap: wrap; color: var(--ink-3); }
-/* The crumb row sits 8 px above the H1, as a Reading's does (the header's 12 px gap less 4 px), so the tools' H1 lands
-   where every chapter template's does (round 5 merge). A hidden crumb row takes its margin with it. */
-.tool-header > .tool-crumbs { margin-bottom: calc(var(--s-2) - var(--s-3)); }
+.tool-header { display: grid; gap: var(--s-3); max-width: 44rem; padding: var(--page-top) 0 var(--s-6); }
+/* The row keeps the crumbs' 3 px of room for a focus ring, taken back by the margin, so "Tools" starts on the H1's left
+   edge (December 19, 2026: with no margin it sat 3 px to its right). */
+.tool-crumbs { margin: 0 -3px; flex-wrap: wrap; color: var(--ink-3); }
+/* The crumb row sits where a Reading's does (its gap to the H1 less the header's own 12 px grid gap), so the tools' H1
+   lands where every chapter template's does (round 5 merge). A hidden crumb row takes its margin with it. A tool the
+   menu names has no crumb row (Plan a race, Compare your finish): its H1 starts at --title-top (plan.css, compare.css). */
+.tool-header > .tool-crumbs { margin-bottom: calc(var(--crumb-gap) - var(--s-3)); }
 .tool-crumbs .crumb-chapter { min-height: 44px; }
 /* "Tools · Reference · …": the dots at a word space, as inside a chapter crumb. */
 .tool-crumbs.is-plain { gap: 0 .3em; }
@@ -322,7 +325,7 @@
   .tool-reading { padding: 24px; }
 }
 @media (min-width: 900px) {
-  .tool-header { padding: var(--s-6) 0 var(--s-7); }
+  .tool-header { padding: var(--page-top) 0 var(--s-7); }
   /* The second row takes whatever height the inputs need beyond the card (a flexible track), so the card and the rest
      of the result stay one gap apart. A workspace without an answer slot places its results in the first free cell. */
   .tool-workspace { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: var(--s-7); }

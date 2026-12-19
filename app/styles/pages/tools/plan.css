@@ -4,7 +4,7 @@
    Every class here is prefixed plan- or pace-card-. Imported by app/tools/plan/layout.tsx, with pace-band-strip.css. */
 
 /* ---------- The page: the title, then the inputs, with nothing between ---------- */
-.plan-page .tool-header { gap: var(--s-2); padding: var(--s-3) 0 var(--s-3); }
+.plan-page .tool-header { gap: var(--s-2); padding: var(--title-top) 0 var(--s-3); }
 .plan-page .tool-title { font-size: 2rem; }
 .plan-root.tool-workspace { display: block; }
 .plan-cols { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -166,7 +166,7 @@
 
 /* ---------- From 900 px: the inputs, the answer, the basis and the actions left; the splits, then the data, right ---------- */
 @media (min-width: 900px) {
-  .plan-page .tool-header { padding: var(--s-5) 0 var(--s-5); }
+  .plan-page .tool-header { padding: var(--title-top) 0 var(--s-5); }
   .plan-page .tool-title { font-size: 3.25rem; }
   .plan-page { --plan-gap: clamp(40px, 6vw, 88px); }
   .plan-cols { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--plan-gap); align-items: start; }

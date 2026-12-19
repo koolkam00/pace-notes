@@ -28,7 +28,7 @@
    and the chapter's own lines are balanced, so no line is one orphan word. The place's "·" is drawn in the 10 px gap
    before it, outside its box: where the place starts a line the dot falls past the left edge and is clipped, so no line
    opens on it (the 3 px of padding, taken back by the margin, keeps focus rings inside the clip). */
-.reading-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 44px; margin: 0 -3px var(--s-2); padding-inline: 3px; overflow: hidden; }
+.reading-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 44px; margin: 0 -3px var(--crumb-gap); padding-inline: 3px; overflow: hidden; }
 .reading-crumbs > * { min-width: 0; }
 .reading-crumbs > .marker-badge { flex: none; }
 .reading-crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
