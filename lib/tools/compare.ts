@@ -1,0 +1,164 @@
+/**
+ * Compare your finish (/tools/compare): one finish time placed among the recorded marathon finishes of a group.
+ *
+ * The data is public/data/compare (analysis/build_compare.py): whole-minute counts of finish times per group, a group
+ * being a race (or every race), a recorded sex (or everyone) and a recorded age band (or all ages). Bin m holds m:00
+ * to m:59, so "faster than a 4:00" is every bin before minute 240 and the rest of the group is "4:00 or slower". A time
+ * with seconds is compared at its whole minute. Shares are observed shares of finishes, never a forecast.
+ *
+ * Pure functions only (the page reads the files; scripts/verify-compare.cjs recounts every figure from the cohort).
+ */
+
+export type CompareSex = 'all' | 'women' | 'men';
+export const COMPARE_SEXES: readonly CompareSex[] = ['all', 'women', 'men'];
+export const COMPARE_AGES = ['all', '18-29', '30-39', '40-49', '50-59', '60-69', '70-89'] as const;
+export type CompareAge = (typeof COMPARE_AGES)[number];
+
+/** One group's finishes: `bins[i]` is minute first_minute + i; `after` is every finish past the last bin. */
+export interface CompareDist { n: number; after: number; bins: number[] }
+export interface CompareRace { id: string; race: string; city: string; editions: number; counts: number[][]; sha256?: string }
+export interface CompareCourses { min_editions: number; races: string[]; rows: [number, number, number, number][] }
+/** public/data/compare/all.json. `counts[sex][age]` (and each race's) counts every group, published or not. */
+export interface CompareAll {
+  first_minute: number; last_minute: number; min_group: number; sexes: string[]; ages: string[];
+  counts: number[][]; groups: Record<string, CompareDist>; races: CompareRace[]; courses: CompareCourses;
+}
+export interface CompareRaceFile { id: string; groups: Record<string, CompareDist> }
+export interface CompareIndex {
+  family: 'compare'; release_tag: string; input_as_of: string; cohort_manifest_sha256: string; analysis_n: number;
+  first_minute: number; last_minute: number; min_group: number;
+  files: Record<string, { sha256: string; bytes: number }>;
+}
+
+export const COMPARE_DIR = 'compare';
+export const COMPARE_ALL = 'all.json';
+export const compareRacePath = (id: string) => `races/${id}.json`;
+/** The first bin of every file: 1:30, the quickest time the field takes. */
+export const COMPARE_FIRST_MINUTE = 90;
+/** The picture runs from 2:00 to 7:00; finishes outside it are counted, not drawn. */
+export const DRAWN: readonly [number, number] = [120, 420];
+/** The neighbours each side of the typed time, in minutes. */
+export const NEIGHBOUR_MIN = 5;
+
+export const groupKey = (sex: string, age: string) => `${sex}.${age}`;
+export const isSex = (v: string): v is CompareSex => (COMPARE_SEXES as readonly string[]).includes(v);
+export const isAge = (v: string): v is CompareAge => (COMPARE_AGES as readonly string[]).includes(v);
+
+/** A group's count from a counts table (`counts[sex][age]`). */
+export function countOf(counts: number[][], sex: CompareSex, age: CompareAge): number {
+  return counts[COMPARE_SEXES.indexOf(sex)]?.[COMPARE_AGES.indexOf(age)] ?? 0;
+}
+
+/** Finishes in the minutes before `minute` (strictly faster than minute:00). */
+export function fasterCount(dist: CompareDist, minute: number, first = COMPARE_FIRST_MINUTE): number {
+  const end = Math.max(0, Math.min(dist.bins.length, minute - first));
+  let sum = 0;
+  for (let i = 0; i < end; i++) sum += dist.bins[i];
+  return sum;
+}
+
+/**
+ * A count as a whole percentage of n, half up, in integers. `bound` says when the whole number hides a remainder at an
+ * end: "over 99%" for a share that rounds to 100 but is not all of the group, "under 1%" for one that rounds to 0 but
+ * is not none.
+ */
+export interface WholePct { value: number; bound: 'over' | 'under' | null }
+export function wholePct(count: number, n: number): WholePct {
+  const value = Math.floor((200 * count + n) / (2 * n));
+  if (value >= 100 && count < n) return { value: 99, bound: 'over' };
+  if (value <= 0 && count > 0) return { value: 1, bound: 'under' };
+  return { value, bound: null };
+}
+export const pctWords = (p: WholePct) => `${p.bound ? `${p.bound} ` : ''}${p.value}%`;
+/** The other side of a displayed share, so the two on screen add up: "over 99%" leaves "under 1%". */
+export const restOf = (p: WholePct): WholePct => ({ value: 100 - p.value, bound: p.bound === 'over' ? 'under' : p.bound === 'under' ? 'over' : null });
+
+/** The whole minute a time is compared at. */
+export const minuteOf = (seconds: number) => Math.floor(seconds / 60);
+/** "4:00", "3:59": a whole minute as a clock. */
+export const clock = (minute: number) => `${Math.floor(minute / 60)}:${String(minute % 60).padStart(2, '0')}`;
+
+export interface Standing { minute: number; n: number; faster: number; slower: number; pct: WholePct; rest: WholePct }
+/** Where minute:00 stands in a group: the finishes faster, the finishes that time or slower, and the displayed shares. */
+export function standing(dist: CompareDist, minute: number): Standing {
+  const faster = fasterCount(dist, minute), slower = dist.n - faster, pct = wholePct(slower, dist.n);
+  return { minute, n: dist.n, faster, slower, pct, rest: restOf(pct) };
+}
+
+/** The whole minute of the finish ranked ceil(p% of n) from the first (nearest rank), or null when it lies past the bins. */
+export function minuteAtPct(dist: CompareDist, pct: number, first = COMPARE_FIRST_MINUTE): number | null {
+  const rank = Math.max(1, Math.floor((pct * dist.n + 99) / 100));
+  let seen = 0;
+  for (let i = 0; i < dist.bins.length; i++) { seen += dist.bins[i]; if (seen >= rank) return first + i; }
+  return null;
+}
+/** The middle half: the 25th, 50th and 75th percentile minutes, or null when one cannot be drawn inside the picture. */
+export function middleHalf(dist: CompareDist): { q25: number; q50: number; q75: number } | null {
+  const [q25, q50, q75] = [25, 50, 75].map((p) => minuteAtPct(dist, p));
+  if (q25 === null || q50 === null || q75 === null || q25 < DRAWN[0] || q75 >= DRAWN[1]) return null;
+  return { q25, q50, q75 };
+}
+
+/** Finishes counted but outside the picture: before 2:00 and from 7:00. */
+export function undrawn(dist: CompareDist, first = COMPARE_FIRST_MINUTE): { before: number; after: number } {
+  const before = fasterCount(dist, DRAWN[0], first);
+  return { before, after: dist.n - fasterCount(dist, DRAWN[1], first) };
+}
+
+/**
+ * The picture's columns: the drawn minutes summed in steps of 1, 5 or 10 minutes, so a small group still reads as a
+ * shape. The step is the smallest whose tallest column holds at least MIN_PEAK finishes (10 minutes otherwise).
+ */
+export const STEPS: readonly number[] = [1, 5, 10];
+export const MIN_PEAK = 60;
+export function columns(dist: CompareDist, first = COMPARE_FIRST_MINUTE): { step: number; values: number[]; peak: number } {
+  let out = { step: 10, values: [] as number[], peak: 0 };
+  for (const step of STEPS) {
+    const values: number[] = [];
+    for (let m = DRAWN[0]; m < DRAWN[1]; m += step) {
+      let sum = 0;
+      for (let k = m; k < m + step; k++) sum += dist.bins[k - first] ?? 0;
+      values.push(sum);
+    }
+    out = { step, values, peak: Math.max(...values) };
+    if (out.peak >= MIN_PEAK) break;
+  }
+  return out;
+}
+
+/** Two labelled gridlines under a peak: a 1, 2 or 5 step whose double stays at or under the peak (the step alone for a tiny peak). */
+export function gridlines(peak: number): number[] {
+  if (peak < 2) return peak >= 1 ? [1] : [];
+  const raw = peak / 2.2, pow = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [5, 2, 1].map((k) => k * pow).find((v) => v <= raw) ?? pow);
+  return [step, 2 * step];
+}
+
+const AGE_WORDS: Record<CompareAge, string> = { all: 'all ages', '18-29': '18 to 29', '30-39': '30 to 39', '40-49': '40 to 49', '50-59': '50 to 59', '60-69': '60 to 69', '70-89': '70 and over' };
+const SEX_WORDS: Record<CompareSex, string> = { all: 'everyone', women: 'women', men: 'men' };
+export const ageWords = (age: CompareAge) => AGE_WORDS[age];
+export const sexWords = (sex: CompareSex) => SEX_WORDS[sex];
+/** "All races · everyone · all ages", "Boston Marathon · women · 40 to 49". */
+export const groupLine = (race: string | null, sex: CompareSex, age: CompareAge) => `${race ?? 'All races'} · ${SEX_WORDS[sex]} · ${age === 'all' ? AGE_WORDS[age] : `ages ${AGE_WORDS[age]}`}`;
+/** What follows "of {n} recorded": "marathon finishes", "Boston Marathon finishes by women aged 40 to 49". */
+export function groupFinishes(race: string | null, sex: CompareSex, age: CompareAge): string {
+  const who = sex === 'all' ? (age === 'all' ? '' : ' by runners') : ` by ${SEX_WORDS[sex]}`;
+  return `${race ?? 'marathon'} finishes${who}${age === 'all' ? '' : ` aged ${AGE_WORDS[age]}`}`;
+}
+
+export interface CourseLine { hi: { city: string; pct: WholePct }; lo: { city: string; pct: WholePct } }
+/**
+ * The course line at a whole minute: the race where the time is ahead of the largest share of that race's finishes and
+ * the race where it is ahead of the smallest. Shown only while the two displayed shares differ and neither is at an
+ * end of the scale (otherwise there is nothing to tell apart, and the line is left out).
+ */
+export function courseLine(all: Pick<CompareAll, 'courses' | 'races' | 'first_minute'>, minute: number): CourseLine | null {
+  const row = all.courses.rows[minute - all.first_minute];
+  if (!row) return null;
+  const race = (i: number) => all.races.find((r) => r.id === all.courses.races[i]);
+  const hi = race(row[0]), lo = race(row[2]);
+  if (!hi || !lo || hi === lo) return null;
+  const a = wholePct(row[1], hi.counts[0][0]), b = wholePct(row[3], lo.counts[0][0]);
+  if (a.bound || b.bound || a.value <= b.value || a.value >= 100 || b.value <= 0) return null;
+  return { hi: { city: hi.city, pct: a }, lo: { city: lo.city, pct: b } };
+}

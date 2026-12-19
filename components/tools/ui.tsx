@@ -117,7 +117,7 @@ export function ExampleNote({ children }: { children?: ReactNode }) {
 }
 
 /** Copy the page's address (with the units on screen, so it opens the same way for someone else); `copied` for 1.8 s. */
-function useCopyLink() {
+export function useCopyLink() {
   const [copied, setCopied] = useState(false);
   const { units } = useUnits();
   const copy = async () => {

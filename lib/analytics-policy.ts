@@ -12,7 +12,7 @@ export const ANALYTICS_HOSTS = new Set(['splithappens.run', 'www.splithappens.ru
 // qualifying standards and pace-chart helpers just for their paths would add them to every page's JavaScript.
 // scripts/verify-analytics.cjs builds the same list from those sources and checks every sitemap page keeps its own
 // path, so a new or renamed page cannot fall to /other unnoticed.
-const searchPages = ['/tools/marathon-pace-chart', '/tools/half-marathon-pace-chart', '/finish-times',
+const searchPages = ['/tools/marathon-pace-chart', '/tools/half-marathon-pace-chart', '/finish-times', '/tools/compare',
   ...['3-00', '3-30', '4-00', '4-30', '5-00'].map(goal => '/tools/marathon-pace/' + goal),
   ...['boston', 'nyc', 'london', 'chicago', 'berlin', 'sydney'].map(race => '/tools/qualifying/' + race)];
 // Story and course pages keep their own path, named here because lib/stories.ts and lib/course-data.ts read files at

@@ -4,6 +4,8 @@ import { paceBandIndex, typeCohort } from '@/lib/split-check-server';
 import { getInsightsManifest, readInsight } from '@/lib/insights-server';
 import { BOSTON_CUTOFFS, STANDARDS, VERIFIED_AT } from '@/lib/tools/qualifying';
 import { toolHref } from '@/lib/tools/registry';
+import { COMPARE_AGES, COMPARE_SEXES, DRAWN, MIN_PEAK, countOf } from '@/lib/tools/compare';
+import { compareIndex, readCompare } from '@/lib/tools/compare-server';
 import { STORIES, countWord } from '@/lib/stories';
 import { Detail, Topic, and, day, editionList, n } from './shared';
 import { HalfToolData, HalfToolNotes } from './MethodsHalf';
@@ -106,6 +108,13 @@ export default function MethodsTools() {
   const thin = band.scopes.filter((s) => s.slug !== 'all' && s.city && s.editions < goal.min_editions);
   const thinText = [...new Set(thin.map((s) => s.editions))].sort((a, b) => a - b)
     .map((k) => `${and(thin.filter((s) => s.editions === k).map((s) => s.city!).sort())} ${k === 1 ? 'one' : k === 2 ? 'two' : n(k)}`).join('; ');
+  // Compare your finish: the counts its methods text quotes, read from its own files (public/data/compare).
+  const compareAll = readCompare();
+  const compare = {
+    index: compareIndex(), all: compareAll, ages: COMPARE_AGES[1].split('-'),
+    aged: COMPARE_AGES.slice(1).reduce((sum, age) => sum + countOf(compareAll.counts, 'all', age), 0),
+    sexed: COMPARE_SEXES.slice(1).reduce((sum, sex) => sum + countOf(compareAll.counts, sex, 'all'), 0),
+  };
   return <Topic id="tools" title="Runner tools">
     <p>Each tool labels its panels with the kind of evidence they show (see <a href="#evidence">Evidence badges</a>); plain calculations from your own inputs carry no badge.</p>
 
@@ -133,6 +142,12 @@ export default function MethodsTools() {
         <a href="https://doi.org/10.1515/1559-0410.1456">Kay (2012), J Quant Anal Sports 8(4)</a>
         {terrainSources.map((source) => <a key={source.url} href={source.url}>{source.dataset}, {source.licence}, retrieved {day(`${source.retrieved}T00:00:00Z`)}</a>)}
       </p>
+    </Detail>
+
+    <Detail id="tools-compare" title="Compare your finish">
+      <p>Compare your finish counts the {n(compare.index.analysis_n)} eligible marathon finishes, from every counted edition, not the screened tool data above. Each finish is counted in the whole minute of its recorded time, so a 3:59:59 finish is in minute 3:59. A time is faster than every finish recorded at that time or slower, and a time typed with seconds is compared at its whole minute: “faster than” at 4:00 is the share of finishes recorded at 4:00:00 or slower. Shares are whole percentages; one that is not all or none of a group but would round to it reads “over 99%” or “under 1%”. The share describes recorded finishes. It is not a forecast of anyone’s race.</p>
+      <p>A race’s group pools its counted editions, so it mixes years, fields and weather. Sex and age are the ones recorded with the result. Age bands are decades of the recorded age from {compare.ages[0]}; some editions record the floor of a five-year age group instead of an age, which falls in the same decade. A result with no recorded sex or no usable recorded age is counted under everyone and all ages only: {n(compare.aged)} of the finishes have a usable age and {n(compare.sexed)} a recorded sex of women or men. A group with fewer than {n(compare.all.min_group)} finishes cannot be chosen.</p>
+      <p>The picture shows the finishes from {hm(DRAWN[0])} to {hm(DRAWN[1])}; the rest are counted and not drawn. Its columns are one minute wide, or 5 or 10 minutes in a group whose tallest one-minute column holds fewer than {n(MIN_PEAK)} finishes. The middle half runs between the minutes of the finishes ranked a quarter and three quarters of the way through the group. The line about two races compares the races with at least {n(compare.all.courses.min_editions)} counted editions ({n(compare.all.courses.races.length)} of {n(compare.all.races.length)}): the one where the time is ahead of the largest share of that race’s finishes, and the one where it is ahead of the smallest. Who enters a race shapes its finish times as much as its course does.</p>
     </Detail>
 
     <Detail id="tools-pace-calculator" title="Pace calculator">

@@ -67,7 +67,8 @@ check(JSON.stringify(hints) === JSON.stringify(EXPECTED), `menuHints() gives ${J
 
 // ---------- 2. The links ----------
 const MAIN = [['plan', '/tools/plan', 'Plan a race'], ['runners', '/runners', 'Find a runner'], ['courses', '/courses', 'Courses'], ['research', '/research', 'Research'], ['tools', '/tools', 'Tools']];
-const MORE = [['/finish-times', 'Compare your finish'], ['/half', 'Half marathon'], ['/about', 'About'], ['/methodology', 'Methods & sources'], ['/methodology#downloads', 'Open data'], ['/privacy', 'Privacy']];
+// December 19, 2026: "Compare your finish" opens its own page (/tools/compare, the site-ten spec, section 8); until it was built the link went to /finish-times.
+const MORE = [['/tools/compare', 'Compare your finish'], ['/half', 'Half marathon'], ['/about', 'About'], ['/methodology', 'Methods & sources'], ['/methodology#downloads', 'Open data'], ['/privacy', 'Privacy']];
 const nav = fs.readFileSync(path.join(root, 'components/SiteNav.tsx'), 'utf8');
 const places = [...nav.matchAll(/\{ place: '([a-z]+)', href: '([^']+)', label: '([^']+)' \}/g)].map((m) => [m[1], m[2], m[3]]);
 const more = [...nav.matchAll(/^\s*\{ href: '([^']+)', label: '([^']+)' \},$/gm)].map((m) => [m[1], m[2]]);

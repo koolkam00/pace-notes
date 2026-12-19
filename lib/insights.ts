@@ -90,11 +90,16 @@ async function digest(buffer: ArrayBuffer): Promise<string> {
 
 /** Fetch one insights file (story or tool data), verifying the digest the build recorded for it. */
 export function loadInsight<T>(name: string, sha256: string): Promise<T> {
-  const key = name + '@' + sha256;
+  return loadVerified<T>('insights', name, sha256);
+}
+
+/** Fetch one file of a data family (public/data/<family>/<name>), verifying the digest the build recorded for it. */
+export function loadVerified<T>(family: string, name: string, sha256: string): Promise<T> {
+  const key = family + '/' + name + '@' + sha256;
   if (!cache.has(key)) {
     const request = (async () => {
       // No referrer: the page URL can hold a visitor's tool inputs.
-      const response = await dataFetch((process.env.NEXT_PUBLIC_BASE_PATH || '') + '/data/insights/' + name + '?v=' + sha256, { referrerPolicy: 'no-referrer' });
+      const response = await dataFetch((process.env.NEXT_PUBLIC_BASE_PATH || '') + '/data/' + family + '/' + name + '?v=' + sha256, { referrerPolicy: 'no-referrer' });
       if (!response.ok) throw new Error('This data could not be loaded. Check the connection and try again.');
       const buffer = await response.arrayBuffer();
       if (typeof crypto !== 'undefined' && crypto.subtle && (await digest(buffer)) !== sha256) throw new Error('This data could not be verified, so it is not shown.');
