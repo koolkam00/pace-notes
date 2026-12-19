@@ -64,13 +64,13 @@ ok(figures.after > 0 && figures.after < 1, 'a share');
 
 // ---------- Races, terrain courses and chapters ----------
 // 2026-12-19 (review round 1): the Courses row counts the races with a page, the count and the noun of the menu's
-// Courses row and of /courses ("63 races"); it was the marathons with eligible finishes ("28 courses"), which
+// Courses row ("63 race pages") and of /courses ("63 have a page of their own"); it was the marathons with eligible finishes ("28 courses"), which
 // disagreed with the menu on the same page. The Plan a race row counts the courses with terrain splits; it was the
 // example goal's pace, which the button one scroll above already shows.
 const racePagesFile = json('public/data/races/pages.json').pages;
 eq(figures.races, racePagesFile.length, 'races: the races with a page of their own');
 eq(new Set(racePagesFile.map((p) => p.slug)).size, racePagesFile.length, 'each race page once');
-ok(/courses: some\(racePages\(\)\.length, 'race', 'races'\)/.test(read('lib/menu.ts')), 'the menu\'s Courses row counts the same races, with the same noun');
+ok(/courses: some\(racePages\(\)\.length, 'race page', 'race pages'\)/.test(read('lib/menu.ts')), 'the menu\'s Courses row counts the same races, with the same noun');
 const terrainFile = json('public/data/insights/tools/course-terrain.json');
 eq(figures.terrain, terrainFile.courses.length, 'the courses with terrain splits');
 ok(figures.terrain > 1 && new Set(terrainFile.courses.map((c) => c.slug)).size === figures.terrain, 'several, each once');
@@ -161,7 +161,7 @@ if (process.argv.includes('--build')) {
     `${figures.terrain} courses, hill by hill`,
     `${thousands(figures.finishes)} finishes`,
     `${pctText} finish after ${figures.goal}`,
-    `${figures.races} races`,
+    `${figures.races} race pages`,
     `${figures.chapters} chapters`,
     `${still.race} · race clock`,
     'First finisher', 'Back of the field', still.back.mi, 'since the gun', 'Each dot is one finish, the first to finish at the top.',
@@ -175,7 +175,7 @@ if (process.argv.includes('--build')) {
   eq((main.match(/class="home-row"/g) || []).length, 5, 'five rows');
   // The same count and noun as the menu's Courses row on the same page (review round 1).
   const menuCourses = (html.match(/<a[^>]*href="\/courses\/?"[^>]*><span class="nav-name">Courses<\/span><span class="nav-hint">([^<]*)<\/span>/) || [])[1];
-  eq(menuCourses, `${figures.races} races`, 'the menu\'s Courses row says what the home row says');
+  eq(menuCourses, `${figures.races} race pages`, 'the menu\'s Courses row says what the home row says');
   // One heading before the rows' own: no hidden "ways to start" (review round 1).
   eq([...main.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/g)].map((m) => `${m[1]} ${text(m[2]).trim()}`).slice(1, 3), ['2 What do you want to do?', '2 One finding from the charts'].slice(0, figures.finding ? 2 : 1), 'the headings after the title');
   ok(/<form[^>]*class="home-door home-plan"[^>]*aria-label="Plan a race"/.test(main), 'the form is named by its label');
@@ -188,4 +188,4 @@ if (process.argv.includes('--build')) {
   if (figures.finding) eq((main.match(/<rect\b/g) || []).length, figures.finding.bins.length, 'one bar for each of the chart\'s minutes');
 }
 
-console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.races} races, ${figures.terrain} terrain courses, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);
+console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.races} race pages, ${figures.terrain} terrain courses, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);

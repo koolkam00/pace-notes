@@ -1,7 +1,8 @@
 'use client';
 import { UnitLink as Link } from './UnitsProvider';
 import { usePathname } from 'next/navigation';
-import type { MenuHints, MenuPlace } from '@/lib/menu';
+import type { MenuHints } from '@/lib/menu';
+import { PLACES, type MenuPlace } from '@/lib/menu-places';
 
 /**
  * The five places, in the order of a runner's jobs (the site-ten spec, section 9): plan a race, find a runner, then the
@@ -12,15 +13,8 @@ import type { MenuHints, MenuPlace } from '@/lib/menu';
  *
  * `replace` is true while the phone menu is open: the menu holds a history entry of its own, so the phone's Back button
  * closes it (components/SiteHeader.tsx), and a followed link takes that entry's place instead of leaving it behind.
- * S1 pins the links, their order and their text.
+ * S1 pins the links, their order and their text. The list itself is lib/menu-places.ts (the 404 reads it too).
  */
-export const PLACES: readonly { place: MenuPlace; href: string; label: string }[] = [
-  { place: 'plan', href: '/tools/plan', label: 'Plan a race' },
-  { place: 'runners', href: '/runners', label: 'Find a runner' },
-  { place: 'courses', href: '/courses', label: 'Courses' },
-  { place: 'research', href: '/research', label: 'Research' },
-  { place: 'tools', href: '/tools', label: 'Tools' },
-];
 /** The pages that belong to Research: the chapters' own pages. */
 const RESEARCH = ['/research', '/stories', '/analyses', '/charts', '/packs', '/slowdown', '/finish-times', '/half'];
 
@@ -29,7 +23,7 @@ export const MORE: readonly { href: string; label: string }[] = [
   { href: '/tools/compare', label: 'Compare your finish' },
   { href: '/half', label: 'Half marathon' },
   { href: '/about', label: 'About' },
-  { href: '/methodology', label: 'Methods & sources' },
+  { href: '/methodology', label: 'How we know' },
   { href: '/methodology#downloads', label: 'Open data' },
   { href: '/privacy', label: 'Privacy' },
 ];

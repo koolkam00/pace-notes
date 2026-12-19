@@ -464,7 +464,10 @@ if (process.argv.includes('--build')) {
       const page = out(`tools/${t.slug}.html`);
       eq(h1(page), t.title, `/tools/${t.slug}: the H1 is the tool's name`);
       const header = /<header class="tool-header"[\s\S]*?<\/header>/.exec(page);
-      ok(header && !/marker-badge|Chapter \d/.test(header[0]) && /href="\/tools(?:\?[^"]*)?"[^>]*>Tools</.test(header[0]), `/tools/${t.slug}: a plain "Tools" crumb, no chapter marker`);
+      // December 19, 2026: the planner opens on its H1 with no crumb (the menu names the page itself; the spec's
+      // section 2 draws it so), so the "Tools" crumb is required of every tool but it, and it must carry none.
+      const crumb = /href="\/tools(?:\?[^"]*)?"[^>]*>Tools</.test(header ? header[0] : '');
+      ok(header && !/marker-badge|Chapter \d/.test(header[0]) && (t.slug === 'plan' ? !crumb && !/reading-crumbs/.test(header[0]) : crumb), `/tools/${t.slug}: ${t.slug === 'plan' ? 'no crumb over the H1' : 'a plain "Tools" crumb'}, no chapter marker`);
     }
     for (const page of ['index.html', 'tools.html', 'tools/plan.html', 'research.html', 'courses.html']) ok(!/Plan your race/.test(out(page).replace(/<script[\s\S]*?<\/script>/g, '')), `${page}: the planner is "Plan a race" wherever it is named`);
   }
