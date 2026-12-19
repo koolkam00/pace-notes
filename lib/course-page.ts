@@ -29,6 +29,9 @@ import type { CourseContext, CourseGoal, CourseGoalRow, PaceBandIndex } from './
 import { courseSlug } from './tools/links';
 import { courseGoalReason, screenedReason, tooFewEditions } from './tools/plan';
 import { qualifyingKeyForCity } from './tools/qualifying';
+import { TERRAIN_FILE, type TerrainIndex } from './tools/terrain-data';
+import { underWater } from './terrain-reading';
+import { openingKm, type CourseProfile } from './course-profile';
 
 /** The five goals a course page tabulates (whole minutes): the goal pages' 3:00 to 5:00. */
 export const COURSE_GOALS = [180, 210, 240, 270, 300] as const;
@@ -514,4 +517,27 @@ export function routeClimb(page: Pick<CoursePageData, 'terrain' | 'geometry'>): 
   const tenth = (v: number) => Math.round(v * 10) / 10;
   if (t && t.length === 9) return { gain_m: tenth(t.reduce((a, x) => a + x.gain_m, 0)), loss_m: tenth(t.reduce((a, x) => a + x.loss_m, 0)), key: 'route' };
   return page.geometry ? { gain_m: page.geometry.gain_m, loss_m: page.geometry.loss_m, key: 'geo' } : null;
+}
+
+/**
+ * The route instrument at the top of a course page (the site-ten spec, section 7): the route's outline with the
+ * distance of each of its points, and the elevation profile the reader scrubs. The profile is the corrected, audited one
+ * (tools/course-terrain.json, on the official distance axis) where the course has one, and grades are read only from
+ * it; any other course draws its route file's own profile, without grades, unless that profile reads the water under a
+ * bridge (lib/terrain-reading.ts), in which case the course has no instrument. Null without a route. Context only:
+ * nothing here adjusts a time or a figure (AGENTS rules 6 and 7).
+ */
+export type CourseInstrumentData = {
+  route: [number, number][]; routeKm: number[]; routeLen: number;
+  profile: CourseProfile; source: 'corrected' | 'route';
+  /** Where it opens: the highest point of the route's second half, in km along the marathon distance. */
+  openKm: number;
+};
+export function courseInstrument(page: Pick<CoursePageData, 'city' | 'slug' | 'geometry'>): CourseInstrumentData | null {
+  const g = page.geometry;
+  if (!g || g.route.length < 2 || g.route_km.length !== g.route.length) return null;
+  const corrected = optional<TerrainIndex>(TERRAIN_FILE)?.courses.find((c) => c.slug === page.slug)?.strip ?? null;
+  if (!corrected && underWater(page.city, g.elevation_m, g.elevation_step_km)) return null;
+  const profile: CourseProfile = corrected ? { m: corrected.m, step: corrected.step_km, len: 42.195 } : { m: g.elevation_m, step: g.elevation_step_km, len: g.distance_km };
+  return { route: g.route, routeKm: g.route_km, routeLen: g.distance_km, profile, source: corrected ? 'corrected' : 'route', openKm: openingKm(profile) };
 }
