@@ -1,6 +1,7 @@
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import PlanFormUnits from './PlanFormUnits';
 import KeypadHint from '@/components/KeypadHint';
+import MyRace from '@/components/tools/MyRace';
 import Arrow from '@/components/ui/Arrow';
 
 export type HomeCourse = { slug: string; city: string };
@@ -16,11 +17,15 @@ export type HomeCourse = { slug: string; city: string };
  * style, so the next page view names the home page as the one before it; the form's GET is a full page load, whose page
  * view does not (docs/ANALYTICS.md says how each door is counted). The form is masked in recordings (`.home-plan`,
  * lib/replay-policy.ts); the course and goal go only into the planner's address, which analytics never keeps.
+ * Over the form, a visitor who planned a race on this device before sees it offered back as one line ("Your race",
+ * components/tools/MyRace.tsx; masked in recordings too), and the replay gives up the line's height on a short screen.
  */
 export default function HomeDoors({ courses, goal, goalSeconds }: { courses: HomeCourse[]; goal: string; goalSeconds: number }) {
   return (
     <section className="home-doors" aria-labelledby="home-doors-title" data-track-section="paths">
       <h2 id="home-doors-title" className="sr-only">Three ways to start</h2>
+      {/* A race planned before on this device, offered back (lib/tools/my-race.ts): no room is taken without one. */}
+      <MyRace tone="night" className="home-my-race" />
       <form className="home-door home-plan" action={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/tools/plan`} method="get" aria-labelledby="home-plan-title">
         <h3 id="home-plan-title" className="sr-only">Plan a race</h3>
         <div className="home-plan-fields">

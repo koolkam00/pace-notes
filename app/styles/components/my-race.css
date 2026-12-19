@@ -1,0 +1,32 @@
+/* "Your race" (components/tools/MyRace.tsx; the site-ten programme, December 19, 2026): the last course and goal planned
+   on this device, as one quiet line with a Clear control, on the home hero (night) and under the /tools title (paper).
+   It takes no room at all unless a race is stored: the small script before the row marks <html> before the row is
+   painted, and the marked row holds its 44 px line while the page's script fills it, so nothing moves. */
+.my-race { display: none; }
+html[data-my-race] .my-race { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; min-width: 0; }
+.my-race-link {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px;
+  color: var(--ink); font-family: var(--sans); font-size: 1rem; line-height: 1.2; text-decoration: none; border-radius: var(--r-xs);
+  -webkit-tap-highlight-color: transparent;
+}
+.my-race-label { flex: none; font-size: var(--t-small); font-weight: 500; color: var(--ink-3); }
+.my-race-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+.my-race-link .arrow-icon { flex: none; width: 15px; height: 15px; color: var(--ink-3); transition: transform var(--d-release) var(--spring); }
+.my-race-link:hover { text-decoration: none; }
+.my-race-link:hover .my-race-words { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .18em; }
+.my-race-link:hover .arrow-icon { transform: translateX(3px); color: var(--ink); }
+.my-race-link:focus-visible, .my-race-clear:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.my-race-clear {
+  flex: none; min-width: 44px; min-height: 44px; margin: 0; padding: 0 0 0 var(--s-2); border: 0; border-radius: var(--r-xs); background: none; cursor: pointer;
+  font-family: var(--sans); font-size: var(--t-small); font-weight: 500; line-height: 1.2; color: var(--ink-3); text-align: right;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; -webkit-tap-highlight-color: transparent;
+}
+.my-race-clear:hover { color: var(--ink); }
+
+/* On a night band. */
+.my-race.is-night .my-race-link { color: var(--night-ink); }
+.my-race.is-night .my-race-label, .my-race.is-night .my-race-link .arrow-icon, .my-race.is-night .my-race-clear { color: var(--night-ink-3); }
+.my-race.is-night .my-race-link:hover .arrow-icon, .my-race.is-night .my-race-clear:hover { color: var(--night-ink); }
+.my-race.is-night .my-race-link:focus-visible, .my-race.is-night .my-race-clear:focus-visible { outline-color: var(--focus-night); }
+
+@media (prefers-reduced-motion: reduce) { .my-race-link .arrow-icon { transition: none; } }

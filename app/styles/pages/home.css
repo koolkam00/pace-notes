@@ -84,6 +84,11 @@
 
 /* ---------- The ways to start (components/home/HomeDoors.tsx) ---------- */
 .home-doors { display: grid; gap: 6px; margin-top: 14px; }
+/* "Your race" over the form, when this device remembers one: the plot gives up the line's height (44 px and the gap)
+   on a short screen, so the button and the doors stay on the first one. */
+.home-my-race { margin-top: -6px; }
+html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 530px), 220px); }
+@supports (height: 1svh) { html[data-my-race] .home-replay-box { height: clamp(132px, calc(100svh - 530px), 220px); } }
 .home-plan { display: grid; gap: 10px; margin: 0; }
 /* One field, two cells divided by a hairline: the label over the value. */
 .home-plan-fields { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); border: 1.5px solid var(--night-rule-strong); border-radius: var(--r-md); background: var(--night-2); }
@@ -198,7 +203,7 @@
   .home-replay-ticks span:nth-child(2), .home-replay-ticks span:nth-child(4) { display: none; }
   .home-replay-hud { align-items: flex-start; }
   /* The plot keeps a height the two names fit in. */
-  .home-replay-box { height: 176px; }
+  .home-replay-box, html[data-my-race] .home-replay-box { height: 176px; }
   .home-finding-top { flex-direction: column; gap: 2px; }
   .home-finding-foot { flex-direction: column; align-items: flex-start; gap: 0; padding-top: var(--s-3); }
 }
@@ -219,7 +224,7 @@
   .home-hero-title { font-size: clamp(2.5rem, 4.4vw, 3.75rem); }
   .home-hero-dek { margin-top: var(--s-5); font-size: 1.1875rem; }
   .home-replay-clock { font-size: 2.25rem; }
-  .home-replay-box { height: clamp(300px, 46vh, 420px); }
+  .home-replay-box, html[data-my-race] .home-replay-box { height: clamp(300px, 46vh, 420px); }
   .home-replay-first b, .home-replay-back b, .home-replay-back em { font-size: var(--t-label); }
 
   .home-lower { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 88px; align-items: start; }
@@ -237,6 +242,6 @@
 @media (min-width: 600px) and (max-width: 899.98px) {
   .home-hero { padding: var(--s-6) 0 var(--s-6); }
   .home-doors { max-width: 30rem; }
-  .home-replay-box { height: clamp(220px, 40vh, 320px); }
+  .home-replay-box, html[data-my-race] .home-replay-box { height: clamp(220px, 40vh, 320px); }
   .home-finding { max-width: 34rem; }
 }
