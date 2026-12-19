@@ -22,7 +22,7 @@ import { byFinish, MARATHON, positionAt, raceClock } from '@/components/viz/repl
  * RUN_S seconds, holds HOLD_S at the last finish, then starts again from the gun); paused (by the button, off screen
  * or in a hidden tab); still (reduced motion, or the site's Motion switch: the first-finish frame, the control reading
  * "Play replay", which plays on request); failed (the figure is removed, and the hero stands on its title and form).
- * While it runs, the ring follows the sample's last runner and carries no distance: the distance is the whole field's
+ * While it runs, the ring follows the sampled runner furthest back and carries no distance: the distance is the whole field's
  * at the first finish, so it shows only on that frame.
  */
 type Props = {
@@ -34,6 +34,7 @@ type Props = {
 
 const RUN_S = 40;
 const HOLD_S = 2;
+const BUNCHED_KM = 12;
 /** The plot's inset in the box, px: room above for the first finisher's label, below for the tick labels. */
 const PLOT = { left: 2, right: 8, top: 36, bottom: 26 } as const;
 const TICKS: [number, string][] = [[0, 'Start'], [10, '10K'], [20, '20K'], [30, '30K'], [MARATHON, 'Finish']];
@@ -106,9 +107,11 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
       g.globalAlpha = 1;
       const lead = n ? positionAt(sorted[0], t).km : 0;
       frame.style.setProperty('--first', (lead / MARATHON).toFixed(4));
-      // On the still the ring is the whole field's back, at the foot; while it runs, the sample's last runner.
+      // On the still the ring is the whole field's back, at the foot; while it runs, the sampled runner furthest back.
       frame.style.setProperty('--back', ((still ? backKm : backK) / MARATHON).toFixed(4));
       frame.style.setProperty('--back-y', (still || n < 2 ? 1 : backI / (n - 1)).toFixed(4));
+      // Until the leader is past BUNCHED_KM the field is one knot at the start: the two names wait (home.css).
+      frame.classList.toggle('is-bunched', !still && lead < BUNCHED_KM);
       if (clock.current) clock.current.textContent = raceClock(t);
     };
     draw.current = paint;
