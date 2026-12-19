@@ -438,10 +438,11 @@
 .course-top .hero-dek { margin: 6px 0 0; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; text-wrap: pretty; }
 .course-top-notes { margin-top: var(--s-4); }
 .course-top .hero-dek.course-series { margin-top: var(--s-2); font-size: var(--t-small); }
-.course-top .course-hero-figure { display: flex; align-items: flex-end; gap: 14px; margin-top: 18px; min-width: 0; }
+/* On a screen too narrow for the figure and its key side by side (200% zoom) the key goes under the figure. */
+.course-top .course-hero-figure { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 18px; min-width: 0; }
 .course-top .course-hero-figure .big-number { flex: none; margin-left: -.04em; font-size: 5rem; line-height: .86; }
 .course-top .course-hero-figure .big-number-unit { font-size: .42em; margin-left: 3px; color: var(--ink-2); }
-.course-top .course-hero-key { margin: 0; padding-bottom: 6px; max-width: 13em; font-size: 1.0625rem; line-height: 1.32; color: var(--ink); text-wrap: pretty; }
+.course-top .course-hero-key { flex: 1 1 8em; margin: 0; padding-bottom: 6px; max-width: 13em; font-size: 1.0625rem; line-height: 1.32; color: var(--ink); text-wrap: pretty; }
 /* The term's link keeps a 44 px reach on its two lines (it measured 42). */
 .course-top .course-hero-key .term-link { padding-block: 2px; }
 /* A course with no figures (CourseEditionList): the sentence across the width, then its one door. */

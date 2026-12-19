@@ -116,7 +116,7 @@ export const MIN_SCALE_SPAN: Record<UnitSystem, number> = { mi: 500, km: 150 };
  * course whose relief fits that span is drawn on the same one, so a flat course draws flat and two course pages can be
  * compared by eye (until December 19, 2026 the floor was 200 ft or 50 m, and Berlin's 240 ft of climbing filled its plot
  * as Boston's 817 ft did; the site-ten review, round 1). Returns the labelled values from the foot up. The share card
- * draws its profile on the same scale (lib/share-card.ts).
+ * draws its profile on the same scale (lib/share-card.ts), filled from its foot whatever the foot is.
  */
 export function heightScale(p: CourseProfile, units: UnitSystem): number[] {
   const per = units === 'mi' ? M_PER_FT : 1;
