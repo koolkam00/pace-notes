@@ -14,7 +14,7 @@ export type ChartPageState = {
   words: ChartWords;
   /** The spec of the drawing and of its table twin. */
   plot: ChartSpec;
-  /** The address of the share card ("Save the image"), or null when the card is withdrawn. */
+  /** The address of the share card ("Save image"), or null when the card is withdrawn. */
   card: string | null;
 };
 

@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import type { BarsSpec, DumbbellSpec, KeyItem, PyramidSpec, RangeSpec, SlopeSpec, StackedSpec, Tone } from '@/lib/charts/spec';
 import {
-  T, Txt, W, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, Notes, type Ctx,
+  T, Txt, W, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, type Ctx,
 } from './kit';
 
 /**
@@ -32,7 +32,11 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
   const top = s.ref?.label ? 24 : 4;
   const rh = fitRows(n, top + 6, ctx);
   const bar = Math.round(rh * 0.56);
-  const lw = labelGutter(s.rows.map((r) => r.label));
+  // A label wider than the gutter's cap takes two lines, so it ends before its bar begins (December 19, 2026: "After a
+  // quicker 20–40K" ran under the bar of chart 53).
+  const CAP = 160;
+  const labels = s.rows.map((r) => (tw(r.label, T.label) + 12 > CAP ? wrap(r.label, CAP - 12).slice(0, 2) : [r.label]));
+  const lw = labelGutter(labels.flat(), CAP);
   const texts = s.rows.map((r) => valueText(r.value, s.fmt, ctx));
   const vw = Math.max(...texts.map((t) => tw(t, T.value, 'i600'))) + 8;
   const [min, max] = span(Math.min(s.x.min, 0), s.x.max, s.rows.map((r) => r.value).concat(s.ref ? [s.ref.value] : []));
@@ -50,7 +54,9 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
         const xv = x(r.value);
         return (
           <g key={r.label} className={tone === 'signal' ? 'is-lit' : undefined}>
-            <Txt x={0} y={cy + 5} cls={`cx-label ${textTone(tone)}`}>{r.label}</Txt>
+            {labels[i].length > 1
+              ? <text className={`cx-label ${textTone(tone)}`} x={0} y={r1(cy - 3.5)}>{labels[i].map((l, k) => <tspan key={k} x={0} dy={k ? 17 : 0}>{l}</tspan>)}</text>
+              : <Txt x={0} y={cy + 5} cls={`cx-label ${textTone(tone)}`}>{r.label}</Txt>}
             <rect className={fillOf(tone)} x={r1(Math.min(zero, xv))} y={r1(cy - bar / 2)} width={r1(Math.max(1, Math.abs(xv - zero)))} height={bar} rx={1.5} />
           </g>
         );
@@ -168,13 +174,22 @@ export function Range(s: RangeSpec, ctx: Ctx): Drawn {
   const height = top + plotH + bottom;
   const boxW = boxed ? tw(s.legend.box!, T.tick) : 0;
   const boxX = boxed ? clamp(x((r0.q1! + r0.q3!) / 2), boxW / 2, W - boxW / 2) : 0;
+  // The three names sit centred over the first row's ends and middle. Where they would touch they keep their order and
+  // stand side by side, 8 apart, as near their marks as the canvas allows (December 19, 2026: "lowestmedian" on the
+  // card of chart 80, "typical editionhighest edition" on chart 67's).
+  const midW = tw(s.legend.mid, T.tick, 'i600'), loW = tw(s.legend.lo, T.tick), hiW = tw(s.legend.hi, T.tick), GAP = 8;
+  let m0 = clamp(x(r0.mid) - midW / 2, 0, W - midW);
+  let l0 = Math.min(x(r0.lo) - loW / 2, m0 - GAP - loW);
+  let h0 = Math.max(x(r0.hi) - hiW / 2, m0 + midW + GAP);
+  if (h0 + hiW > W) { h0 = W - hiW; m0 = Math.min(m0, h0 - GAP - midW); l0 = Math.min(l0, m0 - GAP - loW); }
+  if (l0 < 0) { l0 = 0; m0 = Math.max(m0, loW + GAP); h0 = Math.max(h0, m0 + midW + GAP); }
   const node = (
     <g>
       {ticks.map((v) => <line key={v} className="cx-grid" x1={r1(x(v))} x2={r1(x(v))} y1={top} y2={top + plotH} />)}
       {boxed ? <Txt x={boxX} y={top - 24} cls="cx-tick" anchor="middle">{s.legend.box}</Txt> : null}
-      <Txt x={x(r0.lo)} y={top - 8} cls="cx-tick" anchor="middle">{s.legend.lo}</Txt>
-      <Txt x={x(r0.mid)} y={top - 8} cls="cx-tick is-strong" anchor="middle">{s.legend.mid}</Txt>
-      <Txt x={x(r0.hi)} y={top - 8} cls="cx-tick" anchor="middle">{s.legend.hi}</Txt>
+      <Txt x={l0 + loW / 2} y={top - 8} cls="cx-tick" anchor="middle">{s.legend.lo}</Txt>
+      <Txt x={m0 + midW / 2} y={top - 8} cls="cx-tick is-strong" anchor="middle">{s.legend.mid}</Txt>
+      <Txt x={h0 + hiW / 2} y={top - 8} cls="cx-tick" anchor="middle">{s.legend.hi}</Txt>
       {s.rows.map((r, i) => {
         const cy = top + i * rh + rh / 2;
         const lit = r.tone === 'signal';
@@ -296,7 +311,8 @@ export function Stacked(s: StackedSpec, ctx: Ctx): Drawn {
             {r.parts.map((p, k) => {
               const x0 = at * W, w = p * W;
               at += p;
-              const tone = s.parts[k].tone;
+              // On a card the signal part stays orange only in the rows the reading names (`lit`); elsewhere it reads in ink.
+              const tone = s.parts[k].tone === 'signal' && s.lit && !s.lit.includes(i) ? 'ink2' : s.parts[k].tone;
               const t = valueText(p, s.fmt, ctx);
               const fits = s.parts[k].values !== false && tw(t, T.value, 'i600') + 8 <= w;
               return (

@@ -6,6 +6,7 @@ import { EditionKey, editionKey, RowTags } from '@/components/course/EditionKey'
 import { HowLink } from '@/components/ui/Values';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import CourseOthers from '@/components/course/CourseOthers';
+import SharePanel from '@/components/share/SharePanel';
 import { hasLinkedYears, LinkedYearCell, LinkedYearHead, LinkedYearNote } from './LinkedYear';
 import EditionLine from '@/components/course/EditionLine';
 import { CourseSection, CourseTable, Fact, Said } from '@/components/course/Fact';
@@ -111,6 +112,8 @@ export default function ResultsPage({ page }: { page: RacePage }) {
           <Button href="/tools/plan" variant="tertiary">Plan a marathon</Button>
         </div>
       </section>
+      {/* A results page has no card: the row offers Share and Copy link (December 19, 2026). */}
+      <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${name} | Pace Notes`} label="Share this race" /></div>
       <CourseOthers page={page} />
     </div>
   );

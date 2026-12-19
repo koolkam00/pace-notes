@@ -323,11 +323,11 @@ export function ShareCurve({ curve, xDomain, marks, xTicks, yTicks, label, tickG
 }
 
 /**
- * "Save the image" under a beat whose finding has a "From the half" card (public/charts/cards/, drawn by
+ * "Save image" (the words every page uses for it; "Save the image" until December 19, 2026) under a beat whose finding has a "From the half" card (public/charts/cards/, drawn by
  * scripts/build-chart-cards.cjs --set half). Nothing shows until the card's image is in the build.
  */
 export function SaveImage({ slug }: { slug: string }) {
   const name = [`${slug}.png`, `half-${slug}.png`].find((f) => fs.existsSync(path.join(process.cwd(), 'public/charts/cards', f)));
   if (!name) return null;
-  return <p className="half-save"><a href={`/charts/cards/${name}`} download={`pace-notes-${slug}.png`}>Save the image</a></p>;
+  return <p className="half-save"><a href={`/charts/cards/${name}`} download={`pace-notes-${slug}.png`}>Save image</a></p>;
 }

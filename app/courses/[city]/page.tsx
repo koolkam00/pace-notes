@@ -87,6 +87,8 @@ export default function CityPage({ params }: { params: { city: string } }) {
       <div className="course-page" {...readingAttrs(`/courses/${list.slug}`, list.race)}>
         <JsonLd data={pageCrumbs(`/courses/${params.city}`, list.race, { parents: [['Courses', '/courses']] })} />
         <CourseEditionList course={list} />
+        {/* A course that lists its editions has no card: the row offers Share and Copy link (December 19, 2026). */}
+        <div className="course-share"><SharePanel path={`/courses/${list.slug}`} title={`${list.race} | Pace Notes`} label="Share this course" /></div>
         <CourseOthers page={list} />
       </div>
     );

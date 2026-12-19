@@ -344,7 +344,8 @@ async function toolEdits(h) {
   await page.waitForTimeout(1200);
   // window.print() would open the print dialog: the page's beforeprint stands in for it.
   await page.evaluate(() => { window.print = () => { window.dispatchEvent(new Event('beforeprint')); }; });
-  await page.locator('button:has-text("Print wristband strips")').click();
+  // 2026-12-19: the button reads "Print wristband", the planner's words for the same action ("Print wristband strips" before).
+  await page.locator('button:has-text("Print wristband")').click();
   await page.waitForTimeout(800);
   await run.close();
   const used = named(run, 'tool_used').map(p => `${p.$pathname}:${p.action}`);

@@ -1168,6 +1168,9 @@ if (html) {
       if (href.startsWith('/data/')) { check(fs.existsSync(path.join(root, 'public', href.split('?')[0])), where, `${href} is not a published file`); continue; }
       // 2026-12-19: the share row's "Save image" links the page's own card, a picture and not a page; it must be the
       // course's card and a published file (verify-seo's share-card check holds the rest).
+      // 2026-12-19 (later the same day): "Save image" hands over the course's tall card, as it does on a chart and a
+      // story (public/share/courses/<slug>.png, a new card set); the wide card is only the picture the page shows.
+      if (href.startsWith('/share/')) { check(href === `/share/courses/${slugOf(city)}.png` && fs.existsSync(path.join(root, 'public', href)), where, `${href} is not this course's published card`); continue; }
       if (href.startsWith('/og/')) { check(href === `/og/courses/${slugOf(city)}.png` && fs.existsSync(path.join(root, 'public', href)), where, `${href} is not this course's published card`); continue; }
       const url = new URL(href, 'https://splithappens.run');
       check(exported(url.pathname), where, `${href} is not an exported page`);

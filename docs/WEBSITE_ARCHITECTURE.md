@@ -91,7 +91,7 @@ The policy and its checks are in [SEO](SEO.md); this is where each piece lives.
 - **robots.txt** (`app/robots.ts`) allows everything but the two runner-name folders, `/data/runners/index/` and `/data/runners/profiles/`, and names the sitemap.
 - **sitemap.xml** (`app/sitemap.ts`, from `sitemapEntries()`) lists the indexable, self-canonical pages, with `lastmod` from the data `as_of` dates or `CONTENT_DATES`, never the build date. Search pages register their paths in `lib/seo-pages/` (`pace.ts`, `qualifying.ts`, `finish-times.ts`), collected by `EXTRA_SITEMAP_PAGES`.
 - **manifest.webmanifest** (`app/manifest.ts`): name Pace Notes, the paper colour, `display: browser` and the icons in `public/icons/`.
-- **Share cards.** `public/og/` holds 1200×630 cards rendered by `scripts/build-og-images.cjs` (words only); `lib/og-paths.ts` picks the most specific one for each page: its own card, then the parent tool's, the section's, or `og/default.png`. On Vercel preview deployments Next.js points `og:image` at the preview host by design (`VERCEL_ENV=preview`); production uses `https://splithappens.run`.
+- **Share cards.** `public/og/` holds 1200×630 cards rendered by `scripts/build-og-images.cjs` (the page cards: a name or sentence in the share cards' frame, since December 19, 2026) and `scripts/build-chart-cards.cjs` (the share cards with a figure); `lib/og-paths.ts` picks the most specific one for each page: its own card, then the parent tool's, the section's, or `og/default.png`. On Vercel preview deployments Next.js points `og:image` at the preview host by design (`VERCEL_ENV=preview`); production uses `https://splithappens.run`.
 - **[vercel.json](../vercel.json)** holds the redirects and headers, because Next.js `redirects()` and `headers()` do not run with `output: 'export'`. Its rules are listed in [SEO](SEO.md#redirects-and-headers-verceljson); the www host's 308 to the apex is a Vercel domain setting, not in the file. Since November 11, 2026 every address also carries `X-Content-Type-Options` and a `Permissions-Policy` beside the `Referrer-Policy` ([SEO](SEO.md#redirects-and-headers-verceljson)).
 - **Checks.** `npm run verify:seo` reads the build (CI runs it after `npm run build`); `npm run og:check` checks the cards without a browser; `npm run verify:seo:live` checks the production host after each deploy.
 
@@ -285,3 +285,7 @@ Replaced on December 19, 2026 in the page table (the home page rebuilt to the si
 Replaced in [Course pages](#course-pages) by the site-ten spec, section 7, word for word: "`RouteFace` draws the route outline on the hero and on the course list (`app/courses/page.tsx`), which also uses `CourseSort.client.tsx`."
 
 Replaced on December 19, 2026 in the page table (index rows on `/research`, the site-ten spec, section 5), word for word: "| /research | `app/research/(hub)/page.tsx` (a route group); ChapterList (expanded) | Contents: a short opener, then every chapter of `lib/chapters.ts` with its badge, name and lead reading, and each page under it with its own reading. `verify-seo` fails if a story or analysis page is not linked from it |"
+
+Replaced on December 19, 2026 in "Share cards" (one card frame), word for word:
+
+> rendered by `scripts/build-og-images.cjs` (words only);

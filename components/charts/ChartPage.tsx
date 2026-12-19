@@ -30,7 +30,7 @@ export function CardFoot({ number }: { number: number }) {
  */
 export default function ChartPage({ item }: { item: CatalogItem }) {
   const file = readChart(item.slug);
-  const { words, plot, card } = chartPageState(item, file);
+  const { words, plot } = chartPageState(item, file);
   const dual = unitAware(plot);
   const body = (units: 'mi' | 'km') => <ChartBody spec={plot} label={words.plain} units={units} plain={!words.guard} />;
   const table = (units: 'mi' | 'km') => {
@@ -46,7 +46,7 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
         <ChartFrame number={item.number} total={CATALOG.length} theme={THEME_NAMES[item.theme]} title={words.title}
           takeaway={rich(words.headline, { term: true })} hub="/charts"
           body={dual ? <ByUnits mi={body('mi')} km={body('km')} /> : body('mi')} />
-        <FrameActions rows={tableOf(plot).rows.length} image={card} imageName={`pace-notes-chart-${item.number}.png`} shareTitle={`${words.title} | Pace Notes`}
+        <FrameActions rows={tableOf(plot).rows.length}
           table={<>{dual ? <ByUnits mi={table('mi')} km={table('km')} /> : table('mi')}<HowLink href="/methodology#top-charts" /></>} />
         {/* The picture a link to this page shows, with the share row (the site-ten spec, section 6); a chart in the
             fallback state has no card, and the row offers Share and Copy link alone. */}

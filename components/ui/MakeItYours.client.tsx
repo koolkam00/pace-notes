@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CloseIcon, inertWhen, useDialog } from './dialog';
+import { inertWhen, useDialog } from './dialog';
 
 /**
  * Make it yours: a chip and a sheet (spec section 3.5, simplified under section 00). At every width the chip is one 48 px
@@ -47,7 +47,7 @@ export default function MakeItYours({ id = 'make-it-yours', summary, title = 'Ma
           <span className="sheet-grip" aria-hidden="true" />
           <div className="sheet-head">
             <h2 className="sheet-title" id={titleId}>{title}</h2>
-            <button type="button" className="sheet-close" onClick={close} aria-label="Close"><CloseIcon /></button>
+            <button type="button" className="sheet-close" onClick={close}>Close</button>
           </div>
           <div className="sheet-body">{children}</div>
         </div>
