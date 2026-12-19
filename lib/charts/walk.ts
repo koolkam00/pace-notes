@@ -1,7 +1,8 @@
 /**
  * The readout of a Top 100 chart's page (the site-ten spec, sections 0.5 and 4): the marks a reader can step through
  * and what the readout says at each. Derived from the chart's spec alone, mark for mark with its table twin
- * (lib/charts/table.ts: mark i is row i; a line chart's marks are its main series' points, each a row of the table), so
+ * (lib/charts/table.ts: mark i is row i; a line chart's marks are its main series' points, each a row of the table; a
+ * big figure's marks are its comparison bars, the rows after the figure's own), so
  * the readout, the drawing and the table never disagree; no number is typed here. scripts/verify-charts.cjs recounts every line of it from the chart's file.
  *
  * A mark's readout is a label (what is selected), a figure with its unit, and one comparison line whose leading number
@@ -9,16 +10,21 @@
  * - a histogram of counts: how many times the next bar's count this bar holds ("1.73× the 10,679 of the next minute"),
  *   the two displayed counts divided;
  * - a dumbbell, a range or a line chart with a second series: the row's other value, as the chart draws it;
- * - any other chart with exactly one signal mark: that mark's figure and name, while the reader is on another mark.
+ * - any other chart with exactly one signal mark: that mark's figure and name, while the reader is on another mark;
+ *   and on the signal mark itself, where the chart draws exactly one mark in ink (the comparator its sentence names),
+ *   that ink mark's figure and name ("7.3% · 90th"), so the readout it opens on is never a bare figure.
  * While the takeaway's guard does not hold the spec carries no signal mark (lib/charts/neutral.ts), and `plain` leaves
  * the comparison line out as well: a fallback states no reading in any slot (AGENTS rule 13).
  *
- * Forms whose marks have no reading order on the page (a waffle, a heatmap, a beeswarm, a scatter, one big figure, a
- * stack or a pyramid) return null: their page shows the frame without a readout, and their table holds every number.
+ * A big figure with comparison bars of its own measure, one of them the figure, steps through the bars; the page then
+ * leaves the figure to the readout (components/charts/grid.tsx).
+ *
+ * Forms whose marks have no reading order on the page (a waffle, a heatmap, a beeswarm, a scatter, a big figure whose
+ * bars are another measure, a stack or a pyramid) return null: their page shows the frame without a readout, and their table holds every number.
  */
 import { fmt } from './fmt';
 import { typeset } from './typo';
-import type { Axis, ChartSpec, Fmt, LinesSpec, Series, Tone } from './spec';
+import type { Axis, BigSpec, ChartSpec, Fmt, LinesSpec, Series, Tone } from './spec';
 import type { UnitSystem } from '@/lib/units';
 
 export type WalkMark = {
@@ -58,14 +64,22 @@ export function mainSeries(spec: LinesSpec): Series {
 export const lineStops = (spec: LinesSpec): number[] => mainSeries(spec).points.map((p) => p[0]);
 
 /** The one signal mark of a list, or −1 when none or several carry the signal. */
-const oneSignal = (tones: (Tone | undefined)[]) => {
-  const lit = tones.map((t, i) => (t === 'signal' ? i : -1)).filter((i) => i >= 0);
+const oneOf = (tones: (Tone | undefined)[], tone: Tone) => {
+  const lit = tones.map((t, i) => (t === tone ? i : -1)).filter((i) => i >= 0);
   return lit.length === 1 ? lit[0] : -1;
 };
+const oneSignal = (tones: (Tone | undefined)[]) => oneOf(tones, 'signal');
 
 /** The comparison line of a single-valued mark: the signal mark's figure and name, from any other mark. */
-const against = (marks: WalkMark[], lit: number): WalkMark[] => (lit < 0 ? marks
-  : marks.map((m, i) => (i === lit ? m : { ...m, cmp: { lead: marks[lit].figure, rest: ` · ${marks[lit].label}` } })));
+const against = (marks: WalkMark[], tones: (Tone | undefined)[]): WalkMark[] => {
+  const lit = oneSignal(tones), ink = oneOf(tones, 'ink');
+  if (lit < 0) return marks;
+  const other = (k: number) => ({ lead: marks[k].figure, rest: ` · ${marks[k].label}` });
+  return marks.map((m, i) => (i !== lit ? { ...m, cmp: other(lit) } : ink >= 0 ? { ...m, cmp: other(ink) } : m));
+};
+
+/** Whether a big figure's comparison bars can be stepped through: two or more, in the figure's own measure, one of them the figure. */
+export const bigSteps = (spec: BigSpec) => !!spec.compare && spec.compare.length >= 2 && (spec.compareFmt ?? spec.fmt) === spec.fmt && spec.compare.some((c) => c.value === spec.value);
 
 export function walkOf(raw: ChartSpec, units: UnitSystem = 'mi', plain = false): Walk | null {
   const spec = typeset(raw);
@@ -88,22 +102,27 @@ export function walkOf(raw: ChartSpec, units: UnitSystem = 'mi', plain = false):
           ...(counts && next && next.v > 0 ? { cmp: { lead: `${(b.v / next.v).toFixed(2)}×`, rest: ` the ${f(next.v, 'count')} of the next ${noun}` } } : {}),
         };
       });
-      const lit = oneSignal(bins.map((b) => b.tone));
       const first = bins.findIndex((b) => b.tone === 'signal');
       return done({
-        step: noun, start: Math.max(0, first), marks: counts ? marks : against(marks, lit),
+        step: noun, start: Math.max(0, first), marks: counts ? marks : against(marks, bins.map((b) => b.tone)),
         axis: minute && spec.y.title === 'finishes' ? 'Finishes in each minute' : axisWords(spec.y),
       });
     }
     case 'columns': {
       const marks: WalkMark[] = spec.cols.map((c) => ({ label: c.label, figure: f(c.value, spec.fmt) }));
       const first = spec.cols.findIndex((c) => c.tone === 'signal');
-      return done({ step: 'column', start: Math.max(0, first), marks: against(marks, oneSignal(spec.cols.map((c) => c.tone))), axis: axisWords(spec.y) });
+      return done({ step: 'column', start: Math.max(0, first), marks: against(marks, spec.cols.map((c) => c.tone)), axis: axisWords(spec.y) });
     }
     case 'bars': {
       const marks: WalkMark[] = spec.rows.map((r) => ({ label: r.label, figure: f(r.value, spec.fmt), unit: spec.x.title }));
       const first = spec.rows.findIndex((r) => r.tone === 'signal');
-      return done({ step: 'bar', start: Math.max(0, first), marks: against(marks, oneSignal(spec.rows.map((r) => r.tone))), rows: true });
+      return done({ step: 'bar', start: Math.max(0, first), marks: against(marks, spec.rows.map((r) => r.tone)), rows: true });
+    }
+    case 'big': {
+      if (!bigSteps(spec)) return null;
+      const cmp = spec.compare!;
+      const marks: WalkMark[] = cmp.map((c) => ({ label: c.label, figure: f(c.value, spec.fmt) }));
+      return done({ step: 'bar', start: cmp.findIndex((c) => c.value === spec.value), marks: against(marks, cmp.map((c) => c.tone)), rows: true });
     }
     case 'dumbbell': {
       const marks: WalkMark[] = spec.rows.map((r) => ({ label: r.label, figure: f(r.b, spec.fmt), unit: spec.b, cmp: { lead: f(r.a, spec.fmt), rest: ` ${spec.a}` } }));

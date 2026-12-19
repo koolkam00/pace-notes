@@ -13,8 +13,11 @@
 //      answer card, a tool's night card) or a segmented button cut off at its edge or at an element that clips its
 //      overflow (a pace block's "+3" past the frame, a tile's "+4%", a next card's "improvemen", a button label running
 //      into the next button), by more than 1 px; a scroller's content and an ellipsis are exempt;
-//   9. more than one coloured heading accent (an em in an h1, h2 or h3 drawn in a colour other than its heading's) within
-//      one screen's height: orange marks the page's one reading, so H2s keep their italic in ink (round 3, October 19);
+//   9. more than one coloured heading accent (an em drawn in a colour other than its heading's) in one h1, h2 or h3: a
+//      sentence headline carries one italic signal-ink phrase (the site-ten spec 0.5). Until December 19, 2026 this
+//      check failed two accented headings within one screen's height, when only an H1's italic was orange and an H2's
+//      was ink (round 3, October 19); the site-ten review found the phrase drawn three ways, and the owner's spec
+//      decided it once: signal-ink in every sentence headline, one phrase each;
 //  10. a term link (.term-link) inside an h1: a dotted underline under display type outweighs the reading's accent; the
 //      term is linked from the unit line or the figure's key instead;
 //  11. a line crossing text inside a figure.viz: a label's leader (.leader) through another label, or the scrubber's
@@ -184,17 +187,12 @@ function inspect({ isHome }) {
     }
   }
 
-  // 9. Coloured heading accents: each heading's em whose colour differs from the heading's own, by its page position; two
-  // within one screen's height of each other fail.
-  const accented = [];
+  // 9. Coloured heading accents: each heading's ems whose colour differs from the heading's own; more than one in a
+  // heading fails (December 19, 2026: one phrase per headline, where it was one accented heading per screen).
   for (const h of document.querySelectorAll('h1, h2, h3')) {
     if (hidden(h)) continue;
-    const em = [...h.querySelectorAll('em')].find((e) => !hidden(e) && getComputedStyle(e).color !== getComputedStyle(h).color);
-    if (em) accented.push({ top: em.getBoundingClientRect().top + window.scrollY, what: describe(h) });
-  }
-  accented.sort((a, b) => a.top - b.top);
-  for (let i = 1; i < accented.length; i++) {
-    if (accented[i].top - accented[i - 1].top < vh) findings.accents.push(`${accented[i - 1].what} and ${accented[i].what}, ${Math.round(accented[i].top - accented[i - 1].top)}px apart`);
+    const ems = [...h.querySelectorAll('em')].filter((e) => !hidden(e) && getComputedStyle(e).color !== getComputedStyle(h).color);
+    if (ems.length > 1) findings.accents.push(`${describe(h)}: ${ems.length} coloured phrases`);
   }
   // 11. A leader or the needle through text in its figure: the line's box (a vertical hairline) against each visible text
   // box in the same SVG (a leader) or the same plot (the needle), its x inside the text's width and more than 2 px of
@@ -373,7 +371,7 @@ async function lintOne(browser, route, width, opts) {
   return { route, width, checks, foreign };
 }
 
-const NAMES = { 1: 'horizontal overflow', 2: 'hit area under 44×44', 3: 'chart text under 12 px', 4: 'text overlaps text in a figure', 5: 'text outside its SVG', 6: 'console or page error', 7: 'more than one orange control on the first screen', 8: 'chart text clipped', 9: 'two coloured heading accents within one screen', 10: 'a term link inside an h1', 11: 'a leader or the needle crosses text in a figure', 12: 'gridline labels of one figure at different x', 13: 'words crushed into a box under 3 em wide' };
+const NAMES = { 1: 'horizontal overflow', 2: 'hit area under 44×44', 3: 'chart text under 12 px', 4: 'text overlaps text in a figure', 5: 'text outside its SVG', 6: 'console or page error', 7: 'more than one orange control on the first screen', 8: 'chart text clipped', 9: 'more than one coloured phrase in a heading', 10: 'a term link inside an h1', 11: 'a leader or the needle crosses text in a figure', 12: 'gridline labels of one figure at different x', 13: 'words crushed into a box under 3 em wide' };
 
 async function main() {
   const a = args(process.argv.slice(2));

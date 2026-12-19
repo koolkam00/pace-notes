@@ -12,17 +12,17 @@ import type { RingAt } from './ChartSvg';
  * moves through them while an up-and-down one scrolls the page (touch-action: pan-y). Where the reader is shows as an
  * open ink ring on the axis under the mark, never in orange: orange is the reading.
  *
- * The server draws the chart (`children`), its marks' words (lib/charts/walk.ts) and where each ring sits
+ * The server draws the chart (once for each column width, `layers`), its marks' words (lib/charts/walk.ts) and where each ring sits
  * (components/charts/ChartSvg.tsx chartRings); this island only moves between them. A live line speaks a step made with
  * a stepper; the focused slider speaks its own value.
  */
-export default function ChartWalk({ walk, rings, label, axis, children }: {
+export default function ChartWalk({ walk, layers, label, axis }: {
   walk: Walk;
-  rings: RingAt[];
+  /** The drawing laid out for each column width, with its marks' rings; CSS shows one layer (.cframe-layer). */
+  layers: { name: string; rings: RingAt[]; node: ReactNode }[];
   /** The slider's accessible name: the chart's takeaway. */
   label: string;
   axis?: ReactNode;
-  children: ReactNode;
 }) {
   const n = walk.marks.length;
   const clamp = (i: number) => Math.max(0, Math.min(n - 1, i));
@@ -32,7 +32,7 @@ export default function ChartWalk({ walk, rings, label, axis, children }: {
   const plot = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ id: number; x: number; y: number; drag: boolean | null } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
-  const mark = walk.marks[index], ring = rings[index];
+  const mark = walk.marks[index];
 
   const go = (i: number, speak = false) => {
     const next = clamp(i);
@@ -45,8 +45,11 @@ export default function ChartWalk({ walk, rings, label, axis, children }: {
   };
   /** The mark nearest a pointer: across the plot, or down it for a chart of rows. */
   const nearest = (clientX: number, clientY: number) => {
-    const box = plot.current?.getBoundingClientRect();
+    // The layer on screen: the other is not displayed and has no box.
+    const shown = Array.from(plot.current?.children ?? []).findIndex((el) => (el as HTMLElement).offsetWidth > 0);
+    const box = shown < 0 ? null : plot.current!.children[shown].getBoundingClientRect();
     if (!box || !box.width || !box.height) return index;
+    const rings = layers[shown].rings;
     const f = walk.rows ? (clientY - box.top) / box.height : (clientX - box.left) / box.width;
     let best = 0, d = Infinity;
     rings.forEach((r, i) => { const di = Math.abs((walk.rows ? r.y : r.x) - f); if (di < d) { d = di; best = i; } });
@@ -90,7 +93,7 @@ export default function ChartWalk({ walk, rings, label, axis, children }: {
         <div className="readout-text" aria-hidden="true">
           <span className="readout-key">{mark.label}</span>
           <span className="cframe-val"><span className="readout-value">{mark.figure}</span>{mark.unit ? <span className="cframe-unit">{mark.unit}</span> : null}</span>
-          <span className="cframe-cmp">{mark.cmp ? <><b>{mark.cmp.lead}</b>{mark.cmp.rest}</> : '\u00a0'}</span>
+          {mark.cmp ? <span className="cframe-cmp"><b>{mark.cmp.lead}</b>{mark.cmp.rest}</span> : null}
         </div>
         <Steppers name={walk.step} onStep={(by) => go(index + by, true)} atStart={index === 0} atEnd={index === n - 1} />
       </div>
@@ -99,9 +102,16 @@ export default function ChartWalk({ walk, rings, label, axis, children }: {
       <div ref={plot} className={`cframe-plot${walk.rows ? ' is-rows' : ''}`} role="slider" tabIndex={0} aria-label={label} aria-orientation={walk.rows ? 'vertical' : 'horizontal'}
         aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={index} aria-valuetext={walkText(mark)}
         onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(e) => end(e, false)} onPointerCancel={(e) => end(e, true)}>
-        {children}
-        {ring.from !== undefined && ring.y - ring.from > 0.04 ? <span className="cframe-needle" style={{ left: pc(ring.x), top: pc(ring.from), height: pc(ring.y - ring.from) }} aria-hidden="true" /> : null}
-        <span className={`cframe-ring${ring.around ? ' is-around' : ''}`} style={{ left: pc(ring.x), top: pc(ring.y) }} aria-hidden="true" />
+        {layers.map((layer) => {
+          const ring = layer.rings[index];
+          return (
+            <div key={layer.name} className={`cframe-layer is-${layer.name}`}>
+              {layer.node}
+              {ring.from !== undefined && ring.y - ring.from > 0.04 ? <span className="cframe-needle" style={{ left: pc(ring.x), top: pc(ring.from), height: pc(ring.y - ring.from) }} aria-hidden="true" /> : null}
+              <span className={`cframe-ring${ring.around ? ' is-around' : ''}`} style={{ left: pc(ring.x), top: pc(ring.y) }} aria-hidden="true" />
+            </div>
+          );
+        })}
       </div>
     </div>
   );
