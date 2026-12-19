@@ -36,7 +36,14 @@ export const compareRacePath = (id: string) => `races/${id}.json`;
 /** The first bin of every file: 1:30, the quickest time the field takes. */
 export const COMPARE_FIRST_MINUTE = 90;
 /** The picture runs from 2:00 to 7:00; finishes outside it are counted, not drawn. */
-export const DRAWN: readonly [number, number] = [120, 420];
+export type Drawn = readonly [number, number];
+export const DRAWN: Drawn = [120, 420];
+/**
+ * A group with more than WIDE_SHARE in a hundred of its finishes from 7:00 on is drawn to 8:00, the last minute the
+ * files carry (and the slowest time the field takes), so its picture does not stop on a cliff.
+ */
+export const DRAWN_WIDE: Drawn = [120, 480];
+export const WIDE_SHARE = 3;
 /** The neighbours each side of the typed time, in minutes. */
 export const NEIGHBOUR_MIN = 5;
 
@@ -70,6 +77,11 @@ export function wholePct(count: number, n: number): WholePct {
   return { value, bound: null };
 }
 export const pctWords = (p: WholePct) => `${p.bound ? `${p.bound} ` : ''}${p.value}%`;
+/** The words a bounded share takes after "faster than": "more than" for over, "fewer than" for under. */
+export const boundThan = (p: WholePct) => (p.bound === 'over' ? 'more than' : p.bound === 'under' ? 'fewer than' : null);
+/** A share after "faster than": "59%", "more than 99%", "fewer than 1%". */
+export const pctThan = (p: WholePct) => `${p.bound ? `${boundThan(p)} ` : ''}${p.value}%`;
+export const samePct = (a: WholePct, b: WholePct) => a.value === b.value && a.bound === b.bound;
 /** The other side of a displayed share, so the two on screen add up: "over 99%" leaves "under 1%". */
 export const restOf = (p: WholePct): WholePct => ({ value: 100 - p.value, bound: p.bound === 'over' ? 'under' : p.bound === 'under' ? 'over' : null });
 
@@ -92,17 +104,22 @@ export function minuteAtPct(dist: CompareDist, pct: number, first = COMPARE_FIRS
   for (let i = 0; i < dist.bins.length; i++) { seen += dist.bins[i]; if (seen >= rank) return first + i; }
   return null;
 }
+/** The minutes a group's picture runs over: 2:00 to 7:00, or to 8:00 for a group with many finishes from 7:00 on. */
+export function drawnOf(dist: CompareDist, first = COMPARE_FIRST_MINUTE): Drawn {
+  return 100 * (dist.n - fasterCount(dist, DRAWN[1], first)) > WIDE_SHARE * dist.n ? DRAWN_WIDE : DRAWN;
+}
+
 /** The middle half: the 25th, 50th and 75th percentile minutes, or null when one cannot be drawn inside the picture. */
-export function middleHalf(dist: CompareDist): { q25: number; q50: number; q75: number } | null {
+export function middleHalf(dist: CompareDist, drawn: Drawn = drawnOf(dist)): { q25: number; q50: number; q75: number } | null {
   const [q25, q50, q75] = [25, 50, 75].map((p) => minuteAtPct(dist, p));
-  if (q25 === null || q50 === null || q75 === null || q25 < DRAWN[0] || q75 >= DRAWN[1]) return null;
+  if (q25 === null || q50 === null || q75 === null || q25 < drawn[0] || q75 >= drawn[1]) return null;
   return { q25, q50, q75 };
 }
 
-/** Finishes counted but outside the picture: before 2:00 and from 7:00. */
-export function undrawn(dist: CompareDist, first = COMPARE_FIRST_MINUTE): { before: number; after: number } {
-  const before = fasterCount(dist, DRAWN[0], first);
-  return { before, after: dist.n - fasterCount(dist, DRAWN[1], first) };
+/** Finishes counted but outside the picture: before 2:00, and from the picture's last minute (7:00, or 8:00) on. */
+export function undrawn(dist: CompareDist, drawn: Drawn = drawnOf(dist), first = COMPARE_FIRST_MINUTE): { before: number; after: number } {
+  const before = fasterCount(dist, drawn[0], first);
+  return { before, after: dist.n - fasterCount(dist, drawn[1], first) };
 }
 
 /**
@@ -111,11 +128,11 @@ export function undrawn(dist: CompareDist, first = COMPARE_FIRST_MINUTE): { befo
  */
 export const STEPS: readonly number[] = [1, 5, 10];
 export const MIN_PEAK = 60;
-export function columns(dist: CompareDist, first = COMPARE_FIRST_MINUTE): { step: number; values: number[]; peak: number } {
+export function columns(dist: CompareDist, drawn: Drawn = drawnOf(dist), first = COMPARE_FIRST_MINUTE): { step: number; values: number[]; peak: number } {
   let out = { step: 10, values: [] as number[], peak: 0 };
   for (const step of STEPS) {
     const values: number[] = [];
-    for (let m = DRAWN[0]; m < DRAWN[1]; m += step) {
+    for (let m = drawn[0]; m < drawn[1]; m += step) {
       let sum = 0;
       for (let k = m; k < m + step; k++) sum += dist.bins[k - first] ?? 0;
       values.push(sum);
@@ -125,6 +142,9 @@ export function columns(dist: CompareDist, first = COMPARE_FIRST_MINUTE): { step
   }
   return out;
 }
+
+/** What one column holds, after "Finishes in each": "minute", "5-minute span". */
+export const stepWords = (step: number) => (step === 1 ? 'minute' : `${step}-minute span`);
 
 /** Two labelled gridlines under a peak: a 1, 2 or 5 step whose double stays at or under the peak (the step alone for a tiny peak). */
 export function gridlines(peak: number): number[] {
