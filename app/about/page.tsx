@@ -19,7 +19,7 @@ type Way = { href: string; goal: string; name: string };
 
 /**
  * The ways in, by what a visitor came to do: the goal in their words, then the page's own name. The tools' names come
- * from lib/tools/registry.ts and the runner search's from lib/chapters.ts; a tool whose data file is not in the verified
+ * from lib/tools/registry.ts and the runner search's from lib/chapters.ts ("Find a runner", the menu's name); a tool whose data file is not in the verified
  * manifest drops out, as on /tools. "Research" and "Downloads" are the header's and How we know's own names.
  */
 function ways(): Way[] {
@@ -45,13 +45,14 @@ function ways(): Way[] {
  * ids only: every data-source, check and coverage sentence is on /methodology. The Where to start rows carry the
  * `steps` section id (the home page's three steps sent it until the October 20, 2026 redesign), so a view of them is
  * counted without a new id. How it is made says when it began and that it has no ads (the owner's choice, October 22,
- * 2026). "Request an analysis" is a link in the text, not a second button beside the footer's. Ends on the way into the
- * race (InfoNext).
+ * 2026). "Request an analysis" is a link in the text, not a second button beside the footer's. Ends on the way to the
+ * research (InfoNext).
  */
 export default function AboutPage() {
   return <article className="info-page">
-    <header className="info-hero">
-      {/* Two sentences, two lines: the break falls after "number.", never mid-thought. */}
+    <header className="info-hero about-hero">
+      {/* Two sentences: the break falls after "number.", never mid-thought. In the side column (from 900 px) the title is
+          sized to the column so the second sentence is one line (info.css). */}
       <h1 className="t-title"><span className="title-line">A finish time is one number.</span> <span className="title-line">The race is the rest.</span></h1>
       <p className="info-dek">Pace Notes reads the recorded splits of {finishesM()} million marathon finishes, so you can see how races like yours went. It is free, and there is nothing to sign up for.</p>
     </header>

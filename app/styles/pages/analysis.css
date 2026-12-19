@@ -16,7 +16,8 @@
 .analysis-page .term-link:hover { text-decoration-style: solid; text-decoration-color: currentColor; }
 /* Page-copy links take the ink, never the legacy blue (it is off the palette, and 2.7:1 on the dark page). */
 .analysis-page p a:not([class]) { color: inherit; }
-.analysis-hero .reading { padding-top: var(--s-4); }
+/* Opens where every page with a line over its H1 does (layout.css). */
+.analysis-hero .reading { padding-top: var(--page-top); }
 .analysis-hero .reading-rule { margin: var(--s-5) 0 var(--s-5); }
 .analysis-hero .reading-figure { justify-items: stretch; }
 
@@ -216,7 +217,6 @@
      so the stacks keep their 1 px gaps; the chosen dot's fill grows with the dots. */
   #answer .viz-frame.dot-strip circle { r: 7px; }
   #answer .viz-frame.dot-strip .scrub-ring { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
-  .analysis-hero .reading { padding-top: var(--s-6); }
 }
 
 /* ---------- Update comparison, and the example set again ---------- */

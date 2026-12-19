@@ -82,7 +82,10 @@ const additions = [
  * (MethodsHash). Every id is a stable anchor: verify-seo fails when a link on any page names an id this page lacks.
  * Under the dek, the short version (the owner's orientation request, October 22, 2026): four facts, each linking to the
  * topic that holds its detail, so a visitor who reads no further still learns where the numbers come from, what they
- * mean, how they are checked and where to download them.
+ * mean, how they are checked and where to download them. Each fact is one short sentence with one link (two lines at
+ * most on a phone; December 19, 2026: the first had grown to eleven lines and four links). What it used to add (the
+ * weather and the routes as context, the half-marathon results, counted editions, and the tools' research and
+ * standards) is said where it belongs, in Part 1 (#sources, #edition-tiers) and under Downloads.
  */
 export default function MethodologyPage() {
   const dataset = storyDataset();
@@ -104,12 +107,10 @@ export default function MethodologyPage() {
       <section className="methods-short" aria-labelledby="methods-short-title">
         <h2 id="methods-short-title" className="sr-only">In short</h2>
         <ul className="info-facts">
-          <li>Findings come from <a href="#sources">recorded results of {n(races)} marathons</a>, down to each finish’s 5K splits where the race published them, with modeled weather and each course’s route as context{half ? <>, and, on the half-marathon pages, <a href="#half-data">recorded half-marathon results</a>, some linked to marathons by name</> : null}. Only <a href="#edition-tiers">counted editions</a> supply pooled figures. The tools also use <a href="#evidence">published research and official standards</a>, each labelled.</li>
-          <li>Percentages describe what past finishes did: <a href="#interpretation">an association, not a forecast</a>.</li>
-          <li>A new data release reaches the pages only after every calculation is <a href="#release">rerun and checked</a>.</li>
-          {half
-            ? <li>Every file is public, with no account or key: <a href="#downloads">the full records, every release and the code</a>, and the owner’s <a href="#downloads-half">half-marathon releases</a>; the half pages show totals.</li>
-            : <li>Every file is public, with no account or key: <a href="#downloads">the full records, every release and the code</a>.</li>}
+          <li>Findings come from the <a href="#sources">recorded results of {n(races)} marathons</a>, down to 5K splits.</li>
+          <li>Percentages describe past finishes: <a href="#interpretation">an association, not a forecast</a>.</li>
+          <li>New data reaches a page only after it is <a href="#release">rerun and checked</a>.</li>
+          <li>Every file is public, with no account: <a href="#downloads">the records and the code</a>.</li>
         </ul>
       </section>
       <nav className="methods-jump" aria-label="Jump to a part">

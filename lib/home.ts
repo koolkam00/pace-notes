@@ -9,9 +9,10 @@
  *   saying it for 4:00 after another goal was typed);
  * - "finish after 4:00": one minus the finishes in the minutes before that goal (finish-times.json, one-minute bins),
  *   over every eligible finish;
- * - the races (the races with a page of their own, public/data/races/pages.json: the count and the noun the menu's
- *   Courses row and /courses itself give; December 19, 2026, review round 1: the row said 28 courses, the marathons
- *   with eligible finishes, beside a menu that said 63 races) and the chapters (lib/chapters.ts);
+ * - the race pages (the races with a page of their own, public/data/races/pages.json: the count and the noun the
+ *   menu's Courses row gives, "63 race pages", and /courses itself, "63 have a page of their own"; December 19, 2026,
+ *   review round 1: the row said 28 courses, the marathons with eligible finishes, beside a menu that said 63 races)
+ *   and the chapters (lib/chapters.ts);
  * - the finding: chart 1 of the catalog, its ratio and its own bars, shown only while the chart's guard holds;
  * - the replay's still: the edition and the moment of the replay.back nugget (the first finish, and how far the back of
  *   the whole field had come).
