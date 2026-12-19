@@ -38,26 +38,23 @@
 /* The route as a face (it paints itself in currentColor). */
 .route-face { display: block; width: 100%; height: auto; overflow: visible; }
 
-/* ---------- The contents row: under the hero, in the page's flow (the reading bar carries progress) ---------- */
-.course-toc {
-  margin: 0 calc(-1 * var(--gutter)); padding: 6px var(--gutter);
-  background: var(--paper); border-bottom: 1px solid var(--rule);
-}
+/* ---------- The contents row: text tabs under the hero, in the page's flow (the site-ten spec, section 7; December 19,
+   2026: until then a row of outlined 44 px chips). The section in view is underlined in ink. ---------- */
+.course-toc { margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); background: var(--paper); border-bottom: 1px solid var(--rule); }
 .course-toc ul {
-  display: flex; gap: var(--s-2); margin: 0; padding: 0 0 0 1px; list-style: none;
-  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - 24px), transparent); mask-image: linear-gradient(to right, var(--ink) calc(100% - 24px), transparent);
+  display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; white-space: nowrap;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
 }
 .course-toc ul::-webkit-scrollbar { display: none; }
-.course-toc li { flex: none; margin: 0; scroll-snap-align: start; }
-.course-toc li:last-child { padding-right: 24px; }
-.course-toc-chip {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--rule-strong); border-radius: var(--r-pill);
-  font-size: var(--t-label); font-weight: 600; color: var(--ink); white-space: nowrap; text-decoration: none;
-  transition: border-color var(--d-quick) var(--ease-out), background var(--d-quick) var(--ease-out);
+.course-toc li { flex: none; margin: 0; }
+.course-toc-tab {
+  display: inline-flex; align-items: center; min-height: 48px; min-width: 44px; padding: 0 4px;
+  font-size: .9375rem; font-weight: 550; color: var(--ink-3); text-decoration: none;
+  transition: color var(--d-quick) var(--ease-out);
 }
-.course-toc-chip:hover { border-color: var(--ink); text-decoration: none; }
-.course-toc-chip:active { background: var(--paper-sunk); }
+.course-toc-tab:hover { color: var(--ink); text-decoration: none; }
+.course-toc-tab[aria-current] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.course-toc-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* ---------- Beats: a finding and one chart, a hairline between ---------- */
 .course-beat { padding-top: var(--course-gap); scroll-margin-top: calc(var(--header-h) + var(--s-4)); }
@@ -177,15 +174,13 @@
 
 /* The scrubbers' detent dots show only once the needle leaves the edition the chart opens on (a mark at rest on the axis
    would read as data). */
-.course-page .scrub:not(.is-away):not(.is-dragging) .scrub-detents i,
-.course-hero .scrub:not(.is-away):not(.is-dragging) .scrub-detents i { opacity: 0; }
-/* The edition the hero's sentence accents keeps its signal while the needle is elsewhere (round 6: it turned paper-white,
-   the brightest mark on the night card, outshining the orange it stood for). */
-.course-hero .viz-frame .scrub.is-away .m-signal.is-reading { fill: var(--signal); }
+.course-page .scrub:not(.is-away):not(.is-dragging) .scrub-detents i { opacity: 0; }
+/* The edition the year sentence accents keeps its signal while the needle is elsewhere (round 6: it turned to ink,
+   outshining the orange it stood for). */
+.course-years .viz-frame .scrub.is-away .m-signal.is-reading { fill: var(--signal); }
 
-/* One "‹ drag ›" hint per page: on its first scrubber (the hero's strip, else the first section's), never again below. */
+/* One "‹ drag ›" hint per page: on the first section's scrubber, never again below. */
 @supports selector(:has(a)) {
-  .course-page:has(.course-hero .scrub-hint) .course-beat .scrub-hint,
   .course-beat:has(.scrub-hint) ~ .course-beat .scrub-hint { display: none; }
 }
 /* A strip waiting for its first pick keeps its prompt on one quiet line, without the readout's reserved height and rule
@@ -303,7 +298,6 @@
 }
 
 @media (min-width: 1180px) {
-  .course-toc { margin: 0; padding-inline: 0; }
   /* The header's "Plan your race" steps down to a plain link on a course page (SiteNav data-quiet-primary), so the hero's
      "Plan your Boston" stays the screen's one primary. */
 }
@@ -319,8 +313,8 @@
 }
 
 @media print {
-  .course-toc, .course-hero-actions { display: none; }
-  .course-hero { box-shadow: none; clip-path: none; }
+  .course-toc, .course-hero-actions, .course-top-actions, .readout-steps, .cprof-thumb { display: none; }
+  .course-hero, .course-top { box-shadow: none; clip-path: none; }
 }
 
 
@@ -385,4 +379,107 @@
 /* The wrap's sideways-scroll hint goes where its table is stacked (a browser without :has() keeps the hint: harmless). */
 @supports selector(:has(*)) {
   @media (max-width: 599.98px) { .course-numbers .course-table-wrap:has(.is-stack) { background: none; } }
+}
+
+
+/* ---------- The top of a course page (components/course/CourseHero.tsx; the site-ten spec, section 7; December 19,
+   2026): one night screen. The way back, the race, what the figures rest on, the reading, then the route instrument
+   (CourseInstrument) and the one primary action. Full-bleed by its background only, as the band it replaced. The list
+   and results templates keep .course-hero above. ---------- */
+.course-top {
+  padding: 6px 0 28px; background: var(--night); color: var(--ink); overflow: visible;
+  box-shadow: 0 0 0 100vmax var(--night), 0 1px 0 100vmax var(--night-edge-colour), 0 -1px 0 100vmax var(--night-edge-colour); clip-path: inset(-1px -100vmax);
+}
+.course-back-row { display: block; margin: 0; }
+.course-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-right: 12px; font-size: .9375rem; font-weight: 550; letter-spacing: 0; text-transform: none; color: var(--ink-2); text-decoration: none; }
+.course-back::before { content: '←'; color: var(--ink-3); }
+.course-back:hover { color: var(--ink); text-decoration: none; }
+.course-top .course-title { margin: 0; max-width: none; }
+.course-top .hero-dek { margin: 6px 0 0; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.course-top .hero-dek.course-also, .course-top .hero-dek.course-series { margin-top: var(--s-2); font-size: var(--t-small); }
+.course-top .course-hero-figure { display: flex; align-items: flex-end; gap: 14px; margin-top: 18px; min-width: 0; }
+.course-top .course-hero-figure .big-number { flex: none; margin-left: -.04em; font-size: 5rem; line-height: .86; }
+.course-top .course-hero-figure .big-number-unit { font-size: .42em; margin-left: 3px; color: var(--ink-2); }
+.course-top .course-hero-key { margin: 0; padding-bottom: 6px; max-width: 13em; font-size: 1.0625rem; line-height: 1.32; color: var(--ink); text-wrap: pretty; }
+.course-top-inst { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); min-width: 0; }
+.course-top-actions { margin-top: 20px; }
+.course-top-actions[tabindex="-1"]:focus { outline: none; }
+
+/* The route instrument. A selection is an open ink ring (spec 0.2); the run part of the route is inked, the rest quiet. */
+.cinst { --route-h: 104px; margin: 0; min-width: 0; }
+.cinst-route { padding: 22px 8px; }
+.cinst-route-box { position: relative; width: min(100%, calc(var(--route-h) * var(--ratio))); aspect-ratio: var(--ratio); margin-inline: auto; }
+.cinst-route-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cinst-route-box path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.cinst-route-all { stroke: var(--mark-quiet); stroke-width: 2.5; }
+.cinst-route-run { stroke: var(--ink); stroke-width: 3; }
+.cinst-mark, .cinst-ring, .cprof-ring { position: absolute; box-sizing: border-box; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.cinst-mark.is-start { width: 10px; height: 10px; background: var(--paper); border: 2px solid var(--ink); }
+.cinst-mark.is-finish { width: 10px; height: 10px; background: var(--ink); }
+.cinst-mark.is-both { width: 14px; height: 14px; background: var(--ink); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--paper); }
+.cinst-ring { width: 14px; height: 14px; background: var(--paper); border: 3px solid var(--ink); }
+.cinst-name { position: absolute; font-size: var(--t-tick); line-height: 1; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+.cinst-readout { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); min-height: 68px; margin-top: 2px; }
+.cinst-readout-text { display: grid; gap: 4px; min-width: 0; }
+.cinst-key { font-size: .9375rem; font-weight: 600; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cinst-value { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.cinst-value b { font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
+.cinst-unit { font-size: 1rem; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.cprof { position: relative; height: 170px; margin-top: 8px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; border-radius: var(--r-xs); }
+.cprof:focus { outline: none; }
+.cprof:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cprof-plot { position: absolute; left: var(--y-gutter, 44px); right: 12px; top: 16px; bottom: 54px; }
+.cprof-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cprof-area { fill: var(--fill-quiet); opacity: .55; }
+.cprof-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cprof-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--rule); }
+.cprof-grid.is-foot { border-top-color: var(--rule-strong); }
+.cprof-grid span { position: absolute; right: 100%; margin-right: 8px; transform: translateY(-50%); font-size: var(--t-tick); line-height: 1; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cprof-x { position: absolute; top: calc(100% + 9px); transform: translateX(-50%); font-size: var(--t-tick); line-height: 1; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cprof-x::before { content: ''; position: absolute; left: 50%; top: -9px; height: 5px; border-left: 1px solid var(--mark-quiet); }
+.cprof-x.is-first { transform: none; }
+.cprof-x.is-first::before { left: 0; }
+.cprof-x.is-last { transform: translateX(-100%); }
+.cprof-x.is-last::before { left: auto; right: 0; }
+.cprof-x.is-hidden { visibility: hidden; }
+.cprof-needle { position: absolute; top: -8px; bottom: -28px; width: 0; border-left: 1.25px solid var(--ink); transform: translateX(-.625px); pointer-events: none; }
+.cprof-ring { width: 13px; height: 13px; background: var(--paper); border: 2.5px solid var(--ink); }
+/* The thumb: a 44 x 24 pill under the axis; the whole profile takes the drag, so its hit area is the row it sits in. */
+.cprof-thumb { position: absolute; top: calc(100% + 28px); width: 44px; height: 24px; border-radius: 12px; background: var(--ink); transform: translateX(-50%); pointer-events: none; }
+.cprof-thumb::before, .cprof-thumb::after { content: ''; position: absolute; top: 8px; width: 6px; height: 6px; border-left: 1.75px solid var(--paper); border-bottom: 1.75px solid var(--paper); }
+.cprof-thumb::before { left: 10px; transform: rotate(45deg); }
+.cprof-thumb::after { right: 10px; transform: rotate(-135deg); }
+.cinst-ring, .cprof-ring, .cprof-needle, .cprof-thumb { transition: left 180ms var(--ease-out), top 180ms var(--ease-out); }
+.cinst.is-dragging .cinst-ring, .cinst.is-dragging .cprof-ring, .cinst.is-dragging .cprof-needle, .cinst.is-dragging .cprof-thumb { transition: none; }
+@media (prefers-reduced-motion: reduce) { .cinst-ring, .cprof-ring, .cprof-needle, .cprof-thumb { transition: none; } }
+.cinst-totals { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cinst-totals b { font-weight: 650; color: var(--ink); }
+@media (forced-colors: active) { .cinst-ring, .cprof-ring, .cinst-mark { border-color: CanvasText; } .cprof-thumb { background: CanvasText; } }
+
+/* The share edition by edition, under #slowdown's strip of every course (CourseYears). */
+.course-years { margin-top: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--rule); }
+.course-years .course-hero-sentence { margin: 0; max-width: 30rem; }
+.course-years-strip { margin-top: var(--s-4); min-width: 0; }
+.course-years-strip .viz-frame { max-width: none; }
+
+@media (min-width: 900px) {
+  .course-top { padding: 28px 0 64px; }
+  .course-top-grid {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 80px;
+    grid-template-areas: ". inst" "head inst" "figure inst" "actions inst" ". inst"; grid-template-rows: 1fr auto auto auto 1fr;
+  }
+  .course-top-head { grid-area: head; }
+  .course-top .course-hero-figure { grid-area: figure; margin-top: 44px; gap: 18px; }
+  .course-top-inst { grid-area: inst; margin-top: 0; padding-top: 0; border-top: 0; }
+  .course-top-actions { grid-area: actions; margin-top: 40px; }
+  .course-top-actions .btn { display: inline-flex; width: auto; padding-inline: 40px; }
+  .course-top .hero-dek { margin-top: 12px; font-size: 1.0625rem; }
+  .course-top .course-hero-figure .big-number { font-size: 8rem; }
+  .course-top .course-hero-key { padding-bottom: 14px; font-size: 1.3125rem; }
+  .cinst { --route-h: 190px; }
+  .cprof { height: 230px; }
+  /* Without an instrument the reading takes the width. */
+  .course-top.is-plain .course-top-grid { display: block; }
+  .course-toc ul { justify-content: center; gap: 36px; }
 }
