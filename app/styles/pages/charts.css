@@ -148,20 +148,26 @@
 .charts-row-take { font-family: var(--sans); font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
 
 /* ---------- A chart's page ---------- */
-.chart-page { max-width: 760px; margin: 0 auto; padding: var(--s-5) 0 var(--s-7); display: flex; flex-direction: column; gap: var(--s-4); }
-.chart-crumbs { margin: 0 auto; width: 100%; max-width: 470px; font-family: var(--sans); font-size: var(--t-small); font-weight: 600; }
-.chart-crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); text-decoration: none; }
-.chart-crumbs a:hover { text-decoration: underline; }
-.chart-save { margin: 0 auto; width: 100%; max-width: 470px; font-family: var(--sans); font-size: var(--t-small); font-weight: 600; }
-.chart-save a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
-.chart-numbers { width: 100%; max-width: 470px; margin: 0 auto; }
-.chart-pager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); width: 100%; max-width: 470px; margin: var(--s-4) auto 0; }
+/* The chart frame on the page's own ground (components/charts/ChartFrame.tsx; the frame's rules are in
+   components/chart-frame.css). One column, 480 px at most: the canvas is 340 units wide and its text is sized in units,
+   so a wider column would only enlarge the chart's type. */
+.chart-page { max-width: 480px; margin: 0 auto; padding: var(--s-4) 0 var(--s-7); display: flex; flex-direction: column; gap: var(--s-4); }
+.cframe-wrap { min-width: 0; }
+/* Under 300 px of canvas the chart scrolls sideways inside its plot instead of shrinking its text under 12 px. */
+@media (max-width: 331.98px) {
+  .cframe-plot { overflow-x: auto; }
+  .cframe-plot .cx { min-width: 300px; }
+}
+.chart-pager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); width: 100%; margin: var(--s-5) auto 0; }
 .chart-pager a { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: var(--s-3); border: 1px solid var(--rule); border-radius: var(--r-md); color: var(--ink); text-decoration: none; font-family: var(--sans); font-size: var(--t-small); line-height: 1.3; }
 .chart-pager a:hover { border-color: var(--ink-3); }
 .chart-pager-next { justify-content: flex-end; text-align: right; }
 .chart-pager-n { display: block; font-size: var(--t-kicker); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 @media (max-width: 599.98px) {
-  .chart-page { padding-top: var(--s-3); }
+  .chart-page { padding-top: var(--s-2); }
+}
+@media (min-width: 900px) {
+  .chart-page { padding-top: var(--s-6); }
 }
 /* Narrow screens (and 200% zoom on a phone): the two charts either side stack, each with the width for its title. */
 @media (max-width: 359.98px) {

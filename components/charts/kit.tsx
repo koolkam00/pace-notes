@@ -18,7 +18,8 @@ export const r1 = (n: number) => Math.round(n * 10) / 10;
 export const tw = (text: string, size: number = T.label, face: Face = 'i500') => textWidth(text, size, face);
 
 /** `fit`: the height the chart must fill (units), when a fixed frame (the card) sets it. */
-export type Ctx = { units: UnitSystem; fit?: number };
+/** `bare`: the page states the value axis's title in words above the plot (lib/charts/walk.ts), so a gutter's title is left out of the drawing. */
+export type Ctx = { units: UnitSystem; fit?: number; bare?: boolean };
 
 /** A value between bounds. */
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

@@ -32,16 +32,39 @@ export function draw(spec: ChartSpec, ctx: Ctx): Drawn {
   }
 }
 
-/** `fit`: the height (units) a fixed frame gives the chart; the card passes it, the page lets the chart take its own. */
-export default function ChartSvg({ spec: raw, label, units = 'mi', fit }: { spec: ChartSpec; label: string; units?: UnitSystem; fit?: number }) {
+/** The drawing laid out: its node, its height and where its marks' rings sit, as fractions of the canvas. */
+function layout(raw: ChartSpec, units: UnitSystem, fit?: number, bare?: boolean) {
   const spec = typeset(raw);
   // Forms that name their marks directly never take a key; a spec's own key (two encodings) sits above the plot.
   const ownKey = spec.form === 'stacked' || spec.form === 'dumbbell' ? { node: null, height: 0 } : keyLayout(spec.key, 14);
-  const ctx: Ctx = { units, fit: fit ? fit - ownKey.height - 2 : undefined };
+  const ctx: Ctx = { units, fit: fit ? fit - ownKey.height - 2 : undefined, bare };
   const drawn = draw(spec, ctx);
   const height = Math.ceil(drawn.height + ownKey.height + 2);
+  return { ownKey, drawn, height };
+}
+
+/** A mark's ring as fractions of the drawing's box (0 to 1), for the page's readout island (ChartWalk). */
+export type RingAt = { x: number; y: number; around?: boolean; from?: number };
+
+/** Where the page's selection ring sits for each mark of lib/charts/walk.ts, or null for a form with none. */
+export function chartRings(spec: ChartSpec, units: UnitSystem = 'mi', bare = false): RingAt[] | null {
+  const { ownKey, drawn, height } = layout(spec, units, undefined, bare);
+  if (!drawn.marks) return null;
+  const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
+  return drawn.marks.map((m) => ({ x: r4(m.x / W), y: r4((m.y + ownKey.height) / height), ...(m.around ? { around: true } : {}), ...(m.from !== undefined ? { from: r4((m.from + ownKey.height) / height) } : {}) }));
+}
+
+/** `fit`: the height (units) a fixed frame gives the chart; the card passes it, the page lets the chart take its own. */
+export default function ChartSvg({ spec, label, units = 'mi', fit, bare, hidden }: {
+  spec: ChartSpec; label: string; units?: UnitSystem; fit?: number;
+  /** Leave a gutter's axis title out: the page says it in words above the plot. */
+  bare?: boolean;
+  /** The drawing is presentation only: the page's slider around it carries the name and the value. */
+  hidden?: boolean;
+}) {
+  const { ownKey, drawn, height } = layout(spec, units, fit, bare);
   return (
-    <svg className="cx" viewBox={`0 0 ${W} ${height}`} role="img" aria-label={label} style={{ aspectRatio: `${W} / ${height}` }}>
+    <svg className="cx" viewBox={`0 0 ${W} ${height}`} role={hidden ? undefined : 'img'} aria-label={hidden ? undefined : label} aria-hidden={hidden || undefined} style={{ aspectRatio: `${W} / ${height}` }}>
       {ownKey.node}
       <g transform={ownKey.height ? `translate(0 ${ownKey.height})` : undefined}>{drawn.node}</g>
     </svg>
