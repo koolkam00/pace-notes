@@ -986,8 +986,9 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.ok(stripOf({ rows: nyEven, mats: null, terrain: false, genderWord: 'women' }).includes('<b>Pace Notes pace band · New York · 5:15 goal · women</b> <span>Cut along'), 'Even pace keeps its gender word'); ok();
   assert.match(terrainHtml, /<p class="pace-band-strip-caption">Terrain splits · New York route · Published research<\/p>/); assert.match(evenHtml, /<p class="pace-band-strip-caption">Even-pace times\.<\/p>/); checks += 2;
   assert.match(terrainHtml, /Terrain splits \(Published research\) 5:15 · each mile · strip 1 of 3/); assert.match(evenHtml, /Even pace 5:15 · each mile · strip 1 of 3/); checks += 2;
-  assert.match(terrainHtml, /<span class="k">Goal<\/span><b>5:15<\/b><span class="h"><span class="nowrap">avg 12:01\/mi<\/span> · <span class="nowrap">7:28\/km<\/span><\/span>/); ok();
-  assert.match(evenHtml, /<span class="k">Goal<\/span><b>5:15<\/b><span class="h">12:01\/mi · 7:28\/km<\/span>/); ok();
+  // 2026-12-19: each phrase of the Goal cell is a line of its own (the narrow printed cell ended a line on the middle dot); the figures are the same.
+  assert.match(terrainHtml, /<span class="k">Goal<\/span><b>5:15<\/b><span class="h"><span class="nowrap">avg 12:01\/mi<\/span><br\/><span class="nowrap">7:28\/km<\/span><\/span>/); ok();
+  assert.match(evenHtml, /<span class="k">Goal<\/span><b>5:15<\/b><span class="h"><span class="nowrap">12:01\/mi<\/span><br\/><span class="nowrap">7:28\/km<\/span><\/span>/); ok();
   assert.match(stripOf({ rows: nyRows, mats: nyMats.map((m) => m.terrain), terrain: true, overrun: 0.01 }), /<span class="nowrap">7:28\/km<\/span><br\/><span class="nowrap">watch 11:54\/mi<\/span><\/span>/, 'Terrain: the watch on its own line'); ok();
   // The back: the corrected profile the splits were spread over, with the structures named over the road, and a caption with
   // no method or source wording (methods live on /methodology).
