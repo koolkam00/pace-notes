@@ -350,7 +350,7 @@ export function halfPaceFrom(p: HalfPacing | null): Nugget {
       without_label_min: x.median_min, without_label_max: x.median_max, editions_above_zero: e.above_zero } : {},
     guard,
     headline: o ? `After 10K, the typical half ran about *${pct(o.median)} slower*.` : '',
-    fallback: 'Pace after 10K of a half marathon, against the pace to 10K.',
+    fallback: 'Pace after 10K of a half, against the pace to 10K.',
     figure: null,
   };
 }

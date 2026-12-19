@@ -481,8 +481,8 @@ module.exports = function half({ json, eq, ok, core }) {
       ok(H.halfPaceBands(level).guard && H.halfDeksFrom(field, women, linked, level).paceBands === null, 'half fixtures: level band medians hold the guard and print no direction');
       // Without the family (left out under a builder floor) every pacing reading falls back and no dek prints.
       ok(!H.halfPaceFrom(null).guard && !H.halfPaceFasterFrom(null).guard && !H.halfPaceBands(null).guard && H.halfDeksFrom(field, women, linked, null).paceFaster === null && H.halfDeksFrom(field, women, linked, null).paceBands === null, 'half fixtures: without the pacing family nothing is said');
-      pacingFixtures.push([H.halfPaceFrom(moved(paceFails[2][1])), 'Pace after 10K of a half marathon, against the pace to 10K.'], [H.halfPaceFasterFrom(moved(fasterFails[0][1])), 'Pace from 10K to the finish against the pace to 10K, result by result.'],
-        [H.halfPaceFrom(null), 'Pace after 10K of a half marathon, against the pace to 10K.']);
+      pacingFixtures.push([H.halfPaceFrom(moved(paceFails[2][1])), 'Pace after 10K of a half, against the pace to 10K.'], [H.halfPaceFasterFrom(moved(fasterFails[0][1])), 'Pace from 10K to the finish against the pace to 10K, result by result.'],
+        [H.halfPaceFrom(null), 'Pace after 10K of a half, against the pace to 10K.']);
     }
     return [
       [H.halfFieldFrom(f1), 'Half marathon finishes by finish time.'],
