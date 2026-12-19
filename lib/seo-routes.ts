@@ -26,6 +26,7 @@ import { PACE_PAGES } from './seo-pages/pace';
 import { GOAL_PAGE_MINUTES, goalPagePath } from './tools/pace-chart';
 import { QUALIFYING_PAGES } from './seo-pages/qualifying';
 import { FINISH_TIME_PAGES } from './seo-pages/finish-times';
+import { COMPARE_PAGES } from './seo-pages/compare';
 
 const own = (map: Readonly<Record<string, string>>, key: string) => Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
 
@@ -192,7 +193,7 @@ export const RESULTS_PAGES_WRITTEN = '2026-11-20';
  * `{ path: '/finish-times', lastmod: () => dataDate('insights') }`. Leave it out when unknown.
  * Every path must be clean, indexable and its own canonical, or the sitemap build throws.
  */
-export const EXTRA_SITEMAP_PAGES: ExtraPage[] = [...PACE_PAGES, ...QUALIFYING_PAGES, ...FINISH_TIME_PAGES];
+export const EXTRA_SITEMAP_PAGES: ExtraPage[] = [...PACE_PAGES, ...QUALIFYING_PAGES, ...FINISH_TIME_PAGES, ...COMPARE_PAGES];
 
 // ---------- Paths ----------
 

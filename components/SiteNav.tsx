@@ -26,7 +26,7 @@ const RESEARCH = ['/research', '/stories', '/analyses', '/charts', '/packs', '/s
 
 /** The smaller links under the five (the phone menu only; from 1000 px the footer and the pages carry them). */
 export const MORE: readonly { href: string; label: string }[] = [
-  { href: '/finish-times', label: 'Compare your finish' },
+  { href: '/tools/compare', label: 'Compare your finish' },
   { href: '/half', label: 'Half marathon' },
   { href: '/about', label: 'About' },
   { href: '/methodology', label: 'Methods & sources' },
