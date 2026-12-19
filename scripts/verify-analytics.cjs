@@ -66,7 +66,7 @@ assert.equal(policy.analyticsPath('/tools/Private-Name'), '/other');
 // The search pages keep their own clean path; their inputs never survive. Lists come from the pages' own sources.
 const { GOAL_PAGE_MINUTES, goalPagePath } = require('../lib/tools/pace-chart.ts');
 const { STANDARDS } = require('../lib/tools/qualifying.ts');
-const searchPages = ['/tools/marathon-pace-chart', '/tools/half-marathon-pace-chart', '/finish-times', ...GOAL_PAGE_MINUTES.map(goalPagePath), ...STANDARDS.map(s => '/tools/qualifying/' + s.key)];
+const searchPages = ['/tools/marathon-pace-chart', '/tools/half-marathon-pace-chart', '/finish-times', '/tools/compare', ...GOAL_PAGE_MINUTES.map(goalPagePath), ...STANDARDS.map(s => '/tools/qualifying/' + s.key)];
 assert.ok(GOAL_PAGE_MINUTES.length >= 5 && STANDARDS.length >= 6, 'The goal and qualifying race lists loaded');
 for (const page of searchPages) {
   assert.equal(policy.analyticsPath(page), page, `${page} keeps its path`);
@@ -74,6 +74,14 @@ for (const page of searchPages) {
   const event = policy.sanitizeAnalyticsEvent({ ...dirty, properties: { ...dirty.properties, $current_url: `https://splithappens.run${page}?q=Private+Name#x`, $pathname: page } });
   assert.equal(event.properties.$current_url, 'https://splithappens.run' + page);
   assert.equal(event.properties.$pathname, page);
+}
+// Compare your finish keeps the typed time and the chosen group in its own address (?t=, race, sex, age): none of it is
+// in the path an event or a recording carries (rule 18; December 19, 2026).
+for (const query of ['?t=3:45', '?t=3:59:30&race=boston&sex=women&age=40-49', '?units=km&t=345#x']) {
+  assert.equal(policy.analyticsPath('https://splithappens.run/tools/compare' + query), '/tools/compare', `/tools/compare${query} is recorded as /tools/compare`);
+  const event = policy.sanitizeAnalyticsEvent({ ...dirty, properties: { ...dirty.properties, $current_url: 'https://splithappens.run/tools/compare' + query, $pathname: '/tools/compare', $prev_pageview_pathname: '/tools/compare' + query } });
+  assert.doesNotMatch(JSON.stringify(event), /3:45|3:59|345|boston|women|40-49|[?]t=/, `No part of /tools/compare${query} leaves in an event`);
+  assert.equal(replay.replayPageUrl('https://splithappens.run/tools/compare' + query), 'https://splithappens.run/tools/compare', 'A recording stores the compare page without its query');
 }
 for (const unknown of ['/tools/marathon-pace/3-15', '/tools/marathon-pace/Private-Name', '/tools/marathon-pace', '/tools/qualifying/Private-Name', '/finish-times/Private-Name']) assert.equal(policy.analyticsPath(unknown), '/other', `${unknown} is not a known page`);
 
@@ -522,6 +530,8 @@ const toolComponents = TOOLS.map(tool => {
   return component;
 });
 assert.equal(new Set(toolComponents).size, TOOLS.length, 'Every registered tool has its own component');
+const COMPARE_COMPONENT = 'components/tools/CompareFinish.tsx';
+assert.ok(read('app/tools/compare/page.tsx').includes("from '@/components/tools/CompareFinish'") && hasClass(read(COMPARE_COMPONENT), 'tool-workspace') && hasClass(read(COMPARE_COMPONENT), 'tool-results'), 'Compare your finish renders the masked workspace and the left-out results region');
 const required = { 'tool-workspace': toolComponents, 'tool-results': toolComponents,
   // The analysis page wrapper (WP3: components/analysis/Shell.tsx holds the answer, the goal line and the explorer) and each explorer root.
   'analysis-layout': ['components/analysis/Shell.tsx', 'components/AnalysisExplorer.tsx', 'components/AllFinisherAnalysis.tsx', 'components/FastStartAnalysis.tsx', 'components/CheckpointExplorer.tsx', 'components/WeatherAnalysis.tsx'],
@@ -541,7 +551,9 @@ for (const file of sourceFiles('components/tools')) {
   // 2026-12-18 (site-ten): the large goal field (GoalField.tsx) is the same kind of shared part, a wrapper of TimeField;
   // a component that uses it is held to the workspace like one that uses TimeField (GoalField is in the list below).
   if (file.endsWith('ui.tsx') || file.endsWith('TimeField.tsx') || file.endsWith('GoalField.tsx') || !/<(?:input|textarea|select|TimeField|GoalField|ElapsedField|RaceTimeField)\b/.test(source)) continue;
-  assert.ok(toolComponents.includes(file) && hasClass(source, 'tool-workspace'), `${file} has form fields outside a .tool-workspace`);
+  // 2026-12-19 (site-ten, section 8): Compare your finish (/tools/compare) is a tools page outside the registry, like the
+  // pace charts, with a field of its own; its component is held to the same workspace and left-out results region.
+  assert.ok((toolComponents.includes(file) || file === COMPARE_COMPONENT) && hasClass(source, 'tool-workspace'), `${file} has form fields outside a .tool-workspace`);
 }
 // The home page's form fields sit in its masked course-and-goal form, and the form goes to the planner by GET.
 for (const file of sourceFiles('components/home')) {
