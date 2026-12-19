@@ -67,7 +67,7 @@ type Props = {
    * `follow` names the series (by id) whose value at each scrub point the needle marks with a dot while it is away from
    * the headline's point, so a scrubbed needle always shows where it crosses the subject line.
    */
-  scrub?: { points: ScrubPoints; initial: number; detents: number[]; label: string; follow?: string;
+  scrub?: { points: ScrubPoints; initial: number; detents: number[]; label: string; stepName?: string; follow?: string;
     /** While the needle stands where it would run through the gridline labels (at the plot's edge on their side), the
      *  labels move to the other end of their lines instead of hiding (Gridlines flipAt), as on the half curve. 'needle'
      *  keeps them on their own side, just past the last such point, for a chart whose data fills the other end there (the half
@@ -278,7 +278,7 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
   return (
     <ChartFrame label={label} height={height} heightMd={heightMd} k={lensOn ? current : undefined}
       lens={lensOn ? <Lens label={lensLabel ?? 'Show'} options={layers.map((l) => ({ value: l.id, label: l.label }))} defaultValue={current} chips={chips} /> : undefined}
-      scrub={scrub ? <Scrubber points={followed(scrub)} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis}>{plot}</Scrubber> : undefined}
+      scrub={scrub ? <Scrubber points={followed(scrub)} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis} stepName={scrub.stepName}>{plot}</Scrubber> : undefined}
       plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} keys={keys} values={values}
     />
   );

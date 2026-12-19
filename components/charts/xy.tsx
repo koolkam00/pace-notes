@@ -9,6 +9,7 @@ import {
   Notes, T, Txt, W, XTicks, YGrid, axisTicks, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
 } from './kit';
 import type { Drawn } from './rows';
+import { mainSeries } from '@/lib/charts/walk';
 
 const path = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${r1(x)} ${r1(y)}`).join('');
 
@@ -117,7 +118,8 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
       <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} />
     </g>
   );
-  return { height, node };
+  const main = mainSeries(s);
+  return { height, node, marks: main.points.map(([x, y]) => ({ x: xs(x), y: b.bottom, from: ys(y) })) };
 }
 
 const rank = (t: string) => (t === 'signal' ? 3 : t === 'ink' ? 2 : t === 'ink2' ? 1 : 0);
@@ -134,7 +136,7 @@ export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
   const node = (
     <g>
       <Bands bands={s.bands} xs={xs} ys={ys} b={b} />
-      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={s.y.title} gutter={gut} />
+      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={ctx.bare ? undefined : s.y.title} gutter={gut} />
       {s.bins.map((bin, i) => {
         const x0 = xs(bin.x0) + gap / 2, x1 = xs(bin.x1) - gap / 2, y = ys(bin.v);
         return <rect key={i} className={fillOf(bin.tone)} x={r1(x0)} y={r1(y)} width={r1(Math.max(0.6, x1 - x0))} height={r1(Math.max(0, b.bottom - y))} />;
@@ -147,7 +149,7 @@ export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
       <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} />
     </g>
   );
-  return { height, node };
+  return { height, node, marks: s.bins.map((bin) => ({ x: (xs(bin.x0) + xs(bin.x1)) / 2, y: b.bottom })) };
 }
 
 export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
@@ -166,7 +168,7 @@ export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
   const zero = ys(Math.max(s.y.min, 0));
   const node = (
     <g>
-      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={s.y.title} gutter={gut} />
+      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={ctx.bare ? undefined : s.y.title} gutter={gut} />
       {s.cols.map((c, i) => {
         const y = ys(c.value);
         const tone = c.tone ?? 'quiet';
@@ -188,7 +190,7 @@ export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
       <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.x === undefined || nt.y === undefined ? null : [cx(nt.x), ys(nt.y)])} />
     </g>
   );
-  return { height, node };
+  return { height, node, marks: s.cols.map((_, i) => ({ x: cx(i), y: b.bottom })) };
 }
 
 type Box = { x0: number; y0: number; x1: number; y1: number };

@@ -49,7 +49,7 @@ A chart whose guard no longer holds goes to the fallback state in every slot and
 ## Pages, cards and captions
 
 - `/charts` (`app/charts/page.tsx`): the hundred as one numbered list, each row its title and takeaway, linking to `/charts/<number>`. Its line "one finding each" is said only while every chart's guard holds.
-- `/charts/<number>` (`app/charts/[n]/page.tsx`, `components/charts/ChartPage.tsx`): the card (kicker "No. N of 100" and theme, the title as H1, the takeaway, the chart, the brand line), "Save the image" (the card PNG), the chart's numbers as a table, the pager and "Was this useful?". Pages whose plot shows a pace or a temperature redraw in the reader's units. A chart in the fallback state shows its neutral title and fallback sentence, the chart and the table without the reading's marks, and no "Save the image".
+- `/charts/<number>` (`app/charts/[n]/page.tsx`, `components/charts/ChartPage.tsx`): the chart frame (`components/charts/ChartFrame.tsx`): a kicker "Chart N of 100 · theme" that links to `/charts` with the evidence badge, the title as H1, the takeaway, a readout of one mark (its name, its figure and, outside a fallback, one comparison line taken from the same table row) with previous and next steppers, the plot as a slider, and three text actions: "Table N rows" (the chart's numbers, opened in the frame, with the link to the methods), "Save image" (the card PNG) and "Share". Bars, dumbbells, ranges, lines, histograms and columns are walked mark by mark (`lib/charts/walk.ts`); the other forms are still pictures with the table. `verify-charts` recounts every readout against the table in both unit systems. Below the frame are the pager and "Was this useful?". Pages whose plot shows a pace or a temperature redraw in the reader's units. A chart in the fallback state shows its neutral title and fallback sentence, the chart and the table without the reading's marks, a readout with no comparison line, and no "Save image". The card (`ChartCard`) is now only the image.
 - The cards: `node scripts/build-chart-cards.cjs` draws each page's card in Chromium at 400 × 500 CSS px and a scale of 2.7. The plot takes the height the title and takeaway leave (measured, then laid out to fill it); the build fails when a title runs past two lines, a takeaway past three, or a chart past its box.
 - `docs/CHARTS_INSTAGRAM.md`: one caption per chart with a card (title, takeaway, the page address), written by `--captions` from the same words; it names the numbers whose cards are withdrawn.
 
@@ -91,6 +91,12 @@ Measured November 19, 2026 on the charts worktree, against `pace-notes-marathon-
 - **Checks:** the full rebuild takes 278 s; `verify-charts` passes with 42,562 recount checks and 35,701 checks of the words (after the ruling on pins; 42,591 and 35,730 before it), its name guard asking a schema-2 lookup build (`PACE_NOTES_LOOKUP_DIR`, 8,346,804 search names, 804 texts, no hit; a clean export of `4c2c4dd93`); the recount needs a 4 GB heap (`node --max-old-space-size=4096`, peak 4.4 GB resident; the default 2 GB heap of a 15 GB machine runs out); `test_charts.py` passes (18 tests); `build-chart-cards.cjs --check` reports 94 current cards and 6 withdrawn; `tsc --noEmit` is clean. `build-chart-cards.cjs` passes `PLAYWRIGHT_CHROMIUM_PATH` to Chromium as its executable when set, as the other browser scripts do.
 
 ## History
+
+### Until December 18, 2026: the page drew the card
+
+Replaced in "Pages, cards and captions" by the site-ten chart frame, word for word:
+
+- `/charts/<number>` (`app/charts/[n]/page.tsx`, `components/charts/ChartPage.tsx`): the card (kicker "No. N of 100" and theme, the title as H1, the takeaway, the chart, the brand line), "Save the image" (the card PNG), the chart's numbers as a table, the pager and "Was this useful?". Pages whose plot shows a pace or a temperature redraw in the reader's units. A chart in the fallback state shows its neutral title and fallback sentence, the chart and the table without the reading's marks, and no "Save the image".
 
 ### Until the ruling of November 19, 2026: eleven fallbacks
 

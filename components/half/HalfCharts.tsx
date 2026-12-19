@@ -131,7 +131,8 @@ export function ChangeHistogram({ hist, faster, label, height = 120, heightMd = 
  * whisker. The mark the sentence names is the signal, one the dek names with it a step up from quiet (the mid tone, so
  * the signal reads first in both themes), the rest quiet. Each column carries its ratio over its whisker; below 240 px
  * (200% zoom) only the signal's and the named ones' do, and the first column's turns to start at its left edge. The key
- * says what the foot is. The figure keeps a column's width at any screen, so it is capped on a wide one.
+ * says what the whisker is; the axis title above the plot and the labelled 1× baseline with its gridlines say what the
+ * foot is and give the scale. The figure keeps a column's width at any screen, so it is capped on a wide one.
  */
 export function RatioColumns({ marks, signal, ink, label, values, signalKey }: {
   marks: HalfRoundMark[]; signal: number; ink: number[]; label: string; values?: ReactNode;
@@ -141,22 +142,29 @@ export function RatioColumns({ marks, signal, ink, label, values, signalKey }: {
   const height = 170;
   const top = Math.max(...marks.map((m) => m.ratio_ci95[1]));
   const y = yScale(1, top, { top: 0.22 });
-  const x = linear([0, marks.length]);
+  // A gutter of three quarters of a column at the left holds the scale's labels (1×, 1.1×, 1.2×), clear of every column.
+  const x = linear([-0.75, marks.length]);
   const base = y(1);
+  // The scale: the baseline is 1×, the smooth curve, and says so; labelled lines every 0.1× (0.2× on a taller plot) up
+  // to the tallest interval. Until December 18, 2026 the plot had no scale and its foot was an unlabelled 1×, so a
+  // column's height read as its whole value (the site-ten critique).
+  const step = top - 1 > 0.45 ? 0.2 : 0.1;
+  const scale = Array.from({ length: Math.floor((top - 1) / step + 1e-9) }, (_, k) => 1 + (k + 1) * step);
   const tone = (m: HalfRoundMark) => (m.minutes === signal ? 'signal' : ink.includes(m.minutes) ? 'named' : 'quiet');
   // Each column's ratio over its whisker, placed by hand (each in its own column): at the plot's left and right ends the
   // label turns to the column's outer edge, so it never leaves the plot at any width.
   const labels: PlacedLabel[] = marks.map((m, i) => {
     const t = tone(m);
-    const anchor = i === 0 ? 'start' as const : i === marks.length - 1 ? 'end' as const : 'middle' as const;
+    const anchor = i === marks.length - 1 ? 'end' as const : 'middle' as const;
     return {
       id: m.mark, text: `${m.ratio.toFixed(2)}×`, x: x(i + 0.5), y: y(m.ratio_ci95[1]), priority: t === 'quiet' ? 1 : 3,
       tone: t === 'signal' ? 'signal' : t === 'quiet' ? 'quiet' : 'ink', size: t === 'signal' ? 14 : 13,
-      anchor, dx: anchor === 'start' ? -11 : anchor === 'end' ? 11 : 0, dy: -8, minWidth: t === 'quiet' ? 240 : 0,
+      anchor, dx: anchor === 'end' ? 11 : 0, dy: -8, minWidth: t === 'quiet' ? 240 : 0,
     };
   });
   const plot = (
     <Plot>
+      <Gridlines max={scale.length + 1} lines={[{ y: base, label: '1×' }, ...scale.map((v) => ({ y: y(v), label: `${v.toFixed(1)}×` }))]} />
       {marks.map((m, i) => {
         const t = tone(m);
         const cls = t === 'signal' ? 'm-signal' : t === 'named' ? 'm-context' : 'm-quiet';
@@ -184,13 +192,14 @@ export function RatioColumns({ marks, signal, ink, label, values, signalKey }: {
       <Annotation labels={labels} />
     </Plot>
   );
-  // The columns are named by the H2 and their axis; the key says what they stand on and names the whisker. "curve, 1×"
-  // is bound by a no-break space, so the baseline's value never wraps to a line of its own (320 px, round 4 review). The
-  // interval's glyph is the whisker itself: a horizontal bar beside "1×" read as the baseline (round 5 review).
+  // The columns are named by the H2 and their axis; the axis title says what they are a multiple of, the baseline is
+  // labelled 1× on the plot, and the key names the whisker by the whisker itself (a horizontal bar read as the
+  // baseline; round 5 review).
   const keys: KeyItem[] = [...(signalKey ? [{ label: signalKey, mark: 'square' as const, tone: 'signal' as const }] : []),
-    { label: 'Each column rises from the smooth curve,\u00a01×', mark: 'none' }, { label: '95% interval', mark: 'whisker' }];
+    { label: '95% interval', mark: 'whisker' }];
   return (
     <ChartFrame className="columns half-ratio" label={label} height={height} heightMd={210} plot={plot}
+      axisTitle="Finishes in the minute before each round time, as a multiple of the smooth curve (1×)"
       axis={<Axis ticks={marks.map((m, i) => ({ x: x(i + 0.5), label: m.mark, priority: tone(m) === 'signal' ? 4 : 2 }))} />}
       keys={keys} values={values} />
   );

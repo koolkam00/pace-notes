@@ -17,7 +17,7 @@ export default function Cdf({ points, you, youLabel = 'You', ticks, scrub, label
   points: CdfPoint[]; you?: number;
   /** The ring's label: "You" when the time is the visitor's own, else the time itself (a page's example goal). */
   youLabel?: string; ticks: { value: number; label: string; priority?: number; group?: string }[];
-  scrub: { points: ScrubPoints; initial: number; detents: number[]; label: string }; label: string; values?: ReactNode; height?: number; heightMd?: number;
+  scrub: { points: ScrubPoints; initial: number; detents: number[]; label: string; stepName?: string }; label: string; values?: ReactNode; height?: number; heightMd?: number;
 }) {
   const x = linear([points[0].x, points[points.length - 1].x]);
   const y = yScale(0, 1, { top: 0.06 });
@@ -52,7 +52,7 @@ export default function Cdf({ points, you, youLabel = 'You', ticks, scrub, label
   const axis = <Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label, priority: t.priority, group: t.group }))} />;
   return (
     <ChartFrame className="cdf" label={label} height={height} heightMd={heightMd}
-      scrub={<Scrubber points={scrub.points} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis}>{plot}</Scrubber>}
+      scrub={<Scrubber points={scrub.points} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis} stepName={scrub.stepName}>{plot}</Scrubber>}
       values={values}
     />
   );

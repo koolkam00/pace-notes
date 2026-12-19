@@ -105,7 +105,7 @@ export default function RoundNumbersBody() {
                   side: [{ label: 'Against the curve', values: bins.map((b) => (Number.isFinite(ratio(b)) ? `${ratio(b).toFixed(1)}×` : '—')) }] },
                 // The chart opens on step one (the busiest minute), so its first readout adds to the reading above;
                 // the reading's minute is its home, the tower that stays orange.
-                initial: busiestAt, home: topAt, detents,
+                initial: busiestAt, home: topAt, detents, stepName: 'minute',
               }} />
             <ScrollyLens lens={{ 0: LENS.count, [ratioFrom]: LENS.ratio }} values={{ [LENS.count]: 'count', [LENS.ratio]: 'ratio' }}
               needle={{ 0: busiestAt, ...(hasQuarter ? { [ratioFrom]: quarterAt } : {}), [last]: topAt }} stillAt={topAt} />

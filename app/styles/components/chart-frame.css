@@ -29,7 +29,13 @@
 }
 .viz-frame .readout-main { display: grid; gap: 4px; min-width: 0; }
 .viz-frame .readout-key { font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
-.viz-frame .readout-value { font-size: var(--t-readout); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.viz-frame .readout-value { font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap; }
+/* A value too long for the figure beside the steppers ("+1.2 min per °F") keeps the earlier readout size. */
+.viz-frame .readout-value.is-long { font-size: var(--t-readout); line-height: 1.05; letter-spacing: -.02em; }
+/* The steppers (components/viz/Steppers.tsx; the site-ten spec, sections 0.5 and 4): the words take the row, the two
+   48 px round buttons sit at its right on the readout's last line. */
+.viz-frame .readout.has-steps { flex-wrap: nowrap; align-items: flex-end; justify-content: space-between; gap: var(--s-3); }
+.viz-frame .readout-text { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-3) var(--s-6); min-width: 0; }
 .viz-frame .readout-value.is-signal { color: var(--signal-ink); }
 .viz-frame .readout-side { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); min-width: 0; margin: 0; }
 .viz-frame .readout-side div { display: grid; gap: 4px; }
@@ -75,7 +81,6 @@
 .viz-frame .histo-tower { stroke: var(--paper); stroke-width: 0; }
 .viz-frame .histo-tower.m-ink { stroke: var(--ink); stroke-width: 1.5; }
 .viz-frame .histo-tower.m-signal { stroke: var(--signal); stroke-width: 1.5; }
-.viz-frame .scrub.is-away .histo-tower.m-signal.is-reading { stroke: var(--ink); }
 .viz-frame .m-hollow { fill: var(--paper); stroke: var(--mark-quiet); stroke-width: 1.5; }
 .viz-frame .m-hollow-ink { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 .viz-frame .m-ring { fill: none; stroke: var(--signal); stroke-width: 2; }
@@ -304,3 +309,82 @@
 
 /* ---------- Columns (components/viz/Columns.tsx): a column's square foot takes its fill, never its edge ---------- */
 .viz-frame .column-foot { stroke: none; }
+
+/* ---------- Steppers: previous and next mark (components/viz/Steppers.tsx) ---------- */
+.readout-steps { flex: none; display: inline-flex; gap: 8px; }
+.readout-steps button {
+  width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--rule-strong); display: grid; place-items: center; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background-color calc(120ms * var(--motion, 1)) var(--ease-out);
+}
+.readout-steps button::before { content: ''; width: 9px; height: 9px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateX(2px) rotate(45deg); }
+.readout-steps .step-next::before { transform: translateX(-2px) rotate(-135deg); }
+.readout-steps button:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.readout-steps button:active:not(:disabled) { background: var(--paper-sunk); }
+.readout-steps button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.readout-steps button:disabled { opacity: .35; cursor: default; }
+@media (forced-colors: active) { .readout-steps button { border: 1px solid ButtonText; } }
+
+/* ---------- The frame's head, axis title and actions (components/viz/FrameHead.tsx, FrameActions.client.tsx; the
+   site-ten spec, sections 0.5 and 4). Shared by every chart that takes the full frame. ---------- */
+.frame-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-3); min-height: 44px; }
+.frame-kicker { flex: 1 1 9em; min-width: 0; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.frame-kicker a { display: inline-block; padding-block: 15px; margin-block: -15px; color: inherit; text-decoration: none; }
+.frame-kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
+.frame-kicker a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.frame-axis-title { margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
+.frame-acts { display: flex; align-items: center; gap: 22px; margin-top: 6px; border-top: 1px solid var(--rule); }
+.frame-act {
+  display: inline-flex; align-items: center; min-height: 48px; min-width: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1.2; color: var(--ink); white-space: nowrap; text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.frame-act small { margin-left: 6px; font-size: var(--t-label); font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.frame-act:hover { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .25em; }
+.frame-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.frame-share { margin-left: auto; justify-content: flex-end; }
+.frame-share.is-done { color: var(--signal-ink); }
+.frame-table { padding: var(--s-2) 0 var(--s-5); }
+.frame-table .values-how { margin-bottom: 0; }
+/* At 200% zoom the three words wrap rather than push the page sideways. */
+@media (max-width: 299.98px) { .frame-acts { flex-wrap: wrap; gap: 0 18px; } }
+
+/* ---------- A Top 100 chart in the frame (components/charts/ChartFrame.tsx, ChartWalk.client.tsx) ---------- */
+.viz-frame.cframe { max-width: none; }
+.cframe-title {
+  margin: 2px 0 0; font-family: var(--serif); font-weight: 440; font-optical-sizing: auto; font-size: var(--t-h2); line-height: 1.12;
+  letter-spacing: -.015em; color: var(--ink); text-wrap: balance;
+}
+.cframe-take { margin: var(--s-3) 0 0; max-width: 36rem; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.cframe-take em { font-style: normal; font-weight: 650; color: var(--signal-ink); }
+.cframe-take a { color: inherit; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
+.viz-frame .cframe-readout { min-height: 104px; margin-top: 18px; margin-bottom: 10px; }
+.viz-frame .cframe-readout .readout-text { display: block; }
+.cframe-readout .readout-key { display: block; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+.cframe-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+.cframe-unit { font-size: .9375rem; line-height: 1.25; color: var(--ink-2); }
+.cframe-cmp { display: block; margin-top: 6px; font-size: .9375rem; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cframe-cmp b { font-weight: 650; color: var(--signal-ink); }
+.cframe-plot { position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.cframe-plot[role='slider'] { cursor: pointer; outline: none; }
+.cframe-plot[role='slider']:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; border-radius: var(--r-xs); }
+.cframe-plot.is-still { margin-top: var(--s-5); }
+/* Where the reader is: an open ink ring (paper fill, 2 px ink) on the axis under or beside the selected mark, or drawn
+   round the dot that stands for a row's value. It moves in 180 ms; a drag carries it without easing. */
+.cframe-ring {
+  position: absolute; z-index: 2; box-sizing: border-box; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%;
+  background: var(--paper); border: 2px solid var(--ink); pointer-events: none;
+  transition: left calc(180ms * var(--motion, 1)) var(--ease-out), top calc(180ms * var(--motion, 1)) var(--ease-out);
+}
+.cframe-ring.is-around { width: 22px; height: 22px; margin: -11px 0 0 -11px; background: none; }
+.cframe-needle { position: absolute; z-index: 1; width: 1px; margin-left: -.5px; background: repeating-linear-gradient(to bottom, var(--ink) 0 2px, transparent 2px 5px); pointer-events: none; }
+.is-dragging .cframe-ring { transition: none; }
+@media (prefers-reduced-motion: reduce) { .cframe-ring { transition: none; } }
+:root[data-motion-off] .cframe-ring { transition: none; }
+@media (min-width: 900px) {
+  .viz-frame .cframe-readout .readout-value:not(.is-long) { font-size: 3rem; }
+  .cframe-readout .readout-key { margin-bottom: 6px; }
+}
+/* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */
+@container (max-width: 239.98px) { .viz-frame .readout.has-steps { flex-wrap: wrap; } }

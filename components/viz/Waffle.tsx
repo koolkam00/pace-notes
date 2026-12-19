@@ -44,7 +44,7 @@ export default function Waffle({ tiles, columns = 25, label, keyLabels, values, 
   };
   return (
     <ChartFrame className={`waffle${line ? ' is-line' : ''}`} label={label} caption={hint} style={{ '--ratio': String(columns / rows), '--cols': String(columns) } as CSSProperties}
-      scrub={<Scrubber mode="pick" points={points} initial={initial ?? 0} label={label}>{plot}</Scrubber>}
+      scrub={<Scrubber mode="pick" points={points} initial={initial ?? 0} label={label} stepName="square">{plot}</Scrubber>}
       keys={[{ label: keyLabels.lit, mark: 'square' }, { label: keyLabels.other, mark: 'square', tone: 'quiet' }]}
       values={values}
     />
