@@ -51,6 +51,9 @@ async function browse(h, device) {
   if (device.mobile) { await page.keyboard.press('Escape'); await page.waitForTimeout(700); }
   for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 700); await page.waitForTimeout(120); }
   // A story from the home page's chapter list (its story cards left it in the redesign, WP1, October 17, 2026).
+  // 2026-12-19: the rebuilt home page (the site-ten spec, section 1) has no chapter list; its Research row leads to
+  // /research, whose chapter list holds the stories. The walk takes that row, then a story from the list.
+  await click('main a.home-row[href="/research"]', '/research');
   await click('main .chapter-list a[href^="/stories/"]', /^\/stories\/[a-z-]+$/);
   for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 800); await page.waitForTimeout(120); }
   // 2026-12-18: Research is the fourth link now (it was the last), and the next step follows an analysis from /research,
@@ -69,7 +72,7 @@ async function browse(h, device) {
 
   const views = run.events().filter(({ e }) => e.event === '$pageview').map(({ e }) => e.properties);
   const paths = views.map(p => p.$pathname);
-  h.check('a page view for each page, in order', /^\/,\/stories\/[a-z-]+,\/tools\/plan,\/runners,\/courses,\/tools,\/research,\/analyses\/[a-z-]+,\/privacy$/.test(paths.join()), paths);
+  h.check('a page view for each page, in order', /^\/,\/research,\/stories\/[a-z-]+,\/tools\/plan,\/runners,\/courses,\/tools,\/research,\/analyses\/[a-z-]+,\/privacy$/.test(paths.join()), paths);
   h.check('each page view after the first names the previous page and its reading figures',
     views.slice(1).every((p, i) => p.$prev_pageview_pathname === paths[i] && Number.isInteger(p.$prev_pageview_duration) && typeof p.$prev_pageview_max_scroll_percentage === 'number'),
     views.map(p => [p.$pathname, p.$prev_pageview_pathname, p.$prev_pageview_duration, p.$prev_pageview_max_scroll_percentage]));
