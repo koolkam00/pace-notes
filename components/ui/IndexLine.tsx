@@ -1,9 +1,10 @@
 import ByUnits from './ByUnits.client';
+import { joinRanges } from './keepTogether';
 import type { BigNumberSize } from './BigNumber';
 import type { ChapterReading } from '@/lib/chapters';
 import type { IndexLine, UnitLine } from '@/lib/index/rows';
 
-const Parts = ({ line }: { line: IndexLine }) => <>{line.map((part, i) => (typeof part === 'string' ? part : <b key={i}>{part.b}</b>))}</>;
+const Parts = ({ line }: { line: IndexLine }) => <>{line.map((part, i) => (typeof part === 'string' ? joinRanges(part) : <b key={i}>{joinRanges(part.b)}</b>))}</>;
 
 /** An index row's line from its data parts (lib/index/rows.ts): the figure in ink; a ByUnits pair when it has a km twin. */
 export default function IndexLineText({ line }: { line: UnitLine }) {

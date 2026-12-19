@@ -58,9 +58,9 @@ function draw(g: Glyph): JSX.Element {
       return <Fills marks={marks.filter((m) => m.d)} />;
     }
     case 'units': {
-      const rows = Math.ceil(g.total / g.cols), cw = W / g.cols, ch = Math.min(cw, H / rows), top = (H - ch * rows) / 2, pad = Math.min(1, cw * 0.14);
+      const rows = Math.ceil(g.total / g.cols), ch = Math.min(W / g.cols, H / rows), cw = ch, left = W - cw * g.cols, top = (H - ch * rows) / 2, pad = Math.min(0.6, cw * 0.12);
       const toneAt = (i: number): GlyphTone | null => { let at = 0; for (const p of g.parts) { at += p.n; if (i < at) return p.tone; } return null; };
-      const cells = Array.from({ length: g.total }, (_, i) => ({ lit: toneAt(i), d: rect((i % g.cols) * cw + pad, top + Math.floor(i / g.cols) * ch + pad, cw - pad * 2, ch - pad * 2) }));
+      const cells = Array.from({ length: g.total }, (_, i) => ({ lit: toneAt(i), d: rect(left + (i % g.cols) * cw + pad, top + Math.floor(i / g.cols) * ch + pad, cw - pad * 2, ch - pad * 2) }));
       const unlit = cells.filter((c) => !c.lit).map((c) => c.d).join('');
       return <>
         {unlit ? <path className="ig-unlit" data-mark="unlit" data-n={cells.filter((c) => !c.lit).length} d={unlit} /> : null}

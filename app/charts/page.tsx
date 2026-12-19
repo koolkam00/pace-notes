@@ -1,4 +1,5 @@
 import { UnitLink as Link } from '@/components/UnitsProvider';
+import { joinRanges } from '@/components/ui/keepTogether';
 import IndexLineText from '@/components/ui/IndexLine';
 import { IndexRowBody, indexRowClass } from '@/components/ui/IndexRow';
 import { chartRows } from '@/lib/index/rows';
@@ -38,7 +39,7 @@ export default function ChartsHub() {
         {rows.map((r) => (
           <li key={r.number}>
             <Link href={r.href} className={indexRowClass({ lead: 'no', long: true })} data-index-row={r.number}>
-              <IndexRowBody lead={r.number} title={r.title} line={<IndexLineText line={{ mi: r.line }} />} glyph={r.glyph} />
+              <IndexRowBody lead={r.number} title={joinRanges(r.title)} line={<IndexLineText line={{ mi: r.line }} />} glyph={r.glyph} />
             </Link>
           </li>
         ))}

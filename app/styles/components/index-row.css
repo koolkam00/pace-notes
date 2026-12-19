@@ -22,7 +22,7 @@
 .irow:active { background-color: var(--paper-sunk); }
 .irow:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 
-.irow-lead { grid-area: lead; align-self: start; padding-top: 3px; }
+.irow-lead { grid-area: lead; align-self: start; padding-top: 2px; }
 .irow.is-no .irow-lead { padding-top: 5px; font-family: var(--figure); font-size: 1.125rem; font-weight: 660; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink-3); }
 /* The title wraps as plain text, never balanced: in a narrow column a balanced title broke into three short lines. */
 .irow-title {
@@ -33,7 +33,6 @@
 .irow.is-long .irow-title { align-self: center; }
 .irow-line { grid-area: line; align-self: start; min-width: 0; font-family: var(--sans); font-size: .9375rem; font-weight: 400; line-height: 1.38; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; text-wrap: pretty; }
 .irow-line b { font-weight: 600; color: var(--ink); }
-.irow-line .distance-chip { display: block; width: max-content; max-width: 100%; margin-top: 6px; }
 
 /* ---------- The glyph ---------- */
 .iglyph { grid-area: glyph; align-self: center; display: block; width: 96px; height: 48px; overflow: visible; }
@@ -93,6 +92,13 @@
   .index-page { padding: var(--s-8) 0 var(--s-9); }
   .index-hero { margin-bottom: var(--s-6); }
   .irows.is-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 56px; }
-  .irows.is-grid .irow { height: 100%; }
+  .irows.is-grid .irow { height: 100%; align-content: start; }
+  .irows.is-grid .irow-title { align-self: start; }
+  .irows.is-grid .iglyph { align-self: start; }
+  .irow.has-lead.is-no { grid-template-columns: 26px minmax(0, 1fr) 96px; column-gap: 10px; }
   .irows.is-grid .irow-title { font-size: 1.25rem; }
 }
+
+/* A half reading's distance label inside a row: plain small words under the line (the row is already a link, and a
+   pill would wrap in the narrow column). */
+.irow-line .distance-chip { display: block; width: auto; margin-top: 4px; padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); white-space: normal; }

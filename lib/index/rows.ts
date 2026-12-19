@@ -125,7 +125,7 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       const range = marathonRange(HALF_KM, PREDICTOR_EXAMPLE.seconds);
       return {
         line: { mi: ['A marathon range from a recent race, such as a ', { b: hm(PREDICTOR_EXAMPLE.seconds / 60) }, ' half'] },
-        glyph: { kind: 'range', rows: [{ lo: range.low, mid: range.median, hi: range.high, tone: 'ink' }], min: PREDICTOR_EXAMPLE.seconds * 2, max: range.high },
+        glyph: { kind: 'range', rows: [{ lo: range.low, mid: range.median, hi: range.high, tone: 'ink' }], min: range.riegel, max: range.high },
       };
     }
     case 'weather-match': {
@@ -173,12 +173,18 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
   }
 }
 
-/** The two pace charts share one axis, so the half's goals sit to the left of the marathon's. */
-const chartAxis = { min: Math.min(HALF_CHART.goals[0], MARATHON_CHART.goals[0]), max: Math.max(HALF_CHART.goals[HALF_CHART.goals.length - 1], MARATHON_CHART.goals[MARATHON_CHART.goals.length - 1]) };
-const chartRow = (key: string, href: string, title: string, goals: number[]): ToolRow => ({
+/**
+ * A pace chart's glyph: its half-hour goals as even-pace lines from the start to the finish (distance across, time up),
+ * both charts on the marathon's axes, so the half's lines stop halfway across.
+ */
+const chartTop = Math.max(...MARATHON_CHART.goals, ...HALF_CHART.goals);
+const chartRow = (key: string, href: string, title: string, chart: typeof MARATHON_CHART): ToolRow => ({
   key, href, title, group: 'reference',
-  line: { mi: [{ b: String(goals.length) }, ` goals from ${goalLabel(goals[0])} to ${goalLabel(goals[goals.length - 1])}, mat by mat`] },
-  glyph: { kind: 'ticks', at: goals, ...chartAxis },
+  line: { mi: [{ b: String(chart.goals.length) }, ` goals from ${goalLabel(chart.goals[0])} to ${goalLabel(chart.goals[chart.goals.length - 1])}, mat by mat`] },
+  glyph: {
+    kind: 'lines', series: chart.goals.filter((goal) => goal % 30 === 0).map((goal) => ({ points: [[0, 0], [chart.km, goal]] as [number, number][], tone: 'ink' as GlyphTone })),
+    x: [0, MARATHON_KM], y: [0, chartTop], zero: 0,
+  },
 });
 
 /** The race tools in the order a runner meets them: pick the race, plan it, pace it, follow it, read it back. */
@@ -200,8 +206,8 @@ export function toolRows(): ToolRow[] {
   return [
     ...race,
     ...registered.filter((r) => r.group === 'reference'),
-    chartRow('marathon-pace-chart', '/tools/marathon-pace-chart', 'Marathon pace chart', MARATHON_CHART.goals),
-    chartRow('half-marathon-pace-chart', '/tools/half-marathon-pace-chart', 'Half marathon pace chart', HALF_CHART.goals),
+    chartRow('marathon-pace-chart', '/tools/marathon-pace-chart', 'Marathon pace chart', MARATHON_CHART),
+    chartRow('half-marathon-pace-chart', '/tools/half-marathon-pace-chart', 'Half marathon pace chart', HALF_CHART),
   ];
 }
 
@@ -209,7 +215,7 @@ export function toolRows(): ToolRow[] {
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
 const allFinite = (...v: number[]) => v.every(Number.isFinite);
-const hundred = (share: number): Glyph => ({ kind: 'units', total: 100, cols: 20, parts: [{ n: Math.round(share * 100), tone: 'signal' }] });
+const hundred = (share: number): Glyph => ({ kind: 'units', total: 100, cols: 10, parts: [{ n: Math.round(share * 100), tone: 'signal' }] });
 
 /**
  * A chapter's glyph, drawn from the values of its lead nugget (and, for a distribution, the file the nugget reads):
@@ -262,7 +268,7 @@ export const chapterGlyphs = (): Record<string, Glyph | null> => Object.fromEntr
 
 // ---------------------------------------------------------------- Charts ----------------------------------------------------------------
 
-export type ChartRow = { number: number; href: string; title: string; line: IndexLine; glyph: Glyph; guard: boolean };
+export type ChartRow = { number: number; href: string; title: string; line: IndexLine; glyph: Glyph | null; guard: boolean };
 
 /** The takeaway with its one *…* accent as the row's figure; a fallback sentence has no accent, so no figure. */
 export function accentLine(headline: string): IndexLine {

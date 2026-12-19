@@ -42,13 +42,15 @@ const span = (axis: { min: number; max: number; invert?: boolean }): [number, nu
 /**
  * A Top 100 chart's glyph: the marks of the spec its page draws (lib/charts/page.ts: the chart's own while its guard
  * holds, the neutral one otherwise, which has no signal tone), with nothing added and nothing left out but the words.
+ * Null for a drawing that is a figure alone.
  */
-export function chartGlyph(spec: ChartSpec): Glyph {
+export function chartGlyph(spec: ChartSpec): Glyph | null {
   switch (spec.form) {
     case 'bars':
       return { kind: 'bars', values: spec.rows.map((r) => r.value), tones: spec.rows.map((r) => glyphTone(r.tone)) };
     case 'big':
-      // The figure is the row's line; the glyph is the comparison under it.
+      // The figure is the row's line; the glyph is the comparison under it. A big number alone has no marks to draw.
+      if (!spec.compare?.length) return null;
       return { kind: 'bars', values: (spec.compare ?? []).map((c) => c.value), tones: (spec.compare ?? []).map((c) => glyphTone(c.tone)) };
     case 'columns':
       return { kind: 'cols', values: spec.cols.map((c) => c.value), tones: spec.cols.map((c) => glyphTone(c.tone)) };
@@ -57,7 +59,7 @@ export function chartGlyph(spec: ChartSpec): Glyph {
     case 'stacked':
       return { kind: 'stack', rows: spec.rows.map((r) => r.parts), tones: spec.parts.map((p) => glyphTone(p.tone)) };
     case 'waffle':
-      return { kind: 'units', total: 100, cols: 20, parts: spec.parts.map((p) => ({ n: Math.round(p.share * 100), tone: glyphTone(p.tone) })) };
+      return { kind: 'units', total: 100, cols: 10, parts: spec.parts.map((p) => ({ n: Math.round(p.share * 100), tone: glyphTone(p.tone) })) };
     case 'dumbbell':
       return { kind: 'dumbbell', rows: spec.rows.map((r) => ({ a: r.a, b: r.b, tone: glyphTone(r.tone) })), min: spec.x.min, max: spec.x.max };
     case 'slope':
@@ -95,7 +97,7 @@ export function signalMarks(glyph: Glyph): number {
   const n = (tones: GlyphTone[]) => tones.filter((t) => t === 'signal').length;
   switch (glyph.kind) {
     case 'cols': case 'bars': return n(glyph.tones);
-    case 'stack': return n(glyph.tones) * glyph.rows.length;
+    case 'stack': return glyph.rows.reduce((a, row) => a + row.filter((v, i) => v > 0 && glyph.tones[i] === 'signal').length, 0);
     case 'units': return glyph.parts.filter((p) => p.tone === 'signal' && p.n > 0).length;
     case 'dumbbell': case 'range': return n(glyph.rows.map((r) => r.tone));
     case 'lines': return n(glyph.series.map((s) => s.tone));
