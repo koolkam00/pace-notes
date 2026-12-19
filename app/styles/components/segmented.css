@@ -50,7 +50,7 @@
 
 /* On a phone each option is a 44 px button of its own on a 48 px track (the site-ten spec, section 0.7; review round 1,
    December 19, 2026: the button measured 38 px, its 44 px reach an overlay a finger cannot see). */
-@media (max-width: 699.98px) {
+@media (max-width: 599.98px) {
   .seg { min-height: 48px; padding: 2px; }
   .seg-btn { min-height: 44px; }
   .seg-btn::after { inset: 0; }

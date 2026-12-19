@@ -320,7 +320,7 @@ label.runner-race-row { cursor: pointer; }
 .rc-hero-sentence em { font-style: italic; color: var(--signal-ink); }
 .rc-hero-sentence.is-quiet em { color: inherit; }
 .rc-hero .rc-labels, .rc-hero .rc-own { margin-top: 0; }
-@media (min-width: 700px) { .rc-hero { padding: var(--s-6); } .rc-hero-sentence { font-size: 1.5rem; } }
+@media (min-width: 600px) { .rc-hero { padding: var(--s-6); } .rc-hero-sentence { font-size: 1.5rem; } }
 /* Why a comparison group is not offered: one quiet line under the picker. */
 .rc-group-note { display: block; font-weight: 500; color: var(--ink-3); }
 /* The runner's own line on the pace chart is the ink one, a touch heavier than the group's median. */
@@ -332,3 +332,4 @@ label.runner-race-row { cursor: pointer; }
 .runner-under { margin-top: var(--s-5); }
 /* Once a reading is open the steps above it fold to the one quiet line with Change. */
 .runner-steps[hidden], .runner-side[hidden] { display: none; }
+.rc-peer-pacing .frame-axis-title { margin-top: var(--s-4); }

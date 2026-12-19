@@ -197,9 +197,14 @@ export function RunnerPeerComparison({ comparison, metrics, units, edition }: { 
   const tick = (v: number) => paceLabel(v / paceValue(1, units), units);
   // The chart grammar of the site-ten spec (section 0.5; review round 1, December 19, 2026): the value axis named in
   // words above the plot, three labelled gridlines (their labels at the left on the page's halo, so a line never strikes
-  // one through), each series named on the plot at its right end instead of a key under it, and this race in ink with a
+  // one through), each series named on the plot instead of a key under it, and this race in ink with a
   // ring at each end (a ring is the reader's own mark; orange is a reading, and this chart states none).
   const end = xs.length - 1, lastX = xs[end];
+  // Each name sits where its line is clearest of the other: this race at the inner section where it is farthest from the
+  // median, on its outer side; the group at the inner section farthest from that one, on the band's far side.
+  const inner = xs.map((_, i) => i).slice(1, -1);
+  const own = inner.reduce((best, i) => Math.abs(yours[i] - median[i]) > Math.abs(yours[best] - median[best]) ? i : best, inner[0]);
+  const group = inner.reduce((best, i) => Math.abs(i - own) > Math.abs(best - own) ? i : best, inner[0]);
   return <>
     {placement}
     <section className="rc-peer-pacing">
@@ -211,8 +216,8 @@ export function RunnerPeerComparison({ comparison, metrics, units, edition }: { 
         yTicks={grid.map(v => ({ value: v, label: tick(v) }))} gridSide="left" gridMax={3}
         layers={[{ id: 'pace', label: 'Pace', series: [{ id: 'median', values: median, dashed: true }, { id: 'you', values: yours, tone: 'ink' }], band: { lo, hi },
           points: [{ x: xs[0], y: yours[0], kind: 'best' }, { x: lastX, y: yours[end], kind: 'best' }],
-          labels: [{ x: lastX, y: yours[end], text: 'This race', tone: 'ink', priority: 3, prefer: 'above-left' }, { x: lastX, y: median[end], text: 'Median', tone: 'quiet', priority: 2, prefer: 'above-left' },
-            { x: lastX, y: (yours[end] >= median[end] ? lo : hi)[end], text: 'Middle 50%', tone: 'quiet', priority: 1, prefer: 'above-left' }] }]}
+          labels: [{ x: xs[own], y: yours[own], text: 'This race', tone: 'ink', priority: 3, prefer: yours[own] >= median[own] ? 'above' : 'below' },
+            { x: xs[group], y: (yours[group] >= median[group] ? lo : hi)[group], text: 'Median and middle 50%', tone: 'quiet', priority: 2, prefer: yours[group] >= median[group] ? 'below' : 'above' }] }]}
         label={`Pace by section, higher is slower: this race beside the group median and its middle 50%. ${lateWords(metrics.lateChange, pace.late_change.median)}`}
         height={220} heightMd={260}
         values={<Values id={`rc-peers-${comparison.key}`} caption="This race beside the group" columns={[{ key: 's', label: 'Section' }, { key: 'y', label: 'This race' }, { key: 'm', label: 'Median' }, { key: 'r', label: 'Middle 50%' }]}

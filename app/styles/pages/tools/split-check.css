@@ -93,7 +93,7 @@
 @media (max-width: 599.98px) {
   .split-check-dots .dot-grid-dots { grid-template-columns: repeat(20, 12px); gap: 4px; max-width: none; }
 }
-@media (max-width: 339.98px) {
+@media (max-width: 359.98px) {
   .split-check-dots .dot-grid-dots { grid-template-columns: repeat(20, 9px); gap: 3px; }
   .split-check-dots .dot-grid-dots li { width: 9px; height: 9px; }
 }

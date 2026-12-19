@@ -47,7 +47,7 @@
   .pace-band-print-panel .pace-band-sheet-wrap { container-type: normal; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; margin-right: calc(var(--gutter) * -1); padding: 4px var(--gutter) 10px 1px; }
   .pace-band-print-panel .pace-band-sheet { font-size: 28px; margin-inline: 0; scroll-snap-align: start; }
   .pace-band-print-panel .pace-band-cell .k { font-size: 12px; }
-  .pace-band-print-panel .pace-band-cell b { font-size: min(13px, calc(var(--strip) / var(--cells, 10) / 4.1)); }
+  .pace-band-print-panel .pace-band-cell b { font-size: 13px; }
   .pace-band-swipe { display: block; }
 }
 

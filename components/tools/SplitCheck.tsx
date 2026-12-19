@@ -771,9 +771,11 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
   const right = m.l + iw;
   const lineName = (text: string, yLine: number, from: number, also: Box[]) => {
     const w = text.length * 6.3 + 4;
-    const spots = [{ x: right, anchor: 'end' as const, dy: -6 }, { x: right, anchor: 'end' as const, dy: 14 }, { x: from + 2, anchor: 'start' as const, dy: -6 }, { x: from + 2, anchor: 'start' as const, dy: 14 }];
+    const spots = [{ x: right, anchor: 'end' as const, dy: -6 }, { x: right, anchor: 'end' as const, dy: 14 }, { x: from + 2, anchor: 'start' as const, dy: -6 }, { x: from + 2, anchor: 'start' as const, dy: 14 },
+      // Beside the line's own start, at its height: on a phone the name is wider than a section, and this place is clear of every bar.
+      { x: from - 4, anchor: 'end' as const, dy: 4 }];
     const boxOf = (p: typeof spots[number]): Box => ({ x0: p.anchor === 'end' ? p.x - w : p.x, x1: p.anchor === 'end' ? p.x : p.x + w, y0: yLine + p.dy - 11, y1: yLine + p.dy + 3 });
-    const spot = spots.find((p) => { const box = boxOf(p); return box.y0 >= 0 && box.y1 <= H - m.b + 2 && ![...bars, ...also, ...placed].some((other) => hit(box, other)); }) ?? spots[0];
+    const spot = spots.find((p) => { const box = boxOf(p); return box.x0 >= m.l && box.y0 >= 0 && box.y1 <= H - m.b + 2 && ![...bars, ...also, ...placed].some((other) => hit(box, other)); }) ?? spots[0];
     placed.push(boxOf(spot));
     return { text, x: spot.x, y: yLine + spot.dy, anchor: spot.anchor };
   };
