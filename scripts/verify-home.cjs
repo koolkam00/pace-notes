@@ -65,6 +65,10 @@ ok(figures.after > 0 && figures.after < 1, 'a share');
 // ---------- Courses and chapters ----------
 eq(figures.courses, json('public/data/insights/courses.json').courses.length, 'courses: the marathons with eligible finishes');
 eq(figures.courses, manifest.cohort.cities, 'the same count the page description gives');
+// 2026-12-19: the Courses row counts the races with a page, the figure the menu's Courses hint gives and the two lists
+// of /courses add up to (it said the 28 courses with a summary while the menu said 63 races).
+eq(figures.races, json('public/data/races/pages.json').pages.length, 'races: the races with a page of their own');
+eq(`${figures.races} races`, require('../lib/menu.ts').menuHints().courses, 'the same count, in the same words, as the menu');
 const chapters = require('../lib/chapters.ts').CHAPTERS;
 eq(figures.chapters, chapters.length, 'chapters: lib/chapters.ts');
 eq(chapters.map((c) => c.n), chapters.map((_, i) => i + 1), 'the chapters are numbered 1 to their count');
@@ -139,7 +143,7 @@ if (process.argv.includes('--build')) {
     `${figures.pace.mi} per mile for ${figures.goal}`,
     `${thousands(figures.finishes)} finishes`,
     `${pctText} finish after ${figures.goal}`,
-    `${figures.courses} courses`,
+    `${figures.races} races`,
     `${figures.chapters} chapters`,
     `${still.race} · race clock`,
     'First finisher', 'Back of the field', still.back.mi, 'since the gun',

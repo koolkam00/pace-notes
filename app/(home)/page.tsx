@@ -79,7 +79,7 @@ export default function Page() {
       figure: <ByUnits mi={figures.pace.mi} km={figures.pace.km} />, caption: <ByUnits mi={`per mile for ${figures.goal}`} km={`per km for ${figures.goal}`} /> },
     { href: '/runners', title: 'Find a runner', line: 'Search recorded finishes by name, then read the race back', figure: count(figures.finishes), caption: 'finishes' },
     { href: '/tools/compare', title: 'Compare your finish', line: 'See where a time sits among every recorded finish', figure: pct(figures.after), caption: `finish after ${figures.goal}` },
-    { href: '/courses', title: 'Courses', line: 'Hills, weather and pacing, race by race', figure: count(figures.courses), caption: 'courses' },
+    { href: '/courses', title: 'Courses', line: 'Hills, weather and pacing, race by race', figure: count(figures.races), caption: 'races' },
     { href: '/research', title: 'Research', line: 'The race from start to finish, chart by chart', figure: count(figures.chapters), caption: 'chapters' },
   ];
 

@@ -20,6 +20,7 @@ import { displayCity } from '@/lib/course-page';
 import { insightFileVersion, readInsight } from '@/lib/insights-server';
 import type { ReplayIndex } from '@/lib/insights';
 import { getNugget } from '@/lib/nuggets';
+import { racePages } from '@/lib/races-server';
 import { KM_PER_MILE, MARATHON_KM, type UnitSystem } from '@/lib/units';
 
 /** The example goal the page opens on, in seconds: the planner's own example (4:00). */
@@ -60,6 +61,8 @@ export type HomeFigures = {
   /** The share of eligible finishes after the example goal, 0–1. */
   after: number;
   courses: number;
+  /** The races with a page of their own (public/data/races/pages.json): the count the menu's Courses hint gives. */
+  races: number;
   chapters: number;
   finding: HomeFinding | null;
   replay: HomeReplayStill | null;
@@ -110,6 +113,7 @@ export function homeFigures(): HomeFigures {
     pace: { mi: evenPace(HOME_GOAL_S, 'mi'), km: evenPace(HOME_GOAL_S, 'km') },
     after: 1 - sooner / finishes,
     courses: Number(totals.values.cities),
+    races: racePages().length,
     chapters: CHAPTERS.length,
     finding: finding(),
     replay: replayStill(),

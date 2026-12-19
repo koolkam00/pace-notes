@@ -14,14 +14,17 @@ import { EXAMPLE_PROFILE } from '@/lib/analysis-profile';
 import { CHAPTERS, type Chapter } from '@/lib/chapters';
 import { CATALOG, chartHref, readChart } from '@/lib/charts-server';
 import { chartPageState } from '@/lib/charts/page';
+import type { ChartTheme } from '@/lib/charts/types';
+import { readHalf } from '@/lib/half-server';
 import { getInsightsManifest, readInsight } from '@/lib/insights-server';
-import { getNugget } from '@/lib/nuggets';
+import { getNugget, type NuggetId } from '@/lib/nuggets';
 import { hm, pct } from '@/lib/nuggets/format';
 import type { Nugget } from '@/lib/nuggets/types';
-import type { CourseGoal } from '@/lib/tools/data';
+import type { CourseGoal, PaceBandShard } from '@/lib/tools/data';
 import { HALF_KM, MARATHON_KM, MATS_KM } from '@/lib/tools/pace';
-import { CHECKPOINTS } from '@/lib/tools/pace-band-data';
-import { HALF_CHART, MARATHON_CHART, goalLabel } from '@/lib/tools/pace-chart';
+import { CHECKPOINTS, cellOf } from '@/lib/tools/pace-band-data';
+import { GOAL_PAGE_MINUTES, HALF_CHART, MARATHON_CHART, goalLabel, goalPagePath } from '@/lib/tools/pace-chart';
+import { getCheckpointCurve, getCheckpointDefault } from '@/lib/analysis-server';
 import { plannerCourses } from '@/lib/tools/plan-courses';
 import { PREDICTOR_EXAMPLE, marathonRange } from '@/lib/tools/predictor';
 import { STANDARDS } from '@/lib/tools/qualifying';
@@ -113,7 +116,8 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       const shares = rows.map((r) => r.under), lo = Math.min(...shares), hi = Math.max(...shares);
       return {
         line: { mi: [{ b: pct(lo) }, ' to ', { b: pct(hi) }, ` of finishes on ${g} pace made ${g}, course by course`] },
-        glyph: { kind: 'dots', rows: [shares.map((v) => ({ v, tone: 'quiet' as GlyphTone }))], min: 0, max: hi },
+        // The two courses the line names (the lowest and the highest share) in ink, the others quiet.
+        glyph: { kind: 'dots', rows: [shares.map((v) => ({ v, tone: (v === lo || v === hi ? 'ink' : 'quiet') as GlyphTone }))], min: 0, max: hi },
       };
     }
     case 'pace-band':
@@ -125,7 +129,8 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       const range = marathonRange(HALF_KM, PREDICTOR_EXAMPLE.seconds);
       return {
         line: { mi: ['A marathon range from a recent race, such as a ', { b: hm(PREDICTOR_EXAMPLE.seconds / 60) }, ' half'] },
-        glyph: { kind: 'range', rows: [{ lo: range.low, mid: range.median, hi: range.high, tone: 'ink' }], min: range.riegel, max: range.high },
+        // A bracket the width of the glyph: the low and the high of the range, and its middle.
+        glyph: { kind: 'range', rows: [{ lo: range.low, mid: range.median, hi: range.high, tone: 'ink' }], min: range.low, max: range.high, caps: true },
       };
     }
     case 'weather-match': {
@@ -139,25 +144,29 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
     }
     case 'projector': {
       const n = getNugget('projector.range');
-      const v = n.values as { band?: number; p10?: number; p50?: number; p90?: number };
-      const line = reading(n);
+      const v = n.values as { goal?: number; mat?: number; band?: number; p10?: number; p50?: number; p90?: number; spread?: number };
+      const ok = n.guard && [v.goal, v.mat, v.band, v.p10, v.p50, v.p90, v.spread].every((x) => Number.isFinite(x));
       return {
-        line: { mi: line ?? [short] },
-        glyph: n.guard && Number.isFinite(v.p10) ? { kind: 'range', rows: [{ lo: v.p10!, mid: v.p50!, hi: v.p90!, tone: 'signal' }], min: v.band!, max: v.p90! } : null,
+        // The nugget's reading in one short line: the window its finishes ended in, in whole minutes.
+        line: { mi: ok ? [`The middle 80% on course for ${hm(v.band! / 60)}–${hm(v.goal!)} at ${v.mat}K finished `, { b: `${v.spread}\u00a0min` }, ' apart'] : [short] },
+        // A fan from the mat to the finish: the window is the span at its right edge.
+        glyph: ok ? { kind: 'fan', from: v.mat! / MARATHON_KM, at: v.band!, lo: v.p10!, mid: v.p50!, hi: v.p90!, y: [v.band!, v.p90!], tone: 'signal' } : null,
       };
     }
     case 'split-check': {
-      const sections = exampleSections();
+      // Quicker than the race's average upward, slower downward; the slowest section in ink.
+      const sections = exampleSections().map((v) => -v), slowest = Math.min(...sections);
       return {
         line: { mi: ['Your ', { b: String(CHECKPOINTS.length) }, ' mat times afterwards, read 5K by 5K'] },
-        glyph: { kind: 'cols', values: sections, tones: sections.map(() => 'ink' as GlyphTone) },
+        glyph: { kind: 'cols', values: sections, tones: sections.map((v) => (v === slowest ? 'ink' : 'quiet') as GlyphTone) },
       };
     }
     case 'pace-calculator': {
       const pace = (perKm: number) => clock(Math.round((GOAL * 60 / MARATHON_KM) * perKm));
       return {
         line: { mi: [`Pace, time and distance: ${g} is `, { b: pace(KM_PER_MILE) }, ' per mile'], km: [`Pace, time and distance: ${g} is `, { b: pace(1) }, ' per km'] },
-        glyph: { kind: 'ticks', at: [0, ...CHECKPOINTS], min: 0, max: MARATHON_KM },
+        // The example goal at an even pace: distance across, time up, a tick at each mat.
+        glyph: { kind: 'lines', series: [{ points: [[0, 0], [MARATHON_KM, GOAL]], tone: 'ink' }], x: [0, MARATHON_KM], y: [0, GOAL], ticks: [...MATS_KM] },
       };
     }
     case 'qualifying': {
@@ -187,6 +196,32 @@ const chartRow = (key: string, href: string, title: string, chart: typeof MARATH
   },
 });
 
+/**
+ * "Pace for one goal": the goal pages (/tools/marathon-pace/<goal>), entered at the example goal; each page links the
+ * others. Its glyph is that page's two readings of the example goal: the even pace as a level line, and over it the
+ * median pace of each section among the finishes just under the goal (the pace-band family's shard, as the page reads
+ * it), slower downward. Without the shard, the level line alone.
+ */
+export function goalPaceRow(): ToolRow {
+  const shard = optional<PaceBandShard>('tools/pace-band/all/all.json');
+  const run = cellOf(shard?.groups.all, GOAL)?.s50 ?? null;
+  const even = (GOAL * 60) / MARATHON_KM;
+  const n = run?.length ?? CHECKPOINTS.length;
+  const all = [even, ...(run ?? [])];
+  const first = GOAL_PAGE_MINUTES[0], last = GOAL_PAGE_MINUTES[GOAL_PAGE_MINUTES.length - 1];
+  return {
+    key: 'goal-pace', href: goalPagePath(GOAL), title: 'Pace for one goal', group: 'reference',
+    line: { mi: ['5K splits for ', { b: String(GOAL_PAGE_MINUTES.length) }, ` goals from ${goalLabel(first)} to ${goalLabel(last)}, even and as run`] },
+    glyph: {
+      kind: 'lines', x: [0, n - 1], y: [Math.max(...all), Math.min(...all)],
+      series: [
+        { points: [[0, even], [n - 1, even]], tone: 'quiet' },
+        ...(run ? [{ points: run.map((v, i) => [i, v] as [number, number]), tone: 'ink' as GlyphTone }] : []),
+      ],
+    },
+  };
+}
+
 /** The race tools in the order a runner meets them: pick the race, plan it, pace it, follow it, read it back. */
 const RACE_ORDER = ['plan', 'compare', 'course-chooser', 'pace-band', 'predictor', 'weather-match', 'projector', 'split-check'];
 
@@ -208,6 +243,7 @@ export function toolRows(): ToolRow[] {
     ...registered.filter((r) => r.group === 'reference'),
     chartRow('marathon-pace-chart', '/tools/marathon-pace-chart', 'Marathon pace chart', MARATHON_CHART),
     chartRow('half-marathon-pace-chart', '/tools/half-marathon-pace-chart', 'Half marathon pace chart', HALF_CHART),
+    goalPaceRow(),
   ];
 }
 
@@ -215,7 +251,10 @@ export function toolRows(): ToolRow[] {
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
 const allFinite = (...v: number[]) => v.every(Number.isFinite);
-const hundred = (share: number): Glyph => ({ kind: 'units', total: 100, cols: 10, parts: [{ n: Math.round(share * 100), tone: 'signal' }] });
+type HalfLinked = { overall: { under_double_plus_min: Record<string, number> } };
+const readHalfLinked = (): HalfLinked | null => {
+  try { return readHalf('linked.json') as HalfLinked; } catch { return null; }
+};
 
 /**
  * A chapter's glyph, drawn from the values of its lead nugget (and, for a distribution, the file the nugget reads):
@@ -239,7 +278,14 @@ export function chapterGlyph(chapter: Pick<Chapter, 'lead'>): Glyph | null {
       const shares = readInsight<Archetypes>('archetypes.json').archetypes.map((a) => a.share).sort((a, b) => b - a);
       return { kind: 'cols', values: shares, tones: shares.map((_, i) => (i < 2 ? 'signal' : 'quiet')) };
     }
-    case 'checkpoint.under': return Number.isFinite(num(v.share)) ? hundred(num(v.share)) : null;
+    case 'checkpoint.under': {
+      // The curve the checkpoint page scrubs: the share under the goal by the time at the mat, earliest first; the
+      // reading is its point at even goal pace.
+      const curve = getCheckpointCurve(num(v.mat_km), num(v.goal_min)), at = getCheckpointDefault(num(v.mat_km), num(v.goal_min));
+      if (curve.length < 3 || !at || !Number.isFinite(num(v.share))) return null;
+      return { kind: 'lines', x: [curve[0].elapsed, curve[curve.length - 1].elapsed], y: [0, 1], zero: 0,
+        series: [{ points: curve.map((p) => [p.elapsed, p.share] as [number, number]), tone: 'ink' }, { points: [[at.elapsed, num(v.share)]], tone: 'signal' }] };
+    }
     case 'slowdown.onset': return Number.isFinite(num(v.share)) ? { kind: 'stack', rows: [[num(v.share), 1 - num(v.share)]], tones: ['signal', 'quiet'] } : null;
     case 'round.top': {
       // The minutes either side of the mark, from the finish-time histogram: the minute before it is the reading.
@@ -253,22 +299,52 @@ export function chapterGlyph(chapter: Pick<Chapter, 'lead'>): Glyph | null {
       const all = curves.flat();
       return curves.length ? { kind: 'lines', series: curves.map((c) => ({ points: c.map((y, i) => [i, y] as [number, number]), tone: 'quiet' as GlyphTone })), x: [0, curves[0].length - 1], y: [Math.max(...all), Math.min(...all)], zero: 0 } : null;
     }
-    case 'weather.pairs': return allFinite(num(v.warmer_more), num(v.total)) ? { kind: 'units', total: num(v.total), cols: 38, parts: [{ n: num(v.warmer_more), tone: 'signal' }] } : null;
+    // Two bars: the pairs whose warmer year had more sustained slowdowns, and the other pairs.
+    case 'weather.pairs': return allFinite(num(v.warmer_more), num(v.total)) ? { kind: 'bars', values: [num(v.warmer_more), num(v.total) - num(v.warmer_more)], tones: ['signal', 'quiet'] } : null;
     case 'years.called': {
       const parts = [num(v.fast), num(v.slow), num(v.usual), num(v.no_verdict)];
       return allFinite(...parts) ? { kind: 'cols', values: parts, tones: ['signal', 'signal', 'quiet', 'quiet'] } : null;
     }
-    case 'splitcheck.share': return Number.isFinite(num(v.sd)) ? hundred(num(v.sd)) : null;
-    case 'half.extra': return Number.isFinite(num(v.under_double)) ? hundred(num(v.under_double)) : null;
+    case 'splitcheck.share': {
+      // The share of finishes with a sustained slowdown by finish time (the pace-band family's windows, quickest
+      // first); the reading is the window of the split check's example.
+      const all = optional<PaceBandShard>('tools/pace-band/all/all.json')?.groups.all;
+      const points = (all?.g ?? []).map((minute, i) => [minute, all!.sd?.[i]] as [number, number | undefined]).filter((p): p is [number, number] => Number.isFinite(p[1]));
+      if (points.length < 3 || !allFinite(num(v.minute), num(v.sd))) return null;
+      return { kind: 'lines', x: [points[0][0], points[points.length - 1][0]], y: [0, Math.max(...points.map((p) => p[1]))], zero: 0,
+        series: [{ points, tone: 'ink' }, { points: [[num(v.minute), num(v.sd)]], tone: 'signal' }] };
+    }
+    case 'half.extra': {
+      // The share of marathons under double the half plus 0, 10, 20 … minutes; the reading is the first, under double.
+      if (!num(v.figure_is_share)) return null;
+      const steps = Object.entries(readHalfLinked()?.overall.under_double_plus_min ?? {}).map(([k, share]) => [Number(k), share] as [number, number]).sort((a, b) => a[0] - b[0]);
+      return steps.length >= 2 && steps[0][0] === 0 ? { kind: 'cols', values: steps.map((s) => s[1]), tones: steps.map((_, i) => (i === 0 ? 'signal' : 'quiet')) } : null;
+    }
     default: return null;
   }
 }
 
 export const chapterGlyphs = (): Record<string, Glyph | null> => Object.fromEntries(CHAPTERS.map((c) => [c.id, chapterGlyph(c)]));
 
+/**
+ * A reading's line where it is two figures (the row's line would otherwise open on "21% · 45%" and leave the
+ * reader to pair two numbers with two nouns): each figure beside its own noun, with the reading's qualifiers kept.
+ * Null for every other reading (the row prints the reading's figure and key), and while the guard does not hold. Read
+ * by the chapter's row on /research and by the page's row on /stories.
+ */
+export function nuggetLine(id: NuggetId): IndexLine | null {
+  const n = getNugget(id);
+  if (!n.guard || id !== 'holds.gender') return null;
+  const v = n.values as Record<string, unknown>;
+  if (!allFinite(num(v.women), num(v.men))) return null;
+  return [{ b: pct(num(v.women)) }, ' of recorded women’s finishes had a sustained slowdown, ', { b: pct(num(v.men)) }, ' of men’s, at the same finish times'];
+}
+export const chapterLine = (chapter: Pick<Chapter, 'lead'>) => nuggetLine(chapter.lead);
+export const chapterLines = (): Record<string, IndexLine | null> => Object.fromEntries(CHAPTERS.map((c) => [c.id, chapterLine(c)]));
+
 // ---------------------------------------------------------------- Charts ----------------------------------------------------------------
 
-export type ChartRow = { number: number; href: string; title: string; line: IndexLine; glyph: Glyph | null; guard: boolean };
+export type ChartRow = { number: number; href: string; title: string; theme: ChartTheme; line: IndexLine; glyph: Glyph | null; guard: boolean };
 
 /** The takeaway with its one *…* accent as the row's figure; a fallback sentence has no accent, so no figure. */
 export function accentLine(headline: string): IndexLine {
@@ -279,6 +355,6 @@ export function accentLine(headline: string): IndexLine {
 export function chartRows(): ChartRow[] {
   return CATALOG.map((item) => {
     const { words, plot } = chartPageState(item, readChart(item.slug));
-    return { number: item.number, href: chartHref(item.number), title: words.title, line: accentLine(words.headline), glyph: chartGlyph(plot), guard: words.guard };
+    return { number: item.number, href: chartHref(item.number), title: words.title, theme: item.theme, line: accentLine(words.headline), glyph: chartGlyph(plot), guard: words.guard };
   });
 }

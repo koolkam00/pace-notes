@@ -25,7 +25,8 @@
 .chapter-entry .irow-lead .marker-badge { display: inline-flex; }
 
 /* The pages: one link each, under the chapter's words, a hairline between them. */
-.chapter-entry .chapter-pages { margin: 0 0 0 calc(56px + var(--s-3)); border-top: 0; }
+.chapter-entry .chapter-pages { margin: 0 0 0 calc(56px + var(--s-3)); padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.chapter-entry .chapter-pages:empty { display: none; }
 .chapter-entry .chapter-pages li + li .chapter-page-link { border-top: 1px solid var(--rule); }
 .chapter-entry .chapter-page-link {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3); row-gap: 0;
@@ -93,21 +94,11 @@
   .page-list .page-reading-key { font-size: var(--t-small); }
 }
 
-/* The contents on a desktop: three chapters to a line; each entry's row and its pages sit on the grid's own two rows,
-   so the rows of one line share a height and the page lists start level. */
-@supports (grid-template-rows: subgrid) {
-  @media (min-width: 600px) {
-    .chapter-entries.is-grid > li { display: grid; grid-template-rows: subgrid; grid-row: span 2; }
-  }
-}
-/* Twelve chapters are four lines of three: on a desktop the three parts run on as one grid (their labels stay on
-   narrower screens, where each part is a list of its own), and the markers carry the order. */
-@media (min-width: 1180px) {
-  .chapter-list.is-expanded { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 56px; border-bottom: 1px solid var(--rule); }
-  .chapter-list.is-expanded .chapter-part, .chapter-list.is-expanded .chapter-entries { display: contents; }
-  .chapter-list.is-expanded .chapter-part-label { display: none; }
-  .chapter-entry { padding-bottom: var(--s-5); }
-}
+/* The contents in columns: three chapters to a line under their part's label, which stays at every width (December 19,
+   2026: on a desktop the three parts ran on as one grid of twelve, and the marks changed from mats to numbers with no
+   word why). Part three holds two chapters, which take two of the three columns. Each entry is as tall as its own
+   words: its pages follow its row, never a line shared with its neighbours. */
+.chapter-entries.is-grid > li { align-self: stretch; }
 @media (max-width: 299.98px) {
   .chapter-entry .chapter-pages { margin-left: 0; }
 }

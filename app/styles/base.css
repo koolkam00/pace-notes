@@ -122,9 +122,13 @@ input[type='range'] { padding: 0; border: 0; background: none; min-height: 32px;
 .t-label { font-family: var(--sans); font-size: var(--t-label); font-weight: 600; line-height: 1.3; letter-spacing: 0; color: var(--ink-3); }
 .t-direct { font-family: var(--sans); font-size: var(--t-direct); font-weight: 600; line-height: 1.2; color: var(--ink); }
 .t-kicker {
-  font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: .08em;
+  font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: var(--kicker-track);
   text-transform: uppercase; color: var(--ink-3); font-variant-numeric: tabular-nums;
 }
+/* A term linked to its definition on /methodology reads the same wherever it stands: a dotted underline, solid on
+   hover. Zero specificity, so a page's own rule for it still wins. */
+:where(.term-link) { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+:where(.term-link):hover { text-decoration-style: solid; }
 .t-tick { font-family: var(--sans); font-size: var(--t-tick); font-weight: 500; line-height: 1; letter-spacing: .01em; font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .t-readout { font-family: var(--sans); font-size: var(--t-readout); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
 
