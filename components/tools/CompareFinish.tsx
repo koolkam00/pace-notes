@@ -21,7 +21,7 @@ import { count } from '@/lib/viz/format';
 /** The address: the time and the group it is compared with. A value equal to its default stays out. */
 const DEFAULTS = { t: '4:00', race: 'all', sex: 'all', age: 'all' };
 const SHEET_ID = 'compare-with';
-const UNDER = 'Fewer than 100 finishes';
+const UNDER = 'Too few finishes';
 const errorText = (e: unknown) => (e instanceof Error && e.message.startsWith('This data') ? e.message : 'This data could not be loaded. Check the connection and try again.');
 const some = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
 
@@ -140,7 +140,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   const race = q.race === 'all' ? null : all.data?.races.find((r) => r.id === q.race) ?? null;
   const counts = race ? race.counts : all.data?.counts ?? null;
   const floor = all.data?.min_group ?? 100;
-  // A group the address names that the data does not publish (an unknown race, fewer than 100 finishes) falls back to everyone.
+  // A group the address names that the data does not publish (an unknown race, a group under the floor) falls back to everyone.
   useEffect(() => {
     if (!ready || !all.data) return;
     const patch: Partial<typeof DEFAULTS> = {};

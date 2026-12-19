@@ -296,7 +296,8 @@ for (const file of ['app/tools/compare/page.tsx', 'components/tools/CompareFinis
   const component = fs.readFileSync(path.join(root, 'components/tools/CompareFinish.tsx'), 'utf8');
   assert.match(component, /<EvidenceTag kind="data" \/>/, 'The Pace Notes data badge'); assert.ok(component.includes('Not a prediction'));
   assert.match(component, /aria-live="polite" aria-atomic="true"/, 'The answer is announced whole');
-  assert.match(component, /const UNDER = 'Fewer than 100 finishes';/); assert.equal(MIN, 100, 'The sheet’s words name the floor the data applies');
+  // The floor's number is method text and lives on /methodology (rule 15; verify-tools); the sheet only says why a choice is off.
+  assert.match(component, /const UNDER = 'Too few finishes';/); assert.equal(MIN, 100, 'The floor the data applies');
   assert.ok(!/trackAnalytics|posthog/i.test(component), 'The page sends no event of its own');
   assert.match(fs.readFileSync(path.join(root, 'components/methods/MethodsTools.tsx'), 'utf8'), /<Detail id="tools-compare" title="Compare your finish">/, '/methodology#tools-compare exists');
   ok();

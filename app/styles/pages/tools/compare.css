@@ -57,7 +57,7 @@ div.cmp-state p { margin: 0; }
 .cmp-axis span.is-first { transform: none; } .cmp-axis span.is-first::before { left: 0; }
 .cmp-axis span.is-last { transform: translateX(-100%); } .cmp-axis span.is-last::before { left: auto; right: 0; }
 /* The middle half, bracketed under the axis, its median ticked, named on the line below. */
-.cmp-middle { position: relative; height: 34px; margin-top: 6px; }
+.cmp-middle { --mid: 50%; position: relative; height: 34px; margin-top: 6px; }
 .cmp-bracket { position: absolute; top: 0; height: 6px; border: 1.25px solid var(--ink-2); border-top: 0; box-sizing: border-box; }
 .cmp-bracket i { position: absolute; top: 0; bottom: 0; border-left: 1.25px solid var(--ink-2); }
 .cmp-middle-label { position: absolute; top: 12px; left: clamp(5.75rem, var(--mid), calc(100% - 5.75rem)); width: 11.5rem; margin-left: -5.75rem; text-align: center; font-size: .75rem; line-height: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
