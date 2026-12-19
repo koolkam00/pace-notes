@@ -30,6 +30,61 @@ type Props = {
 };
 
 const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
+
+/**
+ * Where the route's two ends are named: of eight places around each mark, the one whose label covers the least of the
+ * route and stays clear of the other label, judged on a phone's box (the smallest the route is drawn at; a wider screen
+ * only gives more room). Returns each name with its position in per cent and its offset in px.
+ */
+function placeNames(pts: [number, number][], ratio: number, joined: boolean): { text: string; style: CSSProperties }[] {
+  const H = ratio < 1.8 ? 124 : 96, W = Math.min(326, H * ratio), h = W / ratio, room = (342 - W) / 2;
+  // The route as points every few px.
+  const dots: [number, number][] = [];
+  for (let i = 1; i < pts.length; i += 1) {
+    const [ax, ay] = [pts[i - 1][0] * W, pts[i - 1][1] * h], [bx, by] = [pts[i][0] * W, pts[i][1] * h];
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
+    for (let k = 0; k <= n; k += 1) dots.push([ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n]);
+  }
+  type Box = [number, number, number, number];
+  const GAP = 9, LH = 12;
+  // [dx, dy] of the label's box from the mark, as fractions of its own width and height, plus a px offset.
+  const around = (w: number): { tx: string; ty: string; box: (x: number, y: number) => Box }[] => {
+    const xs: [string, (x: number) => number][] = [['-50%', (x) => x - w / 2], ['-6px', (x) => x - 6], ['calc(-100% + 6px)', (x) => x - w + 6]];
+    const out: { tx: string; ty: string; box: (x: number, y: number) => Box }[] = [];
+    for (const [tx, fx] of xs) {
+      out.push({ tx, ty: `${GAP}px`, box: (x, y) => [fx(x), y + GAP, w, LH] });
+      out.push({ tx, ty: `calc(-100% - ${GAP}px)`, box: (x, y) => [fx(x), y - GAP - LH, w, LH] });
+    }
+    out.push({ tx: `${GAP + 2}px`, ty: '-50%', box: (x, y) => [x + GAP + 2, y - LH / 2, w, LH] });
+    out.push({ tx: `calc(-100% - ${GAP + 2}px)`, ty: '-50%', box: (x, y) => [x - GAP - 2 - w, y - LH / 2, w, LH] });
+    return out;
+  };
+  const hits = ([x, y, w, hh]: Box, others: Box[]) => {
+    let n = 0;
+    for (const [px, py] of dots) if (px > x - 3 && px < x + w + 3 && py > y - 3 && py < y + hh + 3) n += 1;
+    for (const [ox, oy, ow, oh] of others) if (x < ox + ow + 4 && x + w + 4 > ox && y < oy + oh + 2 && y + hh + 2 > oy) n += 1000;
+    if (x < -room + 2 || x + w > W + room - 2) n += 1000;
+    return n;
+  };
+  const taken: Box[] = [];
+  const pick = (text: string, w: number, [fx, fy]: [number, number]) => {
+    const x = fx * W, y = fy * h;
+    let best = around(w)[0], score = Infinity;
+    // The first of equals: below or above the mark, on the side away from the middle of the box.
+    const order = around(w).sort((a, b) => Number(a.ty.includes('-100%') !== fy < 0.5) - Number(b.ty.includes('-100%') !== fy < 0.5));
+    for (const c of order) { const sc = hits(c.box(x, y), taken); if (sc < score) { score = sc; best = c; } }
+    taken.push(best.box(x, y));
+    return { text, style: { left: `${(fx * 100).toFixed(2)}%`, top: `${(fy * 100).toFixed(2)}%`, transform: `translate(${best.tx}, ${best.ty})` } as CSSProperties };
+  };
+  const start = pts[0], finish = pts[pts.length - 1];
+  if (joined) return [pick('Start and finish', 86, finish)];
+  // The marks themselves are kept clear of the other end's name.
+  taken.push([finish[0] * W - 7, finish[1] * h - 7, 14, 14]);
+  const first = pick('Start', 28, start);
+  taken[0] = [start[0] * W - 7, start[1] * h - 7, 14, 14];
+  return [first, pick('Finish', 34, finish)];
+}
+
 const X_TICKS: Record<UnitSystem, number[]> = { mi: [0, 50, 100, 150, 200, 262], km: [0, 100, 200, 300, 422] };
 
 export default function CourseInstrument({ route, routeKm, routeLen, profile, graded, openKm, race, totals }: Props) {
@@ -70,15 +125,7 @@ export default function CourseInstrument({ route, routeKm, routeLen, profile, gr
   const start = box.pts[0], finish = box.pts[box.pts.length - 1];
   // Start and finish close together (a loop) are one mark with one name.
   const joined = Math.hypot(finish[0] - start[0], (finish[1] - start[1]) / box.ratio) < 0.06;
-  const nameAt = ([x, y]: [number, number], flip = false): CSSProperties => {
-    const above = (y < 0.5) !== flip;
-    return {
-      left: pc(x), top: pc(y),
-      transform: `translate(${x < 0.25 ? '-6px' : x > 0.75 ? 'calc(-100% + 6px)' : '-50%'}, ${above ? 'calc(-100% - 10px)' : '10px'})`,
-    };
-  };
-  // Two names on the same side and near each other would print over one another: the finish's takes the other side.
-  const crowd = !joined && (start[1] < 0.5) === (finish[1] < 0.5) && Math.abs(start[0] - finish[0]) < 0.3;
+  const names = useMemo(() => placeNames(box.pts, box.ratio, joined), [box, joined]);
 
   // ---- The profile.
   const scale = heightScale(profile, u);
@@ -94,7 +141,7 @@ export default function CourseInstrument({ route, routeKm, routeLen, profile, gr
   const y = yOf(elevationAt(profile, km));
   const unit = u === 'mi' ? 'ft' : 'm';
   const tickText = (v: number, i: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-US')}${i === scale.length - 1 ? ` ${unit}` : ''}`;
-  const gutter = Math.max(44, Math.ceil(Math.max(...scale.map((v, i) => tickText(v, i).length)) * 6.6) + 10);
+  const gutter = Math.max(44, Math.ceil(Math.max(...scale.map((v, i) => tickText(v, i).length)) * 7) + 12);
 
   const go = (next: number, say = false) => {
     const to = Math.min(last, Math.max(0, next));
@@ -121,7 +168,7 @@ export default function CourseInstrument({ route, routeKm, routeLen, profile, gr
   return (
     <figure className={`cinst${dragging ? ' is-dragging' : ''}`}>
       <div className="cinst-route" aria-hidden="true">
-        <div className="cinst-route-box" style={{ '--ratio': box.ratio.toFixed(4) } as CSSProperties}>
+        <div className={`cinst-route-box${box.ratio < 1.8 ? ' is-tall' : ''}`} style={{ '--ratio': box.ratio.toFixed(4) } as CSSProperties}>
           <svg viewBox={`0 0 ${VB} ${VH.toFixed(1)}`} preserveAspectRatio="none" focusable="false">
             <path className="cinst-route-all" d={d(box.pts)} vectorEffect="non-scaling-stroke" />
             <path className="cinst-route-run" d={d([...box.pts.slice(0, here.i + 1), here.p])} vectorEffect="non-scaling-stroke" />
@@ -132,19 +179,15 @@ export default function CourseInstrument({ route, routeKm, routeLen, profile, gr
               <i className="cinst-mark is-finish" style={{ left: pc(finish[0]), top: pc(finish[1]) }} />
             </>
           )}
-          {joined ? <span className="cinst-name" style={nameAt(finish)}>Start and finish</span> : (
-            <>
-              <span className="cinst-name" style={nameAt(start)}>Start</span>
-              <span className="cinst-name" style={nameAt(finish, crowd)}>Finish</span>
-            </>
-          )}
+          {names.map((n) => <span key={n.text} className="cinst-name" style={n.style}>{n.text}</span>)}
           <i className="cinst-ring" style={{ left: pc(here.p[0]), top: pc(here.p[1]) }} />
         </div>
       </div>
       <div className="cinst-readout">
         <div className="cinst-readout-text" aria-hidden="true">
           <span className="cinst-key">{reading.label}</span>
-          <span className="cinst-value"><b>{reading.value}</b> <span className="cinst-unit">{reading.unit}{reading.grade ? ` · ${reading.grade}` : ''}</span></span>
+          {/* A height of four digits takes the row beside the steppers: its grade goes on a line of its own. */}
+          <span className={`cinst-value${reading.value.length > 4 && reading.grade ? ' is-long' : ''}`}><b>{reading.value}</b> <span className="cinst-unit">{reading.unit}</span>{reading.grade ? <span className="cinst-grade"><span className="cinst-dot"> · </span>{reading.grade}</span> : null}</span>
         </div>
         <Steppers name={u === 'mi' ? 'mile' : 'kilometre'} onStep={(by) => step(by, true)} atStart={at <= 0} atEnd={at >= last} />
       </div>

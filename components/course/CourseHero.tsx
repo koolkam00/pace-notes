@@ -1,4 +1,5 @@
 import BigNumber from '@/components/ui/BigNumber';
+import Arrow from '@/components/ui/Arrow';
 import Button from '@/components/ui/Button';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { Elevation } from '@/components/story/Units';
@@ -39,15 +40,12 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
   const finishes = page.counted.editions === s.editions ? `\u00a0· ${count(s.finishes)} finishes` : '';
   return (
     <section className={`night course-top${inst ? '' : ' is-plain'}`} data-track-section="hero">
-      <p className="course-back-row"><Link href="/courses" className="course-back">Courses</Link></p>
+      <p className="course-back-row"><Link href="/courses" className="course-back"><Arrow dir="left" />Courses</Link></p>
       <div className="course-top-grid">
         <div className="course-top-head">
           <h1 className="course-title t-title">{race}</h1>
-          {/* The editions the figures are of are the counted ones, and the dek says so (review M9, November 20, 2026); years
-              with results that are not counted are named on one line under it, linked to the edition table. */}
+          {/* The editions the figures are of are the counted ones, and the dek says so (review M9, November 20, 2026). */}
           <p className="hero-dek">{s.editions === 1 ? `One counted edition, ${span}` : `${s.editions} counted editions, ${span}`}{finishes}</p>
-          {also.guard ? <p className="hero-dek course-also"><SectionLink to="all-numbers" className="course-also-link"><Said nugget={also} /></SectionLink></p> : null}
-          {series.guard ? <p className="hero-dek course-series"><Said nugget={series} /></p> : null}
         </div>
         <div className="course-hero-figure">
           {reading.figure ? <BigNumber value={reading.figure.value} unit={reading.figure.unit} sr={reading.figure.sr} size="l" tone="night" /> : null}
@@ -69,6 +67,14 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
         <div id="plan" tabIndex={-1} className="course-top-actions" data-track-section="cta">
           <Button href={planHref(city) ?? '/tools/plan'} block>Plan your {display}</Button>
         </div>
+        {/* The years with results that are not counted, linked to the edition table, and the two races under one label:
+            under the dek from 900 px, after the action on a phone, where the first screen keeps to one reading. */}
+        {also.guard || series.guard ? (
+          <div className="course-top-notes">
+            {also.guard ? <p className="hero-dek course-also"><SectionLink to="all-numbers" className="course-also-link"><Said nugget={also} /></SectionLink></p> : null}
+            {series.guard ? <p className="hero-dek course-series"><Said nugget={series} /></p> : null}
+          </div>
+        ) : null}
       </div>
     </section>
   );

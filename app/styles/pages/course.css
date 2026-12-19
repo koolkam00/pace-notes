@@ -40,9 +40,10 @@
 
 /* ---------- The contents row: text tabs under the hero, in the page's flow (the site-ten spec, section 7; December 19,
    2026: until then a row of outlined 44 px chips). The section in view is underlined in ink. ---------- */
-.course-toc { margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); background: var(--paper); border-bottom: 1px solid var(--rule); }
+.course-toc { background: var(--paper); box-shadow: 0 0 0 100vmax var(--paper), 0 1px 0 100vmax var(--rule); clip-path: inset(0 -100vmax -1px); }
+.course-toc ul { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
 .course-toc ul {
-  display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; white-space: nowrap;
+  display: flex; gap: 14px; margin-block: 0; padding-block: 0; list-style: none; white-space: nowrap;
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
 }
 .course-toc ul::-webkit-scrollbar { display: none; }
@@ -392,10 +393,11 @@
 }
 .course-back-row { display: block; margin: 0; }
 .course-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-right: 12px; font-size: .9375rem; font-weight: 550; letter-spacing: 0; text-transform: none; color: var(--ink-2); text-decoration: none; }
-.course-back::before { content: '←'; color: var(--ink-3); }
+.course-back .arrow-icon { width: 16px; height: 16px; color: var(--ink-3); }
 .course-back:hover { color: var(--ink); text-decoration: none; }
 .course-top .course-title { margin: 0; max-width: none; }
 .course-top .hero-dek { margin: 6px 0 0; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.course-top-notes { margin-top: var(--s-4); }
 .course-top .hero-dek.course-also, .course-top .hero-dek.course-series { margin-top: var(--s-2); font-size: var(--t-small); }
 .course-top .course-hero-figure { display: flex; align-items: flex-end; gap: 14px; margin-top: 18px; min-width: 0; }
 .course-top .course-hero-figure .big-number { flex: none; margin-left: -.04em; font-size: 5rem; line-height: .86; }
@@ -406,30 +408,34 @@
 .course-top-actions[tabindex="-1"]:focus { outline: none; }
 
 /* The route instrument. A selection is an open ink ring (spec 0.2); the run part of the route is inked, the rest quiet. */
-.cinst { --route-h: 104px; margin: 0; min-width: 0; }
-.cinst-route { padding: 22px 8px; }
+.cinst { --route-h: 96px; margin: 0; min-width: 0; }
+.cinst-route { padding: 20px 8px; }
 .cinst-route-box { position: relative; width: min(100%, calc(var(--route-h) * var(--ratio))); aspect-ratio: var(--ratio); margin-inline: auto; }
 .cinst-route-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cinst-route-box path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.cinst-route-all { stroke: var(--mark-quiet); stroke-width: 2.5; }
-.cinst-route-run { stroke: var(--ink); stroke-width: 3; }
+.cinst-route-box.is-tall { --route-h: 124px; }
+.cinst-route-all { stroke: var(--mark-quiet); stroke-width: 2; }
+.cinst-route-run { stroke: var(--ink); stroke-width: 2.5; }
 .cinst-mark, .cinst-ring, .cprof-ring { position: absolute; box-sizing: border-box; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .cinst-mark.is-start { width: 10px; height: 10px; background: var(--paper); border: 2px solid var(--ink); }
 .cinst-mark.is-finish { width: 10px; height: 10px; background: var(--ink); }
 .cinst-mark.is-both { width: 14px; height: 14px; background: var(--ink); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--paper); }
 .cinst-ring { width: 14px; height: 14px; background: var(--paper); border: 3px solid var(--ink); }
-.cinst-name { position: absolute; font-size: var(--t-tick); line-height: 1; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+.cinst-name { position: absolute; padding: 1px 3px; margin: -1px -3px; border-radius: 3px; background: var(--paper); font-size: var(--t-tick); line-height: 1; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
 .cinst-readout { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); min-height: 68px; margin-top: 2px; }
 .cinst-readout-text { display: grid; gap: 4px; min-width: 0; }
 .cinst-key { font-size: .9375rem; font-weight: 600; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cinst-value { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
 .cinst-value b { font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
-.cinst-unit { font-size: 1rem; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cinst-value:not(.is-long) .cinst-grade { margin-left: -4px; }
+.cinst-value.is-long .cinst-grade { flex-basis: 100%; }
+.cinst-value.is-long .cinst-dot { display: none; }
+.cinst-unit, .cinst-grade { font-size: 1rem; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .cprof { position: relative; height: 170px; margin-top: 8px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; border-radius: var(--r-xs); }
 .cprof:focus { outline: none; }
 .cprof:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.cprof-plot { position: absolute; left: var(--y-gutter, 44px); right: 12px; top: 16px; bottom: 54px; }
+.cprof-plot { position: absolute; left: var(--y-gutter, 44px); right: 22px; top: 16px; bottom: 54px; }
 .cprof-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cprof-area { fill: var(--fill-quiet); opacity: .55; }
 .cprof-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -441,6 +447,8 @@
 .cprof-x.is-first { transform: none; }
 .cprof-x.is-first::before { left: 0; }
 .cprof-x.is-last { transform: translateX(-100%); }
+/* The two end labels sit over the needle when it stands at the start or the finish. */
+.cprof-x.is-first, .cprof-x.is-last { z-index: 1; background: var(--paper); box-shadow: 0 0 0 3px var(--paper); }
 .cprof-x.is-last::before { left: auto; right: 0; }
 .cprof-x.is-hidden { visibility: hidden; }
 .cprof-needle { position: absolute; top: -8px; bottom: -28px; width: 0; border-left: 1.25px solid var(--ink); transform: translateX(-.625px); pointer-events: none; }
@@ -467,9 +475,10 @@
   .course-top { padding: 28px 0 64px; }
   .course-top-grid {
     display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 80px;
-    grid-template-areas: ". inst" "head inst" "figure inst" "actions inst" ". inst"; grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-areas: ". inst" "head inst" "notes inst" "figure inst" "actions inst" ". inst"; grid-template-rows: 1fr auto auto auto auto 1fr;
   }
   .course-top-head { grid-area: head; }
+  .course-top-notes { grid-area: notes; margin-top: var(--s-2); }
   .course-top .course-hero-figure { grid-area: figure; margin-top: 44px; gap: 18px; }
   .course-top-inst { grid-area: inst; margin-top: 0; padding-top: 0; border-top: 0; }
   .course-top-actions { grid-area: actions; margin-top: 40px; }
@@ -477,7 +486,7 @@
   .course-top .hero-dek { margin-top: 12px; font-size: 1.0625rem; }
   .course-top .course-hero-figure .big-number { font-size: 8rem; }
   .course-top .course-hero-key { padding-bottom: 14px; font-size: 1.3125rem; }
-  .cinst { --route-h: 190px; }
+  .cinst, .cinst-route-box.is-tall { --route-h: 190px; }
   .cprof { height: 230px; }
   /* Without an instrument the reading takes the width. */
   .course-top.is-plain .course-top-grid { display: block; }
