@@ -115,10 +115,10 @@ const known = replay.editions.filter((e) => Number.isFinite(e.moments?.back_km_a
 const least = known.reduce((a, b) => (b.moments.back_km_at_first < a.moments.back_km_at_first ? b : a));
 const still = figures.replay;
 ok(still, 'the replay has its edition');
-// The run's end (components/home/HomeReplay.client.tsx runEnd): the moment 95% of the sample has finished, so the
+// The run's end (components/home/HomeReplay.client.tsx runEnd): the moment 90% of the sample has finished, so the
 // clock, at one speed, never runs hours on over a nearly empty plot (review round 1, 2026-12-19).
 const replaySource = read('components/home/HomeReplay.client.tsx');
-ok(/const END_SHARE = 0\.95;/.test(replaySource) && /sorted\[Math\.round\(END_SHARE \* \(n - 1\)\)\]\[8\]/.test(replaySource), 'the run ends when 95% of the sample has finished');
+ok(/const END_SHARE = 0\.9;/.test(replaySource) && /sorted\[Math\.round\(END_SHARE \* \(n - 1\)\)\]\[8\]/.test(replaySource), 'the run ends when 90% of the sample has finished');
 ok(/const speed = end\.current \/ RUN_S;/.test(replaySource), 'one clock speed: the run\'s end over its seconds');
 eq([still.slug, still.file, still.first_s, still.last_s, still.back_km], [least.slug, least.file, least.moments.first_finish_s, least.last_finish_s, least.moments.back_km_at_first], 'the edition, its first and last finish and its back');
 eq(still.back, { mi: `mile ${(least.moments.back_km_at_first / 1.609344).toFixed(1)}`, km: `${least.moments.back_km_at_first.toFixed(1)} km` }, 'the back of the field in both units');
@@ -128,9 +128,9 @@ eq(still.version, manifest.files[least.file].sha256, 'the sample is fetched by i
 const sample = json(`public/data/insights/${least.file}`).rows.map((r) => r[8]);
 eq([Math.min(...sample), Math.max(...sample)], [still.first_s, still.last_s], 'the sample holds the first and the last finish of the field');
 const ordered = [...sample].sort((a, b) => a - b);
-const runEnds = ordered[Math.round(0.95 * (ordered.length - 1))];
+const runEnds = ordered[Math.round(0.9 * (ordered.length - 1))];
 ok(runEnds > still.first_s && runEnds < still.last_s, 'the run ends after the first finish and before the last');
-ok(ordered.filter((s) => s > runEnds).length <= 0.05 * ordered.length, 'with no more than 5% of the sample still out');
+ok(ordered.filter((s) => s > runEnds).length <= 0.1 * ordered.length, 'with no more than 10% of the sample still out');
 // The orange mark is named "Finishes first" until it reaches the finish and "First finisher" from then; the still is the latter.
 ok(/const FIRST_WORDS = \{ ahead: 'Finishes first', home: 'First finisher' \} as const;/.test(replaySource) && /lead >= MARATHON \? FIRST_WORDS\.home : FIRST_WORDS\.ahead/.test(replaySource), 'the orange mark is the first finisher only once it has finished');
 

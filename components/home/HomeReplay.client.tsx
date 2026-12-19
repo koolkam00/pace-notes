@@ -42,7 +42,7 @@ type Props = {
 const RUN_S = 40;
 const HOLD_S = 2;
 /** The run ends when this share of the sample has finished. */
-const END_SHARE = 0.95;
+const END_SHARE = 0.9;
 /** The room the ring's name needs to the left of the ring, px: on one line, and on two. */
 const BACK_ROOM = { line: 126, wrap: 74 } as const;
 const FIRST_WORDS = { ahead: 'Finishes first', home: 'First finisher' } as const;
