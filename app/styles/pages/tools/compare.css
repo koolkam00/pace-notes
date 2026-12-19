@@ -19,7 +19,7 @@
 .cmp-among b { display: block; font-size: 1rem; font-weight: 600; line-height: 1.35; color: var(--ink); }
 .cmp-page .cmp-among button {
   flex: none; min-width: 48px; min-height: 48px; padding: 0; margin: 0; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink);
-  font-family: var(--sans); font-size: .9375rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer;
+  font-family: var(--sans); font-size: .9375rem; font-weight: 600; text-align: right; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer;
 }
 .cmp-page .cmp-among button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* One line when the page widened the group a link asked for. */
@@ -133,8 +133,8 @@ div.cmp-state p { margin: 0; }
   .cmp-near dd { font-size: 1rem; }
 }
 
-/* ---------- From 700 px: the field keeps a hand's width and the title grows with the figure ---------- */
-@media (min-width: 700px) and (max-width: 899.98px) {
+/* ---------- From 600 px: the field keeps a hand's width and the title grows with the figure ---------- */
+@media (min-width: 600px) and (max-width: 899.98px) {
   .cmp-page .tool-title { font-size: 2.75rem; }
   .cmp-form { max-width: 36rem; }
 }
