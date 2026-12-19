@@ -94,12 +94,16 @@ module.exports = function shareSets(kit) {
     return courseSvg(art, Math.round(box.w), Math.round(box.h), shape);
   }
 
+  const FRAMED = new Set(['strip', 'lines', 'scatter', 'columns', 'histogram']);
   /** The least height (image px) a chart's drawing takes at the card's full width: its rows and labels at their own size. */
   function leastHeight(card, shape) {
     if (!card.art || card.art.kind !== 'chart' || shape !== 'tall') return 0;
     const markup = renderToStaticMarkup(React.createElement(ChartSvg, { spec: card.art.spec, label: card.art.label, units: 'mi', fit: 1 }));
     const m = /viewBox="0 0 340 ([\d.]+)"/.exec(markup);
-    return m ? Math.ceil((Number(m[1]) * (SHAPES.tall.w - 144)) / 340) + 2 : 0;
+    // A plot over two axes squeezes into any frame, until its notes run into its ticks and names (a swarm shrinks its
+    // dots the same way), so it keeps a frame near the one it has on the wide card.
+    const least = Math.max(Number(m?.[1] ?? 0), FRAMED.has(card.art.spec.form) ? 190 : 0);
+    return m ? Math.ceil((least * (SHAPES.tall.w - 144)) / 340) + 2 : 0;
   }
 
   const sets = {

@@ -32,6 +32,10 @@ on:
       - 'scripts/lib/lookup.cjs'
       - 'scripts/lib/lookup-files.cjs'
       - 'scripts/build-chart-cards.cjs'
+      - 'scripts/share/**'
+      - 'lib/share-card.ts'
+      - 'components/share/ShareCard.tsx'
+      - 'public/og/charts/**'
       - '.github/workflows/charts.yml'
   workflow_dispatch:
 

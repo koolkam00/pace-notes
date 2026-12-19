@@ -283,10 +283,14 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
   const lift = Math.max(0, ...(s.notes ?? []).filter((n) => (n.row ?? 0) === 0 && (n.dy ?? -10) < 0)
     .map((n) => 0.75 * T.note + 2 - (n.dy ?? -10) + lo0 - 4 - head));
   let y = 4 + head + Math.max(lift, spare / 2);
-  const laid = rows.map((row) => {
-    const top = y;
-    const centre = y + (many ? 20 : 0) - row.lo + 2;
-    y += (many ? 20 : 0) + (row.hi - row.lo) + 12;
+  // Under a group's name, a note set over a flat swarm (small dots in a short frame, as on a share card) would run
+  // into the name, so the swarm drops by what the note lacks.
+  const under = (i: number, lo: number) => (many ? Math.max(0, ...(s.notes ?? []).filter((n) => (n.row ?? 0) === i && (n.dy ?? -10) < 0)
+    .map((n) => 0.75 * T.note - (n.dy ?? -10) + lo - 4)) : 0);
+  const laid = rows.map((row, i) => {
+    const top = y, pad = under(i, row.lo);
+    const centre = y + (many ? 20 : 0) + pad - row.lo + 2;
+    y += (many ? 20 : 0) + pad + (row.hi - row.lo) + 12;
     return { ...row, centre, top };
   });
   const bottom = Math.max(y, ctx.fit ? ctx.fit - 28 - titleH : 0);
