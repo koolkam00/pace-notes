@@ -324,7 +324,10 @@ const chartSource = name => fs.readFileSync(path.join(__dirname, '../components'
 // The runner view's pace chart (LineProfile, no Recharts since the October 18, 2026 redesign) takes the same ticks: its
 // domain and every gridline come from paceTicks, labelled with paceLabel.
 assert.match(chartSource('RunnerContext.tsx'), /const axis = paceTicks\([^;]*, units, 6\);\n\s*const grid = axis \? \[\.\.\.new Set\(\[axis\.ticks\[0\][^;]*axis\.ticks\[axis\.ticks\.length - 1\]\]\)\] : \[\];/);
-assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis \? axis\.domain : undefined\}[\s\S]*?yTicks=\{grid\.map\(v => \(\{ value: v, label: clear\(v\) \? tick\(v\) : '' \}\)\)\}/);
+assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis \? axis\.domain : undefined\}[\s\S]*?yTicks=\{grid\.map\(v => \(\{ value: v, label: tick\(v\) \}\)\)\}/);
+// December 19, 2026 (review round 1): every gridline keeps its figure. The labels moved to the plot's left edge, above
+// their lines (gridSide="left"), so the rule that blanked a figure a line would cross at the right end ("clear(v) ?
+// tick(v) : ''") went with the place it guarded; the ticks are still paceTicks' and still labelled by paceLabel.
 
 // The header's units switch works on every page that shows text changing with the units (lib/unit-preference.ts), and
 // the server render stops (so the build stops) when such text is on a page where the switch is inert.

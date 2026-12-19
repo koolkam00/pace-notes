@@ -204,7 +204,9 @@ export function RunnerPeerComparison({ comparison, metrics, units, edition }: { 
   // median, on its outer side; the group at the inner section farthest from that one, on the band's far side.
   const inner = xs.map((_, i) => i).slice(1, -1);
   const own = inner.reduce((best, i) => Math.abs(yours[i] - median[i]) > Math.abs(yours[best] - median[best]) ? i : best, inner[0]);
-  const group = inner.reduce((best, i) => Math.abs(i - own) > Math.abs(best - own) ? i : best, inner[0]);
+  // Kept to the middle sections, clear of the gridline figures at the left edge and of the plot's right edge.
+  const middle = inner.slice(2, -2).length ? inner.slice(2, -2) : inner;
+  const group = middle.reduce((best, i) => Math.abs(i - own) > Math.abs(best - own) ? i : best, middle[0]);
   return <>
     {placement}
     <section className="rc-peer-pacing">
@@ -217,7 +219,7 @@ export function RunnerPeerComparison({ comparison, metrics, units, edition }: { 
         layers={[{ id: 'pace', label: 'Pace', series: [{ id: 'median', values: median, dashed: true }, { id: 'you', values: yours, tone: 'ink' }], band: { lo, hi },
           points: [{ x: xs[0], y: yours[0], kind: 'best' }, { x: lastX, y: yours[end], kind: 'best' }],
           labels: [{ x: xs[own], y: yours[own], text: 'This race', tone: 'ink', priority: 3, prefer: yours[own] >= median[own] ? 'above' : 'below' },
-            { x: xs[group], y: (yours[group] >= median[group] ? lo : hi)[group], text: 'Median and middle 50%', tone: 'quiet', priority: 2, prefer: yours[group] >= median[group] ? 'below' : 'above' }] }]}
+            { x: xs[group], y: (yours[group] >= median[group] ? lo : hi)[group], text: 'Median, middle 50%', tone: 'quiet', priority: 2, prefer: yours[group] >= median[group] ? 'below' : 'above' }] }]}
         label={`Pace by section, higher is slower: this race beside the group median and its middle 50%. ${lateWords(metrics.lateChange, pace.late_change.median)}`}
         height={220} heightMd={260}
         values={<Values id={`rc-peers-${comparison.key}`} caption="This race beside the group" columns={[{ key: 's', label: 'Section' }, { key: 'y', label: 'This race' }, { key: 'm', label: 'Median' }, { key: 'r', label: 'Middle 50%' }]}
