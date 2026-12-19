@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import type { BarsSpec, DumbbellSpec, KeyItem, PyramidSpec, RangeSpec, SlopeSpec, StackedSpec, Tone } from '@/lib/charts/spec';
 import {
-  T, Txt, W, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, type Ctx,
+  T, Txt, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, type Ctx,
 } from './kit';
 
 /**
@@ -28,6 +28,7 @@ const LIGHT: Tone[] = ['signal', 'ink', 'ink2', 'o3', 'o4'];
 const insideText = (t: Tone) => (LIGHT.includes(t) ? 'cx-inside is-dark' : 'cx-inside');
 
 export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const n = s.rows.length;
   const top = s.ref?.label ? 24 : 4;
   const rh = fitRows(n, top + 6, ctx);
@@ -82,6 +83,7 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
 }
 
 export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const n = s.rows.length;
   const lw = labelGutter(s.rows.map((r) => r.label), 130);
   const gaps = s.gap ? s.rows.map((r) => valueText(r.b - r.a, s.gap!, ctx)) : [];
@@ -95,7 +97,7 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
   const own = !!s.key?.length;
   const apart = !own && Math.abs(x(r0.a) - x(r0.b)) > (aw + bw) / 2 + 10;
   const fallback: KeyItem[] = [{ label: s.a, tone: 'quiet', mark: 'ring' }, s.arrow ? { label: s.b, tone: 'ink2', mark: 'arrow' } : { label: s.b, tone: 'ink', mark: 'dot' }];
-  const key = apart ? { node: null, height: 0 } : keyLayout(own ? s.key : fallback, 14);
+  const key = apart ? { node: null, height: 0 } : keyLayout(own ? s.key : fallback, 14, W);
   // A ref's label takes its own line over the plot, under the key and over the mark names, so it never meets them.
   const refLabel = !!s.ref?.label;
   const refY = key.height + 14;
@@ -158,6 +160,7 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
 }
 
 export function Range(s: RangeSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const n = s.rows.length;
   const lw = labelGutter(s.rows.map((r) => r.label), 120);
   const [x0, x1] = span(s.x.min, s.x.max, s.rows.flatMap((r) => [r.lo, r.hi]));
@@ -217,6 +220,7 @@ export function Range(s: RangeSpec, ctx: Ctx): Drawn {
 }
 
 export function Slope(s: SlopeSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const height = ctx.fit ?? s.height ?? 330;
   const top = 30, bottom = height - 12;
   const vals = s.rows.flatMap((r) => [r.a, r.b]);
@@ -256,6 +260,7 @@ export function Slope(s: SlopeSpec, ctx: Ctx): Drawn {
 }
 
 export function Pyramid(s: PyramidSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const n = s.rows.length;
   const rh = fitRows(n, 32, ctx);
   const bar = Math.round(rh * 0.62);
@@ -293,7 +298,8 @@ export function Pyramid(s: PyramidSpec, ctx: Ctx): Drawn {
 }
 
 export function Stacked(s: StackedSpec, ctx: Ctx): Drawn {
-  const key = keyLayout(s.parts.map((p) => ({ label: p.label, tone: p.tone, mark: 'square' as const })), 14);
+  const W = widthOf(ctx);
+  const key = keyLayout(s.parts.map((p) => ({ label: p.label, tone: p.tone, mark: 'square' as const })), 14, W);
   const top = key.height + 2;
   const rowH = ctx.fit ? clamp(Math.floor((ctx.fit - top) / s.rows.length), 46, 66) : 58;
   // The row label sits over its bar; the bar keeps the rest of the row (less a 6-unit gap), so its value text fits inside.

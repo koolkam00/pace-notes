@@ -19,7 +19,13 @@ export const tw = (text: string, size: number = T.label, face: Face = 'i500') =>
 
 /** `fit`: the height the chart must fill (units), when a fixed frame (the card) sets it. */
 /** `bare`: the page states the value axis's title in words above the plot (lib/charts/walk.ts), so a gutter's title is left out of the drawing. */
-export type Ctx = { units: UnitSystem; fit?: number; bare?: boolean };
+/** `w`: the canvas width (units) when it is not the card's 340: a chart's page lays the drawing out again on a wider
+ * canvas for each of its two column widths (components/charts/ChartFrame.tsx), so its type is drawn near 12 to 13 px
+ * instead of growing with the column. `page`: the drawing sits under the page's readout and axis title, so a value
+ * plot starts at its top gridline and a big figure is left to the readout. */
+export type Ctx = { units: UnitSystem; fit?: number; bare?: boolean; w?: number; page?: boolean };
+/** The canvas width a drawing is laid out on. */
+export const widthOf = (ctx: Ctx) => ctx.w ?? W;
 
 /** A value between bounds. */
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -133,11 +139,12 @@ export function Notes({ notes, px, ctx, avoid }: {
           for (const a of avoid) {
             if (a.y0 >= y1 || a.y1 <= y0 || a.x0 >= x0() + w + 4 || a.x1 + 4 <= x0()) continue;
             const right = a.x1 + 6 - x0();
-            if (x0() + right + w <= W) tx += right;
+            if (x0() + right + w <= widthOf(ctx)) tx += right;
             else tx -= x0() + w + 6 - a.x0;
           }
         }
-        const cls = `cx-note${n.tone === 'signal' ? ' is-signal' : n.tone === 'quiet' ? ' is-quiet' : ''}`;
+        // On a chart's page a note in ink names the comparison mark, so it reads in full ink beside the signal's label.
+        const cls = `cx-note${n.tone === 'signal' ? ' is-signal' : n.tone === 'quiet' ? ' is-quiet' : n.tone === 'ink' && ctx.page ? ' is-strong' : ''}`;
         return (
           <g key={i}>
             {n.leader ? <line className={`cx-leader${n.tone === 'signal' ? ' is-signal' : ''}`} x1={r1(x)} y1={r1(y)} x2={r1(tx)} y2={r1(ty + (n.dy !== undefined && n.dy > 0 ? -T.note + 2 : 4))} /> : null}
@@ -152,12 +159,12 @@ export function Notes({ notes, px, ctx, avoid }: {
 }
 
 /** A key row (only for encodings a direct label does not name), wrapped to the canvas. Returns its height. */
-export function keyLayout(items: KeyItem[] | undefined, y: number) {
+export function keyLayout(items: KeyItem[] | undefined, y: number, width: number = W) {
   if (!items?.length) return { node: null, height: 0 };
   let x = 0, row = 0;
   const placed = items.map((k) => {
     const w = 18 + tw(k.label, T.tick) + 14;
-    if (x + w > W && x > 0) { x = 0; row++; }
+    if (x + w > width && x > 0) { x = 0; row++; }
     const at = { k, x, y: y + row * 20 };
     x += w;
     return at;

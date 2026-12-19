@@ -64,7 +64,7 @@ export default function RoundNumbersBody() {
 
   const bubbleMark = String(rescue.values.mark);
   // The opener's instrument: the H1's minute against the curve, as two marks on one count scale (what the curve expected,
-  // what came), so the figure's "1.7×" is drawn, not only said, and a desktop opener's right half holds it.
+  // what came), so the figure's ratio is drawn, not only said, and a desktop opener's right half holds it.
   const topRow = ft.marks.find((m) => m.mark === top.values.mark);
   const scaleTop = topRow ? Math.ceil(Math.max(topRow.minute_before, topRow.expected_minute_before) / 5000) * 5000 : 0;
   const instrument = top.guard && topRow && scaleTop > 0 ? (
@@ -96,13 +96,17 @@ export default function RoundNumbersBody() {
               // The steps turn the lens (ScrollyLens), so the beat draws no lens control of its own (round 5: a lens, a
               // scrubber and four steps were three controls on one beat).
               lens={{ label: 'Show', ...LENS }} lensControl={false} ratioAt={ratioAt}
-              keyLabels={{ bin: 'Each minute', mark: 'Minute before a round mark', curve: 'The curve: where finishes would fall if no minute were special' }}
+              // Named on the plot, no key (2026-12-19, the site-ten spec 0.5): the reading's minute by its mark, the
+              // curve on its own line, and the count axis in a title that also says what the dark minutes and the line are.
+              axisTitle="Finishes in each minute. Dark: the minute before an hour or half-hour. Line: where finishes would fall if no minute were special."
+              labels={[{ x: topMinute, text: `minute before ${top.values.mark}`, tone: 'signal' }]}
+              curveLabel={{ x: 330, text: 'the curve' }}
               ratioBase="1×"
               scrub={{
                 label: `Finish minute, ${hm(LO)} to ${hm(HI)}`,
                 points: { x: xs, keys: bins.map((b) => binKey(b.x)), values: bins.map((b) => count(b.n)),
-                  // One decimal, as the figure above it says "1.7×" (the marks' two-decimal ratios are in All numbers).
-                  side: [{ label: 'Against the curve', values: bins.map((b) => (Number.isFinite(ratio(b)) ? `${ratio(b).toFixed(1)}×` : '—')) }] },
+                  // Two decimals, as the figure above it and All numbers say it (2026-12-19, the site-ten spec 0.4).
+                  side: [{ label: 'Against the curve', values: bins.map((b) => (Number.isFinite(ratio(b)) ? `${ratio(b).toFixed(2)}×` : '—')) }] },
                 // The chart opens on step one (the busiest minute), so its first readout adds to the reading above;
                 // the reading's minute is its home, the tower that stays orange.
                 initial: busiestAt, home: topAt, detents, stepName: 'minute',

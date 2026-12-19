@@ -1,5 +1,5 @@
 /* The closing stack (components/ChapterEnd.tsx) and the next card (components/NextCard.tsx; the redesign spec, section
-   2.6). In one phone screen: the night next card (one link: kicker, title, the reading, the go button), "← previous"
+   2.6). In one phone screen: the night next card (one link: kicker, title, the reading, the arrow), "← previous"
    and "How we know", then "Was this useful?". Whitespace and hairlines between, never boxes. */
 
 .chapter-end { display: grid; gap: var(--s-5); max-width: var(--measure-figure); margin-top: var(--beat-gap); }
@@ -27,8 +27,11 @@
 .next-card-key { max-width: 26ch; font-family: var(--sans); font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-2); }
 .next-card-go {
   position: absolute; right: var(--s-5); bottom: var(--s-5); display: grid; place-items: center; width: 48px; height: 48px;
-  border-radius: 50%; background: var(--accent); color: var(--on-accent); transition: transform var(--d-quick) var(--ease-out);
+  color: var(--ink); transition: transform var(--d-quick) var(--ease-out);
 }
+/* The plain arrow every other door ends on, in the card's ink (December 19, 2026, the site-ten review: the filled orange
+   disc was a second orange control on pages that already have a primary button; the whole card is the link). */
+.next-card-go .arrow-icon { width: 24px; height: 24px; }
 .next-card:hover .next-card-go, .next-card:focus-visible .next-card-go { transform: translateX(4px); }
 
 /* The finish (/tools/plan): no link of its own, two ways on. */

@@ -63,8 +63,8 @@
 .viz-frame .is-pick .scrub-plot { cursor: pointer; }
 /* A dot strip's chosen dot fills with ink at its own size (round 5: grown, it covered its stacked neighbours), or keeps
    its signal on the subject: a ring is only ever the reader. */
-.viz-frame.dot-strip .scrub-ring { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--paper); }
-.viz-frame.dot-strip.has-subject .scrub:not(.is-away) .scrub-ring { background: var(--signal); }
+.viz-frame.dot-strip .scrub-ring { box-sizing: border-box; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; background: var(--paper); border: 2.5px solid var(--ink); box-shadow: 0 0 0 1.5px var(--paper); }
+.viz-frame.dot-strip.has-subject .scrub:not(.is-away) .scrub-ring { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: var(--signal); border: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .viz-frame .scrub-detents i.is-flash { animation: none; }

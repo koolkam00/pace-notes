@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 import type { Axis, Band, ColumnsSpec, HistogramSpec, LinesSpec, MultiplesSpec, Ref, RidgelineSpec, ScatterSpec, StripSpec } from '@/lib/charts/spec';
 import {
-  Notes, T, Txt, W, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
+  Notes, T, Txt, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
 } from './kit';
 import type { Drawn } from './rows';
 import { mainSeries } from '@/lib/charts/walk';
@@ -14,13 +14,13 @@ import { mainSeries } from '@/lib/charts/walk';
 const path = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${r1(x)} ${r1(y)}`).join('');
 
 /** The plot box of an x–y form: the value labels sit inside it, the x ticks (and title) under it. */
-function box(height: number, x: Axis, rightGutter = 0) {
+function box(W: number, height: number, x: Axis, rightGutter = 0) {
   const top = 22;
   const bottom = height - 26 - (x.title ? 20 : 0);
   return { top, bottom, left: 0, right: W - rightGutter };
 }
 
-function XTitle({ a, y }: { a: Axis; y: number }) {
+function XTitle({ a, y, w: W }: { a: Axis; y: number; w: number }) {
   return a.title ? <Txt x={W / 2} y={y} cls="cx-tick is-quiet" anchor="middle">{a.title}</Txt> : null;
 }
 
@@ -82,10 +82,11 @@ function Refs({ refs, xs, ys, b, ctx }: { refs?: Ref[]; xs: (v: number) => numbe
 }
 
 export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const height = ctx.fit ?? s.height ?? 300;
   const ends = s.series.filter((se) => (se.labelAt ?? 'end') === 'end');
   const gutter = ends.length ? Math.min(130, Math.max(...ends.map((se) => tw(se.label, T.label, 'i600'))) + 10) : 6;
-  const b = box(height, s.x, gutter);
+  const b = box(W, height, s.x, gutter);
   const xs = scale(s.x.min, s.x.max, b.left + 2, b.right);
   const ys = s.y.invert ? scale(s.y.min, s.y.max, b.top + 8, b.bottom) : scale(s.y.min, s.y.max, b.bottom, b.top + 8);
   const yt = axisTicks(s.y, ctx, 4), xt = axisTicks(s.x, ctx, 5);
@@ -114,7 +115,7 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
       })}
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
-      <XTitle a={s.x} y={height - 4} />
+      <XTitle a={s.x} y={height - 4} w={W} />
       <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} avoid={yLabelBoxes(s.y, yt, ys, b.left, ctx, s.y.title)} />
     </g>
   );
@@ -122,14 +123,35 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
   return { height, node, marks: main.points.map(([x, y]) => ({ x: xs(x), y: b.bottom, from: ys(y) })) };
 }
 
+/**
+ * The top margin of a value plot on the page: `base`, grown until every note set over a mark keeps its text inside the
+ * canvas (a note's first line is about 12 units tall over its baseline).
+ */
+function pageTop(base: number, notes: { y?: number; dy?: number }[] | undefined, ysAt: (top: number) => (v: number) => number): number {
+  let top = base;
+  for (let pass = 0; pass < 4; pass++) {
+    const ys = ysAt(top);
+    const lowest = Math.min(Infinity, ...(notes ?? []).filter((n) => n.y !== undefined).map((n) => ys(n.y!) + (n.dy ?? -10) - 12));
+    if (lowest >= 1) break;
+    top += Math.ceil(1 - lowest);
+  }
+  return top;
+}
+
 const rank = (t: string) => (t === 'signal' ? 3 : t === 'ink' ? 2 : t === 'ink2' ? 1 : 0);
 
 export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const height = ctx.fit ?? s.height ?? 280;
-  const yMax = Math.max(s.y.max, ...s.bins.map((bin) => bin.v));
-  const yt = axisTicks({ ...s.y, max: yMax }, ctx, 3), xt = axisTicks(s.x, ctx, 5);
+  const tallest = Math.max(...s.bins.map((bin) => bin.v));
+  const full = Math.max(s.y.max, tallest);
+  const yt = axisTicks({ ...s.y, max: full }, ctx, 3), xt = axisTicks(s.x, ctx, 5);
+  // On the page the plot starts at its top gridline (the axis title sits right over it): the domain ends at the top
+  // tick when every bar fits under it, and the top margin is only what a label over the plot needs.
+  const yMax = ctx.page && yt.length && tallest <= yt[yt.length - 1] ? yt[yt.length - 1] : full;
   const gut = gutterFor(s.y, yt, ctx);
-  const b = { ...box(height, s.x), left: gut };
+  const b = { ...box(W, height, s.x), left: gut };
+  if (ctx.page) b.top = pageTop(s.refs?.some((rf) => rf.axis === 'x' && rf.label) ? 22 : 4, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8));
   const xs = scale(s.x.min, s.x.max, b.left, b.right);
   const ys = scale(s.y.min, yMax, b.bottom, b.top + 8);
   const gap = (xs(s.bins[0].x1) - xs(s.bins[0].x0)) > 5 ? 0.8 : 0;
@@ -145,7 +167,7 @@ export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
       <Refs refs={s.refs} xs={xs} ys={ys} b={b} ctx={ctx} />
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
-      <XTitle a={s.x} y={height - 4} />
+      <XTitle a={s.x} y={height - 4} w={W} />
       <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} />
     </g>
   );
@@ -153,12 +175,16 @@ export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
 }
 
 export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const height = ctx.fit ?? s.height ?? 280;
   const n = s.cols.length;
-  const [y0, y1] = [Math.min(s.y.min, ...s.cols.map((c) => c.value)), Math.max(s.y.max, ...s.cols.map((c) => c.value))];
-  const yt = axisTicks({ ...s.y, min: y0, max: y1 }, ctx, 3);
+  const tallest = Math.max(...s.cols.map((c) => c.value));
+  const [y0, full] = [Math.min(s.y.min, ...s.cols.map((c) => c.value)), Math.max(s.y.max, tallest)];
+  const yt = axisTicks({ ...s.y, min: y0, max: full }, ctx, 3);
+  // On the page the plot starts at its top gridline, as a histogram's does.
+  const y1 = ctx.page && yt.length && tallest <= yt[yt.length - 1] ? yt[yt.length - 1] : full;
   const gut = gutterFor(s.y, yt, ctx);
-  const b = { top: 22, bottom: height - 26, left: gut, right: W };
+  const b = { top: ctx.page && !s.ref?.label ? 12 : 22, bottom: height - 26, left: gut, right: W };
   const slot = (b.right - b.left) / n;
   const bw = Math.max(2, slot * (n > 24 ? 0.78 : 0.66));
   const cx = (i: number) => b.left + slot * (i + 0.5);
@@ -197,8 +223,9 @@ type Box = { x0: number; y0: number; x1: number; y1: number };
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 export function Scatter(s: ScatterSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const height = ctx.fit ?? s.height ?? 320;
-  const b = box(height, s.x);
+  const b = box(W, height, s.x);
   const xs = scale(s.x.min, s.x.max, b.left + 4, b.right - 4);
   const ys = scale(s.y.min, s.y.max, b.bottom - 4, b.top + 10);
   const yt = axisTicks(s.y, ctx, 4), xt = axisTicks(s.x, ctx, 5);
@@ -228,7 +255,7 @@ export function Scatter(s: ScatterSpec, ctx: Ctx): Drawn {
       {labels.map((l) => <Txt key={l.t} x={l.x} y={l.y} cls={`cx-tick is-label ${textTone(l.tone as never)}`} anchor={l.anchor} halo>{l.t}</Txt>)}
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
-      <XTitle a={s.x} y={height - 4} />
+      <XTitle a={s.x} y={height - 4} w={W} />
       <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} avoid={yLabelBoxes(s.y, yt, ys, b.left, ctx, s.y.title)} />
     </g>
   );
@@ -255,6 +282,7 @@ function swarm(xs: number[], r: number): number[] {
 }
 
 export function Strip(s: StripSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const many = s.groups.length > 1;
   const xt = axisTicks(s.x, ctx, 5);
   const titleH = s.x.title ? 20 : 0;
@@ -325,7 +353,7 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
       }) : null}
       <line className="cx-axis" x1={0} x2={W} y1={bottom} y2={bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={bottom} left={0} right={W} ctx={ctx} />
-      <XTitle a={s.x} y={height - 4} />
+      <XTitle a={s.x} y={height - 4} w={W} />
       <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined ? null : [xs(n.x), laid[n.row ?? 0]?.centre ?? 0])} />
     </g>
   );
@@ -333,6 +361,7 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
 }
 
 export function Multiples(s: MultiplesSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const cols = s.cols;
   const gx = 12, gy = 14;
   const pw = (W - gx * (cols - 1)) / cols;
@@ -372,6 +401,7 @@ export function Multiples(s: MultiplesSpec, ctx: Ctx): Drawn {
 }
 
 export function Ridgeline(s: RidgelineSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const n = s.rows.length;
   const over = s.overlap ?? 1.6;
   const natural = n <= 6 ? 40 : n <= 10 ? 30 : 22;
@@ -402,7 +432,7 @@ export function Ridgeline(s: RidgelineSpec, ctx: Ctx): Drawn {
       <Refs refs={s.refs} xs={xs} ys={() => 0} b={{ top: 8, bottom, left: lw, right: W }} ctx={ctx} />
       <line className="cx-axis" x1={lw} x2={W} y1={bottom} y2={bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={bottom} left={lw} right={W} ctx={ctx} />
-      <XTitle a={s.x} y={height - 4} />
+      <XTitle a={s.x} y={height - 4} w={W} />
       <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.x === undefined ? null : [xs(nt.x), top + (nt.row ?? 0) * rh - rh])} />
     </g>
   );

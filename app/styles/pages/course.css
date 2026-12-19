@@ -78,9 +78,9 @@
   margin: 0; max-width: 24ch; font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440; font-size: var(--t-h2);
   line-height: 1.1; letter-spacing: -.018em; color: var(--ink); text-wrap: balance;
 }
-/* One accent per screen (round 3): only an H1's italic is orange, so a beat's italic is ink and the chart's marks carry
-   the signal (base.css .t-h2 em; layout lint check 9). */
-.course-h2 em { font-style: italic; font-weight: inherit; color: inherit; }
+/* A beat's italic phrase is signal ink, as every sentence headline's is (December 19, 2026, the site-ten spec 0.5;
+   base.css .t-h2 em; layout lint check 9: one phrase per headline). */
+.course-h2 em { font-style: italic; font-weight: inherit; color: var(--signal-ink); }
 .course-beat-body { margin-top: var(--s-4); min-width: 0; }
 .course-beat-body > * + * { margin-top: var(--s-5); }
 .course-beat-body .viz-frame { max-width: none; }

@@ -12,7 +12,8 @@ import { extent, linear, pc } from './scale';
  * A dot strip (the redesign spec, section 3.6): one 10 px dot per item along a value axis, ranked by value, never A to
  * Z. Dots that would touch stack upward. The subject is signal and named by the readout; the extremes are labelled;
  * items with too few editions are hollow; the rest quiet. Tap a dot (the nearest wins) to read it out: the chosen dot
- * grows and fills with ink (signal on the subject), never a ring, which is only ever the reader. The strip opens on the
+ * becomes an open ink ring (paper fill, 2.5 px ink line; the site-ten spec, section 0.2: an open ring is you, or what
+ * you selected), the subject at home staying the signal. Until December 19, 2026 the chosen dot filled with ink. The strip opens on the
  * subject, or, with `prompt` (where the heading already says the subject's value), on nothing: the readout holds the
  * prompt until a dot is picked, and the key names the subject's dot (unless `labelSubject` names it on the dot).
  *
@@ -36,10 +37,15 @@ const RING = 12;
 /** Where `named` labels are placed: a plot this wide (they hide on narrower ones, and below a 900 px screen). */
 const WIDE = 720;
 
-export default function DotStrip({ items, domain, ticks, label, readoutKey, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, lesser = 'hollow' }: {
+export default function DotStrip({ items, domain, ticks, label, readoutKey, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, keepEnds = false, lesser = 'hollow' }: {
   items: StripItem[]; domain?: [number, number]; ticks: { value: number; label: string }[]; label: string;
   /** The value axis's title in words, above the plot. */
   axisTitle?: ReactNode;
+  /** Px kept over the tallest stack for the labels (44 by default; a strip that names only its two ends needs 28). */
+  headroom?: number;
+  /** The two ends keep their names while the pick ring stands on them, so the strip never opens with one end named and
+   *  the other, the ringed one, bare (/finish-times; the readout names the ringed dot as well). */
+  keepEnds?: boolean;
   /** How an item with too few editions (`hollow`) is drawn: a hollow dot, or (`small`) a smaller quiet dot, where an
    *  open ring must stay the reader's own mark (the course pages; the site-ten spec, section 0.2). */
   lesser?: 'hollow' | 'small';
@@ -87,7 +93,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
     levels[i] = level;
   }
   const top = Math.max(0, ...levels);
-  const height = 44 + (top + 1) * STEP + 8;
+  const height = headroom + (top + 1) * STEP + 8;
   const base = 1 - 10 / height;
   const yOf = (level: number) => base - (level * STEP) / height;
   const subject = sorted.findIndex((s) => s.subject);
@@ -96,7 +102,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
   // so that dot carries no label of its own: the labels name the extremes it is not. With a prompt the strip opens on
   // nothing, so both extremes carry their labels, in one treatment. labelSubject names the subject too, extreme or not.
   const opened = prompt ? -1 : Math.max(0, subject);
-  const labelled = new Set<number>([...(ends ? ends.map((e) => sorted.indexOf(e)) : []), ...(labelSubject && subject >= 0 ? [subject] : [])].filter((i) => i !== opened || (labelSubject && i === subject)));
+  const labelled = new Set<number>([...(ends ? ends.map((e) => sorted.indexOf(e)) : []), ...(labelSubject && subject >= 0 ? [subject] : [])].filter((i) => keepEnds || i !== opened || (labelSubject && i === subject)));
   const pxOf = (i: number) => x(sorted[i].value) * REF_WIDTH;
   // The subject's own label wins: an extreme within one label's width of it is left to the readout, so neither label's
   // leader climbs through the other (critic round 5: Hamburg's leader ran through "Valencia" beside it).
@@ -116,7 +122,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
   // A label hides while the pick ring is on its dot (Scrubber's is-under): the readout names it then.
   // The subject's own label (labelSubject) stands clear of the pick ring it opens with and never hides under it.
   // Every signal dot's label is in the signal (a strip may mark both ends a heading names); the opening one is first.
-  const lab: LabelItem[] = [...labelled].map((i) => ({ id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(lift(i)), priority: i === subject ? 3 : sorted[i].subject ? 2 : 1, tone: sorted[i].subject ? 'signal' : 'ink', size: i === subject ? 14 : 13, gap: i === subject ? RING + 2 : 10, prefer: 'above' as const, ...(i === subject && labelSubject ? {} : { at: i }) }));
+  const lab: LabelItem[] = [...labelled].map((i) => ({ id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(lift(i)), priority: i === subject ? 3 : sorted[i].subject ? 2 : 1, tone: sorted[i].subject ? 'signal' : 'ink', size: i === subject ? 14 : 13, gap: i === subject ? RING + 2 : keepEnds ? 12 : 10, prefer: 'above' as const, ...((i === subject && labelSubject) || keepEnds ? {} : { at: i }) }));
   const labels = placeLabels(lab, { height, avoid: sorted.map((s, i) => ({ x: x(s.value), y: yOf(levels[i]), r: R })) });
   // A leader goes with its label: none for a label the placement dropped, and hidden at the widths its label hides at
   // (a leader left under another dot's label read as pointing at that dot; WP9 round 4).
@@ -170,7 +176,9 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
   }
   const plot = (
     <Plot>
-      <Baseline y={base} />
+      {/* The axis rule runs under the dots (the plot's foot), one unbroken line: through their centres, where it ran
+          until December 19, 2026, each dot's halo of the page cut it into dashes. */}
+      <Baseline />
       {/* The subject's own label never hides under the pick ring it opens with (labelSubject), nor does its leader. */}
       {leaders.map((l) => <rect key={`ld${l.i}`} className={`leader ${l.cls}`.trim()} data-scrub-i={labelSubject && l.i === subject ? undefined : l.i} x={pc(x(sorted[l.i].value))} width={1} transform="translate(-0.5 0)" y={pc(l.y0)} height={pc(Math.max(0, l.y1 - l.y0))} />)}
       {wide.map((n) => <rect key={`nl${n.i}`} className="leader w720 md-only" data-scrub-i={n.i} x={pc(x(sorted[n.i].value))} width={1} transform="translate(-0.5 0)" y={pc(n.y0)} height={pc(Math.max(0, n.y1 - n.y0))} />)}

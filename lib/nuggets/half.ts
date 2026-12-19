@@ -29,15 +29,15 @@ function underAt(field: HalfField, s: number) {
 
 // ---------- /half: half finishes in verified results ----------
 
-/** /half reading: just over half of half finishes came in under 2:00 (verified, and the same in every usable result). */
+/** /half reading: 55% of half finishes came in under 2:00 (verified, and over half in every usable result too). */
 export function halfFieldFrom(field: HalfField): Nugget {
   const u = underAt(field, 7200);
   const all = field.checks.all_usable.under_7200;
   const floors = field.cohort.finishes >= MIN_CELL && field.cohort.editions >= MIN_EDITIONS;
   const guard = floors && between(all, 0.5, 0.6) && Number.isFinite(u.all);
-  const headline = between(u.all, 0.5, 0.6)
-    ? 'Just over half of half marathon finishes came in under *2:00*.'
-    : `*${pct(u.all)}* of half marathon finishes came in under 2:00.`;
+  // Until December 19, 2026 a share between one half and 60% read "Just over half of half marathon finishes…": the
+  // doubled "half" stumbled, and the plot under it named the share as a number anyway. The sentence states the share.
+  const headline = `*${pct(u.all)}* of half marathon finishes came in under 2:00.`;
   const p50 = field.quantiles.all.p50;
   return {
     id: 'half.field', page: '/half', denominator: 'half',
@@ -67,7 +67,7 @@ export function halfUnderFrom(field: HalfField): Nugget {
   };
 }
 
-/** /half beat 2: the minute before 2:00 held 1.2× the finishes a smooth curve expects (the goal pages' wording). */
+/** /half beat 2: the minute before 2:00 held 1.21× the finishes a smooth curve expects (two decimals, as its column and its table print it; one decimal until December 19, 2026). */
 export function halfCrowdFrom(field: HalfField): Nugget {
   const m = field.marks.find((x) => x.minutes === 120);
   const guard = !!m && m.ratio >= 1.15 && m.ratio_ci95[0] > 1 && m.minute_before >= MIN_CELL;
@@ -76,7 +76,7 @@ export function halfCrowdFrom(field: HalfField): Nugget {
     values: { ratio: m?.ratio ?? NaN, ratio_lo: m?.ratio_ci95[0] ?? NaN, ratio_hi: m?.ratio_ci95[1] ?? NaN,
       minute_before: m?.minute_before ?? NaN, expected_minute_before: m?.expected_minute_before ?? NaN },
     guard,
-    headline: m ? `The minute before 2:00 held *${ratio(m.ratio, 1)}* the finishes a smooth curve expects.` : '',
+    headline: m ? `The minute before 2:00 held *${ratio(m.ratio, 2)}* the finishes a smooth curve expects.` : '',
     fallback: 'Finishes in the minute before each round time.',
     figure: null,
   };
@@ -349,8 +349,8 @@ export function halfPaceFrom(p: HalfPacing | null): Nugget {
     values: p && o && e && l && x ? { median: o.median, results: o.n, editions: o.e, labels: o.l, editions_equal_median: e.median, labels_equal_median: l.median,
       without_label_min: x.median_min, without_label_max: x.median_max, editions_above_zero: e.above_zero } : {},
     guard,
-    headline: o ? `After 10 km, the typical half ran about *${pct(o.median)} slower*.` : '',
-    fallback: 'Pace after 10 km of a half, against the first 10 km.',
+    headline: o ? `After 10K, the typical half ran about *${pct(o.median)} slower*.` : '',
+    fallback: 'Pace after 10K of a half, against the pace to 10K.',
     figure: null,
   };
 }
@@ -365,8 +365,10 @@ export function halfPaceFasterFrom(p: HalfPacing | null): Nugget {
     id: 'half.paceFaster', page: '/half#pace', denominator: 'half',
     values: p && o && e && x ? { faster: o.faster, editions_equal_faster: e.faster, without_label_min: x.faster_min, without_label_max: x.faster_max } : {},
     guard,
-    headline: o ? `*${pct(o.faster)}* ran the last 11.1 km faster than the first 10 km.` : '',
-    fallback: 'The last 11.1 km against the first 10 km, result by result.',
+    // The two stretches are named by the timing mat ("10K"), never by a distance in one unit: until December 19, 2026
+    // the sentence said "the last 11.1 km … the first 10 km" under a unit switch set to miles.
+    headline: o ? `*${pct(o.faster)}* ran faster from 10K to the finish than before it.` : '',
+    fallback: 'Pace from 10K to the finish against the pace to 10K, result by result.',
     figure: null,
   };
 }
@@ -526,7 +528,7 @@ export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLin
     crowd: two ? `${count(two.minute_before)} finishes came in at ${clock(two.minutes * 60 - 60)}, where the smooth curve expects about ${count(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.${crowdOk
       ? (taller
         ? ` The minute before 1:30 stood a little taller against its curve, ${ratio(marks[90].ratio, 2)}; before 1:45, 2:15 and 2:30, about ${ratio(median(others), 2)}.`
-        : ` The minute before 1:30 held ${ratio(marks[90].ratio, 1)} too; before 1:45, 2:15 and 2:30, about ${ratio(median(others), 2)}.`)
+        : ` The minute before 1:30 held ${ratio(marks[90].ratio, 2)} too; before 1:45, 2:15 and 2:30, about ${ratio(median(others), 2)}.`)
       : ''}` : null,
     crowdNamed: crowdOk ? [90] : [],
     crowdKey: two && most ? `${two.mark}: the most extra finishes` : null,

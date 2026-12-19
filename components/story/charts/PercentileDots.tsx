@@ -54,7 +54,9 @@ function binned(xs: number[], marked: number): { x: number; level: number }[] {
   return dots.map(({ x, level }) => ({ x, level }));
 }
 
-export default function PercentileDots({ layer, domain, ticks, label, values }: {
+export default function PercentileDots({ layer, domain, ticks, label, values, axisTitle }: {
+  /** The axis's title in words, above the plot. */
+  axisTitle?: ReactNode;
   layer: DotLayer; domain: [number, number]; ticks: { value: number; label: string }[]; label: string; values?: ReactNode;
 }) {
   const x = linear(domain);
@@ -74,9 +76,16 @@ export default function PercentileDots({ layer, domain, ticks, label, values }: 
     // Above the tallest column within the label's reach, so a crowded neighbour never covers it.
     const reach = textWidth(layer.mark.text, 14) / 2 + r + 2;
     const near = d.filter((p) => Math.abs(p.x - mx) * width < reach).map((p) => p.level);
-    const placed = placeLabels([{ id: 'mark', text: layer.mark.text, x: mx, y: yOf(Math.max(topUnder, ...near)), priority: 3, size: 14, tone: 'ink', gap: r + 14, prefer: 'above' }],
-      { height, width, avoid: d.map((p) => ({ x: p.x, y: yOf(p.level), r })) });
-    const lab = placed[0];
+    // The band's name is a direct label too (the site-ten spec, section 0.5: no legend): it ends over the band's first
+    // column, above the shorter columns to its left. Where it finds no room it is left out and the key names the band.
+    const b0 = d[layer.band[0]];
+    const bandTop = Math.max(...d.filter((p) => Math.abs(p.x - b0.x) * width < textWidth(layer.bandLabel, 13) + r).filter((p) => p.x <= b0.x + 1e-9).map((p) => p.level));
+    const placed = placeLabels([
+      { id: 'mark', text: layer.mark.text, x: mx, y: yOf(Math.max(topUnder, ...near)), priority: 3, size: 14, tone: 'ink', gap: r + 14, prefer: 'above' },
+      { id: 'band', text: layer.bandLabel, x: b0.x, y: yOf(bandTop), priority: 2, size: 13, tone: 'ink', gap: r + 6, prefer: 'above-left' },
+    ], { height, width, avoid: d.map((p) => ({ x: p.x, y: yOf(p.level), r })) });
+    const lab = placed.find((l) => l.id === 'mark')!;
+    banded[size] = placed.some((l) => l.id === 'band' && l.minWidth === 0);
     // The leader: from under the label to the top of the dots under the value (px, from the label's anchor point). The
     // label stands 14 px over the dots, so a 7 px tick always shows where the value is, on both widths (round 6).
     const from = lab.dy + 4, to = (yOf(topUnder) - lab.y) * height - r - 3;
@@ -93,6 +102,7 @@ export default function PercentileDots({ layer, domain, ticks, label, values }: 
       </g>
     );
   };
+  const banded: Record<string, boolean> = {};
   const plot = (
     <Plot>
       <Baseline />
@@ -102,8 +112,8 @@ export default function PercentileDots({ layer, domain, ticks, label, values }: 
   );
   return (
     <ChartFrame className="percentile-dots" label={label} height={heightOf('phone')} heightMd={heightOf('wide')}
-      plot={plot} axis={<Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} />}
-      keys={[{ label: layer.bandLabel, mark: 'dot', tone: 'ink' }, ...(layer.each ? [{ label: layer.each, mark: 'none' as const }] : [])]}
+      plot={plot} axis={<Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} />} axisTitle={axisTitle}
+      keys={[...(banded.phone && banded.wide ? [] : [{ label: layer.bandLabel, mark: 'dot' as const, tone: 'ink' as const }]), ...(layer.each ? [{ label: layer.each, mark: 'none' as const }] : [])]}
       values={values} />
   );
 }
