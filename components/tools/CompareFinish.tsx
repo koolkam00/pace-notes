@@ -63,9 +63,9 @@ function Crowd({ dist, minute, onPick }: { dist: CompareDist; minute: number; on
     return `${d}L${b - from} 1000Z`;
   };
   const lines = gridlines(cols.peak);
-  const per = cols.step === 1 ? 'a minute' : `every ${cols.step} minutes`;
+  const per = cols.step === 1 ? 'minute' : `${cols.step} minutes`;
   const hours = [2, 3, 4, 5, 6, 7];
-  const label = `Finishes in each ${cols.step === 1 ? 'minute' : `${cols.step} minutes`} from ${clock(from)} to ${clock(to)}. ${pctWords(s.rest)} finished faster than ${clock(minute)} and ${pctWords(s.pct)} at ${clock(minute)} or slower.`
+  const label = `Finishes in each ${per} from ${clock(from)} to ${clock(to)}. ${pctWords(s.rest)} finished faster than ${clock(minute)} and ${pctWords(s.pct)} at ${clock(minute)} or slower.`
     + (mid ? ` The middle half finished between ${clock(mid.q25)} and ${clock(mid.q75)}.` : '');
 
   // Dragging on the picture moves the time, a minute at a time; a vertical drag still scrolls the page (touch-action: pan-y).
@@ -78,20 +78,21 @@ function Crowd({ dist, minute, onPick }: { dist: CompareDist; minute: number; on
   const dragging = useRef(false);
 
   const captions = [
-    out.before ? `${some(out.before, 'finish', 'finishes')} faster than ${clock(from)}` : null,
-    out.after ? `${some(out.after, 'finish', 'finishes')} of ${clock(to)} or slower` : null,
+    out.before ? `${some(out.before, 'finish', 'finishes')} before ${clock(from)}` : null,
+    out.after ? `${count(out.after)}${out.before ? '' : out.after === 1 ? ' finish' : ' finishes'} from ${clock(to)} on` : null,
   ].filter(Boolean) as string[];
   const hidden = out.before + out.after;
 
   return (
     <figure className="cmp-crowd">
+      <p className="cmp-axis-title" aria-hidden="true">Finishes in each {per}</p>
       <div className="cmp-chart" role="img" aria-label={label}>
         <div className="cmp-plot" ref={plot} aria-hidden="true"
           onPointerDown={(e) => { dragging.current = true; e.currentTarget.setPointerCapture?.(e.pointerId); pick(e); }}
           onPointerMove={(e) => { if (dragging.current) pick(e); }}
           onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }}>
           {lines.map((v, i) => (
-            <span key={v} className="cmp-grid" style={{ bottom: `${(v / top) * 100}%` }}><i>{count(v)}{i === lines.length - 1 ? ` ${v === 1 ? 'finish' : 'finishes'} ${per}` : ''}</i></span>
+            <span key={v} className="cmp-grid" style={{ bottom: `${(v / top) * 100}%` }}><i>{count(v)}</i></span>
           ))}
           <svg viewBox={`0 0 ${span} 1000`} preserveAspectRatio="none" focusable="false">
             <path className="cmp-faster" d={area(from, at)} vectorEffect="non-scaling-stroke" />
@@ -146,7 +147,12 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
     if (q.race !== 'all' && !race) patch.race = 'all';
     if (!isSex(q.sex)) patch.sex = 'all';
     if (!isAge(q.age)) patch.age = 'all';
-    if (!Object.keys(patch).length && counts && countOf(counts, sex, age) < floor) Object.assign(patch, sex !== 'all' || age !== 'all' ? { sex: 'all', age: 'all' } : { race: 'all' });
+    // A group too small to show widens one step at a time: all ages first, then everyone, then every race.
+    if (!Object.keys(patch).length && counts && countOf(counts, sex, age) < floor) {
+      if (age !== 'all' && countOf(counts, sex, 'all') >= floor) patch.age = 'all';
+      else if (sex !== 'all' || age !== 'all') Object.assign(patch, { sex: 'all', age: 'all' });
+      else patch.race = 'all';
+    }
     if (Object.keys(patch).length) setQuery(patch);
   }, [ready, all.data, q.race, q.sex, q.age, race, counts, sex, age, floor, setQuery]);
 
@@ -200,7 +206,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
             <div className="cmp-lead" aria-live="polite" aria-atomic="true">
               <p className="t-kicker cmp-kicker">A {clock(minute)} marathon is faster than</p>
               <div className="cmp-lead-row">
-                <p className="cmp-fig">{s.pct.bound ? <span className="cmp-fig-bound">{s.pct.bound}</span> : null}{s.pct.value}<small>%</small></p>
+                <p className="cmp-fig">{s.pct.bound ? <span className="cmp-fig-bound">{s.pct.bound} </span> : null}{s.pct.value}<small>%</small></p>
                 <p className="t-sentence cmp-of">of {count(s.n)} recorded {groupFinishes(raceName, sex, age)}.</p>
               </div>
               {goal % 60 ? <p className="cmp-whole">Compared at the whole minute, {clock(minute)}.</p> : null}

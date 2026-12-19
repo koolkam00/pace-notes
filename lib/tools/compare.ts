@@ -33,7 +33,7 @@ export interface CompareIndex {
 export const COMPARE_DIR = 'compare';
 export const COMPARE_ALL = 'all.json';
 export const compareRacePath = (id: string) => `races/${id}.json`;
-/** The first bin of every file: 1:30, the fastest time the field takes. */
+/** The first bin of every file: 1:30, the quickest time the field takes. */
 export const COMPARE_FIRST_MINUTE = 90;
 /** The picture runs from 2:00 to 7:00; finishes outside it are counted, not drawn. */
 export const DRAWN: readonly [number, number] = [120, 420];
