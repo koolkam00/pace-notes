@@ -395,7 +395,9 @@ assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis
   assert.match(nextCard, /<ReadingFigure reading=\{reading\}/, 'NextCard draws its reading through ReadingFigure');
   const list = fs.readFileSync(path.join(__dirname, '../components/ui/ChapterList.tsx'), 'utf8');
   assert.doesNotMatch(list, /<BigNumber\s|from '\.\/ReadingFigure'|ByUnits/, 'ChapterList draws a reading only through the Figure its page passes, and imports no units island');
-  for (const file of ['app/(home)/page.tsx', 'app/research/(hub)/page.tsx', 'app/stories/page.tsx', 'app/analyses/page.tsx']) {
+  // 2026-12-19: the home page no longer lists the chapters (the site-ten spec, section 1; the list is on /research), so
+  // it passes no readings.
+  for (const file of ['app/research/(hub)/page.tsx', 'app/stories/page.tsx', 'app/analyses/page.tsx']) {
     const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     assert.ok(/readingOf=\{\w+\}/.test(source) && /Figure=\{ReadingFigure\}/.test(source), `${file} passes ReadingFigure with its readings`);
   }
