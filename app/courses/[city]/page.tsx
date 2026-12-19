@@ -13,7 +13,6 @@ import CourseToc from '@/components/course/CourseToc';
 import CourseWeatherByYear, { WEATHER_MIN_MORNINGS } from '@/components/course/CourseWeatherByYear';
 import ResultsPage from '@/components/races/ResultsPage';
 import SharePanel from '@/components/share/SharePanel';
-import { readingAttrs } from '@/lib/chapters';
 import { getNugget } from '@/lib/nuggets';
 import { profileUnderWater } from '@/lib/nuggets/courses';
 import { courseDescription, courseList, coursePage, courseRouteSlugs, courseTitle, MAX_DESCRIPTION, MAX_TITLE } from '@/lib/course-page';
@@ -76,6 +75,10 @@ export function generateMetadata({ params }: { params: { city: string } }) {
  * table in one "All numbers" disclosure, then the closing stack every page ends on (#other-courses). The hero's "Plan your
  * …" is #plan, the page's call to action. The contents row lists the findings only. Sections and their data are in docs/SEO.md ("Course pages"); every figure is
  * checked against its file by scripts/verify-courses.cjs and every sentence by scripts/verify-nuggets.cjs.
+ *
+ * A course page is a reference page, not a chapter to read through: since December 19, 2026 it carries no reading bar
+ * (the chapter's number and "min left" over a page of charts; the site-ten review, round 1). Its tabs stay under the
+ * header instead and follow the scroll (CourseToc).
  */
 export default function CityPage({ params }: { params: { city: string } }) {
   const results = resultsPages().get(params.city);
@@ -84,12 +87,13 @@ export default function CityPage({ params }: { params: { city: string } }) {
   const list = page ? null : courseList(params.city);
   if (list) {
     return (
-      <div className="course-page" {...readingAttrs(`/courses/${list.slug}`, list.race)}>
+      <div className="course-page">
         <JsonLd data={pageCrumbs(`/courses/${params.city}`, list.race, { parents: [['Courses', '/courses']] })} />
         <CourseEditionList course={list} />
         {/* A course that lists its editions has no card: the row offers Share and Copy link (December 19, 2026). */}
         <div className="course-share"><SharePanel path={`/courses/${list.slug}`} title={`${list.race} | Pace Notes`} label="Share this course" /></div>
-        <CourseOthers page={list} />
+        {/* No next-chapter card: the page's way on is its door back to the courses (December 19, 2026). */}
+        <CourseOthers page={list} card={false} />
       </div>
     );
   }
@@ -104,7 +108,7 @@ export default function CityPage({ params }: { params: { city: string } }) {
   ];
   const sections = shown.filter(([, , on]) => on).map(([id, name]) => [id, name] as [string, string]);
   return (
-    <div className="course-page" {...readingAttrs(`/courses/${page.slug}`, page.race)}>
+    <div className="course-page">
       <JsonLd data={pageCrumbs(`/courses/${params.city}`, page.race, { parents: [['Courses', '/courses']] })} />
       <CourseHero page={page} />
       {/* The contents row only where it saves scrolling: four sections or more (round 6: three chips over a three-section

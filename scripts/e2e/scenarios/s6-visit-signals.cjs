@@ -562,7 +562,7 @@ async function stretchPaces(h) {
       && watch.note === `${NOTE} Paces as a watch reading the course 1% long shows them.`, watch);
   // 2026-12-18: the rebuilt card has no "Example ·" label; the box still never changes the plan the card names.
   h.check('stretch paces: on the planner\'s first plan the box leaves the card as it was, ticked, unticked and from a link holding only paces=1',
-    example.length === 4 && example.every((k) => k === 'All courses · 4:00') && exampleOn.count === 9 + 26 && exampleOn.paces === '1', { example, exampleOn: exampleOn.paces });
+    example.length === 4 && example.every((k) => k === 'Any course · 4:00') /* 2026-12-19: the planner's default reads "Any course" (review round 1) */ && exampleOn.count === 9 + 26 && exampleOn.paces === '1', { example, exampleOn: exampleOn.paces });
   let link = null;
   try { link = new URL(copied); } catch { /* checked below */ }
   h.check('stretch paces: the copied link gains paces=1 beside the course, goal and units', link && link.pathname === '/tools/plan' && JSON.stringify([...link.searchParams].sort()) === JSON.stringify([['course', 'new-york'], ['goal', '5:15'], ['paces', '1'], ['units', 'mi']]), copied);

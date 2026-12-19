@@ -31,8 +31,9 @@ export { WEATHER_MIN_MORNINGS };
  * sustained slowdown. The sentence compares the warmest and coolest mornings other than the hero's edition (the hero
  * tells that one, course.weather): the two it names are inked and labelled by year, no key, never joined (a line across
  * the cloud would read as a trend, "warmer, therefore"); the year an "Apart from {year}" sentence sets aside is labelled
- * quietly on its quiet dot, so the sentence names nothing the chart does not show. The heading says the reading, so the readout opens on a prompt
- * and no dot is orange (a picked one rings in ink); where the other mornings are too close to compare, the page
+ * quietly on its quiet dot, so the sentence names nothing the chart does not show. The readout opens on the warmer
+ * morning the sentence names (until December 19, 2026 on a prompt) and no dot is orange (a picked one draws larger in
+ * ink); both axes are titled in words; where the other mornings are too close to compare, the page
  * leaves the section out (round 6; the page's contents drop its chip too). The y scale runs from zero on the baseline
  * to the round ten above the dots, both labelled, and the readout names the measure. Elsewhere the mornings are in
  * "All numbers".
@@ -48,13 +49,18 @@ export default function CourseWeatherByYear({ page }: { page: CoursePageData }) 
   const inPair = (y: number) => pair.includes(y);
   const lo = Math.min(...weather.map((e) => e.temp)), hi = Math.max(...weather.map((e) => e.temp));
   const pad = Math.max(1.5, (hi - lo) * 0.08);
-  const top = Math.max(0.1, Math.ceil(Math.max(...weather.map((e) => e.slowdown)) * 10) / 10);
+  // The share scale: zero to the round ten above the dots, a labelled line every 10 points; past 40% every 20, to the
+  // round twenty above them, so the lines stay even and five at most up to 80%.
+  const tens = Math.max(1, Math.ceil(Math.max(...weather.map((e) => e.slowdown)) * 10 - 1e-9));
+  const yStep = tens > 4 ? 2 : 1;
+  const top = (Math.ceil(tens / yStep) * yStep) / 10;
+  const yTicks = Array.from({ length: Math.round((top * 10) / yStep) + 1 }, (_, k) => top - (k * yStep) / 10).map((v) => ({ value: Math.max(0, v), label: pct(Math.max(0, v)) }));
   const chart = (units: UnitSystem) => (
     <Scatter points={weather.map((e) => ({ id: String(e.year), x: e.temp, y: e.slowdown, label: String(e.year), key: `${e.year}, at the start`, value: temp(e.temp, units), inPair: inPair(e.year), named: v.apart === 1 && e.year === v.hero_year }))}
       side={[{ label: 'Sustained slowdown', values: weather.map((e) => pct(e.slowdown)) }]}
       xDomain={[lo - pad, hi + pad]} yDomain={[0, top]} xTicks={tempTicks(lo - pad, hi + pad, units)}
-      yTicks={[{ value: top, label: pct(top) }, { value: 0, label: pct(0) }]} pairLine={false} selected={String(pair[0] ?? weather[weather.length - 1].year)} prompt="Choose a dot to read its year"
-      axisTitle={{ end: 'At the start' }}
+      yTicks={yTicks} gridMax={yTicks.length} pairLine={false} selected={String(pair[0] ?? weather[weather.length - 1].year)}
+      yTitle="Share of finishes with a sustained slowdown" axisTitle={{ start: 'Temperature at the start' }}
       label={`Start temperature against sustained slowdown, ${weather.length} ${display} race mornings`} height={150} heightMd={200} />
   );
   return (

@@ -4,13 +4,14 @@ import TypeGlyph from '@/components/viz/TypeGlyph';
 import { linear, pc } from '@/components/viz/scale';
 import { getNugget } from '@/lib/nuggets';
 import type { CoursePageData } from '@/lib/course-page';
-import { typeStyle } from '@/lib/viz/palette';
 import { CourseSection, Fact, Said } from './Fact';
 
 /**
- * "#pacing": the six pacing types, each a row with its glyph and colour: this course's share (filled, in the type's
- * colour) against the other courses' share, pooled by finishes (hollow, its key naming them without a count), the gap in signal on
- * the row the sentence names. Its last line names the three courses whose pacing fingerprints sit nearest this one's
+ * "#pacing": the six pacing types, each a row with its glyph: this course's share (an ink dot) against the other
+ * courses' share, pooled by finishes (a smaller grey dot, its key naming them without a count), the dot and the gap in
+ * signal on the row the sentence names. Until December 19, 2026 each row drew in its type's colour and the other courses
+ * were an open ring: six hues beside the one orange, and a ring that is the reader's mark everywhere else (the site-ten
+ * spec, section 0.2; review round 1). The glyphs draw quiet here, ink on the named row (course.css). Its last line names the three courses whose pacing fingerprints sit nearest this one's
  * (five or more editions), "Paced most like Berlin: Eindhoven, Frankfurt and Hamburg." (critic round 5: said here, with
  * the pacing it is about, rather than as a list ahead of the closing stack).
  */
@@ -37,8 +38,8 @@ export default function CoursePacing({ page }: { page: CoursePageData }) {
                 <svg className="dumbbell-track" width="100%" height="44" aria-hidden="true" focusable="false">
                   <rect className="grid-line" x="0" y="22" width="100%" height="1" transform="translate(0 -0.5)" />
                   <rect className={on ? 'dumbbell-gap is-signal' : 'dumbbell-gap'} x={pc(Math.min(xa, xb))} y="21" width={pc(Math.abs(xb - xa))} height="2" />
-                  <circle className="m-hollow" cx={pc(xa)} cy="22" r="5" />
-                  <circle className="m-type" style={typeStyle(i)} cx={pc(xb)} cy="22" r="6" />
+                  <circle className="m-context" cx={pc(xa)} cy="22" r="4.5" />
+                  <circle className={on ? 'm-signal' : 'm-ink'} cx={pc(xb)} cy="22" r="6" />
                 </svg>
                 <span className="dumbbell-value"><Fact k={`ty.share@${i}`} v={types.shares[i]}>{Math.round(types.shares[i] * 100)}%</Fact></span>
               </li>
@@ -46,10 +47,10 @@ export default function CoursePacing({ page }: { page: CoursePageData }) {
           })}
         </ul>
         <ul className="viz-key" aria-hidden="true">
-          {/* The filled mark in ink: filled is this course, whatever colour each row's type gives its dot. */}
+          {/* The ink dot is this course (orange on the row the heading names), the smaller grey one the other courses. */}
           <li><i className="viz-key-mark" />{display}</li>
           {/* No count (round 6): the slowdown H2 keeps the one course count that is a finding. */}
-          <li><i className="viz-key-mark is-hollow" />Other courses</li>
+          <li><i className="viz-key-mark is-small" />Other courses</li>
         </ul>
       </figure>
       {shapedLike.length ? (
