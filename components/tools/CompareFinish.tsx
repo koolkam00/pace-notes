@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import GoalField from '@/components/tools/GoalField';
@@ -10,8 +10,8 @@ import Arrow from '@/components/ui/Arrow';
 import Sheet from '@/components/ui/Sheet.client';
 import { loadVerified } from '@/lib/insights';
 import {
-  COMPARE_AGES, COMPARE_ALL, COMPARE_DIR, COMPARE_SEXES, DRAWN, NEIGHBOUR_MIN, ageWords, clock, columns, compareRacePath, countOf, courseLine,
-  gridlines, groupFinishes, groupKey, groupLine, isAge, isSex, middleHalf, minuteOf, pctWords, standing, undrawn,
+  COMPARE_AGES, COMPARE_ALL, COMPARE_DIR, COMPARE_SEXES, NEIGHBOUR_MIN, ageWords, boundThan, clock, columns, compareRacePath, countOf, courseLine, drawnOf,
+  gridlines, groupFinishes, groupKey, groupLine, isAge, isSex, middleHalf, minuteOf, pctThan, pctWords, samePct, standing, stepWords, undrawn,
   type CompareAge, type CompareAll, type CompareDist, type CompareRaceFile, type CompareSex, type CourseLine,
 } from '@/lib/tools/compare';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
@@ -22,6 +22,12 @@ import { count } from '@/lib/viz/format';
 const DEFAULTS = { t: '4:00', race: 'all', sex: 'all', age: 'all' };
 const SHEET_ID = 'compare-with';
 const UNDER = 'Too few finishes';
+const NO_AGES = 'No age groups for this race';
+const TITLE = 'Compare your finish';
+const NOT_A_PREDICTION = 'Not a prediction';
+/** From this width the page is two columns and the filters open in the left one, beside the answer. */
+const WIDE = '(min-width: 900px)';
+type Save = 'idle' | 'busy' | 'done' | 'failed';
 const errorText = (e: unknown) => (e instanceof Error && e.message.startsWith('This data') ? e.message : 'This data could not be loaded. Check the connection and try again.');
 const some = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
 
@@ -40,12 +46,13 @@ function useFile<T>(name: string | null, sha: string | null) {
   return { data: current?.data ?? null, error: current?.error ?? null, retry };
 }
 
-/** The crowd: every finish minute from 2:00 to 7:00 as a step area, the faster side quiet, the slower side ink, a ring at the time. */
-function Crowd({ dist, minute, onPick }: { dist: CompareDist; minute: number; onPick: (minute: number) => void }) {
-  const [from, to] = DRAWN, span = to - from;
-  const cols = useMemo(() => columns(dist), [dist]);
-  const mid = useMemo(() => middleHalf(dist), [dist]);
-  const out = useMemo(() => undrawn(dist), [dist]);
+/** The crowd: every finish minute of the picture as a step area, the faster side quiet, the slower side ink, a ring at the time. */
+function Crowd({ dist, minute, said, onPick }: { dist: CompareDist; minute: number; said: string; onPick: (minute: number) => void }) {
+  const drawn = useMemo(() => drawnOf(dist), [dist]);
+  const [from, to] = drawn, span = to - from;
+  const cols = useMemo(() => columns(dist, drawn), [dist, drawn]);
+  const mid = useMemo(() => middleHalf(dist, drawn), [dist, drawn]);
+  const out = useMemo(() => undrawn(dist, drawn), [dist, drawn]);
   const s = standing(dist, minute);
   const at = Math.max(from, Math.min(to, minute));
   const x = ((at - from) / span) * 100;
@@ -63,8 +70,9 @@ function Crowd({ dist, minute, onPick }: { dist: CompareDist; minute: number; on
     return `${d}L${b - from} 1000Z`;
   };
   const lines = gridlines(cols.peak);
-  const per = cols.step === 1 ? 'minute' : `${cols.step} minutes`;
-  const hours = [2, 3, 4, 5, 6, 7];
+  const per = stepWords(cols.step);
+  const hours: number[] = [];
+  for (let m = from; m <= to; m += 60) hours.push(m);
   const label = `Finishes in each ${per} from ${clock(from)} to ${clock(to)}. ${pctWords(s.rest)} finished faster than ${clock(minute)} and ${pctWords(s.pct)} at ${clock(minute)} or slower.`
     + (mid ? ` The middle half finished between ${clock(mid.q25)} and ${clock(mid.q75)}.` : '');
 
@@ -76,6 +84,14 @@ function Crowd({ dist, minute, onPick }: { dist: CompareDist; minute: number; on
     onPick(Math.round(from + Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * span));
   };
   const dragging = useRef(false);
+  // The picture is also a slider: Left and Right move one minute, Home and End go to the picture's ends.
+  const onKey = (e: ReactKeyboardEvent) => {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    const next = e.key === 'ArrowLeft' ? minute - 1 : e.key === 'ArrowRight' ? minute + 1 : e.key === 'Home' ? from : e.key === 'End' ? to : null;
+    if (next === null) return;
+    e.preventDefault();
+    onPick(next);
+  };
 
   const captions = [
     out.before ? `${some(out.before, 'finish', 'finishes')} before ${clock(from)}` : null,
@@ -86,26 +102,31 @@ function Crowd({ dist, minute, onPick }: { dist: CompareDist; minute: number; on
   return (
     <figure className="cmp-crowd">
       <p className="cmp-axis-title" aria-hidden="true">Finishes in each {per}</p>
-      <div className="cmp-chart" role="img" aria-label={label}>
-        <div className="cmp-plot" ref={plot} aria-hidden="true"
+      <p className="sr-only">{label}</p>
+      <div className="cmp-chart">
+        <div className="cmp-plot" ref={plot} role="slider" tabIndex={0} aria-label="Finish time" aria-orientation="horizontal"
+          aria-valuemin={from} aria-valuemax={to} aria-valuenow={at} aria-valuetext={said} onKeyDown={onKey}
           onPointerDown={(e) => { dragging.current = true; e.currentTarget.setPointerCapture?.(e.pointerId); pick(e); }}
           onPointerMove={(e) => { if (dragging.current) pick(e); }}
           onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }}>
-          {lines.map((v, i) => (
-            <span key={v} className="cmp-grid" style={{ bottom: `${(v / top) * 100}%` }}><i>{count(v)}</i></span>
+          {/* The gridline labels sit at the right, over the thin end of the crowd, and move left when the time is there. */}
+          {lines.map((v) => (
+            <span key={v} className={`cmp-grid${x > 75 ? ' is-left' : ''}`} style={{ bottom: `${(v / top) * 100}%` }} aria-hidden="true"><i>{count(v)}</i></span>
           ))}
-          <svg viewBox={`0 0 ${span} 1000`} preserveAspectRatio="none" focusable="false">
+          <svg viewBox={`0 0 ${span} 1000`} preserveAspectRatio="none" focusable="false" aria-hidden="true">
             <path className="cmp-faster" d={area(from, at)} vectorEffect="non-scaling-stroke" />
             <path className="cmp-slower" d={area(at, to)} />
           </svg>
-          <span className={`cmp-you${pinned ? ` is-pinned-${pinned}` : ''}${x < 27 ? ' is-near-left' : ''}${x > 73 ? ' is-near-right' : ''}`} style={{ left: `${x}%` }}>
+          <span className="cmp-needle" style={{ left: `${x}%` }} aria-hidden="true" />
+          {/* The ring keeps inside the picture: at either edge it stands its own radius in. */}
+          <span className={`cmp-you${pinned ? ` is-pinned-${pinned}` : ''}${x < 27 ? ' is-near-left' : ''}${x > 73 ? ' is-near-right' : ''}`} style={{ '--x': `${x}%` } as CSSProperties} aria-hidden="true">
             <i className="cmp-ring" />
             <b className="cmp-you-faster">{pctWords(s.rest)} faster</b>
             <b className="cmp-you-slower">{pctWords(s.pct)} slower</b>
           </span>
         </div>
         <div className="cmp-axis" aria-hidden="true">
-          {hours.map((h, k) => <span key={h} className={k === 0 ? 'is-first' : k === hours.length - 1 ? 'is-last' : undefined} style={{ left: `${((h * 60 - from) / span) * 100}%` }}>{h}:00</span>)}
+          {hours.map((h, k) => <span key={h} className={k === 0 ? 'is-first' : k === hours.length - 1 ? 'is-last' : undefined} style={{ left: `${((h - from) / span) * 100}%` }}>{clock(h)}</span>)}
         </div>
         {mid ? (
           <div className="cmp-middle" aria-hidden="true">
@@ -140,6 +161,11 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   const race = q.race === 'all' ? null : all.data?.races.find((r) => r.id === q.race) ?? null;
   const counts = race ? race.counts : all.data?.counts ?? null;
   const floor = all.data?.min_group ?? 100;
+  // A race whose records carry no age band of the floor's size has no age choice at all.
+  const hasAges = !counts || COMPARE_AGES.some((v) => v !== 'all' && countOf(counts, 'all', v) >= floor);
+  // One line under the row when the page widened the group it was asked for; a choice made on the page clears it.
+  const [notice, setNotice] = useState<string | null>(null);
+  const choose = (patch: Partial<typeof DEFAULTS>) => { setNotice(null); setQuery(patch); };
   // A group the address names that the data does not publish (an unknown race, a group under the floor) falls back to everyone.
   useEffect(() => {
     if (!ready || !all.data) return;
@@ -149,12 +175,12 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
     if (!isAge(q.age)) patch.age = 'all';
     // A group too small to show widens one step at a time: all ages first, then everyone, then every race.
     if (!Object.keys(patch).length && counts && countOf(counts, sex, age) < floor) {
-      if (age !== 'all' && countOf(counts, sex, 'all') >= floor) patch.age = 'all';
-      else if (sex !== 'all' || age !== 'all') Object.assign(patch, { sex: 'all', age: 'all' });
-      else patch.race = 'all';
+      if (age !== 'all' && countOf(counts, sex, 'all') >= floor) { patch.age = 'all'; setNotice(`Showing all ages: ${hasAges ? `${UNDER.toLowerCase()} in that group` : NO_AGES.toLowerCase()}.`); }
+      else if (sex !== 'all' || age !== 'all') { Object.assign(patch, { sex: 'all', age: 'all' }); setNotice(`Showing everyone: ${UNDER.toLowerCase()} in that group.`); }
+      else { patch.race = 'all'; setNotice(`Showing all races: ${UNDER.toLowerCase()} in that race.`); }
     }
     if (Object.keys(patch).length) setQuery(patch);
-  }, [ready, all.data, q.race, q.sex, q.age, race, counts, sex, age, floor, setQuery]);
+  }, [ready, all.data, q.race, q.sex, q.age, race, counts, sex, age, floor, hasAges, setQuery]);
 
   const raceFile = useFile<CompareRaceFile>(race ? compareRacePath(race.id) : null, race?.sha256 ?? null);
   const key = groupKey(sex, age);
@@ -174,48 +200,138 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
     return { minute: m, pct: standing(dist, m).pct };
   };
   const quicker = near(-NEIGHBOUR_MIN), slower = near(NEIGHBOUR_MIN);
+  // At an end of the scale both neighbours repeat the figure above them ("fewer than 1%" three times): the pair is left out.
+  const pair = Boolean(s && (quicker || slower) && !(s.pct.bound && [quicker, slower].every((n) => !n || samePct(n.pct, s.pct))));
+  const kicker = minute === null ? '' : `A ${clock(minute)} marathon is faster than`;
+  const of = s ? `of ${count(s.n)} recorded ${groupFinishes(raceName, sex, age)}.` : '';
+  const said = s ? `${kicker} ${pctThan(s.pct)} ${of}` : '';
 
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia(WIDE);
+    const sync = () => setWide(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
   const { copied, copy } = useCopyLink();
   const [canShare, setCanShare] = useState(false);
   useEffect(() => { setCanShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function'); }, []);
-  const share = () => { navigator.share({ title: 'Compare your finish', url: window.location.href }).catch(() => { /* closed without sharing */ }); };
+  const share = () => { navigator.share({ title: TITLE, url: window.location.href }).catch(() => { /* closed without sharing */ }); };
+  // Save image: the answer and the crowd as a picture, drawn in the browser by a module loaded on the first press.
+  const [save, setSave] = useState<Save>('idle');
+  const saveTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(saveTimer.current), []);
+  const saveImage = async () => {
+    if (save === 'busy' || !s || !dist || minute === null) return;
+    setSave('busy');
+    window.clearTimeout(saveTimer.current);
+    let next: Save = 'failed';
+    try {
+      const { renderCompareImage, saveCompareImage } = await import('@/lib/tools/compare-image');
+      const blob = await renderCompareImage({
+        title: TITLE, kicker, bound: boundThan(s.pct), value: s.pct.value, sentence: of, faster: `${pctWords(s.rest)} faster`, slower: `${pctWords(s.pct)} slower`,
+        note: NOT_A_PREDICTION, dist, drawn: drawnOf(dist), minute,
+      });
+      next = (await saveCompareImage(blob)) ? 'done' : 'idle';
+    } catch { /* the row says it could not save */ }
+    setSave(next);
+    if (next !== 'idle') saveTimer.current = window.setTimeout(() => setSave('idle'), 2000);
+  };
+  const saveWords = save === 'busy' ? 'Saving' : save === 'done' ? 'Saved' : save === 'failed' ? 'Could not save' : 'Save image';
 
-  // In the sheet, an option is offered when the group it would make, with the other two choices as they are, holds 100 finishes.
-  const raceOk = (id: string) => { const c = id === 'all' ? all.data?.counts : all.data?.races.find((r) => r.id === id)?.counts; return Boolean(c && countOf(c, sex, age) >= floor); };
+  // A race can be chosen when it holds the floor's finishes at all (a narrower group it lacks widens, with a line saying so);
+  // a sex or an age is offered when the group it would make, with the other choices as they are, holds them.
+  const raceOk = (id: string) => { const c = id === 'all' ? all.data?.counts : all.data?.races.find((r) => r.id === id)?.counts; return Boolean(c && countOf(c, 'all', 'all') >= floor); };
   const sexOk = (v: CompareSex) => Boolean(counts && countOf(counts, v, age) >= floor);
   const ageOk = (v: CompareAge) => Boolean(counts && countOf(counts, sex, v) >= floor);
   const races = useMemo(() => [...(all.data?.races ?? [])].sort((a, b) => a.race.localeCompare(b.race, 'en')), [all.data]);
   const sexLabel = (v: CompareSex) => (v === 'all' ? 'Everyone' : v === 'women' ? 'Women' : 'Men');
   const ageLabel = (v: CompareAge) => (v === 'all' ? 'All ages' : ageWords(v));
 
+  const filters = all.data ? (
+    <div className="cmp-filters">
+      <label className="cmp-filter">
+        <span>Race</span>
+        <select value={q.race === 'all' || !race ? 'all' : race.id} onChange={(e) => choose({ race: e.target.value })}>
+          <option value="all">All races</option>
+          {races.map((r) => <option key={r.id} value={r.id} disabled={!raceOk(r.id)}>{r.race}{raceOk(r.id) ? '' : ` · ${UNDER.toLowerCase()}`}</option>)}
+        </select>
+      </label>
+      <div className="cmp-filter">
+        <span id="cmp-sex-label">Sex, as recorded</span>
+        <Choice label="Sex, as recorded" value={sex} onChange={(v) => choose({ sex: v })} className="cmp-sex"
+          options={COMPARE_SEXES.map((v) => ({ value: v, label: sexLabel(v), disabled: !sexOk(v), title: UNDER }))} />
+        {COMPARE_SEXES.some((v) => !sexOk(v)) ? <p className="cmp-filter-note">{COMPARE_SEXES.filter((v) => !sexOk(v)).map(sexLabel).join(' and ')}: {UNDER.toLowerCase()}</p> : null}
+      </div>
+      {hasAges ? (
+        <label className="cmp-filter">
+          <span>Age, as recorded</span>
+          <select value={age} onChange={(e) => choose({ age: e.target.value })}>
+            {COMPARE_AGES.map((v) => <option key={v} value={v} disabled={!ageOk(v)}>{ageLabel(v)}{ageOk(v) ? '' : ` · ${UNDER.toLowerCase()}`}</option>)}
+          </select>
+        </label>
+      ) : (
+        <div className="cmp-filter">
+          <span>Age, as recorded</span>
+          <p className="cmp-filter-none">{NO_AGES}</p>
+        </div>
+      )}
+      <p className="cmp-filter-count" aria-live="polite">{counts ? `${count(countOf(counts, sex, age))} finishes` : ''}</p>
+      {wide ? null : <button type="button" className="btn btn-primary cmp-done" onClick={close}>Done</button>}
+    </div>
+  ) : all.error ? (
+    <div className="cmp-state" role="alert"><p>{all.error}</p><button type="button" className="btn btn-secondary is-compact" onClick={all.retry}>Try again</button></div>
+  ) : (
+    <p className="cmp-state" role="status">Loading the groups…</p>
+  );
+  // The course sentence and the door: beside the answer in the left column from 900 px, after it on a phone.
+  const elsewhere = (place: 'side' | 'flow') => (
+    <div className={`cmp-else is-${place}`}>
+      {line && minute !== null ? (
+        <p className="t-sentence cmp-courses">The same {clock(minute)} is ahead of {pctWords(line.hi.pct)} of finishes in {line.hi.city} and {pctWords(line.lo.pct)} in {line.lo.city}.</p>
+      ) : null}
+      {goal !== null ? <Link className="cmp-door" href={`/tools/plan?goal=${fmtGoal(goal)}`}><span>Plan a race at {fmtGoal(goal)}</span><Arrow /></Link> : null}
+    </div>
+  );
+
   return (
     <div className="cmp-root tool-workspace">
-      <form className="cmp-form no-print" onSubmit={(e) => e.preventDefault()} aria-label="Your finish">
-        <GoalField className="cmp-goal" label="Marathon finish time" value={goal} onChange={setGoal} result="comparison" rejected={goal === null ? q.t : ''} />
-        <div className="cmp-among">
-          <p><span>Compared with</span><b>{groupLine(raceName, sex, age)}</b></p>
-          <button type="button" data-sheet-open={SHEET_ID} aria-haspopup="dialog" aria-expanded={open} aria-controls={SHEET_ID} onClick={() => setOpen(true)}>Change</button>
-        </div>
-      </form>
+      <div className="cmp-side">
+        <form className="cmp-form no-print" onSubmit={(e) => e.preventDefault()} aria-label="Your finish">
+          <GoalField className="cmp-goal" label="Marathon finish time" value={goal} onChange={setGoal} result="comparison" rejected={goal === null ? q.t : ''} />
+          <div className="cmp-among">
+            <p><span>Compared with</span><b>{groupLine(raceName, sex, age)}</b></p>
+            {wide
+              ? <button type="button" aria-expanded={open} aria-controls={SHEET_ID} onClick={() => setOpen((o) => !o)}>{open ? 'Done' : 'Change'}</button>
+              : <button type="button" data-sheet-open={SHEET_ID} aria-haspopup="dialog" aria-expanded={open} aria-controls={SHEET_ID} onClick={() => setOpen(true)}>Change</button>}
+          </div>
+          <p className="cmp-notice" role="status">{notice}</p>
+          {/* From 900 px the choices open here, in the column, so the answer beside them changes in view. */}
+          {wide ? <div className="cmp-inline" id={SHEET_ID} role="group" aria-label="Compared with" hidden={!open}>{filters}</div> : null}
+        </form>
+        {elsewhere('side')}
+      </div>
 
       <section className="cmp-answer tool-results" aria-label="Your comparison">
         {s && dist && minute !== null && goal !== null ? (
           <>
             <div className="cmp-lead" aria-live="polite" aria-atomic="true">
-              <p className="t-kicker cmp-kicker">A {clock(minute)} marathon is faster than</p>
+              <p className="t-kicker cmp-kicker">{kicker}</p>
               <div className="cmp-lead-row">
-                <p className="cmp-fig">{s.pct.bound ? <span className="cmp-fig-bound">{s.pct.bound} </span> : null}{s.pct.value}<small>%</small></p>
-                <p className="t-sentence cmp-of">of {count(s.n)} recorded {groupFinishes(raceName, sex, age)}.</p>
+                <p className={`cmp-fig${s.pct.bound ? ' has-bound' : ''}`}>{s.pct.bound ? <span className="cmp-fig-bound">{boundThan(s.pct)}</span> : null}<span className="cmp-fig-value">{s.pct.value}<small>%</small></span></p>
+                <p className="t-sentence cmp-of">{of}</p>
               </div>
               {goal % 60 ? <p className="cmp-whole">Compared at the whole minute, {clock(minute)}.</p> : null}
             </div>
-            <Crowd dist={dist} minute={minute} onPick={(m) => setGoal(m * 60)} />
-            {quicker || slower ? (
+            <Crowd dist={dist} minute={minute} said={said} onPick={(m) => setGoal(m * 60)} />
+            {pair ? (
               <dl className="cmp-near">
-                {quicker ? <div><dt>{NEIGHBOUR_MIN} minutes quicker, {clock(quicker.minute)}</dt><dd>faster than {pctWords(quicker.pct)}</dd></div> : null}
-                {slower ? <div><dt>{NEIGHBOUR_MIN} minutes slower, {clock(slower.minute)}</dt><dd>faster than {pctWords(slower.pct)}</dd></div> : null}
+                {quicker ? <div><dt>{NEIGHBOUR_MIN} minutes quicker, {clock(quicker.minute)}</dt><dd>faster than {pctThan(quicker.pct)}</dd></div> : null}
+                {slower ? <div><dt>{NEIGHBOUR_MIN} minutes slower, {clock(slower.minute)}</dt><dd>faster than {pctThan(slower.pct)}</dd></div> : null}
               </dl>
             ) : null}
           </>
@@ -226,53 +342,19 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
         )}
       </section>
 
-      <div className="cmp-else">
-        {line && minute !== null ? (
-          <p className="t-sentence cmp-courses">The same {clock(minute)} is ahead of {pctWords(line.hi.pct)} of finishes in {line.hi.city} and {pctWords(line.lo.pct)} in {line.lo.city}.</p>
-        ) : null}
-        {goal !== null ? <Link className="cmp-door" href={`/tools/plan?goal=${fmtGoal(goal)}`}><span>Plan a race at {fmtGoal(goal)}</span><Arrow /></Link> : null}
-      </div>
+      {elsewhere('flow')}
 
       <div className="cmp-foot">
-        <div className="cmp-evidence"><EvidenceTag kind="data" /><span>Not a prediction</span></div>
+        <div className="cmp-evidence"><EvidenceTag kind="data" /><span>{NOT_A_PREDICTION}</span></div>
         <div className="cmp-verbs tool-share share-bar no-print">
           {canShare ? <button type="button" onClick={share}>Share</button> : null}
-          <button type="button" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
-          <span className="sr-only" aria-live="polite">{copied ? 'Link copied to the clipboard' : ''}</span>
+          <button type="button" className={copied ? 'is-done' : undefined} onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
+          <button type="button" className={save === 'done' ? 'is-done' : undefined} aria-disabled={save === 'busy' || !s || undefined} onClick={saveImage}>{saveWords}</button>
+          <span className="sr-only" role="status">{copied ? 'Link copied to the clipboard' : save === 'idle' ? '' : saveWords}</span>
         </div>
       </div>
 
-      <Sheet id={SHEET_ID} title="Compared with" open={open} onClose={close} className="cmp-sheet">
-        {all.data ? (
-          <div className="cmp-filters">
-            <label className="cmp-filter">
-              <span>Race</span>
-              <select value={q.race === 'all' || !race ? 'all' : race.id} onChange={(e) => setQuery({ race: e.target.value })}>
-                <option value="all">All races</option>
-                {races.map((r) => <option key={r.id} value={r.id} disabled={!raceOk(r.id)}>{r.race}{raceOk(r.id) ? '' : ` · ${UNDER.toLowerCase()}`}</option>)}
-              </select>
-            </label>
-            <div className="cmp-filter">
-              <span id="cmp-sex-label">Sex, as recorded</span>
-              <Choice label="Sex, as recorded" value={sex} onChange={(v) => setQuery({ sex: v })} className="cmp-sex"
-                options={COMPARE_SEXES.map((v) => ({ value: v, label: sexLabel(v), disabled: !sexOk(v), title: UNDER }))} />
-              {COMPARE_SEXES.some((v) => !sexOk(v)) ? <p className="cmp-filter-note">{COMPARE_SEXES.filter((v) => !sexOk(v)).map(sexLabel).join(' and ')}: {UNDER.toLowerCase()}</p> : null}
-            </div>
-            <label className="cmp-filter">
-              <span>Age, as recorded</span>
-              <select value={age} onChange={(e) => setQuery({ age: e.target.value })}>
-                {COMPARE_AGES.map((v) => <option key={v} value={v} disabled={!ageOk(v)}>{ageLabel(v)}{ageOk(v) ? '' : ` · ${UNDER.toLowerCase()}`}</option>)}
-              </select>
-            </label>
-            <p className="cmp-filter-count" aria-live="polite">{counts ? `${count(countOf(counts, sex, age))} finishes` : ''}</p>
-            <button type="button" className="btn btn-primary cmp-done" onClick={close}>Done</button>
-          </div>
-        ) : all.error ? (
-          <div className="cmp-state" role="alert"><p>{all.error}</p><button type="button" className="btn btn-secondary is-compact" onClick={all.retry}>Try again</button></div>
-        ) : (
-          <p className="cmp-state" role="status">Loading the groups…</p>
-        )}
-      </Sheet>
+      {wide ? null : <Sheet id={SHEET_ID} title="Compared with" open={open} onClose={close} className="cmp-sheet">{filters}</Sheet>}
     </div>
   );
 }
