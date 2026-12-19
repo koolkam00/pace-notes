@@ -143,7 +143,7 @@
    PAGE_CANVAS): on a 384-unit canvas for a phone and on a 640-unit one from 600 px up, and the canvas text is 14 and 15
    units, so ticks read at 12 to 13 px and labels at 13 to 14 px at every width. Until December 19, 2026 the card's
    340-unit canvas was scaled to a 480 px column, which drew its ticks at 20 px on a desktop. */
-.chart-page { max-width: 552px; margin: 0 auto; padding: var(--s-4) 0 var(--s-7); display: flex; flex-direction: column; gap: var(--s-4); }
+.chart-page { max-width: 552px; margin: 0 auto; padding: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-4); }
 .cframe-wrap { min-width: 0; }
 /* On a phone the 384-unit canvas is drawn 366 px wide at most, so its ticks stay near 13 px on the widest phones. */
 @media (max-width: 599.98px) { .cframe-plot { max-width: 366px; } }
@@ -162,8 +162,9 @@
 .chart-pager-next { justify-content: flex-end; text-align: right; padding-left: var(--s-3); border-left: 1px solid var(--rule); }
 .chart-pager .chart-pager-next { padding-left: var(--s-3); }
 .chart-pager-n { display: block; margin-bottom: 2px; font-size: var(--t-kicker); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-/* The feedback row sits 48 px under the pager and 64 px over the footer rule. */
-.chart-page .page-feedback { margin-top: var(--s-5); }
+/* The feedback row sits 48 px under the pager (the column's 16 px gap and this margin) and 64 px over the footer rule
+   (the footer's own margin: the page adds no foot padding). */
+.chart-page .page-feedback { margin-top: 32px; }
 @media (max-width: 599.98px) {
   .chart-page { padding-top: var(--s-2); }
 }

@@ -56,7 +56,7 @@ export const longTakeaway = (plain: string) => plain.length > 90;
  * (lib/charts/page.ts PAGE_CANVAS), and CSS shows the one that fits, so the chart's type keeps its size instead of
  * scaling with the column. A form with no marks to step through draws its plot alone, under its axis title.
  */
-export function ChartBody({ spec, drawing = spec, label, units = 'mi', plain = false, axis, unit }: {
+export function ChartBody({ spec, drawing = spec, label, units = 'mi', plain = false, axis, unit, noun }: {
   /** The spec of the readout and the table twin. */
   spec: ChartSpec;
   /** The spec of the drawing, when the page labels its marks in its own words (lib/charts/page.ts). */
@@ -69,10 +69,12 @@ export function ChartBody({ spec, drawing = spec, label, units = 'mi', plain = f
   /** The value axis's title and the readout's unit from the chart's words, where the spec gives none. */
   axis?: string;
   unit?: string;
+  /** The noun after a mark's name in the readout ("5th percentile"), from the chart's words. */
+  noun?: string;
 }) {
   const read = walkOf(spec, units, plain);
   const title = read?.axis ?? axis;
-  const walk = read ? { ...read, axis: title, marks: unit ? read.marks.map((m) => ({ ...m, unit: m.unit ?? unit })) : read.marks } : null;
+  const walk = read ? { ...read, axis: title, marks: unit || noun ? read.marks.map((m) => ({ ...m, unit: m.unit ?? unit, ...(noun ? { label: `${m.label} ${noun}` } : {}) })) : read.marks } : null;
   const layers = PAGE_CANVAS.map((c) => ({
     name: c.name,
     rings: walk ? chartRings(drawing, units, !!title, c.w, true) : null,

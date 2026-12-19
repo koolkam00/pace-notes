@@ -184,7 +184,7 @@ const { chartRings } = require(path.join(root, 'components/charts/ChartSvg.tsx')
 // Since December 19, 2026 the frame's H1 is the takeaway sentence (the title names the chart in the tab, the hub and the
 // pager), and the drawing is `state.drawing`: the plot with the page's own direct labels where the chart's words give them.
 const drawn = (c, state) => renderToStaticMarkup(React.createElement(ChartFrame.default, { number: c.number, total: catalog.length, theme: THEME_NAMES[c.theme],
-  takeaway: state.words.plain, body: React.createElement(ChartFrame.ChartBody, { spec: state.plot, drawing: state.drawing, label: state.words.plain, units: 'mi', plain: !state.words.guard, axis: state.words.axis, unit: state.words.unit }) }));
+  takeaway: state.words.plain, body: React.createElement(ChartFrame.ChartBody, { spec: state.plot, drawing: state.drawing, label: state.words.plain, units: 'mi', plain: !state.words.guard, axis: state.words.axis, unit: state.words.unit, noun: state.words.noun }) }));
 const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
 const titles = new Set(), descriptions = new Set();
 // The charts whose takeaway's guard does not hold on these values. They are in the fallback state (AGENTS rule 13): a

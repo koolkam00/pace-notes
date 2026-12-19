@@ -45,6 +45,7 @@ export type ChartWords = {
   /** The value axis's title in words and the readout's unit, where the chart's words give them (ChartText). */
   axis?: string;
   unit?: string;
+  noun?: string;
 };
 
 const plainOf = (text: string) => text.replace(/\*/g, '');
@@ -74,5 +75,5 @@ export function chartWords(item: CatalogItem, file: ChartFile): ChartWords {
   // verifier refuses that state, so it never ships).
   const title = typo(t.guard ? text.title : text.neutral ?? t.fallback.replace(/\.$/, ''));
   return { title, headline, plain, fallback, description: t.guard && text.description ? typo(text.description(file.values)) : plain, guard: t.guard,
-    ...(text.axis ? { axis: typo(text.axis) } : {}), ...(text.unit ? { unit: text.unit } : {}) };
+    ...(text.axis ? { axis: typo(text.axis) } : {}), ...(text.unit ? { unit: text.unit } : {}), ...(text.noun ? { noun: text.noun } : {}) };
 }

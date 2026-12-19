@@ -80,6 +80,8 @@ export type ChartText = {
   axis?: string;
   /** The unit of the page readout's figure ("slower") where the spec's axis names none. */
   unit?: string;
+  /** The noun the page readout sets after a mark's name ("5th" reads "5th percentile"), where the name alone is bare. */
+  noun?: string;
   /**
    * The direct labels the page draws in place of the spec's notes (the card keeps the notes): words that name the
    * marks the takeaway is about, with no number, since on the page the sentence and the readout carry the number

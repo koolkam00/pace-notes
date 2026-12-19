@@ -212,6 +212,12 @@
 .viz-frame.dumbbell .dumbbell-gap.is-signal { fill: var(--signal); }
 .viz-frame.dumbbell .dumbbell-value { align-self: center; font-size: var(--t-small); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--ink); }
 .viz-frame.dumbbell .dumbbell-axis { margin-top: 2px; }
+/* A direct list (Dumbbell `direct`): each mark's value beside it, the first row's names over its marks. */
+.viz-frame.dumbbell .dumbbell-n { font-size: 13px; font-weight: 600; fill: var(--ink-2); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.viz-frame.dumbbell .dumbbell-n.is-b { fill: var(--ink); }
+.viz-frame.dumbbell .dumbbell-name { font-size: 12px; font-weight: 500; fill: var(--ink-3); }
+.viz-frame.dumbbell .dumbbell-name.is-b { font-weight: 600; fill: var(--ink); }
+.viz-frame.dumbbell.is-direct .dumbbell-rows li:first-child .dumbbell-track { margin-top: 6px; }
 /* Bare: no value column; a fixed label column (the same in the rows and the axis, so the ticks line up with the track)
    and the track the rest (Values holds the numbers). */
 .viz-frame.dumbbell.is-bare .dumbbell-rows, .viz-frame.dumbbell.is-bare .dumbbell-axis { grid-template-columns: 7.5rem minmax(0, 1fr); }

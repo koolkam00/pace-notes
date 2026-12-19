@@ -15,6 +15,7 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
     }),
     axis: "How much slower women's finishes were than men's, at each percentile of the field",
     unit: 'slower',
+    noun: 'percentile',
   },
   'younger-finishes-slowed-more': {
     title: "Younger men's finishes slowed down more often",

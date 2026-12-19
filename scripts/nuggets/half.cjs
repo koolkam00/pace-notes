@@ -64,7 +64,9 @@ module.exports = function half({ json, eq, ok, core }) {
     eq(n.values.all_usable_under_7200, field.checks.all_usable.under_7200, 'half.field: the all-usable scope check');
     const inRange = (v) => v > 0.5 && v < 0.6;
     eq(n.guard, field.cohort.finishes >= 100 && field.cohort.editions >= 3 && inRange(field.checks.all_usable.under_7200), 'half.field: guard (the all-usable share in (0.5, 0.6), floors)');
-    if (n.guard) eq(shown(n), inRange(all) ? 'Just over half of half marathon finishes came in under *2:00*.' : `*${pct(all)}* of half marathon finishes came in under 2:00.`, 'half.field: the H1');
+    // 2026-12-19: the H1 states the share itself ("55% of half marathon finishes…"); "Just over half of half marathon
+    // finishes" stumbled on its doubled word (the site-ten review).
+    if (n.guard) eq(shown(n), `*${pct(all)}* of half marathon finishes came in under 2:00.`, 'half.field: the H1');
     eq(n.figure.value, clock(field.quantiles.all.p50), 'half.field: the figure is the median floored to the minute');
     eq([n.values.median_s, n.values.women_median_s, n.values.men_median_s], [field.quantiles.all.p50, field.quantiles.F.p50, field.quantiles.M.p50], 'half.field: the medians');
     eq(n.denominator, 'half', 'half.field: the verified-half family');
@@ -87,7 +89,8 @@ module.exports = function half({ json, eq, ok, core }) {
     ok(m.ratio_ci95[0] <= m.ratio && m.ratio <= m.ratio_ci95[1], 'half.crowd: the ratio lies in its interval');
     eq([n.values.ratio, n.values.ratio_lo], [m.ratio, m.ratio_ci95[0]], 'half.crowd: values');
     eq(n.guard, m.ratio >= 1.15 && m.ratio_ci95[0] > 1, 'half.crowd: guard');
-    if (n.guard) has(n, `*${m.ratio.toFixed(1)}×*`, 'half.crowd names the ratio');
+    // 2026-12-19: two decimals, as the column over it and the table print the same ratio (one decimal before: "1.2×" over "1.21×").
+    if (n.guard) has(n, `*${m.ratio.toFixed(2)}×*`, 'half.crowd names the ratio');
   };
 
   // The band medians are published only from at least 20 editions (analysis/half_women.py; 15 qualify since the stamp
@@ -203,7 +206,8 @@ module.exports = function half({ json, eq, ok, core }) {
     eq([n.values.median, n.values.results, n.values.editions, n.values.labels], [pacing.overall.median, pacing.overall.n, pacing.overall.e, pacing.overall.l], 'half.pace: the pooled values');
     eq([n.values.editions_equal_median, n.values.labels_equal_median, n.values.without_label_min, n.values.without_label_max, n.values.editions_above_zero],
       [pacing.editions_equal.median, pacing.labels_equal.median, pacing.leave_label_out.median_min, pacing.leave_label_out.median_max, pacing.editions_equal.above_zero], 'half.pace: the checks’ values');
-    if (n.guard) eq(shown(n), `After 10 km, the typical half ran about *${pct(pacing.overall.median)} slower*.`, 'half.pace: the heading');
+    // 2026-12-19: the mat is named "10K" (it read "10 km" under a unit switch set to miles).
+    if (n.guard) eq(shown(n), `After 10K, the typical half ran about *${pct(pacing.overall.median)} slower*.`, 'half.pace: the heading');
     eq(n.figure, null, 'half.pace: no figure');
   };
   R['half.paceFaster'] = (n) => {
@@ -211,7 +215,8 @@ module.exports = function half({ json, eq, ok, core }) {
     if (!pacing) return;
     eq([n.values.faster, n.values.editions_equal_faster, n.values.without_label_min, n.values.without_label_max],
       [pacing.overall.faster, pacing.editions_equal.faster, pacing.leave_label_out.faster_min, pacing.leave_label_out.faster_max], 'half.paceFaster: values');
-    if (n.guard) eq(shown(n), `*${pct(pacing.overall.faster)}* ran the last 11.1 km faster than the first 10 km.`, 'half.paceFaster: the sentence');
+    // 2026-12-19: the two stretches are named by the mat, with no distance in one unit.
+    if (n.guard) eq(shown(n), `*${pct(pacing.overall.faster)}* ran from 10K to the finish faster than from the start to 10K.`, 'half.paceFaster: the sentence');
   };
 
   // Every half nugget: one family per page, H2s of at most 12 words, a neutral fallback.
@@ -297,7 +302,7 @@ module.exports = function half({ json, eq, ok, core }) {
     eq(d.guessMore, lower && sexesHold ? sides.map(([pf, pm], k) => (k === 0 ? `After a ${clock(pf.h)} half: ${pct(pf.sus)} of recorded women’s, against ${pct(pm.sus)} of men’s.` : `After a ${clock(pf.h)} half: ${pct(pf.sus)} against ${pct(pm.sus)}.`)).join(' ') : null, 'half deks: after the guess, women lower at both neighbouring halves');
     // The pacing surface's dek: each part only while its own guard holds; the bands' part names the first and the last
     // published band from 1:20 on, and only while the last one's printed median is the larger.
-    eq(d.paceFaster, fasterGuard(pacing) ? `${pct(pacing.overall.faster)} ran the last 11.1 km faster than the first 10 km.` : null, 'half deks: the pacing surface, the share faster only under its guard');
+    eq(d.paceFaster, fasterGuard(pacing) ? `${pct(pacing.overall.faster)} ran from 10K to the finish faster than from the start to 10K.` : null, 'half deks: the pacing surface, the share faster only under its guard');
     {
       const b = bandsFrom120(pacing), a = b[0], z = b[b.length - 1];
       const say = bandsGuard(pacing) && Math.round(z.median * 100) > Math.round(a.median * 100);
@@ -321,7 +326,7 @@ module.exports = function half({ json, eq, ok, core }) {
     eq(d.crowdKey, most ? `${two.mark}: the most extra finishes` : null, 'half deks: beat 2, the orange column\u2019s key line');
     const rest = taller
       ? ` The minute before 1:30 stood a little taller against its curve, ${marks[90].ratio.toFixed(2)}×; before 1:45, 2:15 and 2:30, about ${median(others).toFixed(2)}×.`
-      : ` The minute before 1:30 held ${marks[90].ratio.toFixed(1)}× too; before 1:45, 2:15 and 2:30, about ${median(others).toFixed(2)}×.`;
+      : ` The minute before 1:30 held ${marks[90].ratio.toFixed(2)}× too; before 1:45, 2:15 and 2:30, about ${median(others).toFixed(2)}×.`;
     eq(d.crowd, `${fmtCount(two.minute_before)} finishes came in at 1:59, where the smooth curve expects about ${fmtCount(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.${crowdOk ? rest : ''}`, 'half deks: beat 2, the minute before 2:00 against the curve, then the other marks while 1:30 stands out and the others do not');
     eq(JSON.stringify(d.crowdNamed), JSON.stringify(crowdOk ? [90] : []), 'half deks: beat 2 draws 1:30 a step up only while its dek names it');
     for (const text of Object.values(d).filter(Boolean)) ok(!/\b(?:fastest|chance|predict|goal|target|because|verified|unverified)\b/i.test(text), `half deks: banned word in "${text}"`);
@@ -476,8 +481,8 @@ module.exports = function half({ json, eq, ok, core }) {
       ok(H.halfPaceBands(level).guard && H.halfDeksFrom(field, women, linked, level).paceBands === null, 'half fixtures: level band medians hold the guard and print no direction');
       // Without the family (left out under a builder floor) every pacing reading falls back and no dek prints.
       ok(!H.halfPaceFrom(null).guard && !H.halfPaceFasterFrom(null).guard && !H.halfPaceBands(null).guard && H.halfDeksFrom(field, women, linked, null).paceFaster === null && H.halfDeksFrom(field, women, linked, null).paceBands === null, 'half fixtures: without the pacing family nothing is said');
-      pacingFixtures.push([H.halfPaceFrom(moved(paceFails[2][1])), 'Pace after 10 km of a half, against the first 10 km.'], [H.halfPaceFasterFrom(moved(fasterFails[0][1])), 'The last 11.1 km against the first 10 km, result by result.'],
-        [H.halfPaceFrom(null), 'Pace after 10 km of a half, against the first 10 km.']);
+      pacingFixtures.push([H.halfPaceFrom(moved(paceFails[2][1])), 'Pace after 10K of a half marathon, against the pace to 10K.'], [H.halfPaceFasterFrom(moved(fasterFails[0][1])), 'Pace from 10K to the finish against the pace to 10K, result by result.'],
+        [H.halfPaceFrom(null), 'Pace after 10K of a half marathon, against the pace to 10K.']);
     }
     return [
       [H.halfFieldFrom(f1), 'Half marathon finishes by finish time.'],

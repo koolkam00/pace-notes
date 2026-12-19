@@ -32,7 +32,7 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
   const file = readChart(item.slug);
   const { words, plot, drawing, card } = chartPageState(item, file);
   const dual = unitAware(plot);
-  const body = (units: 'mi' | 'km') => <ChartBody spec={plot} drawing={drawing} label={words.plain} units={units} plain={!words.guard} axis={words.axis} unit={words.unit} />;
+  const body = (units: 'mi' | 'km') => <ChartBody spec={plot} drawing={drawing} label={words.plain} units={units} plain={!words.guard} axis={words.axis} unit={words.unit} noun={words.noun} />;
   const table = (units: 'mi' | 'km') => {
     const t = tableOf(plot, units);
     return <Values bare id="chart-numbers" caption={words.title} columns={t.columns.map((c) => ({ ...c, label: c.label.charAt(0).toUpperCase() + c.label.slice(1) }))} rows={t.rows} />;
