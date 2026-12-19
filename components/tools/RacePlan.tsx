@@ -283,7 +283,9 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
   const course = isAll ? null : courses.find((c) => c.slug === q.course) ?? null;
   // Never echo an unknown slug from the address into the copy.
   const unknown = !isAll && !course;
-  const place = isAll ? 'All courses' : course?.city ?? 'this course';
+  // "Any course" (December 19, 2026, review round 1): the picker's default names a choice not made, where "All courses"
+  // read as a filter; the home form says the same. The data panel's tick stays "All courses": it is every course pooled.
+  const place = isAll ? 'Any course' : course?.city ?? 'this course';
   const where = isAll ? 'on all courses' : course ? `in ${course.city}` : 'on this course';
 
   const goalData = useInsight<CourseGoal>(COURSE_GOAL_FILE, courseGoalSha);
@@ -485,7 +487,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
               </svg>
             ) : null}
             <select id="plan-course" value={unknown ? q.course : isAll ? 'all' : q.course} onChange={(e) => setQ({ course: e.target.value })}>
-              <option value="all">All courses</option>
+              <option value="all">Any course</option>
               {unknown ? <option value={q.course} disabled>Unknown course</option> : null}
               {courses.map((c) => <option key={c.slug} value={c.slug}>{c.city}</option>)}
             </select>

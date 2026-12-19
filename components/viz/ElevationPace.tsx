@@ -19,13 +19,15 @@ import { PACE_RAMP_DARK, paceColour, paceText } from '@/lib/viz/format';
  * sentence gives (`lead`: the section's pace against the course's own average, or on a course page its climb) and gives
  * the other beside it. A chart on its own course's scale (`reliefLabel`) labels its top line instead.
  */
-export type PaceSection = { label: string; startKm: number; endKm: number; pct: number; display: string; climb: string };
+export type PaceSection = { label: string; startKm: number; endKm: number; pct: number; display: string; climb: string;
+  /** The readout's words for the section's pace where the block's signed figure is not enough ("4% slower"); default `display`. */
+  said?: string };
 
 /** The lowest a fitted plot goes, as a share of the full height: 48 px of a 120 px phone plot, so the plot (the slider)
  * keeps a 44 px touch target. */
 const FIT_MIN = 0.4;
 
-export default function ElevationPace({ km, metres, relief, reliefLabel, sections, focus, focusTo, initial, label, readoutKeys, lead = 'pace', values, height = 150, heightMd = 190, fit = false }: {
+export default function ElevationPace({ km, metres, relief, reliefLabel, sections, focus, focusTo, initial, label, readoutKeys, lead = 'pace', values, height = 150, heightMd = 190, fit = false, blocksTitle }: {
   km: number[]; metres: number[]; relief: number; sections: PaceSection[]; focus?: number;
   /** The last section of a washed stretch that starts at `focus` (two neighbouring climbs named as one). */
   focusTo?: number;
@@ -42,6 +44,8 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   values?: ReactNode; height?: number; heightMd?: number;
   /** Size the plot to this course's relief on the shared scale (the course pages). */
   fit?: boolean;
+  /** What the blocks' figures are, in words with their unit, on a line above the blocks. */
+  blocksTitle?: ReactNode;
 }) {
   const total = km[km.length - 1] || 42.195;
   const x = linear([0, total]);
@@ -86,7 +90,7 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
         const unit = s.display.endsWith('%');
         const num = unit ? s.display.slice(0, -1) : s.display;
         return (
-          <span key={s.label} className={`pace-block is-on-${paceText(bg)}${focus !== undefined && i >= focus && i <= last ? ' is-focus' : ''}${s.display.length > 3 ? ' is-long' : ''}`} style={{ flexGrow: s.endKm - s.startKm, '--bg': bg, '--bg-dark': paceColour(s.pct, 12, PACE_RAMP_DARK) } as CSSProperties}>
+          <span key={s.label} className={`pace-block is-on-${paceText(bg)} ${/^\+/.test(s.display) ? 'is-slower' : /^[−-]/.test(s.display) ? 'is-quicker' : 'is-even'}${focus !== undefined && i >= focus && i <= last ? ' is-focus' : ''}${s.display.length > 3 ? ' is-long' : ''}`} style={{ flexGrow: s.endKm - s.startKm, '--bg': bg, '--bg-dark': paceColour(s.pct, 12, PACE_RAMP_DARK) } as CSSProperties}>
             <span className={`pace-val n${Math.min(3, num.length)}`}>{num}{unit ? <span className="pace-pct">%</span> : null}</span>
           </span>
         );
@@ -95,6 +99,7 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   );
   const axis = (
     <>
+      {blocksTitle ? <p className="pace-blocks-title" aria-hidden="true">{blocksTitle}</p> : null}
       {blocks}
       <Axis ticks={[0, 10, 20, 30, 40].map((k) => ({ x: x(k), label: k === 0 ? 'Start' : `${k}K` })).concat([{ x: 1, label: 'Finish' }])} />
     </>
@@ -102,8 +107,8 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   const points = {
     x: sections.map((s) => x((s.startKm + s.endKm) / 2)),
     keys: sections.map((s) => `${s.label}, ${readoutKeys[lead === 'climb' ? 0 : 1].toLowerCase()}`),
-    values: sections.map((s) => (lead === 'climb' ? s.climb : s.display)),
-    side: [{ label: readoutKeys[lead === 'climb' ? 1 : 0], values: sections.map((s) => (lead === 'climb' ? s.display : s.climb)) }],
+    values: sections.map((s) => (lead === 'climb' ? s.climb : s.said ?? s.display)),
+    side: [{ label: readoutKeys[lead === 'climb' ? 1 : 0], values: sections.map((s) => (lead === 'climb' ? s.said ?? s.display : s.climb)) }],
   };
   return (
     <ChartFrame className="elevation-pace" label={label} height={Math.round(height * share)} heightMd={Math.round(heightMd * share)}

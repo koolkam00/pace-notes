@@ -43,7 +43,7 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
   // Each of the 99 dots is a hundredth of the field, said as a count (to the nearest hundred) in the key; the median's
   // tick stands at the median itself, the median the ruler above names, not at its column's centre.
   const each = Math.round(groups.all.total / 100 / 100) * 100;
-  const layer = { minutes, band: [24, 74] as [number, number], bandLabel: 'The middle half', mark: { index: 49, text: 'Median', at: medianAll },
+  const layer = { minutes, band: [24, 74] as [number, number], bandLabel: 'the middle half', mark: { index: 49, text: 'Median', at: medianAll },
     each: `Each dot ≈ ${count(each)} finishes` };
   const dLo = Math.floor(minutes[0] / 30) * 30;
   const dHi = Math.ceil(minutes[98] / 30) * 30;
@@ -105,13 +105,13 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
         ) : undefined} />
 
       <Beat id="field" track="chapter-1" label="Most finishes" title={middle}>
-        <PercentileDots layer={layer} domain={[dLo, dHi]} ticks={dotTicks}
+        <PercentileDots layer={layer} domain={[dLo, dHi]} ticks={dotTicks} axisTitle="99 finishes, one at each percentile, by finish time"
           label={`99 finishes, one at each percentile from the 1st to the 99th. All finishes: median ${hm(minutes[49])}, the middle half from ${hm(minutes[24])} to ${hm(minutes[74])}.`} />
       </Beat>
 
       <Beat id="front" track="chapter-2" label="Then and now" title={front}
         dek={`${eras.pre[0]}–${String(eras.pre[1]).slice(2)} against ${eras.post[0]}–${String(eras.post[1]).slice(2)}. Each dot is a course; each bar, their average.`}>
-        <EraShift rows={rows} domain={[-span, span]} axisTitle={{ start: 'Faster', end: 'Slower' }}
+        <EraShift rows={rows} domain={[-span, span]} axisTitle={{ start: 'Faster', end: 'Slower' }} title="Change in finish time between the two eras, in minutes"
           ticks={[-span, -span / 2, 0, span / 2, span].map((v) => ({ value: v, label: v === 0 ? '0' : `${v > 0 ? '+' : MINUS}${Math.abs(v)} min` }))}
           label={`Change in finish time from ${eras.pre[0]}–${eras.pre[1]} to ${eras.post[0]}–${eras.post[1]} across ${covered.length} courses: 10th percentile ${signedMin(eras.summary.p10.change)}, 90th percentile ${signedMin(eras.summary.p90.change)} on average.`} />
       </Beat>
@@ -121,7 +121,8 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
           clock: a median at 3:59:56 is "3:59", never a rounded "4:00". */}
       <Beat id="by-race" track="chapter-3" label="Course by course" title={byRace} dek="Each course’s median across its editions, three or more.">
         <DotStrip items={drawn.map((c) => ({ id: c.city, label: c.city, value: c.median_s, display: finishMinute(c.median_s), detail: count(c.finishes) }))}
-          domain={[t0, t1]} ticks={stripTicks} readoutKey="Finishes" hint="Choose a dot to read its course." mdScale={1.4}
+          domain={[t0, t1]} ticks={stripTicks} readoutKey="Finishes" hint="Choose a dot to read its course." mdScale={1.4} headroom={28} keepEnds
+          axisTitle="Median finish time, one dot for each course"
           label={`Median finish of ${drawn.length} courses with three or more editions, ranked; choose a dot to read it`} />
         <HalfWay className="story-way" lead="Ran a half?">The half marathon</HalfWay>
       </Beat>

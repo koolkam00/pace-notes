@@ -134,7 +134,7 @@ export function stripLabels(props: LayoutProps): { year: number; minWidth: numbe
   return placed.map((l) => ({ year: sorted[Number(l.id.slice(1))].year, minWidth: l.minWidth, under: !!l.under }));
 }
 
-export default function YearStrip({ editions, selected, sideLabels = [], valueDomain, average, averageLabel = 'Average', averageOnLine = false, gaps, hollow, label, values, height = 160, heightMd = 200, extremeLabel, labelled, signal = false, grid, axisTitle }: {
+export default function YearStrip({ editions, selected, sideLabels = [], valueDomain, average, averageLabel = 'Average', averageOnLine = false, gaps, hollow, label, values, height = 160, heightMd = 200, extremeLabel, labelled, signal = false, grid, axisTitle, hollowKey }: {
   editions: YearPoint[]; selected?: number; sideLabels?: string[]; valueDomain?: [number, number]; average?: number; averageLabel?: string;
   /** Name the average on its own line (its right end, else its left, clear of every stem that crosses it), not in a key. */
   averageOnLine?: boolean;
@@ -145,6 +145,9 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
   gaps?: string;
   /** Years with results and no value (an edition that is not counted): a hollow mark at the foot, named in the readout by `display`. */
   hollow?: HollowYear[];
+  /** Name those years in the key ("Not counted"): they are then drawn as a quiet dash at the foot, not a hollow dot, so
+   *  an open ring stays the reader's own mark (the site-ten spec, section 0.2; December 19, 2026). */
+  hollowKey?: string;
   label: string; values?: ReactNode; height?: number; heightMd?: number;
   /** The selected edition is the reading a sentence accents: its stem and dot in signal (ink once the needle leaves it,
    * when a signal dot rides the needle's edition instead), so the orange word lands on an orange mark. */
@@ -185,7 +188,9 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
       {average !== undefined ? (grid?.length ? <line className="ref-line is-dashed" x1={pc(x(first - 0.5))} x2="100%" y1={pc(y(average))} y2={pc(y(average))} /> : <RefLine y={y(average)} dashed />) : null}
       {avgSpot ? <text className="viz-label is-quiet is-sm" x={pc(avgSpot.right ? 1 : avgSpot.x0)} y={pc(y(average!))} dy={-6} textAnchor={avgSpot.right ? 'end' : 'start'}>{averageLabel}</text> : null}
       {missing.map((yr) => <rect key={`gap${yr}`} className="gap-tick" x={pc(x(yr))} width={1} transform="translate(-0.5 0)" y={pc(1 - 5 / height)} height={pc(5 / height)} />)}
-      {open.map((h) => <circle key={`h${h.year}`} className="m-hollow" cx={pc(x(h.year))} cy={pc(1 - 6 / height)} r={4} />)}
+      {open.map((h) => (hollowKey
+        ? <rect key={`h${h.year}`} className="m-stub" x={pc(x(h.year))} width={9} height={2} rx={1} transform="translate(-4.5 -1)" y={pc(1 - 7 / height)} />
+        : <circle key={`h${h.year}`} className="m-hollow" cx={pc(x(h.year))} cy={pc(1 - 6 / height)} r={4} />))}
       {sorted.map((e, i) => {
         const top = y(e.value);
         const mark = signal && i === sel ? 'm-signal is-reading' : 'm-context';
@@ -218,7 +223,7 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
   return (
     <ChartFrame className="year-strip" label={label} height={height} heightMd={heightMd}
       scrub={<Scrubber points={points} initial={scrubOf(sorted[sel].year)} detents={[...new Set([maxI, minI, sel])].map((i) => scrubOf(sorted[i].year))} label={label} stepName="edition" title={axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : undefined} axis={axis}>{plot}</Scrubber>}
-      keys={average !== undefined && !avgSpot ? [{ label: averageLabel, mark: 'dash' as const }] : undefined}
+      keys={[...(average !== undefined && !avgSpot ? [{ label: averageLabel, mark: 'dash' as const }] : []), ...(hollowKey && open.length ? [{ label: hollowKey, mark: 'stub' as const }] : [])]}
       values={values}
     />
   );

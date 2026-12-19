@@ -2,6 +2,7 @@ import ChartFrame from '@/components/viz/ChartFrame';
 import Axis from '@/components/viz/Axis';
 import Plot, { Baseline } from '@/components/viz/Plot';
 import Scrubber from '@/components/viz/Scrubber.client';
+import { AxisTitle } from '@/components/viz/FrameHead';
 import Annotation from '@/components/viz/Annotation';
 import { fitClass, keepClearOf, placeLabels, REF_WIDTH, textWidth, widthClass, type LabelItem, type PlacedLabel } from '@/components/viz/labels';
 
@@ -29,15 +30,24 @@ const MIN_SPAN_S = 20 * 60;
 const GRID_STEPS = [5, 10, 15, 30, 60];
 /** The most gridlines a step may draw to bracket the editions. */
 const MAX_LINES = 4;
+/** The px the gridlines' labels take at the plot's left ("4:00"). */
+const GRID_GUTTER = 44;
 const hm = (seconds: number) => { const m = Math.round(seconds / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 
-export default function EditionLine({ points, selected, from, label, sideLabel, height = 170, heightMd = 220 }: {
+export default function EditionLine({ points, selected, from, label, sideLabel, height = 170, heightMd = 220, axisTitle }: {
   points: EditionPoint[]; selected: number; from?: number; label: string; sideLabel: string; height?: number; heightMd?: number;
+  /** The value axis's title in words, above the plot ("Median finish, each edition"). */
+  axisTitle?: string;
 }) {
   const sorted = [...points].sort((a, b) => a.year - b.year);
   const first = sorted[0].year, last = sorted[sorted.length - 1].year;
   const pad = yearPad(first, last);
-  const x = linear([first - pad, last + pad]);
+  // The gridlines' labels sit in a gutter at the plot's left (at the reference width), as the year strip's do, so every
+  // line is labelled and no edition stands in a label (December 19, 2026: a label that met a mark was hidden, which left
+  // the scale reading "4:00, a bare line, 3:30, 3:15"; the site-ten review, round 1).
+  const gutter = GRID_GUTTER / REF_WIDTH;
+  const padLeft = Math.max(pad, (gutter * (last - first + pad)) / (1 - gutter));
+  const x = linear([first - padLeft, last + pad]);
   const [lo, hi] = extent(sorted.map((p) => p.seconds));
   // The gridlines: the first step whose round lines from at or below the quickest median to at or above the slowest
   // number four or fewer; at least two, so the slope has a scale to be read against.
@@ -106,14 +116,13 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
   // Each bracketing line is labelled above itself, never below (a label under its line reads as the band below's), at
   // one fixed place: the plot's left edge, inside the plot, as the elevation and shape charts label theirs (round 6:
   // labels at the right end, mid-plot or beside the needle read as a ragged scale, and London's "4:30" beside the needle
-  // read as its label). Only where the chart opens with its needle in the left third (it would cross every label there)
-  // do all of them take the right edge instead. A label that would meet a mark, the edition's label or the resting
+  // read as its label). Since December 19, 2026 that edge is a gutter no edition stands in (above), so the labels never
+  // take the right edge. A label that would meet a mark, the edition's label or the resting
   // needle is never moved: it hides below the plot width at which it clears them (a width class), and where it clears
   // them at no width its line is drawn unlabelled.
   const marks = [...dots, ...along];
-  const right = needle.x0 < 1 / 3;
   // A thing at plot fraction fx, r px either side, clears a label wpx wide at the edge from this plot width up.
-  const clearFrom = (fx: number, r: number, wpx: number) => { const room = right ? 1 - fx : fx; return room > 0 ? (wpx + r) / room : Infinity; };
+  const clearFrom = (fx: number, r: number, wpx: number) => { const room = fx; return room > 0 ? (wpx + r) / room : Infinity; };
   const grid = lines.map((v) => {
     const text = hm(v);
     const wpx = textWidth(text, 12, 500) + 6;
@@ -128,8 +137,8 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
     // (keepClearOf, below).
     for (const t of taken) {
       if (!(t.y0 < bottom && top < t.y1)) continue;
-      // Left: off + fx·W − MARGIN ≥ wpx. Right: off + w + fx·W + MARGIN ≤ W − wpx.
-      const [gap, rate] = right ? [t.off + t.w + MARGIN + wpx, 1 - t.fx] : [wpx + MARGIN - t.off, t.fx];
+      // off + fx·W − MARGIN ≥ wpx.
+      const [gap, rate] = [wpx + MARGIN - t.off, t.fx];
       const from = gap <= 0 ? 0 : rate > 0 ? gap / rate : Infinity;
       if (from > REF_WIDTH) need = Math.max(need, from);
     }
@@ -141,7 +150,7 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
   // the Values table keep it (Frankfurt at 195 px, round 4 merge).
   for (const g of grid.filter((g) => !g.hidden)) {
     const w = textWidth(g.label, 12, 500) + 6;
-    keepClearOf(placed, (width) => ({ x0: right ? width - w : 0, x1: right ? width : w, y0: g.y * height - 14, y1: g.y * height - 3 }), height);
+    keepClearOf(placed, (width) => ({ x0: 0, x1: w, y0: g.y * height - 14, y1: g.y * height - 3 }), height);
   }
   // A label a gridline runs through breaks the line under it (a knockout halo), so the line never crosses the text.
   placed = placed.map((l) => {
@@ -155,7 +164,7 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
         {grid.map((g) => (
           <g key={g.label}>
             <rect className="grid-line" x="0" y={pc(g.y)} width="100%" height="1" />
-            {g.hidden ? null : <text className={`tick grid-label${g.cls ? ` ${g.cls}` : ''}`} x={right ? '100%' : '0'} y={pc(g.y)} dy={-5} textAnchor={right ? 'end' : undefined}>{g.label}</text>}
+            {g.hidden ? null : <text className={`tick grid-label${g.cls ? ` ${g.cls}` : ''}`} x="0" y={pc(g.y)} dy={-5}>{g.label}</text>}
           </g>
         ))}
       </g>
@@ -177,7 +186,7 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
   const detents = [...new Set([sel, ...(start >= 0 ? [start] : [])])].map((i) => scrubOf(sorted[i].year));
   return (
     <ChartFrame className="edition-line" label={label} height={height} heightMd={heightMd}
-      scrub={<Scrubber points={scrub} initial={scrubOf(sorted[sel].year)} detents={detents} label={label} axis={axis} stepName="edition">{plot}</Scrubber>}
+      scrub={<Scrubber points={scrub} initial={scrubOf(sorted[sel].year)} detents={detents} label={label} axis={axis} stepName="edition" title={axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : undefined}>{plot}</Scrubber>}
     />
   );
 }

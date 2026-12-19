@@ -136,6 +136,9 @@
   .viz-frame.percentile-dots .pd-phone, .viz-frame.era-shift .es-phone { display: none; }
   .viz-frame.percentile-dots .pd-wide, .viz-frame.era-shift .es-wide { display: inline; }
   .story-beat .viz-frame.dot-strip circle { r: 7px; }
+  /* The pick ring grows with the dots, and the strip keeps to the chart frame's 760 px so its steppers sit by its readout. */
+  .story-beat .viz-frame.dot-strip .scrub-ring { width: 19px; height: 19px; margin: -9.5px 0 0 -9.5px; }
+  .story-beat .viz-frame.dot-strip { max-width: 760px; }
 }
 
 /* Two pairs of bars on one scale: each named, its gap drawn under it; the gap the sentence is about in signal. */
@@ -225,22 +228,15 @@
 .pl-pair .scrub:not(.is-away) .readout-side > div:nth-child(2), .pl-pair .scrub.is-away .readout-side > div:nth-child(1) { display: none; }
 
 /* ---------- Round numbers: the towers' steps ----------
-   Step 0: the silhouette alone. 1: the smooth curve. 2: the minutes before each round mark. 3: against the curve. */
-.towers-scrolly[data-step='0'] .viz-frame .l-ink2, .towers-scrolly[data-step='0'] .viz-frame .histo-tower { opacity: 0; }
-.towers-scrolly[data-step='1'] .viz-frame .histo-tower { opacity: 0; }
-.towers-scrolly .viz-frame .l-ink2, .towers-scrolly .viz-frame .histo-tower { transition: opacity var(--d-step) var(--ease-out); }
-/* The key appears with the second layer and names a layer only once its step draws it (each minute; the minute before a
-   round mark; the smooth curve): a lone silhouette needs no key. */
-.towers-scrolly[data-step='0'] .viz-key, .towers-scrolly[data-step='1'] .viz-key li:nth-child(2) { opacity: 0; }
-.towers-scrolly .viz-key { transition: opacity var(--d-step) var(--ease-out); }
-.towers-scrolly .viz-key li { transition: opacity var(--d-step) var(--ease-out); }
+   Every step shows the whole chart: the silhouette, the curve, the minutes before each round mark, and the reading's
+   minute named on the plot (December 19, 2026: until then the first steps hid the towers and the curve, so the story's
+   first chart marked nothing, and the readout's second number was hidden under the per-minute lens, which left its row
+   empty and dropped the steppers under it on a phone). The steps move the needle and turn the lens. */
 /* The steps set the lens and, until the reader touches the chart, the needle (ScrollyLens). The plot takes touches at
    every step (until December 18, 2026 it took none before the last step, so on a phone the pinned chart ignored every
    tap and drag while its steps scrolled under it: the site-ten critique); a reader's own tap, drag, key or stepper
-   takes the needle for good. The detents wait for the last step, data-free. The readout's "Against the curve" value
-   shows only under that lens, so the per-minute steps read one number. */
+   takes the needle for good. The detents wait for the last step, data-free. */
 .towers-scrolly:not([data-free]) .scrub-detents { visibility: hidden; }
-.towers-scrolly .viz[data-k='count'] .readout-side { visibility: hidden; }
 
 /* ---------- Phones at 200% zoom ---------- */
 @media (max-width: 359.98px) {
@@ -305,13 +301,12 @@
 .fingerprints .viz-label { stroke-width: 5px; }
 
 /* ---------- The half pages (components/half, components/story/bodies/HalfToFullBody.tsx) ---------- */
-/* Both half pages load this sheet (/half through app/half/layout.tsx). "Save the image" under a figure that has a
-   "From the half" card: a plain link at a 44 px target. */
-.half-save { margin: var(--s-2) 0 0; font-family: var(--sans); font-size: var(--t-small); font-weight: 600; }
+/* Both half pages load this sheet (/half through app/half/layout.tsx). "Save image" under a figure that has a
+   "From the half" card: the chart frame's actions row (.frame-acts, .frame-act), one action in it. */
+.half-save { margin: var(--s-2) 0 0; }
 /* After the guess: the same comparison at the halves either side, in the page's small text. */
 .half-guess-more { max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .guess-after .half-save { margin: 0; }
-.half-save a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
 /* The reading's ruler names its band in a key under it (the band's own label has no room beside "Typical" on a phone). */
 .half-ruler-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: var(--s-3) 0 0; padding: 0; list-style: none; font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); }
 .half-ruler-key li { display: inline-flex; align-items: flex-start; gap: 8px; margin: 0; }

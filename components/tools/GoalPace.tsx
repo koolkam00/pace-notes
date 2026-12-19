@@ -115,11 +115,11 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
         <section className="tool-panel goal-pace-bunching" aria-labelledby="goal-pace-bunching-title">
           <EvidenceTag kind="data" />
           <h2 className="tool-nugget-text" id="goal-pace-bunching-title">
-            {/* The minute before the mark, one decimal, as the round numbers story says every mark ("1.7×"), so a goal page
+            {/* The minute before the mark, two decimals, as the round numbers story says every mark ("1.73×"), so a goal page
                 and the story never give one pile-up two figures (round 6). */}
             {run
-              ? <>The minute before {label} held <em>{bunching.ratio.toFixed(1)}×</em> the finishes a smooth curve expects.</>
-              : <>Finishes near {label} stay close to the smooth curve: the minute before it holds {bunching.ratio.toFixed(1)}× the curve.</>}
+              ? <>The minute before {label} held <em>{bunching.ratio.toFixed(2)}×</em> the finishes a smooth curve expects.</>
+              : <>Finishes near {label} stay close to the smooth curve: the minute before it holds {bunching.ratio.toFixed(2)}× the curve.</>}
           </h2>
           {pileup}
         </section>

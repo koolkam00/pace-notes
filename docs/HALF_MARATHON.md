@@ -100,7 +100,7 @@ Three things change their content without changing a clause, each decided here a
 
 The first half-only figure on results that are mostly unverified. It sits on a surface of its own at the foot of `/half`, carries the chip "Includes unverified half results" exactly once, and never says "sustained slowdown", "halfway", "second half" or "split" for a half.
 
-- **Measure, per result:** pace over the last 11.0975 km against pace over the first 10 km, `((finish − t10) / 11.0975) / (t10 / 10) − 1`. The page says "the last 11.1 km" and "the first 10 km".
+- **Measure, per result:** pace over the last 11.0975 km against pace over the first 10 km, `((finish − t10) / 11.0975) / (t10 / 10) − 1`. The page says "after 10K", "from 10K to the finish" and "the pace to 10K" (December 19, 2026: a reader set to miles read "11.1 km" beside mile figures, and a timing point is named as its mat is, "10K").
 - **A result qualifies** when it is a usable finish (R1, R2, after R7), its `split_10km` parses with the marathon pipeline's parser (`H:MM:SS` or `M:SS`, minutes and seconds 00 to 59, an optional fraction; anything else is unparsed), 0 < t10 < finish, both parts lie between 2:00 and 20:00 per km inclusive, and the release sets neither `split_nonmonotonic` nor `split_after_finish` on it.
 - **An edition qualifies** when it is usable, has at least 500 qualifying results, they are at least half of its usable finishes, and its own median change lies between −6% and +12% inclusive (the screen that says where the 10 km mat is). No second clause on the last 1.1 km and no 5 km check.
 - **A race label** is the edition's `city` key in the release.
@@ -338,6 +338,10 @@ Written on October 31, 2026 for `half-dataset-20261030-1904` and the person IDs 
 - **Prove the CI job on the machine first.** The source job's exact steps (anonymous download, rebuild, byte comparison, recount) were run locally before the workflow relied on them. The first run, on October 30, failed: the public `runner_links.sqlite` declared no type for several columns, which DuckDB read as BLOB, and the extract had only ever been cut from the parquet form. Test fixtures now use the release's own schema (the v4 fixtures are parquet files in its 29- and 14-column schemas). An anonymous check is a ranged GET on the github.com URL, dated.
 
 ## History
+
+### Replaced on December 19, 2026 (the site-ten review of `/half`)
+
+In R5, word for word: "The page says "the last 11.1 km" and "the first 10 km"." Also changed on the page, with `scripts/nuggets/half.cjs` and `verify-half` holding the new words: the H1 always gives the share under 2:00 in whole per cent ("N% of half marathon finishes came in under 2:00."); the round-time ratio is two decimals in the heading and the dek; the two histograms draw the published bins without their overflow tails, with an axis title, three gridlines and one signal rule named in words; the round-time columns have no key (the axis title says the whiskers are 95% intervals); the curve keeps four ticks and four gridlines to 100%; the same-city dumbbell names its first row's marks and writes each share beside its dot, with no key.
 
 ### Superseded on November 19, 2026 (the combined release)
 

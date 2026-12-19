@@ -1,4 +1,4 @@
-import ChartFrame, { ChartBody } from './ChartFrame';
+import ChartFrame, { ChartBody, longTakeaway } from './ChartFrame';
 import FrameActions from '@/components/viz/FrameActions.client';
 import ByUnits from '@/components/ui/ByUnits.client';
 import Values, { HowLink } from '@/components/ui/Values';
@@ -30,12 +30,12 @@ export function CardFoot({ number }: { number: number }) {
  */
 export default function ChartPage({ item }: { item: CatalogItem }) {
   const file = readChart(item.slug);
-  const { words, plot, card } = chartPageState(item, file);
+  const { words, plot, drawing, card } = chartPageState(item, file);
   const dual = unitAware(plot);
-  const body = (units: 'mi' | 'km') => <ChartBody spec={plot} label={words.plain} units={units} plain={!words.guard} />;
+  const body = (units: 'mi' | 'km') => <ChartBody spec={plot} drawing={drawing} label={words.plain} units={units} plain={!words.guard} axis={words.axis} unit={words.unit} noun={words.noun} />;
   const table = (units: 'mi' | 'km') => {
     const t = tableOf(plot, units);
-    return <Values bare id="chart-numbers" caption={words.title} columns={t.columns} rows={t.rows} />;
+    return <Values bare id="chart-numbers" caption={words.title} columns={t.columns.map((c) => ({ ...c, label: c.label.charAt(0).toUpperCase() + c.label.slice(1) }))} rows={t.rows} />;
   };
   const prev = CATALOG.find((c) => c.number === item.number - 1);
   const next = CATALOG.find((c) => c.number === item.number + 1);
@@ -43,8 +43,8 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
   return (
     <div className="chart-page" data-track-section="hero">
       <div className="cframe-wrap">
-        <ChartFrame number={item.number} total={CATALOG.length} theme={THEME_NAMES[item.theme]} title={words.title}
-          takeaway={rich(words.headline, { term: true })} hub="/charts"
+        <ChartFrame number={item.number} total={CATALOG.length} theme={THEME_NAMES[item.theme]}
+          takeaway={rich(words.headline, { term: true })} long={longTakeaway(words.plain)} hub="/charts"
           body={dual ? <ByUnits mi={body('mi')} km={body('km')} /> : body('mi')} />
         <FrameActions rows={tableOf(plot).rows.length} image={card} imageName={`pace-notes-chart-${item.number}.png`} shareTitle={`${words.title} | Pace Notes`}
           table={<>{dual ? <ByUnits mi={table('mi')} km={table('km')} /> : table('mi')}<HowLink href="/methodology#top-charts" /></>} />
@@ -53,7 +53,8 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
         <SharePanel path={`/charts/${item.number}`} title={`${words.title} | Pace Notes`} label="Share this chart" />
       </div>
       <nav className="chart-pager" aria-label="More charts" data-track-section="related">
-        {prev ? <Link href={chartHref(prev.number)} className="chart-pager-prev"><Arrow dir="left" /><span><span className="chart-pager-n">Chart {prev.number}</span>{titleOf(prev)}</span></Link> : <span />}
+        {prev ? <Link href={chartHref(prev.number)} className="chart-pager-prev"><Arrow dir="left" /><span><span className="chart-pager-n">Chart {prev.number}</span>{titleOf(prev)}</span></Link>
+          : <Link href="/charts" className="chart-pager-prev"><Arrow dir="left" /><span>All {CATALOG.length} charts</span></Link>}
         {next ? <Link href={chartHref(next.number)} className="chart-pager-next"><span><span className="chart-pager-n">Chart {next.number}</span>{titleOf(next)}</span><Arrow /></Link> : <Link href="/charts" className="chart-pager-next"><span>All {CATALOG.length} charts</span><Arrow /></Link>}
       </nav>
       <PageFeedback />

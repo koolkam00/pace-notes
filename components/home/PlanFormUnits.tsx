@@ -14,7 +14,7 @@ export const HOME_GOAL_PROBLEM = 'Enter a time from 1:30 to 8:00.';
  * The home page's course-and-goal form is a plain GET form to /tools/plan, so it works before (and without) the page's
  * JavaScript. Once this has run it adds the things only the browser can do: the visitor's units, as `units=km` when
  * kilometres are chosen (a disabled field is not sent, so miles, the default, add nothing), and an empty goal left out,
- * so the planner opens at its 4:00 example, as the field's placeholder shows (with All courses left out too, since that
+ * so the planner opens at its 4:00 example, as the field's placeholder shows (with "Any course" left out too, since that
  * is the planner's default). Before then, or without JavaScript, an
  * empty goal is sent as `goal=`, which the planner reads as no goal and asks for one (S1 checks both). It also
  * makes the goal's dot key type a colon (lib/keypad.ts: the numeric keypad has no colon); without it a typed "3.30" is
@@ -29,6 +29,8 @@ export const HOME_GOAL_PROBLEM = 'Enter a time from 1:30 to 8:00.';
  * the even pace of the goal in the field, in the visitor's units, recomputed as the goal is typed (by the same reader)
  * and left off while the field is empty or holds no goal the planner can use. The server draws it for the goal the
  * field opens on, in miles. The goal is selected when the field takes focus, so a typed goal replaces the example.
+ * When the field is left, a goal that can be read is rewritten as the clock time it was read as ("345" becomes "3:45"),
+ * so the field and the button's pace visibly agree; one that cannot be read stays as typed (review round 1).
  */
 export default function PlanFormUnits({ goalSeconds }: { goalSeconds: number }) {
   const { units, resolved } = useUnits();
@@ -82,6 +84,12 @@ export default function PlanFormUnits({ goalSeconds }: { goalSeconds: number }) 
     const typed = (event: Event) => { keypadInput(goal, event); mark(false); follow(); };
     const warm = () => { void load().catch(() => undefined); };
     const select = () => { goal.select(); };
+    /** Leaving the field: what was read is what it shows. */
+    const tidy = () => {
+      if (!reader || !goal.value.trim()) return;
+      const { seconds } = reader.readTime(goal.value, GOAL);
+      if (seconds !== null) goal.value = seconds % 60 ? reader.formatDuration(seconds, true) : reader.formatHM(seconds);
+    };
     // A goal the browser restored (Back from the planner) is not the one the server drew the pace for.
     if (goal.value !== goal.defaultValue) follow();
     form.addEventListener('formdata', dropEmptyGoal);
@@ -89,8 +97,10 @@ export default function PlanFormUnits({ goalSeconds }: { goalSeconds: number }) 
     goal.addEventListener('input', typed);
     goal.addEventListener('focus', warm, { once: true });
     goal.addEventListener('focus', select);
+    goal.addEventListener('blur', tidy);
     return () => {
       goal.removeEventListener('focus', select);
+      goal.removeEventListener('blur', tidy);
       form.removeEventListener('formdata', dropEmptyGoal);
       form.removeEventListener('submit', submit);
       goal.removeEventListener('input', typed);
@@ -105,7 +115,8 @@ export default function PlanFormUnits({ goalSeconds }: { goalSeconds: number }) 
       {/* Always in the page, so the words are announced the moment they show; empty, it takes no room (home.css). */}
       <p className="home-plan-problem" id="home-plan-goal-problem" role="status">{problem ? HOME_GOAL_PROBLEM : ''}</p>
       <button type="submit" className="btn btn-primary is-block home-plan-button">
-        Plan this race{pace ? <span className="home-plan-pace"> ·{' '}{pace} /{units}</span> : null}
+        {/* One run of text, so the space either side of the dot is the same (a second flex item took the button's gap too). */}
+        <span className="home-plan-label">Plan this race{pace ? <span className="home-plan-pace"> ·{' '}{pace} /{units}</span> : null}</span>
       </button>
     </>
   );

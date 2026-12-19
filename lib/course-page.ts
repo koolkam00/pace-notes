@@ -539,5 +539,5 @@ export function courseInstrument(page: Pick<CoursePageData, 'city' | 'slug' | 'g
   const corrected = optional<TerrainIndex>(TERRAIN_FILE)?.courses.find((c) => c.slug === page.slug)?.strip ?? null;
   if (!corrected && underWater(page.city, g.elevation_m, g.elevation_step_km)) return null;
   const profile: CourseProfile = corrected ? { m: corrected.m, step: corrected.step_km, len: 42.195 } : { m: g.elevation_m, step: g.elevation_step_km, len: g.distance_km };
-  return { route: g.route, routeKm: g.route_km, routeLen: g.distance_km, profile, source: corrected ? 'corrected' : 'route', openKm: openingKm(profile) };
+  return { route: g.route, routeKm: g.route_km, routeLen: g.distance_km, profile, source: corrected ? 'corrected' : 'route', openKm: openingKm(profile, !!corrected) };
 }

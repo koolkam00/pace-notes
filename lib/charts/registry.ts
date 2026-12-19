@@ -42,6 +42,10 @@ export type ChartWords = {
    * the share card is withdrawn (scripts/build-chart-cards.cjs draws none and no page links one).
    */
   guard: boolean;
+  /** The value axis's title in words and the readout's unit, where the chart's words give them (ChartText). */
+  axis?: string;
+  unit?: string;
+  noun?: string;
 };
 
 const plainOf = (text: string) => text.replace(/\*/g, '');
@@ -70,5 +74,6 @@ export function chartWords(item: CatalogItem, file: ChartFile): ChartWords {
   // Without its guard a chart takes its neutral title; one that has none yet is named by its fallback sentence (the
   // verifier refuses that state, so it never ships).
   const title = typo(t.guard ? text.title : text.neutral ?? t.fallback.replace(/\.$/, ''));
-  return { title, headline, plain, fallback, description: t.guard && text.description ? typo(text.description(file.values)) : plain, guard: t.guard };
+  return { title, headline, plain, fallback, description: t.guard && text.description ? typo(text.description(file.values)) : plain, guard: t.guard,
+    ...(text.axis ? { axis: typo(text.axis) } : {}), ...(text.unit ? { unit: text.unit } : {}), ...(text.noun ? { noun: text.noun } : {}) };
 }

@@ -358,6 +358,7 @@ input or an audit script changes, and review the notes when its list moves; run 
   or `possible_duplicate`. A race under `left_out` is not listed.
 - An alias is matched by the search and never displayed. The search must fold accents itself.
 - A typed filter is typed text (AGENTS rule 18): it stays out of the address, out of analytics and out of recordings.
+- The list on `/courses` (`RaceFinder.client.tsx`) shows no row until the visitor types or asks for every marathon (December 19, 2026; until then the first 50 rows of the A to Z list stood open). Its order sets aside an edition number that a recorded name opens on ("10th", "34éme", "1a") so the race files under its name; the name is printed as recorded, never rewritten, and the order is still alphabetical, never by tier.
 - New page slugs join the analytics allow-list as literals (plan decision D25); `pages.json` is the list.
 
 ## Measured

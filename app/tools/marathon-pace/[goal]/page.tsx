@@ -120,7 +120,11 @@ function pileupFigure(minute: number, bunching: GoalBunching): { figure: ReactNo
     const pile = bunching.run !== null;
     const towers = [before];
     const top = y(at(before));
-    const placed = placeLabels([{ id: 'before', text: hm(before), x: x(before + 0.5), y: top, priority: 3, tone: pile ? 'signal' : 'ink', gap: 6 }], { height });
+    // The curve is named on its own line, near the window's end where the minutes run closest to it (December 19, 2026,
+    // the site-ten spec 0.5: direct labels, no key under the plot).
+    const tail = curve[curve.length - 3];
+    const placed = placeLabels([{ id: 'before', text: hm(before), x: x(before + 0.5), y: top, priority: 3, tone: pile ? 'signal' : 'ink', gap: 6 },
+      { id: 'curve', text: 'smooth curve', x: x(tail.x + 0.5), y: y(Math.max(tail.v, at(tail.x))), priority: 1, size: 13, gap: 8, prefer: 'above-left' }], { height });
     const plot = (
       <Plot>
         <svg className="viz-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">
@@ -140,10 +144,9 @@ function pileupFigure(minute: number, bunching: GoalBunching): { figure: ReactNo
       reading: bins.findIndex((b) => b.x === before),
     };
     const figure = (
-      <ChartFrame label={`Finishes per minute from ${hm(lo)} to ${hm(hi)}, against a smooth curve: ${at(before).toLocaleString('en-US')} in the minute before ${hm(minute)}, ${bunching.ratio.toFixed(1)} times the curve`}
-        height={height} heightMd={150} plot={plot}
-        axis={<Axis ticks={[lo, minute, hi].map((m) => ({ x: x(m), label: hm(m) }))} />}
-        keys={[{ label: 'Finishes per minute', mark: 'square', tone: 'quiet' }, { label: 'Smooth curve', mark: 'line' }]} />
+      <ChartFrame label={`Finishes per minute from ${hm(lo)} to ${hm(hi)}, against a smooth curve: ${at(before).toLocaleString('en-US')} in the minute before ${hm(minute)}, ${bunching.ratio.toFixed(2)} times the curve`}
+        height={height} heightMd={150} plot={plot} axisTitle={`Finishes in each minute, ${hm(lo)} to ${hm(hi - 1)}`}
+        axis={<Axis ticks={[lo, minute, hi].map((m) => ({ x: x(m), label: hm(m) }))} />} />
     );
     return { figure, table };
   } catch {
