@@ -16,6 +16,11 @@ import type { UnitSystem } from '@/lib/units';
  * The server draws it at the place it opens on, in miles; the browser redraws it in the reader's units. Lines are SVG
  * stretched to their boxes with non-scaling strokes; rings, labels and the needle are positioned in per cent, so nothing
  * is measured in script. Elevation is context: it adjusts nothing.
+ *
+ * Since December 19, 2026 (the site-ten review, round 1): the outline is named "Route" with a north mark (it is drawn
+ * north up; analysis/build_course_geometry.py), so a route that runs one way across its box is not read as a second
+ * chart; the profile is filled only on a scale that starts at zero (a fill rising from 100 ft drew a height that is not
+ * there); and the grade is the one over the mile (kilometre) behind the place, on a line of its own that names it.
  */
 type Props = {
   route: [number, number][]; routeKm: number[]; routeLen: number;
@@ -64,8 +69,11 @@ function placeNames(pts: [number, number][], ratio: number, joined: boolean): { 
     for (const [px, py] of dots) if (px > x - 3 && px < x + w + 3 && py > y - 3 && py < y + hh + 3) n += 1;
     for (const [ox, oy, ow, oh] of others) if (x < ox + ow + 4 && x + w + 4 > ox && y < oy + oh + 2 && y + hh + 2 > oy) n += 1000;
     if (x < -room + 2 || x + w > W + room - 2) n += 1000;
+    // The two corner labels over the route ("Route" at the left, the north mark at the right) are kept clear.
+    for (const [ox, oy, ow, oh] of corners) if (x < ox + ow + 6 && x + w + 6 > ox && y < oy + oh + 2 && y + hh + 2 > oy) n += 1000;
     return n;
   };
+  const corners: Box[] = [[-room - 8, -22, 40, 16], [W + room - 14, -22, 22, 16]];
   const taken: Box[] = [];
   const pick = (text: string, w: number, [fx, fy]: [number, number]) => {
     const x = fx * W, y = fy * h;
@@ -168,6 +176,8 @@ export default function CourseInstrument({ route, routeKm, routeLen, profile, gr
   return (
     <figure className={`cinst${dragging ? ' is-dragging' : ''}`}>
       <div className="cinst-route" aria-hidden="true">
+        <span className="cinst-corner is-route">Route</span>
+        <span className="cinst-corner is-north"><svg viewBox="0 0 8 10" width="8" height="10" focusable="false"><path d="M4 9.5V1M1 4l3-3 3 3" /></svg>N</span>
         <div className={`cinst-route-box${box.ratio < 1.8 ? ' is-tall' : ''}`} style={{ '--ratio': box.ratio.toFixed(4) } as CSSProperties}>
           <svg viewBox={`0 0 ${VB} ${VH.toFixed(1)}`} preserveAspectRatio="none" focusable="false">
             <path className="cinst-route-all" d={d(box.pts)} vectorEffect="non-scaling-stroke" />
@@ -186,8 +196,9 @@ export default function CourseInstrument({ route, routeKm, routeLen, profile, gr
       <div className="cinst-readout">
         <div className="cinst-readout-text" aria-hidden="true">
           <span className="cinst-key">{reading.label}</span>
-          {/* A height of four digits takes the row beside the steppers: its grade goes on a line of its own. */}
-          <span className={`cinst-value${reading.value.length > 4 && reading.grade ? ' is-long' : ''}`}><b>{reading.value}</b> <span className="cinst-unit">{reading.unit}</span>{reading.grade ? <span className="cinst-grade"><span className="cinst-dot"> · </span>{reading.grade}</span> : null}</span>
+          <span className="cinst-value"><b>{reading.value}</b> <span className="cinst-unit">{reading.unit}</span></span>
+          {/* The grade over the mile (kilometre) behind the place, on its own line; none at the start. */}
+          {graded ? <span className="cinst-grade">{reading.grade ?? '\u00a0'}</span> : null}
         </div>
         <Steppers name={u === 'mi' ? 'mile' : 'kilometre'} onStep={(by) => step(by, true)} atStart={at <= 0} atEnd={at >= last} />
       </div>
@@ -202,7 +213,8 @@ export default function CourseInstrument({ route, routeKm, routeLen, profile, gr
         <div className="cprof-plot" ref={plot}>
           {scale.map((v, i) => <div key={v} className={`cprof-grid${i ? '' : ' is-foot'}`} style={{ top: pc(1 - i / (scale.length - 1)) }}><span>{tickText(v, i)}</span></div>)}
           <svg viewBox="0 0 1000 100" preserveAspectRatio="none" focusable="false" aria-hidden="true">
-            <path className="cprof-area" d={`${line}L1000 100L0 100Z`} />
+            {/* Filled only from zero: on a scale with any other foot the line alone is drawn. */}
+            {scale[0] === 0 ? <path className="cprof-area" d={`${line}L1000 100L0 100Z`} /> : null}
             <path className="cprof-line" d={line} vectorEffect="non-scaling-stroke" />
           </svg>
           {X_TICKS[u].map((t) => {

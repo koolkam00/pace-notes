@@ -56,7 +56,7 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
             {climb ? <tr><th scope="row">Climb, whole route</th><td><Fact k={`${climb.key}.gain`} v={climb.gain_m}><Elevation metres={climb.gain_m} /></Fact></td></tr> : null}
           </tbody>
         </CourseTable>
-        <div className="edition-table">
+        <div className="edition-table" id="numbers-editions">
         <EditionKey model={key} />
         {/* On a phone each edition stacks (review M4): its year and labels, then its median and finishes, then the rest,
             each figure under its column's name (data-label), so nothing sits off-screen. */}

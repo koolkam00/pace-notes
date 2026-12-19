@@ -15,6 +15,12 @@ import { raceDisplayName, type DirectoryRace, type RaceDirectory } from '@/lib/r
  * and its tier line (lib/tiers.ts `tierLine`); a race with a page is a link, any other plain text. Alphabetical, never by
  * tier (an order by tier would read as a ranking).
  *
+ * Since December 19, 2026 (the site-ten review, round 1) it shows no row until the visitor types or asks for every
+ * marathon: the count and one line of what to type stand in their place (the first 50 rows of an A–Z list were five
+ * phone screens of recorded names that open on a digit: "10th …", "12^ …", "1a …"). The order sets aside a leading
+ * edition number ("10th", "34éme", "1a"), so such a race files under its name; the names themselves are printed as
+ * recorded, never rewritten.
+ *
  * The filter is typed text (AGENTS.md rule 18): it goes into no URL, no analytics event and no request, and the whole
  * island carries `ph-no-capture`, so a session recording holds neither the box nor the rows it leaves (which would
  * spell out what was typed). It matches the name, label, place and the reviewed search aliases (Milan for Milano),
@@ -24,6 +30,8 @@ import { raceDisplayName, type DirectoryRace, type RaceDirectory } from '@/lib/r
 const STEP = 50;
 /** Accents, case and punctuation aside (the directory's search folds accents itself: docs/RACES.md rule 7). */
 const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+/** A folded name without the edition number some recorded names open on ("10th hatyai …", "34eme marathon …", "1a maratona …"), for the order only. */
+const sortKey = (text: string) => { const f = fold(text); return f.replace(/^\d+ ?(?:st|nd|rd|th|a|o|e|er|eme|ieme|\.)? (?=\S)/, '') || f; };
 const whole = new Intl.NumberFormat('en-US');
 
 async function digest(buffer: ArrayBuffer): Promise<string> {
@@ -71,6 +79,8 @@ export default function RaceFinder({ sha, total, series = {} }: { sha: string; t
   const [message, setMessage] = useState('');
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(STEP);
+  // Whether the visitor asked for every marathon without typing.
+  const [all, setAll] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
   const open = () => {
@@ -91,31 +101,30 @@ export default function RaceFinder({ sha, total, series = {} }: { sha: string; t
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const sorted = useMemo(() => (directory ? [...directory.races].sort((a, b) => fold(raceDisplayName(a)).localeCompare(fold(raceDisplayName(b))) || a.label.localeCompare(b.label)) : []), [directory]);
+  const sorted = useMemo(() => (directory ? [...directory.races].map((race) => ({ race, key: sortKey(raceDisplayName(race)) })).sort((a, b) => a.key.localeCompare(b.key) || a.race.label.localeCompare(b.race.label)).map((r) => r.race) : []), [directory]);
   const index = useMemo(() => sorted.map((race) => fold([raceDisplayName(race), race.label, race.place ?? '', ...(race.aliases ?? []), ...(series[race.label] ?? []).map((s) => s.name)].join(' '))), [sorted, series]);
   const wanted = fold(query);
   const matches = useMemo(() => sorted.filter((_, i) => !wanted || index[i].includes(wanted)), [sorted, index, wanted]);
-  const shown = matches.slice(0, limit);
+  // Nothing is listed until the visitor types or asks for every marathon.
+  const listing = !!wanted || all;
+  const shown = listing ? matches.slice(0, limit) : [];
 
   return (
     <div className="race-finder ph-no-capture" ref={root}>
       <div className="field race-finder-field">
         <label className="field-label" htmlFor="race-find">Find a marathon</label>
         <input id="race-find" className="input" type="search" autoComplete="off" spellCheck={false} maxLength={80} value={query} placeholder="Name or place"
-          onFocus={open} onChange={(event) => { setQuery(event.target.value); setLimit(STEP); }} />
+          onFocus={open} onChange={(event) => { open(); setQuery(event.target.value); setLimit(STEP); }} />
       </div>
-      {!directory ? (
-        state === 'error'
-          ? <p className="field-error" role="alert">{message} <button type="button" className="btn btn-tertiary is-compact" onClick={() => { setState('idle'); open(); }}>Try again</button></p>
-          : (
-            <>
-              <p className={state === 'loading' ? 'field-hint race-finder-loading' : 'field-hint'}>{state === 'loading' ? 'Loading the list…' : <button type="button" className="btn btn-secondary is-compact" onClick={open}>Show all {total} marathons</button>}</p>
-              {/* The list's room, held from the moment it starts to load (below the screen, when scrolling brought it near), so the
-                  end of the page is not pushed away under a reader who is already there when the rows arrive. The line
-                  above stays in view while a reader scrolls through that room (courses.css). */}
-              {state === 'loading' ? <div className="race-finder-wait" aria-hidden="true" /> : null}
-            </>
-          )
+      {state === 'error' && !directory ? (
+        <p className="field-error" role="alert">{message} <button type="button" className="btn btn-tertiary is-compact" onClick={() => { setState('idle'); open(); }}>Try again</button></p>
+      ) : !listing ? (
+        <>
+          <p className="field-hint race-finder-count">{total} marathons. Type a name or a place.</p>
+          <button type="button" className="btn btn-tertiary is-compact race-finder-all" onClick={() => { open(); setAll(true); }}>Show all {total}</button>
+        </>
+      ) : !directory ? (
+        <p className="field-hint race-finder-loading" role="status">Loading the list…</p>
       ) : (
         <>
           <p className="field-hint race-finder-count" role="status">{matches.length === 0 ? 'No marathon matches.' : matches.length === 1 ? '1 marathon' : `${whole.format(matches.length)} marathons`}{matches.length > shown.length ? `, the first ${whole.format(shown.length)} shown` : ''}</p>

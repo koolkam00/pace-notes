@@ -3,6 +3,7 @@ import ChartFrame from './ChartFrame';
 import Axis from './Axis';
 import Plot, { Baseline, Gridlines } from './Plot';
 import Scrubber from './Scrubber.client';
+import { AxisTitle } from './FrameHead';
 import Annotation from './Annotation';
 import { keepClearOf, LINE_BOX, placeLabels, REF_WIDTH, textWidth, type LabelItem } from './labels';
 import { extent, linear, pc, yScale } from './scale';
@@ -18,10 +19,12 @@ export type ScatterPoint = { id: string; x: number; y: number; label: string; ke
   /** A quiet label on a point outside the pair that the sentence names (a course's "Apart from 2022"): the dot stays quiet. */
   named?: boolean };
 
-export default function Scatter({ points, xTicks, yTicks, xDomain, yDomain, label, axisTitle, values, height = 220, heightMd = 280, labelAll = false, selected, pairLine = true, side, prompt, keys, group = false }: {
+export default function Scatter({ points, xTicks, yTicks, xDomain, yDomain, label, axisTitle, values, height = 220, heightMd = 280, labelAll = false, selected, pairLine = true, side, prompt, keys, group = false, yTitle }: {
   points: ScatterPoint[]; xTicks: { value: number; label: string }[]; yTicks: { value: number; label: string }[];
   xDomain?: [number, number]; yDomain?: [number, number]; label: string;
   axisTitle?: { start?: string; end?: string }; values?: ReactNode; height?: number; heightMd?: number;
+  /** The value (y) axis's title in words, above the plot. */
+  yTitle?: ReactNode;
   /** Label every point (a scatter of very few), not only the pair; tapping reads any point either way. */
   labelAll?: boolean;
   /** The point the chart opens on (its id): the one the sentence leads with. Default: the first of the pair. */
@@ -88,7 +91,7 @@ export default function Scatter({ points, xTicks, yTicks, xDomain, yDomain, labe
   const scrub = { x: points.map((p) => x(p.x)), y: points.map((p) => y(p.y)), keys: points.map((p) => p.key), values: points.map((p) => p.value), side };
   return (
     <ChartFrame className="scatter" label={label} height={height} heightMd={heightMd}
-      scrub={<Scrubber mode="pick" points={scrub} initial={first} label={label} axis={axis} prompt={prompt} stepName="dot">{plot}</Scrubber>}
+      scrub={<Scrubber mode="pick" points={scrub} initial={first} label={label} axis={axis} prompt={prompt} stepName="dot" title={yTitle ? <AxisTitle>{yTitle}</AxisTitle> : undefined}>{plot}</Scrubber>}
       keys={keys ?? (pair.length === 2 ? [{ label: 'Other editions', mark: 'dot', tone: 'quiet' }] : undefined)}
       values={values}
     />

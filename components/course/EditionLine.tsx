@@ -2,6 +2,7 @@ import ChartFrame from '@/components/viz/ChartFrame';
 import Axis from '@/components/viz/Axis';
 import Plot, { Baseline } from '@/components/viz/Plot';
 import Scrubber from '@/components/viz/Scrubber.client';
+import { AxisTitle } from '@/components/viz/FrameHead';
 import Annotation from '@/components/viz/Annotation';
 import { fitClass, keepClearOf, placeLabels, REF_WIDTH, textWidth, widthClass, type LabelItem, type PlacedLabel } from '@/components/viz/labels';
 
@@ -29,15 +30,24 @@ const MIN_SPAN_S = 20 * 60;
 const GRID_STEPS = [5, 10, 15, 30, 60];
 /** The most gridlines a step may draw to bracket the editions. */
 const MAX_LINES = 4;
+/** The px the gridlines' labels take at the plot's left ("4:00"). */
+const GRID_GUTTER = 44;
 const hm = (seconds: number) => { const m = Math.round(seconds / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 
-export default function EditionLine({ points, selected, from, label, sideLabel, height = 170, heightMd = 220 }: {
+export default function EditionLine({ points, selected, from, label, sideLabel, height = 170, heightMd = 220, axisTitle }: {
   points: EditionPoint[]; selected: number; from?: number; label: string; sideLabel: string; height?: number; heightMd?: number;
+  /** The value axis's title in words, above the plot ("Median finish, each edition"). */
+  axisTitle?: string;
 }) {
   const sorted = [...points].sort((a, b) => a.year - b.year);
   const first = sorted[0].year, last = sorted[sorted.length - 1].year;
   const pad = yearPad(first, last);
-  const x = linear([first - pad, last + pad]);
+  // The gridlines' labels sit in a gutter at the plot's left (at the reference width), as the year strip's do, so every
+  // line is labelled and no edition stands in a label (December 19, 2026: a label that met a mark was hidden, which left
+  // the scale reading "4:00, a bare line, 3:30, 3:15"; the site-ten review, round 1).
+  const gutter = GRID_GUTTER / REF_WIDTH;
+  const padLeft = Math.max(pad, (gutter * (last - first + pad)) / (1 - gutter));
+  const x = linear([first - padLeft, last + pad]);
   const [lo, hi] = extent(sorted.map((p) => p.seconds));
   // The gridlines: the first step whose round lines from at or below the quickest median to at or above the slowest
   // number four or fewer; at least two, so the slope has a scale to be read against.
@@ -111,7 +121,7 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
   // needle is never moved: it hides below the plot width at which it clears them (a width class), and where it clears
   // them at no width its line is drawn unlabelled.
   const marks = [...dots, ...along];
-  const right = needle.x0 < 1 / 3;
+  const right: boolean = false;
   // A thing at plot fraction fx, r px either side, clears a label wpx wide at the edge from this plot width up.
   const clearFrom = (fx: number, r: number, wpx: number) => { const room = right ? 1 - fx : fx; return room > 0 ? (wpx + r) / room : Infinity; };
   const grid = lines.map((v) => {
@@ -177,7 +187,7 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
   const detents = [...new Set([sel, ...(start >= 0 ? [start] : [])])].map((i) => scrubOf(sorted[i].year));
   return (
     <ChartFrame className="edition-line" label={label} height={height} heightMd={heightMd}
-      scrub={<Scrubber points={scrub} initial={scrubOf(sorted[sel].year)} detents={detents} label={label} axis={axis} stepName="edition">{plot}</Scrubber>}
+      scrub={<Scrubber points={scrub} initial={scrubOf(sorted[sel].year)} detents={detents} label={label} axis={axis} stepName="edition" title={axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : undefined}>{plot}</Scrubber>}
     />
   );
 }
