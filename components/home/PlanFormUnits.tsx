@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useUnits } from '@/components/UnitsProvider';
 import { keypadInput } from '@/lib/keypad';
+import { KM_PER_MILE, MARATHON_KM } from '@/lib/units';
 
 /** The planner's goals, 1:30 to 8:00 (lib/tools/plan.ts PLAN_GOAL_MIN_S and PLAN_GOAL_MAX_S; verify-tools holds the two together). */
 const GOAL = { context: 'marathon', min: 5400, max: 28800 } as const;
@@ -23,11 +24,17 @@ export const HOME_GOAL_PROBLEM = 'Enter a time from 1:30 to 8:00.';
  * (9:00, abc) is not sent at all: the form stays, the field is marked (aria-invalid, described by the message) and the
  * message under it names the range. Without JavaScript the text goes as typed and the planner reads it the same way.
  * Nothing is read or sent anywhere else.
+ *
+ * Since December 19, 2026 (the site-ten spec, section 1) it also draws the form's button, "Plan this race · 9:09 /mi":
+ * the even pace of the goal in the field, in the visitor's units, recomputed as the goal is typed (by the same reader)
+ * and left off while the field is empty or holds no goal the planner can use. The server draws it for the goal the
+ * field opens on, in miles. The goal is selected when the field takes focus, so a typed goal replaces the example.
  */
-export default function PlanFormUnits() {
+export default function PlanFormUnits({ goalSeconds }: { goalSeconds: number }) {
   const { units, resolved } = useUnits();
   const field = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState(false);
+  const [seconds, setSeconds] = useState<number | null>(goalSeconds);
   useEffect(() => {
     const form = field.current?.form;
     if (!form) return;
@@ -66,24 +73,40 @@ export default function PlanFormUnits() {
       event.preventDefault();
       load().then((m) => { if (check(m)) form.submit(); }, () => form.submit());
     };
-    const typed = (event: Event) => { keypadInput(goal, event); mark(false); };
+    /** The button's pace follows the field: the goal it holds now, or none. */
+    const follow = () => {
+      const now = goal.value;
+      const read = (m: Reader) => { if (goal.value === now) setSeconds(now.trim() ? m.readTime(now, GOAL).seconds : null); };
+      if (reader) read(reader); else load().then(read, () => undefined);
+    };
+    const typed = (event: Event) => { keypadInput(goal, event); mark(false); follow(); };
     const warm = () => { void load().catch(() => undefined); };
+    const select = () => { goal.select(); };
+    // A goal the browser restored (Back from the planner) is not the one the server drew the pace for.
+    if (goal.value !== goal.defaultValue) follow();
     form.addEventListener('formdata', dropEmptyGoal);
     form.addEventListener('submit', submit);
     goal.addEventListener('input', typed);
     goal.addEventListener('focus', warm, { once: true });
+    goal.addEventListener('focus', select);
     return () => {
+      goal.removeEventListener('focus', select);
       form.removeEventListener('formdata', dropEmptyGoal);
       form.removeEventListener('submit', submit);
       goal.removeEventListener('input', typed);
       goal.removeEventListener('focus', warm);
     };
   }, []);
+  const perUnit = seconds === null ? null : Math.round((seconds / MARATHON_KM) * (units === 'mi' ? KM_PER_MILE : 1));
+  const pace = perUnit === null ? '' : `${Math.floor(perUnit / 60)}:${String(perUnit % 60).padStart(2, '0')}`;
   return (
     <>
       <input ref={field} type="hidden" name="units" value="km" disabled={!(resolved && units === 'km')} />
       {/* Always in the page, so the words are announced the moment they show; empty, it takes no room (home.css). */}
       <p className="home-plan-problem" id="home-plan-goal-problem" role="status">{problem ? HOME_GOAL_PROBLEM : ''}</p>
+      <button type="submit" className="btn btn-primary is-block home-plan-button">
+        Plan this race{pace ? <span className="home-plan-pace"> ·{' '}{pace} /{units}</span> : null}
+      </button>
     </>
   );
 }
