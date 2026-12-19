@@ -494,15 +494,19 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
           ) : <p className="tool-empty plan-problem">{problem}</p>}
         </div>
 
+        {/* The basis's box is always in the page and empty without a choice (`:empty` hides it), so a recording's outline
+            is the same on every course; like the print block below it is a left-out region (.tool-results, rule 18). */}
         {/* The basis: only a course with terrain splits has a choice. Terrain splits are published research, so the
             badge shows while they are on; even pace is the visitor's own division and carries none (rule 16). */}
-        {planned && offered && city ? (
-          <div className="tool-results plan-basis no-print" id="plan-band-choice">
+        <div className="tool-results plan-basis no-print" id="plan-band-choice">
+          {planned && offered && city ? (
+            <>
             {banded ? <EvidenceTag kind="research" /> : <span className="plan-basis-plain" />}
             <button type="button" className="plan-basis-toggle" onClick={() => chooseBand(banded ? 'even' : 'terrain')}>{banded ? 'Use even pace' : 'Use course terrain'}</button>
             <p>{banded ? <>Paces follow {city}’s hills. The finish stays <span className="nowrap">{formatDuration(goal, true)}</span>.</> : <>Every {unitWord} at the same pace.</>}</p>
-          </div>
-        ) : null}
+            </>
+          ) : null}
+        </div>
 
         {actions('is-side')}
         </div>
@@ -562,6 +566,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
       {/* Paper: the wristband strips alone ("Print wristband"), or the one-page plan the browser's own print command
           gives: its header, the strips, every mat, the finishes as run and the sources, each named. */}
       {planned ? (
+        <div className="tool-results print-only">
         <div className="plan-print print-only">
           <div className="plan-print-head">
             <p className="plan-print-kicker">Pace Notes · race plan</p>
@@ -592,6 +597,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
               <StretchTables goal={goal} terrain={banded} units={units} />
             </div>
           ) : null}
+        </div>
         </div>
       ) : null}
 

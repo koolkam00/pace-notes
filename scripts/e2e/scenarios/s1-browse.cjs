@@ -219,7 +219,7 @@ async function homeForm(h) {
   const dotted = await submit({ javaScript: false }, { goal: '3.30' });
   h.check('without JavaScript a typed 3.30 is sent as goal=3.30', sent(dotted) === sent([['course', 'berlin'], ['goal', '3.30']]), dotted);
   const read = await planner('course=berlin&goal=3.30');
-  h.check('the planner opens goal=3.30 at 3:30 and rewrites its address to goal=3:30', read.plan === '3:30 in Berlin' && read.goal === '3:30', read);
+  h.check('the planner opens goal=3.30 at 3:30 and rewrites its address to goal=3:30', read.plan === 'Berlin · 3:30' && read.goal === '3:30', read);
 }
 
 // An iPhone's numeric keypad (inputMode="decimal") has a dot, or a comma in some locales, and no colon. In a race-time
@@ -328,7 +328,8 @@ async function goalRetype(h) {
   for (const route of ['/tools/plan', '/tools/pace-band', '/tools/course-chooser', '/tools/weather-match']) {
     await page.goto(SITE + route, { waitUntil: 'load' });
     await page.waitForTimeout(1200);
-    const field = page.getByLabel('Goal finish time', { exact: true }).first();
+    // 2026-12-18: the rebuilt planner's large goal field is labelled "Goal time" (the site-ten spec, section 2); the other goal tools keep "Goal finish time".
+    const field = page.getByLabel(route === '/tools/plan' ? 'Goal time' : 'Goal finish time', { exact: true }).first();
     await field.scrollIntoViewIfNeeded({ timeout: 8000 });
     await field.click({ timeout: 8000 });
     await page.keyboard.press('End');

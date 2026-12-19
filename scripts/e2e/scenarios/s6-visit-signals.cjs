@@ -555,12 +555,12 @@ async function stretchPaces(h) {
 }
 
 // The terrain splits as both pages draw them (New York 5:15, the visitor's case), with no data file needed: the planner's
-// card and band are in place while every data file is still held back (2.5 s), with the Published research badge on the
-// card and the band and no data badge on either, the fold's terrain beside even pace, printing at once; then the As run
-// panel (Pace Notes data) with the forewarning and the medians as they ran. On the pace band the strips carry the terrain
+// card, basis and splits are in place while every data file is still held back (2.5 s), with the Published research badge on
+// the basis and no data badge there, both buttons working at once; then the data panel's as-run fold (Pace Notes data) with
+// the forewarning and the medians as they ran (rebuilt December 18, 2026). On the pace band the strips carry the terrain
 // splits, a recorded gender changes nothing on the band (Boston women 4:00 as all genders), the back strip names the
 // bridges, Even pace puts even pace on the band and stays in the address, pace=course is dropped. Berlin, Oslo and Prague
-// say they have no terrain splits on both pages (the reason is on /methodology), an unknown course says nothing, and
+// say they have no terrain splits on the pace band and show no basis on the planner (the reason is on /methodology), an unknown course says nothing, and
 // with its data failing the pace band still draws its terrain splits while the finishes section shows its error.
 async function terrainFigures(h) {
   const run = await h.run('terrain figures', { ...PHONE });
@@ -569,35 +569,39 @@ async function terrainFigures(h) {
   await page.route(/\/data\/insights\/tools\/.+\.json(\?|$)/, async (route) => { if (hold) await new Promise((r) => setTimeout(r, 2500)); await route.fallback(); });
   await page.goto(SITE + '/tools/plan?course=new-york&goal=5:15', { waitUntil: 'load' });
   await page.waitForSelector('.plan-headline.is-terrain', { timeout: 20000 });
+  // 2026-12-18 (the site-ten spec, section 2): the rebuilt planner. The card's four clocks and the basis under it (the
+  // badge, "Use even pace", its one sentence) are the page's own and need no data file; the as-run medians are a fold
+  // of the data panel (#plan-asrun-values), which arrives with the file. A course without terrain splits shows no
+  // basis at all: the line "Even pace: no terrain splits for …" is gone with the old band's Splits choice.
   const early = await page.evaluate(() => ({
     mats: [...document.querySelectorAll('.plan-card-mats > div')].map((d) => `${d.querySelector('dt')?.textContent} ${d.querySelector('dd')?.textContent}`).join(' · '),
-    line: document.querySelector('.plan-headline .band-shape-line')?.textContent ?? '',
-    print: document.querySelector('#plan-band .share-bar .btn-primary')?.disabled ?? null,
-    asRun: Boolean(document.querySelector('#plan-asrun')),
+    line: document.querySelector('#plan-band-choice > p')?.textContent ?? '',
+    first: document.querySelector('.plan-splits-table tbody tr td.is-clock')?.textContent ?? '',
+    print: [...document.querySelectorAll('.plan-actions.is-flow .btn')].map((b) => b.disabled),
+    asRun: Boolean(document.querySelector('#plan-asrun-values')),
   }));
   hold = false;
-  await page.waitForSelector('#plan-asrun', { timeout: 20000 });
+  await page.waitForSelector('#plan-asrun-values', { timeout: 20000 });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { document.querySelector('#plan-asrun-values').open = true; });
   await page.waitForTimeout(300);
   const plan = await page.evaluate(() => {
     const badges = (sel) => [...document.querySelectorAll(`${sel} .evidence-badge`)].map((b) => b.className.replace('evidence-badge', '').trim());
-    const table = document.querySelector('#plan-mat-values table');
-    const asRun = document.querySelector('#plan-asrun');
+    const asRun = document.querySelector('#plan-asrun-values');
     return {
-      card: badges('.plan-headline'), band: badges('#plan-band'), asRunBadges: badges('#plan-asrun'),
-      kicker: document.querySelector('#plan-band .plan-band-kicker')?.textContent ?? '',
-      head: [...(table?.querySelectorAll('thead th') ?? [])].map((t) => t.textContent), first: [...(table?.querySelectorAll('tbody tr:first-child td') ?? [])].map((t) => t.textContent),
-      finishesRow: /Finishes/.test(table?.textContent ?? ''),
-      title: asRun?.querySelector('#plan-asrun-title')?.textContent ?? '', note: asRun?.querySelector('.plan-asrun-note')?.textContent ?? '',
-      term: asRun?.querySelector('.plan-asrun-note a')?.getAttribute('href') ?? '',
+      card: badges('.plan-headline'), basis: badges('#plan-band-choice'), splits: badges('#plan-band'), data: badges('#plan-comparison'),
+      head: [...document.querySelectorAll('.plan-splits-table thead th')].map((t) => t.textContent),
+      first: [...document.querySelectorAll('.plan-splits-table tbody tr:first-child td:not(.is-ground)')].map((t) => t.textContent),
+      summary: asRun?.querySelector('summary')?.textContent ?? '', note: asRun?.textContent ?? '',
+      term: asRun?.querySelector('a[href^="/methodology"]')?.getAttribute('href') ?? '',
       all5k: asRun?.querySelector('table tbody tr:first-child td')?.textContent ?? '',
-      print: document.querySelector('#plan-band .share-bar .btn-primary')?.disabled ?? null,
     };
   });
-  // The planner's lines where there are no terrain splits, and nothing for a course nobody knows.
+  // The planner where there are no terrain splits, and for a course nobody knows: no basis, no sentence.
   const plannerLine = async (q) => {
     await page.goto(SITE + '/tools/plan?' + q, { waitUntil: 'load' });
     await page.waitForTimeout(900);
-    return page.evaluate(() => ({ seg: document.querySelectorAll('.band-choice .seg-btn').length, none: document.querySelector('.band-choice-none')?.textContent ?? '', terrain: Boolean(document.querySelector('.plan-headline.is-terrain')) }));
+    return page.evaluate(() => ({ toggle: document.querySelectorAll('.plan-basis-toggle').length, basis: document.querySelector('#plan-band-choice')?.textContent ?? null, shown: Boolean(document.querySelector('#plan-band-choice')?.getClientRects().length), terrain: Boolean(document.querySelector('.plan-headline.is-terrain')) }));
   };
   const lines = {};
   for (const [key, q] of [['berlin', 'course=berlin&goal=3:30'], ['oslo', 'course=oslo&goal=4:00'], ['prague', 'course=prague&goal=4:00'], ['nowhere', 'course=nowhere&goal=4:00'], ['all', 'goal=4:00']]) lines[key] = await plannerLine(q);
@@ -655,21 +659,19 @@ async function terrainFigures(h) {
   const failed = await bandNow();
   await run.close();
 
-  h.check('terrain: the planner\'s card shows New York 5:15\'s terrain splits before any data file arrives, with its line, and prints at once',
-    early.mats === '5K 37:19 · Half 2:37:11 · 30K 3:43:31 · Finish 5:15:00' && /^Terrain splits: 5:15 spread over New York’s climbs and descents at an even effort\. Not a prediction\./.test(early.line) && early.print === false && !early.asRun, early);
-  h.check('terrain: Published research on the card and the band, no Pace Notes data badge on either; the band\'s kicker; the fold\'s terrain beside even pace, no Finishes row',
-    JSON.stringify(plan.card) === '["evidence-research"]' && JSON.stringify(plan.band) === '["evidence-research"]' && plan.kicker === '5:15 · New York · terrain splits'
-      && JSON.stringify(plan.head) === '["Mat","Terrain","Even pace"]' && JSON.stringify(plan.first) === '["37:19","37:20"]' && !plan.finishesRow && plan.print === false, plan);
-  h.check('terrain: the As run panel, Pace Notes data, with the forewarning (48%, sustained slowdown linked) and the medians as they ran (5K 32:57)',
-    plan.title === 'As run near 5:15 in New York' && JSON.stringify(plan.asRunBadges) === '["evidence-data"]' && plan.note.includes('48%') && plan.note.includes('Not splits to copy.')
+  h.check('terrain: the planner\'s card shows New York 5:15\'s terrain splits before any data file arrives, with its basis sentence, and both buttons work at once',
+    early.mats === '5K 37:19 · Half 2:37:11 · 30K 3:43:31 · Finish 5:15:00' && early.line === 'Paces follow New York’s hills. The finish stays 5:15:00.' && early.first === '37:19' && JSON.stringify(early.print) === '[false,false]' && !early.asRun, early);
+  h.check('terrain: Published research on the basis alone (none on the card or the splits), Pace Notes data on the data panel alone; the splits name the mat, the ground, the pace and the clock',
+    JSON.stringify(plan.basis) === '["evidence-research"]' && plan.card.length === 0 && plan.splits.length === 0 && JSON.stringify(plan.data) === '["evidence-data"]'
+      && JSON.stringify(plan.head) === '["Mat","Ground","Pace /mi","Clock"]' && JSON.stringify(plan.first) === '["12:01","37:19"]', plan);
+  h.check('terrain: the as-run fold of the data panel, with the forewarning (48%, sustained slowdown linked) and the medians as they ran (5K 32:57)',
+    /as run near 5:15/.test(plan.summary) && plan.note.includes('48%') && plan.note.includes('Not splits to copy.')
       && plan.term === '/methodology#sustained-slowdown' && plan.all5k === '32:57', plan); // 32:52 on 1050; New York 2026 joins the cell (November 4, 2026)
   // November 19, 2026 (the combined release): 32:57. The As run panel is Pace Notes result data (rule 16), the median 5K
   // of New York finishes from 5:10:00 to 5:14:59 in tools/pace-band/new-york/all.json: 1,976 s over 17,566 finishes in 17
   // editions on master-20261103b, 1,977 s over 16,599 in 16 on the combined release. The terrain splits above read none
   // of it: course-terrain.json's courses and corrections digest and analysis/course_terrain/ are unchanged, and 37:19 holds.
-  h.check('terrain: the planner says Berlin, Oslo and Prague have no terrain splits (the same words for either reason), and nothing for an unknown course or on all courses', lines.berlin.none === 'Even pace: no terrain splits for Berlin.'
-    && lines.oslo.none === 'Even pace: no terrain splits for Oslo.' && lines.prague.none === 'Even pace: no terrain splits for Prague.' && lines.nowhere.none === '' && lines.all.none === ''
-    && Object.values(lines).every((l) => l.seg === 0 && !l.terrain), lines);
+  h.check('terrain: the planner shows no basis for Berlin, Oslo and Prague (no terrain splits), for an unknown course or on all courses', Object.values(lines).every((l) => l.toggle === 0 && l.basis === '' && !l.shown && !l.terrain), lines);
   h.check('terrain: the pace band\'s New York 5:15 strips (mile 1 12:50, mile 15 3:00:20), its badge and kicker, the forewarning, and the bridges on the back',
     ny.mile1 === '12:50' && ny.mile15 === '3:00:20' && ny.research && !ny.data && ny.pressed === 'Terrain' && ny.kicker === '5:15 · New York · terrain splits, avg 12:01/mi'
       && /As run, slowdowns included: 48% had a sustained slowdown\. Not splits to copy\./.test(ny.asRun) && ny.back.includes('Verrazzano') && ny.back.includes('Queensboro, 59th St'), ny);

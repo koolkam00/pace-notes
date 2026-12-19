@@ -56,6 +56,7 @@
 /* ---------- The basis: course terrain or even pace, on a course with terrain splits ---------- */
 .plan-basis { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--s-3); margin-top: var(--s-1); }
 .plan-basis > p { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
+.plan-basis:empty { display: none; }
 .plan-basis-plain { min-height: 44px; }
 .plan-basis-toggle { min-height: 44px; padding: 0 2px; margin: 0; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink); font-family: var(--sans); font-size: var(--t-small); font-weight: 600;
   text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; cursor: pointer; }
