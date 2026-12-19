@@ -1,7 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
-import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import Arrow from '@/components/ui/Arrow';
 import ChapterEnd from '@/components/ChapterEnd';
 import PageFeedback from '@/components/PageFeedback';
@@ -19,29 +18,25 @@ export function EvidenceBadge({ kind, compact = false }: { kind: ToolEvidence; c
 const unbroken = (title: string) => title.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? <span key={i} className="nowrap">{part}</span> : part));
 
 /**
- * The opener of every /tools page (the redesign spec, section 4.4): the crumbs (the chapter for a tool in the race,
- * "Tools · Reference" for a lookup), the H1 and one line of purpose. The breadcrumb is also JSON-LD. No hue, no rule, no
- * icon, and no row of badges: each badge sits on the panel its evidence feeds (critic round 3: a header row over a plain
- * calculation read as its label, and put two badges on every first screen; /tools carries the legend).
+ * The opener of every /tools page (the site-ten spec, sections 0.3 and 5): one plain crumb line ("Tools", and
+ * "Reference" or a parent page for a lookup), the H1 in the words the menu uses and one line of purpose. A tool does
+ * not dress as a chapter: no marker plate and no chapter number over its name, though a tool in the race still ends on
+ * its chapter's next card (ToolEnd). The breadcrumb is also JSON-LD. No hue, no rule, no icon, and no row of badges:
+ * each badge sits on the panel its evidence feeds.
  */
 export function ToolPageHeader({ path, title, dek, trail, children }: {
   path: string; title: ReactNode; dek?: ReactNode;
   /** The breadcrumb below "Tools": [label, href?] pairs, the page's own name last. */
   trail: [string, string?][]; children?: ReactNode;
 }) {
-  const inRace = placeOf(path) !== null;
   const parent = trail.slice(0, -1);
   return (
-    <header className="tool-header">
-      <div className={`reading-crumbs t-kicker tool-crumbs${inRace ? '' : ' is-plain'}`}>
-        {inRace ? <ChapterCrumbs path={path} /> : (
-          <>
-            <Link href="/tools" className="crumb-chapter">Tools</Link>
-            {parent.map(([label, href]) => (
-              <Fragment key={label}><span aria-hidden="true">·</span>{href ? <Link href={href} className="crumb-chapter">{label}</Link> : <span>{label}</span>}</Fragment>
-            ))}
-          </>
-        )}
+    <header className="tool-header" data-tool-path={path}>
+      <div className="reading-crumbs t-kicker tool-crumbs is-plain">
+        <Link href="/tools" className="crumb-chapter">Tools</Link>
+        {parent.map(([label, href]) => (
+          <Fragment key={label}><span aria-hidden="true">·</span>{href ? <Link href={href} className="crumb-chapter">{label}</Link> : <span>{label}</span>}</Fragment>
+        ))}
       </div>
       <h1 className="tool-title t-title">{typeof title === 'string' ? unbroken(title) : title}</h1>
       {dek ? <p className="tool-dek">{dek}</p> : null}

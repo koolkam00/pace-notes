@@ -186,7 +186,7 @@ export const CHAPTERS: readonly Chapter[] = [
     pages: [
       story('half-to-full', 'Half marathon to full', 'half.extra'),
       analysis('finding-improvement', 'Where runners improve', 'gains.final'),
-      tool('plan', 'Plan your race', 'Plan your race', 'plan.goal'),
+      tool('plan', 'Plan a race', 'Plan a race', 'plan.goal'),
     ],
     also: [{ href: '/tools/pace-band', label: 'Pace band' }, { href: '/tools/course-chooser', label: 'Course chooser' }, { href: '/tools/predictor', label: 'Finish-time predictor' }],
     // The chapter's tools lead on to the planner (their next card) and back to the chapter's opener, as every other

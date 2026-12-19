@@ -52,7 +52,7 @@ export function planGoalFrom(rows: CourseGoalRow[], goal: number = GOAL, toleran
     values: share ? { goal, tolerance, n: share.n, under: share.under, courses: share.courses } : { goal, tolerance },
     guard: share !== null && share.under < 0.5,
     headline: `Of 100 finishes ${near}, *${made}* made ${g}.`,
-    fallback: share ? `${pct(share.under)} of finishes ${near} made ${g}.` : 'Plan your race: a course, a goal and a pace band.',
+    fallback: share ? `${pct(share.under)} of finishes ${near} made ${g}.` : 'Plan a race: a course, a goal and a pace card.',
     figure: share ? { value: pct(share.under).replace('%', ''), unit: '%', sr: spokenPct(share.under) } : null,
     key: `of finishes ${near} made ${g}`,
   };

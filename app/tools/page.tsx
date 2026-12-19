@@ -1,78 +1,58 @@
 import { UnitLink as Link } from '@/components/UnitsProvider';
-import Arrow from '@/components/ui/Arrow';
-import { getInsightsManifest } from '@/lib/insights-server';
-import { TOOLS, toolHref, type ToolGroup } from '@/lib/tools/registry';
+import IndexLineText from '@/components/ui/IndexLine';
+import { IndexRowBody, indexRowClass } from '@/components/ui/IndexRow';
+import { toolRows } from '@/lib/index/rows';
 import { pageMetadata } from '@/lib/seo';
-import { GOAL_PAGE_MINUTES, HALF_CHART, MARATHON_CHART, goalLabel, goalPagePath } from '@/lib/tools/pace-chart';
+import { GOAL_PAGE_MINUTES, goalLabel, goalPagePath } from '@/lib/tools/pace-chart';
+import type { ToolGroup } from '@/lib/tools/registry';
 
 export const metadata = pageMetadata({
   title: 'Free Marathon Calculators and Pacing Tools | Pace Notes',
-  description: 'Free marathon tools: race planner, pace calculator, predictor, pace band, course chooser, weather match, projector, split check and qualifying times.',
+  description: 'Free marathon tools: plan a race, compare your finish, pace calculator, predictor, pace band, course chooser, weather match, projector, split check and qualifying times.',
   path: '/tools',
 });
-
-/** The race tools in the order a runner meets them (round 6): pick the race, plan it, pace it, follow it, read it back. */
-const RACE_ORDER = ['predictor', 'course-chooser', 'plan', 'pace-band', 'weather-match', 'projector', 'split-check'];
-const order = (slug: string) => { const i = RACE_ORDER.indexOf(slug); return i < 0 ? RACE_ORDER.length : i; };
 
 const GROUPS: { group: ToolGroup; title: string }[] = [
   { group: 'race', title: 'For your race' },
   { group: 'reference', title: 'Reference' },
 ];
 
-/** One tool, two lines: its name, then what it does. No number, so no badge (each tool's own first screen has its reading). */
-function Row({ href, title, line }: { href: string; title: string; line: string }) {
-  return (
-    <li>
-      <Link href={href} className="tools-row">
-        <span className="tools-row-text"><b>{title}</b><span>{line}</span></span>
-        <Arrow />
-      </Link>
-    </li>
-  );
-}
-
 /**
- * /tools (the redesign spec, section 00 cut 3): one list of tools in two groups, each row its name and one plain line of
- * what it does (critic round 4: a statistic and a badge on every row made the busiest list on the site, seven badges on a
- * phone screen). A data tool shows only when its file is in the verified manifest. The pace charts and the goal pages
- * are reference lookups too. Like /research, /stories and /analyses, it ends at its list (release: the privacy line and
- * the feedback row that closed it are gone; the qualifying checker says beside its date-of-birth field where it goes).
+ * /tools (the site-ten spec, section 5): every tool as an index row, in two groups. Each row is the tool's plain name,
+ * one line that says what it does with a figure read from its data (lib/index/rows.ts; scripts/verify-index.cjs
+ * recounts it) and a glyph drawn from the same data. No badge on a row: each tool's own panels carry theirs. A data
+ * tool shows only when its file is in the verified manifest. The goal pages are a row of their own under the lookups.
  */
 export default function ToolsPage() {
-  const manifest = getInsightsManifest();
-  const available = TOOLS.filter((t) => !t.file || manifest.files[t.file]);
-  const marathon = `${goalLabel(MARATHON_CHART.goals[0])} to ${goalLabel(MARATHON_CHART.goals[MARATHON_CHART.goals.length - 1])}`;
-  const half = `${goalLabel(HALF_CHART.goals[0])} to ${goalLabel(HALF_CHART.goals[HALF_CHART.goals.length - 1])}`;
+  const rows = toolRows();
   return (
-    <div className="tool-page tools-index">
-      <header className="tool-header">
-        <h1 className="tool-title t-title">Tools</h1>
-        <p className="tool-dek">For one race: pick it, plan it, pace it, follow it, then read it back.</p>
+    <div className="tool-page tools-index index-page">
+      <header className="index-hero">
+        <h1 className="t-title">Tools</h1>
+        <p className="index-dek">For one race: pick it, plan it, pace it, follow it, then read it back.</p>
       </header>
-      {GROUPS.map(({ group, title }) => {
-        const tools = available.filter((t) => t.group === group).sort((a, b) => (group === 'race' ? order(a.slug) - order(b.slug) : 0));
-        return (
-          <section key={group} className="tools-group" aria-labelledby={`tools-${group}`}>
-            <h2 id={`tools-${group}`} className="tools-group-title">{title}</h2>
-            <ul className="tools-list">
-              {tools.map((t) => <Row key={t.slug} href={toolHref(t)} title={t.title} line={t.short} />)}
-              {group === 'reference' ? (
-                <>
-                  <Row href="/tools/marathon-pace-chart" title="Marathon pace chart" line={`Every goal from ${marathon}`} />
-                  <Row href="/tools/half-marathon-pace-chart" title="Half marathon pace chart" line={`Every goal from ${half}`} />
-                  <li className="tools-goals">
-                    <span className="tools-row-text"><b>Pace for one goal</b><span>Even splits beside what finishes at that goal ran</span></span>
-                    <span className="tools-goal-links">
-                      {GOAL_PAGE_MINUTES.map((m) => <Link key={m} href={goalPagePath(m)} aria-label={`${goalLabel(m)} marathon pace`}>{goalLabel(m)}</Link>)}
-                    </span>
-                  </li>
-                </>
-              ) : null}
-            </ul>
-          </section>
-        );
-      })}
+      {GROUPS.map(({ group, title }) => (
+        <section key={group} className="index-group" aria-labelledby={`tools-${group}`}>
+          <h2 id={`tools-${group}`} className="index-group-title">{title}</h2>
+          <ul className="irows is-grid">
+            {rows.filter((r) => r.group === group).map((r) => (
+              <li key={r.key}>
+                <Link href={r.href} className={indexRowClass()} data-index-row={r.key}>
+                  <IndexRowBody title={r.title} heading="h3" line={<IndexLineText line={r.line} />} glyph={r.glyph} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {group === 'reference' ? (
+            <div className="tools-goals">
+              <span className="tools-row-text"><b>Pace for one goal</b><span>Even splits beside what finishes at that goal ran</span></span>
+              <span className="tools-goal-links">
+                {GOAL_PAGE_MINUTES.map((m) => <Link key={m} href={goalPagePath(m)} aria-label={`${goalLabel(m)} marathon pace`}>{goalLabel(m)}</Link>)}
+              </span>
+            </div>
+          ) : null}
+        </section>
+      ))}
     </div>
   );
 }

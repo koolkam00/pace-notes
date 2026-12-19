@@ -397,9 +397,21 @@ assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis
   assert.doesNotMatch(list, /<BigNumber\s|from '\.\/ReadingFigure'|ByUnits/, 'ChapterList draws a reading only through the Figure its page passes, and imports no units island');
   // 2026-12-19: the home page no longer lists the chapters (the site-ten spec, section 1; the list is on /research), so
   // it passes no readings.
-  for (const file of ['app/research/(hub)/page.tsx', 'app/stories/page.tsx', 'app/analyses/page.tsx']) {
+  for (const file of ['app/stories/page.tsx', 'app/analyses/page.tsx']) {
     const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     assert.ok(/readingOf=\{\w+\}/.test(source) && /Figure=\{ReadingFigure\}/.test(source), `${file} passes ReadingFigure with its readings`);
+  }
+  // 2026-12-19: /research draws each chapter as an index row (the site-ten spec, section 5), whose figure sits inside
+  // the row's line at the line's size. It passes IndexFigure, which follows the reader's unit the same way (a ByUnits pair,
+  // the miles figure in the served HTML).
+  {
+    const source = fs.readFileSync(path.join(__dirname, '../app/research/(hub)/page.tsx'), 'utf8');
+    assert.ok(/readingOf=\{\w+\}/.test(source) && /Figure=\{IndexFigure\}/.test(source), '/research passes IndexFigure with its readings');
+    const { IndexFigure } = require('../components/ui/IndexLine.tsx');
+    for (const [id, r] of twins) {
+      const html = renderToStaticMarkup(e(require('../components/UnitsProvider.tsx').default, null, e(IndexFigure, { reading: r })));
+      assert.ok(html.includes(r.sr), `${id}: an index row's served figure is the miles figure`);
+    }
   }
 }
 

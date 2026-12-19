@@ -135,17 +135,7 @@
 .cx-leader.is-signal { stroke: var(--signal); }
 .cx-unlit { fill-opacity: .9; }
 
-/* ---------- The hub ---------- */
-.charts-list { list-style: none; margin: 0 auto; padding: 0; max-width: 760px; counter-reset: none; }
-.charts-list li { border-top: 1px solid var(--rule); }
-.charts-list li:last-child { border-bottom: 1px solid var(--rule); }
-.charts-row { display: grid; grid-template-columns: 3.25rem 1fr; gap: var(--s-3); align-items: baseline; padding: var(--s-4) 0; color: inherit; text-decoration: none; }
-.charts-row:hover .charts-row-title { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
-.charts-row-n { font-family: var(--bib); font-weight: 660; font-size: 1.75rem; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.charts-row-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.charts-row-theme { font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-.charts-row-title { font-family: var(--serif); font-weight: 440; font-size: 1.25rem; line-height: 1.2; color: var(--ink); text-wrap: balance; }
-.charts-row-take { font-family: var(--sans); font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
+/* The hub (/charts) is a list of index rows: app/styles/components/index-row.css. */
 
 /* ---------- A chart's page ---------- */
 /* The chart frame on the page's own ground (components/charts/ChartFrame.tsx; the frame's rules are in
