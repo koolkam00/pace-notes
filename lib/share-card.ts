@@ -211,5 +211,5 @@ export function shareImages(pagePath: string): { preview: string; save: string; 
   if (!card || !present(card.wide)) return null;
   const tall = card.tall && present(card.tall) ? card.tall : null;
   const figure = `${card.figure.big}${card.figure.small ? ` ${card.figure.small}` : ''}`;
-  return { preview: card.wide, save: tall ?? card.wide, portrait: !!tall, name: `pace-notes-${card.id.replace(/\//g, '-')}.png`, alt: `${figure} ${card.sentence.replace(/\*/g, '')}` };
+  return { preview: card.wide, save: tall ?? card.wide, portrait: !!tall, name: `pace-notes-${card.id.replace(/\//g, '-')}.png`, alt: [`${figure} ${card.sentence.replace(/\*/g, '')}`, ...card.chips.map((c) => `${c}.`)].join(' ') };
 }

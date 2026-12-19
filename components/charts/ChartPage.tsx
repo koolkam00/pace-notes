@@ -4,6 +4,7 @@ import ByUnits from '@/components/ui/ByUnits.client';
 import Values, { HowLink } from '@/components/ui/Values';
 import Arrow from '@/components/ui/Arrow';
 import PageFeedback from '@/components/PageFeedback';
+import SharePanel from '@/components/share/SharePanel';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { rich } from '@/components/story/StoryPage';
 import { chartPageState } from '@/lib/charts/page';
@@ -47,6 +48,9 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
           body={dual ? <ByUnits mi={body('mi')} km={body('km')} /> : body('mi')} />
         <FrameActions rows={tableOf(plot).rows.length} image={card} imageName={`pace-notes-chart-${item.number}.png`} shareTitle={`${words.title} | Pace Notes`}
           table={<>{dual ? <ByUnits mi={table('mi')} km={table('km')} /> : table('mi')}<HowLink href="/methodology#top-charts" /></>} />
+        {/* The picture a link to this page shows, with the share row (the site-ten spec, section 6); a chart in the
+            fallback state has no card, and the row offers Share and Copy link alone. */}
+        <SharePanel path={`/charts/${item.number}`} title={`${words.title} | Pace Notes`} label="Share this chart" />
       </div>
       <nav className="chart-pager" aria-label="More charts" data-track-section="related">
         {prev ? <Link href={chartHref(prev.number)} className="chart-pager-prev"><Arrow dir="left" /><span><span className="chart-pager-n">Chart {prev.number}</span>{titleOf(prev)}</span></Link> : <span />}
