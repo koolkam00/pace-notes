@@ -486,7 +486,14 @@ async function menuOpenData(h) {
 async function menuBack(h) {
   const run = await h.run('the Menu and the Back button', PHONE);
   const page = await run.newPage();
-  const open = async () => { await page.locator('.site-header .nav-toggle').click(); await page.waitForFunction(() => document.querySelector('#site-sheet.is-open')); await page.waitForTimeout(500); };
+  // Pressed at its place on the screen: a locator's click first scrolls the page to the sticky header's place in the
+  // document (the top), which would hide what this job measures (the scroll kept).
+  const open = async () => {
+    const box = await page.locator('.site-header .nav-toggle').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForFunction(() => document.querySelector('#site-sheet.is-open'));
+    await page.waitForTimeout(500);
+  };
   const state = () => page.evaluate(() => ({ path: location.pathname, hash: location.hash, y: Math.round(scrollY), open: !!document.querySelector('#site-sheet.is-open'),
     dialog: document.querySelector('#site-sheet').getAttribute('role'), inert: document.querySelector('main').hasAttribute('inert'), locked: document.documentElement.classList.contains('has-sheet-open'),
     focus: document.activeElement ? (document.activeElement.className || document.activeElement.tagName) : null, entry: !!(history.state && history.state.paceNotesMenu) }));
