@@ -153,6 +153,9 @@
    so a wider column would only enlarge the chart's type. */
 .chart-page { max-width: 480px; margin: 0 auto; padding: var(--s-4) 0 var(--s-7); display: flex; flex-direction: column; gap: var(--s-4); }
 .cframe-wrap { min-width: 0; }
+/* On a phone the canvas is drawn one unit to the pixel at most (340 px), the size its labels were placed at, so a
+   two-line label keeps its line gap; the frame's words and rules keep the full column. */
+@media (max-width: 599.98px) { .cframe-plot { max-width: 340px; } }
 /* On the narrowest phones the canvas keeps 300 px (its text 12 px) and scrolls sideways inside its plot under that. */
 @media (max-width: 359.98px) {
   .cframe-plot { overflow-x: auto; }

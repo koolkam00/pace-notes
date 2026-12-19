@@ -29,7 +29,7 @@
 }
 .viz-frame .readout-main { display: grid; gap: 4px; min-width: 0; }
 .viz-frame .readout-key { font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
-.viz-frame .readout-value { font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap; }
+.viz-frame .readout-value { font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap; }
 /* A value too long for the figure beside the steppers ("+1.2 min per °F") keeps the earlier readout size. */
 .viz-frame .readout-value.is-long { font-size: var(--t-readout); line-height: 1.05; letter-spacing: -.02em; }
 /* The steppers (components/viz/Steppers.tsx; the site-ten spec, sections 0.5 and 4): the words take the row, the two
@@ -328,10 +328,9 @@
 
 /* ---------- The frame's head, axis title and actions (components/viz/FrameHead.tsx, FrameActions.client.tsx; the
    site-ten spec, sections 0.5 and 4). Shared by every chart that takes the full frame. ---------- */
-.frame-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; }
-.frame-kicker { min-width: 0; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.frame-kicker a { position: relative; color: inherit; text-decoration: none; }
-.frame-kicker a::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
+.frame-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-3); min-height: 44px; }
+.frame-kicker { flex: 1 1 9em; min-width: 0; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.frame-kicker a { display: inline-block; padding-block: 15px; margin-block: -15px; color: inherit; text-decoration: none; }
 .frame-kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 .frame-kicker a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .frame-axis-title { margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
@@ -362,10 +361,10 @@
 .cframe-take a { color: inherit; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
 .viz-frame .cframe-readout { min-height: 104px; margin-top: 18px; margin-bottom: 10px; }
 .viz-frame .cframe-readout .readout-text { display: block; }
-.cframe-readout .readout-key { display: block; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-.cframe-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.cframe-readout .readout-key { display: block; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+.cframe-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
 .cframe-unit { font-size: .9375rem; line-height: 1.25; color: var(--ink-2); }
-.cframe-cmp { display: block; margin-top: 4px; font-size: .9375rem; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cframe-cmp { display: block; margin-top: 6px; font-size: .9375rem; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cframe-cmp b { font-weight: 650; color: var(--signal-ink); }
 .cframe-plot { position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .cframe-plot[role='slider'] { cursor: pointer; outline: none; }
@@ -385,4 +384,7 @@
 :root[data-motion-off] .cframe-ring { transition: none; }
 @media (min-width: 900px) {
   .viz-frame .cframe-readout .readout-value:not(.is-long) { font-size: 3rem; }
+  .cframe-readout .readout-key { margin-bottom: 6px; }
 }
+/* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */
+@container (max-width: 239.98px) { .viz-frame .readout.has-steps { flex-wrap: wrap; } }
