@@ -5,11 +5,16 @@
 //   1. Each figure in a menu hint is recounted here from the files, without lib/menu.ts: the finishes from the insights
 //      manifest (analysis_n), the races from the race directory's pages.json, the chapters from the ids chapter-NN in
 //      lib/chapters.ts, the charts from the catalog (and one data file per chart) and the tools from the registry (and
-//      one folder under app/tools per tool). menuHints() must give exactly those words.
+//      one folder under app/tools per tool). menuHints() must give exactly those words. A hint counts what its page
+//      lists, in the page's noun (December 19, 2026): "race pages" for the races /courses links to, and "tools" for the
+//      rows of /tools (the registered tools whose data file is in the verified manifest, plus "Compare your finish"
+//      and the two pace charts, which have a page under app/tools but no registry entry).
 //   2. The five places and the six smaller links, in order, with the words the spec gives; none is a primary (orange)
 //      link, and every href is a page the site builds (with the export).
 //   3. With the export (out/, or --out <folder>; --html requires it): every built page carries that menu once, with the
-//      recounted hints, the Menu button and the credit worded as the site words it.
+//      recounted hints, the Menu button and the credit worded as the site words it; and each count is the one its
+//      page shows: /courses links to that many race pages (and says so), /tools lists that many rows, and the home
+//      page's Courses row gives the same figure and noun.
 //
 // Usage: node scripts/verify-menu.cjs [--html] [--out <folder>]
 const assert = require('node:assert/strict');
@@ -55,12 +60,19 @@ const { TOOLS } = require(path.join(root, 'lib/tools/registry.ts'));
 const toolFolders = TOOLS.filter((t) => fs.existsSync(path.join(root, 'app/tools', t.slug))).length;
 check(TOOLS.length === tools && toolFolders === tools, `the registry reads as ${tools} tools, holds ${TOOLS.length}, and ${toolFolders} have a folder in app/tools`);
 
+// The rows of /tools, without lib/index/rows.ts: a registered tool shows when it reads no data file or its file is in
+// the verified manifest; the three pages beside the registry are named here and must exist.
+const manifestFiles = json('public/data/insights/manifest.json').files;
+const BESIDE = ['compare', 'marathon-pace-chart', 'half-marathon-pace-chart'];
+for (const slug of BESIDE) check(fs.existsSync(path.join(root, 'app/tools', slug, 'page.tsx')) && !TOOLS.some((t) => t.slug === slug), `app/tools/${slug} is not a page beside the registry`);
+const toolRows = TOOLS.filter((t) => !t.file || manifestFiles[t.file]).length + BESIDE.length;
+
 const EXPECTED = {
   plan: 'Splits and a pace card',
   runners: `${count(finishes)} finishes`,
-  courses: `${count(races)} races`,
+  courses: `${count(races)} race pages`,
   research: `${count(chapters)} chapters, ${count(charts)} charts`,
-  tools: `${count(tools)} calculators`,
+  tools: `${count(toolRows)} tools`,
 };
 const hints = require(path.join(root, 'lib/menu.ts')).menuHints();
 check(JSON.stringify(hints) === JSON.stringify(EXPECTED), `menuHints() gives ${JSON.stringify(hints)}; the files give ${JSON.stringify(EXPECTED)}`);
@@ -68,9 +80,10 @@ check(JSON.stringify(hints) === JSON.stringify(EXPECTED), `menuHints() gives ${J
 // ---------- 2. The links ----------
 const MAIN = [['plan', '/tools/plan', 'Plan a race'], ['runners', '/runners', 'Find a runner'], ['courses', '/courses', 'Courses'], ['research', '/research', 'Research'], ['tools', '/tools', 'Tools']];
 // December 19, 2026: "Compare your finish" opens its own page (/tools/compare, the site-ten spec, section 8); until it was built the link went to /finish-times.
-const MORE = [['/tools/compare', 'Compare your finish'], ['/half', 'Half marathon'], ['/about', 'About'], ['/methodology', 'Methods & sources'], ['/methodology#downloads', 'Open data'], ['/privacy', 'Privacy']];
+// December 19, 2026: the methods page has one name, "How we know" (its H1, the footer, the tool doors and /about); the menu said "Methods & sources".
+const MORE = [['/tools/compare', 'Compare your finish'], ['/half', 'Half marathon'], ['/about', 'About'], ['/methodology', 'How we know'], ['/methodology#downloads', 'Open data'], ['/privacy', 'Privacy']];
 const nav = fs.readFileSync(path.join(root, 'components/SiteNav.tsx'), 'utf8');
-const places = [...nav.matchAll(/\{ place: '([a-z]+)', href: '([^']+)', label: '([^']+)' \}/g)].map((m) => [m[1], m[2], m[3]]);
+const places = [...fs.readFileSync(path.join(root, 'lib/menu-places.ts'), 'utf8').matchAll(/\{ place: '([a-z]+)', href: '([^']+)', label: '([^']+)' \}/g)].map((m) => [m[1], m[2], m[3]]);
 const more = [...nav.matchAll(/^\s*\{ href: '([^']+)', label: '([^']+)' \},$/gm)].map((m) => [m[1], m[2]]);
 check(JSON.stringify(places) === JSON.stringify(MAIN), `the five places are ${JSON.stringify(places)}`);
 check(JSON.stringify(more) === JSON.stringify(MORE), `the smaller links are ${JSON.stringify(more)}`);
@@ -106,6 +119,15 @@ if (fs.existsSync(OUT)) {
     if (/chapters-toggle|site-chapters|nav-primary/.test(html)) check(false, `${rel}: the Chapters drawer or the orange header link is back`);
   }
   check(pages > 100, `only ${pages} built pages carry the header`);
+  // Each count against the page it points to (two numbers for one thing on consecutive screens was a review finding).
+  const mainOf = (file) => { const html = fs.readFileSync(path.join(OUT, file), 'utf8'); return html.slice(html.indexOf('<main'), html.indexOf('</main>')); };
+  const courseLinks = new Set([...mainOf('courses.html').matchAll(/href="\/courses\/([a-z0-9-]+)"/g)].map((m) => m[1]));
+  check(courseLinks.size === races, `/courses links to ${courseLinks.size} race pages; the menu says ${races}`);
+  check(text(mainOf('courses.html')).includes(`${count(races)} have a page of their own`), `/courses does not say "${count(races)} have a page of their own"`);
+  const rowsBuilt = (mainOf('tools.html').match(/data-index-row="/g) ?? []).length;
+  check(rowsBuilt === toolRows, `/tools lists ${rowsBuilt} rows; the menu says ${toolRows} tools`);
+  const homeRow = (mainOf('index.html').match(/<a [^>]*href="\/courses"[^>]*class="home-row"[^>]*>.*?<\/a>/s) ?? mainOf('index.html').match(/<a [^>]*class="home-row"[^>]*href="\/courses"[^>]*>.*?<\/a>/s) ?? [''])[0];
+  check(/<b>([^<]*)<\/b><span>([^<]*)<\/span>/.test(homeRow) && `${RegExp.$1} ${RegExp.$2}` === EXPECTED.courses, `the home page's Courses row reads "${RegExp.$1} ${RegExp.$2}", not "${EXPECTED.courses}"`);
 } else check(!requireHtml, `--html needs the export in ${OUT}`);
 
 if (failures.length) {

@@ -19,14 +19,15 @@ const unbroken = (title: string) => title.split(/(\S+-\S+)/).map((part, i) => (i
 
 /**
  * The opener of every /tools page (the site-ten spec, sections 0.3 and 5): one plain crumb line ("Tools", and
- * "Reference" or a parent page for a lookup), the H1 in the words the menu uses and one line of purpose. A tool does
+ * "Reference" or a parent page for a lookup; none on the two pages the menu names itself, Plan a race and Compare your
+ * finish, since December 19, 2026), the H1 in the words the menu uses and one line of purpose. A tool does
  * not dress as a chapter: no marker plate and no chapter number over its name, though a tool in the race still ends on
  * its chapter's next card (ToolEnd). The breadcrumb is also JSON-LD. No hue, no rule, no icon, and no row of badges:
  * each badge sits on the panel its evidence feeds.
  */
 export function ToolPageHeader({ path, title, dek, trail, crumbs = true, children }: {
   path: string; title: ReactNode; dek?: ReactNode;
-  /** `false` leaves the visible crumb line out (Compare your finish, whose title is the first thing on the screen); the JSON-LD stays. */
+  /** False on a page the menu names itself ("Plan a race", "Compare your finish"): no visible crumb line, so it opens on its H1, as the spec draws it; the JSON-LD stays. */
   crumbs?: boolean;
   /** The breadcrumb below "Tools": [label, href?] pairs, the page's own name last. */
   trail: [string, string?][]; children?: ReactNode;
@@ -52,10 +53,10 @@ export function ToolPageHeader({ path, title, dek, trail, crumbs = true, childre
 
 /** The opener of a registered tool: its name and purpose from lib/tools/registry.ts (one name: the H1 is the title). */
 /** `dek={null}` leaves the registry's line out (the planner, whose inputs are the first thing on the screen). */
-export function ToolHeader({ slug, title, dek, children }: { slug: string; title?: ReactNode; dek?: ReactNode | null; children?: ReactNode }) {
+export function ToolHeader({ slug, title, dek, crumbs, children }: { slug: string; title?: ReactNode; dek?: ReactNode | null; crumbs?: boolean; children?: ReactNode }) {
   const tool = toolBySlug(slug)!;
   return (
-    <ToolPageHeader path={`/tools/${slug}`} title={title ?? tool.title} dek={dek === undefined ? tool.dek : dek}
+    <ToolPageHeader path={`/tools/${slug}`} title={title ?? tool.title} dek={dek === undefined ? tool.dek : dek} crumbs={crumbs}
       trail={[...(tool.group === 'reference' ? [['Reference'] as [string]] : []), [tool.title]]}>
       {children}
     </ToolPageHeader>

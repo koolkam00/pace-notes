@@ -57,7 +57,7 @@ export function FinishCard() {
       <p className="finish-card-links">
         {/* Short enough for one line at 390 px (critic round 4: "· The field" left "field" alone on a line). */}
         <Link href={chapterHref(first)} className="finish-card-link">Back to the gun · Chapter {chapterNumber(first)} <Arrow /></Link>
-        <Link href="/runners" className="finish-card-link">Analyze a past race <Arrow /></Link>
+        <Link href="/runners" className="finish-card-link">Find a runner <Arrow /></Link>
       </p>
     </div>
   );

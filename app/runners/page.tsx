@@ -1,7 +1,6 @@
 import ChainFrame from '@/components/ChainFrame';
 import ChapterEnd from '@/components/ChapterEnd';
 import RunnerSearch, { FinishTimeStart } from '@/components/RunnerSearch';
-import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import Arrow from '@/components/ui/Arrow';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { copyEditions } from '@/lib/duplicate-editions';
@@ -34,7 +33,7 @@ function linkedYears(): LinkedYears {
 
 // A name lookup, not a page for search results: noindex (lib/seo-routes NOINDEX), and searches never enter the address.
 export const metadata = pageMetadata({
-  title: 'Analyze a past race | Pace Notes',
+  title: 'Find a runner | Pace Notes',
   description: 'Find your race in every named result, paste your splits or start from your finish time, then explore pacing, peers, weather and a race report.',
   path: '/runners',
   noindex: true,
@@ -43,7 +42,8 @@ export const metadata = pageMetadata({
 /**
  * /runners (the redesign spec, section 7.12): reached from the navigation, so it opens on the task, with one line of
  * reading in its dek (how often a finish had a sustained slowdown, the study's rate in words, so a runner knows what the
- * search will tell them about their race). The chapter line, the H1 and that dek, then the search (usable from the first
+ * search will tell them about their race). The H1 in the menu's words ("Find a runner": one of the five places, so no
+ * chapter line over it; December 19, 2026) and that dek, then the search (usable from the first
  * paint) and two ways in without a name, in one column (centred from 900 px; from 1180 px beside the chapter rail, the
  * chain's frame). Ends on the closing stack: back to the split check (chapter 10's first page), on to chapter 11.
  */
@@ -56,8 +56,7 @@ export default function RunnersPage() {
   // race report's hashes, opening groups and pacing-type cohort.
   return <ChainFrame path="/runners"><div className="runner-page">
     <header className="runner-head">
-      <div className="reading-crumbs t-kicker"><ChapterCrumbs path="/runners" /></div>
-      <h1 className="t-title">Analyze a past race</h1>
+      <h1 className="t-title">Find a runner</h1>
       <p className="runner-dek">{Number.isFinite(rate) ? <>{capitalize(approxWords(rate, 'finishes'))} had a <Link className="term-link" href="/methodology#sustained-slowdown">sustained slowdown</Link>. Find a recorded race by name to see whether it did, or start from your splits or a finish time.</> : 'Find a recorded race by name, or start from your splits or a finish time.'}</p>
     </header>
     <div className="runner-work">

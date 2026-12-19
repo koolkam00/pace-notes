@@ -356,7 +356,7 @@ if (hasOut) {
 // ---------- 11. One way to a page's methods ----------
 // One pattern on every page (release, October 20, 2026): a page whose figures sit in an "All numbers" fold ends that
 // fold on "How these were measured" and its closing row is the way back alone, as a story's is; a page without one keeps
-// "How we know" in its closing row (and the footer's own link to /methodology steps aside there). Never both, never two
+// "How we know" in its closing row (the footer keeps its own link to /methodology on every page since December 19, 2026). Never both, never two
 // anchors. The tools whose only fold holds their own calculations or official standards keep the row: "measured" would
 // not be true of them.
 const ROW_WITH_NUMBERS = {
@@ -406,7 +406,7 @@ test('ChapterEnd on a story: related section, one next card, no also rows, the w
   assert.ok(!hrefs(html).includes('/tools/marathon-pace/4-00'), 'no also-in-this-chapter row: one way forward (spec section 00, cut 4)');
   assert.doesNotMatch(html, /chapter-also/);
   assert.ok(hrefs(html).includes('/analyses/where-time-is-gained'), '← previous');
-  assert.ok(hrefs(html).includes('/methodology#story-round-numbers'), 'How we know (the footer\'s own link steps aside on this page, footer.css)');
+  assert.ok(hrefs(html).includes('/methodology#story-round-numbers'), 'How we know');
   assert.match(html, /<aside class="page-feedback/);
   // A story keeps its methods at the foot of its All numbers (StoryPage), so its row is the way back alone: one way to
   // /methodology per phone screen (round 6).
