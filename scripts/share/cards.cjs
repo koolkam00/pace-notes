@@ -66,8 +66,8 @@ module.exports = function shareSets(kit) {
 <path class="sc-route" stroke-width="${sw}" d="${routeD}"/>
 <circle class="sc-start" stroke-width="${sw * 0.7}" cx="${sx}" cy="${sy}" r="${sw * 1.5}"/>
 <circle class="sc-finish" cx="${fx}" cy="${fy}" r="${sw * 2}"/>
-<path class="sc-prof-fill" d="M${prof.join('L')}L${w} ${base}L0 ${base}Z"/>
-<path class="sc-prof-line" stroke-width="${sw * 0.7}" d="M${prof.join('L')}"/>
+${art.fill ? `<path class="sc-prof-fill" d="M${prof.join('L')}L${w} ${base}L0 ${base}Z"/>
+` : ''}<path class="sc-prof-line" stroke-width="${sw * 0.7}" d="M${prof.join('L')}"/>
 <line class="sc-prof-base" stroke-width="2" x1="0" x2="${w}" y1="${base}" y2="${base}"/>
 <text class="sc-end" font-size="${fs_}" x="0" y="${h - fs_ * 0.3}">${art.ends[0]}</text>
 <text class="sc-end" font-size="${fs_}" x="${w}" y="${h - fs_ * 0.3}" text-anchor="end">${art.ends[1]}</text>

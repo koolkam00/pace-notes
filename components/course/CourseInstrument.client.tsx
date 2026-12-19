@@ -39,10 +39,11 @@ const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
 /**
  * Where the route's two ends are named: of eight places around each mark, the one whose label covers the least of the
  * route and stays clear of the other label, judged on a phone's box (the smallest the route is drawn at; a wider screen
- * only gives more room). Returns each name with its position in per cent and its offset in px.
+ * only gives more room): course.css's `--route-h`, 72 px, or 88 px for a tall route (December 19, 2026). Returns each
+ * name with its position in per cent and its offset in px.
  */
 function placeNames(pts: [number, number][], ratio: number, joined: boolean): { text: string; style: CSSProperties }[] {
-  const H = ratio < 1.8 ? 124 : 96, W = Math.min(326, H * ratio), h = W / ratio, room = (342 - W) / 2;
+  const H = ratio < 1.8 ? 88 : 72, W = Math.min(326, H * ratio), h = W / ratio, room = (342 - W) / 2;
   // The route as points every few px.
   const dots: [number, number][] = [];
   for (let i = 1; i < pts.length; i += 1) {

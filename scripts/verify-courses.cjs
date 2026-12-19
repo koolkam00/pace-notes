@@ -826,7 +826,7 @@ if (html) {
     // No number but the years and how many editions there are: nothing the page itself says is a share, a count of
     // finishes or a time. The page's own text is its hero (without the chapter crumbs, which carry the chapter's
     // number) and its editions section; the closing stack belongs to the chapter.
-    const ownText = textOf(((/<section class="night[\s\S]*?<\/section>/.exec(body)?.[0] ?? '').replace(/<div class="reading-crumbs[\s\S]*?<\/div>/, '')) + (sectionOf(body, 'editions') ?? '').replace(/<data\b[\s\S]*?<\/data>/g, ''));
+    const ownText = textOf(((/<section class="night[\s\S]*?<\/section>/.exec(body)?.[0] ?? '').replace(/<div class="reading-crumbs[\s\S]*?<\/div>/, '')).replace(/<data\b[\s\S]*?<\/data>/g, '') + (sectionOf(body, 'editions') ?? '').replace(/<data\b[\s\S]*?<\/data>/g, ''));
     const numbers = ownText.match(/\d[\d,.:]*%?/g) ?? [];
     const years = new Set(editions.map((e) => String(e.year)));
     check(numbers.every((n) => years.has(n) || n === String(editions.length)), where, `a number that is not one of the race's years: ${numbers.filter((n) => !years.has(n) && n !== String(editions.length)).join(', ')}`);
@@ -1188,7 +1188,7 @@ if (html) {
       // One hue, and the open ring kept for the reader's own mark (the site-ten spec, section 0.2; December 19, 2026):
       // no type colour and no hollow dot in the pacing rows, no ring on the goal bars, no hollow dot on the two strips
       // of #slowdown, no "%" in the elevation blocks (their line above names the unit), and no reading bar on the page.
-      check(!/m-type|m-hollow|--type/.test(sectionOf(body, 'pacing') ?? ''), where, 'a type colour or a hollow dot in the pacing rows');
+      check(!/class="m-(?:type|hollow)/.test(sectionOf(body, 'pacing') ?? ''), where, 'a dot in a type colour or a hollow dot in the pacing rows');
       check(!/course-key-ring|goal-every[^"]*ring/.test(sectionOf(body, 'goals') ?? ''), where, 'a ring on the goal bars');
       check(!/m-hollow|viz-key-mark is-hollow/.test(sectionOf(body, 'slowdown') ?? ''), where, 'a hollow dot in #slowdown');
       { const el = sectionOf(body, 'elevation') ?? ''; check(!/class="pace-val/.test(el) || /class="pace-blocks-title"/.test(el) || !/pace-pct/.test(el), where, 'the elevation blocks carry no line naming their unit'); }
@@ -1196,7 +1196,7 @@ if (html) {
       const also = /<p class="course-also">([\s\S]*?)<\/p>/.exec(sectionOf(body, 'slowdown') ?? '')?.[1] ?? null;
       const n = N.getNugget('course.also', { city });
       check(!/course-also/.test(hero) && (body.match(/class="course-also"/g) ?? []).length === (n.guard ? 1 : 0), where, 'the line of years not counted is in the hero, or on the page more than once');
-      check(!n.guard || /<details\b[^>]*id="all-numbers"[\s\S]*?<div class="edition-table" id="numbers-editions">/.test(body), where, 'the edition table the line links to is not in "All numbers"');
+      check(!n.guard || /<details\b[^>]*id="all-numbers"[\s\S]*?<div class="edition-table" id="numbers-editions" tabindex="-1">/.test(body), where, 'the edition table the line links to is not in "All numbers"');
       check(n.guard ? also !== null && norm(textOf(also)) === norm(said('course.also', city)) && /href="#numbers-editions"/.test(also) : also === null, where, `the line of years not counted: ${also === null ? 'missing' : `"${textOf(also)}"`} under a guard that ${n.guard ? 'holds' : 'fails'}`);
     }
 

@@ -50,7 +50,7 @@
 .site-header[data-hidden] ~ main .course-toc { top: 0; }
 /* While the row has more to its right (CourseTabs sets data-more), its trailing edge fades, so a tab cut at the
    screen's edge reads as "more this way". */
-.course-toc ul[data-more] { -webkit-mask-image: linear-gradient(to left, transparent, #000 56px); mask-image: linear-gradient(to left, transparent, #000 56px); }
+.course-toc ul[data-more] { -webkit-mask-image: linear-gradient(to left, transparent, var(--ink) 56px); mask-image: linear-gradient(to left, transparent, var(--ink) 56px); }
 .course-toc ul { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
 .course-toc ul {
   display: flex; gap: 14px; margin-block: 0; padding-block: 0; list-style: none; white-space: nowrap;
@@ -123,9 +123,11 @@
    the heading names outlined in ink. No block prints a "%": the line above them names the unit (a block too narrow for
    it had dropped it alone, "+2" beside "+4%"), and the readout says it in words. */
 .course-page #elevation .viz-frame .pace-block { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); }
-.course-page #elevation .viz-frame .pace-block.is-slower { background: var(--fill-quiet); box-shadow: none; }
+.course-page #elevation .viz-frame .pace-block.is-slower { background: var(--fill-quiet); box-shadow: inset 0 0 0 1px var(--mark-quiet); }
 .course-page #elevation .viz-frame .pace-block.is-focus { box-shadow: inset 0 0 0 2px var(--ink); }
 .course-page #elevation .viz-frame .pace-pct { display: none; }
+/* The readout's second key is a phrase: it wraps beside the steppers, never under them. */
+.course-page #elevation .viz-frame .readout-side dt { white-space: normal; text-wrap: pretty; }
 .course-page #elevation .pace-blocks-title { margin: 12px 0 0; font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
 /* The climb the heading names is washed in ink, its blocks outlined in ink: slower is never orange (spec 1.3), and a
    signal-tinted wash over the ramp's slower blocks read close to orange (round 6). */
@@ -212,6 +214,9 @@
 /* The weather scatter's chosen morning is its dot drawn larger, never a target: the warmer morning the sentence accents
    in signal while the chart rests on it, any other morning the reader picks in ink. */
 .course-page .viz-frame.scatter .scrub-ring { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+
+/* The course strip's and the scatter's keys draw their marks as the plots do: a solid grey dot (and a smaller one). */
+.course-page .viz-frame.dot-strip .viz-key-mark.is-quiet, .course-page .viz-frame.scatter .viz-key-mark.is-quiet { background: var(--mark-quiet); box-shadow: none; }
 
 /* The weather scatter's x title is a label under its axis, in the weight of every axis title. */
 .course-weather .viz-frame .viz-axis-title { font-weight: 400; }
@@ -361,6 +366,7 @@
 .course-also-link { display: inline-block; padding: 12px 0; margin: -12px 0; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: .22em; }
 .course-also-link:hover { text-decoration-color: var(--ink); }
 #numbers-editions { scroll-margin-top: calc(var(--header-h) + 48px + var(--s-4)); }
+#numbers-editions:focus { outline: none; }
 /* The year's verdict for linked runners (components/races/LinkedYear.tsx): quiet words, under one line saying the links are by name. */
 .course-table td.linked-year { color: var(--ink-2); white-space: normal; min-width: 11em; }
 .linked-year-note { margin: var(--s-2) 0 var(--s-4); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
@@ -441,13 +447,15 @@
 /* A course with no figures (CourseEditionList): the sentence across the width, then its one door. */
 .course-top.is-list .course-hero-sentence { margin: var(--s-5) 0 0; max-width: none; color: var(--ink); }
 .course-top.is-list .course-top-actions .btn { display: inline-flex; width: auto; }
-.course-top-inst { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); min-width: 0; }
-.course-top-actions { margin-top: 20px; }
+.course-top-inst { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); min-width: 0; }
+.course-top-actions { margin-top: 16px; }
 .course-top-actions[tabindex="-1"]:focus { outline: none; }
 
 /* The route instrument. A selection is an open ink ring (spec 0.2); the run part of the route is inked, the rest quiet. */
-.cinst { --route-h: 96px; margin: 0; min-width: 0; }
-.cinst-route { position: relative; padding: 22px 8px 20px; }
+/* On a phone the outline is kept low (72 px, 88 px for a route about as tall as it is wide), so the screen that opens
+   the page ends on the tabs' row (the site-ten mockup, s7; December 19, 2026: the grade's own line took 24 px). */
+.cinst { --route-h: 72px; margin: 0; min-width: 0; }
+.cinst-route { position: relative; padding: 20px 8px 20px; }
 /* The outline's two corner labels: what it is, and which way is north (the route is drawn north up). */
 .cinst-corner { position: absolute; top: 0; display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-tick); line-height: 14px; color: var(--ink-3); pointer-events: none; }
 .cinst-corner.is-route { left: 0; }
@@ -457,7 +465,7 @@
 .cinst-route-box { position: relative; width: min(100%, calc(var(--route-h) * var(--ratio, 2))); aspect-ratio: var(--ratio, 2); margin-inline: auto; }
 .cinst-route-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cinst-route-box path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.cinst-route-box.is-tall { --route-h: 124px; }
+.cinst-route-box.is-tall { --route-h: 88px; }
 .cinst-route-all { stroke: var(--mark-quiet); stroke-width: 2; }
 .cinst-route-run { stroke: var(--ink); stroke-width: 2.5; }
 .cinst-mark, .cinst-ring, .cprof-ring { position: absolute; box-sizing: border-box; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
@@ -467,14 +475,14 @@
 .cinst-ring { width: 14px; height: 14px; background: var(--paper); border: 3px solid var(--ink); }
 .cinst-name { position: absolute; padding: 1px 3px; margin: -1px -3px; border-radius: 3px; background: var(--paper); font-size: var(--t-tick); line-height: 1; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
 .cinst-readout { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 68px; margin-top: 2px; }
-.cinst-readout-text { display: grid; gap: 4px; min-width: 0; }
+.cinst-readout-text { display: grid; gap: 2px; min-width: 0; }
 .cinst-key { font-size: .9375rem; font-weight: 600; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cinst-value { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
 .cinst-value b { font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
 .cinst-unit { font-size: 1rem; line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
 .cinst-grade { font-size: .9375rem; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
-.cprof { position: relative; height: 170px; margin-top: 8px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; border-radius: var(--r-xs); }
+.cprof { position: relative; height: 160px; margin-top: 8px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; border-radius: var(--r-xs); }
 .cprof:focus { outline: none; }
 .cprof:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cprof-plot { position: absolute; left: var(--y-gutter, 44px); right: 22px; top: 16px; bottom: 54px; }
@@ -530,6 +538,8 @@
   .course-top .course-hero-key { padding-bottom: 14px; font-size: 1.3125rem; }
   .cinst, .cinst-route-box.is-tall { --route-h: 190px; }
   .cprof { height: 230px; }
+  /* The readout stands clear of a name under the route's low end ("Start"). */
+  .cinst-readout { margin-top: 10px; }
   /* Without an instrument the reading takes the width. */
   .course-top.is-plain .course-top-grid { display: block; }
   .course-toc ul { justify-content: center; gap: 36px; }

@@ -11,7 +11,11 @@ import type { ReactNode } from 'react';
  */
 export default function OpenLink({ to, className, children }: { to: string; className?: string; children: ReactNode }) {
   const open = () => {
-    for (let el = document.getElementById(to)?.closest('details'); el; el = el.parentElement?.closest('details')) el.open = true;
+    const target = document.getElementById(to);
+    for (let el = target?.closest('details'); el; el = el.parentElement?.closest('details')) el.open = true;
+    // The router scrolls to a target that can take focus (as the page's sections do); this one is brought to the top
+    // here too, once the opened disclosure has been laid out, so the reader lands on it whatever the router found.
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => target?.scrollIntoView({ block: 'start' })));
   };
   return <Link href={`#${to}`} prefetch={false} className={className} onClick={open}>{children}</Link>;
 }

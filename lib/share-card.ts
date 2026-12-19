@@ -41,7 +41,9 @@ export type ShareArt =
   | { kind: 'glyph'; glyph: Glyph }
   /** The route's outline (points in its own box, 0 to 1, with the box's width over its height) above the elevation
    *  profile (x along the distance, y from the foot of the height scale, both 0 to 1). */
-  | { kind: 'course'; route: [number, number][]; ratio: number; profile: [number, number][]; ends: [string, string] };
+  | { kind: 'course'; route: [number, number][]; ratio: number; profile: [number, number][]; ends: [string, string];
+      /** The area under the profile is filled: only on a height scale whose foot is zero, as on the course page. */
+      fill: boolean };
 
 export type ShareCardModel = {
   /** "charts/12", "stories/round-numbers", "courses/boston": the card's name in file paths and stamps. */
@@ -176,7 +178,7 @@ function courseArt(page: CoursePageData): ShareArt | null {
   const foot = scaleMetres(scale[0], 'mi'), top = scaleMetres(scale[scale.length - 1], 'mi');
   const profile = inst.profile.m.map((m, i) => [r4(Math.min(1, (i * inst.profile.step) / inst.profile.len)), r4((m - foot) / (top - foot))] as [number, number]);
   if (profile[profile.length - 1][0] < 1) profile.push([1, profile[profile.length - 1][1]]);
-  return { kind: 'course', route, ratio: r4(w / h), profile, ends: ['Start', `Finish, ${(MARATHON_KM / KM_PER_MILE).toFixed(1)} mi`] };
+  return { kind: 'course', route, ratio: r4(w / h), profile, ends: ['Start', `Finish, ${(MARATHON_KM / KM_PER_MILE).toFixed(1)} mi`], fill: scale[0] === 0 };
 }
 
 /** A course page's card: its sustained-slowdown share with the hero's own key. Null for a course with no share to print. */

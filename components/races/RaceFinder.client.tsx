@@ -121,7 +121,7 @@ export default function RaceFinder({ sha, total, series = {} }: { sha: string; t
       ) : !listing ? (
         <>
           <p className="field-hint race-finder-count">{total} marathons. Type a name or a place.</p>
-          <button type="button" className="btn btn-tertiary is-compact race-finder-all" onClick={() => { open(); setAll(true); }}>Show all {total}</button>
+          <button type="button" className="btn btn-secondary is-compact race-finder-all" onClick={() => { open(); setAll(true); }}>Show all {total}</button>
         </>
       ) : !directory ? (
         <p className="field-hint race-finder-loading" role="status">Loading the list…</p>
