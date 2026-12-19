@@ -131,6 +131,8 @@ Second screen, paper ground: H2 "What do you want to do?" (`--t-h2`), then five 
 
 **Interaction.** Replay runs the race clock over 40s, loops after a 2s hold, pauses when off-screen or on the button. Editing Goal updates the button's pace in place. Submitting goes to `/tools/plan` with course and goal.
 
+**Built differently (review round 1, December 19, 2026).** The replay runs the clock to the moment 90% of the sample has finished, not to the last finish, and holds on the first-finish still; a key line over the plot reads "Each dot is one finish, the first to finish at the top."; the orange mark reads "Finishes first" until it reaches the finish. The "Plan a race" row's figure is the count of courses with terrain splits ("{10} courses, hill by hill") and the Courses row reads "{63} races", the menu's count and noun. Row titles end in an arrow. The title is capped at 3rem on one column and is 3rem to 3.75rem on two. `docs/DESIGN_SYSTEM.md` has the detail.
+
 **Accessibility.** Order: H1, replay control, course, goal, button, doors. Replay SVG `role="img"` with a label stating the still's reading; its animation is not announced. Row links are whole-row targets.
 
 ---
