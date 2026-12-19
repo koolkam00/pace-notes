@@ -1344,7 +1344,13 @@ if (html) {
     // Every marathon: the on-demand list, inside an element recordings leave out (AGENTS rule 18), with its filter;
     // none of its rows is in the first load (the list is fetched from directory.json), and no sort by tier exists.
     const every = sectionOf(markup(full), 'every-race') ?? '';
-    check(/class="race-finder ph-no-capture"/.test(every) && /<input\b[^>]*id="race-find"/.test(every), where, 'the list of every marathon is missing, or recordings would hold its filter');
+    // 2026-12-19: the search of every marathon moved to the top of the page (one path, a box, in place of a button and
+    // a list); it stays inside an element recordings leave out, and the browsable list under "Every marathon" has no box.
+    const find = /<section class="courses-find"[\s\S]*?<\/section>/.exec(markup(full))?.[0] ?? '';
+    check(/class="race-finder is-search ph-no-capture"/.test(find) && /<input\b[^>]*id="race-find"/.test(find) && !/class="race-row"/.test(find), where, 'the search of every marathon is missing, ships rows, or recordings would hold what is typed');
+    check(new RegExp(`placeholder="Search ${F.count(N.getNugget('courses.index').values.races)} marathons"`).test(find), where, 'the search box does not say how many marathons it searches');
+    check(markup(full).indexOf('class="courses-find"') < markup(full).indexOf('class="course-index"'), where, 'the search is not above the lists');
+    check(/class="race-finder ph-no-capture"/.test(every) && !/<input\b/.test(every), where, 'the list of every marathon is missing, or recordings would hold it');
     check(!/class="race-row"/.test(every), where, 'rows of every marathon ship in the first load');
     check(!/sort[^"]*tier|tier[^"]*sort/i.test(every), where, 'a sort by tier');
     // A list-only course's row: its name, "No pacing figures" and no figure from the data files.
@@ -1363,18 +1369,34 @@ if (html) {
     // the figure is, and the courses with fewer than three editions are marked (their share drawn quieter).
     const index = /<ol class="course-index"[^>]*>([\s\S]*?)<\/ol>/.exec(markup(full));
     const order = [...(index?.[1] ?? '').matchAll(/href="\/courses\/([^"?#]+)/g)].map((m) => m[1]);
-    check(index && /data-sort="az"/.test(index[0]) && JSON.stringify(order) === JSON.stringify(alpha.map(slugOf)), where, `the list does not open A–Z: ${order.join(', ')}`);
+    // 2026-12-19: the sorted list holds the courses with pacing figures only; a course whose page lists its editions
+    // has no figure to order by and sits with the results pages (it was an empty second row of a list headed by pacing).
+    const alphaFull = [...PAGE_CITIES].sort((a, b) => a.localeCompare(b));
+    check(index && /data-sort="az"/.test(index[0]) && JSON.stringify(order) === JSON.stringify(alphaFull.map(slugOf)), where, `the list does not open A–Z: ${order.join(', ')}`);
+    const second = /<ol class="course-index is-results"[^>]*>([\s\S]*?)<\/ol>/.exec(markup(full))?.[1] ?? '';
+    const secondOrder = [...second.matchAll(/href="\/courses\/([^"?#]+)/g)].map((m) => m[1]);
+    const secondWant = [...resultsNamed.map((r) => ({ key: r.name, slug: r.slug })), ...LIST_CITIES.map((c) => ({ key: [...rows.keys()].includes(slugOf(c)) ? textOf(/<span class="course-index-name">([\s\S]*?)<\/span>/.exec(rows.get(slugOf(c)))?.[1] ?? c) : c, slug: slugOf(c) }))].sort((a, b) => a.key.localeCompare(b.key)).map((r) => r.slug);
+    check(JSON.stringify(secondOrder) === JSON.stringify(secondWant), where, `the second list is not the results pages and the list-only courses, A–Z: ${secondOrder.join(', ')}`);
+    // The counts the page prints are the lists' own rows, and they add up to the dek's.
+    const h2s = [...markup(full).matchAll(/<h2[^>]*class="courses-h2"[^>]*><b>(\d+)<\/b>/g)].map((m) => Number(m[1]));
+    check(JSON.stringify(h2s) === JSON.stringify([order.length, secondOrder.length]), where, `the lists' headings count ${h2s}, their rows ${order.length} and ${secondOrder.length}`);
+    const dekB = [...(/<p class="index-dek">([\s\S]*?)<\/p>/.exec(markup(full))?.[1] ?? '').matchAll(/<b>([^<]*)<\/b>/g)].map((m) => m[1]);
+    check(JSON.stringify(dekB) === JSON.stringify([String(RACE_PAGES.length), F.count(N.getNugget('courses.index').values.races)]) && order.length + secondOrder.length === RACE_PAGES.length, where, `the dek counts ${dekB}; the lists hold ${order.length} + ${secondOrder.length} of ${RACE_PAGES.length} pages`);
+    // The figure has a column header in the words of its sort, and no chapter plate, reading bar or dash for a missing route.
+    check(/<p class="course-index-head"><span><a\b[^>]*href="\/methodology#sustained-slowdown"[^>]*>Sustained slowdown<\/a><\/span><\/p>/.test(markup(full)), where, 'no column header over the share');
+    check(!/data-reading=|class="chapter-end"|reading-crumbs/.test(markup(full)), where, 'an index page carries the chapter plate, the reading bar or the chapter foot');
+    check(!/<span class="course-index-face">[^<]/.test(markup(full)), where, 'a course without a route draws a placeholder');
     check(!/<ol class="course-index is-foot"/.test(markup(full)), where, 'the A–Z list sets the fewer-edition courses apart');
     const fewMarked = [...(index?.[1] ?? '').matchAll(/<li class="is-few"><a\b[^>]*href="\/courses\/([^"?#]+)/g)].map((m) => m[1]).sort();
     // Fewer than three editions with a row, and the list-only courses (none): their place under the share's order is apart.
-    const fewSlugs = [...PAGE_CITIES.filter((c) => facts.get(c).s.editions < 3), ...LIST_CITIES].map(slugOf).sort();
+    const fewSlugs = PAGE_CITIES.filter((c) => facts.get(c).s.editions < 3).map(slugOf).sort();
     check(JSON.stringify(fewMarked) === JSON.stringify(fewSlugs), where, `the courses marked as fewer than three editions are ${fewMarked}, not ${fewSlugs}`);
     const key = textOf(/<p class="course-index-key"[^>]*>([\s\S]*?)<\/p>/.exec(markup(full))?.[1] ?? '');
     check(/share of finishes with a sustained slowdown\s*, in an average year/.test(key), where, `the list's key: "${key}"`);
     // One list (section 00): the H1 and the dek, then the courses. The spread across courses (19–46%) is course
     // comparison's finding alone, so /courses draws no reading figure (critic round 2).
     check(!/class="reading-figure/.test(markup(full)), where, '/courses draws a reading figure: the spread across courses belongs to course comparison');
-    const dek = textOf(/<p class="reading-dek">([\s\S]*?)<\/p>/.exec(markup(full))?.[1] ?? '');
+    const dek = textOf(/<p class="index-dek">([\s\S]*?)<\/p>/.exec(markup(full))?.[1] ?? ''); // 2026-12-19: the index pages' one head
     check(dek.length > 0 && !/supplied|route file/i.test(dek), where, `the /courses dek names a data source or is missing: "${dek}"`);
     const main = /<main\b[\s\S]*<\/main>/.exec(markup(full))?.[0] ?? '';
     const rank = RANK.exec(textOf(main));

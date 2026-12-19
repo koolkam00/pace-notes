@@ -127,8 +127,11 @@
 
 /* ---------- The charts' topics (app/charts/page.tsx): one radio a topic, drawn as a chip; no script ----------
    The row holds its place under the header while the list scrolls (it rides up with the header when that hides), and
-   scrolls sideways on a phone. The chosen topic's rows stay; the others leave the list, which keeps its order. */
-.chart-filter { position: sticky; top: var(--header-h); z-index: 2; min-width: 0; margin: 0 calc(-1 * var(--gutter)) var(--s-3); padding: 0; border: 0; background: var(--paper); transition: top calc(1ms + 279ms * var(--motion)) var(--ease-out); }
+   scrolls sideways on a phone. The chosen topic's rows stay; the others leave the list, which keeps its order. A
+   browser without :has() cannot filter, so it shows no chips and the whole list. */
+.chart-filter { display: none; }
+@supports selector(:has(*)) {
+.chart-filter { display: block; position: sticky; top: var(--header-h); z-index: 2; min-width: 0; margin: 0 calc(-1 * var(--gutter)) var(--s-3); padding: 0; border: 0; background: var(--paper); transition: top calc(1ms + 279ms * var(--motion)) var(--ease-out); }
 html:has(.site-header[data-hidden]) .chart-filter { top: 0; }
 .chart-filter-row { display: flex; gap: 8px; padding: 8px var(--gutter); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); }
 .chart-filter-row::-webkit-scrollbar { display: none; }
@@ -150,6 +153,7 @@ html:has(.site-header[data-hidden]) .chart-filter { top: 0; }
   .chart-filter-row { flex-wrap: wrap; overflow: visible; }
 }
 @media (forced-colors: active) { .chart-filter-chip:has(input:checked) { background: Highlight; color: HighlightText; border-color: Highlight; } }
+}
 
 /* ---------- The doors at an index page's foot (components/ui/Doors.tsx) ---------- */
 .doors { margin-top: var(--s-7); }

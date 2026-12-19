@@ -897,7 +897,8 @@ function analysesCountProblems({ rows, title, descriptions, card }) {
   for (const hub of ['/stories', '/analyses', '/tools']) {
     const page = byPath.get(hub);
     if (!page) continue;
-    const dek = /<p class="contents-dek">([\s\S]*?)<\/p>/.exec(page.html);
+    // 2026-12-19: the index pages share one head; the line that counts the pages is its dek (`index-dek`).
+    const dek = /<p class="(?:contents-dek|index-dek)">([\s\S]*?)<\/p>/.exec(page.html);
     const first = dek ? textOf(dek[1]).trim().split(/\s+/)[0].toLowerCase() : '';
     const n = WORDS.indexOf(first);
     if (n < 0) continue;
@@ -909,7 +910,7 @@ function analysesCountProblems({ rows, title, descriptions, card }) {
       if (WORDS.includes(said) && said !== first) fail('hub-counts', hub, `its ${label} opens on "${said}", its line on "${first}"`);
     }
   }
-  if (!counted) fail('hub-counts', '/stories', 'no hub line with a count was found (the check reads <p class="contents-dek">)');
+  if (!counted) fail('hub-counts', '/stories', 'no hub line with a count was found (the check reads <p class="index-dek">)');
 })();
 
 // ---------- Article markup ----------

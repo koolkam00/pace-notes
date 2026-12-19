@@ -36,45 +36,12 @@
 .chapter-page-title { font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1.3; color: var(--ink); }
 .chapter-page-link:hover .chapter-page-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .chapter-page-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.chapter-page-go, .page-list-go { grid-column: 2; grid-row: 1; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
+.chapter-page-go { grid-column: 2; grid-row: 1; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
 .chapter-page-link:hover .chapter-page-go { transform: translateX(3px); color: var(--ink); }
 .chapter-page-link[aria-current] .chapter-page-title::after { content: ' · You are here'; font-weight: 600; color: var(--signal-ink); }
 
-/* A page's own reading, on one quiet line under its title: the figure small, then its key. */
-.page-reading { grid-column: 1; display: flex; align-items: baseline; gap: 2px 8px; min-width: 0; }
-.page-reading .big-number.is-s { font-size: 1.125rem; }
-.page-reading-key { min-width: 0; font-family: var(--sans); font-size: var(--t-label); font-weight: 400; line-height: 1.35; color: var(--ink-3); }
-/* At 200% zoom the readings step down a size, so "20% · 44%" stays inside the column. */
-@media (max-width: 299.98px) {
-  /* A two-figure reading ("20% · 45%") leaves its key no room beside it at 195 px: the key takes the next line. */
-  .page-reading { flex-wrap: wrap; }
-}
-
-/* ---------- The filtered lists (/stories, /analyses): the pages under their chapter's line, one hairline over each ----------
-   A row is a grid (the title, its reading under it, the arrow beside both); the title's link covers the row from
-   behind, so the whole row is one tap target, and a term link in a key sits above it. */
-.page-list-groups { margin: 0; padding: 0; list-style: none; }
-.page-list-group { margin: 0; }
-.page-list-group + .page-list-group { margin-top: var(--s-5); }
-/* The chapter, said once over its pages: the marker and the name in sentence case. */
-.page-list-chapter { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-2); font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
-.page-list-rows { margin: 0; padding: 0; list-style: none; }
-.page-list-row {
-  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-4); row-gap: 6px; align-items: start;
-  margin: 0; padding: var(--s-4) 0 18px; border-top: 1px solid var(--rule);
-}
-.page-list-link { grid-column: 1; grid-row: 1; color: var(--ink); text-decoration: none; }
-.page-list-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-xs); }
-.page-list-link:hover { color: var(--ink); text-decoration: none; }
-.page-list-link:focus-visible { outline: none; }
-.page-list-link:focus-visible::after { outline: 2px solid var(--focus); outline-offset: 2px; }
-.page-list-row:hover .page-list-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
-.page-list-row:hover .page-list-go { transform: translateX(3px); color: var(--ink); }
-.page-list-row .term-link { position: relative; z-index: 1; }
-.page-list-title { font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440; font-size: 1.375rem; line-height: 1.18; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
-.page-list-go { align-self: center; grid-column: 2; grid-row: 1 / span 2; }
-.page-list .page-reading { grid-column: 1; grid-row: 2; margin-top: 2px; }
-.page-list .page-reading .big-number.is-s { font-size: 1.25rem; }
+/* ---------- The filtered lists (/stories, /analyses) ----------
+   Index rows (app/styles/components/index-row.css): the chapter's marker, the page's title, one line with its figure. */
 
 /* ---------- Desktop: the opener on the left, the list on the right ---------- */
 /* Every H1 on the site is one size from 900 px, the title token (68 px at 1440), on the hubs and info pages as on the
@@ -89,16 +56,8 @@
   .contents-hero { position: sticky; top: calc(var(--header-h) + var(--s-6)); margin-bottom: 0; }
   .contents-hero > h1 { max-width: none; }
   .chapter-page-title { font-size: 1rem; }
-  .page-list-title { font-size: 1.625rem; }
-  .page-list .page-reading .big-number.is-s { font-size: 1.5rem; }
-  .page-list .page-reading-key { font-size: var(--t-small); }
 }
 
-/* The contents in columns: three chapters to a line under their part's label, which stays at every width (December 19,
-   2026: on a desktop the three parts ran on as one grid of twelve, and the marks changed from mats to numbers with no
-   word why). Part three holds two chapters, which take two of the three columns. Each entry is as tall as its own
-   words: its pages follow its row, never a line shared with its neighbours. */
-.chapter-entries.is-grid > li { align-self: stretch; }
 @media (max-width: 299.98px) {
   .chapter-entry .chapter-pages { margin-left: 0; }
 }

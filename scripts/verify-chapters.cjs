@@ -459,7 +459,12 @@ test('ChapterList: compact without readings or ids, expanded with ids and every 
   // so its list item is `chapter-entry`; the ids and their order are unchanged (scripts/verify-index.cjs reads the row).
   assert.deepEqual([...expanded.matchAll(/<li class="chapter-entry" id="(chapter-\d\d)"/g)].map((m) => m[1]), C.CHAPTERS.map((c) => c.id));
   // Every chain page, and each chapter's hub (Every course) after its chain.
-  assert.equal((expanded.match(/class="chapter-page-link"/g) || []).length, live.length + C.CHAPTERS.filter((c) => c.hub).length);
+  // 2026-12-19: a chapter's row opens its first page, so that page is not linked a second time directly under the row
+  // (review round 1: "The field" and "Finish times" were two links to one address, one above the other).
+  const rowHrefs = [...expanded.matchAll(/<li class="chapter-entry"[^>]*><a\b[^>]*href="([^"]*)"/g)].map((m) => m[1]);
+  assert.equal(rowHrefs.length, C.CHAPTERS.length);
+  assert.equal((expanded.match(/class="chapter-page-link"/g) || []).length, live.length + C.CHAPTERS.filter((c) => c.hub).length - live.filter((href) => rowHrefs.includes(href)).length);
+  for (const href of live) assert.ok(expanded.includes(`href="${href}"`), `${href} is linked from the contents`);
   const full = render('components/ui/ChapterList.tsx', { variant: 'full', readingOf, Figure });
   assert.equal((full.match(/class="chapter-reading"/g) || []).length, 12);
   // No reading, no figure slot: a chapter whose lead had none would show its title alone (verify-nuggets requires

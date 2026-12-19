@@ -211,7 +211,7 @@ export function goalPaceRow(): ToolRow {
   const first = GOAL_PAGE_MINUTES[0], last = GOAL_PAGE_MINUTES[GOAL_PAGE_MINUTES.length - 1];
   return {
     key: 'goal-pace', href: goalPagePath(GOAL), title: 'Pace for one goal', group: 'reference',
-    line: { mi: ['5K splits for ', { b: String(GOAL_PAGE_MINUTES.length) }, ` goals from ${goalLabel(first)} to ${goalLabel(last)}, even and as run`] },
+    line: { mi: ['Even 5K splits beside recorded finishes, for ', { b: String(GOAL_PAGE_MINUTES.length) }, ` goals from ${goalLabel(first)} to ${goalLabel(last)}`] },
     glyph: {
       kind: 'lines', x: [0, n - 1], y: [Math.max(...all), Math.min(...all)],
       series: [

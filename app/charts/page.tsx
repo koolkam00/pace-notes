@@ -40,7 +40,7 @@ export default function ChartsHub() {
       <JsonLd data={breadcrumbs([['Pace Notes', '/'], [`Top ${rows.length} charts`]])} />
       <header className="index-hero" data-track-section="hero">
         <h1 className="t-title">Top {rows.length} charts</h1>
-        <p className="index-dek">{everyFinding(rows) ? `${n} findings, one picture each.` : `${n} charts, one picture each.`}</p>
+        <p className="index-dek">{everyFinding(rows) ? `${n} findings, one picture each.` : `${n} pictures of how marathons are run.`}</p>
       </header>
       <fieldset className="chart-filter">
         <legend className="sr-only">Show the charts of one topic</legend>
