@@ -24,6 +24,9 @@
 
 .irow-lead { grid-area: lead; align-self: start; padding-top: 2px; }
 .irow.is-no .irow-lead { padding-top: 5px; font-family: var(--figure); font-size: 1.125rem; font-weight: 660; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink-3); }
+/* A chart's title is a sentence (47 characters at most) beside its glyph: one size down, so it sets in two lines. */
+.irow.is-no .irow-title { font-size: 1.25rem; line-height: 1.18; }
+.irow.is-no .irow-lead { padding-top: 4px; }
 /* The title wraps as plain text, never balanced: in a narrow column a balanced title broke into three short lines. */
 .irow-title {
   grid-area: title; align-self: end; margin: 0; min-width: 0;
@@ -97,6 +100,9 @@
   .irows.is-grid .iglyph { align-self: start; }
   .irow.has-lead.is-no { grid-template-columns: 26px minmax(0, 1fr) 96px; column-gap: 10px; }
   .irows.is-grid .irow-title { font-size: 1.25rem; }
+  /* A chart's title is a sentence of up to 47 characters beside its glyph: one size down, so it sets in two lines
+     and never in three short ones. */
+  .irows.is-grid .irow.is-no .irow-title { font-size: 1.125rem; line-height: 1.2; letter-spacing: -0.005em; }
 }
 
 /* A half reading's distance label inside a row: plain small words under the line (the row is already a link, and a

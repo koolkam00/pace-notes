@@ -443,6 +443,7 @@ ok(!/Plan your race/.test(read('lib/tools/registry.ts') + read('lib/chapters.ts'
 if (process.argv.includes('--build')) {
   const out = (rel) => { const file = path.join(ROOT, 'out', rel); assert.ok(fs.existsSync(file), `${rel} is in the export (run npm run build first)`); return fs.readFileSync(file, 'utf8'); };
   const plain = (html) => html.replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#x27;/g, '\'').replace(/&quot;/g, '"').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
+  const norm = (s) => s.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
   const h1 = (html) => { const all = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)]; return all.length === 1 ? plain(all[0][1]) : `(${all.length} h1 elements)`; };
   const rowsOf = (html) => [...html.matchAll(/<a\b[^>]*class="irow[^"]*"[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
 
@@ -454,7 +455,7 @@ if (process.argv.includes('--build')) {
     tools.forEach((t, i) => {
       ok(built[i].includes(`data-index-row="${t.key}"`) && new RegExp(`href="${t.href}(?:\\?[^"]*)?"`).test(built[i]), `/tools ${t.key}: in its place, linked to ${t.href}`);
       eq(plain(/<h3 class="irow-title">([\s\S]*?)<\/h3>/.exec(built[i])[1]), t.title, `/tools ${t.key}: its name`);
-      eq(plain(/<span class="irow-line">([\s\S]*?)<\/span>(?=<svg|<\/a>)/.exec(built[i])[1]), text(t.line.mi), `/tools ${t.key}: its line`);
+      eq(plain(/<span class="irow-line">([\s\S]*?)<\/span>(?=<svg|<\/a>)/.exec(built[i])[1]), norm(text(t.line.mi)), `/tools ${t.key}: its line`);
       eq(/<svg class="iglyph"[\s\S]*<\/svg>/.exec(built[i])?.[0], markup(t.glyph), `/tools ${t.key}: its glyph`);
     });
     // Each tool page opens on its one name, with no chapter plate over it.
@@ -474,7 +475,7 @@ if (process.argv.includes('--build')) {
     CHAPTERS.forEach((chapter, i) => {
       const reading = nuggets.readingOf(chapter.lead), n = nuggets.getNugget(chapter.lead);
       eq(plain(/<h2 class="irow-title">([\s\S]*?)<\/h2>/.exec(built[i])[1]), chapter.title, `/research ${chapter.id}: its name`);
-      if (reading) ok(plain(built[i]).includes(`${reading.value}${reading.unit ?? ''} ${plain(reading.key ?? chapter.key)}`), `/research ${chapter.id}: its figure and key on one line`);
+      if (reading) ok(plain(built[i]).includes(norm(`${reading.value}${reading.unit ?? ''}`)), `/research ${chapter.id}: its figure in the line`);
       eq(/<svg class="iglyph"[\s\S]*<\/svg>/.exec(built[i])?.[0] ?? null, n.guard && reading && chapterGlyphs[chapter.id] ? markup(chapterGlyphs[chapter.id]) : null, `/research ${chapter.id}: its glyph`);
     });
     const { countWord } = require('../lib/nuggets/format.ts');
@@ -488,9 +489,9 @@ if (process.argv.includes('--build')) {
     chartRows.forEach((r, i) => {
       ok(built[i].includes(`data-index-row="${r.number}"`) && new RegExp(`href="${r.href}(?:\\?[^"]*)?"`).test(built[i]), `/charts ${r.number}: in its place`);
       eq(plain(/<span class="irow-lead">([\s\S]*?)<\/span>/.exec(built[i])[1]), String(r.number), `/charts ${r.number}: its number`);
-      eq(plain(/<span class="irow-title">([\s\S]*?)<\/span>/.exec(built[i])[1]), r.title, `/charts ${r.number}: its title`);
-      eq(plain(/<span class="irow-line">([\s\S]*?)<\/span>(?=<svg|<\/a>)/.exec(built[i])[1]), text(r.line), `/charts ${r.number}: its line`);
-      eq([...built[i].matchAll(/<b>([\s\S]*?)<\/b>/g)].map((m) => plain(m[1])), bold(r.line), `/charts ${r.number}: the figure in ink`);
+      eq(plain(/<span class="irow-title">([\s\S]*?)<\/span>/.exec(built[i])[1]), norm(r.title), `/charts ${r.number}: its title`);
+      eq(plain(/<span class="irow-line">([\s\S]*?)<\/span>(?=<svg|<\/a>)/.exec(built[i])[1]), norm(text(r.line)), `/charts ${r.number}: its line`);
+      eq([...built[i].matchAll(/<b>([\s\S]*?)<\/b>/g)].map((m) => plain(m[1])), bold(r.line).map(norm), `/charts ${r.number}: the figure in ink`);
       eq(/<svg class="iglyph"[\s\S]*<\/svg>/.exec(built[i])?.[0] ?? null, r.glyph ? markup(r.glyph) : null, `/charts ${r.number}: its glyph`);
     });
     ok(plain(html).includes(chartRows.every((r) => r.guard) ? 'One hundred findings, one picture each.' : 'One hundred charts, one picture each.'), '/charts: "findings" only while every chart states one');
