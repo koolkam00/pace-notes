@@ -201,7 +201,7 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
   };
   return (
     <ChartFrame className="year-strip" label={label} height={height} heightMd={heightMd}
-      scrub={<Scrubber points={points} initial={scrubOf(sorted[sel].year)} detents={[...new Set([maxI, minI, sel])].map((i) => scrubOf(sorted[i].year))} label={label} axis={axis}>{plot}</Scrubber>}
+      scrub={<Scrubber points={points} initial={scrubOf(sorted[sel].year)} detents={[...new Set([maxI, minI, sel])].map((i) => scrubOf(sorted[i].year))} label={label} stepName="edition" axis={axis}>{plot}</Scrubber>}
       keys={average !== undefined && !avgSpot ? [{ label: averageLabel, mark: 'dash' as const }] : undefined}
       values={values}
     />

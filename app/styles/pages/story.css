@@ -216,11 +216,12 @@
 .towers-scrolly[data-step='0'] .viz-key, .towers-scrolly[data-step='1'] .viz-key li:nth-child(2) { opacity: 0; }
 .towers-scrolly .viz-key { transition: opacity var(--d-step) var(--ease-out); }
 .towers-scrolly .viz-key li { transition: opacity var(--d-step) var(--ease-out); }
-/* The steps own the lens and the needle (ScrollyLens): until the last step the drag handle and its detents stay hidden
-   and the plot takes no touches, so the beat has one control at a time; data-free hands the needle to the reader. The
-   readout's "Against the curve" value shows only under that lens, so the per-minute steps read one number. */
-.towers-scrolly:not([data-free]) .scrub-crown-row, .towers-scrolly:not([data-free]) .scrub-detents { visibility: hidden; }
-.towers-scrolly:not([data-free]) .scrub-area { pointer-events: none; }
+/* The steps set the lens and, until the reader touches the chart, the needle (ScrollyLens). The plot takes touches at
+   every step (until December 18, 2026 it took none before the last step, so on a phone the pinned chart ignored every
+   tap and drag while its steps scrolled under it: the site-ten critique); a reader's own tap, drag, key or stepper
+   takes the needle for good. The detents wait for the last step, data-free. The readout's "Against the curve" value
+   shows only under that lens, so the per-minute steps read one number. */
+.towers-scrolly:not([data-free]) .scrub-detents { visibility: hidden; }
 .towers-scrolly .viz[data-k='count'] .readout-side { visibility: hidden; }
 
 /* ---------- Phones at 200% zoom ---------- */

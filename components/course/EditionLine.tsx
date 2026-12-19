@@ -177,7 +177,7 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
   const detents = [...new Set([sel, ...(start >= 0 ? [start] : [])])].map((i) => scrubOf(sorted[i].year));
   return (
     <ChartFrame className="edition-line" label={label} height={height} heightMd={heightMd}
-      scrub={<Scrubber points={scrub} initial={scrubOf(sorted[sel].year)} detents={detents} label={label} axis={axis}>{plot}</Scrubber>}
+      scrub={<Scrubber points={scrub} initial={scrubOf(sorted[sel].year)} detents={detents} label={label} axis={axis} stepName="edition">{plot}</Scrubber>}
     />
   );
 }

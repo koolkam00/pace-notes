@@ -29,7 +29,13 @@
 }
 .viz-frame .readout-main { display: grid; gap: 4px; min-width: 0; }
 .viz-frame .readout-key { font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
-.viz-frame .readout-value { font-size: var(--t-readout); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.viz-frame .readout-value { font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap; }
+/* A value too long for the figure beside the steppers ("+1.2 min per °F") keeps the earlier readout size. */
+.viz-frame .readout-value.is-long { font-size: var(--t-readout); line-height: 1.05; letter-spacing: -.02em; }
+/* The steppers (components/viz/Steppers.tsx; the site-ten spec, sections 0.5 and 4): the words take the row, the two
+   48 px round buttons sit at its right on the readout's last line. */
+.viz-frame .readout.has-steps { flex-wrap: nowrap; align-items: flex-end; justify-content: space-between; gap: var(--s-3); }
+.viz-frame .readout-text { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-3) var(--s-6); min-width: 0; }
 .viz-frame .readout-value.is-signal { color: var(--signal-ink); }
 .viz-frame .readout-side { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); min-width: 0; margin: 0; }
 .viz-frame .readout-side div { display: grid; gap: 4px; }
@@ -75,7 +81,6 @@
 .viz-frame .histo-tower { stroke: var(--paper); stroke-width: 0; }
 .viz-frame .histo-tower.m-ink { stroke: var(--ink); stroke-width: 1.5; }
 .viz-frame .histo-tower.m-signal { stroke: var(--signal); stroke-width: 1.5; }
-.viz-frame .scrub.is-away .histo-tower.m-signal.is-reading { stroke: var(--ink); }
 .viz-frame .m-hollow { fill: var(--paper); stroke: var(--mark-quiet); stroke-width: 1.5; }
 .viz-frame .m-hollow-ink { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 .viz-frame .m-ring { fill: none; stroke: var(--signal); stroke-width: 2; }
@@ -304,3 +309,19 @@
 
 /* ---------- Columns (components/viz/Columns.tsx): a column's square foot takes its fill, never its edge ---------- */
 .viz-frame .column-foot { stroke: none; }
+
+/* ---------- Steppers: previous and next mark (components/viz/Steppers.tsx) ---------- */
+.readout-steps { flex: none; display: inline-flex; gap: 8px; }
+.readout-steps button {
+  width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--rule-strong); display: grid; place-items: center; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background-color calc(120ms * var(--motion, 1)) var(--ease-out);
+}
+.readout-steps button::before { content: ''; width: 9px; height: 9px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateX(2px) rotate(45deg); }
+.readout-steps .step-next::before { transform: translateX(-2px) rotate(-135deg); }
+.readout-steps button:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.readout-steps button:active:not(:disabled) { background: var(--paper-sunk); }
+.readout-steps button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.readout-steps button:disabled { opacity: .35; cursor: default; }
+@media (forced-colors: active) { .readout-steps button { border: 1px solid ButtonText; } }

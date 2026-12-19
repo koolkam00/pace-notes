@@ -5,8 +5,8 @@ import { applyLens } from '@/components/viz/lens-layer';
 /**
  * Turns a scrolly's chart with its steps (round numbers): it watches the scrolly's data-step, presses the lens option
  * each step names through the lens's own buttons, and moves the needle to the point each step names (a 'scrub-to'
- * event on the scrubber), so the control and the readout always say what the step's words say. Once the steps are
- * passed the chart is the reader's. Under reduced motion (or the site's Motion switch) the scrolly is a static list
+ * event on the scrubber), so the control and the readout say what the step's words say until the reader moves the
+ * needle; from then on the needle is the reader's and the steps turn only the lens. Under reduced motion (or the site's Motion switch) the scrolly is a static list
  * that ends on its last step, so the chart is set once to the last step's state (its lens and its point together),
  * never left on the first step's while the list ends on another. `stillAt` moves that point for the static list: the
  * needle opens on the page's own reading (round numbers' 2:59), so the readout agrees with the heading above it.
@@ -39,10 +39,13 @@ export default function ScrollyLens({ lens, needle = {}, stillAt, values }: {
           if (figure) applyLens(figure, values?.[want] ?? want);
         }
       }
-      // The scrubber is the reader's once the steps are passed: until then the steps move the needle, and the drag
-      // handle stays hidden, so the beat has one control at a time (round 5).
+      // The detents show once the steps are passed (data-free).
       root.toggleAttribute('data-free', step >= end);
       const i = at_;
+      // A reader who has moved the needle (a tap, a drag, a key, a stepper: the scrubber's is-touched) keeps it: the
+      // steps go on turning the lens, never the needle under a thumb (December 18, 2026; the chart took no touches
+      // before its last step until then).
+      if (root.querySelector('.scrub.is-touched')) return;
       if (i !== undefined && i !== lastNeedle) {
         lastNeedle = i;
         root.querySelector('.scrub')?.dispatchEvent(new CustomEvent('scrub-to', { detail: i }));

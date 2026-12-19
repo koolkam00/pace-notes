@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import Readout from './Readout';
+import Steppers from './Steppers';
 
 /**
  * The scrubber (the redesign spec, section 3.5): touch the data.
@@ -67,11 +68,13 @@ type Props = {
   onIndex?: (index: number) => void;
   /** Pick mode: the readout's words until a point is picked ("Choose a dot to see its course"); nothing is ringed till then. */
   prompt?: string;
+  /** What one step of the steppers is, in the singular, for their names ("Previous minute"); "value" without it. */
+  stepName?: string;
 };
 
 const SNAP_PX = 8;
 
-export default function Scrubber({ points, initial, home, detents = [], label, mode = 'needle', children, axis, tone = 'ink', onIndex, prompt }: Props) {
+export default function Scrubber({ points, initial, home, detents = [], label, mode = 'needle', children, axis, tone = 'ink', onIndex, prompt, stepName = 'value' }: Props) {
   const n = points.x.length;
   const clamp = (i: number) => Math.max(0, Math.min(n - 1, i));
   const [index, setIndex] = useState(clamp(initial));
@@ -235,17 +238,24 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
     setTouched(true);
   };
 
+  // The steppers: one point back or on, as the arrow keys do. A strip still waiting for its first pick takes the first
+  // press as that pick, so the readout fills with the point the ring then shows.
+  const onStep = (by: -1 | 1) => {
+    quiet.current = false;
+    if (!waiting) { const next = clamp(index + by); move(next, false); setCommitted(next); }
+    setTouched(true);
+  };
+  const steps = <Steppers name={stepName} onStep={onStep} atStart={!waiting && index === 0} atEnd={!waiting && index === n - 1} />;
+
   const x = points.x[index] ?? 0;
   const y = points.y?.[index];
   const yAlt = points.yAlt?.[index];
   const dot = points.dot?.[index];
   const pos = `${(x * 100).toFixed(3)}%`;
-  // The hint takes 20 px of gap and about 56 px of words; before the frame is measured, a phone's turn (0.8 across).
-  const hintLeft = width ? x * width + 76 > width : x > 0.8;
   return (
     <div ref={root} className={`scrub is-${mode}${dragging ? ' is-dragging' : ''}${touched ? ' is-touched' : ''}${index !== clamp(home ?? initial) ? ' is-away' : ''}`}>
-      {waiting ? <Readout hidden keyText={prompt} value="" />
-        : <Readout hidden keyText={points.keys[index]} value={points.values[index]} tone={tone} side={points.side?.map((s) => ({ label: s.label, value: s.values[index] }))} />}
+      {waiting ? <Readout hidden keyText={prompt} value="" steps={steps} />
+        : <Readout hidden keyText={points.keys[index]} value={points.values[index]} tone={tone} side={points.side?.map((s) => ({ label: s.label, value: s.values[index] }))} steps={steps} />}
       <p className="sr-only" aria-live="polite">{settled}</p>
       <div className="scrub-area" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(e) => end(e, false)} onPointerCancel={(e) => end(e, true)} onPointerLeave={onPointerLeave}>
         {/* A focus stop only once the island runs (the frame measured): the static page's slider ignored every key
@@ -260,18 +270,14 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
               <span className="scrub-detents" aria-hidden="true">
                 {detents.map((d) => <i key={d} className={`${flash === d ? 'is-flash' : ''}${d === index ? ' is-on' : ''}`.trim() || undefined} style={{ left: `${(points.x[d] * 100).toFixed(3)}%` }} />)}
               </span>
+              {/* Where the reader is: an open ink ring on the axis under the mark the readout names (never orange). */}
+              <span className="scrub-foot" style={{ left: pos }} aria-hidden="true" />
             </>
           ) : (
             waiting ? null : <span className="scrub-ring" style={{ left: pos, top: `${((y ?? 0.5) * 100).toFixed(3)}%` }} aria-hidden="true" />
           )}
         </div>
         {axis}
-        {mode === 'needle' ? (
-          <div className="scrub-crown-row" aria-hidden="true">
-            <span className="scrub-crown" style={{ left: pos }} />
-            <span className={`scrub-hint${hintLeft ? ' is-left' : ''}`} style={{ left: pos }}>‹ drag ›</span>
-          </div>
-        ) : null}
       </div>
     </div>
   );
