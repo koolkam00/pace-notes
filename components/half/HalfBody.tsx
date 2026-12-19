@@ -110,7 +110,7 @@ export default function HalfBody() {
         unitLine={figure ? deks.fieldUnit : undefined}
         instrument={(
           <>
-            <FieldHistogram field={field} mark={READING_MARK} share={`${pct(at(READING_MARK * 60).all)} under ${hm(READING_MARK)}`} label={histLabel} />
+            <FieldHistogram field={field} mark={READING_MARK} label={histLabel} />
             <SaveImage slug="half-under-2" />
           </>
         )} />
@@ -119,10 +119,9 @@ export default function HalfBody() {
           JavaScript (Beat how; round 5 review): the recorded women's and men's shares are the readout's own side rows,
           so the dek's version of them (deks.under) would put the same two numbers twice on one screen. */}
       <Beat id="your-time" track="chapter-1" label="Your time" title={under} how={deks.slide}>
-        {/* Ticks every 15 minutes to the scale's end (3:00, turned to end at the plot's edge, so the last stop has its
-            time), the half hours first: the quarters show and hide together (a tick group), so where 2:45 would touch
-            3:00 a phone keeps 1:30, 2:00, 2:30 and 3:00 evenly, and a wider screen adds every quarter. */}
-        <Cdf points={curve} ticks={Array.from({ length: Math.floor((last - 75) / 15) + 1 }, (_, i) => 75 + i * 15).map((m) => ({ value: m, label: hm(m), priority: m % 30 === 0 ? 3 : 1, group: m % 30 === 0 ? undefined : 'quarters' }))}
+        {/* Ticks on the half hours to the scale's end (1:30, 2:00, 2:30, 3:00), evenly at every width. Until December 19,
+            2026 the quarters showed wherever they fit, and at 390 px "1:15 1:30" and "2:45 3:00" crowded the two ends. */}
+        <Cdf points={curve} axisTitle="Share of half finishes under each time" ticks={Array.from({ length: Math.floor((last - 90) / 30) + 1 }, (_, i) => 90 + i * 30).map((m) => ({ value: m, label: hm(m) }))}
           scrub={{
             label: `Half finish time, ${hm(first)} to ${hm(last)}`,
             points: {
@@ -140,7 +139,7 @@ export default function HalfBody() {
       </Beat>
 
       <Beat id="crowd" track="chapter-2" label="Round times" title={crowd} dek={deks.crowd ?? undefined}>
-        <RatioColumns marks={field.marks} signal={READING_MARK} ink={deks.crowdNamed} signalKey={deks.crowdKey}
+        <RatioColumns marks={field.marks} signal={READING_MARK} ink={deks.crowdNamed}
           label={`Finishes in the minute before each round time, against the smooth curve: ${field.marks.map((m) => `${m.mark} ${ratio(m.ratio, 2)}`).join(', ')}.`} />
         {/* The way on to the marathon's round times, a pointer with no figure of its own (spec 3.4), as the half story's
             line to this page is (post-merge review, round 3, October 31, 2026: a marathoner asking "is 2:00 like 4:00?"
@@ -156,7 +155,9 @@ export default function HalfBody() {
       ) : null}
 
       <Beat id="two-distances" track="chapter-4" label="Two distances" title={cities} dek={deks.cities ?? undefined}>
-        {/* The key first, in the order every row prints its pair (marathon · half), then, while the beat's heading holds,
+        {/* The first row's two marks are named on the plot ("marathon", "half") and every mark carries its own share
+            beside it; until December 19, 2026 a key stood over the rows and each row printed an unlabelled pair
+            ("23% · 43%") in a column at the right. While the beat's heading holds,
             the two typical shares (the dek's two medians across the pairs, worded as two) as the one signal row, as the
             share card draws it, then each city by its name alone. How many years a city's row pools is coverage, so it
             is said on /methodology#half-field only (AGENTS.md rule 15; November 4, 2026: round 2 of October 31 had put
@@ -168,10 +169,10 @@ export default function HalfBody() {
             zoomed-in screen (half.css). */}
         <div className="half-cities">
           <Dumbbell keyFirst rows={[
-            ...(cities.guard ? [{ id: 'typical', label: 'Typical', a: sc.summary.marathon_median, b: sc.summary.half_median, display: `${pct(sc.summary.marathon_median)} · ${pct(sc.summary.half_median)}`, highlight: true }] : []),
-            ...sc.cities.map((c) => ({ id: c.city, label: c.city, a: c.marathon, b: c.half, display: `${pct(c.marathon)} · ${pct(c.half)}` })),
+            ...(cities.guard ? [{ id: 'typical', label: 'Typical', a: sc.summary.marathon_median, b: sc.summary.half_median, display: `${pct(sc.summary.marathon_median)} · ${pct(sc.summary.half_median)}`, aText: pct(sc.summary.marathon_median), bText: pct(sc.summary.half_median), highlight: true }] : []),
+            ...sc.cities.map((c) => ({ id: c.city, label: c.city, a: c.marathon, b: c.half, display: `${pct(c.marathon)} · ${pct(c.half)}`, aText: pct(c.marathon), bText: pct(c.half) })),
           ]}
-            domain={[0, 0.6]} ticks={[0, 0.6].map((v) => ({ value: v, label: pct(v) }))} keyLabels={{ a: 'Marathon', b: 'Half' }}
+            direct domain={[0, 0.6]} ticks={[0, 0.2, 0.4, 0.6].map((v) => ({ value: v, label: pct(v) }))} keyLabels={{ a: 'marathon', b: 'half' }}
             label={`Women’s share of recorded finishes in the same city and year, marathon then half: ${cities.guard ? `typically ${pct(sc.summary.marathon_median)} and ${pct(sc.summary.half_median)}; ` : ''}${sc.cities.map((c) => `${c.city} ${pct(c.marathon)} and ${pct(c.half)}`).join('; ')}.`} />
         </div>
         <SaveImage slug="half-more-women" />

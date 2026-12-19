@@ -7,9 +7,10 @@ import { extent, linear, pc } from './scale';
  * the typical or other value and a filled one for the observed or subject value, joined by a line; the gap is signal
  * only on the row the sentence is about. Each row shows its values, so nothing hides behind a tap.
  */
-export type DumbbellRow = { id: string; label: string; a: number; b: number; display: string; highlight?: boolean };
+/** `aText` and `bText`: each mark's own value, printed beside it in a `direct` list. */
+export type DumbbellRow = { id: string; label: string; a: number; b: number; display: string; highlight?: boolean; aText?: string; bText?: string };
 
-export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values, bare = false, keyFirst = false }: {
+export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values, bare = false, keyFirst = false, direct = false }: {
   rows: DumbbellRow[]; domain?: [number, number]; ticks: { value: number; label: string }[]; label: string;
   /** What the hollow and the filled marks are ("Typical", "Observed"). */
   keyLabels: { a: string; b: string }; values?: ReactNode;
@@ -18,6 +19,12 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
   /** The key above the rows, in the order each row prints its two values, for a list whose rows say "a · b" (the
    *  reader needs the order before the first row, not after the last). */
   keyFirst?: boolean;
+  /**
+   * Direct labels, no key and no value column (the site-ten spec, section 0.5): the first row's two marks carry their
+   * names over them (keyLabels) and every mark its own value on its outer side (rows' aText and bText). For a short
+   * list whose two marks stand well apart on every row.
+   */
+  direct?: boolean;
 }) {
   const x = linear(domain ?? extent(rows.flatMap((r) => [r.a, r.b])));
   const key = (
@@ -27,11 +34,13 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
     </ul>
   );
   return (
-    <figure className={`viz viz-frame dumbbell${bare ? ' is-bare' : ''}`}>
-      {keyFirst ? key : null}
+    <figure className={`viz viz-frame dumbbell${bare || direct ? ' is-bare' : ''}${direct ? ' is-direct' : ''}`}>
+      {keyFirst && !direct ? key : null}
       <ul className="dumbbell-rows" role="img" aria-label={label}>
-        {rows.map((r) => {
+        {rows.map((r, i) => {
           const xa = x(r.a), xb = x(r.b);
+          // In a direct list a mark's value sits on its outer side, and the first row's names over the marks.
+          const aLeft = xa <= xb;
           return (
             <li key={r.id} className={r.highlight ? 'is-highlight' : undefined}>
               <span className="dumbbell-label">{r.label}</span>
@@ -40,14 +49,22 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
                 <rect className={r.highlight ? 'dumbbell-gap is-signal' : 'dumbbell-gap'} x={pc(Math.min(xa, xb))} y="21" width={pc(Math.abs(xb - xa))} height="2" />
                 <circle className="m-hollow" cx={pc(xa)} cy="22" r="5" />
                 <circle className={r.highlight ? 'm-signal' : 'm-ink'} cx={pc(xb)} cy="22" r="5.5" />
+                {direct ? (
+                  <>
+                    <text className="tick dumbbell-n" x={pc(xa)} y="26" dx={aLeft ? -10 : 10} textAnchor={aLeft ? 'end' : 'start'}>{r.aText}</text>
+                    <text className="tick dumbbell-n is-b" x={pc(xb)} y="26" dx={aLeft ? 11 : -11} textAnchor={aLeft ? 'start' : 'end'}>{r.bText}</text>
+                    {i === 0 ? <text className="tick dumbbell-name" x={pc(xa)} y="9" textAnchor="middle">{keyLabels.a}</text> : null}
+                    {i === 0 ? <text className="tick dumbbell-name is-b" x={pc(xb)} y="9" textAnchor="middle">{keyLabels.b}</text> : null}
+                  </>
+                ) : null}
               </svg>
-              {bare ? null : <span className="dumbbell-value">{r.display}</span>}
+              {bare || direct ? null : <span className="dumbbell-value">{r.display}</span>}
             </li>
           );
         })}
       </ul>
-      <div className="dumbbell-axis"><span /><Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} refWidth={bare ? 240 : 150} />{bare ? null : <span />}</div>
-      {keyFirst ? null : key}
+      <div className="dumbbell-axis"><span /><Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} refWidth={bare || direct ? 240 : 150} />{bare || direct ? null : <span />}</div>
+      {keyFirst || direct ? null : key}
       {values}
     </figure>
   );

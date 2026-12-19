@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import ChartFrame from './ChartFrame';
+import { AxisTitle } from './FrameHead';
 import type { ReadoutProps } from './Readout';
 import Axis from './Axis';
 import Plot, { Baseline, Gridlines, RefLine } from './Plot';
@@ -7,13 +8,14 @@ import Lens from './Lens.client';
 import Scrubber, { type ScrubPoints } from './Scrubber.client';
 import Annotation from './Annotation';
 import { placeLabels, REF_WIDTH, textWidth, type LabelItem } from './labels';
-import { linear, pc, stepEdge, stepPath, u, yScale } from './scale';
+import { linear, niceTicks, pc, stepEdge, stepPath, u, yScale } from './scale';
 
 /**
  * The minute histogram (the redesign spec, section 3.6): every one-unit bin as a silhouette in --fill-quiet with a
  * 1.5 px --mark-quiet top edge; the bins the sentence is about (`marks`) in ink and the one it names (`reading`) in
  * signal; the smooth curve as a 1.25 px --ink-2 line. With `curve`, a lens switches to "Against the curve": the same
- * bins redrawn as their ratio to the curve, diverging from a solid 1× line (the honest comparison).
+ * bins redrawn as their ratio to the curve, diverging from a solid 1× line (the honest comparison). The marks are named
+ * on the plot (`labels`, `curveLabel`) and the count axis in a title with three gridlines (`axisTitle`); a key only if asked.
  *
  * Pass `scrub` to make it scrubbable: the needle comes down from the top of the plot and stops just above the bin it
  * reads (under either lens), so the bin stays in view; at the reading itself the orange tower is the mark and the needle
@@ -39,15 +41,20 @@ type Props = {
   heightMd?: number;
   /** A bin's own ratio to the curve where the data publishes one (a round mark's), so lens, readout and headline agree. */
   ratioAt?: Record<number, number>;
-  /** The key's words: what a bin is, what the ink bins are, what the line is. */
+  /** A key under the plot, only where the marks cannot be named on it (the site-ten spec 0.5: direct labels, no legend). */
   keyLabels?: { bin: string; mark?: string; curve?: string };
+  /** The count axis in words, above the plot ("Finishes in each minute, 2:20 to 6:19"); with it the plot draws three
+   *  labelled gridlines on its right, where the towers are short. */
+  axisTitle?: string;
+  /** The curve's name, written on the curve at this x (a direct label in place of a key row). */
+  curveLabel?: { x: number; text: string };
   /** A still chart's readout above the plot (the finding's figures), when it has no scrub. */
   readout?: ReadoutProps;
   /** The ratio lens's 1× line named ("1×", beside the gridline's "1.5× the curve"), where it crosses no tower. */
   ratioBase?: string;
 };
 
-export default function Histogram({ bins, curve, marks = [], reading, ticks, label, lens, lensControl = true, scrub, labels = [], values, height = 220, heightMd = 300, keyLabels = { bin: 'Each bin' }, ratioAt = {}, readout, ratioBase }: Props) {
+export default function Histogram({ bins, curve, marks = [], reading, ticks, label, lens, lensControl = true, scrub, labels = [], values, height = 220, heightMd = 300, keyLabels, ratioAt = {}, readout, ratioBase, axisTitle, curveLabel }: Props) {
   const x0 = bins[0].x, x1 = bins[bins.length - 1].x + 1;
   const x = linear([x0, x1]);
   const w = 1 / (x1 - x0);
@@ -59,8 +66,10 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
     const top = scale(at.get(m) ?? 0);
     return <rect key={`${cls}${m}`} className={`${cls} histo-tower`} x={pc(x(m))} width={pc(w)} y={pc(Math.min(top, from))} height={pc(Math.abs(from - top))} />;
   };
+  const grid = axisTitle ? niceTicks(0, max, 3).filter((v) => v > 0 && v <= max).slice(-3).map((v) => ({ y: y(v), label: v.toLocaleString('en-US') })) : [];
   const count = (
     <g data-layer={lens ? 'count' : undefined}>
+      {grid.length ? <Gridlines lines={grid} side="right" /> : null}
       <svg className="viz-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">
         <path className="a-silhouette" d={stepPath(bins.map((b) => ({ x: x(b.x), y: y(b.n) })), w)} />
         <path className="a-edge" d={stepEdge(bins.map((b) => ({ x: x(b.x), y: y(b.n) })), w)} />
@@ -119,12 +128,18 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
   }
 
   const items: LabelItem[] = labels.map((l, i) => ({ id: `l${i}`, text: l.text, x: x(l.x + 0.5), y: y(at.get(l.x) ?? 0), priority: l.tone === 'signal' ? 3 : 1, tone: l.tone, gap: 6 }));
+  // The curve's name stands on the curve, above it, where the caller says the towers leave it room.
+  const curveAt = curveLabel && curve ? curve.reduce((a, c) => (Math.abs(c.x - curveLabel.x) < Math.abs(a.x - curveLabel.x) ? c : a)) : null;
+  if (curveLabel && curveAt) items.push({ id: 'curve', text: curveLabel.text, x: x(curveAt.x + 0.5), y: y(Math.max(curveAt.v, at.get(curveAt.x) ?? 0)), priority: 2, size: 13, gap: 8, prefer: 'above' });
   const placed = placeLabels(items, { height });
+  // The same names under the ratio lens, at each bin's ratio (the curve is the 1× line there and is named by `ratioBase`).
+  const placedRatio = ratioTop ? placeLabels(labels.map((l, i) => ({ id: `r${i}`, text: l.text, x: x(l.x + 0.5), y: ratioTop!(l.x), priority: 3, tone: l.tone, gap: 6 })), { height }) : [];
   const plot = (
     <Plot>
       {count}
       {ratioLayer}
       <g data-layer={lens ? 'count' : undefined}><Annotation labels={placed} /></g>
+      {placedRatio.length ? <g data-layer="ratio" className="is-off"><Annotation labels={placedRatio} /></g> : null}
       <Baseline />
     </Plot>
   );
@@ -136,9 +151,9 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
   return (
     <ChartFrame label={label} height={height} heightMd={heightMd} k={lens ? 'count' : undefined}
       lens={lens && lensControl ? <Lens label={lens.label} options={[{ value: 'count', label: lens.count }, { value: 'ratio', label: lens.ratio }]} defaultValue="count" /> : undefined}
-      scrub={scrub ? <Scrubber points={{ ...scrub.points, y: scrub.points.y ?? needleTops, yAlt: scrub.points.yAlt ?? needleTopsAlt }} initial={scrub.initial} home={scrub.home} detents={scrub.detents} label={scrub.label} stepName={scrub.stepName} axis={axis}>{plot}</Scrubber> : undefined}
-      plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} readout={scrub ? undefined : readout}
-      keys={[{ label: keyLabels.bin, mark: 'square', tone: 'quiet' }, ...(marks.length && keyLabels.mark ? [{ label: keyLabels.mark, mark: 'square' as const }] : []), ...(curve && keyLabels.curve ? [{ label: keyLabels.curve, mark: 'line' as const }] : [])]}
+      scrub={scrub ? <Scrubber points={{ ...scrub.points, y: scrub.points.y ?? needleTops, yAlt: scrub.points.yAlt ?? needleTopsAlt }} initial={scrub.initial} home={scrub.home} detents={scrub.detents} label={scrub.label} stepName={scrub.stepName} axis={axis} title={axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : undefined}>{plot}</Scrubber> : undefined}
+      plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} readout={scrub ? undefined : readout} axisTitle={scrub ? undefined : axisTitle}
+      keys={keyLabels ? [{ label: keyLabels.bin, mark: 'square', tone: 'quiet' }, ...(marks.length && keyLabels.mark ? [{ label: keyLabels.mark, mark: 'square' as const }] : []), ...(curve && keyLabels.curve ? [{ label: keyLabels.curve, mark: 'line' as const }] : [])] : undefined}
       values={values}
     />
   );

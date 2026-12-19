@@ -7,8 +7,8 @@ const TITLE = 'Half Marathon Finish Times: What the Field Ran | Pace Notes';
 const TAIL = 'Women and men, round times, and the same cities’ marathons.';
 
 /**
- * The search description, from the page's first two readings (half.field, half.under) when both guards hold: "Just over
- * half of half marathon finishes came in under 2:00, 1 in 4 under 1:45." and what else the page shows. Otherwise the
+ * The search description, from the page's first two readings (half.field, half.under) when both guards hold: "55% of half
+ * marathon finishes came in under 2:00, 1 in 4 under 1:45." and what else the page shows. Otherwise the
  * field reading alone (its fallback when its guard fails). No count of finishes: titles and descriptions name only the
  * marathon's finishes in millions.
  */

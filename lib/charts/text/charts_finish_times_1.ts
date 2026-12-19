@@ -12,6 +12,16 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
       headline: `The minute before 3:00 holds *${ratio(n(v.ratio), 2)}* the finishes of the minute after it.`,
       fallback: 'Finishes minute by minute around 3:00.',
     }),
+    // On the page the two bars the sentence compares are named in words; the sentence and the readout carry the figure.
+    pageNotes: (plot) => {
+      if (plot.form !== 'histogram') return [];
+      const i = plot.bins.findIndex((b) => b.tone === 'signal'), before = plot.bins[i], after = plot.bins[i + 1];
+      if (!before || !after) return [];
+      return [
+        { x: before.x0, y: before.v, text: 'minute before', tone: 'signal', anchor: 'end', dx: -3, dy: 3 },
+        { x: (after.x0 + after.x1) / 2, y: after.v, text: 'minute after', tone: 'ink', anchor: 'start', dx: 0, dy: -26, leader: true },
+      ];
+    },
   },
   'shared-second': {
     title: 'In the biggest fields, most times are shared',

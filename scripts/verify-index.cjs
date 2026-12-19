@@ -310,7 +310,7 @@ const FIGURE = {
   'types.top': () => { const s = insights('archetypes.json').archetypes.map((a) => a.share).sort((a, b) => b - a); return pct(s[0] + s[1]); },
   'checkpoint.under': (v) => pct(v.share),
   'slowdown.onset': (v) => pct(v.late / v.total),
-  'round.top': (v) => `${(times.histogram.find((b) => b.minute === v.minutes - 1).all / v.expected).toFixed(1)}×`,
+  'round.top': (v) => `${(times.histogram.find((b) => b.minute === v.minutes - 1).all / v.expected).toFixed(2)}×`, // 2026-12-19: two decimals, as the nugget's figure now is (site-ten spec 0.4)
   'holds.gender': () => { const o = insights('demographics.json').overall; return `${pct(o.women_slowdown)} · ${pct(o.men_slowdown)}`; },
   'courses.named': () => { const id = insights('courses.json').identification; return pct(id.correct / id.editions_tested); },
   'weather.pairs': () => { const p = insights('courses.json').weather.pairs; return `${p.hotter_slowed_more} of ${p.total}`; },
