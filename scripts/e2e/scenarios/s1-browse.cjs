@@ -125,9 +125,11 @@ async function zoomed(h) {
     await page.goto(SITE + '/', { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(800);
-    await type(page, '#home-plan-goal', '3:45:00');
+    // 2026-12-19 (review round 1): the home goal is rewritten as the time it was read as when the field is left, and
+    // 3:45:00 reads 3:45; the longest form the field can hold is a goal with seconds, so the check types 3:45:30.
+    await type(page, '#home-plan-goal', '3:45:30');
     const goal = await page.locator('#home-plan-goal').evaluate(el => ({ value: el.value, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth }));
-    h.check(`200% zoom (${viewport.width} px): a typed 3:45:00 shows in full in the goal field`, goal.value === '3:45:00' && goal.scrollWidth <= goal.clientWidth, goal);
+    h.check(`200% zoom (${viewport.width} px): a typed 3:45:30 shows in full in the goal field`, goal.value === '3:45:30' && goal.scrollWidth <= goal.clientWidth, goal);
     // Typing scrolled the field into view, under the sticky header: measure the hero from the top again.
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(500);

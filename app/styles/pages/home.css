@@ -205,7 +205,7 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
   .home-row-figure b { font-size: 1.25rem; }
 }
 @media (max-width: 299.98px) {
-  /* The course and goal stack, so a typed 3:45:00 and the longest course name show in full. */
+  /* The course and goal stack, so a typed 3:45:30 and the longest course name show in full. */
   .home-plan-fields { grid-template-columns: minmax(0, 1fr); }
   .home-plan-field, .home-plan-field + .home-plan-field { border-radius: 0; }
   .home-plan-field + .home-plan-field { border-left: 0; border-top: 1px solid var(--night-rule-strong); }
