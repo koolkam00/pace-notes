@@ -24,9 +24,9 @@ html[data-my-race] .my-race { display: flex; align-items: center; justify-conten
 .my-race-clear:hover { color: var(--ink); }
 
 /* On a night band. */
-.my-race.is-night .my-race-link { color: var(--night-ink); }
-.my-race.is-night .my-race-label, .my-race.is-night .my-race-link .arrow-icon, .my-race.is-night .my-race-clear { color: var(--night-ink-3); }
-.my-race.is-night .my-race-link:hover .arrow-icon, .my-race.is-night .my-race-clear:hover { color: var(--night-ink); }
-.my-race.is-night .my-race-link:focus-visible, .my-race.is-night .my-race-clear:focus-visible { outline-color: var(--focus-night); }
+.my-race[data-tone='night'] .my-race-link { color: var(--night-ink); }
+.my-race[data-tone='night'] .my-race-label, .my-race[data-tone='night'] .my-race-link .arrow-icon, .my-race[data-tone='night'] .my-race-clear { color: var(--night-ink-3); }
+.my-race[data-tone='night'] .my-race-link:hover .arrow-icon, .my-race[data-tone='night'] .my-race-clear:hover { color: var(--night-ink); }
+.my-race[data-tone='night'] .my-race-link:focus-visible, .my-race[data-tone='night'] .my-race-clear:focus-visible { outline-color: var(--focus-night); }
 
 @media (prefers-reduced-motion: reduce) { .my-race-link .arrow-icon { transition: none; } }

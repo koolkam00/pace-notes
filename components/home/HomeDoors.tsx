@@ -25,7 +25,7 @@ export default function HomeDoors({ courses, goal, goalSeconds }: { courses: Hom
     <section className="home-doors" aria-labelledby="home-doors-title" data-track-section="paths">
       <h2 id="home-doors-title" className="sr-only">Three ways to start</h2>
       {/* A race planned before on this device, offered back (lib/tools/my-race.ts): no room is taken without one. */}
-      <MyRace tone="night" className="home-my-race" />
+      <MyRace tone="night" />
       <form className="home-door home-plan" action={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/tools/plan`} method="get" aria-labelledby="home-plan-title">
         <h3 id="home-plan-title" className="sr-only">Plan a race</h3>
         <div className="home-plan-fields">

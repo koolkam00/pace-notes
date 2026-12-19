@@ -9,12 +9,12 @@ import { plannerCourses } from '@/lib/tools/plan-courses';
  * remembered race gets the row's line from the first paint, and a visitor without one gets no room at all
  * (app/styles/components/my-race.css). `tone="night"` sets it on a night band.
  */
-export default function MyRace({ tone = 'paper', className }: { tone?: 'paper' | 'night'; className?: string }) {
+export default function MyRace({ tone = 'paper' }: { tone?: 'paper' | 'night' }) {
   const courses = Object.fromEntries(plannerCourses().map(({ slug, city }) => [slug, city]));
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: MY_RACE_HEAD }} />
-      <div className={`my-race${tone === 'night' ? ' is-night' : ''}${className ? ` ${className}` : ''}`}><MyRaceRow courses={courses} /></div>
+      <div className="my-race" data-tone={tone}><MyRaceRow courses={courses} /></div>
     </>
   );
 }

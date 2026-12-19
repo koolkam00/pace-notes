@@ -32,7 +32,7 @@ export default function ToolsPage() {
         <h1 className="t-title">Tools</h1>
         <p className="index-dek">For one race: pick it, plan it, pace it, follow it, then read it back.</p>
         {/* A race planned before on this device, offered back (lib/tools/my-race.ts): nothing here without one. */}
-        <MyRace className="tools-my-race" />
+        <MyRace />
       </header>
       {GROUPS.map(({ group, title }) => (
         <section key={group} className="index-group" aria-labelledby={`tools-${group}`}>

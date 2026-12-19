@@ -86,7 +86,7 @@
 .home-doors { display: grid; gap: 6px; margin-top: 14px; }
 /* "Your race" over the form, when this device remembers one: the plot gives up the line's height (44 px and the gap)
    on a short screen, so the button and the doors stay on the first one. */
-.home-my-race { margin-top: -6px; }
+.home-doors > .my-race { margin-top: -6px; }
 html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 530px), 220px); }
 @supports (height: 1svh) { html[data-my-race] .home-replay-box { height: clamp(132px, calc(100svh - 530px), 220px); } }
 .home-plan { display: grid; gap: 10px; margin: 0; }

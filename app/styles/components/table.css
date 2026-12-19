@@ -10,3 +10,4 @@
 .table td.is-text, .table th.is-text { text-align: left; white-space: normal; }
 .table tr.is-reading td, .table tr.is-reading th { font-weight: 600; }
 .table tr.is-reading th::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--signal); vertical-align: 1px; }
+.table small { font-size: .75rem; }

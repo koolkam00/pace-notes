@@ -2,7 +2,9 @@
    plus/minus glyph; inside, a focusable scroll region whose right edge fades (24 px) while the table has more to show. The
    height animates where interpolate-size is supported, otherwise the table appears at once. Spec section 3.5. */
 
-.values { margin-top: var(--s-5); border-top: 1px solid var(--rule); }
+/* min-width: as a grid item the fold must not take its table's width, or an open table widens the page (phone sweep,
+   December 19, 2026: the pace band's observed table made the page 465 px wide at 390). */
+.values { min-width: 0; margin-top: var(--s-5); border-top: 1px solid var(--rule); }
 .values > summary {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
   min-height: 48px; padding: 0; list-style: none; cursor: pointer;

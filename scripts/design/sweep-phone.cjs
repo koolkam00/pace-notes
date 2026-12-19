@@ -93,10 +93,12 @@ function inspect() {
       if (hit(x - 21, y) && hit(x + 21, y) && hit(x, y - 21) && hit(x, y + 21)) continue;
     }
     const cs = getComputedStyle(el);
-    const parent = el.parentElement;
+    // In a sentence: an inline link whose block (the paragraph, list item, cell or heading around it) holds at least
+    // twelve more characters of text than the link itself.
+    const block = el.parentElement && el.parentElement.closest('p, li, td, th, dd, dt, figcaption, caption, h1, h2, h3, h4, label, div');
     const own = (el.textContent || '').trim().length;
-    const around = parent ? (parent.textContent || '').trim().length - own : 0;
-    const inSentence = el.tagName === 'A' && cs.display.startsWith('inline') && around >= 12 && /^(P|LI|SPAN|TD|DD|FIGCAPTION|SMALL|EM|B|STRONG|CAPTION|LABEL|DIV)$/.test(parent.tagName);
+    const around = block ? (block.textContent || '').trim().length - own : 0;
+    const inSentence = el.tagName === 'A' && cs.display.startsWith('inline') && around >= 12;
     (inSentence ? out.inline : out.target).push(`${Math.round(r.width)}x${Math.round(r.height)} ${describe(el)}`);
   }
   window.scrollTo(0, 0);
