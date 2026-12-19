@@ -261,8 +261,10 @@ async function keypad(h) {
   const deskPage = await desk.newPage();
   await deskPage.goto(SITE + '/', { waitUntil: 'load' });
   await deskPage.waitForTimeout(600);
+  // 2026-12-19 (review round 1): the home form carries no keypad hint ("Tap . for :" read as stray punctuation in the
+  // hero); the dot key still types a colon there, and the tools keep the hint (checked below).
   const deskHint = await hintOf(deskPage, '.home-plan .keypad-hint');
-  h.check('desktop: the home goal has the keypad hint, not shown (a fine pointer)', deskHint && !deskHint.shown && !deskHint.coarse, deskHint);
+  h.check('desktop: the home goal carries no keypad hint', deskHint === null, deskHint);
   // A keyboard has a colon key, so on a desktop a typed dot stays a dot (the phone's keypad makes it a colon before a
   // letter arrives, "3:5h", which parseDuration still reads as 3.5 hours): either way the reading is 3.5 hours.
   await deskPage.goto(SITE + '/tools/plan?course=berlin', { waitUntil: 'load' });
@@ -283,12 +285,18 @@ async function keypad(h) {
   const page = await run.newPage();
   await page.goto(SITE + '/', { waitUntil: 'load' });
   await page.waitForTimeout(800);
-  // The hint waits for the goal's focus (the keypad up), so the first screen carries no stray punctuation.
+  // 2026-12-19 (review round 1): no hint on the home form, before or with the goal's focus; the dot key still types a colon.
   const before = await hintOf(page, '.home-plan .keypad-hint');
   await page.selectOption('#home-plan-course', 'berlin');
+  // A goal typed without a colon is rewritten as the time it was read as when the field is left (review round 1).
+  const loose = await typeOnly(page, '#home-plan-goal', '345');
+  await page.locator('#home-plan-course').focus();
+  await page.waitForTimeout(300);
+  const tidy = await page.evaluate(() => ({ goal: document.querySelector('#home-plan-goal').value, button: document.querySelector('.home-plan-button').textContent.replace(/\s+/g, ' ').trim() }));
+  h.check('phone: 345 typed into the home goal reads 3:45 once the field is left, with its pace on the button', loose === '345' && tidy.goal === '3:45' && tidy.button === 'Plan this race · 8:35 /mi', { loose, tidy });
   const typed = await typeOnly(page, '#home-plan-goal', '3.30');
   const hint = await hintOf(page, '.home-plan .keypad-hint');
-  h.check('phone: the home goal shows "Tap . for :" once it has focus, not before, hidden from screen readers', before && !before.shown && hint && hint.shown && hint.ariaHidden === 'true' && hint.text === 'Tap . for :', { before, hint });
+  h.check('phone: the home goal carries no keypad hint, with or without focus', before === null && hint === null, { before, hint });
   h.check('phone: typing 3.30 into the home goal shows 3:30', typed === '3:30', typed);
   const [request] = await Promise.all([
     page.waitForRequest(r => r.isNavigationRequest() && new URL(r.url()).pathname === '/tools/plan', { timeout: 15000 }),

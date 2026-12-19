@@ -9,8 +9,10 @@ import { byFinish, MARATHON, positionAt, raceClock } from '@/components/viz/repl
 /**
  * The home hero's race replay (the site-ten spec, section 1): one edition's sampled finishes on one race clock. Each dot
  * is a finish, placed across by the distance covered and down by finish order (first at the top), over hairlines at the
- * start, 10K, 20K, 30K and the finish. Two marks are named on the plot itself, so nothing needs a legend: the first
- * finisher (the one orange mark) and the back of the field (an open ring).
+ * start, 10K, 20K, 30K and the finish. One line over the plot says what a dot is and what up and down mean (the across
+ * axis is named by its ticks). Two marks are named on the plot itself, so nothing needs a legend: the first finisher
+ * (the one orange mark, named "Finishes first" until it reaches the finish: nobody has finished before then, and the
+ * sample cannot say who led the whole field) and the back of the field (an open ring).
  *
  * The server draws the still: the moment the first runner finished, with the clock at that time and both labels where
  * they belong, the back of the field at the distance the whole field's last runner had covered (the replay.back
@@ -18,12 +20,17 @@ import { byFinish, MARATHON, positionAt, raceClock } from '@/components/viz/repl
  * canvas; the labels and the clock are moved by writing two custom properties and one text node a frame, so React
  * renders nothing while it runs.
  *
- * States: loading (the still's frame and labels, no dots, no control); playing (the clock runs the whole race in
- * RUN_S seconds, holds HOLD_S at the last finish, then starts again from the gun); paused (by the button, off screen
- * or in a hidden tab); still (reduced motion, or the site's Motion switch: the first-finish frame, the control reading
- * "Play replay", which plays on request); failed (the figure is removed, and the hero stands on its title and form).
+ * States: loading (the still's frame and labels, no dots, no control); playing (the clock runs from the gun to the
+ * moment END_SHARE of the sample has finished in RUN_S seconds, shows the still for HOLD_S, then starts again from the
+ * gun); paused (by the button, off screen or in a hidden tab); still (reduced motion, or the site's Motion switch: the
+ * first-finish frame, the control reading "Play replay", which plays on request); failed (the figure is removed, and
+ * the hero stands on its title and form).
+ * The run stops short of the last finish (December 19, 2026, review round 1): the field's last finish is hours after
+ * most of it is home, so a clock run to it left the plot nearly empty for over half of every loop. The clock itself
+ * is never bent: it runs at one speed and stops at a real moment of the race.
  * While it runs, the ring follows the sampled runner furthest back and carries no distance: the distance is the whole field's
- * at the first finish, so it shows only on that frame.
+ * at the first finish, so it shows only on that frame. The ring's name sits to the left of the ring, where no dot can
+ * be (the ring is the runner furthest back): on two lines where one does not fit, and not at all where two do not.
  */
 type Props = {
   race: string; file: string; version: string;
@@ -34,10 +41,21 @@ type Props = {
 
 const RUN_S = 40;
 const HOLD_S = 2;
+/** The run ends when this share of the sample has finished. */
+const END_SHARE = 0.95;
+/** The room the ring's name needs to the left of the ring, px: on one line, and on two. */
+const BACK_ROOM = { line: 126, wrap: 74 } as const;
+const FIRST_WORDS = { ahead: 'Finishes first', home: 'First finisher' } as const;
 const BUNCHED_KM = 12;
 /** The plot's inset in the box, px: room above for the first finisher's label, below for the tick labels. */
 const PLOT = { left: 2, right: 8, top: 36, bottom: 26 } as const;
 const TICKS: [number, string][] = [[0, 'Start'], [10, '10K'], [20, '20K'], [30, '30K'], [MARATHON, 'Finish']];
+
+/** The clock second the run ends on: when END_SHARE of the sample (sorted by finish) has finished, never after the last finish. */
+function runEnd(sorted: number[][], last: number): number {
+  const n = sorted.length;
+  return n ? Math.min(last, sorted[Math.round(END_SHARE * (n - 1))][8]) : last;
+}
 
 export default function HomeReplay({ race, file, version, first, last, backKm, back }: Props) {
   const { units } = useUnits();
@@ -46,6 +64,8 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const clock = useRef<HTMLSpanElement>(null);
+  const firstName = useRef<HTMLElement>(null);
+  const end = useRef(last);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [want, setWant] = useState(false);
   const [seen, setSeen] = useState(false);
@@ -62,7 +82,7 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
     const load = () => {
       if (near) return;
       near = true;
-      loadInsight<ReplayRows>(file, version).then((data) => { rows.current = byFinish(data.rows); setState(rows.current.length ? 'ready' : 'failed'); }, () => setState('failed'));
+      loadInsight<ReplayRows>(file, version).then((data) => { rows.current = byFinish(data.rows); end.current = runEnd(rows.current, last); setState(rows.current.length ? 'ready' : 'failed'); }, () => setState('failed'));
     };
     if (typeof IntersectionObserver === 'undefined') { load(); setSeen(true); return; }
     const nearby = new IntersectionObserver(([e]) => { if (e.isIntersecting) { load(); nearby.disconnect(); } }, { rootMargin: '100% 0px' });
@@ -112,6 +132,12 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
       frame.style.setProperty('--back-y', (still || n < 2 ? 1 : backI / (n - 1)).toFixed(4));
       // Until the leader is past BUNCHED_KM the field is one knot at the start: the two names wait (home.css).
       frame.classList.toggle('is-bunched', !still && lead < BUNCHED_KM);
+      // The ring's name stands to the left of the ring: one line, two, or none, by the room there (on the still it is never dropped).
+      const room = ((still ? backKm : backK) / MARATHON) * pw;
+      frame.classList.toggle('is-back-wrap', room < BACK_ROOM.line);
+      frame.classList.toggle('is-back-off', !still && room < BACK_ROOM.wrap);
+      const words = lead >= MARATHON ? FIRST_WORDS.home : FIRST_WORDS.ahead;
+      if (firstName.current && firstName.current.textContent !== words) firstName.current.textContent = words;
       if (clock.current) clock.current.textContent = raceClock(t);
     };
     draw.current = paint;
@@ -136,17 +162,18 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
     let raf = 0, prev = performance.now(), hold = 0;
     // The still stays a moment before the clock moves on from it.
     let wait = time.current === first ? 0.9 : 0;
-    const speed = last / RUN_S;
+    const speed = end.current / RUN_S;
     const loop = (now: number) => {
       const dt = Math.min(0.1, (now - prev) / 1000);
       prev = now;
       if (wait > 0) wait -= dt;
-      else if (hold > 0) { hold -= dt; if (hold <= 0) { time.current = 0; draw.current(0, false); } }
+      else if (hold > 0) { hold -= dt; if (hold <= 0) { setAtStill(false); time.current = 0; draw.current(0, false); } }
       else {
         if (time.current === first) setAtStill(false);
-        time.current = Math.min(last, time.current + dt * speed);
+        time.current = Math.min(end.current, time.current + dt * speed);
         draw.current(time.current, false);
-        if (time.current >= last) hold = HOLD_S;
+        // The run is over: the still (the first finish, with both names and the distance) holds before the next one.
+        if (time.current >= end.current) { hold = HOLD_S; time.current = first; setAtStill(true); draw.current(first, true); }
       }
       raf = requestAnimationFrame(loop);
     };
@@ -171,12 +198,13 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
           </svg>
         </button>
       </div>
+      <p className="home-replay-key">Each dot is one finish, the first to finish at the top.</p>
       <div ref={box} className="home-replay-box" role="img" aria-label={still}
         style={{ '--first': '1', '--back': (backKm / MARATHON).toFixed(4), '--back-y': '1' } as CSSProperties}>
         <canvas ref={canvas} className="home-replay-dots" aria-hidden="true" />
         <div className="home-replay-plot" aria-hidden="true">
           {TICKS.map(([km]) => <i key={km} className={km === MARATHON ? 'is-finish' : undefined} style={at(km)} />)}
-          <span className="home-replay-first"><b>First finisher</b><s /></span>
+          <span className="home-replay-first"><b ref={firstName}>{FIRST_WORDS.home}</b><s /></span>
           <span className="home-replay-back"><b>Back of the field</b><em>{backWords}</em><s /></span>
         </div>
         <div className="home-replay-ticks" aria-hidden="true">
