@@ -90,7 +90,7 @@ export interface TimeFieldProps {
  *   for ("345" is 3:45, "4" is 4:00), so a phone's number pad needs no colon; its dot key types one too (lib/keypad.ts).
  * - Text the field cannot use (empty, unreadable, outside the range) is never passed to the parent: the results stay at
  *   the last good time and the message under the field names the range ("Enter a time from 1:30 to 8:00. Showing your
- *   last valid plan."). The message waits for a pause in typing or for the field to be left, sets aria-invalid, is the
+ *   last valid plan."; the goal field, `big`, names the range alone). The message waits for a pause in typing or for the field to be left, sets aria-invalid, is the
  *   field's description (aria-describedby) and is announced politely (a role="status" copy for screen readers).
  * - − and + (with `step`): 44 px buttons round the field that move the time to the next multiple of the step, inside the
  *   range. They work from the time in use, so they also get a visitor out of text the field could not read.
@@ -141,7 +141,9 @@ export default function TimeField({
   const send = (s: number | null) => { if (s !== seen.current) { seen.current = s; onChange(s); } };
   const reading = read(text);
   const usable = reading.problem === null || (optional && reading.problem === 'empty');
-  const problem = usable ? null : timeProblem({ what: pace ? 'pace' : 'time', min, max, format: formatRange ?? show, result, kept: value !== null });
+  // The goal field's message is the range alone, on one line: the answer under it already names the time it shows
+  // (the site-ten spec, section 2; review of December 19, 2026).
+  const problem = usable ? null : timeProblem({ what: pace ? 'pace' : 'time', min, max, format: formatRange ?? show, result, kept: value !== null && !big });
   const shown = problem !== null && own && (left || paused) ? problem : null;
   useEffect(() => { onProblem?.(shown); }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -168,7 +170,7 @@ export default function TimeField({
   const keypad = pace || !keypadHint ? null : <KeypadHint />;
   const atEnd = (delta: number) => value !== null && (delta < 0 ? value <= min : value >= max);
   const input = (
-    <input id={inputId} ref={inputRef} inputMode="decimal" autoComplete="off" spellCheck={false} enterKeyHint="done" placeholder={placeholder}
+    <input id={inputId} ref={inputRef} inputMode="decimal" autoComplete="off" spellCheck={false} enterKeyHint="done" placeholder={placeholder ?? (big && value !== null ? show(value) : undefined)}
       autoFocus={autoFocus} value={text} aria-invalid={message ? true : undefined} aria-describedby={message || hint ? hintId : undefined}
       onFocus={solved || big ? (e) => e.currentTarget.select() : undefined}
       onChange={(e) => {
