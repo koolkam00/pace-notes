@@ -151,13 +151,14 @@ Every page's `og:image` and X card is a 1200×630 PNG picked by `ogImageFor(path
 
 | Page | Card | Text on the card |
 | --- | --- | --- |
-| `/stories/<slug>` | `og/stories/<slug>.png` | "Data story" and the kicker, the story title (`lib/stories.ts`) |
+| `/stories/<slug>` | `og/stories/<slug>.png` | the story's share card (below): the chapter, the story's figure and its key sentence. While the story's reading fails its guard, the words-only card: "Data story" and the kicker, the story title (`lib/stories.ts`) |
 | `/tools/<slug>` | `og/tools/<slug>.png` | "Runner tools" and the group, the heading or title (`lib/tools/registry.ts`) |
 | `/tools/marathon-pace-chart`, `/tools/half-marathon-pace-chart` | `og/tools/<slug>.png` | "Runner tools · Pace charts", the page's heading |
 | `/tools/marathon-pace/<goal>` | `og/tools/marathon-pace/<goal>.png` | "Runner tools · Marathon pace chart", "4:00 marathon pace" (one per `GOAL_PAGE_MINUTES` in `lib/tools/pace-chart.ts`) |
 | `/tools/qualifying/<race>` | `og/tools/qualifying/<race>.png` | "Runner tools · Qualifying times", the race name and the page's noun: "Boston Marathon qualifying times", London's "Good For Age times" (one per `STANDARDS` in `lib/tools/qualifying.ts`; no race year) |
 | any other page below `/tools/<slug>` | the parent tool's card | |
-| `/courses/<slug>` | `og/courses/<slug>.png` | "Courses · Course profile", the race name, and the supplied route outline when there is one |
+| `/courses/<slug>` | `og/courses/<slug>.png` | a full course page: the course's share card (below), its sustained-slowdown figure and sentence over the route and the profile. A page with no reading, a list-only page and a results page: the words-only card, "Courses · Course profile", the race name, and the supplied route outline when there is one |
+| `/charts/<number>` | `og/charts/<number>.png` | the chart's share card (below); a chart in the fallback state uses `og/sections/charts.png` |
 | `/finish-times` | `og/pages/finish-times.png` | "Finish times · Median and distribution", "Marathon finish times" (`PAGE_CARDS` in the script; any top-level page outside the sections can have a card in `og/pages/`) |
 | `/research` | `og/pages/research.png` | "Research · Stories, analyses and open data", "Explore the research" (October 16, 2026) |
 | `/half` | `og/pages/half.png` | "Half marathon · Finish times", "The half marathon". The half story's card is the usual `og/stories/half-to-full.png`, made only when the story is published (`storyPublished`) |
@@ -167,6 +168,8 @@ Every page's `og:image` and X card is a 1200×630 PNG picked by `ogImageFor(path
 | everything else (home, about, methodology, slowdown, …) | `og/default.png` | |
 
 If a page has no card yet, it falls back to the parent tool's card, then the section card, then the default, so a page never points at a missing file. `verify-seo` warns when a page uses a less specific card than the one the script makes for it: it reads the script's card list (`plannedCards()` in `scripts/build-og-images.cjs`, no browser needed), so a new goal page, race or story is expected to have its own card as soon as its list includes it. A goal time on a card ("4:00 marathon pace") is the page's name, not a data number.
+
+**Share cards with a figure** (December 19, 2026, the site-ten spec, section 6). A story, a chart and a full course page use a card that states the page's reading: the night ground, a kicker, the figure in orange, the sentence that completes it, a drawing with direct labels (the chart, counted squares, or the route over the profile) and a foot with the mark and the page's address. `lib/share-card.ts` builds each card's model from the page's own nugget or chart words, so every number comes from a data file and carries the guard: a card whose reading fails is withdrawn (AGENTS rule 13), its files are removed, and the page falls back to the words-only or section card. `node scripts/build-chart-cards.cjs` draws them (`--set charts`, `stories`, `courses`; [Top 100 charts](TOP_100_CHARTS.md#pages-cards-and-captions)), each stamped with a hash of its model, code and fonts; `--check` for the three sets runs in `npm run verify:data` and fails on a stale, missing or leftover card. A story and a chart also have a portrait card (1080 × 1350: `public/share/stories/<slug>.png`, `public/charts/cards/<number>.png`) that the page's "Save image" saves; a course saves its wide card. `scripts/build-og-images.cjs` leaves these files to that script and draws its words-only card for a story or a course only while the share card is withdrawn. `verify-seo` `share-card` fails when such a page's `og:image` or `twitter:image` is not its own card, when the page lacks the share row, when "Save image" links anything but the card it saves, or when a withdrawn card is still used. The rules below are the words-only cards'.
 
 **Rules for the cards:** words only (the brand, a section label, the title or race name, and "by Andrew Kam"); no data numbers, because they would go stale; no runner names; 1200×630; at most 120 KB each (63 cards, 32–81 KB, 3.2 MB in all on October 8, 2026). The race name follows the course page's rule: the supplied route's race name, else the course summary's, else the city plus " Marathon". "Washington Marathon" is shown as the data names it; if the owner renames that race, re-run the script.
 
@@ -357,6 +360,14 @@ curl -sf 'https://splithappens.run/data/live.json' | python3 -m json.tool > /dev
 - **A policy for AI crawlers.** robots.txt names no crawler ([above](#robotstxt-and-the-sitemap)); whether to name any is the owner's decision.
 
 ## History
+
+### Until December 19, 2026: stories and courses used words-only cards
+
+Replaced in the table of "Share cards (`public/og/`)" by the share cards with a figure, word for word:
+
+> | `/stories/<slug>` | `og/stories/<slug>.png` | "Data story" and the kicker, the story title (`lib/stories.ts`) |
+>
+> | `/courses/<slug>` | `og/courses/<slug>.png` | "Courses · Course profile", the race name, and the supplied route outline when there is one |
 
 The lines the post-merge half review (branch `fix/half-followups`) rewrote are kept word for word, as `main` held them at `f8869591`, in [history](history/half-followups-2026-11.md) (moved November 4, 2026).
 

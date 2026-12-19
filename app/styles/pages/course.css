@@ -59,7 +59,7 @@
 
 /* ---------- Beats: a finding and one chart, a hairline between ---------- */
 .course-beat { padding-top: var(--course-gap); scroll-margin-top: calc(var(--header-h) + var(--s-4)); }
-.course-beat + .course-beat, .course-numbers + .course-beat { margin-top: var(--course-gap); border-top: 1px solid var(--rule); }
+.course-beat + .course-beat, .course-numbers + .course-beat, .course-share + .course-beat { margin-top: var(--course-gap); border-top: 1px solid var(--rule); }
 .course-toc + .course-beat { padding-top: var(--s-6); }
 .course-beat[tabindex="-1"]:focus { outline: none; }
 .course-h2 {
@@ -202,6 +202,9 @@
 
 /* ---------- All numbers: one disclosure, every table ---------- */
 .course-numbers { margin-top: var(--course-gap); }
+/* The share row under the numbers (components/share/SharePanel.tsx); the panel brings its own top margin. */
+.course-share { margin-top: var(--course-gap); }
+.course-share .share { margin-top: 0; }
 .course-numbers-body { display: grid; gap: var(--s-6); }
 .course-table-wrap { position: relative; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .course-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
