@@ -609,7 +609,7 @@ if (process.argv.includes('--build')) {
       const nav = /<nav class="doors"[\s\S]*?<\/nav>/.exec(main);
       ok(nav, `${file}: closes on its doors`);
       eq([...nav[0].matchAll(/<a\b[^>]*href="([^"?#]*)[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1], plain(m[2])]), doors, `${file}: its doors`);
-      ok(/<header class="index-hero"[^>]*><h1 class="t-title">[^<]*<\/h1><p class="index-dek">/.test(main), `${file}: the family's head, an H1 and a dek`);
+      ok(/<header class="index-hero"[^>]*><h1 class="t-title">(?:[^<]|<!-- -->)*<\/h1><p class="index-dek">/.test(main), `${file}: the family's head, an H1 and a dek`);
       ok(!/reading-crumbs|chapter-end|data-reading=|page-feedback/.test(main), `${file}: no chapter plate, reading bar or chapter foot on an index page`);
       for (const [href] of doors) ok(fs.existsSync(path.join(ROOT, 'out', `${href.slice(1)}.html`)), `${file}: the door to ${href} opens a page`);
     }
