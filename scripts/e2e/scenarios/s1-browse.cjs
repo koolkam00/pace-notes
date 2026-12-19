@@ -23,7 +23,9 @@ const PHONE = { viewport: { width: 390, height: 844 }, mobile: true };
 // race", Courses, Tools, Research and the About / Request an analysis / Open data line; no header link is orange now, and
 // the home page's header shows all five (the hero no longer stands in for two of them).
 const MAIN = [['Plan a race', '/tools/plan'], ['Find a runner', '/runners'], ['Courses', '/courses'], ['Research', '/research'], ['Tools', '/tools']];
-const MORE = [['Compare your finish', '/finish-times'], ['Half marathon', '/half'], ['About', '/about'], ['Methods & sources', '/methodology'], ['Open data', '/methodology#downloads'], ['Privacy', '/privacy']];
+// 2026-12-19: "Compare your finish" opens the new tool at /tools/compare (the site-ten spec, section 8; components/SiteNav.tsx
+// MORE); it led to the finish-time chapter at /finish-times, which the tool's page and /research still link.
+const MORE = [['Compare your finish', '/tools/compare'], ['Half marathon', '/half'], ['About', '/about'], ['Methods & sources', '/methodology'], ['Open data', '/methodology#downloads'], ['Privacy', '/privacy']];
 const BLOCKED = ['/runners'];
 
 async function browse(h, device) {
@@ -363,9 +365,9 @@ async function goalRetype(h) {
 }
 
 // Every page whose text changes with the units has the header's working switch (lib/unit-preference.ts; the build stops
-// otherwise). /research, opened directly, converts its text when Kilometers is pressed: the contents' opener names the
-// marathon distance ("26.2 miles in eleven chapters"), and any pace a chapter's reading carries turns from /mi to /km.
-// /methodology has the working switch too (its pace bands convert). Every page the export serves with the placeholder
+// otherwise). /research, opened directly, takes the units into its address and its links when Kilometers is pressed, and
+// any pace a chapter's reading carries turns from /mi to /km (its opener named the marathon distance until the page was
+// rebuilt in December 2026). /methodology has the working switch too, and its pace bands convert. Every page the export serves with the placeholder
 // reads the same in both units: since /privacy and /request-analysis took the working switch (October 18, 2026) that is
 // the 404 page alone, besides the moved addresses' stubs.
 async function unitSwitch(h) {
@@ -388,13 +390,29 @@ async function unitSwitch(h) {
   h.check('/research, opened directly, has the working units switch', miles.working, miles);
   if (miles.working) { await page.click('.site-header .unit-switch button:has-text("Kilometers")'); await page.waitForTimeout(400); }
   const km = await seen();
-  h.check('pressing Kilometers on /research converts its text (26.2 miles, then 42.2 km; any /mi pace, then /km) and adds units=km',
-    /26\.2\smiles/.test(miles.distance ?? '') && /42\.2\skm/.test(km.distance ?? '') && miles.paces.every((line) => /\/mi\b/.test(line)) && km.paces.every((line) => /\/km\b/.test(line))
-      && miles.paces.length === km.paces.length && km.search === '?units=km', { miles, km });
+  // 2026-12-19: the rebuilt /research (the site-ten spec, section 5: one row per chapter, each with a figure read from the
+  // data) no longer names the marathon distance and prints no pace, so it has no text to convert; this check looked for
+  // "26.2 miles, then 42.2 km" in the contents' opener, which the page no longer has. What the switch does there is kept:
+  // any pace the page does print converts, the address takes units=km, and its links (UnitLink) carry the units on.
+  // The text conversion is checked on /methodology below, whose pace bands still print paces.
+  const carried = await page.evaluate(() => [...document.querySelectorAll('main .chapter-list a[href^="/"]')].map((a) => a.getAttribute('href')));
+  h.check('pressing Kilometers on /research adds units=km to the address and to its chapter links (any /mi pace, then /km)',
+    miles.paces.every((line) => /\/mi\b/.test(line)) && km.paces.every((line) => /\/km\b/.test(line)) && miles.paces.length === km.paces.length
+      && km.search === '?units=km' && carried.length > 0 && carried.every((href) => /[?&]units=km\b/.test(href)), { miles, km, carried: carried.slice(0, 4) });
   await page.goto(SITE + '/methodology', { waitUntil: 'load' });
   await page.waitForTimeout(800);
   const methods = await seen();
   h.check('/methodology, opened directly, has the working units switch', methods.working, methods);
+  // The pace bands are in a fold (#all-finisher-context), and innerText leaves a closed fold's text out: open it and the
+  // folds around it. Opened with units=km in the address (carried from /research), so Miles is pressed first.
+  await page.evaluate(() => { for (let n = document.getElementById('all-finisher-context'); n; n = n.parentElement) if (n.tagName === 'DETAILS') n.open = true; });
+  await page.click('.site-header .unit-switch button:has-text("Miles")'); await page.waitForTimeout(400);
+  const methodsMiles = await seen();
+  await page.click('.site-header .unit-switch button:has-text("Kilometers")'); await page.waitForTimeout(400);
+  const methodsKm = await seen();
+  h.check('pressing Kilometers on /methodology converts its text (every /mi pace, then /km) and adds units=km',
+    methodsMiles.paces.length > 0 && methodsMiles.paces.every((line) => /\/mi\b/.test(line) && !/\/km\b/.test(line)) && methodsKm.paces.every((line) => /\/km\b/.test(line) && !/\/mi\b/.test(line))
+      && methodsMiles.paces.length === methodsKm.paces.length && methodsKm.search === '?units=km', { miles: methodsMiles, km: methodsKm });
   const served = fs.readdirSync(h.out, { recursive: true }).filter(file => file.endsWith('.html'))
     .map(file => ({ at: '/' + file.replace(/\.html$/, '').replace(/(^|\/)index$/, ''), html: fs.readFileSync(path.join(h.out, file), 'utf8') }))
     .filter(({ html }) => html.includes('unit-switch-placeholder'));
