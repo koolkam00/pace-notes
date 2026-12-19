@@ -134,3 +134,18 @@
   .info-body { margin-top: 0; }
   .info-body > .info-section:first-child { padding-top: 0; border-top: 0; }
 }
+
+/* The 404's ways on (app/not-found.tsx): the five places as the menu sets them, a serif name with its grey hint at the
+   right, ruled rows 64 px tall. Under 360 px the hint goes under the name, as in the menu. */
+.stop-places { display: grid; justify-self: stretch; margin-top: var(--s-4); border-top: 1px solid var(--rule); }
+.stop-place { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
+.stop-place:hover { color: var(--ink); text-decoration: none; }
+.stop-place:hover .stop-place-name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .2em; }
+.stop-place:active { background: var(--paper-sunk); }
+.stop-place:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.stop-place-name { font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.625rem; font-weight: 440; line-height: 1.1; letter-spacing: -.012em; }
+.stop-place-hint { font-family: var(--sans); font-size: .9375rem; line-height: 1.3; color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+@media (max-width: 359.98px) {
+  .stop-place { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+  .stop-place-hint { text-align: left; }
+}

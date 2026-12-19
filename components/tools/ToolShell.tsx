@@ -19,25 +19,28 @@ const unbroken = (title: string) => title.split(/(\S+-\S+)/).map((part, i) => (i
 
 /**
  * The opener of every /tools page (the site-ten spec, sections 0.3 and 5): one plain crumb line ("Tools", and
- * "Reference" or a parent page for a lookup), the H1 in the words the menu uses and one line of purpose. A tool does
+ * "Reference" or a parent page for a lookup; none on the two pages the menu names itself, Plan a race and Compare your
+ * finish, since December 19, 2026), the H1 in the words the menu uses and one line of purpose. A tool does
  * not dress as a chapter: no marker plate and no chapter number over its name, though a tool in the race still ends on
  * its chapter's next card (ToolEnd). The breadcrumb is also JSON-LD. No hue, no rule, no icon, and no row of badges:
  * each badge sits on the panel its evidence feeds.
  */
-export function ToolPageHeader({ path, title, dek, trail, children }: {
+export function ToolPageHeader({ path, title, dek, trail, crumbs = true, children }: {
   path: string; title: ReactNode; dek?: ReactNode;
   /** The breadcrumb below "Tools": [label, href?] pairs, the page's own name last. */
-  trail: [string, string?][]; children?: ReactNode;
+  trail: [string, string?][];
+  /** False on a page the menu names itself ("Plan a race", "Compare your finish"): it opens on its H1, as the spec draws it. */
+  crumbs?: boolean; children?: ReactNode;
 }) {
   const parent = trail.slice(0, -1);
   return (
     <header className="tool-header" data-tool-path={path}>
-      <div className="reading-crumbs t-kicker tool-crumbs is-plain">
+      {crumbs ? <div className="reading-crumbs t-kicker tool-crumbs is-plain">
         <Link href="/tools" className="crumb-chapter">Tools</Link>
         {parent.map(([label, href]) => (
           <Fragment key={label}><span aria-hidden="true">·</span>{href ? <Link href={href} className="crumb-chapter">{label}</Link> : <span>{label}</span>}</Fragment>
         ))}
-      </div>
+      </div> : null}
       <h1 className="tool-title t-title">{typeof title === 'string' ? unbroken(title) : title}</h1>
       {dek ? <p className="tool-dek">{dek}</p> : null}
       {children}
@@ -48,10 +51,10 @@ export function ToolPageHeader({ path, title, dek, trail, children }: {
 
 /** The opener of a registered tool: its name and purpose from lib/tools/registry.ts (one name: the H1 is the title). */
 /** `dek={null}` leaves the registry's line out (the planner, whose inputs are the first thing on the screen). */
-export function ToolHeader({ slug, title, dek, children }: { slug: string; title?: ReactNode; dek?: ReactNode | null; children?: ReactNode }) {
+export function ToolHeader({ slug, title, dek, crumbs, children }: { slug: string; title?: ReactNode; dek?: ReactNode | null; crumbs?: boolean; children?: ReactNode }) {
   const tool = toolBySlug(slug)!;
   return (
-    <ToolPageHeader path={`/tools/${slug}`} title={title ?? tool.title} dek={dek === undefined ? tool.dek : dek}
+    <ToolPageHeader path={`/tools/${slug}`} title={title ?? tool.title} dek={dek === undefined ? tool.dek : dek} crumbs={crumbs}
       trail={[...(tool.group === 'reference' ? [['Reference'] as [string]] : []), [tool.title]]}>
       {children}
     </ToolPageHeader>

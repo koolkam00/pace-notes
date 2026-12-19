@@ -10,7 +10,7 @@ import { howWeKnowOf, nextOf, placeOf, prevOf, type ReadingOf } from '@/lib/chap
  * screen: the next card (or, on /tools/plan, the finish card), a row with "← previous" and "How we know", then "Was
  * this useful?". One way forward and one way back: a chapter's off-chain pages are listed in the contents and the
  * menu, not here. Nobody is dropped at a footer. One way to the page's methods per screen (round 6): where the row
- * carries "How we know", the footer's own link to /methodology steps aside (footer.css); a story keeps its methods at
+ * carries "How we know", the footer's own link to /methodology stays too (the same four links on every page); a story keeps its methods at
  * the foot of its "All numbers" (`how={false}` here), so its row is the way back alone.
  *
  * - `readingOf` resolves the next page's reading (lib/nuggets); without it the card shows no figure.

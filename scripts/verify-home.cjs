@@ -63,8 +63,9 @@ ok(Math.abs(figures.after - (times.analysis_n - before) / times.analysis_n) < 1e
 ok(figures.after > 0 && figures.after < 1, 'a share');
 
 // ---------- Courses and chapters ----------
-eq(figures.courses, json('public/data/insights/courses.json').courses.length, 'courses: the marathons with eligible finishes');
-eq(figures.courses, manifest.cohort.cities, 'the same count the page description gives');
+// December 19, 2026: the Courses row counts the races with a page (what /courses lists and the menu's hint says, "race
+// pages"); it counted the marathons with eligible finishes, so the menu and the row gave two numbers for "courses".
+eq(figures.courses, json('public/data/races/pages.json').pages.length, 'race pages: the races with a page (public/data/races/pages.json)');
 const chapters = require('../lib/chapters.ts').CHAPTERS;
 eq(figures.chapters, chapters.length, 'chapters: lib/chapters.ts');
 eq(chapters.map((c) => c.n), chapters.map((_, i) => i + 1), 'the chapters are numbered 1 to their count');
@@ -139,7 +140,7 @@ if (process.argv.includes('--build')) {
     `${figures.pace.mi} per mile for ${figures.goal}`,
     `${thousands(figures.finishes)} finishes`,
     `${pctText} finish after ${figures.goal}`,
-    `${figures.courses} courses`,
+    `${figures.courses} race pages`,
     `${figures.chapters} chapters`,
     `${still.race} · race clock`,
     'First finisher', 'Back of the field', still.back.mi, 'since the gun',
@@ -158,4 +159,4 @@ if (process.argv.includes('--build')) {
   if (figures.finding) eq((main.match(/<rect\b/g) || []).length, figures.finding.bins.length, 'one bar for each of the chart\'s minutes');
 }
 
-console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.courses} courses, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);
+console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.courses} race pages, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);

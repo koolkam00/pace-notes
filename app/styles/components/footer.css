@@ -16,12 +16,9 @@
   .site-footer-links a { font-size: .9375rem; }
 }
 .site-footer-links a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
-/* One way to a page's methods per screen (round 6): where the closing row carries the page's own "How we know"
-   (ChapterEnd, a reference tool's ToolEnd), the footer's link to /methodology steps aside, so the two never sit on one
-   phone screen. Without :has() both show, which loses nothing. */
-@supports selector(:has(a)) {
-  body:has(.chapter-how) .site-footer-links a[href="/methodology"] { display: none; }
-}
+/* The same four links on every page (December 19, 2026). Until then the link to /methodology stepped aside where the
+   closing row carried the page's own "How we know" (round 6), so the footer was three links on some pages and four on
+   others and its row shifted from page to page; a page's own door to its methods and the footer's now both stand. */
 
 /* The Motion switch: role="switch", 44 px tall; on is an ink track with the knob at the right. */
 .motion-toggle {

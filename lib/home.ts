@@ -6,8 +6,9 @@
  * - the pace in the button and the "Plan a race" row: an even pace for the example goal over the marathon distance;
  * - "finish after 4:00": one minus the finishes in the minutes before that goal (finish-times.json, one-minute bins),
  *   over every eligible finish;
- * - the courses (the marathons with eligible finishes, the site.totals nugget's cities, as the page's description counts
- *   them) and the chapters (lib/chapters.ts);
+ * - the race pages (the races /courses links to: public/data/races/pages.json, the figure the menu's Courses hint
+ *   gives; until December 19, 2026 the row counted the marathons with eligible finishes, a different number under the
+ *   same word as the menu's) and the chapters (lib/chapters.ts);
  * - the finding: chart 1 of the catalog, its ratio and its own bars, shown only while the chart's guard holds;
  * - the replay's still: the edition and the moment of the replay.back nugget (the first finish, and how far the back of
  *   the whole field had come).
@@ -20,6 +21,7 @@ import { displayCity } from '@/lib/course-page';
 import { insightFileVersion, readInsight } from '@/lib/insights-server';
 import type { ReplayIndex } from '@/lib/insights';
 import { getNugget } from '@/lib/nuggets';
+import { racePages } from '@/lib/races-server';
 import { KM_PER_MILE, MARATHON_KM, type UnitSystem } from '@/lib/units';
 
 /** The example goal the page opens on, in seconds: the planner's own example (4:00). */
@@ -109,7 +111,7 @@ export function homeFigures(): HomeFigures {
     goal: goalLabel(HOME_GOAL_S),
     pace: { mi: evenPace(HOME_GOAL_S, 'mi'), km: evenPace(HOME_GOAL_S, 'km') },
     after: 1 - sooner / finishes,
-    courses: Number(totals.values.cities),
+    courses: racePages().length,
     chapters: CHAPTERS.length,
     finding: finding(),
     replay: replayStill(),

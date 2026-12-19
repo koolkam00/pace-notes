@@ -2,10 +2,8 @@
    sheet by app/half/layout.tsx) without the chapter rail, the reading bar or the chapter end. Tokens only; the dark
    theme comes from the tokens' own redefinitions. */
 
-/* ---------- The crumbs: "Pace Notes › The half marathon" ---------- */
-.half-page .reading-crumbs { gap: 0 8px; }
-.half-crumb-sep { color: var(--ink-3); }
-.half-crumb-here { color: var(--ink-2); }
+/* ---------- The line over the H1: "The half marathon" (the page's name on /half, the way back on /half/races) ---------- */
+.half-crumb-here { color: var(--ink-3); }
 
 /* ---------- The rail (from 1180 px): the page's name and its beats, no chapter ---------- */
 /* The beats sit straight under the name, not indented under a page row as a chapter's are. */

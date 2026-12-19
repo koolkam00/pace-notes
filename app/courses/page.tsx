@@ -5,7 +5,6 @@ import CourseSort, { type SortKey } from '@/components/course/CourseSort.client'
 import { Fact, SectionLink } from '@/components/course/Fact';
 import { SlowdownTerm } from '@/components/tools/EvidenceTag';
 import RouteFace from '@/components/course/RouteFace';
-import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import { readingAttrs } from '@/lib/chapters';
 import Reading from '@/components/ui/Reading';
 import { courseLists, coursePages, raceName, routeClimb } from '@/lib/course-page';
@@ -168,8 +167,9 @@ export default function CoursesPage() {
   return (
     <div className="courses-page" {...readingAttrs('/courses')}>
       <JsonLd data={[pageCrumbs('/courses', 'Courses'), list]} />
-      {/* The H1 and the dek (every marathon the list holds), then the races with a page, then every race. */}
-      <Reading crumbs={<ChapterCrumbs path="/courses" />} title="Courses" titleSize="title" dek={sentenceOf(index).replace(/\*/g, '')} className="courses-reading" />
+      {/* The H1 and the dek (every marathon the list holds), then the races with a page, then every race. No chapter
+          line over the H1: Courses is one of the menu's five places (December 19, 2026). */}
+      <Reading title="Courses" titleSize="title" dek={sentenceOf(index).replace(/\*/g, '')} className="courses-reading" />
       {/* Every marathon is under the course pages: one visible way straight to its filter (review nit, November 20, 2026). */}
       <p className="courses-jump"><SectionLink to="every-race" className="btn btn-secondary is-compact">Find any marathon</SectionLink></p>
       <section className="courses-list" id="pages" aria-labelledby="pages-title">
