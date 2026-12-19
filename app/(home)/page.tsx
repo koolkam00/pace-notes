@@ -7,7 +7,7 @@
 // starts a plan without leaving the first screen: Course and Goal time over the page's one orange button, then two
 // doors. On paper: "What do you want to do?", five ruled rows that each end in a figure from data; one finding in a
 // frame (chart 1 of the charts, its ratio and its own bars); and one line on what the site is and is not. The chapter
-// list is on /research, and the page asks no guess. Every number comes from lib/home.ts (and the site.totals nugget for
+// list is on /research, and the page asks no guess. Each row's title ends in the doors' arrow, so the rows read as links (review round 1). Every number comes from lib/home.ts (and the site.totals nugget for
 // the title), never typed here; scripts/verify-home.cjs recounts each one.
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { assertCohortTotals } from '@/components/CohortNote';
@@ -76,10 +76,12 @@ export default function Page() {
   const title = totals.guard ? totals.headline : totals.fallback;
   const rows: { href: string; title: string; line: string; figure: React.ReactNode; caption: React.ReactNode }[] = [
     { href: '/tools/plan', title: 'Plan a race', line: 'Splits and a lock-screen pace card for your course and goal',
-      figure: <ByUnits mi={figures.pace.mi} km={figures.pace.km} />, caption: <ByUnits mi={`per mile for ${figures.goal}`} km={`per km for ${figures.goal}`} /> },
+      ...(figures.terrain > 1
+        ? { figure: count(figures.terrain), caption: 'courses, hill by hill' }
+        : { figure: <ByUnits mi={figures.pace.mi} km={figures.pace.km} />, caption: <ByUnits mi={`per mile for ${figures.goal}`} km={`per km for ${figures.goal}`} /> }) },
     { href: '/runners', title: 'Find a runner', line: 'Search recorded finishes by name, then read the race back', figure: count(figures.finishes), caption: 'finishes' },
     { href: '/tools/compare', title: 'Compare your finish', line: 'See where a time sits among every recorded finish', figure: pct(figures.after), caption: `finish after ${figures.goal}` },
-    { href: '/courses', title: 'Courses', line: 'Hills, weather and pacing, race by race', figure: count(figures.courses), caption: 'race pages' },
+    { href: '/courses', title: 'Courses', line: 'Hills, weather and pacing, race by race', figure: count(figures.races), caption: figures.races === 1 ? 'race page' : 'race pages' },
     { href: '/research', title: 'Research', line: 'The race from start to finish, chart by chart', figure: count(figures.chapters), caption: 'chapters' },
   ];
 
@@ -106,7 +108,7 @@ export default function Page() {
           {rows.map((row) => (
             <li key={row.href}>
               <Link href={row.href} className="home-row">
-                <span className="home-row-text"><span className="home-row-title">{row.title}</span><span className="home-row-line">{row.line}</span></span>
+                <span className="home-row-text"><span className="home-row-title">{row.title}<Arrow /></span><span className="home-row-line">{row.line}</span></span>
                 <span className="home-row-figure"><b>{row.figure}</b><span>{row.caption}</span></span>
               </Link>
             </li>
