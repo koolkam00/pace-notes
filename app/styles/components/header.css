@@ -53,8 +53,8 @@
 .unit-switch button:active::before { opacity: 1; background: var(--rule); }
 .unit-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 .unit-switch .unit-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-/* The inert copy on the few pages whose text never changes with the units (the moved addresses' stubs and the 404): it
-   keeps the switch's room, unseen, so the header is the same on every page (Menu and Chapters never shift). */
+/* The inert copy on the moved addresses' stubs (lib/unit-preference.ts), which forward as they are read: it keeps the
+   switch's room, unseen. Every other page, the 404 included, has the working switch, so the header is one shape. */
 .unit-switch-placeholder { visibility: hidden; }
 .unit-switch-placeholder button { width: 44px; padding: 0; font-size: 0; pointer-events: none; }
 

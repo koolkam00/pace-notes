@@ -1,7 +1,6 @@
 import ChainFrame from '@/components/ChainFrame';
 import ChapterEnd from '@/components/ChapterEnd';
 import RunnerSearch, { FinishTimeStart } from '@/components/RunnerSearch';
-import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import Arrow from '@/components/ui/Arrow';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { copyEditions } from '@/lib/duplicate-editions';
@@ -42,11 +41,11 @@ export const metadata = pageMetadata({
 
 /**
  * /runners (the redesign spec, section 7.12; the site-ten spec, section 0.3): reached from the navigation, so it opens on
- * the task under the menu's own words ("Find a runner"), with one line that says what to do. The study's rate (how often
- * a finish had a sustained slowdown, in words) reads under the search, on the row that leads to the split check, where it
- * says what a reading will tell (review round 1, December 19, 2026: it opened the dek, ahead of the instruction). The
- * chapter line, the H1 and its dek, then the search (usable from the first paint) and two ways in without a name, in one
- * column (centred from 900 px; from 1180 px beside the chapter rail, the
+ * the task under the menu's own words ("Find a runner": one of the five places, so no chapter line over it; December 19,
+ * 2026), with one line that says what to do. The study's rate (how often a finish had a sustained slowdown, in words)
+ * reads under the search, on the row that leads to the split check, where it says what a reading will tell (review round
+ * 1, December 19, 2026: it opened the dek, ahead of the instruction). The H1 and its dek, then the search (usable from
+ * the first paint) and two ways in without a name, in one column (centred from 900 px; from 1180 px beside the chapter rail, the
  * chain's frame). Ends on the closing stack: back to the split check (chapter 10's first page), on to chapter 11.
  */
 export default function RunnersPage() {
@@ -58,7 +57,6 @@ export default function RunnersPage() {
   // race report's hashes, opening groups and pacing-type cohort.
   return <ChainFrame path="/runners"><div className="runner-page">
     <header className="runner-head">
-      <div className="reading-crumbs t-kicker"><ChapterCrumbs path="/runners" /></div>
       <h1 className="t-title">Find a runner</h1>
       <p className="runner-dek">Type a name to open a recorded race.</p>
     </header>

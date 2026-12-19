@@ -3,7 +3,10 @@
  * runner's jobs, the six smaller links under them, and the grey hint beside each place in the phone menu.
  *
  * The hints' figures are counted here from the files the pages themselves read, never typed: the finishes behind every
- * analysis, the races with a page, the chapters, the charts and the tools. Server only (menuHints reads public/data);
+ * analysis, the races with a page, the chapters, the charts and the tools. Each hint counts what its page lists, with
+ * the page's own noun (December 19, 2026): "race pages" is the number of races /courses links to (the home row for
+ * Courses gives the same figure), and "tools" is the number of rows on /tools (lib/index/rows.ts toolRows: the
+ * registered tools shown, "Compare your finish" and the two pace charts), not the registry's length. Server only (menuHints reads public/data);
  * the root layout passes the hints to the header as words. scripts/verify-menu.cjs recounts each figure from the files
  * and reads it back from the built pages.
  */
@@ -12,21 +15,25 @@ import { CATALOG } from './charts-server';
 import { getInsightsManifest } from './insights-server';
 import { count } from './nuggets/format';
 import { racePages } from './races-server';
-import { TOOLS } from './tools/registry';
+import { toolRows } from './index/rows';
 
-export type MenuPlace = 'plan' | 'runners' | 'courses' | 'research' | 'tools';
+import type { MenuPlace } from './menu-places';
+
+export type { MenuPlace };
 export type MenuHints = Record<MenuPlace, string>;
 
-/** One thing or several: "1 race", "63 races". */
+/** One thing or several: "1 race page", "63 race pages". */
 const some = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
 
-/** The hint beside each of the five places, read at build time. */
+let hints: MenuHints | null = null;
+
+/** The hint beside each of the five places, read at build time (once: the root layout asks on every page). */
 export function menuHints(): MenuHints {
-  return {
+  return hints ??= {
     plan: 'Splits and a pace card',
     runners: some(getInsightsManifest().analysis_n, 'finish', 'finishes'),
-    courses: some(racePages().length, 'race', 'races'),
+    courses: some(racePages().length, 'race page', 'race pages'),
     research: `${some(CHAPTERS.length, 'chapter', 'chapters')}, ${some(CATALOG.length, 'chart', 'charts')}`,
-    tools: some(TOOLS.length, 'calculator', 'calculators'),
+    tools: some(toolRows().length, 'tool', 'tools'),
   };
 }

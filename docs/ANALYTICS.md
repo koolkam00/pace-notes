@@ -116,7 +116,7 @@ Analytics and recording failures must never block the site. Account access is ne
 | Section id | What it is |
 | --- | --- |
 | `hero` | The night hero: the H1, the line with the size of the data, and the race replay |
-| `paths` | Inside the hero: the ways to start (`components/home/HomeDoors.tsx`): the plan form to `/tools/plan` (Course, Goal time and the button, which carries the goal's even pace), "Find a runner" (`/runners`) and "Explore the research" (`/research`) |
+| `paths` | Inside the hero: the ways to start (`components/home/HomeDoors.tsx`): the plan form to `/tools/plan` (Course, Goal time and the button, which carries the goal's even pace), "Find a runner" (`/runners`; "Find my result" until December 19, 2026, when the link took the menu's name) and "Explore the research" (`/research`) |
 | `guide` | "What do you want to do?": five ruled rows (Plan a race, Find a runner, Compare your finish, Courses, Research), each ending in a figure from data |
 | `stakes` | The one finding in a frame: chart 1's ratio, its sentence and its own bars, with "See the chart" (left out while the chart's guard fails) |
 | `cta` | The closing trust line (a sentence, no control) |
@@ -222,5 +222,3 @@ Replaced on December 19, 2026 in "The current set" (the home page rebuilt to the
 > | `cta` | The closing call: Plan your race |
 
 and, in the same section, word for word: "The home hero's new line ("Free pacing research from recorded splits.") links "recorded splits" to `/methodology`, and the phone Menu's How we know goes there too, so a home → `/methodology` page view at scroll 0 can come from either (page addresses are kept without their fragments)."; "**The links** ("Analyze a past race" to `/runners`, "Start at the gun" to `/finish-times`) are client-side navigations: the next `$pageview` carries `$prev_pageview_pathname` `/`."; "`section_viewed` `paths` says the three ways were on screen, not which was taken: on a phone's first screen it is sent with `hero` before any scroll or tap."; and in "Verification", S6: "hero, paths, stakes, guide, cta".
-
-Replaced on December 19, 2026 (review round 1): the home hero's link to `/runners` read "Find my result" in the two lines above that now say "Find a runner" (the menu's words for that page); nothing about the events changed.

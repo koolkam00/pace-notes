@@ -25,7 +25,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, mobile: true };
 const MAIN = [['Plan a race', '/tools/plan'], ['Find a runner', '/runners'], ['Courses', '/courses'], ['Research', '/research'], ['Tools', '/tools']];
 // 2026-12-19: "Compare your finish" opens the new tool at /tools/compare (the site-ten spec, section 8; components/SiteNav.tsx
 // MORE); it led to the finish-time chapter at /finish-times, which the tool's page and /research still link.
-const MORE = [['Compare your finish', '/tools/compare'], ['Half marathon', '/half'], ['About', '/about'], ['Methods & sources', '/methodology'], ['Open data', '/methodology#downloads'], ['Privacy', '/privacy']];
+const MORE = [['Compare your finish', '/tools/compare'], ['Half marathon', '/half'], ['About', '/about'], ['How we know', '/methodology'], ['Open data', '/methodology#downloads'], ['Privacy', '/privacy']];
 const BLOCKED = ['/runners'];
 
 async function browse(h, device) {
@@ -125,9 +125,11 @@ async function zoomed(h) {
     await page.goto(SITE + '/', { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(800);
-    await type(page, '#home-plan-goal', '3:45:00');
+    // 2026-12-19 (review round 1): the home goal is rewritten as the time it was read as when the field is left, and
+    // 3:45:00 reads 3:45; the longest form the field can hold is a goal with seconds, so the check types 3:45:30.
+    await type(page, '#home-plan-goal', '3:45:30');
     const goal = await page.locator('#home-plan-goal').evaluate(el => ({ value: el.value, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth }));
-    h.check(`200% zoom (${viewport.width} px): a typed 3:45:00 shows in full in the goal field`, goal.value === '3:45:00' && goal.scrollWidth <= goal.clientWidth, goal);
+    h.check(`200% zoom (${viewport.width} px): a typed 3:45:30 shows in full in the goal field`, goal.value === '3:45:30' && goal.scrollWidth <= goal.clientWidth, goal);
     // Typing scrolled the field into view, under the sticky header: measure the hero from the top again.
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(500);
@@ -261,8 +263,10 @@ async function keypad(h) {
   const deskPage = await desk.newPage();
   await deskPage.goto(SITE + '/', { waitUntil: 'load' });
   await deskPage.waitForTimeout(600);
+  // 2026-12-19 (review round 1): the home form carries no keypad hint ("Tap . for :" read as stray punctuation in the
+  // hero); the dot key still types a colon there, and the tools keep the hint (checked below).
   const deskHint = await hintOf(deskPage, '.home-plan .keypad-hint');
-  h.check('desktop: the home goal has the keypad hint, not shown (a fine pointer)', deskHint && !deskHint.shown && !deskHint.coarse, deskHint);
+  h.check('desktop: the home goal carries no keypad hint', deskHint === null, deskHint);
   // A keyboard has a colon key, so on a desktop a typed dot stays a dot (the phone's keypad makes it a colon before a
   // letter arrives, "3:5h", which parseDuration still reads as 3.5 hours): either way the reading is 3.5 hours.
   await deskPage.goto(SITE + '/tools/plan?course=berlin', { waitUntil: 'load' });
@@ -283,12 +287,18 @@ async function keypad(h) {
   const page = await run.newPage();
   await page.goto(SITE + '/', { waitUntil: 'load' });
   await page.waitForTimeout(800);
-  // The hint waits for the goal's focus (the keypad up), so the first screen carries no stray punctuation.
+  // 2026-12-19 (review round 1): no hint on the home form, before or with the goal's focus; the dot key still types a colon.
   const before = await hintOf(page, '.home-plan .keypad-hint');
   await page.selectOption('#home-plan-course', 'berlin');
+  // A goal typed without a colon is rewritten as the time it was read as when the field is left (review round 1).
+  const loose = await typeOnly(page, '#home-plan-goal', '345');
+  await page.locator('#home-plan-course').focus();
+  await page.waitForTimeout(300);
+  const tidy = await page.evaluate(() => ({ goal: document.querySelector('#home-plan-goal').value, button: document.querySelector('.home-plan-button').textContent.replace(/\s+/g, ' ').trim() }));
+  h.check('phone: 345 typed into the home goal reads 3:45 once the field is left, with its pace on the button', loose === '345' && tidy.goal === '3:45' && tidy.button === 'Plan this race · 8:35 /mi', { loose, tidy });
   const typed = await typeOnly(page, '#home-plan-goal', '3.30');
   const hint = await hintOf(page, '.home-plan .keypad-hint');
-  h.check('phone: the home goal shows "Tap . for :" once it has focus, not before, hidden from screen readers', before && !before.shown && hint && hint.shown && hint.ariaHidden === 'true' && hint.text === 'Tap . for :', { before, hint });
+  h.check('phone: the home goal carries no keypad hint, with or without focus', before === null && hint === null, { before, hint });
   h.check('phone: typing 3.30 into the home goal shows 3:30', typed === '3:30', typed);
   const [request] = await Promise.all([
     page.waitForRequest(r => r.isNavigationRequest() && new URL(r.url()).pathname === '/tools/plan', { timeout: 15000 }),
@@ -427,7 +437,21 @@ async function unitSwitch(h) {
     if (!mi || mi !== kilometres) differ.push({ page: at, miles: mi.split('\n')[line], km: kilometres.split('\n')[line] });
   }
   await run.close();
-  h.check('every page served with the inert placeholder reads the same in miles and kilometres', placeholders.length && !differ.length && !placeholders.includes('/research') && !placeholders.includes('/methodology'), { placeholders, differ });
+  // 2026-12-19: the switch works on every page but the moved addresses' stubs (lib/unit-preference.ts), so the header is
+  // one shape everywhere; until then the 404 and /half/races were served with the placeholder and this check required
+  // at least one such page. Now none is expected (any that appears must still read the same in both units), and the
+  // 404 is checked for the working switch instead.
+  h.check('no page but a moved address\'s stub is served with the inert placeholder (one that is reads the same in miles and kilometres), and the stubs are', !placeholders.length && !differ.length && forwards.length > 0, { placeholders, differ, forwards: forwards.length });
+  const lost = await h.run('units switch on the 404', DESKTOP);
+  const lostPage = await lost.newPage();
+  await lostPage.goto(SITE + '/no-such-page', { waitUntil: 'load' });
+  await lostPage.waitForTimeout(800);
+  const lostSwitch = await lostPage.evaluate(() => {
+    const control = document.querySelector('.site-header .unit-switch');
+    return !!control && !control.classList.contains('unit-switch-placeholder') && control.getAttribute('role') === 'group' && getComputedStyle(control).visibility === 'visible';
+  });
+  await lost.close();
+  h.check('the 404 has the working units switch, so its header is the header of every page', lostSwitch, { lostSwitch });
   h.note(`units switch: placeholder pages ${placeholders.join(', ')}; ${forwards.length} moved addresses' stubs left out`);
 }
 

@@ -30,6 +30,7 @@ export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
       headline: `Only *${pct(n(v.all), 1)}* of finishes ran 20–40K quicker than 0–20K; of finishes under 3:00, ${pct(n(v.sub3), 1)} did.`,
       fallback: 'Finishes whose 20–40K took less time than 0–20K, by finish time.',
     }),
+    axis: 'Share of finishes that ran 20–40K in less time than 0–20K',
   },
   'two-ways-to-run-359': {
     title: 'Two ways to run 3:59',

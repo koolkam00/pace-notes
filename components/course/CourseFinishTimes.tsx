@@ -25,6 +25,7 @@ export default function CourseFinishTimes({ page }: { page: CoursePageData }) {
     <CourseSection id="finish-times" track="chapter-2" beat="Finish times" title={<Said nugget={n} />}>
       <EditionLine points={editions.map((e) => ({ year: e.year, seconds: e.median_s, display: finishMinute(e.median_s), side: count(e.n) }))}
         selected={open} from={Number.isFinite(other) && other !== open ? other : undefined} sideLabel={FINISHES_ALL_SPLITS}
+        axisTitle="Median finish, each edition"
         label={`Median finish in ${display}, edition by edition, ${first.year} to ${last.year}`} height={140} heightMd={200} />
     </CourseSection>
   );

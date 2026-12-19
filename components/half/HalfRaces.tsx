@@ -29,7 +29,7 @@ export default function HalfRaces() {
     <div className="story-page half-page half-races" data-half-scope="races">
       <article className="story-flow">
         <StoryHero path={HALF_RACES_PATH} title={HALF_RACES_NAME}
-          crumbs={<><Link href="/" className="crumb-chapter">Pace Notes</Link><span className="half-crumb-sep" aria-hidden="true">›</span><Link href={HALF_PATH} className="crumb-chapter">{HALF_NAME}</Link><span className="half-crumb-sep" aria-hidden="true">›</span><span className="half-crumb-here" aria-current="page">Races</span></>}
+          crumbs={<Link href={HALF_PATH} className="crumb-chapter">{HALF_NAME}</Link>}
           dek={<>Each race with its years, their results and their labels. <TierTerm>What the labels say</TierTerm></>} />
 
         {/* The search first, then the short list as rows, each race's years in a fold (review round M8, November 20, 2026:

@@ -329,14 +329,18 @@ assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis
 // their lines (gridSide="left"), so the rule that blanked a figure a line would cross at the right end ("clear(v) ?
 // tick(v) : ''") went with the place it guarded; the ticks are still paceTicks' and still labelled by paceLabel.
 
-// The header's units switch works on every page that shows text changing with the units (lib/unit-preference.ts), and
-// the server render stops (so the build stops) when such text is on a page where the switch is inert.
+// The header's units switch works on every page but the moved addresses' stubs (lib/unit-preference.ts), and the server
+// render stops (so the build stops) when text changing with the units is on a page where the switch is inert.
+// December 19, 2026: the rule was a list of pages with the working switch and the placeholder everywhere else, so the
+// 404 and /half/races had a header of another shape (a review finding). The 404 (/_not-found, and any unknown address
+// such as /toolsx) now has the working switch; the stubs keep the placeholder, and the build guard is unchanged there.
 {
   const { unitSwitchShown } = require('../lib/unit-preference.ts');
   for (const page of ['/', '/about', '/slowdown', '/research', '/methodology', '/analyses', '/analyses/pacing-pattern', '/runners',
-    '/courses', '/courses/boston', '/stories', '/stories/final-kick', '/tools', '/tools/plan', '/tools/qualifying/boston', '/finish-times', '/charts', '/charts/1', '/privacy', '/request-analysis']) assert.ok(unitSwitchShown(page), `The units switch works on ${page}`);
+    '/courses', '/courses/boston', '/stories', '/stories/final-kick', '/tools', '/tools/plan', '/tools/qualifying/boston', '/finish-times', '/charts', '/charts/1', '/privacy', '/request-analysis',
+    '/half', '/half/races', '/_not-found', '/toolsx', '/research-notes', '/methodology-notes', '/packsx', '/htw-notes']) assert.ok(unitSwitchShown(page), `The units switch works on ${page}`);
   // The moved addresses' stubs (lib/seo-routes.ts movedTo) show no text that changes with the units.
-  for (const page of ['/research/personalized', '/htw', '/your-race', '/packs', '/packs/smyth_htw', '/packs/r01_banking_time', '/_not-found', '/toolsx', '/research-notes', '/methodology-notes']) assert.equal(unitSwitchShown(page), false, `${page} keeps the inert placeholder`);
+  for (const page of ['/research/personalized', '/htw', '/your-race', '/packs', '/packs/smyth_htw', '/packs/r01_banking_time']) assert.equal(unitSwitchShown(page), false, `${page} keeps the inert placeholder`);
   // A second copy of the provider whose next/navigation reports a chosen page, as the static export's render does.
   const providerFile = require.resolve('../components/UnitsProvider.tsx');
   let pathname = '/htw';
@@ -359,6 +363,8 @@ assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis
   assert.match(page(e(units.UnitSwitch), e(units.UnitLink, { href: '/tools' }, 'Tools')), /^<div class="unit-switch unit-switch-placeholder" aria-hidden="true">.*<a href="\/tools">Tools<\/a>$/, 'Links and the placeholder render on every page');
   const storyUnits = require('../components/story/Units.tsx');
   assert.equal(page(e(storyUnits.Checkpoint, { km: 30 }), ' ', e(storyUnits.Section, { i: 8 })), '30K 40K–finish', 'Mat names read the same everywhere, so they may go on any page');
+  pathname = '/_not-found';
+  assert.match(page(e(units.UnitSwitch)), /^<div class="unit-switch" role="group" aria-label="Distance and pace units">/, 'The 404 has the working switch, as every page that is not a stub');
   pathname = '/research';
   assert.equal(page(e(units.UnitText, null, 'From the first 5 km to the finish.')), 'From the first 3.11 mi to the finish.');
   assert.match(page(e(units.UnitSwitch)), /^<div class="unit-switch" role="group" aria-label="Distance and pace units">/, '/research has the working switch');

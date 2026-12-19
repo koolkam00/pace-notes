@@ -62,9 +62,20 @@ ok(times.histogram.every((b, i) => i === 0 || b.minute === times.histogram[i - 1
 ok(Math.abs(figures.after - (times.analysis_n - before) / times.analysis_n) < 1e-12, `the share after 4:00 recounts (${figures.after})`);
 ok(figures.after > 0 && figures.after < 1, 'a share');
 
-// ---------- Courses and chapters ----------
-eq(figures.courses, json('public/data/insights/courses.json').courses.length, 'courses: the marathons with eligible finishes');
-eq(figures.courses, manifest.cohort.cities, 'the same count the page description gives');
+// ---------- Races, terrain courses and chapters ----------
+// 2026-12-19 (review round 1): the Courses row counts the races with a page, the count and the noun of the menu's
+// Courses row ("63 race pages") and of /courses ("63 have a page of their own"); it was the marathons with eligible finishes ("28 courses"), which
+// disagreed with the menu on the same page. The Plan a race row counts the courses with terrain splits; it was the
+// example goal's pace, which the button one scroll above already shows.
+const racePagesFile = json('public/data/races/pages.json').pages;
+eq(figures.races, racePagesFile.length, 'races: the races with a page of their own');
+eq(new Set(racePagesFile.map((p) => p.slug)).size, racePagesFile.length, 'each race page once');
+ok(/courses: some\(racePages\(\)\.length, 'race page', 'race pages'\)/.test(read('lib/menu.ts')), 'the menu\'s Courses row counts the same races, with the same noun');
+const terrainFile = json('public/data/insights/tools/course-terrain.json');
+eq(figures.terrain, terrainFile.courses.length, 'the courses with terrain splits');
+ok(figures.terrain > 1 && new Set(terrainFile.courses.map((c) => c.slug)).size === figures.terrain, 'several, each once');
+const plannerSlugs = new Set(require('../lib/tools/plan-courses.ts').plannerCourses().map((c) => c.slug));
+ok(terrainFile.courses.every((c) => plannerSlugs.has(c.slug)), 'each terrain course is one the home form offers');
 const chapters = require('../lib/chapters.ts').CHAPTERS;
 eq(figures.chapters, chapters.length, 'chapters: lib/chapters.ts');
 eq(chapters.map((c) => c.n), chapters.map((_, i) => i + 1), 'the chapters are numbered 1 to their count');
@@ -104,6 +115,11 @@ const known = replay.editions.filter((e) => Number.isFinite(e.moments?.back_km_a
 const least = known.reduce((a, b) => (b.moments.back_km_at_first < a.moments.back_km_at_first ? b : a));
 const still = figures.replay;
 ok(still, 'the replay has its edition');
+// The run's end (components/home/HomeReplay.client.tsx runEnd): the moment 90% of the sample has finished, so the
+// clock, at one speed, never runs hours on over a nearly empty plot (review round 1, 2026-12-19).
+const replaySource = read('components/home/HomeReplay.client.tsx');
+ok(/const END_SHARE = 0\.9;/.test(replaySource) && /sorted\[Math\.round\(END_SHARE \* \(n - 1\)\)\]\[8\]/.test(replaySource), 'the run ends when 90% of the sample has finished');
+ok(/const speed = end\.current \/ RUN_S;/.test(replaySource), 'one clock speed: the run\'s end over its seconds');
 eq([still.slug, still.file, still.first_s, still.last_s, still.back_km], [least.slug, least.file, least.moments.first_finish_s, least.last_finish_s, least.moments.back_km_at_first], 'the edition, its first and last finish and its back');
 eq(still.back, { mi: `mile ${(least.moments.back_km_at_first / 1.609344).toFixed(1)}`, km: `${least.moments.back_km_at_first.toFixed(1)} km` }, 'the back of the field in both units');
 ok(still.race.endsWith(` ${least.year}`), 'the race is named with its year');
@@ -111,6 +127,12 @@ eq(still.version, manifest.files[least.file].sha256, 'the sample is fetched by i
 // The sample holds the field's first and last finisher, so the orange mark and the ring are finishes it draws.
 const sample = json(`public/data/insights/${least.file}`).rows.map((r) => r[8]);
 eq([Math.min(...sample), Math.max(...sample)], [still.first_s, still.last_s], 'the sample holds the first and the last finish of the field');
+const ordered = [...sample].sort((a, b) => a - b);
+const runEnds = ordered[Math.round(0.9 * (ordered.length - 1))];
+ok(runEnds > still.first_s && runEnds < still.last_s, 'the run ends after the first finish and before the last');
+ok(ordered.filter((s) => s > runEnds).length <= 0.1 * ordered.length, 'with no more than 10% of the sample still out');
+// The orange mark is named "Finishes first" until it reaches the finish and "First finisher" from then; the still is the latter.
+ok(/const FIRST_WORDS = \{ ahead: 'Finishes first', home: 'First finisher' \} as const;/.test(replaySource) && /lead >= MARATHON \? FIRST_WORDS\.home : FIRST_WORDS\.ahead/.test(replaySource), 'the orange mark is the first finisher only once it has finished');
 
 // ---------- The page's source types no figure ----------
 const strip = (source) => source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
@@ -136,13 +158,13 @@ if (process.argv.includes('--build')) {
   const want = [
     `recorded splits of ${thousands(figures.finishes)} marathon finishes`,
     `Plan this race · ${figures.pace.mi} /mi`,
-    `${figures.pace.mi} per mile for ${figures.goal}`,
+    `${figures.terrain} courses, hill by hill`,
     `${thousands(figures.finishes)} finishes`,
     `${pctText} finish after ${figures.goal}`,
-    `${figures.courses} courses`,
+    `${figures.races} race pages`,
     `${figures.chapters} chapters`,
     `${still.race} · race clock`,
-    'First finisher', 'Back of the field', still.back.mi, 'since the gun',
+    'First finisher', 'Back of the field', still.back.mi, 'since the gun', 'Each dot is one finish, the first to finish at the top.',
     'Free, nothing to sign up for, and the code and data are public. Not a training plan or a promise of a result.',
   ];
   if (figures.finding) want.push(`Chart ${figures.finding.number} of ${figures.finding.total}`, `${figures.finding.ratio} × as many finishes in the minute before ${figures.finding.mark} as in the minute after.`);
@@ -151,6 +173,14 @@ if (process.argv.includes('--build')) {
   ok(whole.includes(h(still.first_s)), `the clock opens on the first finish (${h(still.first_s)})`);
   eq((main.match(/<h1\b/g) || []).length, 1, 'one h1');
   eq((main.match(/class="home-row"/g) || []).length, 5, 'five rows');
+  // The same count and noun as the menu's Courses row on the same page (review round 1).
+  const menuCourses = (html.match(/<a[^>]*href="\/courses\/?"[^>]*><span class="nav-name">Courses<\/span><span class="nav-hint">([^<]*)<\/span>/) || [])[1];
+  eq(menuCourses, `${figures.races} race pages`, 'the menu\'s Courses row says what the home row says');
+  // One heading before the rows' own: no hidden "ways to start" (review round 1).
+  eq([...main.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/g)].map((m) => `${m[1]} ${text(m[2]).trim()}`).slice(1, 3), ['2 What do you want to do?', '2 One finding from the charts'].slice(0, figures.finding ? 2 : 1), 'the headings after the title');
+  ok(/<form[^>]*class="home-door home-plan"[^>]*aria-label="Plan a race"/.test(main), 'the form is named by its label');
+  ok(/<option value="all"[^>]*>Any course<\/option>/.test(main) && !/All courses/.test(whole), 'the course field opens on "Any course"');
+  ok(!/keypad-hint/.test(main), 'the home form carries no keypad hint');
   const goalField = (main.match(/<input\b[^>]*id="home-plan-goal"[^>]*>/) || [''])[0];
   ok(goalField.includes(`value="${figures.goal}"`), 'the goal field opens on the example goal');
   ok(!/Lock it in|second 20K/i.test(whole), 'no guess on the built page');
@@ -158,4 +188,4 @@ if (process.argv.includes('--build')) {
   if (figures.finding) eq((main.match(/<rect\b/g) || []).length, figures.finding.bins.length, 'one bar for each of the chart\'s minutes');
 }
 
-console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.courses} courses, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);
+console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.races} race pages, ${figures.terrain} terrain courses, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);

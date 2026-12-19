@@ -10,7 +10,7 @@ import { howWeKnowOf, nextOf, placeOf, prevOf, type ReadingOf } from '@/lib/chap
  * screen: the next card (or, on /tools/plan, the finish card), a row with "← previous" and "How we know", then "Was
  * this useful?". One way forward and one way back: a chapter's off-chain pages are listed in the contents and the
  * menu, not here. Nobody is dropped at a footer. One way to the page's methods per screen (round 6): where the row
- * carries "How we know", the footer's own link to /methodology steps aside (footer.css); a story keeps its methods at
+ * carries "How we know", the footer's own link to /methodology stays too (the same four links on every page); a story keeps its methods at
  * the foot of its "All numbers" (`how={false}` here), so its row is the way back alone.
  *
  * - `readingOf` resolves the next page's reading (lib/nuggets); without it the card shows no figure.
@@ -20,8 +20,10 @@ import { howWeKnowOf, nextOf, placeOf, prevOf, type ReadingOf } from '@/lib/chap
  *   #other-courses section with `track={false}`, so the page keeps one. `feedback={false}` leaves PageFeedback to a
  *   page that places its own. `how={false}` leaves the methods link to the page's "All numbers" (AllNumbers `how`).
  */
-export default function ChapterEnd({ path, readingOf, variant = 'story', track = true, feedback = true, how: withHow = true }: {
+export default function ChapterEnd({ path, readingOf, variant = 'story', track = true, feedback = true, how: withHow = true, card = true }: {
   path: string; readingOf?: ReadingOf; variant?: 'story' | 'analysis'; track?: boolean; feedback?: boolean; how?: boolean;
+  /** Leave the next card out (a course page with no figures: its way on is its own door back to the courses). */
+  card?: boolean;
 }) {
   const place = placeOf(path);
   if (!place) return feedback ? <PageFeedback /> : null;
@@ -32,9 +34,11 @@ export default function ChapterEnd({ path, readingOf, variant = 'story', track =
   const reading = next && readingOf ? readingOf(next.opensChapter ? next.chapter.lead : next.page.nugget) : null;
   return (
     <div className="chapter-end" {...(track ? { 'data-track-section': 'related' } : {})}>
-      <nav className={`chapter-next ${variant}-pagination`} aria-label={next ? 'Next page' : 'Finish'}>
-        {next ? <NextCard next={next} reading={reading} /> : <FinishCard />}
-      </nav>
+      {card ? (
+        <nav className={`chapter-next ${variant}-pagination`} aria-label={next ? 'Next page' : 'Finish'}>
+          {next ? <NextCard next={next} reading={reading} /> : <FinishCard />}
+        </nav>
+      ) : null}
       {prev || how ? (
         <p className="chapter-end-links">
           {prev ? <ChapterLink href={prev.href} className="chapter-prev"><Arrow dir="left" /><span><span className="sr-only">Previous: </span>{prev.short}</span></ChapterLink> : null}

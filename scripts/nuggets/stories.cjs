@@ -225,7 +225,9 @@ module.exports = function stories({ json, eq, ok, core }) {
     has(n, `${top.minute_before.toLocaleString('en-US')} finishes landed between ${hm(top.minutes - 1)}:00 and ${hm(top.minutes - 1)}:59`, 'round.top: the count and the minute (the mark less one, never typed)');
     ok(!/curve/.test(shown(n)), 'round.top: the opener never names the smooth curve before the chart draws it');
     eq(n.key, `as many finishes as expected in the minute before ${top.mark}`, 'round.top: the key');
-    eq(n.figure.value, top.ratio.toFixed(1), 'round.top: the figure, one decimal');
+    // 2026-12-19: the figure is two decimals (was one), as every ratio on the site now is (site-ten spec 0.4): the
+    // hero said 1.7× where the towers' table and chart 1 said 1.73×.
+    eq(n.figure.value, top.ratio.toFixed(2), 'round.top: the figure, two decimals');
     ok(!shown(n).includes(top.ratio.toFixed(2)) && !shown(n).includes(`${top.ratio.toFixed(1)}×`), 'round.top: the sentence leaves the ratio to the figure');
   };
   R['round.marks'] = (n) => {

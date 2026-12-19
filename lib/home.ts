@@ -3,11 +3,16 @@
  * from a data file, and scripts/verify-home.cjs recounts each one from the raw files with its own code:
  *
  * - the count in the dek and the "Find a runner" row: the eligible finishes of the site.totals nugget;
- * - the pace in the button and the "Plan a race" row: an even pace for the example goal over the marathon distance;
+ * - the pace in the button: an even pace for the example goal over the marathon distance;
+ * - the "Plan a race" row: the courses whose splits follow the hills (tools/course-terrain.json, rule 7), a figure the
+ *   button does not already show (December 19, 2026, review round 1: the row repeated the button's pace, and kept
+ *   saying it for 4:00 after another goal was typed);
  * - "finish after 4:00": one minus the finishes in the minutes before that goal (finish-times.json, one-minute bins),
  *   over every eligible finish;
- * - the courses (the marathons with eligible finishes, the site.totals nugget's cities, as the page's description counts
- *   them) and the chapters (lib/chapters.ts);
+ * - the race pages (the races with a page of their own, public/data/races/pages.json: the count and the noun the
+ *   menu's Courses row gives, "63 race pages", and /courses itself, "63 have a page of their own"; December 19, 2026,
+ *   review round 1: the row said 28 courses, the marathons with eligible finishes, beside a menu that said 63 races)
+ *   and the chapters (lib/chapters.ts);
  * - the finding: chart 1 of the catalog, its ratio and its own bars, shown only while the chart's guard holds;
  * - the replay's still: the edition and the moment of the replay.back nugget (the first finish, and how far the back of
  *   the whole field had come).
@@ -17,9 +22,11 @@ import { CATALOG, readChart } from '@/lib/charts-server';
 import { chartWords } from '@/lib/charts/registry';
 import { THEME_NAMES } from '@/lib/charts/types';
 import { displayCity } from '@/lib/course-page';
-import { insightFileVersion, readInsight } from '@/lib/insights-server';
+import { getInsightsManifest, insightFileVersion, readInsight } from '@/lib/insights-server';
 import type { ReplayIndex } from '@/lib/insights';
 import { getNugget } from '@/lib/nuggets';
+import { racePages } from '@/lib/races-server';
+import { TERRAIN_FILE, type TerrainIndex } from '@/lib/tools/terrain-data';
 import { KM_PER_MILE, MARATHON_KM, type UnitSystem } from '@/lib/units';
 
 /** The example goal the page opens on, in seconds: the planner's own example (4:00). */
@@ -59,7 +66,10 @@ export type HomeFigures = {
   pace: { mi: string; km: string };
   /** The share of eligible finishes after the example goal, 0–1. */
   after: number;
-  courses: number;
+  /** The courses with terrain splits; 0 when this build has no terrain file (the row then shows the example pace). */
+  terrain: number;
+  /** The races with a page of their own. */
+  races: number;
   chapters: number;
   finding: HomeFinding | null;
   replay: HomeReplayStill | null;
@@ -109,7 +119,8 @@ export function homeFigures(): HomeFigures {
     goal: goalLabel(HOME_GOAL_S),
     pace: { mi: evenPace(HOME_GOAL_S, 'mi'), km: evenPace(HOME_GOAL_S, 'km') },
     after: 1 - sooner / finishes,
-    courses: Number(totals.values.cities),
+    terrain: getInsightsManifest().files[TERRAIN_FILE] ? readInsight<TerrainIndex>(TERRAIN_FILE).courses.length : 0,
+    races: racePages().length,
     chapters: CHAPTERS.length,
     finding: finding(),
     replay: replayStill(),
