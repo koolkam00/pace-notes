@@ -79,7 +79,7 @@
   .pace-band-sheet { font-size: 1cm; width: auto; max-width: calc(var(--strip) + .45em); margin-inline: 0; padding: 0 0 0 .45em; box-shadow: none; }
   /* On paper the cells are the paper's own white between ink rules, so the band spends no ink on a tint; the halfway
      cell alone keeps its grey (December 19, 2026: every cell printed cream). */
-  .pace-band-sheet { --strip-paper: white; --strip-rule: var(--strip-ink); background: none; }
+  .pace-band-sheet { --strip-paper: transparent; --strip-rule: var(--strip-ink); background: none; }
   .pace-band-held-dim { opacity: 1 !important; }
   .pace-band-strip, .pace-band-cell, .pace-band-cell.is-half { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

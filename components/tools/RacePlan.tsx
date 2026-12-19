@@ -470,6 +470,8 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
       <p className="sr-only" aria-live="polite">{status}</p>
       {/* The answer, the basis, the splits and the data panel follow the visitor's goal and course: each is .tool-results,
           which recordings leave out (lib/replay-policy.ts), inside the workspace, whose text they mask. */}
+      {/* The frame is the container the two-column rule measures (plan.css). */}
+      <div className="plan-frame">
       <div className="plan-cols">
         <div className="plan-col">
         <form className="plan-form no-print" onSubmit={(e) => e.preventDefault()} aria-label="Your race">
@@ -589,6 +591,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
           {course?.page ? <Link href={`/courses/${course.slug}`}>See the {course.city} course<Arrow /></Link> : <Link href="/courses">See the courses<Arrow /></Link>}
         </nav>
         {feedback}
+      </div>
       </div>
 
       {/* Paper: the wristband strips alone ("Print wristband"), or the one-page plan the browser's own print command

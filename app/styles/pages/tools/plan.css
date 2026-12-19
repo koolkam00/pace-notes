@@ -186,15 +186,18 @@
 
 /* Between a phone and two columns (a large phone held sideways, a laptop at 200% zoom): one column at a reading
    width, never the phone's layout stretched across the window (December 19, 2026). */
-@media (min-width: 600px) and (max-width: 759.98px) {
+@media (min-width: 600px) {
   .plan-cols, .plan-end { max-width: 30rem; }
 }
-/* ---------- From 760 px: the inputs, the answer, the basis and the actions left; the splits, then the data, right ---------- */
-/* (From 900 px until December 19, 2026: at 768 the phone's one column ran 700 px wide.) Up to 900 px the left column is
-   a phone's width, so its figures keep the phone's sizes and the two buttons stay one over the other. */
-@media (min-width: 760px) {
-  .plan-page { --plan-gap: 32px; }
-  .plan-cols { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--plan-gap); align-items: start; }
+/* ---------- From a 680 px frame: the inputs, the answer, the basis and the actions left; the splits, then the data, right ---------- */
+/* (From a 900 px window until December 19, 2026: at 768 the phone's one column ran 700 px wide.) The rule measures the
+   planner's own frame, a container, since 760 is no step of the window's breakpoint scale: 680 px of frame is a window
+   of about 740. Up to 900 px the left column is a phone's width, so its figures keep the phone's sizes and the two
+   buttons stay one over the other. */
+.plan-frame { container-type: inline-size; }
+@container (min-width: 680px) {
+  .plan-cols, .plan-end { max-width: none; }
+  .plan-cols { --plan-gap: 32px; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--plan-gap); align-items: start; }
   .plan-actions.is-flow { display: none; }
   .plan-actions.is-side { display: grid; }
   .plan-splits-slot { margin-top: 0; }
@@ -205,16 +208,16 @@
   .plan-root .plan-doors { display: flex; flex-wrap: wrap; gap: 0 var(--s-6); }
   .plan-doors a { justify-content: flex-start; gap: var(--s-2); min-height: 52px; border-bottom: 0; font-size: 1rem; }
 }
-@media (min-width: 760px) and (max-width: 899.98px) {
+@media (max-width: 899.98px) { @container (min-width: 680px) {
   .plan-headline { padding-inline: var(--s-4); }
   .plan-headline-figure { font-size: 4rem; }
   .plan-card-mats dd { font-size: 1rem; }
   .plan-goal.is-long .goalfield-row > input { font-size: 2.5rem; }
   .plan-ground svg { width: 44px; }
-}
+} }
 @media (min-width: 900px) {
   .plan-page .tool-header { padding: var(--s-5) 0 var(--s-5); }
-  .plan-page { --plan-gap: clamp(40px, 6vw, 88px); }
+  .plan-cols { --plan-gap: clamp(40px, 6vw, 88px); }
   .plan-answer-slot { margin-top: 20px; }
   .plan-actions-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plan-actions-main .btn { padding-inline: var(--s-3); }
@@ -226,9 +229,9 @@
   .plan-data-lead .tool-lead-line { max-width: 30ch; text-wrap: balance; }
 }
 /* The inputs, the answer and the actions stay beside a long split list (every mile) where the window is tall enough to hold them. */
-@media (min-width: 760px) and (min-height: 860px) {
+@media (min-height: 860px) { @container (min-width: 680px) {
   .plan-cols > .plan-col:first-child { position: sticky; top: calc(var(--header-h) + 20px); }
-}
+} }
 /* On a tablet held sideways or a small laptop the columns are narrower: the sliver gives way before the figures do. */
 @media (min-width: 900px) and (max-width: 1179.98px) {
   .plan-ground svg { width: 84px; }
