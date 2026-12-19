@@ -34,6 +34,9 @@
 .values-how-link .arrow-icon { flex: none; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
 .values-how-link:hover { color: var(--ink); text-decoration: none; }
 .values-how-link:hover .arrow-icon { transform: translateX(3px); color: var(--ink); }
+/* Under a page's All numbers the methods link is a ruled line of its own, outside the fold. */
+.values-how.is-door { margin: 0; max-width: var(--measure-figure); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.values-how.is-door .values-how-link { display: flex; justify-content: space-between; min-height: 48px; font-weight: 600; color: var(--ink); }
 .values-table { min-width: 0; }
 
 /* The scroll region. While the table has more to the right, a 24 px fade of the page covers the right edge. */

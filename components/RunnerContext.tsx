@@ -11,7 +11,7 @@ import Values from './ui/Values';
 import LineProfile from './viz/LineProfile';
 import ShareBar from './viz/ShareBar';
 import LapList from './report/LapList';
-import { courseSlug, splitCheckHref } from '@/lib/tools/links';
+import { courseSlug, reportHref, splitCheckHref } from '@/lib/tools/links';
 import { runnerHandoffHref } from '@/lib/analytics-policy';
 import { trackFailure } from '@/lib/analytics';
 import { chunkLoadFailed } from '@/lib/chunk-reload';
@@ -25,6 +25,7 @@ import { loadRaceInsights, runnerAgeBand, runnerGender, type ComparisonKey, type
 import type { RaceReportProps } from './report/RaceReport';
 import { loadErrorText } from '@/lib/error-text';
 import { EditionLabels } from './runner/records';
+import RaceShare from './runner/RaceShare';
 import { RECORD_OFFER_WORDS } from '@/lib/tiers';
 
 const count = (value: number) => value.toLocaleString('en-US');
@@ -287,6 +288,8 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
   // to that focus race shows it again where it was.
   const [reportFor, setReportFor] = useState<string | null>(null);
   const [reportPressed, setReportPressed] = useState(false);
+  // "Save image" in the record's share row opens the report on its share sheet (components/runner/RaceShare.tsx).
+  const [shareAsked, setShareAsked] = useState(false);
   // Opening the report brings its way back and its top under the header; closing it returns to the analysis's top,
   // which takes focus (the button pressed has gone).
   const sectionRef = useRef<HTMLElement>(null), backRef = useRef<HTMLButtonElement>(null);
@@ -323,6 +326,10 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
   const reportTimes = report ? wholeSeconds(focus.metrics) : null;
   // The split check with these times is in the report's share sheet, the view's one way on.
   const splitHref = splitCheckHref(focus.metrics.sections.map(section => section.cumulative), edition.city);
+  // The report's own link for this record, as its share sheet copies it (reportLink in lib/report-shared.ts): the nine
+  // mat times, the course and the handoff marker; never a name, a record number or a year.
+  const recordHref = reportTimes ? reportHref(reportTimes, edition.city) : null;
+  const recordLink = recordHref ? runnerHandoffHref(recordHref) : null;
   const reportOpen = reportFor === focus.race.key, showReport = reportOpen && report && reportTimes;
   // A race is named by its edition and finish; the record number is added only where two races would read the same.
   const raceName = ({ race, metrics }: MeasuredRace) => `${titleFor(race, manifest)} · ${runnerDuration(metrics.finish)}`;
@@ -359,8 +366,9 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
       {/* Marked for section_viewed: the section tracker watches sections that join the page after it first looked. */}
       {reportOpen
         ? <div data-track-section="report"><button ref={backRef} type="button" className="btn btn-tertiary rc-report-back" onClick={() => setReportFor(null)}><Arrow dir="left" />Back to the analysis</button><Suspense fallback={<p className="rc-copy" role="status">Loading the race report…</p>}><RaceReport times={reportTimes} course={courseSlug(edition.city)} gender="all" data={report} level={3}
-          record={{ edition: { city: edition.city, year: edition.year, tier: TIERS[edition.tier] }, year: linkedYearOf(years, edition.city, edition.year), context: context && wetFocus ? { ...context, terrain: null } : context ?? null, error: failure || null, lateChange: focus.metrics.lateChange }} focusOnOpen={reportPressed} onward={splitHref ? runnerHandoffHref(splitHref) : null} /></Suspense></div>
-        : <button type="button" className="btn btn-secondary" onClick={() => { setReportPressed(true); setReportFor(focus.race.key); }}>Make a race report</button>}
+          record={{ edition: { city: edition.city, year: edition.year, tier: TIERS[edition.tier] }, year: linkedYearOf(years, edition.city, edition.year), context: context && wetFocus ? { ...context, terrain: null } : context ?? null, error: failure || null, lateChange: focus.metrics.lateChange }} focusOnOpen={reportPressed && !shareAsked} openShare={shareAsked} onward={splitHref ? runnerHandoffHref(splitHref) : null} /></Suspense></div>
+        : <><button type="button" className="btn btn-secondary" onClick={() => { setShareAsked(false); setReportPressed(true); setReportFor(focus.race.key); }}>Make a race report</button>
+          <RaceShare link={recordLink} onImage={() => { setShareAsked(true); setReportPressed(true); setReportFor(focus.race.key); }} /></>}
     </section>}
   </section>;
 }

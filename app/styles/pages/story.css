@@ -25,6 +25,24 @@
 .story-beat > .values { margin-top: var(--s-4); }
 /* The page's All numbers row at the foot takes the same measure as every figure above it. */
 .story-numbers { max-width: var(--measure-figure); }
+/* The story's tool (components/story/RelatedTool.tsx): one row after the numbers and the methods line, in the home
+   rows' shape: a kicker, the tool's name in the reading face, its line, an arrow. */
+.story-tool { max-width: var(--measure-figure); margin-top: var(--s-6); }
+.story-tool-link {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); min-height: 96px; padding: var(--s-4) 0;
+  border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--rule); color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+.story-tool-text, .story-tool-kicker, .story-tool-title, .story-tool-line { display: block; }
+.story-tool-kicker { color: var(--ink-3); }
+.story-tool-title { margin-top: 6px; font-family: var(--serif); font-optical-sizing: auto; font-size: var(--t-sentence); font-weight: 440; line-height: 1.15; letter-spacing: -.01em; }
+.story-tool-line { margin-top: 3px; font-size: .9375rem; line-height: 1.35; color: var(--ink-3); text-wrap: pretty; }
+.story-tool-link .arrow-icon { width: 18px; height: 18px; color: var(--ink); transition: transform var(--d-release) var(--spring); }
+.story-tool-link:hover { text-decoration: none; }
+.story-tool-link:hover .story-tool-title { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .18em; }
+.story-tool-link:hover .arrow-icon { transform: translateX(3px); }
+.story-tool-link:active { background: var(--signal-wash); }
+.story-tool-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+@media (prefers-reduced-motion: reduce) { .story-tool-link .arrow-icon { transition: none; } }
 .beat-alias { display: block; position: relative; top: calc(-1 * var(--header-h)); height: 0; }
 
 /* A course named in a table row links to its page with a full-height target. */

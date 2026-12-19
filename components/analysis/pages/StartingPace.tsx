@@ -55,7 +55,7 @@ export default function StartingPace() {
       dek={bank.guard && Number(v.slowdown) > Number(v.expected)
         ? <>Of these finishes, {pct(Number(v.slowdown))} had a <Link href={bank.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdown</Link>, against {pct(Number(v.expected))} at the same race and pace.</>
         : definition.title}>
-      <Beat id="sweet-spot" track="chapter-1" label="The sweet spot" title={sweet}><OpeningCurve /></Beat>
+      <Beat id="sweet-spot" track="chapter-1" label="By first 5K" title={sweet}><OpeningCurve /></Beat>
       <ExploreBeat track="chapter-2"><FastStartAnalysis starts={starts} untouched="none" /></ExploreBeat>
     </AnalysisShell>
   );
