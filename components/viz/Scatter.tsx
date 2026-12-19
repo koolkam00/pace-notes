@@ -19,11 +19,13 @@ export type ScatterPoint = { id: string; x: number; y: number; label: string; ke
   /** A quiet label on a point outside the pair that the sentence names (a course's "Apart from 2022"): the dot stays quiet. */
   named?: boolean };
 
-export default function Scatter({ points, xTicks, yTicks, xDomain, yDomain, label, axisTitle, values, height = 220, heightMd = 280, labelAll = false, selected, pairLine = true, side, prompt, keys, group = false, yTitle }: {
+export default function Scatter({ points, xTicks, yTicks, xDomain, yDomain, label, axisTitle, values, height = 220, heightMd = 280, labelAll = false, selected, pairLine = true, side, prompt, keys, group = false, yTitle, gridMax = 3 }: {
   points: ScatterPoint[]; xTicks: { value: number; label: string }[]; yTicks: { value: number; label: string }[];
   xDomain?: [number, number]; yDomain?: [number, number]; label: string;
   axisTitle?: { start?: string; end?: string }; values?: ReactNode; height?: number; heightMd?: number;
   /** The value (y) axis's title in words, above the plot. */
+  /** The most gridlines drawn (default 3): a scale with a labelled line at every even step passes its count. */
+  gridMax?: number;
   yTitle?: ReactNode;
   /** Label every point (a scatter of very few), not only the pair; tapping reads any point either way. */
   labelAll?: boolean;
@@ -77,7 +79,7 @@ export default function Scatter({ points, xTicks, yTicks, xDomain, yDomain, labe
   for (const g of grid) keepClearOf(placed, () => gridAt(g), height, LINE_BOX);
   const plot = (
     <Plot>
-      <Gridlines lines={yTicks.map((t) => ({ y: y(t.value), label: t.label }))} />
+      <Gridlines lines={yTicks.map((t) => ({ y: y(t.value), label: t.label }))} max={gridMax} />
       {joined ? <line className="ref-line is-dashed" x1={pc(x(pair[0].x))} y1={pc(y(pair[0].y))} x2={pc(x(pair[1].x))} y2={pc(y(pair[1].y))} /> : null}
       {layers.map((layer) => [
         ...layer.map((p) => <circle key={`h${p.id}`} className="m-halo" cx={pc(x(p.x))} cy={pc(y(p.y))} r={r(p) + 2} />),
