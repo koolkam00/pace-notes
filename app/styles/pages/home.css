@@ -87,22 +87,24 @@
 .home-plan { display: grid; gap: 10px; margin: 0; }
 /* One field, two cells divided by a hairline: the label over the value. */
 .home-plan-fields { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); border: 1.5px solid var(--night-rule-strong); border-radius: var(--r-md); background: var(--night-2); }
-.home-plan-field { position: relative; min-width: 0; height: 64px; border-radius: 14px 0 0 14px; }
+/* Each cell is the label's row (20 px) over the control's (44 px), so the label never lies on the control (S1's zoom check). */
+.home-plan-field { position: relative; display: grid; grid-template-rows: 20px 44px; min-width: 0; height: 64px; border-radius: 14px 0 0 14px; }
 .home-plan-field + .home-plan-field { border-left: 1px solid var(--night-rule-strong); border-radius: 0 14px 14px 0; }
 .home-plan-field:focus-within { box-shadow: inset 0 0 0 2px var(--focus-night); }
-.home-plan-field > label, .home-plan-field-head { position: absolute; left: 14px; right: 14px; top: 9px; z-index: 1; pointer-events: none; }
+.home-plan-field > label, .home-plan-field-head { align-self: end; min-width: 0; padding: 0 14px; }
 .home-plan-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
-.home-plan-field label { display: block; font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.3; color: var(--night-ink-3); white-space: nowrap; }
-.home-plan .home-plan-field .keypad-hint { font-size: .75rem; font-weight: 500; line-height: 1.3; color: var(--night-ink-3); }
+.home-plan-field label { display: block; font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 12px; color: var(--night-ink-3); white-space: nowrap; }
+.home-plan-field-head label { padding: 0; }
+.home-plan .home-plan-field .keypad-hint { font-size: .75rem; font-weight: 500; line-height: 12px; color: var(--night-ink-3); }
 .home-plan select, .home-plan input:not([type='hidden']) {
-  display: block; width: 100%; min-width: 0; height: 100%; min-height: 0; margin: 0; padding: 24px 14px 4px;
+  display: block; width: 100%; min-width: 0; height: 44px; min-height: 44px; margin: 0; padding: 0 14px 4px;
   border: 0; border-radius: 0; background-color: transparent; box-shadow: none; color: var(--night-ink);
   font-family: var(--sans); font-size: 1.1875rem; font-weight: 600; line-height: 1.2;
 }
 .home-plan input:not([type='hidden']) { font-family: var(--figure); font-size: 1.5rem; font-weight: 660; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; }
 .home-plan select { appearance: none; -webkit-appearance: none; background-image: none; padding-right: 36px; text-overflow: ellipsis; cursor: pointer; }
 /* The select's chevron: two strokes, drawn by the cell. */
-.home-plan-field.is-course::after { content: ''; position: absolute; right: 16px; bottom: 21px; width: 8px; height: 8px; border-right: 2px solid var(--night-ink-2); border-bottom: 2px solid var(--night-ink-2); transform: rotate(45deg); pointer-events: none; }
+.home-plan-field.is-course::after { content: ''; position: absolute; right: 16px; bottom: 22px; width: 8px; height: 8px; border-right: 2px solid var(--night-ink-2); border-bottom: 2px solid var(--night-ink-2); transform: rotate(45deg); pointer-events: none; }
 .home-plan select option { color: var(--ink); background: var(--paper-raised); }
 .home-plan input::placeholder { color: var(--night-ink-3); opacity: 1; }
 .home-plan select:hover, .home-plan input:hover { border-color: transparent; }
