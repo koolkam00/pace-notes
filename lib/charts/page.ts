@@ -19,7 +19,7 @@ export type ChartPageState = {
    * give them (ChartText.pageNotes). Bins, rows and series are `plot`'s, so the readout's marks and rings are the same.
    */
   drawing: ChartSpec;
-  /** The address of the share card ("Save the image"), or null when the card is withdrawn. */
+  /** The address of the share card ("Save image"), or null when the card is withdrawn. */
   card: string | null;
 };
 

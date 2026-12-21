@@ -352,8 +352,6 @@
 .frame-act small { margin-left: 6px; font-size: var(--t-label); font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .frame-act:hover { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .25em; }
 .frame-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.frame-share { margin-left: auto; justify-content: flex-end; }
-.frame-share.is-done { color: var(--signal-ink); }
 .frame-table { padding: var(--s-2) 0 var(--s-5); }
 .frame-table .values-how { margin-bottom: 0; }
 /* At 200% zoom the three words wrap rather than push the page sideways. */
