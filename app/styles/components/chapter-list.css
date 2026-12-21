@@ -67,6 +67,7 @@
 .chapter-rail li + li { margin-top: 0; }
 .rail-chapter { display: flex; align-items: center; gap: var(--s-2); margin: 0; }
 .rail-title { margin: var(--s-2) 0 var(--s-3); font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440; font-size: 1.25rem; line-height: 1.2; letter-spacing: -.01em; color: var(--ink); }
+.chapter-rail nav > .rail-title:first-child { margin-top: 0; }
 .rail-pages { border-left: 1px solid var(--rule); }
 .rail-link { display: flex; align-items: center; min-height: 44px; padding: 6px 0 6px 14px; margin-left: -1px; border-left: 2px solid transparent; color: var(--ink-3); font-family: var(--sans); font-size: var(--t-small); font-weight: 500; line-height: 1.3; text-decoration: none; }
 .rail-link:hover { color: var(--ink); text-decoration: none; }
