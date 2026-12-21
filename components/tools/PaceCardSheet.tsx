@@ -107,6 +107,14 @@ export default function PaceCardSheet({ open, onClose, model, kicker }: { open: 
             ))}
           </div>
         </div>
+        {/* On a computer the one step comes before the tall picture, or it sits under the fold of the panel. */}
+        {device === 'computer' ? (
+          <p className="pace-card-desk">
+            Saving here puts the image on this computer. To set it on your phone, open this plan there:{' '}
+            <button type="button" className="pace-card-copy" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
+            <span className="sr-only" aria-live="polite">{copied ? 'Link copied to the clipboard' : ''}</span>
+          </p>
+        ) : null}
         <figure className="pace-card-figure">
           <div className={`pace-card-phone is-${look}${current ? '' : failed ? ' is-failed' : ' is-rendering'}`} aria-busy={!current && !failed ? true : undefined}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -117,15 +125,7 @@ export default function PaceCardSheet({ open, onClose, model, kicker }: { open: 
           </div>
           <figcaption>{caption}</figcaption>
         </figure>
-        {device === 'computer' ? (
-          <p className="pace-card-desk">
-            Saving here puts the image on this computer. To set it on your phone, open this plan there:{' '}
-            <button type="button" className="pace-card-copy" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
-            <span className="sr-only" aria-live="polite">{copied ? 'Link copied to the clipboard' : ''}</span>
-          </p>
-        ) : (
-          <ol className="pace-card-steps">{STEPS[device].map((step) => <li key={step}>{step}</li>)}</ol>
-        )}
+        {device === 'computer' ? null : <ol className="pace-card-steps">{STEPS[device].map((step) => <li key={step}>{step}</li>)}</ol>}
       </div>
       <div className="pace-card-save" data-not-edit="">
         <button type="button" className="btn btn-primary pace-card-save-button" disabled={!current || save === 'busy'} onClick={onSave}>{save === 'saved' ? 'Saved' : 'Save image'}</button>

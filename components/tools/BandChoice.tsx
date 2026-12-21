@@ -2,7 +2,7 @@
 
 import { Fragment } from 'react';
 import { Choice } from '@/components/tools/ui';
-import { BAND_LABEL, BAND_OPTIONS, TERRAIN_DISCLAIMER, terrainWhat, type BandMode } from '@/lib/tools/terrain-band';
+import { BAND_LABEL, BAND_OPTIONS, climbParts, TERRAIN_DISCLAIMER, terrainWhat, type BandMode } from '@/lib/tools/terrain-band';
 
 /**
  * The band's one control, the same on the race planner and the pace band (owner decision, October 23, 2026), with
@@ -31,13 +31,13 @@ export default function BandChoice({ id, state, mode, onChange, line = '', class
  * kept whole where it fits.
  */
 export function TerrainLine({ goal, city, climbs, className }: { goal: number; city: string; climbs: string; className?: string }) {
-  const parts = climbs.split(' · ');
+  const parts = climbParts(climbs);
   return (
     <p className={`band-shape-line${className ? ` ${className}` : ''}`}>
       {terrainWhat(goal, city)} <span className="nowrap">{TERRAIN_DISCLAIMER}</span>
       {climbs ? (
         <span className="band-climbs">
-          {parts.map((part, i) => <Fragment key={i}>{i ? ' ' : ''}<span className="band-climb">{part}{i < parts.length - 1 ? ' ·' : ''}</span></Fragment>)}
+          {parts.map((part, i) => <Fragment key={i}>{i ? ' ' : ''}<span className="band-climb">{part}{i < parts.length - 1 ? ',' : ''}</span></Fragment>)}
         </span>
       ) : null}
     </p>

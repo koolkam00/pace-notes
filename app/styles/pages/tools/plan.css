@@ -113,8 +113,6 @@
 .plan-data { margin-top: 36px; padding-top: var(--s-1); border-top: 1.5px solid var(--ink); }
 .plan-data-lead { display: flex; align-items: flex-end; gap: 14px; margin: 2px 0 0; font: inherit; }
 .plan-data-lead .big-number { flex: none; font-size: 5rem; }
-/* The percent sign is part of the figure: the figure's face, weight and ink at half its size, tucked against the digit. */
-.plan-data-lead .big-number-unit { margin-left: -.02em; font-family: var(--figure); font-size: .5em; font-weight: 660; letter-spacing: -.02em; color: var(--ink); }
 .plan-data-lead .tool-lead-line { max-width: 22ch; padding-bottom: var(--s-1); font-family: var(--serif); font-size: 1.25rem; font-weight: 440; line-height: 1.25; letter-spacing: -.01em; color: var(--ink); }
 .plan-data > .tool-note { margin-top: var(--s-3); }
 .plan-data-after { margin: var(--s-2) 0 0; padding-top: var(--s-3); border-top: 1px solid var(--rule); font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
@@ -266,7 +264,7 @@
 .pace-card-steps { counter-reset: step; display: grid; gap: var(--s-2); margin: var(--s-5) 0 0; padding: 18px 0 0; border-top: 1px solid var(--rule); list-style: none; }
 .pace-card-steps li { counter-increment: step; display: grid; grid-template-columns: 28px minmax(0, 1fr); margin: 0; font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
 .pace-card-steps li::before { content: counter(step); font-family: var(--figure); font-weight: 660; color: var(--ink); }
-.pace-card-desk { margin: var(--s-5) 0 0; padding: 18px 0 0; border-top: 1px solid var(--rule); font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
+.pace-card-desk { margin: 0 0 20px; font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
 .pace-card-copy { display: inline; min-height: 0; margin: 0; padding: 12px 0; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; cursor: pointer; }
 .pace-card-copy:hover { text-decoration-color: currentColor; }
 .pace-card-copy:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

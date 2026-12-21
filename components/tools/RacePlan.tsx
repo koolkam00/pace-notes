@@ -15,7 +15,7 @@ import BigNumber from '@/components/ui/BigNumber';
 import Values from '@/components/ui/Values';
 import { loadInsight } from '@/lib/insights';
 import { loadShard, type CourseGoal, type PaceBandIndex, type PaceBandShard } from '@/lib/tools/data';
-import { bandChoice, bandMinute, bandRows, bandView, cardMats, climbs, climbsLine, matRows, tidyChoice, unitSplits, type BandMode } from '@/lib/tools/terrain-band';
+import { bandChoice, bandMinute, bandRows, bandView, cardMats, climbParts, climbs, climbsLine, matRows, tidyChoice, unitSplits, type BandMode } from '@/lib/tools/terrain-band';
 import { MARATHON_KM, perUnit } from '@/lib/tools/pace';
 import { PACE_BAND_INDEX, cellOf, fmtGoal, fmtPace, paceBandShardPath, type PaceBandCell } from '@/lib/tools/pace-band-data';
 import { COURSE_GOAL_FILE, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, courseGoalResult, goalPaceNote, goalShare, goalSpread, publishedGoal, readPlanGoal, roundedNote, type GoalSpread } from '@/lib/tools/plan';
@@ -541,7 +541,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
               </div>
               <SplitsTable goal={goal} units={units} terrain={banded} strip={strip} view={view} place={where} />
               {/* The slowest miles in a sentence with their unit; with every mile listed above it, the line would repeat the table. */}
-              {climbText && view === 'mats' ? <p className="plan-climbs">{climbText.split(' · ').map((part, i, all) => <Fragment key={i}>{i ? ' ' : ''}<span className="nowrap">{part}{i < all.length - 1 ? ' ·' : ''}</span></Fragment>)}</p> : null}
+              {climbText && view === 'mats' ? <p className="plan-climbs">{climbParts(climbText).map((part, i, all) => <Fragment key={i}>{i ? ' ' : ''}<span className="nowrap">{part}{i < all.length - 1 ? ',' : ''}</span></Fragment>)}</p> : null}
             </section>
           ) : null}
         </div>

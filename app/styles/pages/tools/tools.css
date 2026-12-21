@@ -66,7 +66,7 @@
 /* A select is the planner's course box on every tool (December 19, 2026; the site-ten spec, section 2): 60 px, the
    16 px radius, the name at 600 and an ink chevron drawn as two strokes (the gradients of base.css, cut to lines). */
 .tool-page .tool-field select { min-height: 60px; padding: 0 48px 0 18px; border-width: 1.5px; border-radius: var(--r-md); font-weight: 600; text-overflow: ellipsis;
-  background-image: linear-gradient(135deg, transparent calc(50% - 1px), var(--ink) calc(50% - 1px), var(--ink) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(45deg, transparent calc(50% - 1px), var(--ink) calc(50% - 1px), var(--ink) calc(50% + 1px), transparent calc(50% + 1px));
+  background-image: linear-gradient(45deg, transparent calc(50% - 1px), var(--ink) calc(50% - 1px), var(--ink) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(135deg, transparent calc(50% - 1px), var(--ink) calc(50% - 1px), var(--ink) calc(50% + 1px), transparent calc(50% + 1px));
   background-size: 8px 8px, 8px 8px; background-position: calc(100% - 26px) 52%, calc(100% - 19px) 52%; }
 .tool-page .tool-field input:hover, .tool-page .tool-field select:hover { border-color: var(--ink-3); }
 .tool-page .tool-field input:focus, .tool-page .tool-field select:focus, .tool-page .tool-inputs textarea:focus { border-color: var(--rule-strong); box-shadow: none; outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -152,6 +152,9 @@
 /* The keypad's line follows a hint that ends on a time, so a dot sets the two apart. */
 .tool-goal .tool-field.is-large .tool-field-hint > .keypad-hint.is-on::before { content: '\00b7\00a0'; }
 .tool-page .tool-goal .tool-stepper > button[aria-disabled='true'] { opacity: .4; cursor: not-allowed; }
+
+/* The percent sign is part of the figure: the figure's face, weight and ink at half its size, tucked against the digit. */
+.tool-page .big-number:not(.is-night) .big-number-unit:not(.is-words) { margin-left: -.02em; font-family: var(--figure); font-size: .5em; font-weight: 660; letter-spacing: -.02em; color: var(--ink); }
 
 /* ---------- The result: one night card ---------- */
 .tool-reading { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin: 0; padding: 20px; border-radius: var(--r-md); background: var(--paper); color: var(--ink); min-width: 0; box-shadow: var(--night-edge); }

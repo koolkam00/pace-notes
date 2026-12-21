@@ -158,7 +158,7 @@ export function climbs(goal: number, terrain: TerrainCourse, units: UnitSystem):
 
 /**
  * The slowest miles in one line, in race order, each with its pace and unit and the structure it crosses where it
- * crosses one: "Slowest miles: 1 at 12:50/mi (Verrazzano) · 15 at 12:42/mi (Queensboro, 59th St) · 24 at 12:25/mi"; one
+ * crosses one: "Slowest miles: 1 at 12:50/mi (Verrazzano), 15 at 12:42/mi (Queensboro, 59th St), 24 at 12:25/mi"; one
  * alone is "Slowest km: 20 at 5:51/km (Tower Bridge)"; where no unit is 2% slower than the average, "No mile more than
  * 2% slower than the 10:18/mi average." Until December 19, 2026 the line read "Climbs: mile 17 9:28 · …": a time with
  * no unit, which a reader took for a clock time.
@@ -171,8 +171,10 @@ export function climbsLine(goal: number, terrain: TerrainCourse, units: UnitSyst
   return `${lead}: ${list.map((c) => {
     const f = featureFor(terrain.features, c.fromKm, c.toKm);
     return `${c.n} at ${formatDuration(c.split)}/${units}${f ? ` (${f.short})` : ''}`;
-  }).join(' · ')}`;
+  }).join(', ')}`;
 }
+/** The line's parts, split between its miles and never inside a name ("Queensboro, 59th St"), so a page keeps each whole. */
+export const climbParts = (line: string) => line.split(/, (?=\d+ at )/);
 
 /**
  * The band's kicker: the goal and course, then the band in its mode ("terrain splits, avg 12:01/mi"; "9:09/mi even"), and

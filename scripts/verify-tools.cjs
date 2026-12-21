@@ -798,22 +798,22 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     const rawBand = { ...ny, km: raw.km, mi: raw.mi, half: raw.half };
     assert.deepEqual(passes(guards(rawBand)), [false, false, false], `The supplied New York profile fails all three deck guards (${guards(rawBand).join(', ')})`); ok();
   }
-  // 2026-12-19: the line is "Slowest miles: 17 at 9:28/mi · …" (was "Climbs: mile 17 9:28 · …", a time with no unit that read as a
+  // 2026-12-19: the line is "Slowest miles: 17 at 9:28/mi, …" (was "Climbs: mile 17 9:28 · …", a time with no unit that read as a
   // clock time); the miles, their times and the structures are the same figures from the same rule.
-  assert.equal(tb.climbsLine(G, ny, 'mi'), 'Slowest miles: 1 at 12:50/mi (Verrazzano) · 15 at 12:42/mi (Queensboro, 59th St) · 24 at 12:25/mi'); ok();
-  assert.equal(tb.climbsLine(G, ny, 'km'), 'Slowest km: 1 at 8:19/km (Verrazzano) · 24 at 8:01/km (Queensboro, 59th St) · 38 at 7:54/km'); ok();
+  assert.equal(tb.climbsLine(G, ny, 'mi'), 'Slowest miles: 1 at 12:50/mi (Verrazzano), 15 at 12:42/mi (Queensboro, 59th St), 24 at 12:25/mi'); ok();
+  assert.equal(tb.climbsLine(G, ny, 'km'), 'Slowest km: 1 at 8:19/km (Verrazzano), 24 at 8:01/km (Queensboro, 59th St), 38 at 7:54/km'); ok();
   const B = clock(4, 0), C = clock(4, 30);
   const matsOf = (slug, goal) => tb.matRows(goal, terrain[slug]).map((m) => F(m.terrain));
   assert.deepEqual(matsOf('boston', B), ['27:40', '56:01', '1:24:34', '1:53:14', '2:21:42', '2:50:34', '3:19:27', '3:47:27', '4:00:00'], 'Boston 4:00 mats'); ok();
   assert.equal(F(tb.terrainElapsed(B, terrain.boston, 21.0975)), '1:59:26', 'Boston 4:00 halfway'); ok();
   const bo = (km) => tb.terrainElapsed(B, terrain.boston, km);
   assert.deepEqual([F(bo(35) - bo(30)), F(bo(40) - bo(35))], ['28:53', '28:00'], 'Boston 4:00: 30–35 km slower than 35–40 km'); ok();
-  assert.equal(tb.climbsLine(B, terrain.boston, 'mi'), 'Slowest miles: 17 at 9:28/mi · 18 at 9:28/mi · 21 at 9:42/mi'); assert.equal(F(tb.unitSplits(B, terrain.boston, 'mi')[0].split), '8:50', 'Boston 4:00 mile 1'); checks += 2;
+  assert.equal(tb.climbsLine(B, terrain.boston, 'mi'), 'Slowest miles: 17 at 9:28/mi, 18 at 9:28/mi, 21 at 9:42/mi'); assert.equal(F(tb.unitSplits(B, terrain.boston, 'mi')[0].split), '8:50', 'Boston 4:00 mile 1'); checks += 2;
   assert.deepEqual(matsOf('chicago', C), ['31:57', '1:03:58', '1:35:58', '2:07:55', '2:39:55', '3:11:55', '3:43:55', '4:15:54', '4:30:00'], 'Chicago 4:30 mats'); ok();
   assert.ok(tb.matRows(C, terrain.chicago).every((m) => Math.abs(m.terrain - m.even) <= 10), 'Chicago 4:30: each mat within 10 s of even pace'); ok();
   assert.equal(tb.climbsLine(C, terrain.chicago, 'mi'), 'No mile more than 2% slower than the 10:18/mi average.'); assert.equal(tb.climbsLine(C, terrain.chicago, 'km'), 'No km more than 2% slower than the 6:24/km average.'); checks += 2;
   assert.deepEqual(matsOf('austin', C), ['33:02', '1:03:52', '1:36:11', '2:08:23', '2:40:45', '3:12:36', '3:43:47', '4:15:41', '4:30:00'], 'Austin 4:30 mats'); ok();
-  assert.equal(tb.climbsLine(C, terrain.austin, 'mi'), 'Slowest miles: 2 at 10:52/mi · 13 at 10:43/mi · 26 at 10:37/mi', 'Austin 4:30: miles 2, 13 and 26'); ok();
+  assert.equal(tb.climbsLine(C, terrain.austin, 'mi'), 'Slowest miles: 2 at 10:52/mi, 13 at 10:43/mi, 26 at 10:37/mi', 'Austin 4:30: miles 2, 13 and 26'); ok();
   assert.deepEqual([0, 3, 5].map((i) => matsOf('madrid', B)[i]), ['29:23', '1:53:29', '2:50:11'], 'Madrid 4:00: 5K, 20K, 30K'); ok();
   assert.equal(matsOf('london', B)[3], '1:53:36', 'London 4:00 at 20K'); assert.equal(tb.climbsLine(B, terrain.london, 'km'), 'Slowest km: 20 at 5:51/km (Tower Bridge)'); checks += 2;
   assert.equal(tb.climbsLine(B, terrain.rotterdam, 'km'), 'Slowest km: 27 at 5:49/km (Erasmusbrug)'); ok();
