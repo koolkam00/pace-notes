@@ -126,7 +126,7 @@ if (fs.existsSync(OUT)) {
   check(text(mainOf('courses.html')).includes(`${count(races)} have a page of their own`), `/courses does not say "${count(races)} have a page of their own"`);
   // None of the five places opens on a chapter's number, in its rail or over its H1 (December 21, 2026).
   for (const [, href] of MAIN) {
-    const top = mainOf(`${href.slice(1)}.html`).split('</h1>')[0];
+    const top = mainOf(`${href.slice(1)}.html`).split('</h1>')[0].replace(/<script.*?<\/script>/gs, ''); // what is on the screen, not the structured data
     check(!/marker-badge|Chapter (<!-- -->)?\d/.test(top), `${href} opens on a chapter's number, above or beside its H1`);
   }
   const rowsBuilt = (mainOf('tools.html').match(/data-index-row="/g) ?? []).length;
