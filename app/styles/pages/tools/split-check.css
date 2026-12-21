@@ -30,7 +30,7 @@
 .tool-page .split-check-cell input[aria-invalid='true'] { color: var(--signal-ink); box-shadow: inset 0 -2px 0 var(--signal); }
 .tool-page .split-check-cell.is-finish input { border-color: var(--ink); font-weight: 600; }
 .split-check-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
-.split-check-buttons .split-check-privacy { flex: 1 1 13rem; margin: 0 0 0 var(--s-2); }
+.split-check-buttons .split-check-privacy { flex: 1 1 100%; margin: 0; }
 
 /* ---------- The night card: the race, the section that decides it, every section ---------- */
 /* The section that decides the verdict, as a readout over the bars (round 6: the page's figure is the lead's share). */

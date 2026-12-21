@@ -45,6 +45,10 @@
 @media (max-width: 599.98px) {
   .runner-search-fields .input { font-size: 1.0625rem; }
   .runner-search-go { padding-inline: 18px; }
+  /* The page's one name field takes the whole line, so a full name shows as it is typed, with its filled button under it
+     (review round 1). The first-name field under a common surname keeps its button beside it. */
+  .runner-search-form .runner-search-fields { flex-direction: column; }
+  .runner-search-form .runner-search-go { width: 100%; }
 }
 @media (max-width: 359.98px) {
   .runner-search-fields { flex-direction: column; }

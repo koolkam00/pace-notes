@@ -254,7 +254,7 @@ function WeatherContext({ weather, units }: { weather: RunnerWeather; units: Uni
  */
 function TerrainContext({ terrain, metrics, units }: { terrain: RunnerTerrain; metrics: RunnerMetrics; units: UnitSystem }) {
   const max = Math.max(1, ...terrain.sections.map(section => Math.abs(section.net_m)));
-  return <section className="rc-terrain"><h3 className="rc-h">{`The route climbs ${elevationLabel(terrain.gain_m, units)} and descends ${elevationLabel(terrain.loss_m, units)}.`}</h3>
+  return <section className="rc-terrain"><h3 className="rc-h">{`The route climbs ${elevationLabel(terrain.gain_m, units).replace(' ', '\u00a0')} and descends ${elevationLabel(terrain.loss_m, units).replace(' ', '\u00a0')}.`}</h3>
     <dl className="rc-cells"><div><dt>Climbing</dt><dd>{elevationLabel(terrain.gain_m, units)}</dd></div><div><dt>Descending</dt><dd>{elevationLabel(terrain.loss_m, units)}</dd></div></dl>
     <figure className="viz rc-terrain-figure">
       <div className="rc-terrain-head" aria-hidden="true"><span>Section</span><span>Net climb</span><span>Pace</span></div>

@@ -52,12 +52,13 @@ assert.doesNotMatch(mileConditions, /first 3\.11 mi|A recorded source note|examp
 assert.doesNotMatch(mileConditions, METHOD_COPY, 'No method or source copy in the conditions');
 assert.match(mileConditions, /Scheduled start: 09:00 local time/); assert.match(mileConditions, /Start-hour observation: 09:00/);
 assert.ok(mileConditions.indexOf('Scheduled start:') > mileConditions.indexOf('Hourly readings'), 'The observation times are in the hourly readings, not under the cells');
-assert.match(mileConditions, /The route climbs 328 ft and descends 197 ft\./, 'An even race has no slowest 5K: the terrain heading gives the route\'s totals');
+// December 21, 2026 (review round 1): a no-break space holds each figure to its unit (a phone broke "246 / ft").
+assert.match(mileConditions, /The route climbs 328\u00a0ft and descends 197\u00a0ft\./, 'An even race has no slowest 5K: the terrain heading gives the route\'s totals');
 const uneven = { ...race, times: RUNNER_POINTS.map((km, i) => km * 300 + (i >= 6 ? (i - 5) ** 2 * 60 : 0)) };
 // Round 4 (October 19, 2026): the heading is the route's totals for every race; "the slowest 5K climbs 98 ft" beside the
 // race's pacing read as the slowdown's cause.
 const climbing = render(RunnerConditions, { context: { ...context, terrain: { ...terrain, sections: terrain.sections.map(section => ({ ...section, net_m: 30 })) } }, metrics: runnerMetrics(uneven), units: 'mi' });
-assert.match(climbing, /The route climbs 328 ft and descends 197 ft\./); assert.doesNotMatch(climbing, /slowest 5K/, 'No heading ties the slowest 5K to its climb');
+assert.match(climbing, /The route climbs 328\u00a0ft and descends 197\u00a0ft\./); assert.doesNotMatch(climbing, /slowest 5K/, 'No heading ties the slowest 5K to its climb');
 // A route whose profile reads the water under a bridge (New York, Dubai) shows no climb, and no "not available" note.
 const wetConditions = render(RunnerConditions, { context, metrics, units: 'mi', wet: true });
 assert.match(wetConditions, /32°F near the start/); assert.doesNotMatch(wetConditions, /route climbs|Climbing|328 ft|Terrain is not available/, 'A wet profile: no climb at all');
