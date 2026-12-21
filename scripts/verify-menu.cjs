@@ -14,7 +14,7 @@
 //   3. With the export (out/, or --out <folder>; --html requires it): every built page carries that menu once, with the
 //      recounted hints, the Menu button and the credit worded as the site words it; and each count is the one its
 //      page shows: /courses links to that many race pages (and says so), /tools lists that many rows, and the home
-//      page's Courses row gives the same figure and noun.
+//      page's Courses row gives the same figure and noun. None of the five places opens on a chapter's number.
 //
 // Usage: node scripts/verify-menu.cjs [--html] [--out <folder>]
 const assert = require('node:assert/strict');
@@ -124,6 +124,11 @@ if (fs.existsSync(OUT)) {
   const courseLinks = new Set([...mainOf('courses.html').matchAll(/href="\/courses\/([a-z0-9-]+)"/g)].map((m) => m[1]));
   check(courseLinks.size === races, `/courses links to ${courseLinks.size} race pages; the menu says ${races}`);
   check(text(mainOf('courses.html')).includes(`${count(races)} have a page of their own`), `/courses does not say "${count(races)} have a page of their own"`);
+  // None of the five places opens on a chapter's number, in its rail or over its H1 (December 21, 2026).
+  for (const [, href] of MAIN) {
+    const top = mainOf(`${href.slice(1)}.html`).split('</h1>')[0];
+    check(!/marker-badge|Chapter (<!-- -->)?\d/.test(top), `${href} opens on a chapter's number, above or beside its H1`);
+  }
   const rowsBuilt = (mainOf('tools.html').match(/data-index-row="/g) ?? []).length;
   check(rowsBuilt === toolRows, `/tools lists ${rowsBuilt} rows; the menu says ${toolRows} tools`);
   const homeRow = (mainOf('index.html').match(/<a [^>]*href="\/courses"[^>]*class="home-row"[^>]*>.*?<\/a>/s) ?? mainOf('index.html').match(/<a [^>]*class="home-row"[^>]*href="\/courses"[^>]*>.*?<\/a>/s) ?? [''])[0];
