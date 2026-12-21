@@ -7,8 +7,8 @@
 //      lib/chapters.ts, the charts from the catalog (and one data file per chart) and the tools from the registry (and
 //      one folder under app/tools per tool). menuHints() must give exactly those words. A hint counts what its page
 //      lists, in the page's noun (December 19, 2026): "race pages" for the races /courses links to, and "tools" for the
-//      rows of /tools (the registered tools whose data file is in the verified manifest, plus "Compare your finish"
-//      and the two pace charts, which have a page under app/tools but no registry entry).
+//      rows of /tools (the registered tools whose data file is in the verified manifest, plus "Compare your finish",
+//      the two pace charts and the goal pages, which have a page under app/tools but no registry entry).
 //   2. The five places and the six smaller links, in order, with the words the spec gives; none is a primary (orange)
 //      link, and every href is a page the site builds (with the export).
 //   3. With the export (out/, or --out <folder>; --html requires it): every built page carries that menu once, with the
@@ -61,9 +61,10 @@ const toolFolders = TOOLS.filter((t) => fs.existsSync(path.join(root, 'app/tools
 check(TOOLS.length === tools && toolFolders === tools, `the registry reads as ${tools} tools, holds ${TOOLS.length}, and ${toolFolders} have a folder in app/tools`);
 
 // The rows of /tools, without lib/index/rows.ts: a registered tool shows when it reads no data file or its file is in
-// the verified manifest; the three pages beside the registry are named here and must exist.
+// the verified manifest; the pages beside the registry are named here and must exist. December 21, 2026: four, not three,
+// since /tools lists "Pace for one goal" (the goal pages) as a row of the same shape instead of a strip under the list.
 const manifestFiles = json('public/data/insights/manifest.json').files;
-const BESIDE = ['compare', 'marathon-pace-chart', 'half-marathon-pace-chart'];
+const BESIDE = ['compare', 'marathon-pace-chart', 'half-marathon-pace-chart', 'marathon-pace/[goal]'];
 for (const slug of BESIDE) check(fs.existsSync(path.join(root, 'app/tools', slug, 'page.tsx')) && !TOOLS.some((t) => t.slug === slug), `app/tools/${slug} is not a page beside the registry`);
 const toolRows = TOOLS.filter((t) => !t.file || manifestFiles[t.file]).length + BESIDE.length;
 
@@ -123,7 +124,8 @@ if (fs.existsSync(OUT)) {
   const mainOf = (file) => { const html = fs.readFileSync(path.join(OUT, file), 'utf8'); return html.slice(html.indexOf('<main'), html.indexOf('</main>')); };
   const courseLinks = new Set([...mainOf('courses.html').matchAll(/href="\/courses\/([a-z0-9-]+)"/g)].map((m) => m[1]));
   check(courseLinks.size === races, `/courses links to ${courseLinks.size} race pages; the menu says ${races}`);
-  check(text(mainOf('courses.html')).includes(`${count(races)} have a page of their own`), `/courses does not say "${count(races)} have a page of their own"`);
+  // December 21, 2026: the count moved from a heading over a shorter list ("63 have a page of their own") to the page's dek.
+  check(text(mainOf('courses.html')).includes(`${count(races)} races with a page of their own`), `/courses does not say "${count(races)} races with a page of their own"`);
   // None of the five places opens on a chapter's number, in its rail or over its H1 (December 21, 2026).
   for (const [, href] of MAIN) {
     const top = mainOf(`${href.slice(1)}.html`).split('</h1>')[0].replace(/<script.*?<\/script>/gs, ''); // what is on the screen, not the structured data

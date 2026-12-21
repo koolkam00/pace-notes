@@ -14,9 +14,13 @@
 }
 .irow.has-lead { grid-template-columns: 56px minmax(0, 1fr) 96px; grid-template-areas: "lead title glyph" "lead line glyph"; column-gap: var(--s-3); }
 .irow.has-lead.is-no { grid-template-columns: 30px minmax(0, 1fr) 96px; }
-/* A long line (a chart's whole takeaway) runs under the glyph: the title keeps the column, the sentence the row. */
-.irow.is-long { grid-template-areas: "title glyph" "line line"; align-content: start; row-gap: var(--s-2); }
-.irow.is-long.has-lead { grid-template-areas: "lead title glyph" "lead line line"; }
+/* A long line (a chapter's reading, up to 100 characters) runs under the glyph, so it sets in three lines at most on a
+   phone: the lead, the title and the glyph share the first line of the row, their feet level; the sentence takes the
+   row's width under the title. */
+.irow.is-long { grid-template-areas: "title glyph" "line line"; align-content: start; row-gap: 6px; }
+.irow.is-long.has-lead { grid-template-areas: "lead title glyph" ". line line"; }
+.irow.is-long .irow-lead { align-self: end; padding: 0 0 2px; line-height: 0; }
+.irow.is-long .iglyph { align-self: end; }
 .irow:hover { color: var(--ink); text-decoration: none; }
 .irow:hover .irow-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .16em; }
 .irow:active { background-color: var(--paper-sunk); }
@@ -33,9 +37,19 @@
   font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.375rem; font-weight: 440; line-height: 1.15; letter-spacing: -.01em;
   color: var(--ink); text-wrap: pretty;
 }
-.irow.is-long .irow-title { align-self: center; }
+.irow.is-long .irow-title { align-self: end; }
+/* A row of a title alone (a chart: its title is its finding): the title sits level with the glyph's middle. */
+.irow.is-title { grid-template-areas: "title glyph"; grid-template-rows: auto; align-items: center; min-height: 72px; padding: 12px 0; }
+.irow.is-title.has-lead { grid-template-areas: "lead title glyph"; }
+.irow.is-title .irow-title, .irow.is-title .irow-lead { align-self: center; padding-top: 0; }
 .irow-line { grid-area: line; align-self: start; min-width: 0; font-family: var(--sans); font-size: .9375rem; font-weight: 400; line-height: 1.38; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; text-wrap: pretty; }
 .irow-line b { font-weight: 600; color: var(--ink); }
+
+/* A row with no glyph (the stories and the analyses): the words take the glyph's column. */
+.irow.is-plain { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "line"; }
+.irow.is-plain.has-lead { grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: "lead title" ". line"; align-content: start; row-gap: 6px; }
+.irow.is-plain .irow-lead { align-self: center; padding: 0; line-height: 0; }
+.irow.is-plain .irow-title { align-self: center; }
 
 /* ---------- The glyph ---------- */
 .iglyph { grid-area: glyph; align-self: center; display: block; width: 96px; height: 48px; overflow: visible; }
@@ -46,7 +60,8 @@
 .ig-unlit { fill: var(--fill-quiet); stroke: var(--mark-quiet); stroke-width: .5px; }
 .ig-open { fill: var(--paper); stroke: var(--mark-quiet); stroke-width: 1.25px; }
 .ig-ring { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5px; }
-.ig-base, .ig-link, .ig-line, .ig-span, .ig-needle, .ig-tick, .ig-strap { fill: none; }
+.ig-base, .ig-link, .ig-line, .ig-span, .ig-needle, .ig-tick, .ig-strap, .ig-edge { fill: none; }
+.ig-edge { stroke-width: 4px; stroke-linecap: butt; }
 .ig-base { stroke: var(--mark-quiet); stroke-width: 1px; }
 .ig-link { stroke: var(--mark-quiet); stroke-width: 1.5px; }
 .ig-needle { stroke: var(--ink); stroke-width: 1.5px; }
@@ -64,15 +79,12 @@
 .iglyph .a-silhouette { fill: var(--fill-quiet); }
 
 /* ---------- The hubs that use it: a title and a line, then the rows ---------- */
-.index-page { padding: var(--s-6) 0 var(--s-8); }
+.index-page { padding: var(--s-6) 0 0; }
 .index-hero { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
 .index-hero > h1 { margin: 0; }
 .index-dek { margin: 0; max-width: 30rem; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
-.index-views { margin: var(--s-1) 0 0; max-width: 36rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-3); }
-.index-views a { display: inline-block; padding: 12px 0; margin: -12px 0; color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: .18em; }
-.index-views a:hover { text-decoration-color: currentColor; }
 .index-group + .index-group { margin-top: var(--s-7); }
-.index-group-title { margin: 0 0 var(--s-3); font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.3; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
+.index-group-title { margin: 0 0 var(--s-3); font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.3; letter-spacing: var(--kicker-track); text-transform: uppercase; color: var(--ink-3); }
 
 /* A narrow phone: the glyph steps down so the words keep their column. */
 @media (max-width: 359.98px) {
@@ -83,35 +95,78 @@
 }
 /* At 200% zoom the glyph leaves the row: the words are the content. */
 @media (max-width: 299.98px) {
-  .irow, .irow.has-lead, .irow.has-lead.is-no { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "line"; }
+  .irow, .irow.has-lead, .irow.has-lead.is-no, .irow.is-plain.has-lead { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "line"; }
   .irow .iglyph, .irow .irow-lead { display: none; }
 }
 
+/* Columns. `is-grid` reads across (the chapters: START, 5K, 10K on one line), its rows starting level and each as
+   tall as its own words. `is-flow` reads down each column (the tools in the order of a race, the charts in series
+   order), as the mockup's stacked columns do: each column is one ruled list and the last is simply shorter, so a count
+   that does not divide by the columns leaves no empty cell. Every row is ruled above and below; a rule shared by two
+   rows is drawn once (the -1 px margin), and a column's first row keeps its own (a margin at a column break is cut). */
+.irows.is-flow { border-bottom: 0; }
+.irows.is-flow > li { break-inside: avoid; border-bottom: 1px solid var(--rule); margin-top: -1px; }
+.irows.is-flow > li:first-child { margin-top: 0; }
 @media (min-width: 600px) {
-  .irows.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
-  /* Rows whose titles are sentences (the charts) keep one column until two have room for them. */
-  .irows.is-grid.is-sentences { grid-template-columns: minmax(0, 1fr); }
+  .irows.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); align-items: start; }
+  .irows.is-flow { columns: 2; column-gap: var(--s-7); }
 }
-/* A wide screen: more air, and the rows of one line of the grid share a height so the hairlines run level. */
+/* A wide screen: more air. */
 @media (min-width: 900px) {
-  .index-page { padding: var(--s-8) 0 var(--s-9); }
+  .index-page { padding: var(--s-8) 0 var(--s-6); }
   .index-hero { margin-bottom: var(--s-6); }
-  .irows.is-grid { column-gap: 56px; }
-  .irows.is-grid .irow { height: 100%; align-content: start; }
-  .irows.is-grid .irow-title { align-self: start; }
-  .irows.is-grid .iglyph { align-self: start; }
-  /* In columns a sentence title takes the row's full width, over the line and its glyph: beside the glyph it broke
-     into three short lines (a 47-character title in a third of the page). */
-  .irows.is-grid.is-sentences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .irows.is-grid .irow.is-long.has-lead { grid-template-areas: "lead title title" "lead line glyph"; }
-  .irows.is-grid .irow.is-long .iglyph { margin-top: 3px; }
+  .irows.is-grid, .irows.is-flow { column-gap: 56px; }
 }
 /* Desktop: three columns (two stay until the row has room for its title beside the glyph). */
 @media (min-width: 1180px) {
-  .irows.is-grid, .irows.is-grid.is-sentences { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 56px; }
-  .irows.is-grid .irow-title { font-size: 1.25rem; }
-  .irows.is-grid .irow.has-lead.is-no { grid-template-columns: 26px minmax(0, 1fr) 96px; column-gap: 10px; }
+  .irows.is-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 56px; }
+  .irows.is-flow { columns: 3; }
+  .irows.is-grid .irow-title, .irows.is-flow .irow-title { font-size: 1.25rem; }
+  .irows.is-flow .irow.has-lead.is-no { grid-template-columns: 26px minmax(0, 1fr) 96px; column-gap: 10px; }
 }
+
+/* ---------- The charts' topics (app/charts/page.tsx): one radio a topic, drawn as a chip; no script ----------
+   The row holds its place under the header while the list scrolls (it rides up with the header when that hides), and
+   scrolls sideways on a phone. The chosen topic's rows stay; the others leave the list, which keeps its order. A
+   browser without :has() cannot filter, so it shows no chips and the whole list. */
+.chart-filter { display: none; }
+@supports selector(:has(*)) {
+.chart-filter { display: block; position: sticky; top: var(--header-h); z-index: 2; min-width: 0; margin: 0 calc(-1 * var(--gutter)) var(--s-3); padding: 0; border: 0; background: var(--paper); transition: top calc(1ms + 279ms * var(--motion)) var(--ease-out); }
+html:has(.site-header[data-hidden]) .chart-filter { top: 0; }
+.chart-filter-row { display: flex; gap: 8px; padding: 8px var(--gutter); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); }
+.chart-filter-row::-webkit-scrollbar { display: none; }
+.chart-filter-chip { position: relative; flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--rule-strong); border-radius: var(--r-pill); color: var(--ink); font-family: var(--sans); font-size: .9375rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; }
+.chart-filter-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chart-filter-chip i { font-style: normal; font-size: var(--t-label); font-variant-numeric: tabular-nums lining-nums; color: var(--ink-3); }
+.chart-filter-chip:hover { border-color: var(--ink); }
+.chart-filter-chip:has(input:checked) { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.chart-filter-chip:has(input:checked) i { color: inherit; opacity: .72; }
+.chart-filter-chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.charts-hub:has(input[value="finish-times"]:checked) .irows > li:not([data-theme="finish-times"]),
+.charts-hub:has(input[value="pacing"]:checked) .irows > li:not([data-theme="pacing"]),
+.charts-hub:has(input[value="racing"]:checked) .irows > li:not([data-theme="racing"]),
+.charts-hub:has(input[value="courses"]:checked) .irows > li:not([data-theme="courses"]),
+.charts-hub:has(input[value="people"]:checked) .irows > li:not([data-theme="people"]),
+.charts-hub:has(input[value="trends"]:checked) .irows > li:not([data-theme="trends"]) { display: none; }
+@media (min-width: 900px) {
+  .chart-filter { margin-bottom: var(--s-4); }
+  .chart-filter-row { flex-wrap: wrap; overflow: visible; }
+}
+@media (forced-colors: active) { .chart-filter-chip:has(input:checked) { background: Highlight; color: HighlightText; border-color: Highlight; } }
+}
+
+/* ---------- The doors at an index page's foot (components/ui/Doors.tsx) ---------- */
+.doors { margin-top: var(--s-7); }
+.doors ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); column-gap: 56px; }
+.doors li { margin: 0; border-top: 1px solid var(--rule); }
+.door { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; padding: 8px 0; color: var(--ink); font-family: var(--sans); font-size: 1rem; font-weight: 600; line-height: 1.3; text-decoration: none; }
+.door:hover { color: var(--ink); text-decoration: none; }
+.door:hover > span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.door:active { background-color: var(--paper-sunk); }
+.door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.door-go { flex: none; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
+.door:hover .door-go { transform: translateX(3px); color: var(--ink); }
+@media (max-width: 599.98px) { .doors ul { border-bottom: 1px solid var(--rule); } }
 
 /* A half reading's distance label inside a row: plain small words under the line (the row is already a link, and a
    pill would wrap in the narrow column). */

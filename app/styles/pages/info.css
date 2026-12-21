@@ -25,9 +25,6 @@
 .info-section p + p, .info-section p + ul, .info-section ul + p { margin-top: var(--s-3); }
 .info-section a:not([class]) { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: .18em; }
 .info-section a:not([class]):hover { text-decoration-color: currentColor; }
-/* A defined term in the text, underlined as on every other page: dotted (December 21, 2026: /about's had no line). */
-.info-section .term-link { color: var(--ink); text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .18em; }
-.info-section .term-link:hover { text-decoration-style: solid; }
 .info-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); margin-top: var(--s-5); }
 /* The page's one way on, after its last section: a quiet line with the plain arrow, never a second button. */
 .info-next { margin: 0; padding-top: var(--s-5); border-top: 1px solid var(--rule); }

@@ -1,4 +1,7 @@
-import ReadingFigure from '@/components/ui/ReadingFigure';
+import { IndexFigure } from '@/components/ui/IndexLine';
+import Doors from '@/components/ui/Doors';
+import { CATALOG } from '@/lib/charts-server';
+import { nuggetLine } from '@/lib/index/rows';
 import { PageList } from '@/components/ui/ChapterList';
 import { CHAPTERS, livePages, type PageKind } from '@/lib/chapters';
 import { getNugget, readingOf } from '@/lib/nuggets';
@@ -44,14 +47,15 @@ export default function StoriesPage() {
   const count = storyPages().length;
   const found = storyPages().every((p) => getNugget(p.nugget).guard);
   return (
-    <div className="contents-page">
-      <header className="contents-hero">
+    <div className="index-page">
+      <header className="index-hero">
         <h1 className="t-title">Stories</h1>
-        <p className="contents-dek">{WORDS[count] ?? capital(countWord(count))} stories{found ? ', one finding each' : ''}.</p>
+        <p className="index-dek">{WORDS[count] ?? capital(countWord(count))} stories{found ? ', one finding each' : ''}.</p>
       </header>
-      <section className="contents-body" aria-label="Every story">
-        <PageList kind={KINDS} readingOf={readingOf} Figure={ReadingFigure} label="Stories" />
+      <section aria-label="Every story">
+        <PageList kind={KINDS} readingOf={readingOf} Figure={IndexFigure} lineOf={nuggetLine} label="Stories" />
       </section>
+      <Doors doors={[{ href: '/research', label: `All ${countWord(CHAPTERS.length)} chapters` }, { href: '/analyses', label: 'All analyses' }, { href: '/charts', label: `Top ${CATALOG.length} charts` }]} />
     </div>
   );
 }
