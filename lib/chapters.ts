@@ -176,7 +176,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { n: 11, id: 'chapter-11', part: 3, marker: '11', title: 'Your race', subtitle: 'Your splits, a past race',
     pages: [
       tool('split-check', 'Split check', 'Split check', 'splitcheck.share'),
-      page('/runners', 'runner', 'Analyze a past race', 'Analyze a past race', 'runner.yours', '/methodology#runner-search'),
+      page('/runners', 'runner', 'Find a runner', 'Find a runner', 'runner.yours', '/methodology#runner-search'),
     ],
     children: ['/report'], back: '/runners',
     lead: 'splitcheck.share', key: 'of finishes at one finish time had a sustained slowdown' },

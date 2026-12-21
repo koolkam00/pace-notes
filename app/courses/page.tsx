@@ -5,7 +5,6 @@ import CourseSort, { type SortKey } from '@/components/course/CourseSort.client'
 import { Fact } from '@/components/course/Fact';
 import { SlowdownTerm } from '@/components/tools/EvidenceTag';
 import RouteFace from '@/components/course/RouteFace';
-import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import Reading from '@/components/ui/Reading';
 import { courseLists, coursePages, raceName, routeClimb } from '@/lib/course-page';
 import RaceFinder from '@/components/races/RaceFinder.client';
@@ -167,8 +166,9 @@ export default function CoursesPage() {
   return (
     <div className="courses-page">
       <JsonLd data={[pageCrumbs('/courses', 'Courses'), list]} />
-      {/* The H1 and the dek (every marathon the list holds), then the races with a page, then every race. */}
-      <Reading crumbs={<ChapterCrumbs path="/courses" />} title="Courses" titleSize="title" dek={sentenceOf(index).replace(/\*/g, '')} className="courses-reading" />
+      {/* The H1 and the dek (every marathon the list holds), then the races with a page, then every race. No chapter
+          line over the H1: Courses is one of the menu's five places (December 19, 2026). */}
+      <Reading title="Courses" titleSize="title" dek={sentenceOf(index).replace(/\*/g, '')} className="courses-reading" />
       {/* One search of every marathon, under the course pages (until December 19, 2026 a "Find any marathon" button here
           jumped to it: two search entries on one page; the site-ten review, round 1). */}
       <section className="courses-list" id="pages" aria-labelledby="pages-title">

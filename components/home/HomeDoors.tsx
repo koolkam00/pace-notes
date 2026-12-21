@@ -45,7 +45,7 @@ export default function HomeDoors({ courses, goal, goalSeconds }: { courses: Hom
         <PlanFormUnits goalSeconds={goalSeconds} />
       </form>
       <ul className="home-door-others">
-        <li><Link href="/runners" className="home-door home-door-link">Find my result<Arrow /></Link></li>
+        <li><Link href="/runners" className="home-door home-door-link">Find a runner<Arrow /></Link></li>
         <li><Link href="/research" className="home-door home-door-link">Explore the research<Arrow /></Link></li>
       </ul>
     </section>

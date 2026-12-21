@@ -25,7 +25,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, mobile: true };
 const MAIN = [['Plan a race', '/tools/plan'], ['Find a runner', '/runners'], ['Courses', '/courses'], ['Research', '/research'], ['Tools', '/tools']];
 // 2026-12-19: "Compare your finish" opens the new tool at /tools/compare (the site-ten spec, section 8; components/SiteNav.tsx
 // MORE); it led to the finish-time chapter at /finish-times, which the tool's page and /research still link.
-const MORE = [['Compare your finish', '/tools/compare'], ['Half marathon', '/half'], ['About', '/about'], ['Methods & sources', '/methodology'], ['Open data', '/methodology#downloads'], ['Privacy', '/privacy']];
+const MORE = [['Compare your finish', '/tools/compare'], ['Half marathon', '/half'], ['About', '/about'], ['How we know', '/methodology'], ['Open data', '/methodology#downloads'], ['Privacy', '/privacy']];
 const BLOCKED = ['/runners'];
 
 async function browse(h, device) {
@@ -437,7 +437,21 @@ async function unitSwitch(h) {
     if (!mi || mi !== kilometres) differ.push({ page: at, miles: mi.split('\n')[line], km: kilometres.split('\n')[line] });
   }
   await run.close();
-  h.check('every page served with the inert placeholder reads the same in miles and kilometres', placeholders.length && !differ.length && !placeholders.includes('/research') && !placeholders.includes('/methodology'), { placeholders, differ });
+  // 2026-12-19: the switch works on every page but the moved addresses' stubs (lib/unit-preference.ts), so the header is
+  // one shape everywhere; until then the 404 and /half/races were served with the placeholder and this check required
+  // at least one such page. Now none is expected (any that appears must still read the same in both units), and the
+  // 404 is checked for the working switch instead.
+  h.check('no page but a moved address\'s stub is served with the inert placeholder (one that is reads the same in miles and kilometres), and the stubs are', !placeholders.length && !differ.length && forwards.length > 0, { placeholders, differ, forwards: forwards.length });
+  const lost = await h.run('units switch on the 404', DESKTOP);
+  const lostPage = await lost.newPage();
+  await lostPage.goto(SITE + '/no-such-page', { waitUntil: 'load' });
+  await lostPage.waitForTimeout(800);
+  const lostSwitch = await lostPage.evaluate(() => {
+    const control = document.querySelector('.site-header .unit-switch');
+    return !!control && !control.classList.contains('unit-switch-placeholder') && control.getAttribute('role') === 'group' && getComputedStyle(control).visibility === 'visible';
+  });
+  await lost.close();
+  h.check('the 404 has the working units switch, so its header is the header of every page', lostSwitch, { lostSwitch });
   h.note(`units switch: placeholder pages ${placeholders.join(', ')}; ${forwards.length} moved addresses' stubs left out`);
 }
 
