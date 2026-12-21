@@ -40,11 +40,12 @@ export const metadata = pageMetadata({
 });
 
 /**
- * /runners (the redesign spec, section 7.12): reached from the navigation, so it opens on the task, with one line of
- * reading in its dek (how often a finish had a sustained slowdown, the study's rate in words, so a runner knows what the
- * search will tell them about their race). The H1 in the menu's words ("Find a runner": one of the five places, so no
- * chapter line over it; December 19, 2026) and that dek, then the search (usable from the first
- * paint) and two ways in without a name, in one column (centred from 900 px; from 1180 px beside the chapter rail, the
+ * /runners (the redesign spec, section 7.12; the site-ten spec, section 0.3): reached from the navigation, so it opens on
+ * the task under the menu's own words ("Find a runner": one of the five places, so no chapter line over it; December 19,
+ * 2026), with one line that says what to do. The study's rate (how often a finish had a sustained slowdown, in words)
+ * reads under the search, on the row that leads to the split check, where it says what a reading will tell (review round
+ * 1, December 19, 2026: it opened the dek, ahead of the instruction). The H1 and its dek, then the search (usable from
+ * the first paint) and two ways in without a name, in one column (centred from 900 px; from 1180 px beside the chapter rail, the
  * chain's frame). Ends on the closing stack: back to the split check (chapter 10's first page), on to chapter 11.
  */
 export default function RunnersPage() {
@@ -57,12 +58,12 @@ export default function RunnersPage() {
   return <ChainFrame path="/runners"><div className="runner-page">
     <header className="runner-head">
       <h1 className="t-title">Find a runner</h1>
-      <p className="runner-dek">{Number.isFinite(rate) ? <>{capitalize(approxWords(rate, 'finishes'))} had a <Link className="term-link" href="/methodology#sustained-slowdown">sustained slowdown</Link>. Find a recorded race by name to see whether it did, or start from your splits or a finish time.</> : 'Find a recorded race by name, or start from your splits or a finish time.'}</p>
+      <p className="runner-dek">Type a name to open a recorded race.</p>
     </header>
     <div className="runner-work">
       <RunnerSearch copyEditions={copyEditions()} report={reportData()} wet={wet} years={linkedYears()} starts={<nav className="runner-starts" aria-label="Start without a name">
         <ul className="runner-rows">
-          <li><Link className="runner-start" href="/tools/split-check"><b>Have your splits? Paste them</b><span>Each section’s pace, the sustained-slowdown reading and a race report.</span><Arrow /></Link></li>
+          <li><Link className="runner-start" href="/tools/split-check"><b>Have your splits? Paste them</b><span>{Number.isFinite(rate) ? `${capitalize(approxWords(rate, 'finishes'))} had a sustained slowdown. See whether yours did, section by section.` : 'Each section’s pace, the sustained-slowdown reading and a race report.'}</span><Arrow /></Link></li>
           <li><FinishTimeStart /></li>
         </ul>
       </nav>} />

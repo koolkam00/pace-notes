@@ -64,6 +64,7 @@ export default function ProfileView({ profile, manifest, opened, copyEditions = 
 }) {
   const lists = runnerLists(profile, manifest);
   const several = profile.races.length > 1;
+  const one = profile.races.length === 1 && !profile.races[0].possible;
   const ownRaces = lists.flatMap(list => list.own);
   const own = new Set(ownRaces.map(race => race.name));
   // The name forms on record, in the order they were first used: of the runner's own results, or the spelling searched.
@@ -78,12 +79,15 @@ export default function ProfileView({ profile, manifest, opened, copyEditions = 
   const row = { manifest, copyEditions, selected, onToggle };
   return <section className="runner-profile" aria-labelledby="runner-profile-title">
     <h2 id="runner-profile-title" className="runner-h" tabIndex={-1} ref={headingRef}>{names.join(' / ')}</h2>
-    <p className="runner-note">{own.size ? 'Tick only the races you recognize. You can add races from other matches too.' : `${count(profile.races.length)} results that may belong together. Tick only the races you recognize.`}</p>
-    {/* What each row holds, said once above both lists (m10, November 20, 2026: it had repeated above each), in one
-        line; the words link to their definitions (a row is a checkbox label, so its own labels are bare). The link part
-        is counted over the runner's own results of both lists, and a row shows its link words only where they are not
-        the confidence this line states (showsLinkWords). */}
-    {ownRaces.length > 0 && <p className="runner-list-key">Each row: race, finish and its <TierTerm>results</TierTerm> label.{several ? <> <LinkTerm>Link confidence</LinkTerm>{linkKey(ownRaces)}</> : null}</p>}
+    {/* A name with one race of its own has nothing to choose: its reading opens at once (RunnerSearch), and no line
+        tells the visitor to tick it (review round 1, December 19, 2026). */}
+    {one ? null : <p className="runner-note">{own.size ? 'Tick the races you recognize. You can add races from other matches too.' : `${count(profile.races.length)} results that may belong together. Tick only the races you recognize.`}</p>}
+    {/* The labels' definitions, linked once above both lists (m10, November 20, 2026: it had repeated above each; a row
+        is a checkbox label, so its own labels are bare). The row itself shows its race, finish and label, so no line
+        describes it (review round 1, December 19, 2026: "Each row: race, finish and its results label." explained the
+        list instead of the list being plain). The link part is counted over the runner's own results of both lists, and
+        a row shows its link words only where they are not the confidence this line states (showsLinkWords). */}
+    {ownRaces.length > 0 && <p className="runner-list-key"><TierTerm>What the results label means</TierTerm>.{several ? <> <LinkTerm>Link confidence</LinkTerm>{linkKey(ownRaces)}</> : null}</p>}
     {lists.map(list => {
       const id = `runner-list-${list.distance}`, summary = listSummary(list, manifest);
       const heading = HEADINGS[list.distance][list.own.length + list.possible.length === 1 ? 0 : 1];
