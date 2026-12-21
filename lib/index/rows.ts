@@ -225,7 +225,7 @@ export function goalPaceRow(): ToolRow {
 /** The race tools in the order a runner meets them: pick the race, plan it, pace it, follow it, read it back. */
 const RACE_ORDER = ['plan', 'compare', 'course-chooser', 'pace-band', 'predictor', 'weather-match', 'projector', 'split-check'];
 
-/** Every row of /tools: the registered tools whose file is in the verified manifest, "Compare your finish" and the two pace charts. */
+/** Every row of /tools: the registered tools whose file is in the verified manifest, "Compare your finish", the two pace charts and the goal pages. */
 export function toolRows(): ToolRow[] {
   const manifest = getInsightsManifest();
   const registered: ToolRow[] = TOOLS.filter((t) => !t.file || manifest.files[t.file]).map((t) => ({ key: t.slug, href: toolHref(t), title: t.title, group: t.group, ...toolLine(t.slug, t.short) }));
