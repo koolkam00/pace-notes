@@ -320,6 +320,16 @@
   .course-toc ~ .course-beat > .course-h2 { top: calc(var(--header-h) + 48px + var(--s-5)); }
   .course-beat-body { margin-top: 0; }
   .course-beat .chapter-end { grid-column: 1 / -1; }
+  /* The share panel sits in the sections' grid: its kicker and its note in the heading column, the picture and the
+     row in the content column, so the page has no block hung at the left with half the width empty beside it
+     (December 19, 2026). A page with no card keeps the kicker beside the row. */
+  .course-share .share { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); grid-template-rows: auto 1fr auto; column-gap: var(--s-8); max-width: none;
+    grid-template-areas: "kicker card" "note card" ". row"; }
+  .course-share .share.is-plain { grid-template-rows: auto; grid-template-areas: "kicker row"; align-items: center; }
+  .course-share .share-kicker { grid-area: kicker; margin: 0; }
+  .course-share .share-card { grid-area: card; }
+  .course-share .share-row { grid-area: row; }
+  .course-share .share-note { grid-area: note; margin: var(--s-3) 0 0; max-width: 22rem; }
   .course-numbers { max-width: none; }
   /* The figure's column is as wide as its figure ("40K–finish" is wider than "9 of 10"), so a figure never prints over
      its words; with subgrid every row shares the widest figure's column and the words line up. */

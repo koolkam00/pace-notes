@@ -107,6 +107,8 @@ for (const c of scope(catalog)) {
   ok(Number.isSafeInteger(doc.cohort_n) && doc.cohort_n >= MIN_CELL, `${c.slug}: cohort_n`);
   ok(['pooled', 'editions-equal', 'pairs'].includes(doc.weighting), `${c.slug}: weighting`);
   ok(typeof doc.method === 'string' && doc.method.length > 20, `${c.slug}: a method line for /methodology`);
+  // A line stays on its axes (December 21, 2026: chart 63's ran past its last year and top gridline, into its own names).
+  if (doc.plot.form === 'lines') for (const s of doc.plot.series) for (const [x, y] of s.points) ok(x >= doc.plot.x.min && x <= doc.plot.x.max && y >= doc.plot.y.min && y <= doc.plot.y.max, `${c.slug}: ${s.label} at ${x} is outside the plot's axes`);
   files.set(c.slug, doc);
 }
 

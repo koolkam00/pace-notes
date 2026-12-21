@@ -405,7 +405,9 @@ assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis
   // it passes no readings.
   for (const file of ['app/stories/page.tsx', 'app/analyses/page.tsx']) {
     const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-    assert.ok(/readingOf=\{\w+\}/.test(source) && /Figure=\{ReadingFigure\}/.test(source), `${file} passes ReadingFigure with its readings`);
+    // 2026-12-19: /stories and /analyses draw the same index row as /research (review round 1: three row shapes), so
+    // they pass IndexFigure, the same units pair at the line's size (rendered below for every reading with a twin).
+    assert.ok(/readingOf=\{\w+\}/.test(source) && /Figure=\{IndexFigure\}/.test(source), `${file} passes IndexFigure with its readings`);
   }
   // 2026-12-19: /research draws each chapter as an index row (the site-ten spec, section 5), whose figure sits inside
   // the row's line at the line's size. It passes IndexFigure, which follows the reader's unit the same way (a ByUnits pair,

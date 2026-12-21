@@ -67,7 +67,7 @@ const CHECKS = {
   'moved-links': 'No page links a moved address: every link goes straight to where the page moved',
   'social-tags': 'Indexable pages have og:title, og:description, og:image, twitter:card, and og:url equal to the canonical',
   'og-image': 'Every og:image and twitter:image is a file in the export, on the production host, 1200x630',
-  'share-card': 'Every chart, story and course page ends on the share row; while its reading holds, its og:image and twitter:image are its own share card (1200x630) and "Save image" links the card it saves (the 1080x1350 portrait where it has one), both in the export; a page whose card is withdrawn links no image to save and uses no share card',
+  'share-card': 'Every chart, story and page under /courses ends on the share row; while its reading holds, its og:image and twitter:image are its own share card (1200x630) and "Save image" links the card it saves (the 1080x1350 portrait where it has one), both in the export; a page whose card is withdrawn links no image to save and uses no share card',
   duplicates: 'Indexable pages have unique titles and descriptions',
   sitemap: 'sitemap.xml parses, lists exactly the indexable self-canonical pages (sitemapEntries()), with honest lastmod dates',
   'robots-txt': 'robots.txt names the sitemap and blocks only the runner-name folders, in every group (a crawler obeys only the group that names it)',
@@ -542,6 +542,13 @@ for (const page of pages) {
       if (section === 'charts' && used.some((at) => at.startsWith('/og/charts/'))) fail('share-card', where, `its share card is withdrawn, but its image is ${used.join(', ')}`);
     }
   }
+  // Every other page under /courses (a course that lists its editions, a results page) has no card and still ends on
+  // the share row, with no image to save (December 19, 2026: 37 of 63 course pages had no way to send the page).
+  else if (/^\/courses\/[^/]+$/.test(page.path) && !page.notFound && page.html.includes('class="course-page')) {
+    const rows = (page.html.match(/data-share-row/g) || []).length;
+    if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
+    if (/<a class="share-verb/.test(page.html) || page.html.includes('class="share-card"')) fail('share-card', where, 'has no share card, but its share row shows or saves an image');
+  }
   for (const [key, want] of [['og:image:width', '1200'], ['og:image:height', '630']]) {
     for (const value of page.social[key] || []) if (value !== want) fail('og-image', where, `${key} is ${value}, not ${want}`);
   }
@@ -897,7 +904,8 @@ function analysesCountProblems({ rows, title, descriptions, card }) {
   for (const hub of ['/stories', '/analyses', '/tools']) {
     const page = byPath.get(hub);
     if (!page) continue;
-    const dek = /<p class="contents-dek">([\s\S]*?)<\/p>/.exec(page.html);
+    // 2026-12-19: the index pages share one head; the line that counts the pages is its dek (`index-dek`).
+    const dek = /<p class="(?:contents-dek|index-dek)">([\s\S]*?)<\/p>/.exec(page.html);
     const first = dek ? textOf(dek[1]).trim().split(/\s+/)[0].toLowerCase() : '';
     const n = WORDS.indexOf(first);
     if (n < 0) continue;
@@ -909,7 +917,7 @@ function analysesCountProblems({ rows, title, descriptions, card }) {
       if (WORDS.includes(said) && said !== first) fail('hub-counts', hub, `its ${label} opens on "${said}", its line on "${first}"`);
     }
   }
-  if (!counted) fail('hub-counts', '/stories', 'no hub line with a count was found (the check reads <p class="contents-dek">)');
+  if (!counted) fail('hub-counts', '/stories', 'no hub line with a count was found (the check reads <p class="index-dek">)');
 })();
 
 // ---------- Article markup ----------

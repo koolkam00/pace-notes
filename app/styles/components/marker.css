@@ -5,7 +5,7 @@
   position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
   min-width: 36px; height: 24px; padding: 0 7px;
   border-radius: var(--r-xs); background: var(--ink); color: var(--paper);
-  font-family: var(--sans); font-size: .75rem; font-weight: 600; line-height: 1; letter-spacing: .06em; text-transform: uppercase;
+  font-family: var(--sans); font-size: .75rem; font-weight: 600; line-height: 1; letter-spacing: var(--kicker-track); text-transform: uppercase;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 @media (forced-colors: active) {
