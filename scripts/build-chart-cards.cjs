@@ -8,7 +8,8 @@
 //   (default)       the Top 100 charts: public/og/charts/<n>.png (1200 x 630, the page's og:image and twitter:image)
 //                   and public/charts/cards/<n>.png (1080 x 1350, the page's "Save image")
 //   --set stories   public/og/stories/<slug>.png and public/share/stories/<slug>.png
-//   --set courses   public/og/courses/<slug>.png (the route over its elevation profile where the course has a route)
+//   --set courses   public/og/courses/<slug>.png and public/share/courses/<slug>.png (the route with its elevation
+//                   profile where the course has a route)
 // Each PNG carries a stamp: the hash of everything it was drawn from (its model, read from the data, and the code,
 // styles and fonts). `--check` needs no browser: it recomputes the stamps and fails on a missing, changed, oversized
 // or orphaned card, so a served image never shows numbers the adopted release does not.
@@ -233,7 +234,10 @@ async function main() {
       console.log(`${set.label}: ${count} current${withdrawn ? `, ${withdrawn} withdrawn` : ''}`);
       return;
     }
-    const results = await kit.render(set, { force: args.includes('--force'), only, chromium: loadPlaywright().chromium });
+    // --scan draws every card without writing one and lists the cards whose text collides (it fails a normal run).
+    const scan = args.includes('--scan');
+    const results = await kit.render(set, { force: args.includes('--force') || scan, only, chromium: loadPlaywright().chromium, scan });
+    if (scan) { for (const r of results.filter((x) => x.clashes)) console.log(JSON.stringify(r)); console.log(`${results.filter((x) => x.clashes).length} card image(s) with colliding text`); return; }
     for (const r of results) console.log(JSON.stringify(r));
     const { problems } = kit.check(set);
     if (!only && problems.length) report(problems);
