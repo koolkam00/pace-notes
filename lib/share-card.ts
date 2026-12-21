@@ -144,7 +144,7 @@ export function cardSpec(plot: ChartSpec, figure?: ShareFigure): ChartSpec | nul
       y: { ...plot.y, ticks: plot.y.ticks?.filter((t) => !(t > bin.v && t - bin.v < span * 0.14)) },
       notes: [
         { x: (bin.x0 + bin.x1) / 2, y: bin.v, text: plot.y.title ? `{v} ${plot.y.title}` : '{v}', value: bin.v, fmt: 'count', tone: 'signal', dy: -12 },
-        ...plot.bins.filter((b) => b.tone === 'ink').map((b) => ({ x: b.x0, y: b.v, text: '{v}', value: b.v, fmt: 'count' as const, tone: 'ink' as const, anchor: 'start' as const, dy: -9 })),
+        ...plot.bins.filter((b) => b.tone === 'ink').map((b) => ({ x: b.x0, y: b.v, text: '{v}', value: b.v, fmt: 'count' as const, tone: 'ink' as const, anchor: 'start' as const, dy: -19 })),
       ],
     };
   }

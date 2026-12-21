@@ -154,8 +154,8 @@ Every page's `og:image` and X card is a 1200×630 PNG picked by `ogImageFor(path
 | Page | Card | Text on the card |
 | --- | --- | --- |
 | `/stories/<slug>` | `og/stories/<slug>.png` | the story's share card (below): the chapter, the story's figure and its key sentence. While the story's reading fails its guard, the words-only card: "Data story" and the kicker, the story title (`lib/stories.ts`) |
-| `/tools/<slug>` | `og/tools/<slug>.png` | "Tools", the tool's name (its H1) and its line on `/tools` (`title` and `short` in `lib/tools/registry.ts`); "Compare your finish" with its line on the home page (`OTHER_TOOL_CARDS` in the script) |
-| `/tools/marathon-pace-chart`, `/tools/half-marathon-pace-chart` | `og/tools/<slug>.png` | "Tools · Pace charts", the page's heading |
+| `/tools/<slug>` | `og/tools/<slug>.png` | "Tools", the tool's name (its H1) and its line on `/tools` (`title` and `short` in `lib/tools/registry.ts`); "Compare your finish" with its line on the home page (`OTHER_TOOL_CARDS` in the script). `plan` and `pace-band` also show a sliver of their output: even-pace splits for a 4:00 goal (`EXAMPLE_GOAL`), the goal divided over the distance, not a data figure |
+| `/tools/marathon-pace-chart`, `/tools/half-marathon-pace-chart` | `og/tools/<slug>.png` | "Tools · Pace charts", the page's heading, and beside it the even pace per mile for five round goals |
 | `/tools/marathon-pace/<goal>` | `og/tools/marathon-pace/<goal>.png` | "Marathon pace chart", "4:00 marathon pace", the even pace per mile and per km, and beside them a sliver of the page's own table: the even-pace times at 10K, 20K, Half, 30K and 40K and the finish, the goal itself, in the signal (one per `GOAL_PAGE_MINUTES` in `lib/tools/pace-chart.ts`; the times are the goal divided over the distance by `evenAt`, never a data figure) |
 | `/tools/qualifying/<race>` | `og/tools/qualifying/<race>.png` | "Qualifying times", the race name and the page's noun: "Boston Marathon qualifying times", London's "Good For Age times" (one per `STANDARDS` in `lib/tools/qualifying.ts`; no race year) |
 | any other page below `/tools/<slug>` | the parent tool's card | |

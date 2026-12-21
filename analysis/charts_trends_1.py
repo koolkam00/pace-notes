@@ -403,8 +403,9 @@ def new_york_got_younger(c):
         plot=dict(form='lines',
                   series=[dict(label='Under 30', points=under, tone='signal', dots=True),
                           dict(label='60+', points=over, tone='ink', dots=True)],
-                  x=dict(min=2005.5, max=2025.5, fmt='year', ticks=[2006, 2010, 2015, 2019, 2025]),
-                  y=dict(min=0, max=0.26, fmt='share', ticks=[0, 0.1, 0.2]),
+                  # The axes hold every point: the line ran past the plot once the 2026 edition joined (December 21, 2026).
+                  x=dict(min=2005.5, max=under[-1][0] + 0.5, fmt='year', ticks=[2006, 2010, 2015, 2019, 2025]),
+                  y=dict(min=0, max=0.3, fmt='share', ticks=[0, 0.1, 0.2, 0.3]),
                   notes=[dict(x=2006, y=u[2006], text='{v}', value=u[2006], fmt='share', tone='signal', dy=-12, anchor='start'),
                          dict(x=2006, y=o[2006], text='{v}', value=o[2006], fmt='share', tone='ink', dy=-12, anchor='start'),
                          dict(x=2025, y=u[2025], text='{v}', value=u[2025], fmt='share', tone='signal', dy=-12, anchor='end'),

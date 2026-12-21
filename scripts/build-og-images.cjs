@@ -134,12 +134,14 @@ const PAGE_CARDS = [
 
 /** The mats a goal card lists (a sliver of the page's table, large enough to read in a link preview) before the finish. */
 const GOAL_CARD_KM = [10, 20, 30, 40];
+/** The goal, in minutes, the planner's and the pace band's cards show splits for: an example, one of GOAL_PAGE_MINUTES. */
+const EXAMPLE_GOAL = 240;
 
 function cardSpecs() {
   loadTypeScript();
   const { STORIES, storyPublished } = require(path.join(ROOT, 'lib/stories.ts'));
   const { TOOLS } = require(path.join(ROOT, 'lib/tools/registry.ts'));
-  const { GOAL_PAGE_MINUTES, MARATHON_CHART, evenAt, goalLabel, goalPagePath } = require(path.join(ROOT, 'lib/tools/pace-chart.ts'));
+  const { GOAL_PAGE_MINUTES, HALF_CHART, MARATHON_CHART, evenAt, goalLabel, goalPagePath } = require(path.join(ROOT, 'lib/tools/pace-chart.ts'));
   const { formatDuration } = require(path.join(ROOT, 'lib/tools/time.ts'));
   const { KM_PER_MILE } = require(path.join(ROOT, 'lib/course-profile.ts'));
   const { STANDARDS } = require(path.join(ROOT, 'lib/tools/qualifying.ts'));
@@ -166,18 +168,31 @@ function cardSpecs() {
     cards.push({ file: `stories/${slug(story.slug)}.png`, eyebrow: `Data story · ${story.kicker}`, title: story.title, page: `/stories/${story.slug}` });
   }
   // A tool: its one name (the H1 and its row on /tools) and its line on /tools.
-  for (const tool of TOOLS) cards.push({ file: `tools/${slug(tool.slug)}.png`, eyebrow: 'Tools', title: tool.title, line: tool.short, page: `/tools/${tool.slug}` });
-  for (const tool of OTHER_TOOL_CARDS) cards.push({ file: `tools/${slug(tool.slug)}.png`, eyebrow: tool.eyebrow, title: tool.title, ...(tool.line ? { line: tool.line } : {}), page: `/tools/${tool.slug}` });
+  // The tools whose output is a table show a sliver of it for a round goal (December 21, 2026): the goal divided over the
+  // distance, never a data figure.
+  const goalSplits = (minutes) => [...MARATHON_CHART.points.filter((point) => point.halfway || GOAL_CARD_KM.includes(point.km))
+    .map((point) => [point.halfway ? 'Half' : `${point.km}K`, formatDuration(evenAt(minutes * 60, MARATHON_CHART.km, point.km), minutes >= 60)]), ['Finish', formatDuration(minutes * 60, true)]];
+  const paceRows = (spec, goals) => goals.map((minutes) => {
+    if (!spec.goals.includes(minutes)) throw new Error(`${goalLabel(minutes)} is not a goal of the pace chart.`);
+    return [goalLabel(minutes), `${formatDuration((minutes * 60 / spec.km) * KM_PER_MILE)} per mile`];
+  });
+  const toolArt = {
+    plan: { kind: 'rows', rows: goalSplits(EXAMPLE_GOAL), lit: true },
+    'pace-band': { kind: 'rows', rows: goalSplits(EXAMPLE_GOAL), lit: true },
+    'marathon-pace-chart': { kind: 'rows', rows: paceRows(MARATHON_CHART, GOAL_PAGE_MINUTES) },
+    'half-marathon-pace-chart': { kind: 'rows', rows: paceRows(HALF_CHART, GOAL_PAGE_MINUTES.map((minutes) => minutes / 2)) },
+  };
+  const artOf = (name) => (toolArt[name] ? { art: toolArt[name] } : {});
+  for (const tool of TOOLS) cards.push({ file: `tools/${slug(tool.slug)}.png`, eyebrow: 'Tools', title: tool.title, line: tool.short, page: `/tools/${tool.slug}`, ...artOf(tool.slug) });
+  for (const tool of OTHER_TOOL_CARDS) cards.push({ file: `tools/${slug(tool.slug)}.png`, eyebrow: tool.eyebrow, title: tool.title, ...(tool.line ? { line: tool.line } : {}), page: `/tools/${tool.slug}`, ...artOf(tool.slug) });
   // The goal pages (app/tools/marathon-pace/[goal]): the page's H1, its even pace, and a sliver of its own table of
   // even-pace splits (the goal divided over the distance, as lib/tools/pace-chart.ts gives the page: the visitor's
   // goal, not a data figure).
   for (const minutes of GOAL_PAGE_MINUTES) {
     const seconds = minutes * 60, perKm = seconds / MARATHON_CHART.km;
-    const rows = MARATHON_CHART.points.filter((point) => point.halfway || GOAL_CARD_KM.includes(point.km))
-      .map((point) => [point.halfway ? 'Half' : `${point.km}K`, formatDuration(evenAt(seconds, MARATHON_CHART.km, point.km), minutes >= 60)]);
     cards.push({ file: cardFile(goalPagePath(minutes), slug), eyebrow: 'Marathon pace chart', title: `${goalLabel(minutes)} marathon pace`,
       line: `${formatDuration(perKm * KM_PER_MILE)} per mile, ${formatDuration(perKm)} per km`, page: goalPagePath(minutes),
-      art: { kind: 'rows', rows: [...rows, ['Finish', formatDuration(seconds, true)]] } });
+      art: { kind: 'rows', rows: goalSplits(minutes), lit: true } });
   }
   // The qualifying race pages (app/tools/qualifying/[race]): the race name and the page's noun ("qualifying times",
   // London's "Good For Age times"), without the race year.
@@ -236,7 +251,7 @@ const ART = { w: 520, h: 404 };
 function artHtml(art) {
   if (art.kind === 'course') return `<div class="sc-art is-course">${shareKit().courseSvg(art, ART.w, ART.h, 'wide')}</div>`;
   // A goal's splits: the mats in ink, the finish (the goal itself) in the signal, as the pace card sets its clock.
-  return `<div class="sc-art is-rows"><table class="sc-rows">${art.rows.map(([label, value], i) => `<tr${i === art.rows.length - 1 ? ' class="is-lit"' : ''}><th>${esc(label)}</th><td>${esc(value)}</td></tr>`).join('')}</table></div>`;
+  return `<div class="sc-art is-rows"><table class="sc-rows">${art.rows.map(([label, value], i) => `<tr${art.lit && i === art.rows.length - 1 ? ' class="is-lit"' : ''}><th>${esc(label)}</th><td>${esc(value)}</td></tr>`).join('')}</table></div>`;
 }
 
 /** The card's HTML with a {{STYLE}} placeholder, so the hash does not depend on where the checkout is. */
