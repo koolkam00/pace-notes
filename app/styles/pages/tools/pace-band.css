@@ -37,6 +37,19 @@
 .pace-band-paces { display: grid; }
 .pace-band-paces-note { padding-left: 30px; }
 
+/* On a phone the preview is the band at a size that can be checked (its times at 12 px: scaled to the column they
+   were under 8 px), in a row that scrolls sideways under the finger and snaps to the sheet's two ends; one line under
+   it says so (review round 1, December 19, 2026). It is still the printed sheet: ink on paper in any theme, every strip
+   whole. Print and wider screens keep the sheet scaled to its column. */
+.pace-band-swipe { display: none; }
+@media screen and (max-width: 599.98px) {
+  .pace-band-print-panel .pace-band-sheet-wrap { container-type: normal; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; margin-right: calc(var(--gutter) * -1); padding: 4px var(--gutter) 10px 1px; }
+  .pace-band-print-panel .pace-band-sheet { font-size: 28px; margin-inline: 0; scroll-snap-align: start; }
+  .pace-band-print-panel .pace-band-cell .k { font-size: 12px; }
+  .pace-band-print-panel .pace-band-cell b { font-size: 13px; }
+  .pace-band-swipe { display: block; }
+}
+
 /* ---------- Print ---------- */
 @media print {
   /* Wristband strips only */

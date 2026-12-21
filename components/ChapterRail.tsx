@@ -12,6 +12,8 @@ import { PLACES } from '@/lib/menu-places';
  * keeps the rail without the chapter's number: a visitor from the header was never told of a chapter 11 (December 21,
  * 2026; scripts/verify-menu.cjs).
  */
+const RAIL_CHILDREN: readonly { href: string; label: string }[] = [{ href: '/report', label: 'Race report' }];
+
 export default function ChapterRail({ path }: { path: string }) {
   const place = placeOf(path);
   if (!place) return null;
@@ -20,7 +22,9 @@ export default function ChapterRail({ path }: { path: string }) {
   const menuPlace = PLACES.some((p) => p.href === here);
   // An also-in-this-chapter tool (the pace band, the chooser, the predictor) is no row of the chain: it shows as an
   // indented current row after it, so the rail still says where the reader is (round 6).
-  const also = 'child' in place ? chapter.also?.find((a) => a.href === here) : undefined;
+  // The race report is a child of its chapter with no row of its own: it shows the same way, so the rail says where the
+  // reader is (review round 1, December 19, 2026: nothing was marked current on /report).
+  const also = 'child' in place ? chapter.also?.find((a) => a.href === here) ?? RAIL_CHILDREN.find((a) => a.href === here) : undefined;
   return (
     <aside className="rail chapter-rail">
       <nav aria-label={menuPlace ? chapter.title : `Chapter ${chapterNumber(chapter)}`}>

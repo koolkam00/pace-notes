@@ -542,23 +542,10 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
   return (
     <div className="split-check-root">
       <div className="tool-workspace split-check-workspace">
-        {/* The chapter's lead first (round 6: the card into the chapter promises its 23%, so the page opens on it): of
-            finishes at this race's time, how many had a sustained slowdown, on 100 dots. Then the race itself on the
-            night card (a plain calculation from the times, so no badge), the nine times that make it yours, and one fold
-            of numbers. Shown from the first paint (a quiet placeholder while the finishes load), so nothing below moves. */}
-        <div className={`tool-results split-check-results split-check-data${stale ? ' is-stale' : ''}`}>
-          {hasReading || view === 'l' ? <ComparisonPanel comparison={view === 'l' ? { state: 'loading' } : comparison} where={where} genderWord={genderWord} fallbacks={fallbacks} type={type} isExample={isExample} /> : null}
-        </div>
-
-        <div className={`tool-results tool-answer split-check-results${stale ? ' is-stale' : ''}`}>
-          {stale ? <p className="split-check-updating" aria-hidden="true">Showing your last complete race</p> : null}
-          {view === 'l' ? <div className="tool-state">Reading the times…</div>
-            : reading && shownTimes ? <ResultCard reading={reading} units={units} isExample={isExample} finish={shownTimes[8]} />
-            : (
-              <div className="tool-empty">Enter all nine elapsed times (5, 10, 15, 20, 25, 30, 35 and 40 km, and the finish) to read your race. {entered ? `${entered} of 9 so far.` : ''} Missing mats are never estimated.</div>
-            )}
-        </div>
-
+        {/* A tool opens on its inputs (the site-ten spec, section 10, item 4; review round 1, December 19, 2026: the nine
+            fields sat under two phone screens of the example's reading): the nine times, then the race on the night card
+            (a plain calculation from the times, so no badge), then the page's one Pace Notes data beat, then one fold of
+            numbers. */}
         <form className="tool-inputs split-check-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Split check inputs">
           {/* The card above says the race is an example; the line under the times says what the example is. */}
           <h2>Your nine mat times</h2>
@@ -588,7 +575,7 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
           <p className="sr-only" role="alert">{hintIssue ?? ''}</p>
           {/* Paste and Clear share one row with the privacy line; the paste box opens under it. */}
           <div className="split-check-buttons">
-            <button type="button" className="btn btn-secondary is-compact split-check-paste-toggle" aria-expanded={pasteOpen} aria-controls={`${formId}-paste-box`}
+            <button type="button" className={`btn ${isExample ? 'btn-primary' : 'btn-secondary'} is-compact split-check-paste-toggle`} aria-expanded={pasteOpen} aria-controls={`${formId}-paste-box`}
               onClick={() => { const next = !pasteOpen; setPasteOpen(next); if (next) requestAnimationFrame(() => document.getElementById(`${formId}-paste`)?.focus()); }}>Paste times</button>
             <button type="button" className="btn btn-secondary is-compact" onClick={() => { setTimes(Array(9).fill(null)); setPasteText(''); setPasteNote(null); }}>Clear</button>
             {loaded && !isExample ? <button type="button" className="btn btn-secondary is-compact" onClick={() => {
@@ -604,6 +591,22 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
             <p className="tool-field-hint" id={`${formId}-paste-note`} aria-live="polite">{pasteNote ?? 'Copy the split table and paste it here. Labeled 5K…40K and Finish lines are read; halfway, mile splits, paces and clock times are skipped.'}</p>
           </div>
         </form>
+
+        <div className={`tool-results tool-answer split-check-results${stale ? ' is-stale' : ''}`}>
+          {stale ? <p className="split-check-updating" aria-hidden="true">Showing your last complete race</p> : null}
+          {view === 'l' ? <div className="tool-state">Reading the times…</div>
+            : reading && shownTimes ? <ResultCard reading={reading} units={units} isExample={isExample} finish={shownTimes[8]} />
+            : (
+              <div className="tool-empty">Enter all nine elapsed times (5, 10, 15, 20, 25, 30, 35 and 40 km, and the finish) to read your race. {entered ? `${entered} of 9 so far.` : ''} Missing mats are never estimated.</div>
+            )}
+        </div>
+
+        {/* The chapter's lead, after the race it gives context to: of finishes at this race's time, how many had a
+            sustained slowdown, on 100 dots. Shown from the first paint (a quiet placeholder while the finishes load), so
+            nothing below moves. */}
+        <div className={`tool-results split-check-results split-check-data${stale ? ' is-stale' : ''}`}>
+          {hasReading || view === 'l' ? <ComparisonPanel comparison={view === 'l' ? { state: 'loading' } : comparison} where={where} genderWord={genderWord} fallbacks={fallbacks} type={type} isExample={isExample} /> : null}
+        </div>
 
         <div className={`tool-results split-check-results split-check-rest${stale ? ' is-stale' : ''}`}>
           {hasReading ? (
@@ -720,9 +723,11 @@ function verdictOf(r: SplitReading, example = false): { kicker: string; value: n
 
 /**
  * Each section's pace as a bar from the runner's own 5–20K pace (the solid line): quicker up, slower down. The 25%-slower
- * line runs from 20K to the finish; sections at or past it after 20K are in ink, the others quiet (critic round 5: the
- * page's one orange is the data beat's reading, the finishes near this time, never the race's own bar). Drawn in pixels
- * at the measured width, on the night card.
+ * line runs from 20K to the finish; sections at or past it after 20K are in signal, the others quiet: the sustained
+ * slowdown is the reading, drawn as the race report and the 100 dots draw it (review round 1, December 19, 2026; it was
+ * ink since critic round 5, which left one reading in two colours on one page). The two lines are named on the plot, at
+ * an end no bar reaches, and the value axis is named above it (the site-ten spec, section 0.5): no key under the plot.
+ * Drawn in pixels at the measured width, on the night card.
  */
 function SectionBars({ reading, units, example = false }: { reading: SplitReading; units: UnitSystem; example?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -759,7 +764,23 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     return { x0: x(a) + gap, x1: x(b) - gap, y0: Math.min(yp, yB), y1: Math.min(yp, yB) + Math.max(Math.abs(yp - yB), 2) };
   });
   const rule: Box = { x0: x(20), x1: m.l + iw, y0: yT - 3, y1: yT + 3 };
+  // The two lines' names (12 px): each at the first of its places that no bar and no earlier name reaches (the right
+  // end over the line, the right end under it, then the line's left end over and under it); the last one stands if
+  // every place is taken, on its halo.
   const placed: Box[] = [];
+  const right = m.l + iw;
+  const lineName = (text: string, yLine: number, from: number, also: Box[]) => {
+    const w = text.length * 6.3 + 4;
+    const spots = [{ x: right, anchor: 'end' as const, dy: -6 }, { x: right, anchor: 'end' as const, dy: 14 }, { x: from + 2, anchor: 'start' as const, dy: -6 }, { x: from + 2, anchor: 'start' as const, dy: 14 },
+      // Beside the line's own start, at its height: on a phone the name is wider than a section, and this place is clear of every bar.
+      { x: from - 4, anchor: 'end' as const, dy: 4 }];
+    const boxOf = (p: typeof spots[number]): Box => ({ x0: p.anchor === 'end' ? p.x - w : p.x, x1: p.anchor === 'end' ? p.x : p.x + w, y0: yLine + p.dy - 11, y1: yLine + p.dy + 3 });
+    const spot = spots.find((p) => { const box = boxOf(p); return box.x0 >= m.l && box.y0 >= 0 && box.y1 <= H - m.b + 2 && ![...bars, ...also, ...placed].some((other) => hit(box, other)); }) ?? spots[0];
+    placed.push(boxOf(spot));
+    return { text, x: spot.x, y: yLine + spot.dy, anchor: spot.anchor };
+  };
+  const baseLine: Box = { x0: m.l, x1: right, y0: yB - 2, y1: yB + 2 };
+  const names = [lineName(`${BASE} pace ${fmtPace(reading.baseline, units)}`, yB, m.l, [rule]), lineName('25% slower', yT, x(20), [baseLine])];
   // On a phone the sections are too narrow for every figure: only the accent bars keep theirs (or, with none, the
   // slowest 5K after 20K); the Values table under the card has every section.
   const anyQualify = reading.vsBaseline.some((_, i) => toneOf(reading, i) === 'qualify');
@@ -794,6 +815,7 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     + `. ${qualifying.length ? `At least 25% slower after 20K: ${qualifying.join(', ')}.` : 'No 5K section after 20K was 25% or more slower.'}`;
   return (
     <div ref={ref} className="split-check-bars">
+      <p className="split-check-axis" aria-hidden="true">Pace per {units === 'mi' ? 'mile' : 'kilometre'}</p>
       <svg width={width} height={H} role="img" aria-label={aria}>
         {ticks.map((v) => (
           <g key={v} className="split-check-gridline">
@@ -811,15 +833,12 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
         })}
         <line className="split-check-base" x1={m.l} x2={m.l + iw} y1={yB} y2={yB} />
         <line className="split-check-threshold" x1={x(20)} x2={m.l + iw} y1={yT} y2={yT} />
+        {names.map((n) => <text key={n.text} className="split-check-line-name" x={n.x} y={n.y} textAnchor={n.anchor}>{n.text}</text>)}
         {/* An even section (0%) is the base line itself: no label, so the ones that moved stand out. */}
         {labels.filter((l) => l.text !== '0%').map((l) => (
           <text key={l.i} x={l.cx} y={l.ly} textAnchor="middle" className={`split-check-bar-label is-${l.tone}`}>{l.text}</text>
         ))}
       </svg>
-      <ul className="split-check-key" aria-hidden="true">
-        <li className="is-base"><i />{BASE} pace, {fmtPace(reading.baseline, units)}</li>
-        <li className="is-threshold"><i />25% slower after 20K</li>
-      </ul>
     </div>
   );
 }

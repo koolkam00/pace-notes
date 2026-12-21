@@ -21,8 +21,9 @@ import {
   type RunnerManifest, type RunnerMatch, type RunnerProfile, type RunnerRace, type RunnerSearchAllow, type RunnerSearchResult,
 } from '@/lib/runner-search';
 import ProfileView from './runner/ProfileView';
-import { MatchRows, NoMatchNext, SearchMore, alikeRows, matchKey } from './runner/SearchResults';
+import { MatchRows, NarrowForm, NoMatchNext, SearchMore, alikeRows, matchKey } from './runner/SearchResults';
 import { NO_COPIES, RecordList, analysed, finishLabel, inCopyEdition, raceLabel } from './runner/records';
+import { displayName } from '@/lib/runner-search';
 
 // The record pieces and the no-match block moved to components/runner/ with lookup version 2; they are still reached
 // from here by the verifiers and scenarios that render them.
@@ -171,6 +172,9 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts,
   const profileController = useRef<AbortController | null>(null);
   const profileHeading = useRef<HTMLHeadingElement>(null);
   const analysisRef = useRef<HTMLDivElement>(null);
+  // True once the visitor has pressed Search in this visit: only then does the "add a first name" field take focus
+  // (a search restored by Back or a reload must not open a phone's keyboard).
+  const pressed = useRef(false);
   const matches = result?.matches ?? [];
 
   const runSearch = useCallback(async (value: string, source: RunnerManifest) => {
@@ -233,13 +237,26 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts,
     window.addEventListener('popstate', restore); return () => { window.clearTimeout(timer); window.removeEventListener('popstate', restore); };
   }, [manifest, runSearch]);
 
+  /** Opens the reading of the chosen races and brings it under the header. */
+  const view = (races: RunnerRace[], source: RunnerManifest) => {
+    trackAnalytics('race_comparison_opened', { selection: races.length === 1 ? 'one' : 'multiple', availability: races.every(race => analysed({ race, manifest: source }, copyEditions)) ? 'eligible' : races.some(race => analysed({ race, manifest: source }, copyEditions)) ? 'mixed' : 'limited' });
+    setConfirmed([...races]); setEditing(false);
+    requestAnimationFrame(() => analysisRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  };
   const openProfile = async (row: RunnerMatch) => {
     if (!manifest) return;
     profileController.current?.abort(); const controller = new AbortController(); profileController.current = controller;
     setProfile(null); setOpened(null); setProfileLoading(matchKey(row)); setProfileError('');
     try {
       const value = await loadRunnerProfile(row.shard, row.position, manifest, controller.signal);
-      if (!controller.signal.aborted) { setProfile(value); setOpened(row); setProfileLoading(null); setListOpen(false); trackAnalytics('runner_profile_opened', {}); }
+      if (controller.signal.aborted) return;
+      setProfile(value); setOpened(row); setProfileLoading(null); setListOpen(false); trackAnalytics('runner_profile_opened', {});
+      // A name with one recorded race of its own, and nothing chosen yet: its reading opens at once (review round 1,
+      // December 19, 2026: ticking the only race and pressing "View the selected race" was two steps of ceremony). The
+      // race stays ticked in its profile, behind "Change". A possible match is never ticked by the page (rule 10), and a
+      // visitor who is combining races keeps the choice.
+      const only = value.races.length === 1 && !value.races[0].possible ? value.races[0] : null;
+      if (only && !selected.length) { setSelected([only]); view([only], manifest); }
     } catch (error) { if (!controller.signal.aborted) { setProfileError(errorMessage(error)); setProfileLoading(null); } }
   };
   // The opened profile's heading takes focus; with the list folded to one row above it, the focus scroll brings it up
@@ -276,23 +293,37 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts,
   const possibleSelected = selected.filter(race => race.possible).length;
   // Only with a selection, as namesFound above: the empty page renders no number.
   const selectionCount = !selected.length ? '' : `${count(selected.length)} ${selected.length === 1 ? 'race' : 'races'} selected${possibleSelected ? ` · includes ${possibleMatchCount(possibleSelected, count)} you selected` : ''}`;
+  /** A search pressed for: the name stays in this history entry, never in the address (see savedRunnerQuery). Repeating a search adds no entry. */
+  const submit = (typed: string) => {
+    pressed.current = true;
+    const value = typed.trim().slice(0, MAX_QUERY);
+    const address = new URL(window.location.href); address.searchParams.delete('q');
+    const href = unitHref(address.pathname + address.search + address.hash, units);
+    const state: unknown = window.history.state;
+    if (state && typeof state === 'object' && (state as { runnerQuery?: unknown }).runnerQuery === value) window.history.replaceState({ runnerQuery: value }, '', href);
+    else window.history.pushState({ runnerQuery: value }, '', href);
+    if (manifest) void runSearch(typed, manifest);
+    else { if (manifestError) setManifestRetry(attempt => attempt + 1); setWaiting(typed); }
+  };
+  /** The first name typed under a surname's results: the two words searched together. */
+  const narrow = (first: string) => { const value = `${first.trim()} ${searched}`.slice(0, MAX_QUERY); setQuery(value); submit(value); };
+  // One typed word: the results offer a field for a first name (a third word would hide a runner's own two-word
+  // records, 72% of recorded names have at most two words, so a name of two or more words gets none).
+  const oneWord = new Set(normalizeRunnerName(searched).split(' ').filter(Boolean)).size < 2;
+  // A very common word typed alone: the count of names that hold it leads, never the few recorded under the one word.
+  const alone = result?.alone ?? null;
+  // The reading is open: the steps that led to it fold to one line, so the answer is the first thing under the heading.
+  const folded = !!confirmed && !editing && selected.length > 0 && !noMatch;
+  const foldedLabel = !selected.length ? '' : selected.length === 1 && manifest ? `${displayName(selected[0].name)} · ${raceLabel(selected[0], manifest)}` : selectionCount;
   const opening = result?.stage === 2 ? (allow.beginnings ? 'Names that start with these words. ' : 'No recorded name has exactly these words, so these are names that start with them. ') : '';
 
   return <>
     <div className="runner-split">
-    <div className="runner-side">
+    <div className="runner-side" hidden={folded}>
     <form className="runner-search-form ph-no-capture" role="search" onSubmit={event => {
       event.preventDefault();
-      // The name stays in this history entry, never in the address (see savedRunnerQuery). Repeating a search adds no entry.
-      const value = query.trim().slice(0, MAX_QUERY);
-      const address = new URL(window.location.href); address.searchParams.delete('q');
-      const href = unitHref(address.pathname + address.search + address.hash, units);
-      const state: unknown = window.history.state;
-      if (state && typeof state === 'object' && (state as { runnerQuery?: unknown }).runnerQuery === value) window.history.replaceState({ runnerQuery: value }, '', href);
-      else window.history.pushState({ runnerQuery: value }, '', href);
-      if (manifest) void runSearch(query, manifest);
-      else { if (manifestError) setManifestRetry(attempt => attempt + 1); setWaiting(query); }
-    }}><label htmlFor="runner-name" className="runner-search-label">Recorded name</label><div className="runner-search-fields"><input id="runner-name" className="input" type="search" enterKeyHint="search" autoComplete="name" maxLength={120} value={query} onChange={event => setQuery(event.target.value)} placeholder="First and last name" aria-describedby="runner-name-help" /><button className="btn btn-secondary runner-search-go" type="submit" aria-busy={busy || undefined}>{busy ? 'Searching…' : 'Find races'}</button></div><p id="runner-name-help" className="runner-note">Marathons and half marathons. Any order, with or without accents; a first name and a surname work best.</p></form>
+      submit(query);
+    }}><label htmlFor="runner-name" className="runner-search-label">Recorded name</label><div className="runner-search-fields"><input id="runner-name" className="input" type="search" enterKeyHint="search" autoComplete="name" maxLength={120} value={query} onChange={event => setQuery(event.target.value)} placeholder="First and last name" aria-describedby="runner-name-help" /><button className={`btn ${selected.length && !confirmed ? 'btn-secondary' : 'btn-primary'} runner-search-go`} type="submit" aria-busy={busy || undefined}>{busy ? 'Searching…' : 'Search'}</button></div><p id="runner-name-help" className="runner-note">Marathons and half marathons. A first name and a surname work best.</p></form>
     {waiting !== null && <p className="runner-note runner-status" role="status">Finding matching names…</p>}
     {manifestError && <div className="runner-error" role="alert"><p>{manifestError}</p><button type="button" className="btn btn-secondary is-compact" onClick={() => setManifestRetry(value => value + 1)}>Try again</button></div>}
     {searchError && <div className="runner-error" role="alert"><p>{searchError}</p>{searched && <button type="button" className="btn btn-secondary is-compact" onClick={() => manifest && void runSearch(searched, manifest)}>Try again</button>}</div>}
@@ -300,14 +331,17 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts,
     </div>
     <div className="runner-main">
     {!searched && starts}
+    <div className="runner-steps" hidden={folded}>
     {manifest && searched && result && !searchLoading && !searchError && <section className="runner-results ph-no-capture" aria-labelledby="runner-results-title">{profile && !listOpen && matches.length > 0
-      ? <p className="runner-results-row"><span id="runner-results-title"><b>{searched}</b> · {namesFound}</span><button type="button" className="btn btn-tertiary" onClick={() => setListOpen(true)}>Change</button></p>
+      ? <p className="runner-results-row"><span id="runner-results-title"><b>{searched}</b> · {alone ? `${count(alone.names)} names` : namesFound}</span><button type="button" className="btn btn-tertiary" onClick={() => setListOpen(true)}>Change</button></p>
       : <>
-      <h2 id="runner-results-title" className="runner-h"><span role="status">{matches.length ? namesFound : result.more ? 'No name listed yet' : 'No matching recorded name'}</span></h2>
-      <p className="runner-note">{matches.length ? `${opening}For “${searched}”. People can share a name: check the races before combining them.` : deadEnd && !result.capped ? 'Try the spelling on the original result, a surname, or fewer name parts.' : `For “${searched}”.`}</p>
-      {/* Only for one typed word: a third word would hide the runner's own two-word records (72% of recorded names have
-          at most two words), so a name of two or more words gets no hint. */}
-      {matches.length > NARROW_ABOVE && !result.alone && new Set(normalizeRunnerName(searched).split(' ').filter(Boolean)).size < 2 && <p className="runner-note runner-narrow">Add a first name to narrow them.</p>}
+      {/* A very common word typed alone leads with how many names hold it and asks for a first name; the few records
+          stored under that one word follow, under their own smaller line (review round 1, December 19, 2026: "3
+          matching names" read as the whole answer for a surname 44,365 names hold). */}
+      <h2 id="runner-results-title" className="runner-h"><span role="status">{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? namesFound : result.more ? 'No name listed yet' : 'No matching recorded name'}</span></h2>
+      {alone ? null : <p className="runner-note">{matches.length ? `${opening}For “${searched}”. People can share a name: check the races before combining them.` : deadEnd && !result.capped ? 'Try the spelling on the original result, a surname, or fewer name parts.' : `For “${searched}”.`}</p>}
+      {(alone || matches.length > NARROW_ABOVE) && oneWord && <NarrowForm key={searched} surname={searched} focus={pressed.current} busy={busy} onNarrow={narrow} />}
+      {alone && matches.length > 0 && <p className="runner-note runner-under">{matches.length === 1 ? 'One record is stored under that one word:' : `${count(matches.length)} records are stored under that one word:`}</p>}
       {/* Each row as a runner recognizes a race: one race by its label, year and distance ("Washington 2014 · marathon"),
           several by their counts, each distance apart, and their span. */}
       {matches.length > 0 && <MatchRows rows={visibleMatches} manifest={manifest} openKey={opened ? matchKey(opened) : null} loadingKey={profileLoading} onOpen={row => void openProfile(row)} alike={alike} />}
@@ -318,11 +352,15 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts,
     {profileError && <div className="runner-error" role="alert"><p>{profileError} Select the match again to retry.</p></div>}
     <div id="runner-profile" className="ph-no-capture">{manifest && profile && opened && <ProfileView profile={profile} manifest={manifest} opened={opened.name} copyEditions={copyEditions} selected={selectedKeys} onToggle={toggleRace} headingRef={profileHeading} />}</div>
     {searched && matches.length > 0 && !searchLoading && !searchError && !selected.length && !confirmed && starts}
+    </div>
+    {/* With the reading open, everything above it is this one line: whose race it is, and Change, which brings the
+        search, the matches and the races back (review round 1, December 19, 2026: the form, the match bar, the profile
+        and a "1 race selected" box stood between the heading and the answer). */}
     {manifest && selected.length > 0 && !noMatch && (confirmed && !editing
-      ? <section className="runner-selection is-quiet ph-no-capture" aria-labelledby="runner-selection-title"><p className="runner-selection-row"><span id="runner-selection-title">{selectionCount}</span><button type="button" className="btn btn-tertiary runner-edit" aria-expanded={false} onClick={() => setEditing(true)}>Edit</button></p></section>
+      ? <section className="runner-selection is-quiet ph-no-capture" aria-labelledby="runner-selection-title"><p className="runner-selection-row"><span id="runner-selection-title">{foldedLabel}</span><button type="button" className="btn btn-tertiary runner-edit" aria-expanded={false} onClick={() => setEditing(true)}>Change</button></p></section>
       : <section className="runner-selection ph-no-capture" aria-labelledby="runner-selection-title"><h2 id="runner-selection-title" className="sr-only">{selectionCount}</h2><ul className="runner-chips">{selected.map(race => <li key={race.key}><span>{raceLabel(race, manifest)} · {finishLabel(race)}{race.distance === 'half' ? <small> · half marathon</small> : !analysed({ race, manifest }, copyEditions) ? <small> · recorded times</small> : null}{race.possible ? <small> · {inline(POSSIBLE_MATCH)}</small> : null}</span><button type="button" onClick={() => toggleRace(race)} aria-label={`Remove ${race.name}, ${raceLabel(race, manifest)}, record ${race.key}`}><span aria-hidden="true" className="runner-chip-x" /></button></li>)}</ul>{possibleSelected ? <p className="runner-note runner-selection-note">Includes {possibleMatchCount(possibleSelected, count)} you selected.</p> : null}<div className="runner-selection-actions">{confirmed
         ? <button className="btn btn-tertiary runner-done" type="button" aria-expanded={true} onClick={() => setEditing(false)}>Done</button>
-        : <button className="btn btn-primary is-compact button-primary" type="button" onClick={() => { trackAnalytics('race_comparison_opened', { selection: selected.length === 1 ? 'one' : 'multiple', availability: selected.every(race => analysed({ race, manifest }, copyEditions)) ? 'eligible' : selected.some(race => analysed({ race, manifest }, copyEditions)) ? 'mixed' : 'limited' }); setConfirmed([...selected]); setEditing(false); requestAnimationFrame(() => analysisRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })); }}>{selected.length === 1 ? 'View the selected race' : `View ${count(selected.length)} selected races`}<Arrow /></button>}<button className="btn btn-tertiary runner-clear" type="button" onClick={() => { setSelected([]); setConfirmed(null); setEditing(false); }}>Clear</button></div></section>)}
+        : <button className="btn btn-primary is-compact button-primary" type="button" onClick={() => view(selected, manifest)}>{selected.length === 1 ? 'View the selected race' : `View ${count(selected.length)} selected races`}<Arrow /></button>}<button className="btn btn-tertiary runner-clear" type="button" onClick={() => { setSelected([]); setConfirmed(null); setEditing(false); }}>Clear</button></div></section>)}
     </div>
     </div>
     {/* The analysis reads under the search and what it found, outside their column (from 900 px it is wider, on the

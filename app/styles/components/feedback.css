@@ -19,6 +19,15 @@
 .page-feedback-options button[aria-disabled='true']:not([aria-pressed='true']) { color: var(--ink-3); border-color: var(--rule); }
 .page-feedback-thanks { margin: var(--s-2) 0 0; font-family: var(--sans); font-size: var(--t-small); color: var(--ink-3); }
 .page-feedback-thanks:empty { margin: 0; }
+/* Where a page ends on this row (the tools, /runners, /report), a phone keeps 48 px between it and the footer's rule:
+   the page's own bottom padding and the footer's 64 px margin had added up to 112 px, so the page seemed to end twice
+   (review round 1, December 19, 2026). */
+@media (max-width: 599.98px) {
+  @supports selector(:has(a)) {
+    body:has(.chapter-end > .page-feedback:last-child) .site-footer { margin-top: var(--s-7); }
+    .tool-page:has(> .chapter-end > .page-feedback:last-child) { padding-bottom: 0; }
+  }
+}
 @media print {
   .page-feedback { display: none; }
 }

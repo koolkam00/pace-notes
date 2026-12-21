@@ -32,7 +32,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { SelectedAnalysis, RunnerRecordDetails, RecordedDetails, NoMatchNext } = require('../components/RunnerSearch.tsx');
 const ProfileView = require('../components/runner/ProfileView.tsx').default;
-const { matchLine, sizeLabel, SearchMore, MatchRows, alikeRows, matchKey } = require('../components/runner/SearchResults.tsx');
+const { matchLine, SearchMore, NarrowForm, MatchRows, alikeRows, matchKey } = require('../components/runner/SearchResults.tsx');
 const { listSummary } = require('../components/runner/ProfileView.tsx');
 const { statusTag, showsLinkWords } = require('../components/runner/records.tsx');
 const tiers = require('../lib/tiers.ts');
@@ -88,7 +88,8 @@ async function units() {
   // Record keys (D18): a bare id is the marathon database's; f and h are themselves; nothing else is a key.
   assert.equal(C.recordKey('123'), 'f123'); assert.equal(C.recordKey('h77'), 'h77'); assert.equal(C.recordKey('f0'), 'f0');
   for (const bad of ['x1', 'f', '01', '1e3', 'f12 3', '-4', 'h1.5']) assert.equal(C.recordKey(bad), null, bad);
-  assert.equal(sizeLabel(74321), '74 KB'); assert.equal(sizeLabel(412000), '412 KB'); assert.equal(sizeLabel(1234567), '1.2 MB');
+  // December 19, 2026 (review round 1): the press that loads more no longer prints a file size, so sizeLabel is gone
+  // with its three expectations (74 KB, 412 KB, 1.2 MB); the press's words are checked further down.
 
   // Metrics: whole seconds; a boundary pace survives; out-of-order or missing times have none; halves have none.
   const base = race(1, 0), changed = race(2, 1, 280), later = race(3, 2, 270);
@@ -210,7 +211,9 @@ async function units() {
   assert.equal(occurrences(view, 'type="checkbox"'), 5); assert.doesNotMatch(view, /checked=""/, 'Nothing is ticked by the page');
   assert.equal(occurrences(view, 'data-tier='), 5, 'Every row shows its edition\'s tier');
   assert.deepEqual([...view.matchAll(/data-offer="(\w+)"/g)].map(m => m[1]), ['report', 'report', 'report', 'times', 'times'], 'Each row says what it offers: the report for a counted marathon, recorded times for a half');
-  assert.match(view, /<p class="runner-list-key">Each row: race, finish and its <a [^>]*href="\/methodology#edition-tiers"[^>]*>results<\/a> label\. <a [^>]*href="\/methodology#link-confidence"[^>]*>Link confidence<\/a>: High for every race\.<\/p>/, 'One key line says what each row holds and the link confidence the rows leave unsaid');
+  // December 19, 2026 (review round 1): the key line no longer describes the row a reader is looking at ("Each row:
+  // race, finish and its results label"); it keeps the one link that explains the results label, then link confidence.
+  assert.match(view, /<p class="runner-list-key"><a [^>]*href="\/methodology#edition-tiers"[^>]*>What the results label means<\/a>\. <a [^>]*href="\/methodology#link-confidence"[^>]*>Link confidence<\/a>: High for every race\.<\/p>/, 'One key line links the results label and says the link confidence the rows leave unsaid');
   assert.doesNotMatch(view.slice(0, view.indexOf('runner-possible-block')), /data-link-tier="high"/, 'An own row with High shows no link words');
   // November 20, 2026 (review m10): the key line is said once, above both lists, counted over both lists' own results.
   assert.equal(occurrences(view, 'class="runner-list-key"'), 1, 'One key line for the profile'); ok(view.indexOf('runner-list-key') < view.indexOf('data-distance="marathon"'), 'The key line stands above both lists');
@@ -250,7 +253,12 @@ async function units() {
   const twoRaces = [{ ...fl(0, 6), position: 7 }, { ...fl(0, 2), position: 8 }, { ...fl(0, 2), position: 9 }];
   assert.deepEqual([...alikeRows(twoRaces, manifest).entries()], [['1:8:Smith, José', '1 of 2 listed alike'], ['1:9:Smith, José', '2 of 2 listed alike']], 'Rows are told apart by their races first; only rows whose races are the same are numbered');
   // The hint for a long list is for one typed word only: a third word would hide most two-word records.
-  ok(/new Set\(normalizeRunnerName\(searched\)\.split\(' '\)\.filter\(Boolean\)\)\.size < 2 && <p className="runner-note runner-narrow">Add a first name to narrow them\.<\/p>/.test(fs.readFileSync(path.join(ROOT, 'components/RunnerSearch.tsx'), 'utf8')), 'No "Add a first name" under a name of two or more words');
+  // December 19, 2026 (review round 1): the note "Add a first name to narrow them." became a field of that name
+  // (NarrowForm), still offered for one typed word only.
+  const searchSource = fs.readFileSync(path.join(ROOT, 'components/RunnerSearch.tsx'), 'utf8');
+  ok(/const oneWord = new Set\(normalizeRunnerName\(searched\)\.split\(' '\)\.filter\(Boolean\)\)\.size < 2;/.test(searchSource) && /\{\(alone \|\| matches\.length > NARROW_ABOVE\) && oneWord && <NarrowForm /.test(searchSource) && occurrences(searchSource, '<NarrowForm ') === 1, 'No "Add a first name" under a name of two or more words');
+  const narrowForm = html(h(NarrowForm, { surname: 'smith', focus: false, busy: false, onNarrow: () => {} }));
+  assert.match(narrowForm, /<form class="runner-narrow-form ph-no-capture"/, 'The first-name field is never captured'); assert.match(narrowForm, /<label for="runner-first-name"[^>]*>Add a first name<\/label>/);
   // November 20, 2026 (review M7): the rows whose name is exactly what was typed come first, then the order before; rows
   // that read the same (one name, one line) are numbered, since the index holds nothing more for a row.
   const rowsOf = [{ ...m, name: 'Smith, José Maria', position: 1 }, { ...m, name: 'Ana Smith', position: 2 }, { ...m, name: 'Smith, José', position: 3, edition: 0 }, { ...m, name: 'José Smith', position: 4, edition: 0 }, { ...m, name: 'Jose A Smith', position: 5 }];
@@ -261,12 +269,15 @@ async function units() {
   assert.deepEqual([...alike.values()], ['1 of 2 listed alike', '2 of 2 listed alike'], 'Two rows of one shown name and one race are numbered');
   assert.equal(alike.size, 2); ok(!alike.has(matchKey(rowsOf[0])), 'A row unlike every other has no number');
   assert.match(html(h(MatchRows, { rows: C.sortMatches(rowsOf, manifest, 'jose smith').slice(0, 2), manifest, openKey: null, loadingKey: null, onOpen: () => {}, alike })), /<small>London 2020 · marathon · 1 of 2 listed alike<\/small>[\s\S]*<small>London 2020 · marathon · 2 of 2 listed alike<\/small>/);
-  // The press states: a size on the button, a refusal past the cap, a second word for a common word.
+  // The press states: what the button lists, a refusal past the cap. December 19, 2026 (review round 1): no file size
+  // and no "these words" on a button; a common word's count moved to the results' heading with the first-name field
+  // under it (RunnerSearch), so SearchMore says neither.
   const more = r => html(h(SearchMore, { result: { matches: [], stage: 1, bytes: 0, alone: null, more: null, capped: null, ...r }, searched: 'smith', busy: false, onMore: () => {} }));
-  assert.match(more({ more: { step: 'whole', bytes: 412000 } }), /List them \(412 KB\)/);
-  assert.match(more({ more: { step: 'beginnings', bytes: 0 } }), /Show names that start with these words</);
+  assert.match(more({ more: { step: 'whole', bytes: 412000 } }), />Show all names</); assert.doesNotMatch(more({ more: { step: 'whole', bytes: 412000 } }), /\d\s?(?:KB|MB)/, 'No file size on a button');
+  assert.match(more({ more: { step: 'beginnings', bytes: 0 } }), /Show names that start with “smith”</);
   assert.match(more({ capped: 'whole' }), /Too many recorded names match to list\. Add another name\./);
-  assert.match(more({ alone: { word: 'smith', names: 81234 } }), /81,234 recorded names include “smith”\.[\s\S]*Add a first name or a surname\./);
+  assert.equal(more({ alone: { word: 'smith', names: 81234 } }), '', 'A common word alone: the heading and the field say it');
+  ok(searchSource.includes('{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? namesFound'), 'The heading leads with the count of names that include the word');
 
   // The selection: a ticked possible match is named wherever the selection is summed up; halves are listed apart,
   // never in a pacing figure.
@@ -287,14 +298,16 @@ async function units() {
 
   // The pacing views as before (round 4 and the report's verdict): kept from the schema 1 checks.
   const twoHtml = render([base, later]);
-  assert.match(twoHtml, /class="rc-multi"/); assert.match(twoHtml, /<h2 id="[^"]*-title" class="sr-only">/);
+  assert.match(twoHtml, /class="rc-multi"/); assert.match(twoHtml, /<h2 id="[^"]*-title" class="rc-hero-title"><span class="rc-hero-race">/); // December 19, 2026 (review round 1): the race in view opens on its answer, so its heading is seen with two races as with one
   assert.doesNotMatch(twoHtml, /runner-numbers|Fastest selected eligible finish|recorded progression/);
   const fading = race(66, 1, 300, { times: POINTS.map(km => Math.round(km * 300 + Math.max(0, km - 30) * 90)) });
   // November 20, 2026 (review m3): the verdict takes the one decimal of the lap list's rows beside it.
-  assert.match(render([fading]), /class="rc-h">A <a [^>]*>sustained slowdown<\/a> from 30K, 30\.0% off the 5–⁠?20K pace\.<\/h3>/);
+  // December 19, 2026 (review round 1): the verdict is the answer panel's sentence, above the tabs, in place of the
+  // pacing list's heading; the words are the same.
+  assert.match(render([fading]), /<p class="rc-hero-sentence is-quiet"><em>A <a [^>]*>sustained slowdown<\/a><\/em> from 30K, 30\.0% off the 5–⁠?20K pace\.<\/p>/);
   assert.match(render([fading]), /Highlighted: the sustained slowdown\./);
   const mileHtml = render([base, held]);
-  assert.match(mileHtml, /<h2 id="[^"]*-title">London 2020, 3:30:59<\/h2>/, 'A faster held result never replaces the eligible finish');
+  assert.match(mileHtml, /<h2 id="[^"]*-title" class="rc-hero-title"><span class="rc-hero-race">London 2020<\/span><span class="sr-only">, <\/span>[\s\S]*?3:30:59[\s\S]*?<\/h2>/, 'A faster held result never replaces the eligible finish'); // December 19, 2026: the heading's markup, same race and finish
   assert.match(mileHtml, /limited analysis/i); assert.match(mileHtml, /Casey Partial/); assert.match(mileHtml, new RegExp(HELD));
   assert.doesNotMatch(render([base, held], 'mi', { listed: new Set([base.key, held.key]) }), /limited analysis|Casey Partial/i, 'A record the open profile lists is not listed again');
   assert.doesNotMatch(mileHtml, /\d\.\d\d\s*mi\b/); assert.match(render([base], 'km'), /\/km/); assert.doesNotMatch(render([base], 'km'), /\d\/mi\b/);
@@ -309,7 +322,7 @@ async function units() {
   ok(isCopyEdition({ city: 'Lakeside', year: 2019 }, copies) && !isCopyEdition({ city: 'Lakeside', year: 2024 }, copies), 'A copy is one city and year');
   const copy = { ...race(70, 0, 290), edition: 9 }, real = { ...race(71, 0, 290), edition: 8 };
   const copyHtml = html(h(SelectedAnalysis, { races: [copy, real], manifest: lake, units: 'mi', copyEditions: copies }));
-  assert.match(copyHtml, /<h2 id="[^"]*-title">Lakeside 2024, [^<]+<\/h2>/); assert.match(copyHtml, /No pacing report: copy of another year’s field/); // November 20, 2026 (D49): was "Recorded times only"
+  assert.match(copyHtml, /<h2 id="[^"]*-title" class="rc-hero-title"><span class="rc-hero-race">Lakeside 2024<\/span><span class="sr-only">, <\/span>/); /* December 19, 2026: the heading's markup */ assert.match(copyHtml, /No pacing report: copy of another year’s field/); // November 20, 2026 (D49): was "Recorded times only"
   assert.doesNotMatch(copyHtml, /largely repeat|rc-multi|Lakeside 2019 ·/, 'No copy in a figure, a focus option or an explanation');
   assert.equal(html(h(SelectedAnalysis, { races: [held, missing], manifest: lake, units: 'mi', copyEditions: copies })), html(h(SelectedAnalysis, { races: [held, missing], manifest: lake, units: 'mi' })));
   const story = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/insights/manifest.json'), 'utf8'));
