@@ -124,7 +124,8 @@ if (fs.existsSync(OUT)) {
   const mainOf = (file) => { const html = fs.readFileSync(path.join(OUT, file), 'utf8'); return html.slice(html.indexOf('<main'), html.indexOf('</main>')); };
   const courseLinks = new Set([...mainOf('courses.html').matchAll(/href="\/courses\/([a-z0-9-]+)"/g)].map((m) => m[1]));
   check(courseLinks.size === races, `/courses links to ${courseLinks.size} race pages; the menu says ${races}`);
-  check(text(mainOf('courses.html')).includes(`${count(races)} have a page of their own`), `/courses does not say "${count(races)} have a page of their own"`);
+  // December 21, 2026: the count moved from a heading over a shorter list ("63 have a page of their own") to the page's dek.
+  check(text(mainOf('courses.html')).includes(`${count(races)} races with a page of their own`), `/courses does not say "${count(races)} races with a page of their own"`);
   const rowsBuilt = (mainOf('tools.html').match(/data-index-row="/g) ?? []).length;
   check(rowsBuilt === toolRows, `/tools lists ${rowsBuilt} rows; the menu says ${toolRows} tools`);
   const homeRow = (mainOf('index.html').match(/<a [^>]*href="\/courses"[^>]*class="home-row"[^>]*>.*?<\/a>/s) ?? mainOf('index.html').match(/<a [^>]*class="home-row"[^>]*href="\/courses"[^>]*>.*?<\/a>/s) ?? [''])[0];
