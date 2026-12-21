@@ -95,7 +95,7 @@
 }
 /* At 200% zoom the glyph leaves the row: the words are the content. */
 @media (max-width: 299.98px) {
-  .irow, .irow.has-lead, .irow.has-lead.is-no { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "line"; }
+  .irow, .irow.has-lead, .irow.has-lead.is-no, .irow.is-plain.has-lead { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "line"; }
   .irow .iglyph, .irow .irow-lead { display: none; }
 }
 
