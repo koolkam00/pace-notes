@@ -6,8 +6,8 @@
  * analysis, the races with a page, the chapters, the charts and the tools. Each hint counts what its page lists, with
  * the page's own noun (December 19, 2026): "race pages" is the number of races /courses links to (the home row for
  * Courses gives the same figure), and "tools" is the number of rows on /tools (lib/index/rows.ts toolRows: the
- * registered tools shown, "Compare your finish" and the two pace charts), not the registry's length. Server only (menuHints reads public/data);
- * the root layout passes the hints to the header as words. scripts/verify-menu.cjs recounts each figure from the files
+ * registered tools shown, "Compare your finish", the two pace charts and the goal pages), not the registry's length.
+ * Server only (menuHints reads public/data); the root layout passes the hints to the header as words. scripts/verify-menu.cjs recounts each figure from the files
  * and reads it back from the built pages.
  */
 import { CHAPTERS } from './chapters';

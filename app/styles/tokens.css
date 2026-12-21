@@ -115,6 +115,8 @@
   --t-label: .8125rem;
   --t-direct: .875rem;
   --t-kicker: .75rem;
+  /* The one tracking of every small capital label (kickers, group titles, column headers, marker plates). */
+  --kicker-track: .09em;
   --t-tick: .75rem;                 /* 12 px, the minimum everywhere */
 
   /* ---------- Space (4 px base) and rhythm ---------- */
