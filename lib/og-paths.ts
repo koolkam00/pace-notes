@@ -16,7 +16,7 @@
  *                                                     (/finish-times, /research)
  *   anything else                                     public/og/default.png
  *
- * The cards are rendered by scripts/build-og-images.cjs (1200x630 PNG, words only), and the cards of the charts, the
+ * The cards are rendered by scripts/build-og-images.cjs (1200x630 PNG: a name or sentence in the share cards' frame), and the cards of the charts, the
  * stories and the course pages by scripts/build-chart-cards.cjs (the site-ten share cards: a figure, its sentence and the
  * page's drawing; lib/share-card.ts); their card lists say which pages have their own card. scripts/verify-seo.cjs checks every og:image in the build exists and is 1200x630, and warns
  * when a page uses a fallback although the script makes a more specific card for it. See docs/SEO.md.

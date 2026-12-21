@@ -103,7 +103,21 @@ export function relax(ys: number[], gap: number, lo: number, hi: number): number
 }
 
 /** Notes in pixel space: text with a halo of the surface, an optional leader to the point. */
-export function Notes({ notes, px, ctx }: { notes?: Note[]; px: (n: Note) => [number, number] | null; ctx: Ctx }) {
+export type Avoid = { x0: number; x1: number; y0: number; y1: number };
+
+/** The boxes of a value axis's labels where they sit on the left end of their gridlines (YGrid without a gutter). */
+export function yLabelBoxes(a: Axis, ticks: number[], at: (v: number) => number, left: number, ctx: Ctx, title?: string): Avoid[] {
+  return ticks.map((v, i) => {
+    const label = tickText(a, v, ctx);
+    return { x0: left, x1: left + tw(title && i === ticks.length - 1 ? `${label} ${title}` : label, T.tick), y0: at(v) - 5 - T.tick + 3, y1: at(v) - 3 };
+  });
+}
+
+export function Notes({ notes, px, ctx, avoid }: {
+  notes?: Note[]; px: (n: Note) => [number, number] | null; ctx: Ctx;
+  /** Text the notes must stay clear of (the value labels on the gridlines): a note that would touch one slides past it. */
+  avoid?: Avoid[];
+}) {
   if (!notes?.length) return null;
   return (
     <g className="cx-notes">
@@ -111,10 +125,24 @@ export function Notes({ notes, px, ctx }: { notes?: Note[]; px: (n: Note) => [nu
         const p = px(n);
         if (!p) return null;
         const [x, y] = p;
-        const tx = x + (n.dx ?? 0), ty = y + (n.dy ?? -10);
+        let tx = x + (n.dx ?? 0);
+        const ty = y + (n.dy ?? -10);
         const text = n.value !== undefined && n.fmt ? n.text.replace('{v}', fmt(n.value, n.fmt, ctx.units)) : n.text;
         const lines = text.split('\n');
         const anchor = n.anchor ?? 'middle';
+        if (avoid?.length) {
+          // The note's own box (a 600-weight line of T.note per line); it moves right past a label it would touch, or
+          // left when that would leave the canvas (December 19, 2026: "30%27.6%" on chart 95).
+          const w = Math.max(...lines.map((l) => tw(l, T.note, 'i600')));
+          const x0 = () => (anchor === 'start' ? tx : anchor === 'end' ? tx - w : tx - w / 2);
+          const y0 = ty - T.note + 2, y1 = ty + (lines.length - 1) * 17 + 3;
+          for (const a of avoid) {
+            if (a.y0 >= y1 || a.y1 <= y0 || a.x0 >= x0() + w + 4 || a.x1 + 4 <= x0()) continue;
+            const right = a.x1 + 6 - x0();
+            if (x0() + right + w <= widthOf(ctx)) tx += right;
+            else tx -= x0() + w + 6 - a.x0;
+          }
+        }
         // On a chart's page a note in ink names the comparison mark, so it reads in full ink beside the signal's label.
         const cls = `cx-note${n.tone === 'signal' ? ' is-signal' : n.tone === 'quiet' ? ' is-quiet' : n.tone === 'ink' && ctx.page ? ' is-strong' : ''}`;
         return (

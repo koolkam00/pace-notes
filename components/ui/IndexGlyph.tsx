@@ -84,7 +84,18 @@ function draw(g: Glyph): JSX.Element {
           const d = g.rows.map((row, i) => (row.tone === tone ? `M${r(x(row.lo))} ${r(y(i))}H${r(x(row.hi))}` : '')).join('');
           return d ? <path key={tone} className={`igs-${tone} ig-span`} data-mark={`span-${tone}`} d={d} /> : null;
         })}
-        <Fills marks={g.rows.map((row, i) => ({ tone: row.tone, d: disc(x(row.mid), y(i), n > 5 ? 2.2 : 3) }))} />
+        {g.caps ? <path className="ig-tick" data-mark="cap" data-n={n * 2} d={g.rows.map((row, i) => `M${r(x(row.lo))} ${r(y(i) - 7)}V${r(y(i) + 7)}M${r(x(row.hi))} ${r(y(i) - 7)}V${r(y(i) + 7)}`).join('')} /> : null}
+        <Fills marks={g.rows.map((row, i) => ({ tone: row.tone, d: disc(x(row.mid), y(i), n > 5 ? 2.2 : n === 1 ? 4 : 3) }))} />
+      </>;
+    }
+    case 'fan': {
+      const y = scale(g.y[0], g.y[1], 4, H - 4), x0 = g.from * W, x1 = W - 2.5;
+      return <>
+        <Base y={y(g.at)} x1={x0} />
+        <path className="a-silhouette" d={`M${r(x0)} ${r(y(g.at))}L${r(x1)} ${r(y(g.lo))}V${r(y(g.hi))}Z`} />
+        <path className="igs-quiet ig-line" d={`M${r(x0)} ${r(y(g.at))}L${r(x1)} ${r(y(g.mid))}`} />
+        <path className={`igs-${g.tone} ig-edge`} data-mark={g.tone} d={`M${r(x1)} ${r(y(g.lo))}V${r(y(g.hi))}`} />
+        <path className="ig-ink" d={disc(x0, y(g.at), 2.6)} />
       </>;
     }
     case 'lines': {

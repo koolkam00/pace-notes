@@ -23,5 +23,7 @@
 .share-verb:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 @media (hover: hover) { .share-verb:hover { background: var(--paper-raised); } }
 .share-note { margin: 10px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
+/* The row alone (no card): it keeps to a width its two verbs fill, never a strip across a wide page. */
+.share.is-plain { max-width: 440px; }
 @media (max-width: 359.98px) { .share-verb { font-size: .9375rem; } }
 @media (prefers-reduced-motion: reduce) { .share-verb { transition: none; } }
