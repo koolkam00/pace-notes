@@ -197,6 +197,8 @@ export type StackedSpec = Common & {
   /** `values: false` keeps a part's numbers off the bars (context parts beside the one the reading is about). */
   parts: { label: string; tone: Tone; values?: boolean }[];
   fmt: Fmt;
+  /** Rows whose signal part keeps the signal; in the others it is drawn in ink. Only a share card sets it (lib/share-card.ts). */
+  lit?: number[];
 };
 
 export type WaffleSpec = Common & {

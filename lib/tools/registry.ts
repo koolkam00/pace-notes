@@ -24,8 +24,9 @@ export interface ToolDefinition {
   group: ToolGroup;
   evidence: ToolEvidence[];
   /**
-   * The tool's share-card accent (scripts/build-og-images.cjs, public/og/tools/<slug>.png). No page draws a per-tool hue
-   * (the redesign spec, section 7.14); changing a value redraws that card.
+   * The tool's former share-card accent. Nothing reads it since December 19, 2026: the tool cards are drawn in the
+   * share cards' frame, with no hue per card (scripts/build-og-images.cjs), and no page draws a per-tool hue (the
+   * redesign spec, section 7.14).
    */
   accent: string;
   /** The index file in public/data/insights that must be in the verified manifest, if any. */

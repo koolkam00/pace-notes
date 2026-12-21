@@ -292,8 +292,8 @@ export function ShareCurve({ curve, xDomain, marks, xTicks, yTicks, label, tickG
 
 /**
  * "Save image" under a beat whose finding has a "From the half" card (public/charts/cards/, drawn by
- * scripts/build-chart-cards.cjs --set half), as the chart frame's actions row words it (components/viz/FrameActions:
- * "Save image"; it read "Save the image" as an underlined link until December 19, 2026). Nothing shows until the card's
+ * scripts/build-chart-cards.cjs --set half), in the words every page uses for it and the look of the chart frame's actions row
+ * (it read "Save the image" as an underlined link until December 19, 2026). Nothing shows until the card's
  * image is in the build.
  */
 export function SaveImage({ slug }: { slug: string }) {
