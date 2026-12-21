@@ -42,11 +42,16 @@ type Props = {
    * while closed ("All numbers · each 5K and mile · 36 rows"); without it the summary is "All numbers" and the count alone.
    */
   name?: string;
+  /**
+   * The fold's name in place of "All numbers", for one table that sits inside a panel and is named by what it holds
+   * ("Table clock times of Boston finishes near 4:00 · 10 rows", the planner's; the site-ten spec, section 0.5).
+   */
+  label?: string;
   children?: ReactNode;
   className?: string;
 };
 
-export default function Values({ id, caption, columns, rows, reading, count, open = false, bare = false, how, name, children, className }: Props) {
+export default function Values({ id, caption, columns, rows, reading, count, open = false, bare = false, how, name, label = 'All numbers', children, className }: Props) {
   const n = count ?? rows?.length;
   const captionId = `${id}-caption`;
   const body = (
@@ -78,7 +83,7 @@ export default function Values({ id, caption, columns, rows, reading, count, ope
       <summary>
         {/* A real space opens the count, so the name reads "All numbers 9 rows" (it ran together as "All numbers9 rows")
             and a narrow line breaks before the count, not inside "All numbers" (round 5 review). */}
-        <span>All numbers{typeof n === 'number' ? <span className="values-count"> {name ? `${name} · ` : ''}{n.toLocaleString('en-US')} {n === 1 ? 'row' : 'rows'}</span> : null}</span>
+        <span>{label}{typeof n === 'number' ? <span className="values-count"> {name ? `${name} · ` : ''}{n.toLocaleString('en-US')} {n === 1 ? 'row' : 'rows'}</span> : null}</span>
         <span className="values-glyph" aria-hidden="true" />
       </summary>
       <div className="values-body">{body}{how ? <HowLink href={how} /> : null}</div>

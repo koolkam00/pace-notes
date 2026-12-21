@@ -430,7 +430,7 @@ async function plannerSplits(h) {
   await run.close();
   const used = named(run, 'tool_used').map(p => `${p.$pathname}:${p.action}`);
   h.check('planner: New York 5:15 opens on course terrain (average 12:01, the Verrazzano climb first), and "Use even pace" shows even pace',
-    before.toggle === 'Use even pace' && before.badge && before.figure === '12:01' && /Paces follow New York’s hills\. The finish stays 5:15:00\./.test(before.basis) && before.line.includes('Climbs: mile 1 (Verrazzano) 12:50')
+    before.toggle === 'Use even pace' && before.badge && before.figure === '12:01' && /Paces follow New York’s hills\. The finish stays 5:15:00\./.test(before.basis) && before.line.includes('Slowest miles: 1 at 12:50/mi (Verrazzano)') /* 2026-12-19: the line names its unit (was "Climbs: mile 1 (Verrazzano) 12:50") */
       && after.toggle === 'Use course terrain' && !after.badge && after.figure === '12:01' && after.basis === 'Every mile at the same pace.' && after.first === '12:01' && before.first !== '' && after.line === '', { before, after });
   h.check('planner: the lead keeps the chapter\'s words in either mode (within 2% of 5:15 pace)', /within 2% of 5:15 pace/.test(before.lead) && after.lead === before.lead && !/even 5:15/.test(after.lead), { before: before.lead, after: after.lead });
   h.check('planner: pressing "Use even pace" leaves the control where it was', Math.abs(after.top - before.top) <= 1, { before: before.top, after: after.top });
@@ -683,7 +683,7 @@ async function terrainFigures(h) {
     JSON.stringify(plan.basis) === '["evidence-research"]' && plan.card.length === 0 && plan.splits.length === 0 && JSON.stringify(plan.data) === '["evidence-data"]'
       && JSON.stringify(plan.head) === '["Mat","Ground","Pace /mi","Clock"]' && JSON.stringify(plan.first) === '["12:01","37:19"]', plan);
   h.check('terrain: the as-run fold of the data panel, with the forewarning (48%, sustained slowdown linked) and the medians as they ran (5K 32:57)',
-    /as run near 5:15/.test(plan.summary) && plan.note.includes('48%') && plan.note.includes('Not splits to copy.')
+    plan.summary === 'Table clock times of New York finishes near 5:15 · 10 rows' /* 2026-12-21: the fold names what it holds (was "All numbers as run near 5:15") */ && plan.note.includes('48%') && plan.note.includes('Not splits to copy.')
       && plan.term === '/methodology#sustained-slowdown' && plan.all5k === '32:57', plan); // 32:52 on 1050; New York 2026 joins the cell (November 4, 2026)
   // November 19, 2026 (the combined release): 32:57. The As run panel is Pace Notes result data (rule 16), the median 5K
   // of New York finishes from 5:10:00 to 5:14:59 in tools/pace-band/new-york/all.json: 1,976 s over 17,566 finishes in 17

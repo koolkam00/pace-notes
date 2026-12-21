@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import AsRunTable, { AsRunNote, MatName } from '@/components/tools/AsRunTable';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
@@ -10,18 +10,19 @@ import PaceBandStrip from '@/components/tools/PaceBandStrip';
 import StretchTables from '@/components/tools/StretchTables';
 import { Choice, CopyLink } from '@/components/tools/ui';
 import { useQueryState } from '@/components/tools/useQueryState';
+import Arrow from '@/components/ui/Arrow';
 import BigNumber from '@/components/ui/BigNumber';
 import Values from '@/components/ui/Values';
 import { loadInsight } from '@/lib/insights';
 import { loadShard, type CourseGoal, type PaceBandIndex, type PaceBandShard } from '@/lib/tools/data';
-import { bandChoice, bandMinute, bandRows, bandView, cardMats, climbs, climbsLine, matRows, tidyChoice, unitSplits, type BandMode } from '@/lib/tools/terrain-band';
+import { bandChoice, bandMinute, bandRows, bandView, cardMats, climbParts, climbs, climbsLine, matRows, tidyChoice, unitSplits, type BandMode } from '@/lib/tools/terrain-band';
 import { MARATHON_KM, perUnit } from '@/lib/tools/pace';
 import { PACE_BAND_INDEX, cellOf, fmtGoal, fmtPace, paceBandShardPath, type PaceBandCell } from '@/lib/tools/pace-band-data';
 import { COURSE_GOAL_FILE, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, courseGoalResult, goalPaceNote, goalShare, goalSpread, publishedGoal, readPlanGoal, roundedNote, type GoalSpread } from '@/lib/tools/plan';
 import { groundNet, groundSliver, lineClock, linePace, matLines, netLabel, paceCardModel, unitLines, type SplitLine } from '@/lib/tools/plan-splits';
 import type { CourseOutline } from '@/lib/tools/course-outline';
 import type { NoTerrainWhy, TerrainCourse, TerrainStrip } from '@/lib/tools/terrain-data';
-import { PACES_LABEL, pacesUnit, stretchesTitle, stripPaces, tidyPaces } from '@/lib/tools/stretch-paces';
+import { PLAN_PACES_LABEL, stretchesTitle, stripPaces, tidyPaces } from '@/lib/tools/stretch-paces';
 import { saveMyRace } from '@/lib/tools/my-race';
 import { formatDuration, formatHM } from '@/lib/tools/time';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
@@ -251,7 +252,7 @@ export interface PlanExample { minutes: number; tolerance: number; n: number; un
  * has terrain splits), the splits, the two things to take away (the pace card and the wristband), then what finishes on
  * that pace did there (Pace Notes data, under its floors, never a prediction).
  */
-export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips = {}, outlines = {}, example = null, how }: {
+export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips = {}, outlines = {}, example = null, how, feedback = null }: {
   courseGoalSha: string | null; paceBandSha: string | null; courses: PlanCourse[];
   /** Each terrain course's corrected route profile (tools/course-terrain.json `strip`), by slug: the ground slivers. */
   strips?: Record<string, TerrainStrip>;
@@ -260,6 +261,8 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
   example?: PlanExample | null;
   /** The page's methods anchor, the last line of the As run fold. */
   how?: string;
+  /** "Was this useful?", drawn by the page and placed in the closing row beside the two doors. */
+  feedback?: ReactNode;
 }) {
   const { units } = useUnits();
   const [q, setQuery, ready, fromUrl] = useQueryState(DEFAULTS);
@@ -452,13 +455,15 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
               <button type="button" className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCard('open')}>Save pace card</button>
               <button type="button" className="btn btn-secondary" onClick={() => printAs('strip')}>Print wristband</button>
             </div>
+            {/* The wristband's one option sits directly under the button it changes and says so ("On the wristband:"),
+                before the note about the other button's picture (December 19, 2026: it read as a setting of the page). */}
+            <div className="plan-wristband">
+              <label className="tool-check band-paces"><input type="checkbox" checked={pacesOn} onChange={(e) => setQuery({ paces: e.target.checked ? '1' : '' })} /><span>{PLAN_PACES_LABEL}</span></label>
+              <Link href={bandHref} className="plan-wristband-more">More wristband options</Link>
+            </div>
             <div className="plan-actions-row">
               <p>The pace card is an image for your lock screen.</p>
               <CopyLink />
-            </div>
-            <div className="plan-wristband">
-              <label className="tool-check band-paces"><input type="checkbox" checked={pacesOn} onChange={(e) => setQuery({ paces: e.target.checked ? '1' : '' })} /><span>{PACES_LABEL}<small>{pacesUnit(units)}</small></span></label>
-              <Link href={bandHref} className="plan-wristband-more">More wristband options</Link>
             </div>
           </div>
   ) : null);
@@ -467,6 +472,8 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
       <p className="sr-only" aria-live="polite">{status}</p>
       {/* The answer, the basis, the splits and the data panel follow the visitor's goal and course: each is .tool-results,
           which recordings leave out (lib/replay-policy.ts), inside the workspace, whose text they mask. */}
+      {/* The frame is the container the two-column rule measures (plan.css). */}
+      <div className="plan-frame">
       <div className="plan-cols">
         <div className="plan-col">
         <form className="plan-form no-print" onSubmit={(e) => e.preventDefault()} aria-label="Your race">
@@ -533,7 +540,8 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
                   options={[{ value: 'mats', label: 'Timing mats' }, { value: 'units', label: units === 'mi' ? 'Every mile' : 'Every km' }]} />
               </div>
               <SplitsTable goal={goal} units={units} terrain={banded} strip={strip} view={view} place={where} />
-              {climbText ? <p className="plan-climbs">{climbText}</p> : null}
+              {/* The slowest miles in a sentence with their unit; with every mile listed above it, the line would repeat the table. */}
+              {climbText && view === 'mats' ? <p className="plan-climbs">{climbParts(climbText).map((part, i, all) => <Fragment key={i}>{i ? ' ' : ''}<span className="nowrap">{part}{i < all.length - 1 ? ',' : ''}</span></Fragment>)}</p> : null}
             </section>
           ) : null}
         </div>
@@ -563,9 +571,9 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
                 {/* How the finishes near the goal ran (Pace Notes data), at the times they ran, never scaled to the goal
                     and never a band: in a fold of this panel, under the forewarning (rule 16). */}
                 {observed ? (
-                  <Values id="plan-asrun-values" how={how} count={10} name={`as run near ${fmtGoal(goal)}`} className="plan-asrun"
+                  <Values id="plan-asrun-values" how={how} count={10} label="Table" name={`clock times of ${isAll ? '' : `${city} `}finishes near ${fmtGoal(goal)}`} className="plan-asrun"
                     caption={<>{asRunCaption}. <AsRunNote sd={observed.all.sd} /></>}>
-                    <AsRunTable cells={{ all: observed.all, held: observed.held, slow: observed.slow }} units={units} short />
+                    <AsRunTable cells={{ all: observed.all, held: observed.held, slow: observed.slow }} units={units} />
                   </Values>
                 ) : null}
               </section>
@@ -574,6 +582,18 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
           {planned && dataError && !goalData.error ? <DataProblem error={dataError} onRetry={retry} /> : null}
         </div>
         </div>
+      </div>
+
+      {/* The page's end (December 19, 2026): one ruled row across the container, the two doors that follow from a plan
+          and "Was this useful?". The planner is a tool, not a chapter read to its end, so it has no finish card and no
+          previous chapter. The doors carry the goal and the course, so they sit in a left-out region (rule 18). */}
+      <div className="plan-end no-print" data-not-edit="" data-track-section="related">
+        <nav className="tool-results plan-doors" aria-label="After your plan">
+          <Link href={planned ? `/tools/compare?t=${fmtGoal(goal)}` : '/tools/compare'}>{planned ? `Compare a ${fmtGoal(goal)} finish` : 'Compare your finish'}<Arrow /></Link>
+          {course?.page ? <Link href={`/courses/${course.slug}`}>See the {course.city} course<Arrow /></Link> : <Link href="/courses">See the courses<Arrow /></Link>}
+        </nav>
+        {feedback}
+      </div>
       </div>
 
       {/* Paper: the wristband strips alone ("Print wristband"), or the one-page plan the browser's own print command

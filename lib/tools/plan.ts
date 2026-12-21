@@ -15,8 +15,11 @@ export const PLAN_GOAL_MAX_S = 480 * 60;
 export const MARATHON_GOAL = { context: 'marathon', min: PLAN_GOAL_MIN_S, max: PLAN_GOAL_MAX_S } as const;
 /** The step of a goal's − and + buttons: 5 minutes. */
 export const GOAL_STEP_S = 300;
-/** The help under a marathon goal field: what it takes, in the two forms most typed, and its range. */
-export const GOAL_HINT = 'Type 3:45 or 345. From 1:30 to 8:00.';
+/**
+ * The help under a marathon goal field, the same words on every tool (December 19, 2026; before, the planner's field
+ * and the other goal tools' said it two ways): the three forms most typed. The range is in the field's message.
+ */
+export const GOAL_HINT = 'Type 4, 345 or 3:59:30';
 /** The one message for a goal the planner cannot use, with no plan on show: "Enter a time from 1:30 to 8:00." */
 export const GOAL_PROBLEM = timeProblem({ min: PLAN_GOAL_MIN_S, max: PLAN_GOAL_MAX_S, format: fmtGoal, kept: false });
 export const EMPTY_GOAL_PROBLEM = GOAL_PROBLEM;

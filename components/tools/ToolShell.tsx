@@ -18,9 +18,9 @@ export function EvidenceBadge({ kind, compact = false }: { kind: ToolEvidence; c
 const unbroken = (title: string) => title.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? <span key={i} className="nowrap">{part}</span> : part));
 
 /**
- * The opener of every /tools page (the site-ten spec, sections 0.3 and 5): one plain crumb line ("Tools", and
- * "Reference" or a parent page for a lookup; none on the two pages the menu names itself, Plan a race and Compare your
- * finish, since December 19, 2026), the H1 in the words the menu uses and one line of purpose. A tool does
+ * The opener of every /tools page (the site-ten spec, sections 0.3 and 5): one plain crumb line ("Tools", the same
+ * word on every tool since December 19, 2026, and a parent page for a page under one; none on the two pages the menu
+ * names itself, Plan a race and Compare your finish), the H1 in the words the menu uses and one line of purpose. A tool does
  * not dress as a chapter: no marker plate and no chapter number over its name, though a tool in the race still ends on
  * its chapter's next card (ToolEnd). The breadcrumb is also JSON-LD. No hue, no rule, no icon, and no row of badges:
  * each badge sits on the panel its evidence feeds.
@@ -57,7 +57,7 @@ export function ToolHeader({ slug, title, dek, crumbs, children }: { slug: strin
   const tool = toolBySlug(slug)!;
   return (
     <ToolPageHeader path={`/tools/${slug}`} title={title ?? tool.title} dek={dek === undefined ? tool.dek : dek} crumbs={crumbs}
-      trail={[...(tool.group === 'reference' ? [['Reference'] as [string]] : []), [tool.title]]}>
+      trail={[[tool.title]]}>
       {children}
     </ToolPageHeader>
   );

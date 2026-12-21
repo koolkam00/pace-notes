@@ -34,6 +34,8 @@ export const PACES_PARAM = 'paces';
 export const tidyPaces = (value: string) => (value === '1' ? '1' : '');
 /** The option's label, then its unit in small type: "Add each stretch’s pace" " (per mile)". */
 export const PACES_LABEL = 'Add each stretch’s pace';
+/** The planner's label for the same option: its box sits among the page's actions, so it names what it changes. */
+export const PLAN_PACES_LABEL = 'On the wristband: add each stretch’s pace';
 export const pacesUnit = (units: UnitSystem) => ` (per ${units === 'mi' ? 'mile' : 'km'})`;
 
 /**

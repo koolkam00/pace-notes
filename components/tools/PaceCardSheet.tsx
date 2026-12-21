@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useCopyLink } from '@/components/tools/ui';
 import Sheet from '@/components/ui/Sheet.client';
 import { paceCardFile, renderPaceCard, savePaceCard, type CardLook } from '@/lib/tools/pace-card';
 import { paceCardAlt, type PaceCardModel } from '@/lib/tools/plan-splits';
@@ -9,6 +10,24 @@ const LOOKS: { value: CardLook; label: string; caption: string }[] = [
   { value: 'night', label: 'Night', caption: 'Night, on a lock screen' },
   { value: 'paper', label: 'Paper', caption: 'Paper, on a lock screen' },
 ];
+
+/**
+ * How to set the picture as a lock screen, by where the panel is open (read from the browser once it is open): an
+ * iPhone or iPad, an Android phone, or a computer, where saving puts the image on the computer and the one useful step
+ * is to open the same plan on the phone (December 19, 2026: the iPhone's three taps were shown to everyone).
+ */
+type Device = 'ios' | 'android' | 'computer';
+const STEPS: Record<Exclude<Device, 'computer'>, string[]> = {
+  ios: ['Save the image to Photos.', 'Open it, tap Share, then Use as Wallpaper.', 'Choose Lock Screen. The phone’s clock sits in the clear space at the top.'],
+  android: ['Save the image.', 'Open it in Photos, tap the three dots, then Use as, then Wallpaper.', 'Choose Lock screen. The phone’s clock sits in the clear space at the top.'],
+};
+function deviceOf(): Device {
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return 'android';
+  // An iPad asks for the desktop site and calls itself a Mac; it is the one "Mac" with a touch screen.
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  return window.matchMedia('(pointer: coarse)').matches ? 'ios' : 'computer';
+}
 
 /** The time and the date a lock screen would show now, for the preview's clock (the device's own, never a typed figure). */
 function lockClock(now: Date): { time: string; date: string } {
@@ -30,6 +49,9 @@ export default function PaceCardSheet({ open, onClose, model, kicker }: { open: 
   const [failed, setFailed] = useState(false);
   const [save, setSave] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle');
   const [clock, setClock] = useState<{ time: string; date: string } | null>(null);
+  const [device, setDevice] = useState<Device>('ios');
+  useEffect(() => { setDevice(deviceOf()); }, []);
+  const { copied, copy } = useCopyLink();
   const key = `${look}|${JSON.stringify(model)}`;
   const current = image && image.key === key ? image : null;
 
@@ -85,6 +107,14 @@ export default function PaceCardSheet({ open, onClose, model, kicker }: { open: 
             ))}
           </div>
         </div>
+        {/* On a computer the one step comes before the tall picture, or it sits under the fold of the panel. */}
+        {device === 'computer' ? (
+          <p className="pace-card-desk">
+            Saving here puts the image on this computer. To set it on your phone, open this plan there:{' '}
+            <button type="button" className="pace-card-copy" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
+            <span className="sr-only" aria-live="polite">{copied ? 'Link copied to the clipboard' : ''}</span>
+          </p>
+        ) : null}
         <figure className="pace-card-figure">
           <div className={`pace-card-phone is-${look}${current ? '' : failed ? ' is-failed' : ' is-rendering'}`} aria-busy={!current && !failed ? true : undefined}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -95,11 +125,7 @@ export default function PaceCardSheet({ open, onClose, model, kicker }: { open: 
           </div>
           <figcaption>{caption}</figcaption>
         </figure>
-        <ol className="pace-card-steps">
-          <li>Save the image to Photos.</li>
-          <li>Open it, tap Share, then Use as Wallpaper.</li>
-          <li>Choose Lock Screen. The phone’s clock sits in the clear space at the top.</li>
-        </ol>
+        {device === 'computer' ? null : <ol className="pace-card-steps">{STEPS[device].map((step) => <li key={step}>{step}</li>)}</ol>}
       </div>
       <div className="pace-card-save" data-not-edit="">
         <button type="button" className="btn btn-primary pace-card-save-button" disabled={!current || save === 'busy'} onClick={onSave}>{save === 'saved' ? 'Saved' : 'Save image'}</button>

@@ -154,7 +154,8 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   assert.match(goal, /^<div class="tool-goal plan-goal"><div class="tool-stepper"><button type="button" aria-label="Goal: 5 minutes faster">−<\/button>/, 'the − button leads, named with its step');
   assert.match(goal, /<button type="button" aria-label="Goal: 5 minutes slower">\+<\/button><\/div><\/div>$/, 'the + button closes');
   assert.match(goal, /<label for="g">Goal finish time<\/label><input id="g" inputMode="decimal" autoComplete="off" spellCheck="false" enterKeyHint="done" aria-describedby="g-hint" value="4:00"\/>/i, 'a labelled input with a numeric keypad, described by its hint');
-  assert.match(goal, /<p class="tool-field-hint" id="g-hint">Type 3:45 or 345\. From 1:30 to 8:00\./, 'the hint says what is taken');
+  // 2026-12-19: one hint wording on every goal field ("Type 4, 345 or 3:59:30", the planner's); the range is in the message.
+  assert.match(goal, /<p class="tool-field-hint" id="g-hint">Type 4, 345 or 3:59:30 </, 'the hint says what is taken');
   assert.match(goal, /<span class="sr-only" role="status"><\/span>/, 'the polite live region is in the page, empty');
   assert.doesNotMatch(goal, /aria-invalid/, 'a value from the parent is never flagged');
   // The ends of the range: the button that would leave it is aria-disabled, never removed.

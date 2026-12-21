@@ -3,12 +3,12 @@
 import type { ReactNode } from 'react';
 import TimeField, { type TimeFieldProps } from '@/components/tools/TimeField';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
-import { MARATHON_GOAL } from '@/lib/tools/plan';
+import { GOAL_HINT, MARATHON_GOAL } from '@/lib/tools/plan';
 
 /** One minute: the goal field's step. */
 export const GOAL_FIELD_STEP_S = 60;
-/** The help under the goal field: the three forms most typed. */
-export const GOAL_FIELD_HINT = 'Type 4, 345 or 3:59:30';
+/** The help under the goal field: the three forms most typed, the one wording of every goal field (lib/tools/plan.ts). */
+export const GOAL_FIELD_HINT = GOAL_HINT;
 
 /**
  * The goal field (the site-ten spec, section 2): one large time between two round steppers, for any page that asks for a

@@ -17,7 +17,7 @@ export const metadata = pageMetadata({
 export default function MarathonPaceChartPage() {
   return (
     <div className="tool-page goal-chart-page">
-      <ToolPageHeader path="/tools/marathon-pace-chart" title="Marathon pace chart" trail={[['Reference'], ['Marathon pace chart']]}
+      <ToolPageHeader path="/tools/marathon-pace-chart" title="Marathon pace chart" trail={[['Marathon pace chart']]}
         dek={<>Every goal from {first} to {last}: the pace per mile and per km, and the time at each 5K mat and halfway at an even pace.</>}>
         <p className="print-only goal-chart-print-note">Pace Notes marathon pace chart. Even pace for each goal. splithappens.run/tools/marathon-pace-chart</p>
       </ToolPageHeader>
