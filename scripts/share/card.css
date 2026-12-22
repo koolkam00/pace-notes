@@ -88,7 +88,7 @@ p { margin: 0; }
 /* Tall with no drawing: the kicker stays at the top and the figure with its sentence stands as one block in the middle
    of the room under it, never on the foot under an empty field (December 19, 2026). */
 .is-tall.is-bare .sc-txt { bottom: 164px; display: flex; flex-direction: column; }
-.is-tall.is-bare .sc-k { margin-bottom: auto; }
+.is-tall.is-bare .sc-k, .is-tall.is-bare .sc-n { margin-bottom: auto; }
 .is-tall.is-bare .sc-txt > :last-child { margin-bottom: auto; }
 .is-tall.is-bare .sc-f { font-size: 300px; margin: 44px 0 36px; }
 /* A long sentence beside a drawing: the words take more of the width (scripts/share/cards.cjs sets it). */

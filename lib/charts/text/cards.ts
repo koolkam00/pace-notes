@@ -34,7 +34,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'only-1-in-20-under-3': (v) => ({ sentence: `of finishes came in under 3:00. Another ${pct(n(v.sub3to4))} took between 3:00 and 4:00.` }),
   'men-bunch-at-round-marks': (v) => ({ sentence: `as many men’s finishes in the minute before 3:00 as in the minute after. For women’s, ${ratio(n(v.women), 2)}.`, wide: { xTitle: 'minute before over minute after' } }),
   'long-back-of-the-field': (v) => ({ sentence: `behind the median: the slowest 1% of a typical edition. The quickest 1% were ${mins(v.front)} minutes ahead.` }),
-  'kick-just-under-the-mark': (v) => ({ sentence: `of 2:59 finishes ran 40K to the finish quicker than 35–40K. Of 3:00 finishes, ${pct(n(v.b))} did.`, wide: { notes: [0, 3] } }),
+  'kick-just-under-the-mark': (v) => ({ sentence: `of 2:59 finishes ran 40K to the finish quicker than 35–40K. Of 3:00 finishes, ${pct(n(v.b))} did.`, wide: { notes: [0, 3], yTicks: [0.5, 0.8] } }),
   'even-ten-minute-marks': () => ({ sentence: 'as sharp a drop in finishes across marks like 3:10 as across the minutes nearby.', wide: { xTitle: 'drop across the mark' } }),
   'fields-stretching-out': (v) => ({ sentence: `added to the spread of Berlin’s middle 80% of finishes. All ${n(v.races)} races compared spread out.` }),
   'quick-double-mostly-slower': (v) => ({ sentence: `of quick doubles under 3:30 had the faster finish second. A year apart, ${pct(n(v.yr))} did, in records linked by name.`, wide: { xTitle: 'second finish quicker' } }),
@@ -42,7 +42,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   // Pacing
   'same-20k-different-finish': (v) => ({ sentence: `at the finish after a first 5K ${pct(n(v.cut))}+ quicker than the pace to 20K that followed, on the same 20K split.` }),
   'second-20k-rarely-quicker': (v) => ({ sentence: `of finishes ran 20–40K quicker than 0–20K. Of finishes under 3:00, ${pct(n(v.sub3), 1)} did.` }),
-  'two-ways-to-run-359': () => ({ sentence: 'than their own average pace for the first 15K: finishes of 3:59 with a sustained slowdown.', wide: { yTitle: 'slower' } }),
+  'two-ways-to-run-359': () => ({ sentence: 'than their own average pace for the first 15K: finishes of 3:59 with a sustained slowdown.', wide: { yTitle: 'slower', yTicks: [0.1], notes: [] } }),
   'rarely-back-to-early-pace': (v) => ({ sentence: `of sustained slowdowns that began before 35K had a later 5K within ${pct(n(v.thr))} of the early pace.` }),
   'bigger-fade-later-finish': (v) => ({ sentence: `over 35–40K than over 5–20K: the median ${hm(v.slow_lo)}–${hm(n(v.slow_lo) + n(v.band))} finish. For ${hm(v.fast_lo)}–${hm(n(v.fast_lo) + n(v.band))}, ${pct(n(v.fast))}.`, wide: { colTitle: 'against 5–20K pace' } }),
   'where-the-slow-day-happened': () => ({ sentence: 'of the gap between quickest and slowest finish opened after 20K, in records linked by name.', wide: { notes: [] } }),
