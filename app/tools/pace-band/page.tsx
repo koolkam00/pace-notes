@@ -68,7 +68,7 @@ export default function PaceBandPage() {
     <div className="tool-page">
       <ToolHeader slug="pace-band" />
       <PaceBand indexSha={indexSha} profiles={profiles} unpublished={unpublished} cities={cities} terrain={terrain} why={terrainIndex ? why : null} how="/methodology#tools-pace-band" />
-      <ToolEnd path="/tools/pace-band" how="/methodology#tools-pace-band" numbers />
+      <ToolEnd path="/tools/pace-band" />
     </div>
   );
 }

@@ -135,7 +135,7 @@ export function useCopyLink() {
  * Copy link, and Print only where a page's result is made to print (`print`: the pace calculator's splits, the qualifying
  * list; the planner and the pace band pass their own print buttons as `extra`). `.share-bar` keeps these out of the count
  * of tool edits (components/SiteAnalytics.tsx): a copied link is counted on its own, and so is printing. A tool with no
- * print action carries `CopyLink` on its result card instead (round 6: a lone outlined button on its own row).
+ * print action carries `CopyLink` under its result instead.
  */
 export function ShareBar({ print = false, extra }: { print?: boolean; extra?: ReactNode }) {
   const { copied, copy } = useCopyLink();
@@ -146,34 +146,30 @@ export function ShareBar({ print = false, extra }: { print?: boolean; extra?: Re
           primary button). */}
       {extra}
       {print ? <button type="button" className="btn btn-secondary" data-not-edit onClick={() => window.print()}>Print</button> : null}
-      <button type="button" className="tool-copy-button" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
+      <span className="tool-copy"><button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button></span>
       <span className="sr-only" aria-live="polite">{copied ? 'Link copied to the clipboard' : ''}</span>
     </div>
   );
 }
 
 /**
- * Copy link on the result it shares (round 6): a quiet text button, 44 px tall, in the share bar's classes so a copied
- * link is never counted as an edit. It sits in the card's foot row (ReadingFoot), never beside the kicker, so a kicker
- * keeps its one line at every phone width.
+ * Copy link under the answer it shares: the share row's lone verb (components/share/ShareRow.client.tsx, `is-single`), a
+ * 48 px text button at the left edge, the same on every tool (December 22, 2026; before it sat inside four tools' night
+ * cards, at the right, and as a smaller link elsewhere). `.share-bar` keeps it out of the count of edits.
  */
 export function CopyLink() {
   const { copied, copy } = useCopyLink();
   return (
-    <span className="tool-share share-bar no-print tool-copy">
-      <button type="button" className="tool-copy-button" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
+    <div className="tool-share share-bar no-print tool-copy">
+      <button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
       <span className="sr-only" aria-live="polite">{copied ? 'Link copied to the clipboard' : ''}</span>
-    </span>
+    </div>
   );
 }
 
-/**
- * A night card's foot row: its evidence badge (if it has one) at the left and Copy link at the right, so every tool
- * shares its result from the same place.
- */
-export function ReadingFoot({ badge, copy = true, className }: { badge?: ReactNode; copy?: boolean; className?: string }) {
-  if (!badge && !copy) return null;
-  return <div className={`tool-reading-foot${badge ? '' : ' is-copy-only'}${className ? ` ${className}` : ''}`}>{badge ?? null}{copy ? <CopyLink /> : null}</div>;
+/** A night card's foot: its evidence badge. Copy link is under the card (CopyLink), never inside it. */
+export function ReadingFoot({ badge, className }: { badge: ReactNode; className?: string }) {
+  return <div className={`tool-reading-foot${className ? ` ${className}` : ''}`}>{badge}</div>;
 }
 
 /**

@@ -271,6 +271,14 @@ A card whose takeaway fails its guard is withdrawn (rule 13): the row then offer
 
 **Copy.** Note under the first use: "The picture is what a link to this page shows in a message."
 
+**Built differently (review round 2, December 22, 2026).** Where this section and the list differ, the list is what is built.
+- The card is not drawn on the page, so there is no note: under a chart it was a smaller second copy of the same picture. It is the link's image and what "Save image" hands over. On a chart page the row sits in the chart's actions, directly under the plot, with "Table N rows".
+- One verb alone is a 48 px text button at the left edge, with no rules. There is no "Share this ..." kicker.
+- The sentence is written for the card and begins where the figure stops; `scripts/verify-share.cjs` fails one that says the figure again. A story's card draws the story's own chart.
+- The course card opens on the race's name in the serif (54 px; 80 px on the portrait card), not on a kicker: in a message a reader must know which race before the figure means anything. The profile's ends read "Start" and "Finish, 26.2 mi" on every course.
+- The wide card's plot is cut to what reads at a phone's width; the portrait card keeps the full axes.
+- A withdrawn chart's link shows a title-only card (theme, number, neutral title) in place of the section's card.
+
 ---
 
 ## 7. Course page top (`s7-course.html`)

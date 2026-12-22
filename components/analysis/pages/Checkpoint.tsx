@@ -38,7 +38,7 @@ export default function Checkpoint() {
   return (
     // The dek qualifies the H1 (critic round 4: a question dek the H1 had already answered): the group passed the mat in
     // the 2-minute window that holds even pace, on every course.
-    <AnalysisShell path={PATH} numbers title={under} dek={`Finishes passing ${v.mat_km}K in ${hm(v.band_min)}–${hm(v.band_min + 2)}, every course.`} answer={answer}>
+    <AnalysisShell path={PATH} title={under} dek={`Finishes passing ${v.mat_km}K in ${hm(v.band_min)}–${hm(v.band_min + 2)}, every course.`} answer={answer}>
       <Beat id="cushion" track="chapter-1" label="The cushion" title={cushion}><Cushion goal={v.goal_min} mat={v.mat_km} /></Beat>
       <ExploreBeat track="chapter-2">
         <CheckpointExplorer summary={summary} initial={row ? { row, checkpoint: v.mat_km, elapsed: even } : null} />

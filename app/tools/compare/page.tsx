@@ -22,7 +22,7 @@ export default function ComparePage() {
     <div className="tool-page cmp-page">
       <ToolPageHeader path={PATH} title={TITLE} trail={[[TITLE]]} />
       <CompareFinish initial={{ sha: index.files[COMPARE_ALL].sha256, dist: all.groups[groupKey('all', 'all')], example: { minute, line: courseLine(all, minute) } }} />
-      <ToolEnd path={PATH} how="/methodology#tools-compare" />
+      <ToolEnd path={PATH} />
     </div>
   );
 }

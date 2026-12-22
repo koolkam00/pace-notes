@@ -117,8 +117,6 @@
 .profile-refinements > summary::-webkit-details-marker { display: none; }
 .profile-refinements > summary::marker { content: ''; }
 /* The same plus/minus as Values. */
-.profile-refinements > summary::after { content: '+'; flex: none; width: 22px; font-size: 1.25rem; font-weight: 400; line-height: 1; text-align: center; color: var(--ink); }
-.profile-refinements[open] > summary::after { content: '−'; }
 .profile-refinements > summary:hover { color: var(--ink); }
 .profile-refinements > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .profile-refinements[open] > summary { margin-bottom: var(--s-2); }

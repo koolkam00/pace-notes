@@ -4,6 +4,8 @@
  *   public/og/default.png          the site's own card (the home page and every page without a card of its own)
  *   public/og/stories/<slug>.png   a story whose share card is withdrawn (kicker and title); every other story's card
  *                                  is the share card of scripts/build-chart-cards.cjs --set stories
+ *   public/og/charts/<n>.png       a chart whose share card is withdrawn with its reading (theme, number and neutral
+ *                                  title, December 22, 2026: its link showed the section's card); the rest are share cards
  *   public/og/tools/<slug>.png     one per tool in lib/tools/registry.ts (its name and its line on /tools), "Compare
  *                                  your finish", and the marathon and half-marathon pace charts
  *   public/og/tools/marathon-pace/<goal>.png  one per goal page in GOAL_PAGE_MINUTES (lib/tools/pace-chart.ts): "4:00
@@ -56,7 +58,7 @@ const WIDTH = 1200;
 const HEIGHT = 630;
 const MAX_BYTES = 120 * 1024;
 const CHUNK_KEY = 'pace-notes-og';
-const GROUPS = ['stories', 'tools', 'courses', 'pages', 'sections'];
+const GROUPS = ['charts', 'stories', 'tools', 'courses', 'pages', 'sections'];
 
 // ---------- TypeScript registries (the same require hook as scripts/verify-units.cjs) ----------
 
@@ -162,6 +164,14 @@ function cardSpecs() {
   // scripts/build-chart-cards.cjs --set stories|courses, December 19, 2026). This script draws its card for one only
   // while that card is withdrawn with its reading (AGENTS rule 13), so the page still has a picture of its own.
   const shared = new Set(require('./share/planned.cjs').plannedShareCards().map((file) => file.replace(/^\/og\//, '')));
+  // A chart whose reading is withdrawn: its theme and number over the neutral title its page shows. No reading.
+  const { CATALOG, readChart } = require(path.join(ROOT, 'lib/charts-server.ts'));
+  const { chartWords } = require(path.join(ROOT, 'lib/charts/registry.ts'));
+  const { THEME_NAMES } = require(path.join(ROOT, 'lib/charts/types.ts'));
+  for (const item of CATALOG) {
+    if (shared.has(`charts/${item.number}.png`)) continue;
+    cards.push({ file: `charts/${item.number}.png`, eyebrow: `${THEME_NAMES[item.theme]} · No. ${item.number} of ${CATALOG.length}`, title: chartWords(item, readChart(item.slug)).title, page: `/charts/${item.number}` });
+  }
   // A published story only: a half story needs the half data in this build (lib/stories.ts storyPublished).
   for (const story of STORIES.filter(storyPublished)) {
     if (shared.has(`stories/${slug(story.slug)}.png`)) continue;

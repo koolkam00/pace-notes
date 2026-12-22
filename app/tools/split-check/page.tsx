@@ -25,7 +25,7 @@ export default function SplitCheckPage() {
       <ToolHeader slug="split-check" />
       <SplitCheck indexSha={indexSha} archetypesSha={archetypesSha}
         bandCourses={bandCourses} otherCourses={otherCourses(index)} />
-      <ToolEnd path="/tools/split-check" how="/methodology#tools-split-check" />
+      <ToolEnd path="/tools/split-check" />
     </div>
   );
 }

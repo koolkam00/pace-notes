@@ -65,6 +65,8 @@ export type Note = {
   dy?: number;
   /** Draw a leader from the text to the point. */
   leader?: boolean;
+  /** A strip's note only: a short upright at `x` across its row (a mean at its true place on the axis), the text under it. */
+  mark?: boolean;
   /** A page label only: the value its mark stands at, when the text sits higher than the mark (its leader runs down to it). */
   to?: number;
 };

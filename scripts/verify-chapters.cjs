@@ -19,11 +19,10 @@
 //   7b. Every card in the chain carries a figure: each page's reading (the first page of a chapter: its lead) has one.
 //   9. Every beat heading (h2.t-h2) is a beat's finding in one clause: at most 12 words (with the export). The analyses'
 //      and the tools' headings are reported as notes until their package shortens them; every other page fails.
-//  11. One way to a page's methods (with the export): an All numbers fold ends on them and the closing row has no "How we
-//      know", or the row has it and no fold does; never both (a short list of tools keeps the row, ROW_WITH_NUMBERS).
+//  11. One way to a page's methods (with the export): a page's tables end on them ("How these were measured") and no
+//      closing row carries "How we know" (December 22, 2026: the closing stack is next card, way back, feedback).
 //   6. The shell's components rendered on the server: the closing stack (its related section, the one next card last in
-//      its pagination nav as S2 and S3 follow it, no also rows, the way back, How we know unless the page's All numbers
-//      carries it (how={false}), PageFeedback; the finish
+//      its pagination nav as S2 and S3 follow it, no also rows, the way back, PageFeedback, in that order; the finish
 //      card on /tools/plan; a next chapter's lead and key), the rail's current page, the chapter list's variants and
 //      the crumbs.
 //
@@ -354,12 +353,13 @@ if (hasOut) {
 }
 
 // ---------- 11. One way to a page's methods ----------
-// One pattern on every page (release, October 20, 2026): a page whose figures sit in an "All numbers" fold ends that
-// fold on "How these were measured" and its closing row is the way back alone, as a story's is; a page without one keeps
-// "How we know" in its closing row (the footer keeps its own link to /methodology on every page since December 19, 2026). Never both, never two
-// anchors. The tools whose only fold holds their own calculations or official standards keep the row: "measured" would
-// not be true of them.
-const ROW_WITH_NUMBERS = {
+// One pattern on every page: a page whose measured figures sit in a table fold ends that fold on "How these were
+// measured", and its closing stack is the next card, the way back and feedback. Until December 22, 2026 a page without
+// such a fold kept "How we know" at the right of its closing row, so the end of a page had two layouts; the footer links
+// the methods on every page. The folds named here hold the visitor's own calculations or official standards, for which
+// "measured" would not be true.
+const NOT_MEASURED = {
+  '/tools/pace-band': 'its built folds are the visitor\'s own even splits; the observed mats load in the browser, and that fold ends on its methods',
   '/tools/split-check': 'its fold is the visitor\'s own splits (drawn in the browser)',
   '/tools/pace-calculator': 'its fold is the watch table, a calculation from the visitor\'s inputs',
   '/tools/qualifying': 'its fold is Boston\'s published cut-offs, official figures',
@@ -369,7 +369,7 @@ if (hasOut) {
   const pages = [];
   const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) { if (e.name !== '_next') walk(f); } else if (e.name.endsWith('.html')) pages.push(f); } };
   walk(OUT);
-  let folds = 0, rows = 0;
+  let folds = 0;
   for (const file of pages) {
     const route = '/' + path.relative(OUT, file).replace(/\\/g, '/').replace(/(\/index)?\.html$/, '').replace(/^index$/, '');
     if (route === '/methodology' || route === '/404') continue;
@@ -377,17 +377,18 @@ if (hasOut) {
     const main = html.slice(Math.max(0, html.indexOf('<main')));
     const row = (main.match(/class="chapter-how"/g) || []).length;
     const how = [...new Set([...main.matchAll(/<a\b[^>]*class="values-how-link"[^>]*href="([^"]+)"|<a\b[^>]*href="([^"]+)"[^>]*class="values-how-link"/g)].map((m) => m[1] || m[2]))];
-    const numbers = /<summary><span>Tables?<span/.test(main);
-    check(row <= 1, route, `${row} "How we know" links in its closing stack`);
-    check(!(row && how.length), route, 'carries its methods twice: "How we know" in the closing row and "How these were measured" in its All numbers');
-    check(how.length <= 1, route, `its All numbers link ${how.length} different methods anchors (${how.join(', ')})`);
-    if (numbers && row && !ROW_WITH_NUMBERS[route]) check(false, route, 'has an All numbers fold but keeps "How we know" in its closing row: end the fold on "How these were measured" (Values or AllNumbers `how`) and pass how={false}');
+    const numbers = /<summary><span>Tables?(?:<| )/.test(main); // "All numbers" until December 22, 2026
+    check(row === 0, route, 'has "How we know" in its closing row: the stack is the next card, the way back and feedback');
+    // The way back stands before the feedback, on every page that has both.
+    const prevAt = main.lastIndexOf('class="chapter-prev"'), askedAt = main.lastIndexOf('page-feedback');
+    if (prevAt > 0 && askedAt > 0) check(prevAt < askedAt, route, 'asks for feedback before its way back');
+    check(how.length <= 1, route, `its tables link ${how.length} different methods anchors (${how.join(', ')})`);
+    if (numbers && !how.length && !NOT_MEASURED[route]) check(false, route, 'has a table fold that does not end on "How these were measured" (Values or AllNumbers `how`)');
     if (how.length) folds++;
-    if (row) rows++;
   }
-  for (const route of Object.keys(ROW_WITH_NUMBERS)) check(built(route), route, 'is listed in ROW_WITH_NUMBERS but not built');
-  check(folds >= 40, 'methods links', `only ${folds} pages end an All numbers on their methods (stories, analyses and course pages should)`);
-  notes.push(`methods: ${folds} pages close an All numbers on them, ${rows} keep "How we know" in the closing row`);
+  for (const route of Object.keys(NOT_MEASURED)) check(built(route), route, 'is listed in NOT_MEASURED but not built');
+  check(folds >= 40, 'methods links', `only ${folds} pages end their tables on their methods (stories, analyses and course pages should)`);
+  notes.push(`methods: ${folds} pages close their tables on them`);
 }
 
 // ---------- 6. The components, rendered ----------
@@ -395,7 +396,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const render = (file, props) => renderToStaticMarkup(React.createElement(require(path.join(root, file)).default, props));
 const hrefs = (html) => [...html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
-test('ChapterEnd on a story: related section, one next card, no also rows, the way back, How we know (or none, how={false}), feedback', () => {
+test('ChapterEnd on a story: related section, one next card, no also rows, the way back, feedback', () => {
   const html = render('components/ChapterEnd.tsx', { path: '/stories/round-numbers' });
   assert.match(html, /^<div class="chapter-end" data-track-section="related">/);
   const nav = /<nav class="chapter-next story-pagination"[^>]*>([\s\S]*?)<\/nav>/.exec(html);
@@ -406,13 +407,12 @@ test('ChapterEnd on a story: related section, one next card, no also rows, the w
   assert.ok(!hrefs(html).includes('/tools/marathon-pace/4-00'), 'no also-in-this-chapter row: one way forward (spec section 00, cut 4)');
   assert.doesNotMatch(html, /chapter-also/);
   assert.ok(hrefs(html).includes('/analyses/where-time-is-gained'), '← previous');
-  assert.ok(hrefs(html).includes('/methodology#story-round-numbers'), 'How we know');
   assert.match(html, /<aside class="page-feedback/);
-  // A story keeps its methods at the foot of its All numbers (StoryPage), so its row is the way back alone: one way to
-  // /methodology per phone screen (round 6).
-  const story = render('components/ChapterEnd.tsx', { path: '/stories/round-numbers', how: false });
-  assert.ok(!hrefs(story).some((h) => h.startsWith('/methodology')), 'how={false}: no methods link in the closing stack');
-  assert.ok(hrefs(story).includes('/analyses/where-time-is-gained'), 'how={false}: still the way back');
+  assert.ok(html.indexOf('chapter-prev') < html.indexOf('page-feedback'), 'the way back, then feedback');
+  // December 22, 2026: the methods are at the foot of the page's tables and in the footer, never in the closing stack.
+  assert.ok(!hrefs(html).some((h) => h.startsWith('/methodology')), 'no methods link in the closing stack');
+  const tool = render('components/ChapterEnd.tsx', { path: '/tools/predictor', back: { href: '/tools', label: 'All tools' } });
+  assert.match(tool, /<a\b[^>]*href="\/tools"[^>]*>[\s\S]*?<span>All tools<\/span>/, 'a tool goes back to every tool');
 });
 // December 22, 2026: the night card is the way from one research page to the next; a tool, a course page, the runner
 // search and the race report go on by one ruled row (components/NextDoor.tsx), whose line for a tool is the tool's own

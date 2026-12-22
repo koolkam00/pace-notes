@@ -60,18 +60,18 @@ export function ToolHeader({ slug, title, dek, children }: { slug: string; title
 }
 
 /**
- * How a tools page ends (the redesign spec, section 2.6): a tool in the race ends on the chapter's closing stack (the next
- * page as a ruled row, then the strip); a reference tool on the strip alone (EndStrip): back to every tool, how we know,
- * and "Was this useful?". One way forward, one way back. `numbers`: the page's "All numbers" of measured figures ends on its
- * methods link (the goal pages, the planner's mats, the pace band's observed mats, weather match's mornings), so the row
- * is the way back alone, as on a story; a tool whose tables are its own calculations, official standards or none keeps
- * "How we know" in the row (release, October 20; verify-chapters rule 11).
+ * How a tools page ends (the redesign spec, section 2.6; one order on every page since December 22, 2026): the next page
+ * as a ruled row where the tool is in the race, then the strip (EndStrip): the way back, always to every tool, and "Was
+ * this useful?". The page's methods are at the foot of its measured figures (HowLink) and in the footer, not in this
+ * stack a second time.
  */
-export function ToolEnd({ path, how, numbers = false }: { path: string; how: `/methodology#${string}`; numbers?: boolean }) {
-  if (placeOf(path)) return <ChapterEnd path={path} readingOf={settledReadingOf} how={!numbers} />;
+export function ToolEnd({ path }: { path: string }) {
+  if (placeOf(path)) return <ChapterEnd path={path} readingOf={settledReadingOf} back={ALL_TOOLS} />;
   return (
     <div className="chapter-end tool-end">
-      <EndStrip back={{ href: '/tools', label: 'All tools' }} how={numbers ? null : how} />
+      <EndStrip back={ALL_TOOLS} />
     </div>
   );
 }
+
+const ALL_TOOLS = { href: '/tools', label: 'All tools' };

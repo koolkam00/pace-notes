@@ -19,19 +19,20 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { CHAPTERS, chapterNumber, placeOf } from './chapters';
+import { chapterNumber, placeOf } from './chapters';
 import { CATALOG, readChart } from './charts-server';
 import { chartPageState } from './charts/page';
 import { fmt } from './charts/fmt';
-import type { ChartSpec } from './charts/spec';
+import type { Axis, ChartSpec } from './charts/spec';
 import { THEME_NAMES, type CatalogItem, type ChartFile } from './charts/types';
+import { CHART_CARD_TEXT } from './charts/text/cards';
+import { STORY_CARD } from './share-stories';
 import { HALF_CARD_CHIP, HALF_CARD_DISTANCE } from './charts/text/half';
-import { coursePage, courseInstrument, type CoursePageData } from './course-page';
+import { coursePage, courseInstrument, routeClimb, type CoursePageData } from './course-page';
 import { KM_PER_MILE, MARATHON_KM, heightScale, scaleMetres } from './course-profile';
-import { chapterGlyph } from './index/rows';
-import type { Glyph } from './index/glyph';
 import { getNugget } from './nuggets';
-import type { Nugget, NuggetFigure } from './nuggets/types';
+import { profileUnderWater } from './nuggets/courses';
+import type { NuggetFigure } from './nuggets/types';
 import { STORIES, storyPublished, type StoryDefinition } from './stories';
 
 export const SHARE_HOST = 'splithappens.run';
@@ -39,20 +40,30 @@ export const SHARE_HOST = 'splithappens.run';
 /** The figure as the card sets it: the number large, the words that belong to it small beside it. */
 export type ShareFigure = { big: string; small?: string; /** A phrase, not a number: set smaller, on up to two lines. */ words?: boolean };
 
+/** What one chart's wide drawing changes from the general cut (wideSpec): shorter axis words, which ticks and notes stay (by index), its canvas width. */
+export type CardWide = { w?: number; xTitle?: string; yTitle?: string; colTitle?: string; xTicks?: number[]; yTicks?: number[]; notes?: number[] };
+
 export type ShareArt =
-  | { kind: 'chart'; spec: ChartSpec; label: string }
-  | { kind: 'glyph'; glyph: Glyph }
+  /** `wide` is the drawing the 1200 × 630 card shows, cut to what reads at a phone's preview size (wideSpec). */
+  | { kind: 'chart'; spec: ChartSpec; label: string; wide?: ChartSpec; /** The canvas width (units) the wide drawing is laid out on: fewer units, larger text. */ wideUnits?: number }
+  /** Counted things, one square each, in named parts ("17 faster"). */
+  | { kind: 'units'; cols: number; parts: { n: number; tone: 'signal' | 'ink' | 'quiet'; label: string }[] }
   /** The route's outline (points in its own box, 0 to 1, with the box's width over its height) above the elevation
    *  profile (x along the distance, y from the foot of the height scale, both 0 to 1). */
-  | { kind: 'course'; route: [number, number][]; ratio: number; profile: [number, number][]; ends: [string, string] };
+  | { kind: 'course'; route: [number, number][]; ratio: number; profile: [number, number][]; ends: [string, string]; /** The route's climb, said in words where the profile is too flat to read ("249 ft of climb"). */ climb: string | null };
 
 export type ShareCardModel = {
   /** "charts/12", "stories/round-numbers", "courses/boston": the card's name in file paths and stamps. */
   id: string;
   /** The page the card is of. */
   page: string;
-  kicker: string;
+  /** The line over the figure, or null where `name` stands there instead. */
+  kicker: string | null;
+  /** The race's name, set large over the figure (a course card: the first thing a reader needs to know). */
+  name?: string;
   figure: ShareFigure;
+  /** A second figure under the first, in ink, each with its own name ("21% women", "45% men"). */
+  second?: ShareFigure;
   /** The sentence that completes the figure; at most one *…* span, set in italics. */
   sentence: string;
   /** Scope chips a figure must carry wherever it is shown (the half pages' linked figures). */
@@ -148,7 +159,92 @@ export function cardSpec(plot: ChartSpec, figure?: ShareFigure): ChartSpec | nul
       ],
     };
   }
+  // A mean named beside its dots is marked at its own place on the axis, its name under the mark; another note over a
+  // dot of that row moves above the row, clear of it.
+  if (plot.form === 'strip' && plot.notes?.some((n) => /^average /.test(n.text) && n.value !== undefined)) {
+    // The axis ends just past the last dot, so the rows fill the drawing.
+    const last = Math.max(...plot.groups.flatMap((g) => g.dots.map((d) => d.v))), end = last + (last - plot.x.min) * 0.12;
+    return { ...plot, x: { ...plot.x, max: Math.min(plot.x.max, end), ticks: plot.x.ticks?.filter((t) => t <= end) }, notes: plot.notes.map((n) => (/^average /.test(n.text) && n.value !== undefined ? { ...n, x: n.value, mark: true, anchor: 'middle' as const, dx: 0 } : { ...n, dy: -11 })) };
+  }
+  // A name set to end at a reference line stops short of the line.
+  if (plot.form === 'strip' && plot.refs?.length && plot.notes?.some((n) => n.anchor === 'end')) {
+    return { ...plot, notes: plot.notes.map((n) => (n.anchor === 'end' ? { ...n, dx: Math.min(n.dx ?? 0, -6) } : n)) };
+  }
+  // Two ends that print the same value on one line are named once.
+  if (plot.form === 'lines' && plot.notes?.length === 2 && plot.notes.every((n) => n.text === '{v}' && n.value !== undefined && n.fmt)) {
+    const [a, b] = plot.notes;
+    if (fmt(a.value!, a.fmt!, 'mi') === fmt(b.value!, b.fmt!, 'mi')) return { ...plot, notes: [b] };
+  }
   return plot;
+}
+
+/** Up to `most` of an axis's ticks, evenly spaced from the first. */
+function fewer(ticks: number[] | undefined, most: number): number[] | undefined {
+  if (!ticks || ticks.length <= most) return ticks;
+  const step = Math.ceil((ticks.length - 1) / (most - 1));
+  return ticks.filter((_, i) => i % step === 0);
+}
+
+/** The rows a small picture keeps: the reading's, its comparison's (ink) and the two ends, then others spread between, at most `most`. */
+function keepRows<R extends { tone?: string }>(rows: R[], most: number): R[] {
+  if (rows.length <= most) return rows;
+  const keep = new Set<number>();
+  const add = (i: number) => { if (keep.size < most) keep.add(i); };
+  rows.forEach((r, i) => { if (r.tone === 'signal') add(i); });
+  rows.forEach((r, i) => { if (r.tone === 'ink') add(i); });
+  add(0); add(rows.length - 1);
+  for (let k = 1; keep.size < most && k < most * 2; k += 1) add(Math.round((k * (rows.length - 1)) / (most * 2)));
+  return rows.filter((_, i) => keep.has(i));
+}
+
+/**
+ * The same drawing for the wide card, which a phone shows about 270 px wide in a message (December 22, 2026; a review
+ * found its small text unreadable there). It keeps the reading, its comparison and the ends and leaves the rest to the
+ * portrait card and the page: a value axis goes where every bar says its own value, any other axis keeps two or three
+ * labels, a long list keeps six rows, a grid its highlighted row between the first and the last. Every mark left is the
+ * spec's own.
+ */
+export function wideSpec(plot: ChartSpec, set: CardWide = {}): ChartSpec {
+  const cut = trimmed(plot) as ChartSpec & { x?: Axis; y?: Axis; colTitle?: string };
+  return {
+    ...cut,
+    ...(cut.x && (set.xTitle !== undefined || set.xTicks) ? { x: { ...cut.x, ...(set.xTitle !== undefined ? { title: set.xTitle || undefined } : {}), ...(set.xTicks ? { ticks: set.xTicks } : {}) } } : {}),
+    ...(cut.y && (set.yTitle !== undefined || set.yTicks) ? { y: { ...cut.y, ...(set.yTitle !== undefined ? { title: set.yTitle || undefined } : {}), ...(set.yTicks ? { ticks: set.yTicks } : {}) } } : {}),
+    ...(set.colTitle ? { colTitle: set.colTitle } : {}),
+    ...(set.notes ? { notes: cut.notes?.filter((_, i) => set.notes!.includes(i)) } : {}),
+  } as ChartSpec;
+}
+
+/** 520 px over 260 units draws 14-unit text at 28 px; a grid needs more units for its cells and its legend. */
+const wideUnits = (plot: ChartSpec) => (plot.form === 'waffle' || plot.form === 'heatmap' ? 320 : 260);
+
+function trimmed(plot: ChartSpec): ChartSpec {
+  switch (plot.form) {
+    case 'bars': return { ...plot, rows: keepRows(plot.rows, 6), ...(plot.rows.length > 6 ? { notes: undefined } : {}) };
+    case 'dumbbell': {
+      const rows = keepRows(plot.rows, 5);
+      // A value printed left of its mark needs room before the row's label ends.
+      const low = Math.min(...rows.flatMap((r) => [r.a, r.b])), named = plot.notes?.some((n) => n.anchor === 'end' && n.value !== undefined && n.x !== undefined && n.x <= low + (plot.x.max - plot.x.min) * 0.12);
+      return { ...plot, rows, x: { ...plot.x, min: named ? Math.min(plot.x.min, low - (plot.x.max - plot.x.min) * 0.3) : plot.x.min, ticks: fewer(plot.x.ticks, 3) }, notes: plot.notes?.flatMap((n) => { const i = n.row === undefined ? -1 : rows.indexOf(plot.rows[n.row]); return i < 0 ? [] : [{ ...n, row: i }]; }) };
+    }
+    case 'range': { const rows = keepRows(plot.rows, 5); return { ...plot, rows, x: { ...plot.x, ticks: fewer(plot.x.ticks, 3) }, notes: plot.notes?.flatMap((n) => { const i = n.row === undefined ? -1 : rows.indexOf(plot.rows[n.row]); return i < 0 ? [] : [{ ...n, row: i }]; }) }; }
+    case 'columns': return plot.values === 'all' ? { ...plot, y: { ...plot.y, ticks: [], title: undefined } } : { ...plot, y: { ...plot.y, ticks: fewer(plot.y.ticks, 3) } };
+    case 'histogram': {
+      // Bars that carry their own values need no scale beside them.
+      const said = (plot.notes ?? []).filter((n) => n.value !== undefined).length >= 2;
+      return { ...plot, x: { ...plot.x, ticks: fewer(plot.x.ticks, 3) }, y: { ...plot.y, ...(said ? { ticks: [], title: undefined } : { ticks: fewer(plot.y.ticks, 3) }) } };
+    }
+    case 'lines': case 'scatter': return { ...plot, x: { ...plot.x, ticks: fewer(plot.x.ticks ?? plot.x.cats?.map((_, i) => i), 3) }, y: { ...plot.y, ticks: fewer(plot.y.ticks, 3) } };
+    case 'strip': return { ...plot, x: { ...plot.x, ticks: fewer(plot.x.ticks, 3) } };
+    case 'stacked': return { ...plot, ...(plot.rows.length > 3 ? { rows: [plot.rows[0], plot.rows[plot.rows.length - 1]], lit: plot.lit?.includes(0) ? [0] : plot.lit?.length ? [1] : undefined } : {}) };
+    case 'pyramid': return { ...plot, rows: keepRows(plot.rows, 6) };
+    case 'heatmap': {
+      const lit = (plot.highlight ?? []).map(([r]) => r);
+      const rows = plot.rows.map((_, i) => i).filter((i) => lit.includes(i) || i === 0 || i === plot.rows.length - 1);
+      return { ...plot, rows: rows.map((i) => plot.rows[i]), cells: rows.map((i) => plot.cells[i]), highlight: (plot.highlight ?? []).map(([r, c]) => [rows.indexOf(r), c]) };
+    }
+    default: return plot;
+  }
 }
 
 /** A Top 100 chart's card, or null while its takeaway's guard fails (the chart is in the fallback state). */
@@ -157,11 +253,13 @@ export function chartShareCard(item: CatalogItem, file: ChartFile = readChart(it
   if (!words.guard) return null;
   const said = accentSentence(words.headline);
   if (!said) return null;
-  const figure = accentFigure(said.accent);
-  const spec = cardSpec(plot, figure);
+  // The card's own sentence, or the rest of a takeaway that opens on its accent. Both stand under the one guard.
+  const own = CHART_CARD_TEXT[item.slug]?.(file.values as Record<string, number | string>);
+  const figure = own?.figure ?? accentFigure(said.accent);
+  const spec = cardSpec(plot, accentFigure(said.accent));
   return {
     id: `charts/${item.number}`, page: `/charts/${item.number}`, kicker: `${THEME_NAMES[item.theme]} · No. ${item.number} of ${CATALOG.length}`,
-    figure, sentence: said.sentence, chips: [], art: spec ? { kind: 'chart', spec, label: words.plain } : null,
+    figure, sentence: own?.sentence ?? said.sentence, chips: [], art: spec ? { kind: 'chart', spec, label: words.plain, wide: wideSpec(spec, own?.wide), wideUnits: own?.wide?.w ?? wideUnits(spec) } : null,
     wide: chartWide(item.number), tall: chartTall(item.number),
   };
 }
@@ -173,33 +271,13 @@ function nuggetFigure(f: NuggetFigure): ShareFigure {
   return { big: f.value, small: unit };
 }
 
-/**
- * The picture of a story's figure, where one reads without labels beside it: squares counted from the figure the card
- * prints ("47%" lights 47 of 100; "17 of 53" lights 17 of 53), else the chapter's glyph when the story's nugget is the
- * chapter's lead and the glyph is a histogram with its reading lit (lib/index/rows.ts draws it and
- * scripts/verify-index.cjs recounts it), else none: a glyph of unnamed lines or columns says nothing at card size.
- */
-export function storyArt(nugget: Nugget): ShareArt | null {
-  const f = nugget.figure;
-  if (!f) return null;
-  const unit = (f.unit ?? '').trim();
-  if (unit === '%' && /^\d{1,3}$/.test(f.value) && Number(f.value) <= 100) return { kind: 'glyph', glyph: { kind: 'units', total: 100, cols: 10, parts: [{ n: Number(f.value), tone: 'signal' }] } };
-  const of = /^of (\d{1,3})$/.exec(unit);
-  if (of && /^\d{1,3}$/.test(f.value) && Number(f.value) <= Number(of[1])) {
-    const total = Number(of[1]);
-    return { kind: 'glyph', glyph: { kind: 'units', total, cols: Math.ceil(Math.sqrt(total * 2)), parts: [{ n: Number(f.value), tone: 'signal' }] } };
-  }
-  const lead = CHAPTERS.find((c) => c.lead === nugget.id);
-  const glyph = lead ? chapterGlyph(lead) : null;
-  return glyph && glyph.kind === 'cols' && glyph.values.length >= 20 && glyph.tones.includes('signal') ? { kind: 'glyph', glyph } : null;
-}
-
 export const storyWide = (slug: string) => `/og/stories/${slug}.png`;
 export const storyTall = (slug: string) => `/share/stories/${slug}.png`;
 
 /**
- * A story's card: the figure and key of the page's nugget, under its chapter. Null while the story is not published, its
- * nugget's guard fails, or the nugget has no figure and key to print.
+ * A story's card: the figure of the page's nugget, under its chapter, with the sentence and the drawing written for the
+ * card (lib/share-stories.ts). Null while the story is not published, its
+ * nugget's guard fails, or it has no figure or no card written for it.
  */
 export function storyShareCard(story: StoryDefinition): ShareCardModel | null {
   if (!storyPublished(story)) return null;
@@ -207,14 +285,16 @@ export function storyShareCard(story: StoryDefinition): ShareCardModel | null {
   const place = placeOf(page);
   if (!place || !('page' in place)) return null;
   const nugget = getNugget(place.page.nugget);
-  if (!nugget.guard || !nugget.figure || !nugget.key) return null;
+  const own = STORY_CARD[story.slug];
+  if (!nugget.guard || !nugget.figure || !own) return null;
+  const card = own(nugget);
   return {
     id: `stories/${story.slug}`, page, kicker: `${place.chapter.title} · Chapter ${chapterNumber(place.chapter)}`,
-    figure: nuggetFigure(nugget.figure), sentence: `${nugget.key}.`,
+    figure: card.figure ?? nuggetFigure(nugget.figure), ...(card.second ? { second: card.second } : {}), sentence: card.sentence,
     // A half story's figures follow records linked by name through unverified half results: the card says so, as the
     // "From the half" cards do (AGENTS rule 4).
     chips: story.source === 'half' ? [HALF_CARD_CHIP, HALF_CARD_DISTANCE] : [],
-    art: storyArt(nugget), wide: storyWide(story.slug), tall: storyTall(story.slug),
+    art: card.art.kind === 'chart' ? { ...card.art, wide: wideSpec(card.art.spec, card.wide), wideUnits: card.wide?.w ?? wideUnits(card.art.spec) } : card.art, wide: storyWide(story.slug), tall: storyTall(story.slug),
   };
 }
 
@@ -235,7 +315,12 @@ export function courseArt(page: CoursePageData): ShareArt | null {
   const foot = scaleMetres(scale[0], 'mi'), top = scaleMetres(scale[scale.length - 1], 'mi');
   const profile = inst.profile.m.map((m, i) => [r4(Math.min(1, (i * inst.profile.step) / inst.profile.len)), r4((m - foot) / (top - foot))] as [number, number]);
   if (profile[profile.length - 1][0] < 1) profile.push([1, profile[profile.length - 1][1]]);
-  return { kind: 'course', route, ratio: r4(w / h), profile, ends: ['Start', `Finish, ${(MARATHON_KM / KM_PER_MILE).toFixed(1)} mi`] };
+  // Under a third of the height scale the profile is a ripple along its own foot: the route's climb is said in words, the
+  // same sum the course page prints. Context only, never a reading (AGENTS rule 6).
+  const relief = Math.max(...profile.map((p) => p[1])) - Math.min(...profile.map((p) => p[1]));
+  const climbed = relief < 0.34 && !profileUnderWater(page) ? routeClimb(page) : null;
+  const climb = climbed ? `${Math.round(climbed.gain_m / 0.3048).toLocaleString('en-US')} ft of climb` : null;
+  return { kind: 'course', climb, route, ratio: r4(w / h), profile, ends: ['Start', `Finish, ${(MARATHON_KM / KM_PER_MILE).toFixed(1)} mi`] };
 }
 
 /** A course page's card: its sustained-slowdown share with the hero's own key. Null for a course with no share to print. */
@@ -243,7 +328,7 @@ export function courseShareCard(page: CoursePageData): ShareCardModel | null {
   const reading = getNugget('course.slowdown', { city: page.city });
   if (!reading.figure || !reading.key) return null;
   return {
-    id: `courses/${page.slug}`, page: `/courses/${page.slug}`, kicker: page.race,
+    id: `courses/${page.slug}`, page: `/courses/${page.slug}`, kicker: null, name: page.race,
     figure: nuggetFigure(reading.figure), sentence: `${reading.key}.`, chips: [], art: courseArt(page), wide: courseWide(page.slug), tall: courseTall(page.slug),
   };
 }
@@ -258,6 +343,12 @@ export function shareCardFor(pagePath: string): ShareCardModel | null {
   return null;
 }
 
+/** A card's figure, or both of them, and its sentence as one line of text: its alt text and its stamp. */
+export function cardWords(card: ShareCardModel): string {
+  const one = (f: ShareFigure) => `${f.big}${f.small ? ` ${f.small}` : ''}`;
+  return `${card.name ? `${card.name}: ` : ''}${one(card.figure)}${card.second ? ` and ${one(card.second)}` : ''} ${card.sentence.replace(/\*/g, '')}`;
+}
+
 const present = (image: string) => fs.existsSync(path.join(process.cwd(), 'public', image));
 
 /**
@@ -269,6 +360,5 @@ export function shareImages(pagePath: string): { preview: string; save: string; 
   const card = shareCardFor(pagePath);
   if (!card || !present(card.wide)) return null;
   const tall = card.tall && present(card.tall) ? card.tall : null;
-  const figure = `${card.figure.big}${card.figure.small ? ` ${card.figure.small}` : ''}`;
-  return { preview: card.wide, save: tall ?? card.wide, portrait: !!tall, name: `pace-notes-${card.id.replace(/\//g, '-')}.png`, alt: [`${figure} ${card.sentence.replace(/\*/g, '')}`, ...card.chips.map((c) => `${c}.`)].join(' ') };
+  return { preview: card.wide, save: tall ?? card.wide, portrait: !!tall, name: `pace-notes-${card.id.replace(/\//g, '-')}.png`, alt: [cardWords(card), ...card.chips.map((c) => `${c}.`)].join(' ') };
 }

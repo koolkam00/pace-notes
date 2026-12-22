@@ -22,7 +22,7 @@ export default function PaceCalculatorPage() {
     <div className="tool-page">
       <ToolHeader slug="pace-calculator" />
       <PaceCalculator halfRange={halfRange()} />
-      <ToolEnd path="/tools/pace-calculator" how="/methodology#tools-pace-calculator" />
+      <ToolEnd path="/tools/pace-calculator" />
     </div>
   );
 }

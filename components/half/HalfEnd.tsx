@@ -10,9 +10,10 @@ import HalfNext from './HalfNext';
 const NEXT_SLUG = 'half-to-full';
 
 /**
- * /half's closing stack, in a phone screen as a chapter end is: one night card to the half-to-full story (its reading,
- * once the half data has it published), the way on to the race list, the way back to the contents, then "Was this
- * useful?". Its methods are the foot of the page's All numbers. The half's tools are under the opening chart (HalfTools).
+ * /half's closing stack, in a phone screen as a chapter end is: the way on to the race list, then the order every page
+ * ends in: one night card to the half-to-full story (its reading, once the half data has it published), the way back to
+ * the contents, "Was this useful?". Its methods are the foot of the page's tables. The half's tools are under the
+ * opening chart (HalfTools).
  */
 export default function HalfEnd() {
   const story = STORIES.find((s) => s.slug === NEXT_SLUG);
@@ -22,6 +23,8 @@ export default function HalfEnd() {
   const reading = story && page && storyPublished(story) ? settledReadingOf(page.nugget) : null;
   return (
     <div className="chapter-end half-end" data-track-section="related">
+      {/* The way on to the race list: a pointer with no figure of its own. */}
+      <p className="story-way arrow-line">Every half marathon race, year by year: <Link href="/half/races"><ArrowTail text="Half marathon races" /></Link></p>
       {story && href && page && storyPublished(story) ? (
         <nav className="chapter-next half-pagination" aria-label="Next page">
           {/* The kicker names the chapter the story opens and the title is the story's name in the chain, so the card
@@ -31,8 +34,6 @@ export default function HalfEnd() {
             reading={reading ? { ...reading, key: reading.key ?? chapter?.key } : null} />
         </nav>
       ) : null}
-      {/* The way on to the race list: a pointer with no figure of its own. */}
-      <p className="story-way arrow-line">Every half marathon race, year by year: <Link href="/half/races"><ArrowTail text="Half marathon races" /></Link></p>
       <EndStrip back={{ href: '/research', label: 'The race, start to finish', sr: 'Back:' }} />
     </div>
   );

@@ -62,12 +62,10 @@
 .methods-more { margin-top: var(--s-5); }
 .methods-definition > .methods-more { border-bottom: 0; }
 /* A definition's rows ("More on …", and the finer link confidences above it) are the same row as every other fold on the
-   page: the section's width, 56 px, the 17 px title, the full plus, 24 px under the words above them (December 22, 2026:
+   page: the section's width, 56 px, the 17 px title, 24 px under the words above them (December 22, 2026:
    the last definition of a list stood on its rule). Two such rows share one rule and stand together. */
 .methods-more > summary, .methods-rows .fold.is-sub.methods-more > summary { min-height: 56px; padding: 12px 0; }
 .methods-rows .fold.is-sub.methods-more > summary > .fold-title { font-size: 1.0625rem; }
-.methods-rows .fold.is-sub.methods-more > summary > .fold-glyph { width: 22px; height: 22px; }
-.methods-rows .fold.is-sub.methods-more > summary > .fold-glyph::before, .methods-rows .fold.is-sub.methods-more > summary > .fold-glyph::after { width: 12px; }
 @supports selector(:has(a)) {
   .methods-instrument:has(> .methods-more:last-child) { margin-bottom: 0; }
   .methods-instrument:has(> .methods-more:last-child) + .methods-more { margin-top: 0; }

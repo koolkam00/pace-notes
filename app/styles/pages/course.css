@@ -172,12 +172,9 @@
 
 /* ---------- All numbers: one disclosure, every table ---------- */
 .course-numbers { margin-top: var(--course-gap); }
-/* The share row under the numbers (components/share/SharePanel.tsx); the panel brings its own top margin. */
+/* The share row under the numbers (components/share/SharePanel.tsx), across the page's column. */
 .course-share { margin-top: var(--course-gap); }
 .course-share .share { margin-top: 0; }
-/* One verb alone (Copy link, where the browser has no share sheet) starts at the row's left, as every link does. */
-/* The row ends in its spoken status, so a lone verb is the first of two. */
-.course-share .share-row > .share-verb:first-child:nth-last-child(2) { justify-content: flex-start; padding-left: 0; }
 .course-numbers-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
 .course-table-wrap { position: relative; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .course-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -237,10 +234,6 @@
   .course-beat > .course-h2 { position: sticky; top: calc(var(--header-h) + var(--s-6)); max-width: none; font-size: var(--t-sentence); line-height: 1.22; letter-spacing: -.012em; }
   .course-toc ~ .course-beat > .course-h2 { top: calc(var(--header-h) + 48px + var(--s-5)); }
   .course-beat-body { margin-top: 0; }
-  /* The share row sits in the sections' grid: what it shares in the heading column, the verbs in the content column. */
-  .course-share .share.is-plain { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: center; max-width: none; }
-  .course-share .share-kicker { margin: 0; }
-  .course-share .share-row { max-width: 440px; }
   .course-numbers { max-width: none; }
   /* The figure's column is as wide as its figure ("40K–finish" is wider than "9 of 10"), so a figure never prints over
      its words; with subgrid every row shares the widest figure's column and the words line up. */

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import Arrow from '@/components/ui/Arrow';
-import { DataState, GoalBar, ReadingFoot } from '@/components/tools/ui';
+import { CopyLink, DataState, GoalBar, ReadingFoot } from '@/components/tools/ui';
 import GoalField from '@/components/tools/GoalField';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -262,6 +262,7 @@ export default function CourseChooser({ sha, screened }: {
           <DataState error={error} loading={!data && !error}>
             {data && noGoal ? <p className="tool-empty">Choose a goal from {hm(range[0])} to {hm(range[1])} to see how finishes at that pace held up on each course.</p>
             : data && pooled ? (
+              <>
               <section className="tool-reading night course-chooser-headline" aria-labelledby="course-chooser-title">
                 {/* Round 6: the chooser's own reading is the courses by name, the fewest and the most at the goal (the
                     planner shows only where its share sits), over the strip of every course. */}
@@ -280,9 +281,10 @@ export default function CourseChooser({ sha, screened }: {
                   </h2>
                 )}
                 <ShareStrip items={published} goalText={goalText} />
-                {/* The badge and Copy link at the card's foot, as on every other tool card. */}
                 <ReadingFoot badge={<EvidenceTag kind="data" />} />
               </section>
+              <CopyLink />
+              </>
             ) : data ? <p className="tool-empty">No course has a published row at {goalText}.</p> : null}
           </DataState>
           {error && retry ? <button type="button" className="btn btn-secondary is-compact course-chooser-retry" onClick={retryLoad}>Try again</button> : null}

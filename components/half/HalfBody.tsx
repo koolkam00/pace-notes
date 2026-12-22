@@ -115,7 +115,7 @@ export default function HalfBody() {
           // 2026 the median stood over the plot as a giant figure, a second number beside the H1's.
           <>
             <FieldHistogram field={field} mark={READING_MARK} share={reading.guard ? pct(at(READING_MARK * 60).all) : null} label={histLabel} />
-            <HalfActions slug="half-under-2" title={HALF_NAME} />
+            <HalfActions slug="half-under-2" title={HALF_NAME} send />
           </>
         )} />
 

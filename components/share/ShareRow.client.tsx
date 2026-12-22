@@ -7,16 +7,20 @@ type Save = 'idle' | 'busy' | 'done' | 'failed';
 
 /**
  * What the share verbs do, wherever they stand: the share row and a chart's action row (components/viz/FrameActions).
- * `share` is the one verb of the action row: the system sheet on a touch screen that has one, else the address copied.
+ * `share` is the one verb of the action row: the system sheet on a touch screen that has one (`direct`, "Share"), else
+ * the address copied, and then the verb says so ("Copy link", the words every other row on the site has).
  */
 export function useShare({ title, image, imageName }: { title: string; image?: string | null; imageName?: string }) {
   // Until the page runs, the row keeps a place for Share (most visitors are on phones, where it exists).
   const [sheet, setSheet] = useState(true);
+  const [direct, setDirect] = useState(true);
   const [copy, setCopy] = useState<Copy>('idle');
   const [save, setSave] = useState<Save>('idle');
   const timers = useRef<number[]>([]);
   useEffect(() => {
-    setSheet(typeof navigator.share === 'function');
+    const can = typeof navigator.share === 'function';
+    setSheet(can);
+    setDirect(can && !!window.matchMedia?.('(pointer: coarse)').matches);
     const pending = timers.current;
     return () => pending.forEach((t) => window.clearTimeout(t));
   }, []);
@@ -63,12 +67,12 @@ export function useShare({ title, image, imageName }: { title: string; image?: s
     later(() => setSave('idle'));
   };
 
-  const share = () => (sheet && window.matchMedia?.('(pointer: coarse)').matches ? onShare() : onCopy());
+  const share = () => (direct ? onShare() : onCopy());
 
   const copyWords = copy === 'done' ? 'Link copied' : copy === 'failed' ? 'Could not copy' : 'Copy link';
   const saveWords = save === 'busy' ? 'Saving' : save === 'done' ? 'Saved' : save === 'failed' ? 'Could not save' : 'Save image';
   const said = [copy !== 'idle' ? copyWords : '', save !== 'idle' ? saveWords : ''].filter(Boolean).join('. ');
-  return { sheet, copy, save, copyWords, saveWords, said, share, onShare, onCopy, onSave };
+  return { sheet, direct, copy, save, copyWords, saveWords, said, share, onShare, onCopy, onSave };
 }
 
 /**
@@ -88,7 +92,7 @@ export default function ShareRow({ title, image, imageName }: {
 }) {
   const { sheet, copy, save, copyWords, saveWords, said, onShare, onCopy, onSave } = useShare({ title, image, imageName });
   return (
-    <div className="share-row" data-share-row>
+    <div className={`share-row${!sheet && !image ? ' is-single' : ''}`} data-share-row>
       {sheet ? <button type="button" className="share-verb js-only-act" onClick={onShare}>Share</button> : null}
       <button type="button" className={`share-verb js-only-act${copy === 'done' ? ' is-done' : ''}`} onClick={onCopy}>{copyWords}</button>
       {image ? <a className={`share-verb${save === 'done' ? ' is-done' : ''}`} href={image} download={imageName} aria-disabled={save === 'busy' || undefined} onClick={onSave}>{saveWords}</a> : null}

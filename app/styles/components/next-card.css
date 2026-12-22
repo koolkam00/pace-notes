@@ -1,6 +1,6 @@
 /* The closing stack (components/ChapterEnd.tsx) and the next card (components/NextCard.tsx; the redesign spec, section
    2.6). In one phone screen: the way on (the night next card between research pages, a ruled row elsewhere: NextDoor),
-   then the end strip (components/EndStrip.tsx): "← previous" and "How we know", and "Was this useful?". Hairlines
+   then the end strip (components/EndStrip.tsx): the way back and "Was this useful?". Hairlines
    between, never boxes. It takes the page's column on every page, and the page adds no padding under it: the footer's
    own margin is the one gap (December 22, 2026). */
 
@@ -66,22 +66,17 @@
 /* A chart page's previous and next are its own ruled pair, whose lower rule is the strip's. */
 .chart-pager + .chapter-end { margin-top: calc(-1 * var(--s-4)); }
 .chart-pager + .chapter-end > .end-strip { border-top: 0; }
-/* The way back and "How we know" on one line: a long way back breaks inside its own link, never leaving "How we know"
-   alone on a second. Under 360 px (200% zoom) the two stack. */
-.chapter-end-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-5); margin: 0; }
-.chapter-end-links > .chapter-prev { flex: 0 1 auto; min-width: 0; }
-.chapter-end-links > .chapter-how { flex: none; }
-@media (min-width: 360px) { .chapter-end-links { flex-wrap: nowrap; } }
+.chapter-end-links { margin: 0; }
 @media (min-width: 900px) {
   .end-strip { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-6); padding-top: var(--s-4); }
-  .chapter-end-links { flex: none; justify-content: flex-start; gap: 0 var(--s-6); }
+  .chapter-end-links { flex: none; }
   /* The question ends at the column's right edge; the four reasons after "No" wrap inside the strip's own right part. */
   .end-strip > .page-feedback { flex: 1 1 0; min-width: 0; display: grid; justify-items: end; text-align: right; }
   .end-strip .page-feedback-row, .end-strip .page-feedback-options { justify-content: flex-end; }
 }
-.chapter-prev, .chapter-how { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; color: var(--ink-2); font-family: var(--sans); font-size: .9375rem; font-weight: 500; text-decoration: none; }
-.chapter-prev:hover, .chapter-how:hover { color: var(--ink); text-decoration: none; }
-.chapter-prev .arrow-icon, .chapter-how .arrow-icon { flex: none; color: var(--ink-3); }
+.chapter-prev { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; color: var(--ink-2); font-family: var(--sans); font-size: .9375rem; font-weight: 500; text-decoration: none; }
+.chapter-prev:hover { color: var(--ink); text-decoration: none; }
+.chapter-prev .arrow-icon { flex: none; color: var(--ink-3); }
 .chapter-prev:hover .arrow-icon { transform: translateX(-3px); }
 .chapter-prev .arrow-icon { transition: transform var(--d-quick) var(--ease-out); }
 

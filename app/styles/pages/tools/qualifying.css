@@ -25,8 +25,7 @@
   font-size: .9375rem; font-weight: 600; color: var(--ink); }
 .qualifying-more > summary::-webkit-details-marker { display: none; }
 .qualifying-more > summary::marker { content: ''; }
-.qualifying-more > summary::after { content: '+'; position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 1.25rem; font-weight: 400; }
-.qualifying-more[open] > summary::after { content: '−'; }
+.qualifying-more > summary::after { position: absolute; right: 0; top: calc(50% - 7px); }
 .qualifying-more > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .qualifying-summary-value { font-size: var(--t-label); font-weight: 500; color: var(--ink-2); }
 .qualifying-summary-hint { font-size: var(--t-label); font-weight: 400; color: var(--ink-3); }

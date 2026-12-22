@@ -215,8 +215,8 @@ export function YGrid({ a, ticks, at, left, right, ctx, title, gutter = 0 }: { a
   );
 }
 
-/** The width a value axis's labels need in a gutter. */
-export const gutterFor = (a: Axis, ticks: number[], ctx: Ctx) => Math.ceil(Math.max(...ticks.map((v) => tw(tickText(a, v, ctx), T.tick)))) + 8;
+/** The width a value axis's labels need in a gutter; none for an axis with no ticks (a card whose bars say their own values). */
+export const gutterFor = (a: Axis, ticks: number[], ctx: Ctx) => (ticks.length === 0 ? 0 : Math.ceil(Math.max(...ticks.map((v) => tw(tickText(a, v, ctx), T.tick)))) + 8);
 
 /** Tick labels under the plot, colliding labels dropped. */
 export function XTicks({ a, ticks, at, y, left, right, ctx, marks = true }: { a: Axis; ticks: number[]; at: (v: number) => number; y: number; left: number; right: number; ctx: Ctx; marks?: boolean }) {

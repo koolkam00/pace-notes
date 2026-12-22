@@ -122,7 +122,7 @@ export default function ResultsPage({ page }: { page: RacePage }) {
         </div>
       </section>
       {/* A results page has no card: the row offers Share and Copy link (December 19, 2026). */}
-      <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${name} | Pace Notes`} label="Share this race" card={false} /></div>
+      <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${name} | Pace Notes`} label="Share this race" /></div>
       <CourseOthers />
     </div>
   );

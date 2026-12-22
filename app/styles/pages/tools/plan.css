@@ -107,9 +107,8 @@
 .plan-actions-main .btn { width: 100%; }
 .plan-actions-main p { margin: 0 0 var(--s-2); font-size: var(--t-small); line-height: 1.4; text-align: center; color: var(--ink-2); }
 .plan-actions-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-1); }
-/* A row of its own, so Copy link takes no pull into a card's padding (tools.css .tool-copy) but the underline's own. */
-.plan-actions-row .tool-copy.tool-share { margin: 0 -6px 0 0; }
-.plan-actions-row .tool-copy-button { font-size: var(--t-small); color: var(--ink); }
+.plan-actions-row .tool-copy { flex: none; }
+.plan-actions-row .share-verb { font-size: var(--t-small); font-weight: 600; }
 .plan-wristband-more { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-small); font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 4px; white-space: nowrap; }
 .plan-wristband-more:hover { text-decoration-color: currentColor; }
 
@@ -135,6 +134,7 @@
 .plan-doors a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .plan-doors .arrow-icon { flex: none; width: 18px; height: 18px; transition: transform var(--d-release) var(--spring); }
 .plan-doors a:hover .arrow-icon { transform: translateX(3px); }
+.plan-end .chapter-end-links { margin: 0; }
 .plan-end .page-feedback { margin: 0; }
 .plan-asrun .as-run-table tbody th small { display: block; font-size: .75rem; font-weight: 400; color: var(--ink-3); }
 
