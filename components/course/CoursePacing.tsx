@@ -1,5 +1,3 @@
-import { Fragment } from 'react';
-import { UnitLink as Link } from '@/components/UnitsProvider';
 import TypeGlyph from '@/components/viz/TypeGlyph';
 import { linear, pc } from '@/components/viz/scale';
 import { getNugget } from '@/lib/nuggets';
@@ -11,12 +9,14 @@ import { CourseSection, Fact, Said } from './Fact';
  * courses' share, pooled by finishes (a smaller grey dot, its key naming them without a count), the dot and the gap in
  * signal on the row the sentence names. Until December 19, 2026 each row drew in its type's colour and the other courses
  * were an open ring: six hues beside the one orange, and a ring that is the reader's mark everywhere else (the site-ten
- * spec, section 0.2; review round 1). The glyphs draw quiet here, ink on the named row (course.css). Its last line names the three courses whose pacing fingerprints sit nearest this one's
- * (five or more editions), "Paced most like Berlin: Eindhoven, Frankfurt and Hamburg." (critic round 5: said here, with
- * the pacing it is about, rather than as a list ahead of the closing stack).
+ * spec, section 0.2; review round 1). The glyphs draw quiet here, ink on the named row (course.css). The first row names
+ * its two dots, this course above and "elsewhere" below, so the chart needs no key (review round 2, December 22, 2026). The
+ * courses paced most like this one are the page's doors (CourseOthers).
  */
+/** Where a name over a dot at plot fraction `x` is anchored, so it never leaves the track. */
+const anchorAt = (x: number) => (x < 0.25 ? { textAnchor: 'start' as const, dx: -6 } : x > 0.75 ? { textAnchor: 'end' as const, dx: 6 } : { textAnchor: 'middle' as const });
 export default function CoursePacing({ page }: { page: CoursePageData }) {
-  const { city, display, types, typesElsewhere, archetypes, shapedLike } = page;
+  const { city, display, types, typesElsewhere, archetypes } = page;
   const n = getNugget('course.types', { city });
   if (!types || !typesElsewhere) return null;
   const named = n.guard ? String(n.values.type) : '';
@@ -40,30 +40,14 @@ export default function CoursePacing({ page }: { page: CoursePageData }) {
                   <rect className={on ? 'dumbbell-gap is-signal' : 'dumbbell-gap'} x={pc(Math.min(xa, xb))} y="21" width={pc(Math.abs(xb - xa))} height="2" />
                   <circle className="m-context" cx={pc(xa)} cy="22" r="4.5" />
                   <circle className={on ? 'm-signal' : 'm-ink'} cx={pc(xb)} cy="22" r="6" />
+                  {i === 0 ? <><text className="tick dumbbell-name is-b" x={pc(xb)} y="9" {...anchorAt(xb)}>{display}</text><text className="tick dumbbell-name" x={pc(xa)} y="41" {...anchorAt(xa)}>elsewhere</text></> : null}
                 </svg>
                 <span className="dumbbell-value"><Fact k={`ty.share@${i}`} v={types.shares[i]}>{Math.round(types.shares[i] * 100)}%</Fact></span>
               </li>
             );
           })}
         </ul>
-        <ul className="viz-key" aria-hidden="true">
-          {/* The ink dot is this course (orange on the row the heading names), the smaller grey one the other courses. */}
-          <li><i className="viz-key-mark" />{display}</li>
-          {/* No count (round 6): the slowdown H2 keeps the one course count that is a finding. */}
-          <li><i className="viz-key-mark is-small" />Other courses</li>
-        </ul>
       </figure>
-      {shapedLike.length ? (
-        <p className="course-alike">
-          Paced most like {display}:{' '}
-          {shapedLike.map((r, i) => (
-            <Fragment key={r.slug}>
-              {i ? (i === shapedLike.length - 1 ? ' and ' : ', ') : null}
-              <Link href={`/courses/${r.slug}`} className="course-alike-link">{r.display}</Link>
-            </Fragment>
-          ))}.
-        </p>
-      ) : null}
     </CourseSection>
   );
 }

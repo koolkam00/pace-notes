@@ -14,17 +14,19 @@ export const GOAL_GAP = 'Too few finishes at this pace.';
  * "#goals": five goal times from 3:00 to 5:00, one row each, as the section's chart: of finishes on that goal's pace
  * through 20K here, the share that made the goal (a bar, the lead goal in signal), and across the other courses (a
  * short ink tick across the bar; until December 19, 2026 an open ring, which read as a handle to drag and is the
- * reader's mark everywhere else). The bars run to the next round ten above the largest share (a
+ * reader's mark everywhere else), the first tick named "elsewhere". The bars run to the next round ten above the largest share (a
  * 30% share runs to 40%, so no bar fills its track and reads as all), its end labelled under them. Each row
  * opens the race planner for this course at its goal, its arrow at the row's end. The rest of each row's numbers are in
  * "All numbers".
  */
 export default function CourseGoals({ page }: { page: CoursePageData }) {
-  const { city, race, display, goals } = page;
+  const { city, race, goals } = page;
   const n = getNugget('course.goal', { city });
   if (!goals.length) return null;
   const most = Math.round(Math.max(...goals.flatMap((g) => [g.row?.under ?? 0, g.every?.under ?? 0])) * 100);
   const top = (Math.floor(most / 10) + 1) / 10;
+  // The first tick is named, so the bars need no key (review round 2, December 22, 2026).
+  const first = goals.find((g) => g.row && g.every)?.goal;
   const at = (share: number) => `${Math.min(100, (share / top) * 100).toFixed(1)}%`;
   return (
     <CourseSection id="goals" track="chapter-6" beat="Goals" title={<Said nugget={n} />}>
@@ -39,6 +41,7 @@ export default function CourseGoals({ page }: { page: CoursePageData }) {
                   <td className="goal-bar" aria-hidden="true">
                     <span style={{ width: `max(4px, ${at(row.under)})` }} />
                     {every ? <i className="goal-every" style={{ left: at(every.under) }} /> : null}
+                    {goal === first ? <em className={`goal-name${every!.under / top > 0.75 ? ' is-end' : ''}`} style={{ left: at(every!.under) }}>elsewhere</em> : null}
                   </td>
                   <td className="goal-value"><Fact k={`g.under.r@${goal}`} v={row.under}>{pct(row.under)}</Fact></td>
                 </>
@@ -53,13 +56,6 @@ export default function CourseGoals({ page }: { page: CoursePageData }) {
           <tr className="goal-axis"><td /><th className="goal-axis-track"><span className="goal-axis-ends"><span>0%</span><span>{pct(top)}</span></span></th><td colSpan={2} /></tr>
         </tfoot>
       </CourseTable>
-      {goals.some((g) => g.row && g.every) ? (
-        <ul className="course-rows-key course-goals-key" aria-hidden="true">
-          <li><i className="course-key-bar" />{display}</li>
-          {/* No count (round 6: one page named five different course counts; the slowdown H2 keeps the one that is a finding). */}
-          <li><i className="course-key-tick" />Other courses</li>
-        </ul>
-      ) : null}
     </CourseSection>
   );
 }

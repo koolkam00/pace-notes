@@ -530,7 +530,7 @@ export function routeClimb(page: Pick<CoursePageData, 'terrain' | 'geometry'>): 
 export type CourseInstrumentData = {
   route: [number, number][]; routeKm: number[]; routeLen: number;
   profile: CourseProfile; source: 'corrected' | 'route';
-  /** Where it opens: the highest point of the route's second half, in km along the marathon distance. */
+  /** Where it opens (openingKm): a whole mile, in km along the marathon distance. */
   openKm: number;
 };
 export function courseInstrument(page: Pick<CoursePageData, 'city' | 'slug' | 'geometry'>): CourseInstrumentData | null {
@@ -539,5 +539,5 @@ export function courseInstrument(page: Pick<CoursePageData, 'city' | 'slug' | 'g
   const corrected = optional<TerrainIndex>(TERRAIN_FILE)?.courses.find((c) => c.slug === page.slug)?.strip ?? null;
   if (!corrected && underWater(page.city, g.elevation_m, g.elevation_step_km)) return null;
   const profile: CourseProfile = corrected ? { m: corrected.m, step: corrected.step_km, len: 42.195 } : { m: g.elevation_m, step: g.elevation_step_km, len: g.distance_km };
-  return { route: g.route, routeKm: g.route_km, routeLen: g.distance_km, profile, source: corrected ? 'corrected' : 'route', openKm: openingKm(profile, !!corrected) };
+  return { route: g.route, routeKm: g.route_km, routeLen: g.distance_km, profile, source: corrected ? 'corrected' : 'route', openKm: openingKm(profile) };
 }

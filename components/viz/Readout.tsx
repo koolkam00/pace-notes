@@ -9,6 +9,7 @@
  * sr-only line that settles first).
  */
 import { Fragment, type ReactNode } from 'react';
+import { splitUnit, unitClass } from '@/components/ui/BigNumber';
 
 /** One comparison: its figure between the words that say what it is ("**1.73×** the curve"); without words of its own,
  *  "Label: figure". */
@@ -29,6 +30,8 @@ export type ReadoutProps = {
 export default function Readout({ keyText, value, unit, side, tone = 'ink', hidden, steps }: ReadoutProps) {
   // A value too long for the 2.5 rem figure beside the steppers ("+1.2 min per °F") steps down a size.
   const long = value.length > 8;
+  // Its own unit ("163 ft", "37%") follows the one rule for a figure's unit (BigNumber.tsx).
+  const parts = splitUnit(value);
   const said = side?.slice(0, 2) ?? [];
   return (
     <div className={`readout${steps ? ' has-steps' : ''}`} aria-hidden={(!steps && hidden) || undefined}>
@@ -36,7 +39,7 @@ export default function Readout({ keyText, value, unit, side, tone = 'ink', hidd
       <div className="readout-text" aria-hidden={(steps && hidden) || undefined}>
         <span className="readout-key">{keyText}</span>
         <span className="readout-figure">
-          <span className={`readout-value${tone === 'signal' ? ' is-signal' : ''}${long ? ' is-long' : ''}`}>{value}</span>
+          <span className={`readout-value${tone === 'signal' ? ' is-signal' : ''}${long ? ' is-long' : ''}`}>{parts ? <>{parts.number}{parts.space}<span className={`big-number-unit ${unitClass(`${parts.space}${parts.unit}`)}`}>{parts.unit}</span></> : value}</span>
           {unit && value ? <span className="readout-unit">{unit}</span> : null}
         </span>
         {said.length ? (
