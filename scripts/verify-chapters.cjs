@@ -376,6 +376,9 @@ if (hasOut) {
     if (route === '/methodology' || route === '/404') continue;
     const html = fs.readFileSync(file, 'utf8');
     const main = html.slice(Math.max(0, html.indexOf('<main')));
+    // December 22, 2026 (review round 3): the search and a race's report are the visitor's own errand, not pages of the
+    // race read in order, so neither ends on a chapter card; both keep the strip.
+    if (['/runners', '/report'].includes(route)) check(!/class="next-(?:card|door)/.test(main) && /class="end-strip"/.test(main) && !/class="[^"]*\brail\b/.test(main), route, 'ends on its strip alone: no next card, no rail');
     const row = (main.match(/class="chapter-how"/g) || []).length;
     const how = [...new Set([...main.matchAll(/<a\b[^>]*class="values-how-link"[^>]*href="([^"]+)"|<a\b[^>]*href="([^"]+)"[^>]*class="values-how-link"/g)].map((m) => m[1] || m[2]))];
     const numbers = /<summary><span>Tables?(?:<| )/.test(main); // "All numbers" until December 22, 2026
@@ -446,6 +449,9 @@ test('ChapterEnd: the night card only between research pages, a ruled row everyw
     if (next.page.kind === 'tool') {
       assert.ok(rows.some((r) => r.href === next.page.href), `${next.page.href}: has a line on /tools`);
       assert.doesNotMatch(door, /value of/, `${page.href}: a tool's line, not a reading`);
+    } else if (next.page.href === '/runners') {
+      // December 22, 2026 (review round 3): the search is a door to the visitor's own race, so its row says what it does.
+      assert.doesNotMatch(door, /value of/, `${page.href}: the search's line, not a reading`); assert.match(door, /Search recorded finishes by name, then read the race back\./);
     } else assert.match(door, /value of/, `${page.href}: the next page's reading`);
   }
   assert.ok(doors >= 3, `${doors} pages end on a ruled row`);
