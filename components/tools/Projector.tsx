@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { useUnits } from '@/components/UnitsProvider';
-import { Choice, ReadingFoot } from '@/components/tools/ui';
+import { Choice, ReadingFoot, useSecondary } from '@/components/tools/ui';
 import TimeField from '@/components/tools/TimeField';
 import { MARATHON_GOAL } from '@/lib/tools/plan';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -267,7 +267,8 @@ function ElapsedField({ label, value, onChange, km, placeholder, hint, large = f
   optional?: boolean; rejected?: string;
 }) {
   return <TimeField id={id} label={label} value={value} onChange={onChange} {...elapsedRange(km)} reader={parseElapsed} format={elapsedText} placeholder={placeholder}
-    hint={hint} large={large} inputRef={inputRef} error={error} keypadHint={keypadHint} optional={optional} rejected={rejected} result="projection" />;
+    hint={hint} large={large} inputRef={inputRef} error={error} keypadHint={keypadHint} optional={optional} rejected={rejected} result="projection"
+    {...(large ? { step: km < 15 ? 10 : 60, stepName: 'Time so far' } : {})} />;
 }
 
 function MatChips({ mat, units, onChange }: { mat: number; units: UnitSystem; onChange: (km: number) => void }) {
@@ -816,44 +817,7 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
   }
   const settledStatus = useSettled(status, 500);
 
-  return (
-    <div className="projector" ref={workspaceRef}>
-      {cards.length && index ? (
-        <section className="tool-panel projector-following" aria-labelledby="projector-following-title">
-          <header className="tool-panel-head">
-            <h2 className="tool-panel-title" id="projector-following-title">Runners you’re following</h2>
-          </header>
-          <ul className="projector-cards ph-no-capture">
-            {cards.map((card) => (
-              <RunnerCardView key={card.id} card={card} index={index} units={units}
-                onUpdate={(next) => updateCards(cards.map((c) => (c.id === card.id ? next : c)))}
-                onRemove={() => updateCards(cards.filter((c) => c.id !== card.id))}
-                onOpen={() => openCard(card)} />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      <div className="tool-workspace">
-        <div className="tool-results tool-answer" id="projector-result">{answer}</div>
-        <form className="tool-inputs projector-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Projector inputs">
-          <h2>From the tracker</h2>
-          <MatChips mat={mat} units={units} onChange={chooseMat} />
-          <div className="projector-entry">
-            <Choice label="Enter" small value={entry} onChange={(v) => {
-              if (v === 'pace') { paceUnits.current = units; setPaceTyped(E !== null ? Math.round(perUnit(E / mat, units)) : null); }
-              setEntry(v);
-            }} options={[{ value: 'time', label: 'Elapsed time' }, { value: 'pace', label: 'Average pace' }]} />
-            {entry === 'time' ? (
-              <ElapsedField id="projector-time" label={`Time at ${matName(mat, units)}`} km={mat} large value={E} inputRef={timeRef}
-                onChange={(s) => { if (s !== null) { setExampleTime(false); setQ({ t: elapsedText(s) }); } }} placeholder={mat <= 10 ? '0:49:30' : '2:21:30'}
-                hint={`Chip time as the tracker shows it: ${mat <= 10 ? '49:30 or 4930' : '2:21:30 or 22130'}.`} />
-            ) : (
-              <TimeField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} large value={paceTyped} result="projection"
-                onChange={(s) => { if (s !== null) { setExampleTime(false); setPaceTyped(s); setQ({ t: elapsedText(perKm(s, units) * mat) }); } }}
-                placeholder={units === 'mi' ? '9:06' : '5:39'} hint={E !== null ? `Read as ${formatDuration(E, true)} at ${matName(mat, units)}.` : 'As the tracker shows it.'} />
-            )}
-            {quick ? <div className={`projector-quick${jump ? ' is-jump' : ''}`}>{quick}</div> : null}
-          </div>
+  const more = useSecondary(<>
           <details className="tool-more projector-more" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
             <summary>Course, earlier mat, target, splits</summary>
             <div className="tool-more-body">
@@ -884,7 +848,51 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
               <PasteBox onRead={onPaste} units={units} />
             </div>
           </details>
+  </>, 'More about the race', 'projector-inputs');
+
+  return (
+    <div className="projector" ref={workspaceRef}>
+      {cards.length && index ? (
+        <section className="tool-panel projector-following" aria-labelledby="projector-following-title">
+          <header className="tool-panel-head">
+            <h2 className="tool-panel-title" id="projector-following-title">Runners you’re following</h2>
+          </header>
+          <ul className="projector-cards ph-no-capture">
+            {cards.map((card) => (
+              <RunnerCardView key={card.id} card={card} index={index} units={units}
+                onUpdate={(next) => updateCards(cards.map((c) => (c.id === card.id ? next : c)))}
+                onRemove={() => updateCards(cards.filter((c) => c.id !== card.id))}
+                onOpen={() => openCard(card)} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <div className={`tool-workspace${more.under ? ' has-more' : ''}`}>
+        <form className="tool-inputs projector-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Projector inputs">
+          <h2>From the tracker</h2>
+          <MatChips mat={mat} units={units} onChange={chooseMat} />
+          <div className="projector-entry">
+            <Choice label="Enter" small value={entry} onChange={(v) => {
+              if (v === 'pace') { paceUnits.current = units; setPaceTyped(E !== null ? Math.round(perUnit(E / mat, units)) : null); }
+              setEntry(v);
+            }} options={[{ value: 'time', label: 'Elapsed time' }, { value: 'pace', label: 'Average pace' }]} />
+            {entry === 'time' ? (
+              <ElapsedField id="projector-time" label={`Time at ${matName(mat, units)}`} km={mat} large value={E} inputRef={timeRef}
+                onChange={(s) => { if (s !== null) { setExampleTime(false); setQ({ t: elapsedText(s) }); } }} placeholder={mat <= 10 ? '0:49:30' : '2:21:30'}
+                hint={`Chip time as the tracker shows it: ${mat <= 10 ? '49:30 or 4930' : '2:21:30 or 22130'}.`} />
+            ) : (
+              <TimeField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} large step={5} stepName="Average pace" value={paceTyped} result="projection"
+                onChange={(s) => { if (s !== null) { setExampleTime(false); setPaceTyped(s); setQ({ t: elapsedText(perKm(s, units) * mat) }); } }}
+                placeholder={units === 'mi' ? '9:06' : '5:39'} hint={E !== null ? `Read as ${formatDuration(E, true)} at ${matName(mat, units)}.` : 'As the tracker shows it.'} />
+            )}
+            {quick ? <div className={`projector-quick${jump ? ' is-jump' : ''}`}>{quick}</div> : null}
+          </div>
+          {more.inside}
         </form>
+
+        <div className="tool-results tool-answer" id="projector-result">{answer}</div>
+
+        {more.under}
 
         <div className="tool-results">
           <p className="sr-only" role="status">{settledStatus}</p>

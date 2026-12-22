@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import { checkedDate } from '@/components/tools/QualifyingRaceText';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, ShareBar } from '@/components/tools/ui';
+import { Choice, ShareBar, useSecondary } from '@/components/tools/ui';
 import TimeField from '@/components/tools/TimeField';
 import Values from '@/components/ui/Values';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -398,45 +398,8 @@ export default function QualifyingChecker() {
   // Links to the pace band name the division only when the visitor chose it (from the link or here).
   const bandGender = !exampleDiv && division !== 'nonbinary' ? division : null;
 
-  return (
-    <div className="qualifying">
-      <p className="sr-only" role="status">{settledStatus}</p>
-      <div className="tool-workspace">
-        {/* The answer first (the analyses' grammar): how many standards the example time meets, then the time, division
-            and dates that make it yours, then race by race. */}
-        <div className="tool-results tool-answer">
-          {ready ? (
-            <>
-              <section className="tool-reading night qualifying-headline" aria-labelledby={`${ids}-headline`}>
-                <div className="tool-reading-head">
-                  {/* One line at a phone's width: the time and the division (the race date is in the form below). */}
-                  <p className="tool-reading-kicker">{allExample ? 'Example · ' : ''}{fmtTime(shown!)} · {DIVISIONS.find((d) => d.division === division)!.label}</p>
-                  <h2 className="tool-reading-figure" id={`${ids}-headline`}>
-                    {meets === items.length ? `Meets all ${items.length}` : `Meets ${meets} of ${items.length}`}
-                    <small>{boston ? <BostonLine it={boston} raceDate={raceDate} /> : 'time standards'}</small>
-                  </h2>
-                </div>
-                <p className="qualifying-checked"><EvidenceTag kind="official" /><span>Checked <time dateTime={VERIFIED_AT}>{checkedDate()}</time></span></p>
-              </section>
-              {stillExample ? <p className="qualifying-still">{stillExample}</p> : null}
-            </>
-          ) : (
-            <p className="tool-empty">{emptyMessage}</p>
-          )}
-        </div>
-
-        <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Qualifying checker inputs"
-          onChangeCapture={() => setInteracted(true)} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) setInteracted(true); }}>
-          <h2>Your marathon</h2>
-          <div className="qualifying-time" onFocus={() => setTimeFocused(true)} onBlur={() => setTimeFocused(false)}>
-            <TimeField label="Chip (net) time" large value={seconds} rejected={q.t} {...CHIP_TIME} placeholder="3:29:00" error={timeError} result="result"
-              format={(s) => formatDuration(s, true)} onChange={(s) => { if (s !== null) { mark('t'); setQ({ t: formatDuration(s, true) }); } }} hint="Type 3:29:00, 3:29 or 329." />
-          </div>
-          <div className="tool-field">
-            {/* Men, Women, Non-binary say what they are: the group's name is for screen readers. */}
-            {/* Left out of session replays: the division is the visitor's gender. */}
-            <div className="ph-no-capture"><Choice label="Division" value={divEntry.value} onChange={(v) => { mark('div'); setQ({ div: v }); }} options={DIVISIONS.map(({ value, label }) => ({ value, label }))} /></div>
-          </div>
+  const more = useSecondary(<>
+    <div className="qualifying-secondary" onChangeCapture={() => setInteracted(true)} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) setInteracted(true); }}>
           {/* The two dates side by side, their notes under both, so the answer starts sooner on a phone. */}
           <div className="qualifying-dates">
             <div className="tool-field">
@@ -511,7 +474,52 @@ export default function QualifyingChecker() {
               </label>
             </div>
           </details>
+    </div>
+  </>, 'Dates and entry details');
+
+  return (
+    <div className="qualifying">
+      <p className="sr-only" role="status">{settledStatus}</p>
+      <div className={`tool-workspace${more.under ? ' has-more' : ''}`}>
+        <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Qualifying checker inputs"
+          onChangeCapture={() => setInteracted(true)} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) setInteracted(true); }}>
+          <h2>Your marathon</h2>
+          <div className="qualifying-time" onFocus={() => setTimeFocused(true)} onBlur={() => setTimeFocused(false)}>
+            <TimeField label="Chip (net) time" large value={seconds} rejected={q.t} {...CHIP_TIME} step={60} stepName="Chip time" stepStart={4 * 3600} placeholder="3:29:00" error={timeError} result="result"
+              format={(s) => formatDuration(s, true)} onChange={(s) => { if (s !== null) { mark('t'); setQ({ t: formatDuration(s, true) }); } }} hint="Type 3:29:00, 3:29 or 329." />
+          </div>
+          <div className="tool-field">
+            {/* Men, Women, Non-binary say what they are: the group's name is for screen readers. */}
+            {/* Left out of session replays: the division is the visitor's gender. */}
+            <div className="ph-no-capture"><Choice label="Division" value={divEntry.value} onChange={(v) => { mark('div'); setQ({ div: v }); }} options={DIVISIONS.map(({ value, label }) => ({ value, label }))} /></div>
+          </div>
+          {more.inside}
         </form>
+
+        {/* The time and division first (the site-ten spec, section 10, item 4), then how many standards it meets; the dates
+            and the entry details follow, then race by race. */}
+        <div className="tool-results tool-answer">
+          {ready ? (
+            <>
+              <section className="tool-reading night qualifying-headline" aria-labelledby={`${ids}-headline`}>
+                <div className="tool-reading-head">
+                  {/* One line at a phone's width: the time and the division (the race date is in the form below). */}
+                  <p className="tool-reading-kicker">{allExample ? 'Example · ' : ''}{fmtTime(shown!)} · {DIVISIONS.find((d) => d.division === division)!.label}</p>
+                  <h2 className="tool-reading-figure" id={`${ids}-headline`}>
+                    {meets === items.length ? `Meets all ${items.length}` : `Meets ${meets} of ${items.length}`}
+                    <small>{boston ? <BostonLine it={boston} raceDate={raceDate} /> : 'time standards'}</small>
+                  </h2>
+                </div>
+                <p className="qualifying-checked"><EvidenceTag kind="official" /><span>Checked <time dateTime={VERIFIED_AT}>{checkedDate()}</time></span></p>
+              </section>
+              {stillExample ? <p className="qualifying-still">{stillExample}</p> : null}
+            </>
+          ) : (
+            <p className="tool-empty">{emptyMessage}</p>
+          )}
+        </div>
+
+        {more.under}
 
         <div className="tool-results">
           {ready ? (
@@ -519,8 +527,10 @@ export default function QualifyingChecker() {
               <RaceRows items={items} birth={birth} raceDate={raceDate} seconds={shown!} division={division} drop={drop}
                 dropIgnored={!dropValid} nyrr={nyrr} nyrrGuaranteed={nyrrGuaranteed} uk={uk} units={units} gender={bandGender} named={boston?.s.key} />
 
-              <p className="tool-note qualifying-share-note">The copied link carries your division, time and race date, never your date of birth.</p>
-              <ShareBar print />
+              <div className="qualifying-share">
+                <ShareBar print />
+                <p className="tool-note">The copied link carries your division, time and race date, never your date of birth.</p>
+              </div>
             </>
           ) : null}
         </div>

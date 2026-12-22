@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, ShareBar } from '@/components/tools/ui';
+import { Choice, ShareBar, useSecondary } from '@/components/tools/ui';
 import TimeField from '@/components/tools/TimeField';
 import Values from '@/components/ui/Values';
 import { MarathonHandoffs, ToolHandoffs } from '@/components/tools/Handoffs';
@@ -154,6 +154,15 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
     : distProblem ?? 'Enter two of distance, time and pace to see splits.';
   const settledStatus = useSettled(touched ? status : '', 700);
 
+  const more = useSecondary(<>
+            <TimeField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometre'}${solve === 'pace' ? ' (solved)' : ''}`} solved={solve === 'pace'} {...paceField}
+              value={solve === 'pace' ? (ready ? Math.round(perUnit(paceKm!, units)) : null) : paceUnitS} rejected={solve === 'pace' ? '' : q.p}
+              onChange={(s) => { if (s !== null) edit('pace', { p: formatDuration(s) }); }} result="splits"
+              hint={units === 'mi' ? 'Type 8:45 or 845.' : 'Type 5:30 or 530.'} placeholder={units === 'mi' ? '8:00' : '5:00'} />
+            {/* The card above gives the pace in the other unit and the treadmill speed. */}
+            {ready ? null : <p className="tool-empty">{solvedOutOfRange ? solvedMessage(km!, units) : 'Enter two of distance, time and pace to see splits.'}</p>}
+  </>, 'Or start from a pace');
+
   return (
     <>
       <p className="sr-only" role="status">{settledStatus}</p>
@@ -161,25 +170,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
         <Choice label="View" value={q.view} onChange={(v) => setQ({ view: v })} options={[{ value: 'calc', label: 'Calculator' }, { value: 'chart', label: 'Pace chart' }]} />
       </div>
       {q.view === 'chart' ? <PaceChart units={units} from={chartFrom} setFrom={setChartFrom} /> : (
-        <div className="tool-workspace">
-          {/* The answer first (round 6: the solved value sat in a filled field that read as disabled): the third value of
-              the two typed, as a result reading on the night card with the pace in the other unit and the treadmill speed.
-              The solved field stays under it, editable, for solving the other way. */}
-          <div className="tool-results tool-answer">
-            {ready ? (
-              <section className="tool-reading night pace-calculator-headline" aria-labelledby="pace-calculator-title">
-                <div className="tool-reading-head">
-                  <p className="tool-reading-kicker">{solve === 'distance'
-                    ? `${formatDuration(seconds!, seconds! >= 3600)} at ${fmtPace(paceKm!, units)}`
-                    : `${preset ? preset.label : fmtDistance(km!, units)} ${solve === 'pace' ? `in ${formatDuration(seconds!, seconds! >= 3600)}` : `at ${fmtPace(paceKm!, units)}`}`}</p>
-                  <h2 className="tool-reading-figure" id="pace-calculator-title">
-                    {solve === 'distance' ? fmtDistance(km!, units) : solve === 'time' ? formatDuration(Math.round(seconds!), seconds! >= 3599.5) : formatDuration(Math.round(perUnit(paceKm!, units)))}
-                    <small>{solve === 'pace' ? `per ${units === 'mi' ? 'mile' : 'km'} · ` : solve === 'time' ? 'finish · ' : ''}{solve === 'pace' ? fmtPace(paceKm!, units === 'mi' ? 'km' : 'mi') : fmtPace(paceKm!, units)} · {speedText}</small>
-                  </h2>
-                </div>
-              </section>
-            ) : null}
-          </div>
+        <div className={`tool-workspace${more.under ? ' has-more' : ''}`}>
           <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Pace calculator inputs">
             <h2>Any two of three</h2>
             <div className="tool-field">
@@ -210,18 +201,34 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
               ) : null}
             </div>
             {/* The solved box holds the third value, and typing in it makes it one of the two. */}
-            <TimeField label={`Time${solve === 'time' ? ' (solved)' : ''}`} large solved={solve === 'time'} {...timeField}
+            <TimeField label={`Time${solve === 'time' ? ' (solved)' : ''}`} large solved={solve === 'time'} {...timeField} step={timeField.context === 'short' ? 10 : 60} stepName="Time" stepStart={4 * 3600}
               value={solve === 'time' ? (ready ? Math.round(seconds!) : null) : timeS} rejected={solve === 'time' ? '' : q.t}
               onChange={(s) => { if (s !== null) edit('time', { t: formatDuration(s, true) }); }}
               format={(s) => formatDuration(s, true)} formatRange={(s) => formatDuration(s, s >= 3600)} result="splits"
               hint={timeField.context === 'short' ? 'Type 22:30 or 2230.' : 'Type 3:45:00 or 345.'} placeholder="4:00:00" />
-            <TimeField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometre'}${solve === 'pace' ? ' (solved)' : ''}`} large solved={solve === 'pace'} {...paceField}
-              value={solve === 'pace' ? (ready ? Math.round(perUnit(paceKm!, units)) : null) : paceUnitS} rejected={solve === 'pace' ? '' : q.p}
-              onChange={(s) => { if (s !== null) edit('pace', { p: formatDuration(s) }); }} result="splits"
-              hint={units === 'mi' ? 'Type 8:45 or 845.' : 'Type 5:30 or 530.'} placeholder={units === 'mi' ? '8:00' : '5:00'} />
-            {/* The card above gives the pace in the other unit and the treadmill speed. */}
-            {ready ? null : <p className="tool-empty">{solvedOutOfRange ? solvedMessage(km!, units) : 'Enter two of distance, time and pace to see splits.'}</p>}
+            {more.inside}
           </form>
+
+          {/* The distance and the time, then the answer (the site-ten spec, section 10, item 4): the third value of
+              the two typed, as a result reading on the night card with the pace in the other unit and the treadmill speed.
+              The pace field follows it, editable, for solving the other way. */}
+          <div className="tool-results tool-answer">
+            {ready ? (
+              <section className="tool-reading night pace-calculator-headline" aria-labelledby="pace-calculator-title">
+                <div className="tool-reading-head">
+                  <p className="tool-reading-kicker">{solve === 'distance'
+                    ? `${formatDuration(seconds!, seconds! >= 3600)} at ${fmtPace(paceKm!, units)}`
+                    : `${preset ? preset.label : fmtDistance(km!, units)} ${solve === 'pace' ? `in ${formatDuration(seconds!, seconds! >= 3600)}` : `at ${fmtPace(paceKm!, units)}`}`}</p>
+                  <h2 className="tool-reading-figure" id="pace-calculator-title">
+                    {solve === 'distance' ? fmtDistance(km!, units) : solve === 'time' ? formatDuration(Math.round(seconds!), seconds! >= 3599.5) : formatDuration(Math.round(perUnit(paceKm!, units)))}
+                    <small>{solve === 'pace' ? `per ${units === 'mi' ? 'mile' : 'km'} · ` : solve === 'time' ? 'finish · ' : ''}{solve === 'pace' ? fmtPace(paceKm!, units === 'mi' ? 'km' : 'mi') : fmtPace(paceKm!, units)} · {speedText}</small>
+                  </h2>
+                </div>
+              </section>
+            ) : null}
+          </div>
+
+          {more.under}
 
           <div className="tool-results">
             {ready ? (

@@ -142,7 +142,7 @@
 .at20-track .at20-race { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--paper); box-shadow: inset 0 0 0 2.5px var(--ink); }
 /* The marks named on the first row: this race over its ring, the group under its dot, so the two never meet. */
 .at20-rows li:first-child .at20-track { height: 60px; }
-.at20-name { position: absolute; left: clamp(2.75rem, var(--at), calc(100% - 2.75rem)); transform: translateX(-50%); font-size: .75rem; line-height: 1; white-space: nowrap; }
+.at20-name { --at: 50%; position: absolute; left: clamp(2.75rem, var(--at), calc(100% - 2.75rem)); transform: translateX(-50%); font-size: .75rem; line-height: 1; white-space: nowrap; }
 .at20-name.is-race { top: 6px; font-weight: 600; color: var(--ink); }
 .at20-name.is-median { bottom: 6px; color: var(--ink-3); }
 .at20-value { align-self: center; font-size: var(--t-small); font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--ink); }

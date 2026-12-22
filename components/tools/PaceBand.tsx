@@ -389,17 +389,16 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
                   <div className={stale ? 'pace-band-dim' : undefined}>
                     {slowAt20 !== null && finishGap !== null ? (
                       <p className="tool-nugget-text" id="pace-band-observed-title">
-                        {/* The finish window named, as the split check names its own: the two pages' gaps are for two
-                            different windows, so neither reads as the other's number. */}
-                        {/* Where they were at 20K, and how far apart their medians finished (critic round 5: the page's lesson,
-                            minutes banked early and the same finish, sat only in the key). An observation of the two medians,
-                            never a cause. */}
-                        Of finishes from {formatHM(Math.floor(ok.lo / 60) * 60)} to {formatHM(Math.floor(ok.hi / 60) * 60)} {ok.where}, those with a <SlowdownTerm /> passed 20K <em>{formatDuration(Math.abs(slowAt20))} {slowAt20 >= 0 ? 'ahead of' : 'behind'}</em> those without one, and finished {Math.abs(finishGap) < 0.5 ? 'level' : `${spokenGap(finishGap)} apart`}.
+                        {/* Where they were at 20K, one clause (December 22, 2026: the finish window and the gap at the finish made
+                            it a four-line headline; they are the note under it). An observation of the two medians, never
+                            a cause. */}
+                        Near {fmtGoal(goal)}, finishes with a <SlowdownTerm /> passed 20K {Math.round(Math.abs(slowAt20)) === 0 ? <em>level with</em> : <><em>{formatDuration(Math.abs(slowAt20))} {slowAt20 >= 0 ? 'ahead' : 'behind'}</em>{slowAt20 >= 0 ? ' of' : ''}</>} those without one.
                       </p>
                     ) : (
                       <p className="tool-nugget-text" id="pace-band-observed-title">Where finishes from {formatDuration(ok.lo, true)} to {formatDuration(ok.hi, true)} {ok.where} were at each mat.</p>
                     )}
                     <p className="tool-note pace-band-asrun"><AsRunNote sd={ok.all.sd} /></p>
+                    {slowAt20 !== null && finishGap !== null ? <p className="tool-note">Both groups finished from {formatHM(Math.floor(ok.lo / 60) * 60)} to {formatHM(Math.floor(ok.hi / 60) * 60)} {ok.where}, their medians {Math.abs(finishGap) < 0.5 ? 'level' : `${spokenGap(finishGap)} apart`}.</p> : null}
                     {ok.held || ok.slow ? (
                       <MatLines units={units}
                         bracket={slowAt20 !== null && ok.held && ok.slow ? { km: 20, label: formatDuration(Math.abs(slowAt20)) } : undefined}

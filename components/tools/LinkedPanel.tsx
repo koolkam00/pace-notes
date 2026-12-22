@@ -136,6 +136,7 @@ export default function LinkedPanel({ sha, seconds, group, onGroup, speakFirst =
       <DataState error={error} loading={!error && !tool}>
         {tool && win ? (
           <>
+            <p className="tool-panel-kicker">What runners actually ran</p>
             <p className="tool-nugget-text" id="predictor-linked-title">{withEm(linkedSentence(win, tool.Q, group))}</p>
             <p className="tool-panel-meta">{linkedText(LINKED_LINE)}</p>
             <FinishStrip q={win.q} Q={tool.Q} marks={win.marks.map(([s, share]) => ({ s, share }))} format={floorHM} domain={domain} signalAt={signalAt} bracketName="8 in 10" />
