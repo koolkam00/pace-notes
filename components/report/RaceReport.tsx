@@ -159,8 +159,8 @@ export function ReportCard({ id, model, units, level, gender, dropped, retryComp
   // was orange and a slowdown plain, so the race where nothing happened looked like the alarming one); a slowdown's rows
   // carry the same reading. Without a record (a typed or shared link) the sentence is the verdict from the times alone.
   const said = verdictWords(timesVerdict(readSplits(model.times)));
-  // The first 5K in the one decimal of the lap list's 0–5K row (openingPct, m3, November 20, 2026): level only where
-  // that reads 0.0%, so the card and the row never disagree.
+  // The first 5K as the lap list's 0–5K row says it (openingPct, m3, November 20, 2026): level only where
+  // that reads 0%, so the card and the row never disagree.
   const even = Number(openingPct(opening.fraction).slice(0, -1)) === 0;
   return (
     <article className="race-report ph-no-capture" id={id} aria-labelledby={`${id}-title`}>

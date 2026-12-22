@@ -11,13 +11,12 @@
   box-shadow: none; font-family: var(--sans); font-size: 1.0625rem; font-weight: 500; font-variant-numeric: tabular-nums; text-align: left; }
 .tool-page .qualifying-date:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 .qualifying-date::-webkit-date-and-time-value { text-align: left; }
-/* Race date and date of birth share a row (a date fits a phone's half column), their notes and "Remember" under both. */
+/* Date of birth and race date share a row (a date fits a phone's half column), their notes under both. */
 .qualifying-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-3); min-width: 0; }
 .qualifying-dates > .tool-field { min-width: 0; }
 .qualifying-dates > :is(p, .tool-check) { grid-column: 1 / -1; margin: 0; }
-.qualifying-dates > .tool-check { margin-top: var(--s-1); }
-/* The privacy note is "Remember"'s second line, under its words (past the 24 px box and its 10 px gap). */
-.qualifying-dates > .qualifying-birth-note { margin-top: calc(var(--s-2) * -1 - 10px); padding-left: 34px; }
+/* The privacy note is "Remember"'s second line. */
+.qualifying-remember small { display: block; margin-top: 2px; font-size: var(--t-small); font-weight: 400; line-height: 1.45; color: var(--ink-3); }
 @media (max-width: 299.98px) { .qualifying-dates { grid-template-columns: minmax(0, 1fr); } }
 .qualifying-secondary { display: grid; gap: var(--s-4); min-width: 0; }
 .qualifying-more { border-top: 1px solid var(--rule); }
