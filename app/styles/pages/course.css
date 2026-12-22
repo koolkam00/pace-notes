@@ -56,6 +56,7 @@
 .course-page .viz-frame .readout-side dt, .course-page .viz-frame .readout-side dd { font-size: var(--t-small); font-weight: 400; line-height: 1.4; color: var(--ink-2); }
 .course-page .viz-frame .readout-side dd { font-weight: 600; color: var(--ink); }
 
+.glance-shape-words { margin: 0 0 var(--s-3); font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
 /* At a glance: three rows, hairlines between, a figure, its words and a micro-chart. */
 .course-glance .glance-rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .glance-row {
