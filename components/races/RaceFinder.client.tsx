@@ -1,9 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import Arrow from '@/components/ui/Arrow';
-import { TierLine } from '@/components/ui/TierTag';
 import { dataFetch } from '@/lib/data-fetch';
 import { loadErrorText } from '@/lib/error-text';
 import { raceDisplayName, type DirectoryRace, type RaceDirectory } from '@/lib/races-types';
@@ -12,13 +11,16 @@ import { raceDisplayName, type DirectoryRace, type RaceDirectory } from '@/lib/r
  * Every marathon on /courses, on demand: the list is one file of several hundred races (public/data/races/directory.json),
  * so the page's first load holds none of its rows; this island fetches it (no referrer; the bytes checked against the
  * digest the build recorded). A row is the race's name (its label where the platform's title misleads: docs/RACES.md
- * rule 6), its place, its years, its editions and recorded results and its tier line (lib/tiers.ts `tierLine`); a race
- * with a page is a link with an arrow, any other plain text in a lighter weight. The races with a page come first, then
+ * rule 6), its place, its years and its recorded results (December 22, 2026: its count of editions and their tier line
+ * went; a race's page gives each edition's status); a race with a page is a link with an arrow, any other plain text in
+ * a lighter weight. The races with a page come first, then
  * by recorded results, most first (December 19, 2026: A to Z opened the list on names that start with a digit), never
  * by tier (an order by tier would read as a ranking).
  *
  * Two modes, one file fetched once. `search` (the top of the page): the box, and under it the races that match, none
- * while the box is empty; it fetches when the box takes focus. `browse` (the foot of the page): every race, no box, and
+ * while the box is empty; it fetches when the box takes focus. While the box holds text the page's own lists step
+ * aside (the attribute `data-searching` on .courses-page, which says only that, never what), so the results are what
+ * the page shows; "Clear", in the field, brings them back. `browse` (the foot of the page): every race, no box, and
  * no row until the visitor asks for them with "Show all" (the course pages' review of the same day reached the same
  * rule: fifty rows nobody asked for were five phone screens). Names that tie in recorded results are ordered with a
  * leading edition number set aside ("10th", "34éme", "1a"), so such a race files under its name; the names themselves
@@ -62,18 +64,16 @@ function loadDirectory(sha256: string): Promise<RaceDirectory> {
 /** Two races under one label (Warsaw), by name and years, as its page names them (review m5, November 20, 2026). */
 export type RaceSeriesNames = Record<string, { name: string; years: string }[]>;
 
-function RaceRow({ race, codes, series }: { race: DirectoryRace; codes: RaceDirectory['codes']; series?: RaceSeriesNames[string] }) {
+function RaceRow({ race, series }: { race: DirectoryRace; series?: RaceSeriesNames[string] }) {
   const name = series && series.length > 1 ? series.map((s) => s.name).join(' and ') : raceDisplayName(race);
-  const live = race.editions.filter((e) => codes.review[e[8]] !== 'copy').length;
   const years = series && series.length > 1 ? series.map((s) => s.years).join(' and ') : race.years[0] === race.years[1] ? String(race.years[0]) : `${race.years[0]}–${race.years[1]}`;
   const place = race.place && race.place !== name ? race.place : null;
   return (
     <li className="race-row">
       {race.slug ? <Link href={`/courses/${race.slug}`} className="race-row-name">{name}<Arrow className="race-row-go" /></Link> : <span className="race-row-name">{name}</span>}
       <span className="race-row-meta">
-        {place ? <>{place}{' · '}</> : null}{years}{' · '}{live === 1 ? '1 edition' : `${whole.format(live)} editions`}{' · '}{race.results === 1 ? '1 result' : `${whole.format(race.results)} results`}
+        {place ? <>{place}{' · '}</> : null}{years}{' · '}{race.results === 1 ? '1 result' : `${whole.format(race.results)} results`}
       </span>
-      <TierLine className="race-row-tiers" counts={race.tiers} format={(n) => whole.format(n)} />
     </li>
   );
 }
@@ -109,20 +109,33 @@ export default function RaceFinder({ mode, sha, total, series = {} }: { mode: 's
   const failed = state === 'error'
     ? <p className="field-error" role="alert">{message} <button type="button" className="btn btn-tertiary is-compact" onClick={() => { setState('idle'); open(); }}>Try again</button></p>
     : null;
-  const count = <p className="field-hint race-finder-count" role="status">{matches.length === 0 ? 'No marathon matches.' : matches.length === 1 ? '1 marathon' : `${whole.format(matches.length)} marathons`}{matches.length > shown.length ? `, the first ${whole.format(shown.length)} shown` : ''}</p>;
-  const rows = shown.length ? <ol className="race-rows">{shown.map((race) => <RaceRow key={race.label} race={race} codes={directory!.codes} series={series[race.label]} />)}</ol> : null;
+  const count = <p className="field-hint race-finder-count" role="status">{matches.length === 0 ? `No marathon called “${query.trim()}” here. Try the city name.` : matches.length === 1 ? '1 marathon' : `${whole.format(matches.length)} marathons`}{matches.length > shown.length ? `, the first ${whole.format(shown.length)} shown` : ''}</p>;
+  const rows = shown.length ? <ol className="race-rows">{shown.map((race) => <RaceRow key={race.label} race={race} series={series[race.label]} />)}</ol> : null;
   const more = matches.length > shown.length ? <button type="button" className="btn btn-secondary is-compact race-finder-more" onClick={() => setLimit(limit + STEP * (search ? 1 : 4))}>Show more</button> : null;
+
+  // The page's lists step aside while the box holds text.
+  const box = useRef<HTMLInputElement>(null);
+  const searching = search && query.trim() !== '';
+  useEffect(() => {
+    const page = box.current?.closest('.courses-page');
+    page?.toggleAttribute('data-searching', searching);
+    return () => { page?.removeAttribute('data-searching'); };
+  }, [searching]);
+  const clear = () => { setQuery(''); setLimit(SEARCH_STEP); box.current?.focus(); };
 
   if (search) {
     return (
       <div className="race-finder is-search ph-no-capture">
         <div className="field race-finder-field">
           <label className="sr-only" htmlFor="race-find">Search {total} marathons by name or place</label>
-          <input id="race-find" className="input" type="search" autoComplete="off" spellCheck={false} maxLength={80} value={query} placeholder={`Search ${total} marathons`}
+          <div className="race-finder-box">
+          <input ref={box} id="race-find" className="input" type="search" autoComplete="off" spellCheck={false} maxLength={80} value={query} placeholder={`Search ${total} marathons`}
             onFocus={open} onChange={(event) => { open(); setQuery(event.target.value); setLimit(SEARCH_STEP); }} />
+          {query ? <button type="button" className="race-finder-clear" onClick={clear}>Clear</button> : null}
+          </div>
         </div>
         {failed}
-        {wanted.length ? (directory ? <div className="race-finder-found">{count}{rows}{more}</div> : state === 'loading' ? <p className="field-hint">Loading the list…</p> : null) : null}
+        {searching ? (directory ? <div className="race-finder-found">{count}{rows}{more}{matches.length ? null : <button type="button" className="btn btn-secondary is-compact" onClick={clear}>Clear search</button>}</div> : state === 'loading' ? <p className="field-hint">Loading the list…</p> : null) : null}
       </div>
     );
   }

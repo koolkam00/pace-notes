@@ -48,6 +48,7 @@ const rows = require('../lib/index/rows.ts');
 const glyphs = require('../lib/index/glyph.ts');
 const IndexGlyph = require('../components/ui/IndexGlyph.tsx').default;
 const text = (line) => rows.lineText(line);
+const norm = (s) => s.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
 const bold = (line) => line.filter((p) => typeof p !== 'string').map((p) => p.b);
 
 const KM = 42.195, HALF = 21.0975, MILE = 1.609344, MATS = [5, 10, 15, 20, 25, 30, 35, 40], GOAL = 240;
@@ -116,14 +117,17 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
     ok(t.title.length <= 24 && !/[.:!]/.test(t.title), `${t.key}: a short plain name`);
     const words = text(t.line.mi);
     ok(words.length >= 20 && words.length <= 96, `${t.key}: one line (${words.length} characters)`);
-    ok(bold(t.line.mi).length >= 1 && bold(t.line.mi).every((b) => /\d/.test(b)), `${t.key}: the line states a figure`);
+    // 2026-12-22: bold is a finding's figure; a count of what a tool offers or an example time is a plain word of its line.
+    eq(bold(t.line.mi).length > 0, ['compare', 'course-chooser', 'weather-match'].includes(t.key), `${t.key}: bold on a finding from the results, and on nothing else`);
+    ok(bold(t.line.mi).every((b) => /^\d+%$/.test(b)), `${t.key}: a bold figure is a share of finishes`);
     ok(t.glyph, `${t.key}: the row has its glyph`);
     checkDrawing(t.glyph, `/tools ${t.key}`);
   }
   eq(tools.filter((t) => t.group === 'race').map((t) => t.key).slice(0, 4), ['plan', 'compare', 'course-chooser', 'pace-band'], 'the race tools in the order of a race');
-  // One orange reading at most, and only on a row whose nugget's guard stands behind it.
+  // One orange reading at most, and only on a row whose nugget's guard stands behind it, or (2026-12-22) on the one
+  // course whose share the course chooser's line states.
   const lit = tools.filter((t) => glyphs.signalMarks(t.glyph) > 0).map((t) => t.key).sort();
-  ok(lit.every((k) => ['projector', 'weather-match'].includes(k)), `only the two rows that state a guarded reading carry the signal (${lit})`);
+  ok(lit.every((k) => ['course-chooser', 'projector', 'weather-match'].includes(k)), `only the rows that state a reading carry the signal (${lit})`);
   for (const t of tools) ok(glyphs.signalMarks(t.glyph) <= 1, `${t.key}: one orange mark at most`);
 }
 
@@ -131,7 +135,7 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   const r = row('plan');
   const { plannerCourses } = require('../lib/tools/plan-courses.ts');
   const offered = plannerCourses();
-  eq(bold(r.line.mi), [String(offered.length)], 'plan: the count is the courses the planner offers');
+  eq(text(r.line.mi), `Splits and a pace card for your goal on ${offered.length} courses`, 'plan: the count is the courses the planner offers');
   eq(new Set(offered.map((c) => c.slug)).size, offered.length, 'plan: each course once');
   ok(offered.length >= insights('tools/course-goal.json').courses.length, 'plan: at least every course of the course-goal file');
   const terrain = insights('tools/course-terrain.json').courses.filter((c) => c.strip && c.strip.m.length);
@@ -160,14 +164,16 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   ok(shares.length >= 3, 'chooser: courses at 4:00');
   eq(bold(r.line.mi), [pct(Math.min(...shares)), pct(Math.max(...shares))], 'chooser: the lowest and the highest course');
   near(r.glyph.rows[0].map((d) => d.v), shares, 'chooser: one dot a course');
-  // 2026-12-19: the two courses the line names are ink, the others quiet (every dot was quiet, so none was the figure's).
-  eq(r.glyph.rows[0].map((d) => d.tone), shares.map((v) => (v === Math.min(...shares) || v === Math.max(...shares) ? 'ink' : 'quiet')), 'chooser: the lowest and the highest course in ink');
+  // 2026-12-22: open dots, the highest course (the line's larger figure) filled in orange: two ink dots among quiet ones
+  // that overlapped read as one grey smear.
+  eq(r.glyph.rows[0].map((d) => d.tone), shares.map((v) => (v === Math.max(...shares) ? 'signal' : 'quiet')), 'chooser: the highest course is the one lit');
+  eq([r.glyph.open, r.glyph.max], [true, Math.max(...shares)], 'chooser: open dots across the whole width');
   eq([r.glyph.rows.length, r.glyph.min], [1, 0], 'chooser: one row from zero');
   ok(Math.min(...shares) < Math.max(...shares), 'chooser: two different figures');
 }
 { // Pace band: the eight mats and the half.
   const r = row('pace-band');
-  eq(bold(r.line.mi), ['8'], 'band: eight mats');
+  eq(text(r.line.mi), 'A wristband to print with every 5K time', 'band: what it makes');
   near(r.glyph.cuts, MATS.map((k) => k / KM), 'band: a cut at each mat');
   near(r.glyph.ring, 0.5, 'band: the ring at the half');
 }
@@ -175,7 +181,7 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   const r = row('predictor');
   const predictor = require('../lib/tools/predictor.ts');
   eq(predictor.PREDICTOR_EXAMPLE, { key: 'half', seconds: 6900 }, 'predictor: the example is a 1:55 half');
-  eq(bold(r.line.mi), ['1:55'], 'predictor: the line names the example');
+  eq(text(r.line.mi), 'A marathon range from a recent race, such as a 1:55 half', 'predictor: the line names the example');
   const at = (b) => 6900 * Math.pow(KM / HALF, b);
   // 2026-12-19: the glyph is the range alone, as a bracket the width of the box (it started at the 1.06 equivalent,
   // off the picture, so the range sat in the right half as a short line).
@@ -193,6 +199,8 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   ok(warm && ref, 'weather: both windows are published');
   near(r.glyph.values, [warm.sd, ref.sd], 'weather: the two shares');
   eq(r.glyph.tones, ['signal', 'ink'], 'weather: the warm morning is the reading');
+  // 2026-12-22: the line states both shares the glyph draws (it left the second bar unnamed).
+  eq(text(r.line.mi), `${pct(warm.sd)} of finishes at ${hm(GOAL)} pace had a sustained slowdown on a warm morning, ${pct(ref.sd)} on a cool one`, 'weather: both shares');
   eq(bold(r.line.mi), [pct(warm.sd)], 'weather: the figure is the warm share');
   ok(warm.sd > ref.sd && warm.n >= 100 && ref.n >= 100, 'weather: the reading holds, on 100 finishes or more each');
 }
@@ -204,15 +212,15 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   // 2026-12-19: a fan from the mat to the finish, the window the span at its right edge (it was a line with a dot, the
   // predictor's mark in orange), and the line is one sentence that ends on the figure.
   eq(r.glyph, { kind: 'fan', from: v.mat / KM, at: v.band, lo: v.p10, mid: v.p50, hi: v.p90, y: [v.band, v.p90], tone: 'signal' }, 'projector: the fan opens at the mat and ends on the window');
-  eq(bold(r.line.mi).map((b) => b.replace(/\s+/g, ' ')), [`${Math.ceil(v.p90 / 60) - Math.floor(v.p10 / 60)} min`], 'projector: the window in whole minutes, as the tool widens it');
-  eq(text(r.line.mi).replace(/\s+/g, ' '), `The middle 80% on course for ${hm(v.band / 60)}–${hm(v.goal)} at ${v.mat}K finished ${v.spread} min apart`, 'projector: the line');
+  // 2026-12-22: the line says what the tool shows, at its example's mat; the window is the glyph's.
+  eq(text(r.line.mi), `Where runners level with you at ${v.mat}K finished`, 'projector: the line');
   eq(drawn(r.glyph).tones, { quiet: 0, ink: 0, signal: 1 }, 'projector: the window is the one orange mark');
 }
 { // Split check: the example race, section by section, against its own average pace.
   const r = row('split-check');
   const t = require('../lib/tools/splits.ts').SPLIT_EXAMPLE.split(',').map((s) => { const [h, m, sec] = s.split(':').map(Number); return h * 3600 + m * 60 + sec; });
   const at = [...MATS, KM];
-  eq([t.length, bold(r.line.mi)], [9, ['9']], 'split check: nine mat times');
+  eq([t.length, text(r.line.mi)], [9, 'Type your 5K splits and see where you slowed'], 'split check: nine mat times, and what they are for');
   // 2026-12-19: quicker than the average upward and slower downward, the slowest section in ink and the others quiet
   // (every bar was ink, slower upward, which read as a drawing fault).
   const off = t.map((v, i) => -((v - (i ? t[i - 1] : 0)) / (at[i] - (i ? at[i - 1] : 0)) / (t[8] / KM) - 1) * 100);
@@ -223,15 +231,15 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
 }
 { // Pace calculator: the example goal at an even pace, both units.
   const r = row('pace-calculator');
-  eq([bold(r.line.mi), bold(r.line.km)], [[clock(Math.round((GOAL * 60 / KM) * MILE))], [clock(Math.round(GOAL * 60 / KM))]], 'calculator: 4:00 per mile and per km');
-  eq(text(r.line.mi).replace('per mile', 'per km').replace(bold(r.line.mi)[0], bold(r.line.km)[0]), text(r.line.km), 'calculator: the two lines differ only in the unit');
+  eq(text(r.line.mi), `Pace, time and distance: 4:00 is ${clock(Math.round((GOAL * 60 / KM) * MILE))} per mile`, 'calculator: 4:00 per mile');
+  eq(text(r.line.km), `Pace, time and distance: 4:00 is ${clock(Math.round(GOAL * 60 / KM))} per km`, 'calculator: 4:00 per km');
   // 2026-12-19: the example goal as an even-pace line over the mats (it was a row of ticks, a picture of nothing).
   eq(r.glyph, { kind: 'lines', series: [{ points: [[0, 0], [KM, GOAL]], tone: 'ink' }], x: [0, KM], y: [0, GOAL], ticks: MATS }, 'calculator: 4:00 at an even pace, a tick at each mat');
 }
 { // Qualifying checker: the youngest band of each race's standards.
   const r = row('qualifying');
   const { STANDARDS } = require('../lib/tools/qualifying.ts');
-  eq(bold(r.line.mi), [String(STANDARDS.length)], 'qualifying: the races with standards');
+  eq(text(r.line.mi), `Your time against the standards of ${STANDARDS.length} races, for your age`, 'qualifying: the races with standards');
   eq(r.glyph.rows.map((g) => g.map((d) => d.v)), [STANDARDS.map((s) => s.bands[0].men), STANDARDS.map((s) => s.bands[0].women)], 'qualifying: the men\'s and the women\'s standard of each race\'s first band');
   ok(STANDARDS.every((s) => s.bands[0].min === Math.min(...s.bands.map((b) => b.min))), 'qualifying: the first band is the youngest');
 }
@@ -239,10 +247,12 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   const charts = require('../lib/tools/pace-chart.ts');
   for (const [key, chart] of [['marathon-pace-chart', charts.MARATHON_CHART], ['half-marathon-pace-chart', charts.HALF_CHART]]) {
     const r = row(key);
-    eq(text(r.line.mi), `${chart.goals.length} goals from ${hm(chart.goals[0])} to ${hm(chart.goals.at(-1))}, mat by mat`, `${key}: its goals`);
+    // December 22, 2026: "mat by mat" became what the chart gives, a time every 5K; the counts are still recounted.
+    eq(text(r.line.mi), `Every 5K time for ${chart.goals.length} goals, ${hm(chart.goals[0])} to ${hm(chart.goals.at(-1))}`, `${key}: its goals`);
     const lines = chart.goals.filter((goal) => goal % 30 === 0);
     eq(r.glyph.series.map((s) => s.points), lines.map((goal) => [[0, 0], [chart.km, goal]]), `${key}: a line for each half-hour goal`);
-    eq([r.glyph.x, r.glyph.y], [[0, KM], [0, Math.max(...charts.MARATHON_CHART.goals, ...charts.HALF_CHART.goals)]], `${key}: on the marathon's axes`);
+    // 2026-12-22: each chart on its own axes (on the marathon's, the half's fan filled a quarter of its box).
+    eq([r.glyph.x, r.glyph.y], [[0, chart.km], [0, Math.max(...chart.goals)]], `${key}: on its own axes`);
     ok(fs.existsSync(path.join(ROOT, 'app/tools', key)), `${key}: a route`);
   }
 }
@@ -257,10 +267,10 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   ok(i >= 0 && all.n[i] >= 100, 'goal pages: the window under the example goal is published, on 100 finishes or more');
   const run = all.s50[i], even = (GOAL * 60) / KM;
   eq(run.length, 9, 'goal pages: nine sections');
-  eq(r.glyph.series.map((x) => x.tone), ['quiet', 'ink'], 'goal pages: the even pace quiet, the recorded sections in ink');
-  near(r.glyph.series[0].points, [[0, even], [8, even]], 'goal pages: the even pace is level');
-  near(r.glyph.series[1].points, run.map((v, k) => [k, v]), 'goal pages: the median pace of each section, as published');
-  near([r.glyph.x, r.glyph.y], [[0, 8], [Math.max(even, ...run), Math.min(even, ...run)]], 'goal pages: slower downward');
+  // 2026-12-22: a column for each full 5K against the even pace (its zero line), quicker upward: two crossing lines read as noise.
+  eq([r.glyph.kind, r.glyph.tones], ['cols', MATS.map(() => 'ink')], 'goal pages: a column for each of the eight full 5Ks, all ink');
+  near(r.glyph.values, MATS.map((_, k) => even - run[k]), 'goal pages: the median pace of each section against the even pace');
+  ok(r.glyph.values.some((x) => x > 0) && r.glyph.values.some((x) => x < 0), 'goal pages: sections either side of even');
 }
 
 // ================================================================ /research ================================================================
@@ -268,29 +278,33 @@ const { CHAPTERS, livePages } = require('../lib/chapters.ts');
 const nuggets = require('../lib/nuggets/index.ts');
 /** Each lead's glyph, recounted from the files (and, for a reading only its nugget computes, the nugget's values). */
 const RECOUNT = {
-  'field.median': (v) => ({ kind: 'cols', values: fieldBins(), tones: fieldBins().map(() => 'quiet'), needle: (v.median_min - 120) / 300 }),
-  'kick.bank': (v) => ({ kind: 'lines', series: [{ points: [[0, 0], [20, v.open_s], [KM, v.finish_s]], tone: 'signal' }], x: [0, KM], y: [Math.max(0, v.open_s, v.finish_s), Math.min(0, v.open_s, v.finish_s)], zero: 0 }),
+  'field.median': (v) => ({ kind: 'cols', values: fieldBins(), tones: fieldBins().map(() => 'quiet'), needle: (v.median_min - 120) / 300, needleTone: 'signal' }),
+  // 2026-12-22: the gap at the first mat, 20K and the finish as dots on a line, the finish (the reading) in orange.
+  'kick.bank': (v) => ({ kind: 'lines', series: [{ points: [[0, 0], [5, v.open_s], [20, v.open_s], [KM, v.finish_s]], tone: 'ink', dots: true }, { points: [[KM, v.finish_s]], tone: 'signal' }], x: [0, KM], y: [Math.max(0, v.open_s, v.finish_s), Math.min(0, v.open_s, v.finish_s)], zero: 0 }),
   'types.top': () => { const s = insights('archetypes.json').archetypes.map((a) => a.share).sort((a, b) => b - a); return { kind: 'cols', values: s, tones: s.map((_, i) => (i < 2 ? 'signal' : 'quiet')) }; },
   // 2026-12-19: three chapters drew the same square of a hundred; each now draws its own data.
   'checkpoint.under': (v) => {
-    // The share under the goal by the time at the mat: the all-course checkpoint table, every 2-minute band of 100 finishes.
+    // The share under the goal in its 2-minute band at the mat, from the all-course checkpoint table, and the rest.
     const personal = json('public/data/packs/ext_personalized_guide/summary.json'), under = require('../lib/personalized.ts').percentUnder;
     const table = json(`public/data/packs/ext_personalized_guide/tables/${personal.cities.find((c) => c.city === 'All courses').checkpoint_file}`);
-    const curve = table.rows.filter((r) => r.checkpoint === v.mat_km && r.trend === 'all' && r.age === 'all' && r.gender === 'all' && r.n >= 100)
-      .map((r) => [r.elapsed, under(r, v.goal_min) / 100]).filter((p) => Number.isFinite(p[1])).sort((a, b) => a[0] - b[0]);
     const band = Math.floor((v.goal_min * v.mat_km) / KM / 2) * 2;
-    assert.ok(curve.some((p) => p[0] === band && Math.abs(p[1] - v.share) < 1e-12), 'chapter 04: the reading is a point of the curve');
-    return { kind: 'lines', x: [curve[0][0], curve.at(-1)[0]], y: [0, 1], zero: 0, series: [{ points: curve, tone: 'ink' }, { points: [[band, v.share]], tone: 'signal' }] };
+    const cell = table.rows.find((r) => r.checkpoint === v.mat_km && r.trend === 'all' && r.age === 'all' && r.gender === 'all' && r.elapsed === band);
+    assert.ok(cell && cell.n >= 100, 'chapter 04: its band holds 100 finishes or more');
+    const share = under(cell, v.goal_min) / 100;
+    assert.ok(Math.abs(share - v.share) < 1e-12, 'chapter 04: the reading is the band\'s share');
+    // 2026-12-22: a bar split at the share, as chapter 05's (a curve with a dot on it said nothing at 96 px).
+    return { kind: 'stack', rows: [[share, 1 - share]], tones: ['signal', 'quiet'] };
   },
   'slowdown.onset': (v) => ({ kind: 'stack', rows: [[v.late / v.total, 1 - v.late / v.total]], tones: ['signal', 'quiet'] }),
   'round.top': (v) => { const b = times.histogram.filter((x) => x.minute >= v.minutes - 20 && x.minute < v.minutes + 20); return { kind: 'cols', values: b.map((x) => x.all), tones: b.map((x) => (x.minute === v.minutes - 1 ? 'signal' : x.minute === v.minutes ? 'ink' : 'quiet')) }; },
-  'holds.gender': () => { const o = insights('demographics.json').overall; return { kind: 'dumbbell', rows: [{ a: o.men_slowdown, b: o.women_slowdown, tone: 'signal' }], min: 0, max: Math.max(o.men_slowdown, o.women_slowdown) }; },
+  // 2026-12-22: on an axis from 0 to 50%, drawn under it.
+  'holds.gender': () => { const o = insights('demographics.json').overall; assert.ok(Math.max(o.men_slowdown, o.women_slowdown) <= 0.5); return { kind: 'dumbbell', rows: [{ a: o.men_slowdown, b: o.women_slowdown, tone: 'signal' }], min: 0, max: 0.5, base: true }; },
   'courses.named': () => {
     const curves = insights('courses.json').courses.map((c) => c.curve).filter((c) => Array.isArray(c) && c.length);
     return { kind: 'lines', series: curves.map((c) => ({ points: c.map((y, i) => [i, y]), tone: 'quiet' })), x: [0, curves[0].length - 1], y: [Math.max(...curves.flat()), Math.min(...curves.flat())], zero: 0 };
   },
   'weather.pairs': () => { const p = insights('courses.json').weather.pairs; return { kind: 'bars', values: [p.hotter_slowed_more, p.total - p.hotter_slowed_more], tones: ['signal', 'quiet'] }; },
-  'years.called': (v) => ({ kind: 'cols', values: [v.fast, v.slow, v.usual, v.no_verdict], tones: ['signal', 'signal', 'quiet', 'quiet'] }),
+  'years.called': (v) => ({ kind: 'cols', values: [v.fast, v.usual, v.no_verdict, v.slow], tones: ['signal', 'quiet', 'quiet', 'signal'] }) /* 2026-12-22: fast at one end, slow at the other, the rest between them */,
   'splitcheck.share': (v) => {
     const all = insights('tools/pace-band/all/all.json').groups.all;
     const points = all.g.map((minute, i) => [minute, all.sd[i]]).filter((p) => Number.isFinite(p[1]));
@@ -310,7 +324,8 @@ const FIGURE = {
   'types.top': () => { const s = insights('archetypes.json').archetypes.map((a) => a.share).sort((a, b) => b - a); return pct(s[0] + s[1]); },
   'checkpoint.under': (v) => pct(v.share),
   'slowdown.onset': (v) => pct(v.late / v.total),
-  'round.top': (v) => `${(times.histogram.find((b) => b.minute === v.minutes - 1).all / v.expected).toFixed(2)}×`, // 2026-12-19: two decimals, as the nugget's figure now is (site-ten spec 0.4)
+  // 2026-12-22: against the minute after the mark, chart 1's reading (it was against the expected count, 1.62×, so one site gave two figures for one finding).
+  'round.top': (v) => `${(times.histogram.find((b) => b.minute === v.minutes - 1).all / times.histogram.find((b) => b.minute === v.minutes).all).toFixed(2)}×`,
   'holds.gender': () => { const o = insights('demographics.json').overall; return `${pct(o.women_slowdown)} · ${pct(o.men_slowdown)}`; },
   'courses.named': () => { const id = insights('courses.json').identification; return pct(id.correct / id.editions_tested); },
   'weather.pairs': () => { const p = insights('courses.json').weather.pairs; return `${p.hotter_slowed_more} of ${p.total}`; },
@@ -360,26 +375,46 @@ for (const chapter of CHAPTERS) {
     eq(bold(line), [pct(o.women_slowdown), pct(o.men_slowdown)], 'chapter 07: both shares in ink, from demographics.json');
     ok(o.men_slowdown > o.women_slowdown, 'chapter 07: under the reading\'s own guard');
   } else eq(line, null, 'chapter 07: no line without the guard');
-  for (const c of CHAPTERS) if (c.lead !== 'holds.gender') eq(rows.chapterLine(c), null, `${c.id}: the reading's own figure and key`);
+  // 2026-12-22: four more readings are sentences of their own (their keys left the reader to decode them). Each states the
+  // figure its nugget prints, recounted here.
+  const SENTENCES = {
+    'kick.bank': (v) => { const t = Math.round(v.finish_s); return [`After a first 5K more than 10% fast, ${Math.floor(t / 60)} min ${t % 60} s behind same-pace runners at the finish`, [`${Math.floor(t / 60)} min ${t % 60} s`]]; },
+    'types.top': () => { const f = FIGURE['types.top'](); return [`${f} of finishes held an even pace or slowed gently`, [f]]; },
+    'round.top': (v) => { const f = FIGURE['round.top'](v); return [`${f} as many finishes in the minute before ${hm(v.minutes)} as in the minute after`, [f]]; },
+    'years.called': (v) => { const f = FIGURE['years.called'](v); return [`${f} of races, year by year, ran fast or slow for runners whose records are linked by name`, [f]]; },
+  };
+  { // "An even pace or slowed gently" is true of the two commonest types only while they are these two.
+    const top = insights('archetypes.json').archetypes.slice().sort((a, b) => b.share - a.share).slice(0, 2).map((a) => a.name).sort();
+    eq(top, ['Gentle fader', 'Metronome'], 'chapter 03: the two commonest types are the even one and the gentle fade');
+    ok(nuggets.getNugget('kick.bank').values.band === 'More than 10% faster', 'chapter 02: the band is a first 5K more than 10% fast');
+  }
+  for (const c of CHAPTERS) if (c.lead !== 'holds.gender') {
+    const n = nuggets.getNugget(c.lead), own = rows.chapterLine(c), want = SENTENCES[c.lead] && n.guard ? SENTENCES[c.lead](n.values) : null;
+    eq(own && [text(own).replace(/\u00a0/g, ' '), bold(own).map((b) => b.replace(/\u00a0/g, ' '))], want, `${c.id}: ${want ? 'its sentence, with its figure in ink' : 'the reading\'s own figure and key'}`);
+  }
   for (const c of CHAPTERS) { const r = nuggets.readingOf(c.lead), l = rows.chapterLine(c); const words = l ? text(l) : `${r.value}${r.unit ?? ''} ${r.key ?? c.key}`; ok(words.length <= 104, `${c.id}: a line of three lines at most on a phone (${words.length} characters)`); }
 }
 { // The contents as the page draws it: twelve entries, each a row linked to the page its reading is from.
   const ChapterList = require('../components/ui/ChapterList.tsx').default;
   const { IndexFigure } = require('../components/ui/IndexLine.tsx');
   const html = renderToStaticMarkup(React.createElement(ChapterList, { variant: 'expanded', readingOf: nuggets.readingOf, Figure: IndexFigure, glyphs: chapterGlyphs, lines: rows.chapterLines(), label: 'Contents' }));
-  // 2026-12-19: the three parts keep their labels at every width (a desktop ran the twelve on as one grid).
-  eq([...html.matchAll(/<p class="chapter-part-label t-kicker">([^<]*)<\/p>/g)].map((m) => m[1]), [1, 2, 3].map((p) => require('../lib/chapters.ts').partLabel(p)), 'the three parts, each under its label');
-  ok(!/chapter-part-label \{ display: none/.test(read('app/styles/pages/research.css')), 'no width hides the part labels');
+  // 2026-12-22: the three parts are the page's headings, serif and in words, not small-capital labels (part three's name is
+  // also its first chapter's, so its heading says what it holds).
+  const { PARTS } = require('../lib/chapters.ts');
+  eq([...html.matchAll(/<h2 class="index-group-title">([^<]*)<\/h2>/g)].map((m) => m[1]), [PARTS[1], PARTS[2], `For ${PARTS[3].toLowerCase()}`], 'the three parts, each under its heading');
+  ok(!/chapter-part-label/.test(html), 'and no small-capital label');
   const entries = html.split('<li class="chapter-entry"').slice(1);
   eq(entries.length, CHAPTERS.length, 'one entry a chapter');
   CHAPTERS.forEach((chapter, i) => {
     const entry = entries[i], n = nuggets.getNugget(chapter.lead), reading = nuggets.readingOf(chapter.lead);
     ok(entry.startsWith(` id="${chapter.id}"`), `${chapter.id}: its id, for /research#${chapter.id}`);
-    const link = /<a\b[^>]*class="irow has-lead is-mat is-long"[^>]*>/.exec(entry);
+    const link = /<a\b[^>]*class="irow has-lead is-mat is-wide"[^>]*>/.exec(entry);
     ok(link, `${chapter.id}: an index row with its marker`);
     const from = livePages(chapter).find((p) => p.nugget === chapter.lead);
     ok(from && link[0].includes(`href="${from.href}"`), `${chapter.id}: the row opens the page its reading is from`);
-    ok(new RegExp(`<h2 class="irow-title">${chapter.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</h2>`).test(entry), `${chapter.id}: the chapter's name is the row's heading`);
+    ok(new RegExp(`<h3 class="irow-title">${chapter.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<svg class="arrow-icon irow-go"[^>]*>.*?</svg></h3>`).test(entry), `${chapter.id}: the chapter's name is the row's heading, with the door's arrow`);
+    // 2026-12-22: the other pages are one quiet line under the row, not a ruled list with arrows of its own.
+    ok(!/chapter-pages/.test(entry) && (!/chapter-also/.test(entry) || !/arrow-icon/.test(entry.slice(entry.indexOf('chapter-also')))), `${chapter.id}: one door, and a plain line of the chapter's other pages`);
     ok(entry.includes(`>${chapter.marker}</span>`), `${chapter.id}: its marker`);
     eq((entry.match(/<svg class="iglyph"/g) || []).length, n.guard && reading ? 1 : 0, `${chapter.id}: one glyph while the guard holds, none otherwise`);
     const own = rows.chapterLine(chapter);
@@ -397,30 +432,42 @@ const catalog = json('lib/charts/catalog.json');
 const { chartPageState } = require('../lib/charts/page.ts');
 const { chartWords } = require('../lib/charts/registry.ts');
 const tone = (t) => (t === 'signal' ? 'signal' : t === 'ink' || t === 'ink2' ? 'ink' : 'quiet');
-/** How many marks a spec holds and how many of them carry the signal: counted here from the spec, form by form. */
-function specMarks(spec) {
-  const tally = (tones) => ({ total: tones.length, signal: tones.filter((t) => t === 'signal').length });
+/** Every mark of a spec with its tone, in the order drawn: read here from the spec, form by form. */
+function specTones(spec) {
   switch (spec.form) {
-    case 'bars': case 'dumbbell': case 'range': case 'slope': return tally(spec.rows.map((r) => tone(r.tone)));
-    // 2026-12-19: a figure alone is one quiet bar, so every row has a glyph (chart 23 was the one row without).
-    case 'big': return spec.compare?.length ? tally(spec.compare.map((c) => tone(c.tone))) : { total: 1, signal: 0 };
-    case 'columns': return tally(spec.cols.map((c) => tone(c.tone)));
-    case 'histogram': return tally(spec.bins.map((b) => tone(b.tone)));
-    case 'lines': return tally(spec.series.map((s) => tone(s.tone)));
-    case 'scatter': return tally(spec.points.map((p) => tone(p.tone)));
-    case 'strip': return tally(spec.groups.flatMap((g) => g.dots.map((d) => tone(d.tone))));
-    case 'pyramid': return tally(spec.rows.flatMap((r) => [tone(r.toneLeft ?? r.tone), tone(r.toneRight ?? r.tone)]));
-    case 'stacked': return { total: spec.rows.reduce((a, r) => a + r.parts.filter((v) => v > 0).length, 0), signal: spec.rows.reduce((a, r) => a + r.parts.filter((v, i) => v > 0 && spec.parts[i].tone === 'signal').length, 0) };
-    case 'waffle': return { total: spec.parts.reduce((a, p) => a + Math.round(p.share * 100), 0), signal: spec.parts.filter((p) => p.tone === 'signal').reduce((a, p) => a + Math.round(p.share * 100), 0) };
-    case 'heatmap': return { total: spec.cells.flat().filter((v) => v !== null).length, signal: (spec.highlight ?? []).length };
+    case 'bars': case 'dumbbell': case 'range': case 'slope': return spec.rows.map((r) => tone(r.tone));
+    case 'big': return (spec.compare ?? []).map((c) => tone(c.tone));
+    case 'columns': return spec.cols.map((c) => tone(c.tone));
+    case 'histogram': return spec.bins.map((b) => tone(b.tone));
+    case 'lines': return spec.series.map((s) => tone(s.tone));
+    case 'scatter': return spec.points.map((p) => tone(p.tone));
+    case 'strip': return spec.groups.flatMap((g) => g.dots.map((d) => tone(d.tone)));
+    case 'pyramid': return spec.rows.flatMap((r) => [tone(r.toneLeft ?? r.tone), tone(r.toneRight ?? r.tone)]);
+    case 'stacked': return spec.rows.flatMap((r) => r.parts.flatMap((v, i) => (v > 0 ? [tone(spec.parts[i].tone)] : [])));
+    case 'waffle': return spec.parts.flatMap((p) => new Array(Math.round(p.share * 100)).fill(tone(p.tone)));
+    case 'heatmap': { const lit = new Set((spec.highlight ?? []).map(String)); return spec.cells.flatMap((row, r) => row.flatMap((v, c) => (v === null ? [] : [lit.has(String([r, c])) ? 'signal' : 'quiet']))); }
     default: return null;
   }
+}
+/**
+ * The tones a glyph should carry (2026-12-22): one orange mark, or one group of marks side by side. A chart that tones every
+ * bar lights the first; one whose reading is ink with no orange lights that bar; without its guard every mark is quiet
+ * (the parts of a whole keep what tells them apart, and hold no orange).
+ */
+function wantTones(spec, held) {
+  const tones = specTones(spec);
+  if (!held) return ['stacked', 'waffle'].includes(spec.form) ? tones : tones.map(() => 'quiet');
+  if (!['bars', 'big', 'columns', 'histogram'].includes(spec.form)) return tones;
+  if (tones.length > 1 && tones.every((t) => t === 'signal')) return tones.map((_, i) => (i ? 'quiet' : 'signal'));
+  const needle = spec.form === 'histogram' && (spec.refs ?? []).some((r) => r.axis === 'x' && r.tone === 'signal');
+  if (!needle && !tones.includes('signal') && tones.filter((t) => t === 'ink').length === 1) return tones.map((t) => (t === 'ink' ? 'signal' : t));
+  return tones;
 }
 /** The numbers a glyph holds, flattened, for comparing with the spec's own. */
 function specValues(spec) {
   switch (spec.form) {
     case 'bars': return spec.rows.map((r) => r.value);
-    case 'big': return spec.compare?.length ? spec.compare.map((c) => c.value) : [spec.value];
+    case 'big': return (spec.compare ?? []).map((c) => c.value);
     case 'columns': return spec.cols.map((c) => c.value);
     case 'histogram': return spec.bins.map((b) => b.v);
     case 'dumbbell': return spec.rows.flatMap((r) => [r.a, r.b]);
@@ -454,31 +501,65 @@ const chartRows = rows.chartRows();
 eq(chartRows.map((r) => r.number), catalog.map((c) => c.number), 'one row a chart, in series order');
 eq(chartRows.length, 100, 'one hundred charts: the count the page says in words');
 let fallen = 0, withGlyph = 0;
+const { neutralSpec } = require('../lib/charts/neutral.ts');
+const { CHART_LINE_MAX } = require('../lib/index/chart-lines.ts');
+/** Every number in a sentence, whole ("1:59", "4.5", "18,450"), and the number words. */
+const NUMBER_WORDS = 'two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|third|quarter|double|twice'.split('|');
+const numbersIn = (s) => [...s.toLowerCase().matchAll(/\d[\d,.:]*\d|\d/g)].map((m) => m[0].replace(/,/g, '')).concat(NUMBER_WORDS.filter((w) => new RegExp(`\\b${w}\\b`).test(s.toLowerCase())));
+/** The area of every filled rectangle a glyph draws, in square pixels of its 96 × 48. */
+const rectangles = (html) => [...html.matchAll(/M[\d.-]+ [\d.-]+h([\d.]+)v([\d.]+)h-[\d.]+z/g)].map((m) => Number(m[1]) * Number(m[2]));
+/** Needles, and the dots on a line's points: drawn with their mark, counted apart from the spec's. */
+const needles = (html) => (html.match(/class="[^"]*\big-needle\b[^>]*data-mark=/g) || []).length;
+/** The charts whose reading is several marks apart, each said in the title (7: each round birthday). */
+const APART = new Set([7]);
+
 catalog.forEach((item, i) => {
   const r = chartRows[i], file = json(`public/data/charts/${item.slug}.json`), where = `/charts ${item.number}`;
-  const words = chartWords(item, file), spec = chartPageState(item, file).plot;
+  const words = chartWords(item, file), page = chartPageState(item, file).plot;
+  // 2026-12-22: a fallback that shows a count in place of its two bars (23) draws the bars here, both quiet: a figure alone
+  // drew one grey block.
+  const spec = !words.guard && page.form === 'big' && !page.compare?.length ? neutralSpec(file.plot) : page;
   eq([r.href, r.title, r.guard], [`/charts/${item.number}`, words.title, words.guard], `${where}: its address, title and guard`);
-  eq(text(r.line), words.plain, `${where}: the line is the chart's takeaway, or its fallback`);
+  // 2026-12-22: the row's line is a short one with one figure in ink (lib/index/chart-lines.ts), built from the chart's
+  // values; every number in it is one the chart's own takeaway or title states (scripts/verify-charts.cjs recounts those).
   ok(r.title.length <= 47, `${where}: a title of 47 characters at most`);
-  const accent = /\*([^*]+)\*/.exec(words.headline);
-  eq(bold(r.line), accent ? [accent[1]] : [], `${where}: the figure is the takeaway's one accent`);
+  if (words.guard) {
+    ok(text(r.line).length <= CHART_LINE_MAX, `${where}: a line of ${CHART_LINE_MAX} characters at most (${text(r.line).length})`);
+    eq(bold(r.line).length, 1, `${where}: one figure in ink`);
+    ok(numbersIn(bold(r.line)[0]).length > 0, `${where}: and it is a number`);
+    const said = new Set(numbersIn(`${words.plain} ${words.title}`));
+    for (const n of numbersIn(text(r.line))) ok(said.has(n), `${where}: "${n}" in its line is a number of its takeaway ("${text(r.line)}" / "${words.plain}")`);
+    ok(norm(text(r.line)) !== norm(r.title), `${where}: the line is not the title again`);
+  }
   if (!words.guard) {
     fallen++;
     eq(bold(r.line), [], `${where}: a fallback picks out no figure`);
     eq(text(r.line), words.fallback, `${where}: and says the neutral sentence`);
     ok(!r.glyph || glyphs.signalMarks(r.glyph) === 0, `${where}: and its drawing marks no reading`);
   }
-  const marks = specMarks(spec), values = specValues(spec);
-  ok(marks && values, `${where}: this script counts the ${spec.form} form`);
+  const tones = wantTones(spec, words.guard), values = specValues(spec);
+  const marks = { total: tones.length, signal: tones.filter((t) => t === 'signal').length };
+  ok(tones && values, `${where}: this script counts the ${spec.form} form`);
   eq(r.theme, item.theme, `${where}: its topic`);
   ok(values.length > 0, `${where}: something to draw`);
-  if (spec.form === 'big' && !spec.compare?.length) eq(r.glyph, { kind: 'bars', values: [spec.value], tones: ['quiet'] }, `${where}: a figure alone is one quiet bar`);
   withGlyph++;
   ok(r.glyph, `${where}: the row has its glyph`);
   near(glyphValues(r.glyph), values, `${where}: the glyph holds the spec's own numbers`);
-  eq(glyphs.signalMarks(r.glyph), spec.form === 'waffle' ? spec.parts.filter((p) => p.tone === 'signal' && Math.round(p.share * 100) > 0).length : marks.signal, `${where}: the signal is on the marks the chart lights, and no other`);
-  if (words.guard && file.plot === spec) ok(true);
+  const needle = r.glyph.needleTone === 'signal' ? 1 : 0;
+  eq(glyphs.signalMarks(r.glyph) - needle, spec.form === 'waffle' ? spec.parts.filter((p) => p.tone === 'signal' && Math.round(p.share * 100) > 0).length : marks.signal, `${where}: the signal is on the reading's marks, and no other`);
+  { // One orange mark, or one group side by side; none of it, and no ink, without the guard.
+    const lit = tones.flatMap((t, i) => (t === 'signal' ? [i] : []));
+    const together = lit.every((v, i) => !i || v === lit[i - 1] + 1);
+    if (['bars', 'big', 'columns', 'histogram'].includes(spec.form)) ok(together || APART.has(item.number), `${where}: one orange mark or one group side by side (${lit})`);
+    ok(lit.length + needle < 2 || !needle, `${where}: a needle or a bar in orange, not both`);
+  }
   const d = checkDrawing(r.glyph, where);
+  // 2026-12-22 (23 was one grey slab, 74 one orange square): two marks to tell apart at least, and no filled block over 40%
+  // of the picture.
+  const points = r.glyph.kind === 'lines' ? r.glyph.series.reduce((a, x) => a + x.points.length, 0) : 0;
+  ok(Math.max(points, d.total, tones.length) >= 2, `${where}: two marks to tell apart at least`);
+  ok(rectangles(d.html).every((area) => area <= 0.4 * 96 * 48), `${where}: no block over 40% of the picture (${Math.max(0, ...rectangles(d.html))})`);
+  if (!words.guard && !['stacked', 'waffle'].includes(spec.form)) eq([d.tones.signal, d.tones.ink], [0, 0], `${where}: quiet throughout without its guard`);
   if (spec.form === 'dumbbell') {
     // An open end and a filled end a row; the filled end of a quiet row is ink.
     ok(new RegExp(`data-mark="open" data-n="${spec.rows.length}"`).test(d.html) && d.total === spec.rows.length && d.tones.signal === marks.signal, `${where}: two ends a row (${JSON.stringify(d.tones)})`);
@@ -488,7 +569,7 @@ catalog.forEach((item, i) => {
   } else if (spec.form === 'range') {
     eq([d.total, d.tones.signal], [marks.total, marks.signal], `${where}: one middle a row`);
   } else {
-    eq([d.total, d.tones.signal], [marks.total, marks.signal], `${where}: the glyph draws every mark of the spec, the signal ones in orange (${JSON.stringify(d.tones)})`);
+    eq([d.total - needles(d.html), d.tones.signal - needle], [marks.total, marks.signal], `${where}: the glyph draws every mark of the spec, the signal ones in orange (${JSON.stringify(d.tones)})`);
   }
 });
 eq(withGlyph, chartRows.length, 'every chart has a glyph');
@@ -514,9 +595,10 @@ ok(!/Plan your race/.test(read('lib/tools/registry.ts') + read('lib/chapters.ts'
   const css = read('app/styles/components/index-row.css');
   ok(/\.irow-title \{[^}]*text-wrap: pretty/.test(css) && !/\.irow-title[^{]*\{[^}]*text-wrap: balance/.test(css), 'a row\'s title is never balanced into short lines');
   ok(/\.iglyph \{[^}]*width: 96px; height: 48px/.test(css), 'the glyph is 96 × 48');
-  // 2026-12-19: lists that have an order read down three columns (CSS columns), the chapters across three (a grid).
-  ok(/@media \(min-width: 1180px\) \{\s*\.irows\.is-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); column-gap: 56px; \}\s*\.irows\.is-flow \{ columns: 3; \}/.test(css), 'three columns with a 56 px gap on a desktop');
-  ok(/\.irows\.is-flow > li \{ break-inside: avoid;/.test(css), 'a row never breaks across two columns');
+  // 2026-12-22: every list reads across a grid, so the rows on one line start level and share their height (the CSS columns
+  // of December 19 let each column drift).
+  ok(/@media \(min-width: 1180px\) \{\s*\.irows\.is-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/.test(css) && !/is-flow/.test(css) && !/columns: [23];/.test(css), 'three columns on a desktop, read across');
+  ok(/\.irows > li \{ display: grid;/.test(css), 'a row fills its cell, so the rules of one line meet');
   ok(/\.door \{[^}]*min-height: 56px/.test(css), 'a door is a 56 px row');
   ok(/\.chart-filter-chip \{[^}]*min-height: 44px/.test(css), 'a topic chip is a 44 px target');
   ok(/\.irow \{[^}]*min-height: 84px/.test(css), 'a row is a tap target of 84 px or more');
@@ -526,7 +608,6 @@ ok(!/Plan your race/.test(read('lib/tools/registry.ts') + read('lib/chapters.ts'
 if (process.argv.includes('--build')) {
   const out = (rel) => { const file = path.join(ROOT, 'out', rel); assert.ok(fs.existsSync(file), `${rel} is in the export (run npm run build first)`); return fs.readFileSync(file, 'utf8'); };
   const plain = (html) => html.replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#x27;/g, '\'').replace(/&quot;/g, '"').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
-  const norm = (s) => s.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
   const h1 = (html) => { const all = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)]; return all.length === 1 ? plain(all[0][1]) : `(${all.length} h1 elements)`; };
   const rowsOf = (html) => [...html.matchAll(/<a\b[^>]*class="irow[^"]*"[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
 
@@ -559,7 +640,7 @@ if (process.argv.includes('--build')) {
     eq(built.length, CHAPTERS.length, '/research: a row a chapter');
     CHAPTERS.forEach((chapter, i) => {
       const reading = nuggets.readingOf(chapter.lead), n = nuggets.getNugget(chapter.lead);
-      eq(plain(/<h2 class="irow-title">([\s\S]*?)<\/h2>/.exec(built[i])[1]), chapter.title, `/research ${chapter.id}: its name`);
+      eq(plain(/<h3 class="irow-title">([\s\S]*?)<\/h3>/.exec(built[i])[1]), chapter.title, `/research ${chapter.id}: its name`);
       // 2026-12-19: a reading of two figures is a sentence of its own (each figure beside its noun), recounted above.
       const own = rows.chapterLines()[chapter.id];
       if (reading && n.guard && own) ok(plain(built[i]).includes(norm(text(own))), `/research ${chapter.id}: its two figures, each beside its noun`);
@@ -574,26 +655,31 @@ if (process.argv.includes('--build')) {
     eq(h1(html), `Top ${chartRows.length} charts`, '/charts: one H1 with the count of the catalog');
     const built = rowsOf(html);
     eq(built.length, chartRows.length, '/charts: a row a chart');
-    chartRows.forEach((r, i) => {
+    // 2026-12-22: under the six topics, in series order inside each.
+    const { THEME_NAMES } = require('../lib/charts/types.ts');
+    const topics = Object.keys(THEME_NAMES).filter((k) => catalog.some((c) => c.theme === k));
+    topics.flatMap((k) => chartRows.filter((r) => r.theme === k)).forEach((r, i) => {
       ok(built[i].includes(`data-index-row="${r.number}"`) && new RegExp(`href="${r.href}(?:\\?[^"]*)?"`).test(built[i]), `/charts ${r.number}: in its place`);
       eq(plain(/<span class="irow-lead">([\s\S]*?)<\/span>/.exec(built[i])[1]), String(r.number), `/charts ${r.number}: its number`);
-      eq(plain(/<span class="irow-title">([\s\S]*?)<\/span>/.exec(built[i])[1]), norm(r.title), `/charts ${r.number}: its title`);
-      // 2026-12-19: a chart's row is its title (its finding) and its glyph; the takeaway sentence opens the chart's own
-      // page and is not repeated on the hub, where a hundred of them ran to twenty phone screens.
-      ok(!/class="irow-line"/.test(built[i]) && /class="irow has-lead is-no is-title"/.test(built[i]), `/charts ${r.number}: a title and a glyph, no sentence`);
+      eq(plain(/<h3 class="irow-title">([\s\S]*?)<\/h3>/.exec(built[i])[1]), norm(r.title), `/charts ${r.number}: its title`);
+      // 2026-12-22: a line with the chart's figure under every title (the titles alone left a hundred findings without a
+      // number; the list is now six short ones, so it reads topic by topic).
+      ok(/class="irow has-lead is-no is-under"/.test(built[i]), `/charts ${r.number}: the row's shape`);
+      eq(plain(/<span class="irow-line">([\s\S]*?)<\/span>(?=<svg|<\/a>)/.exec(built[i])[1]), norm(text(r.line)), `/charts ${r.number}: its line`);
       eq(/<svg class="iglyph"[\s\S]*<\/svg>/.exec(built[i])?.[0] ?? null, r.glyph ? markup(r.glyph) : null, `/charts ${r.number}: its glyph`);
     });
     // 2026-12-19: the line for a series with a chart in the fallback state no longer says a chart is a picture.
     ok(plain(html).includes(chartRows.every((r) => r.guard) ? 'One hundred findings, one picture each.' : 'One hundred pictures of how marathons are run.'), '/charts: "findings" only while every chart states one');
     // The topics: one radio each with its count, "All" chosen, and every row carries its topic for the style sheet.
-    const { THEME_NAMES } = require('../lib/charts/types.ts');
     const chips = [...html.matchAll(/<label class="chart-filter-chip"><input type="radio" name="chart-topic"([^>]*)\/?>(?:<!-- -->)?<span>([^<]*)<\/span><i>(\d+)<\/i><\/label>/g)].map((m) => [/value="([^"]*)"/.exec(m[1])[1], m[2], Number(m[3]), /checked/.test(m[1])]);
-    const themes = Object.keys(THEME_NAMES).filter((k) => catalog.some((c) => c.theme === k));
+    const themes = topics;
     eq(chips, [['all', 'All', catalog.length, true], ...themes.map((k) => [k, THEME_NAMES[k].replace('&', '&amp;'), catalog.filter((c) => c.theme === k).length, false])], '/charts: a chip a topic with the count of its charts, All first and chosen');
     eq(chips.slice(1).reduce((a, c) => a + c[2], 0), catalog.length, '/charts: the topics\' counts add up to the series');
-    eq([...html.matchAll(/<li data-theme="([^"]*)"><a\b[^>]*data-index-row="(\d+)"/g)].map((m) => `${m[2]}:${m[1]}`), catalog.map((c) => `${c.number}:${c.theme}`), '/charts: every row carries its topic');
+    const sections = [...html.matchAll(/<section class="index-group" data-theme="([^"]*)"[^>]*><h2 [^>]*class="index-group-title">([^<]*)<\/h2>([\s\S]*?)<\/section>/g)];
+    eq(sections.map((m) => [m[1], m[2]]), themes.map((k) => [k, THEME_NAMES[k].replace('&', '&amp;')]), '/charts: a heading a topic, in the chips\' order');
+    for (const [, k,, body] of sections) eq([...body.matchAll(/data-index-row="(\d+)"/g)].map((m) => Number(m[1])), catalog.filter((c) => c.theme === k).map((c) => c.number).sort((a, b) => a - b), `/charts: ${k} holds its charts, numbers ascending`);
     const sheet = read('app/styles/components/index-row.css');
-    for (const k of themes) ok(sheet.includes(`.charts-hub:has(input[value="${k}"]:checked) .irows > li:not([data-theme="${k}"])`), `/charts: the style sheet filters to ${k}`);
+    for (const k of themes) ok(sheet.includes(`.charts-hub:has(input[value="${k}"]:checked) .chart-topics > section:not([data-theme="${k}"])`), `/charts: the style sheet filters to ${k}`);
   }
   { // The doors at each index page's foot, and one head: an H1 and a dek, no chapter plate.
     const { countWord } = require('../lib/nuggets/format.ts');
