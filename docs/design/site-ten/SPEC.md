@@ -365,3 +365,16 @@ Unchanged: tokens, the three families and their weights, dark mode, evidence bad
 ## 12. Counts the build must supply
 
 The mockups type these strings; the build must read them from data: "12 chapters" / "twelve chapters", "11 tools" / "11 calculators", "Chart 1 of 100" / "100 charts", the chapter positions in index rows, and "Hopkinton" as Boston's start name. The pace card's safe area (y 540 to 1700) is an estimate from common lock-screen layouts and has not been tried on a device. The home replay in the mockup is a still frame.
+
+## 13. Departures
+
+Dated notes of where the built page differs from the sections above, which stay as written.
+
+**December 22, 2026 (review round 2, sections 2 and 3).** Each was found by reviewers reading the built page as a first-time visitor.
+
+- *Course select:* no route outline at its left. At 40 × 24 px it read as a scribble.
+- *Actions:* directly under the card and its basis at every width, not after the table on a phone, so the pace card is found before ten rows of splits. "An image for your lock screen" sits under its button; "Wristband options" and "Copy link" share one row.
+- *Table at even pace:* no Pace column. Ten equal paces said nothing; "9:09 every mile" stands over the table. The pace card's image does the same, with larger clocks.
+- *Slowest miles:* a sentence over the table names them.
+- *Data panel:* "9% of 14,799 Boston finishes that were on 4:00 pace through 20K went on to make 4:00." and, under the strip, what a ring is.
+- *Pace card page:* the kicker ("Plan a race · Boston · 4:00") and the caption under the phone are gone, since the picture carries both; the dek is one line, "For your lock screen: find the next mat, read the clock." On desktop it is a centred dialog with both looks whole, not a drawer that cut the card.

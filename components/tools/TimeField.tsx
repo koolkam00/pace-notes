@@ -30,12 +30,8 @@ export interface TimeFieldProps {
   /** The range, in seconds, both ends allowed. */
   min: number;
   max: number;
-  /** Seconds a press of − or + moves the time. Leave out for a field with no buttons. */
+  /** Seconds a press of − or + moves the time (the `big` form, the one with buttons). */
   step?: number;
-  /** Names for the two directions in the buttons' labels. */
-  stepLabels?: [string, string];
-  /** The buttons' name in their labels, "Goal: 5 minutes faster" (default: the label, when it is plain text). */
-  stepName?: string;
   /** The time a first press of − or + starts from when the field has none (default: the middle of the range). */
   stepStart?: number;
   /** The noun in "Showing your last valid …" (default "result"). */
@@ -92,11 +88,11 @@ export interface TimeFieldProps {
  *   the last good time and the message under the field names the range ("Enter a time from 1:30 to 8:00. Showing your
  *   last valid plan."; the goal field, `big`, names the range alone). The message waits for a pause in typing or for the field to be left, sets aria-invalid, is the
  *   field's description (aria-describedby) and is announced politely (a role="status" copy for screen readers).
- * - − and + (with `step`): 44 px buttons round the field that move the time to the next multiple of the step, inside the
+ * - − and + (the `big` form, with `step`): 52 px round buttons beside the field that move the time to the next multiple of the step, inside the
  *   range. They work from the time in use, so they also get a visitor out of text the field could not read.
  */
 export default function TimeField({
-  label, value, onChange, context, reader, min, max, step, stepLabels = ['faster', 'slower'], stepName, stepStart, result, hint, error, format, formatRange,
+  label, value, onChange, context, reader, min, max, step, stepStart, result, hint, error, format, formatRange,
   rejected = '', optional = false, solved = false, placeholder, id, large = false, autoFocus, className, inputRef, keypadHint = true, onProblem, onEditing,
   big = false, note, stepNames,
 }: TimeFieldProps) {
@@ -214,26 +210,14 @@ export default function TimeField({
       </div>
     );
   }
-  const field = (
-    <div className={`tool-field${large ? ' is-large' : ''}${large && text.length > 5 ? ' is-long' : ''}${solved ? ' is-solved' : ''}${!step && className ? ` ${className}` : ''}`}>
+  return (
+    <div className={`tool-field${large ? ' is-large' : ''}${large && text.length > 5 ? ' is-long' : ''}${solved ? ' is-solved' : ''}${className ? ` ${className}` : ''}`}>
       <label htmlFor={inputId}>{label}</label>
       {input}
       {message ? <p className="tool-field-hint is-error" id={hintId}>{message}{keypad}</p>
         : hint ? <p className="tool-field-hint" id={hintId}>{hint}{keypad}</p> : pace || !keypadHint ? null : <KeypadHint block />}
       {/* The same words for a screen reader the moment they show: a live region that is always in the page. */}
       <span className="sr-only" role="status">{shown ?? ''}</span>
-    </div>
-  );
-  if (!step) return field;
-  const amount = step >= 60 ? `${step / 60} minute${step === 60 ? '' : 's'}` : `${step} seconds`;
-  const name = stepName ?? (typeof label === 'string' ? label : 'Time');
-  return (
-    <div className={`tool-goal${className ? ` ${className}` : ''}`}>
-      <div className="tool-stepper">
-        <button type="button" aria-label={`${name}: ${amount} ${stepLabels[0]}`} aria-disabled={atEnd(-step) || undefined} onClick={() => { if (!atEnd(-step)) press(-step); }}>−</button>
-        <div className="tool-stepper-value">{field}</div>
-        <button type="button" aria-label={`${name}: ${amount} ${stepLabels[1]}`} aria-disabled={atEnd(step) || undefined} onClick={() => { if (!atEnd(step)) press(step); }}>+</button>
-      </div>
     </div>
   );
 }

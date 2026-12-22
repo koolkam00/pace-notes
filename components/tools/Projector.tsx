@@ -868,11 +868,11 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
                 {courseNotice ? <p className="tool-field-hint" id="projector-course-hint">The linked course is not in the projector data, so All courses is shown.</p> : null}
               </div>
               {mat > 5 ? (
-                <ElapsedField id="projector-prev" label={<>Time at {matName(mat - 5, units)} <span className="projector-optional">optional</span></>} km={mat - 5} optional value={prevRaw}
+                <ElapsedField id="projector-prev" label={<>Time at {matName(mat - 5, units)} <span className="projector-optional">optional</span></>} km={mat - 5} large optional value={prevRaw}
                   onChange={(s) => setQ({ prev: s === null ? '' : elapsedText(s) })} placeholder="h:mm:ss" error={prevError}
                   hint={trend ? `Last 5K at ${paceText(trend.lastPace, units)}: ${trend.r >= 0 ? '+' : '−'}${Math.abs(trend.r * 100).toFixed(1)}% against the average so far.${Math.abs(trend.r) > 0.3 ? ' That is an unusually large change: check both times.' : ''}` : 'Adds the trend of the last 5K.'} />
               ) : null}
-              <TimeField label={<>Target finish <span className="projector-optional">optional</span></>} optional value={target} rejected={target === null ? q.target : ''} {...MARATHON_GOAL}
+              <TimeField label={<>Target finish <span className="projector-optional">optional</span></>} large optional value={target} rejected={target === null ? q.target : ''} {...MARATHON_GOAL}
                 format={targetText} onChange={(s) => setQ({ target: s === null ? '' : targetText(Math.round(s)) })} placeholder="4:00" hint="Type 3:59 or 359. From 1:30 to 8:00." result="projection" />
               <div className="tool-field projector-pref">
                 <label htmlFor="projector-compare">Compare with finishes on</label>
