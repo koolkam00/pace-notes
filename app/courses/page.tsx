@@ -107,7 +107,7 @@ export default function CoursesPage() {
           <span className="course-index-meta">
             <span className="m-default">{years}{climb ? <>{'\u00a0· '}<span className="nowrap"><Elevation metres={climb.gain_m} /> climb</span></> : null}</span>
             <span className="m-other">{Math.round(share * 100)}% sustained slowdown</span>
-            <span className="m-temp">{t.length > 1 ? <><TemperatureRange from={Math.min(...t)} to={Math.max(...t)} /> over the years</> : t.length ? 'one race morning' : null}</span>
+            <span className="m-temp">{t.length > 1 ? <><TemperatureRange from={Math.min(...t)} to={Math.max(...t)} /> over the years</> : t.length ? 'One race morning' : null}</span>
           </span>
           {/* The figure the order is by; the share first, the one the course page leads with. */}
           <span className="course-index-share">
