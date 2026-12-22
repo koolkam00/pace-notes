@@ -104,7 +104,7 @@ export default function MethodsDefinitions() {
     <Definition id="pacing-types" term="Pacing types"
       rule={<p>Every finish is the nearest of {countWord(types.archetypes.length)} race shapes, found from its own splits after the race. A shape, not a grade.</p>}
       instrument={<ul className="methods-types" aria-label={`The ${types.archetypes.length} pacing types`}>
-        {types.archetypes.map((t, i) => <li key={t.slug}><TypeGlyph profile={t.profile} index={i} domain={domain} /><span>{t.name}</span></li>)}
+        {types.archetypes.map((t) => <li key={t.slug}><TypeGlyph profile={t.profile} domain={domain} /><span>{t.name}</span></li>)}
       </ul>}>
       <p>A pacing type is the shape of one race. Each section’s pace is compared with the finish’s whole-race average pace. Those nine numbers are clipped at the 0.1st and 99.9th percentiles, and the short final section counts for less (its weight is √(2.195 ÷ 5)). K-means grouping of {n(types.cohort_n)} complete finishes gives {countWord(types.classifier.names.length)} centroids: {and(types.classifier.names)}. The rules that name them are in the <a href="#story-pacing-types">pacing-types story’s method</a>.</p>
       <p>Every finish, on any page, gets the nearest of the centroids, assigned after the race from its own splits. A type describes a shape. It is not a grade and says nothing about fitness, physiology or advice. Shapes form a continuum, and the names mark common regions. Because each section is compared with the finish’s own average, a quick start partly reflects a slow ending.</p>

@@ -7,7 +7,6 @@ import Scrubber, { type ScrubPoints } from './Scrubber.client';
 import Annotation from './Annotation';
 import { fitClass, keepClearOf, placeLabels, REF_WIDTH, textWidth, WIDTH_STEPS, type Box, type LabelItem } from './labels';
 import { areaPath, extent, linear, linePath, pc, u, yScale } from './scale';
-import { typeStyle } from '@/lib/viz/palette';
 
 /**
  * A line profile (the redesign spec, section 3.6): x along the course (mats or sections) or along any continuous
@@ -19,7 +18,7 @@ import { typeStyle } from '@/lib/viz/palette';
  * `layers` are the lens: goal chips or the like. Each is drawn on the server and the chosen one shows (the lens fades
  * between them). `scrub` adds the needle, with detents at the values the headline names.
  */
-export type ProfileSeries = { id: string; values: number[]; tone?: 'ink' | 'quiet' | 'signal' | 'type'; typeIndex?: number; dashed?: boolean; fillAbove?: number;
+export type ProfileSeries = { id: string; values: number[]; tone?: 'ink' | 'quiet' | 'signal'; dashed?: boolean; fillAbove?: number;
   /** The `fillAbove` area's fill: the signal wash (default) or quiet, where the filled side is "behind" (slower is never orange). */
   fillTone?: 'signal' | 'quiet' };
 export type ProfileLayer = {
@@ -167,8 +166,7 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
             <path key={`fill-${s.id}`} className={s.fillTone === 'quiet' ? 'a-silhouette' : 'a-signal'} d={areaPath(pts(s.values.map((v) => Math.max(v, s.fillAbove!))), pts(s.values.map(() => s.fillAbove!)))} />
           ))}
           {layer.series.map((s) => (
-            <path key={s.id} className={s.dashed ? 'l-dash' : s.tone === 'quiet' ? 'l-quiet' : s.tone === 'signal' ? 'l-signal' : s.tone === 'type' ? 'l-type' : 'l-ink'}
-              style={s.tone === 'type' ? typeStyle(s.typeIndex ?? 0) : undefined} d={linePath(pts(s.values))} />
+            <path key={s.id} className={s.dashed ? 'l-dash' : s.tone === 'quiet' ? 'l-quiet' : s.tone === 'signal' ? 'l-signal' : 'l-ink'} d={linePath(pts(s.values))} />
           ))}
         </svg>
         {(layer.links ?? []).map((k, i) => (

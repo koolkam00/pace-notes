@@ -50,7 +50,7 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
     title: 'The field spreads out more late in the race',
     takeaway: (v) => ({
       guard: n(v.extra) > 600 && n(v.spread40) > 1.1 * n(v.linear40),
-      headline: `In the typical edition, the middle 80% of finishes spanned ${minutes(v.spread40)} minutes at 40K, *${minutes(v.extra)} minutes more* than the first-5K rate would give.`,
+      headline: `The middle 80% of finishes spanned ${minutes(v.spread40)} minutes at 40K, *${minutes(v.extra)} minutes more* than the first-5K rate would give.`,
       fallback: 'How far each field had spread out at every mat.',
     }),
   },
@@ -58,7 +58,7 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
     title: 'Warmest mornings: often more late reordering',
     takeaway: (v) => ({
       guard: n(v.warm_count) >= 0.5 * n(v.cities) && n(v.cool_count) === 0 && n(v.level_count) === n(v.cities) - n(v.warm_count) && n(v.cities) >= 10,
-      headline: `In *${n(v.warm_count)} of ${n(v.cities)}* races compared, more of the order changed after 20K on the warmest morning than the coolest; in ${n(v.level_count)}, about the same.`,
+      headline: `In *${n(v.warm_count)} of ${n(v.cities)}* races compared, more of the order changed after 20K on the warmest morning than on the coolest.`,
       fallback: 'Each race’s coolest and warmest edition, by how much of the order changed after 20K.',
     }),
   },

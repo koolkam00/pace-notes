@@ -1,19 +1,18 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import ChartFrame from './ChartFrame';
 import Axis from './Axis';
 import Plot, { Baseline, Gridlines } from './Plot';
 import Scrubber from './Scrubber.client';
 import { areaPath, linear, linePath, pc } from './scale';
 import { fitClass, textWidth } from './labels';
-import { PACE_RAMP_DARK, paceColour, paceText } from '@/lib/viz/format';
 
 /**
  * Elevation and pace (the redesign spec, section 3.6): the course profile as a 2 px ink line over a quiet area with an
  * edge, on ONE height scale shared by every course page (0 to the largest relief in the release, rounded up to 50 m,
  * passed in as `relief`), so a flat course looks flat. With `fit`, the plot is only as tall as this course's own relief
  * on that scale (two fifths of the full height at least), so a flat course is a low, compact profile rather than a squiggle
- * at the foot of an empty box, and the needle is only that tall. Under it, one block per section on the diverging pace
- * ramp with its value on the block (each block at least 24 px, so the 2.2 km last one fits its number; on a row too
+ * at the foot of an empty box, and the needle is only that tall. Under it, one block per section with its
+ * value on it, an ink tint where the section is slower and an outline where it is not (each block at least 24 px, so the 2.2 km last one fits its number; on a row too
  * narrow for the last block's "%", no block shows one, and the readout says it); the section the sentence is about is
  * washed above. Scrub along the course: the readout leads with the number the
  * sentence gives (`lead`: the section's pace against the course's own average, or on a course page its climb) and gives
@@ -82,15 +81,12 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   const blocks = (
     <div className="pace-blocks" aria-hidden="true">
       {sections.map((s, i) => {
-        const bg = paceColour(s.pct, 12);
-        // The dark theme takes its own ramp (critic round 5: the light ramp's cream middle was the brightest mark on the
-        // night page while it means "no difference"); chart-frame.css picks the variable by theme.
         // The number, and its % sign apart, so a block too narrow for the sign drops it (chart-frame.css, by the
         // block's own width and the number's length).
         const unit = s.display.endsWith('%');
         const num = unit ? s.display.slice(0, -1) : s.display;
         return (
-          <span key={s.label} className={`pace-block is-on-${paceText(bg)} ${/^\+/.test(s.display) ? 'is-slower' : /^[−-]/.test(s.display) ? 'is-quicker' : 'is-even'}${focus !== undefined && i >= focus && i <= last ? ' is-focus' : ''}${s.display.length > 3 ? ' is-long' : ''}`} style={{ flexGrow: s.endKm - s.startKm, '--bg': bg, '--bg-dark': paceColour(s.pct, 12, PACE_RAMP_DARK) } as CSSProperties}>
+          <span key={s.label} className={`pace-block ${/^\+/.test(s.display) ? 'is-slower' : /^[−-]/.test(s.display) ? 'is-quicker' : 'is-even'}${focus !== undefined && i >= focus && i <= last ? ' is-focus' : ''}${s.display.length > 3 ? ' is-long' : ''}`} style={{ flexGrow: s.endKm - s.startKm }}>
             <span className={`pace-val n${Math.min(3, num.length)}`}>{num}{unit ? <span className="pace-pct">%</span> : null}</span>
           </span>
         );

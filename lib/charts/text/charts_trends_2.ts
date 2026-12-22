@@ -58,7 +58,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     title: 'In New York 2021, more had a New York past',
     takeaway: (v) => ({
       guard: n(v.r21) > n(v.usual) + 0.05,
-      headline: `*${pct(n(v.r21))}* of New York 2021 finishes belonged to records linked by name with a New York finish in the prior five years; the typical edition, ${pct(n(v.usual))}.`,
+      headline: `*${pct(n(v.r21))}* of New York 2021 finishes were by records linked by name back within five years; in the typical edition, ${pct(n(v.usual))}.`,
       fallback: 'New York finishes linked to a recent New York finish, year by year.',
     }),
   },
@@ -66,7 +66,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     title: 'The quicker the finish, the more repeatable',
     takeaway: (v) => ({
       guard: n(v.fast) > 1.5 * n(v.slow) && n(v.n_fast) >= 100 && n(v.n_slow) >= 100,
-      headline: `After a finish under 3:00, *${pct(n(v.fast))}* of next finishes by the same record linked by name came within 2% of it; after 5:00–6:00, ${pct(n(v.slow))}.`,
+      headline: `In records linked by name, *${pct(n(v.fast))}* of finishes after one under 3:00 came within 2% of it; after 5:00–6:00, ${pct(n(v.slow))}.`,
       fallback: 'How close the next linked finish came to the earlier one, by finish band.',
     }),
   },
@@ -82,7 +82,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     title: 'Next time, no jump between 2:59 and 3:00',
     takeaway: (v) => ({
       guard: n(v.step) < 1.5 * n(v.mean_step) && n(v.step) <= n(v.max_step),
-      headline: `For records linked by name, the next finish was under 3:00 after ${pct(n(v.under))} of 2:59 finishes and ${pct(n(v.over))} of 3:00 ones: *no jump at the mark*.`,
+      headline: `In records linked by name, ${pct(n(v.under))} of 2:59 finishes and ${pct(n(v.over))} of 3:00 ones led to a next one under 3:00: *no jump at the mark*.`,
       fallback: 'The next linked finish under 3:00, by the minute of the earlier finish.',
     }),
   },
@@ -98,7 +98,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     title: 'Years on, names first seen older lost more',
     takeaway: (v) => ({
       guard: n(v.gap) > 900 && n(v.gap_early) > 900 && n(v.gap_late) > 900 && n(v.n_young) >= 100 && n(v.n50) >= 100 && n(v.rising) === 1 && n(v.fifties) >= 90 && n(v.young) <= -90,
-      headline: `Eight years on, records linked by name first seen at 50–59 were *${mins(v.fifties)}* behind their first finish; at 18–29, ${mins(v.young)} ahead.`,
+      headline: `After eight years, records linked by name first seen at 50–59 were *${mins(v.fifties)}* slower; at 18–29, ${mins(v.young)} quicker.`,
       fallback: 'Change from a linked record’s first finish, by years since and age at the first.',
     }),
   },

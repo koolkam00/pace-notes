@@ -17,7 +17,7 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     title: 'Sustained slowdowns run in streaks',
     takeaway: (v) => ({
       guard: n(v.three) > 3 * n(v.none) && n(v.n3) >= 100 && n(v.records) >= 100,
-      headline: `For records linked by name, after three finishes with a sustained slowdown, the fourth had one *${pct(n(v.three))}* of the time; after none, ${pct(n(v.none))}.`,
+      headline: `In records linked by name, a 4th finish had a sustained slowdown *${pct(n(v.three))}* of the time after three with one, ${pct(n(v.none))} after none.`,
       fallback: 'The fourth linked finish of records linked by name, by how many of the three before it had a sustained slowdown.',
     }),
   },
@@ -25,7 +25,7 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     title: 'The quickest and slowest fifths mostly repeat',
     takeaway: (v) => ({
       guard: n(v.front) > 0.5 && n(v.back) > 0.5 && n(v.cross) < 0.05,
-      headline: `In records linked by name, *${pct(n(v.front))}* of quickest-fifth finishes were followed by another in the quickest fifth; in the slowest, ${pct(n(v.back))}.`,
+      headline: `In records linked by name, *${pct(n(v.front))}* of quickest-fifth finishes were followed by another in the quickest fifth.`,
       fallback: 'The fifth of the field by finish time of each finish, and of the next finish in the same record linked by name.',
     }),
   },
@@ -41,7 +41,7 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     title: 'Even pacing became more common after 2019',
     takeaway: (v) => ({
       guard: n(v.up) >= n(v.races) - 1 && n(v.a1) > n(v.a0),
-      headline: `In ${countWord(n(v.up))} of ${countWord(n(v.races))} big races, a bigger share of finishes kept an even pace in 2022–25 than in 2013–19; in Amsterdam, *${pct(n(v.a1))}* against ${pct(n(v.a0))}.`,
+      headline: `In ${countWord(n(v.up))} of ${countWord(n(v.races))} big races, even pacing was more common in 2022–25 than in 2013–19: *${pct(n(v.a1))}* against ${pct(n(v.a0))} in Amsterdam.`,
       fallback: 'Even-paced finishes in eight big races, 2013–19 against 2022–25.',
     }),
   },
@@ -49,7 +49,7 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     title: 'Rare streaks, not random',
     takeaway: (v) => ({
       guard: n(v.dec) < 0.05 && n(v.vs_random) > 2 && n(v.records) >= 100,
-      headline: `Of records linked by name with five or more finishes, ${pct(n(v.dec), 1)} got quicker every time over the first five: *${ratio(n(v.vs_random), 1)}* a random order.`,
+      headline: `${pct(n(v.dec), 1)} of records linked by name got quicker every time over their first five finishes: *${ratio(n(v.vs_random), 1)}* a random order.`,
       fallback: 'Records linked by name with five or more finishes, by the order of their first five linked finishes.',
     }),
   },
@@ -68,7 +68,7 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     title: 'Five linked finishes, the same slowdown share',
     takeaway: (v) => ({
       guard: Math.abs(n(v.fifth) - n(v.first)) < 0.03 && n(v.high) - n(v.low) < 0.05 && n(v.n) >= 100,
-      headline: `In records linked by name with five or more finishes, ${pct(n(v.first), 1)} of first linked finishes had a sustained slowdown; at the fifth, *${pct(n(v.fifth), 1)}*.`,
+      headline: `In records linked by name, ${pct(n(v.first), 1)} of first finishes had a sustained slowdown; at the fifth, *${pct(n(v.fifth), 1)}*.`,
       fallback: 'Sustained slowdown share at each of the first five finishes of records linked by name.',
     }),
   },
@@ -76,7 +76,7 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     title: 'New York’s under-30 and 60+ shares both rose',
     takeaway: (v) => ({
       guard: n(v.u25) > n(v.hi_early) + 0.04 && n(v.o25) > n(v.o06),
-      headline: `From 2006 to 2025, New York’s share of finishes with a recorded age under 30 rose from ${pct(n(v.u06))} to *${pct(n(v.u25))}*, and at 60+ from ${pct(n(v.o06))} to ${pct(n(v.o25))}.`,
+      headline: `From 2006 to 2025, the under-30s’ share of New York finishes rose from ${pct(n(v.u06))} to *${pct(n(v.u25))}*, and the over-60s’ from ${pct(n(v.o06))} to ${pct(n(v.o25))}.`,
       fallback: 'The share of New York finishes with a recorded age under 30 and at 60 or older, year by year.',
     }),
   },

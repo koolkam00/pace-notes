@@ -98,20 +98,14 @@
 .viz-frame .era-mean-text { fill: var(--ink-3); }
 .viz-frame .era-mean-text.is-signal { fill: var(--signal-ink); }
 
-.viz-frame .river-stream { fill: var(--paper-sunk); }
+.viz-frame .river-stream { fill: var(--fill-quiet); stroke: var(--mark-quiet); stroke-width: 1; }
 .viz-frame .river-seam { fill: none; stroke: var(--mark-quiet); stroke-width: 1; }
-.viz-frame .river-on { --type: currentColor; fill: var(--type); stroke: var(--paper); stroke-width: 1; }
-/* A stream's end shares sit on a raised tab edged in the stream's colour: ink text, readable on a thin stream or a wide one. */
-.viz-frame .river-tab { fill: var(--paper-raised); stroke: var(--type); stroke-width: 1.5; }
+.viz-frame .river-on { fill: var(--signal); stroke: var(--paper); stroke-width: 1; }
+/* The named stream's share at its wide end sits on a raised tab: ink text, readable on a thin stream or a wide one. */
+.viz-frame .river-tab { fill: var(--paper-raised); }
 .viz-frame .river-end { font-family: var(--sans); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; fill: var(--ink); }
-/* The neighbouring stream's name, quiet, inside its own band. */
-.viz-frame .river-other { font-family: var(--sans); font-size: 13px; font-weight: 500; fill: var(--ink-3); }
-[data-theme="dark"] .viz-frame .river-on { fill: var(--type-night, var(--type)); }
-[data-theme="dark"] .viz-frame .river-tab { stroke: var(--type-night, var(--type)); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .viz-frame .river-on { fill: var(--type-night, var(--type)); }
-  :root:not([data-theme="light"]) .viz-frame .river-tab { stroke: var(--type-night, var(--type)); }
-}
+/* The neighbouring stream's name, inside its own band. */
+.viz-frame .river-other { font-family: var(--sans); font-size: 13px; font-weight: 500; fill: var(--ink); }
 
 /* The waffle sits on the column's left edge like every other figure on a story, not centred in it. */
 .story-beat .viz-frame.waffle .viz-plot { margin-inline: 0; }
@@ -174,25 +168,24 @@
 .which-name { display: flex; align-items: center; gap: var(--s-3); margin: 0; }
 .which-name .type-glyph { width: 48px; height: 22px; }
 .which-name strong { font-weight: inherit; font-style: italic; }
-/* The nine sections as pace blocks: three rows on a phone (like the fields above), one row from 600 px. The blocks'
-   colours are the fixed pace ramp, so their text is the night pair, dark or light in either theme. */
-.which-blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
-.which-blocks li { display: grid; align-content: space-between; gap: 6px; min-height: 56px; margin: 0; padding: 8px 4px; border-radius: 2px; text-align: center; color: var(--night); background: var(--bg, var(--paper-sunk)); }
-.which-blocks li.is-dark { color: var(--night-ink); }
-.which-blocks .which-block-mat { font-size: 12px; font-weight: 600; line-height: 1; }
-.which-blocks b { font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+/* The nine sections as bars either side of the race's own average pace, nine across at every width. The plot keeps a
+   line of text over its tallest bar and under its lowest, where each bar's figure sits. */
+.which-bars-figure { margin: 0; }
+.which-bars-title { margin: 0 0 var(--s-2); font-size: var(--t-label); font-weight: 500; line-height: 1.4; color: var(--ink-3); }
+.which-bars { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
+.which-bars li { display: grid; gap: 6px; min-width: 0; margin: 0; text-align: center; }
+.which-bar-plot { position: relative; display: block; height: 150px; margin: 18px 0; }
+/* The average itself: one hairline across the row, a segment under each bar. */
+.which-bar-plot::before { content: ''; position: absolute; inset-inline: 0; top: var(--zero); height: 1px; background: var(--ink-3); }
+.which-bar-plot i { position: absolute; left: 50%; width: min(22px, 62%); min-height: 1px; transform: translateX(-50%); border-radius: 2px; background: var(--mark-quiet); }
+.which-bar-plot b { position: absolute; inset-inline: -6px; padding: 2px 0; font-size: 12px; font-weight: 600; line-height: 14px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.which-bars .is-reading i { background: var(--signal); }
+.which-bars .is-reading b { color: var(--signal-ink); }
+.which-bar-mat { font-size: 12px; font-weight: 500; line-height: 1.2; color: var(--ink-3); }
+@media (min-width: 600px) { .which-bar-plot { height: 190px; } .which-bar-plot b { font-size: 14px; line-height: 16px; } }
+/* At 200% zoom nine names do not fit side by side: every other one, the finish among them. */
+@media (max-width: 299.98px) { .which-bars li:nth-child(even) .which-bar-mat { visibility: hidden; } .which-bar-plot b { font-size: 10px; } }
 .which-error { margin: 0; }
-.which-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: calc(-1 * var(--s-2)) 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
-.which-ramp { display: inline-flex; gap: 2px; margin: 0 4px; }
-/* Each swatch keeps a hairline edge, so the ramp's midpoint (paper on paper) still reads as one of its five steps. */
-.which-key i { flex: none; width: 12px; height: 10px; border-radius: 2px; background: var(--bg, var(--paper-sunk)); box-shadow: inset 0 0 0 1px var(--rule); }
-/* Dark mode: the blocks take the dark theme's own ramp (--bg-dark, lib/viz/format.ts PACE_RAMP_DARK), light ink on
-   every step, and the key swatches the same colours. Every block and swatch keeps a hairline edge, so an even section
-   (the ramp's midpoint, the surface's own colour) still reads as a block rather than dissolving into the page. */
-[data-theme="dark"] .which-blocks li, [data-theme="dark"] .which-key i { background: var(--bg-dark, var(--paper-sunk)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .which-blocks li, :root:not([data-theme="light"]) .which-key i { background: var(--bg-dark, var(--paper-sunk)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); }
-}
 
 /* ---------- Name that course ---------- */
 /* The round spans the story's measure: the plot stretches to it at a fixed height, its strokes kept at screen width. */
@@ -271,8 +264,6 @@
   .story-hero-beat .reading.is-stacked .viz-frame.ruler .tick { font-size: 13px; }
   .type-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .which-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
-  /* Nine sections in a row once each has room for "40K–finish". */
-  .which-blocks { grid-template-columns: repeat(9, minmax(0, 1fr)); }
   .story-replay { padding: var(--s-6); }
   /* The towers' chart stands at the top of its pinned column, so its first screen shows the chart, not a gap. */
   .towers-scrolly .scrolly-graphic { align-items: flex-start; }

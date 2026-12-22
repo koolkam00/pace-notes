@@ -20,7 +20,7 @@ export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
       guard: n(v.uphill_races) >= 4 && n(v.falling_races) >= 4 && n(v.uphill_max) < 0.2 && n(v.uphill_max_grade) > 0.003
         && n(v.climb_lo) - n(v.next_climb) >= 0.001 && n(v.next_fall) - n(v.fall_hi) >= 0.001 && n(v.fall_hi) < -0.003
         && n(v.falling_median) >= n(v.uphill_max) + 0.1 && n(v.r) < -0.4,
-      headline: `On the starts that climb most, no more than *${pct(n(v.uphill_max))}* of finishes ran their quickest 5K first; on those that fall most, ${pct(n(v.falling_median))} in the typical race.`,
+      headline: `On the steepest climbing starts, at most *${pct(n(v.uphill_max))}* of finishes ran their quickest 5K first; on the steepest downhill ones, ${pct(n(v.falling_median))}.`,
       fallback: 'Each race’s share of finishes whose quickest 5K was the first, against the first 5K’s gradient.',
     }),
   },
@@ -48,7 +48,7 @@ export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
     title: 'On cooler mornings, more even pacing',
     takeaway: (v) => ({
       guard: n(v.lower_clear) + n(v.same) === n(v.races) && n(v.lower_clear) >= 0.75 * n(v.races) && n(v.same) >= 1 && n(v.races) >= 10,
-      headline: `In *${count(n(v.lower_clear))} of ${count(n(v.races))}* races compared, warmer mornings had a smaller share of even-paced finishes than cooler ones; in the other ${count(n(v.same))}, about the same.`,
+      headline: `In *${count(n(v.lower_clear))} of ${count(n(v.races))}* races compared, a smaller share of finishes held an even pace on warmer mornings than on cooler ones.`,
       fallback: 'Even-paced finishes on warmer and cooler mornings, race by race.',
     }),
   },
@@ -72,7 +72,7 @@ export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
       guard: n(v.margin) === 0.02 && n(v.ny) - n(v.next) >= 0.15 && n(v.ny_lo) > n(v.next) && n(v.ny) >= 5 * n(v.typ) && n(v.typ) < 0.1
         && n(v.band_min) > n(v.other_band_max) && n(v.linked_ny) >= 3 * n(v.linked_other)
         && n(v.band_n_min) >= 100 && n(v.race_n_min) >= 100 && n(v.races) >= 10 && n(v.ny_editions) >= 10,
-      headline: `In the typical New York edition, *${pct(n(v.ny))}* of finishes ran 25–30K at least ${pct(n(v.margin))} quicker than 20–25K, against ${pct(n(v.typ))} in the typical race.`,
+      headline: `In New York, *${pct(n(v.ny))}* of finishes ran 25–30K at least ${pct(n(v.margin))} quicker than 20–25K, against ${pct(n(v.typ))} in the typical race.`,
       fallback: 'Finishes that ran 25–30K quicker than 20–25K, race by race.',
     }),
   },

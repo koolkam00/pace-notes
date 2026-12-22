@@ -67,7 +67,10 @@
 .cx-head { font-size: 15px; font-weight: 600; fill: var(--ink); }
 .cx-caption { font-size: 17px; font-weight: 500; fill: var(--ink-2); }
 .cx-inside { font-size: 14px; font-weight: 600; fill: var(--ink); }
-.cx-inside.is-dark { fill: var(--night); }
+/* A value on a strong fill takes the surface's own colour; on the signal, night in both themes (components/charts/grid.tsx cellInk). */
+.cx-inside.is-dark { fill: var(--paper); }
+.cx-inside.is-mid { fill: var(--cell-mid); }
+.cx-inside.is-on-signal { fill: #0E1116; }
 .cx-figure { font-family: var(--bib); font-size: 26px; font-weight: 660; fill: var(--ink); letter-spacing: -.01em; }
 .cx-big { font-family: var(--bib); font-weight: 660; fill: var(--signal-ink); letter-spacing: -.03em; }
 .cx .is-strong { fill: var(--ink); font-weight: 600; }
@@ -133,34 +136,34 @@
 .cx-ridge.is-signal { fill: var(--signal); fill-opacity: .22; }
 .cx-leader { stroke: var(--ink-3); stroke-width: 1px; }
 .cx-leader.is-signal { stroke: var(--signal); }
+.cx-leader.is-ink { stroke: var(--ink); }
 .cx-unlit { fill-opacity: .9; }
 
 /* The hub (/charts) is a list of index rows: app/styles/components/index-row.css. */
 
 /* ---------- A chart's page ---------- */
-/* The chart frame on the page's own ground (components/charts/ChartFrame.tsx; the frame's rules are in
-   components/chart-frame.css). One column, 552 px at most. The drawing is laid out twice (lib/charts/page.ts
-   PAGE_CANVAS): on a 384-unit canvas for a phone and on a 640-unit one from 600 px up, and the canvas text is 14 and 15
-   units, so ticks read at 12 to 13 px and labels at 13 to 14 px at every width. Until December 19, 2026 the card's
-   340-unit canvas was scaled to a 480 px column, which drew its ticks at 20 px on a desktop. */
-.chart-page { max-width: 552px; margin: 0 auto; padding: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-4); }
+/* The chart frame on the page's own ground (components/charts/ChartFrame.tsx; the frame's rules, and its two columns from
+   1200 px, are in components/chart-frame.css). One column of 440 px at most on a phone, of 720 px from there, and the
+   window's 1200 px on a desktop. The drawing is laid out twice (lib/charts/page.ts PAGE_CANVAS), so its ticks read at 12
+   to 14 px at every width. */
+.chart-page { max-width: 440px; margin: 0 auto; padding: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-4); }
+@media (min-width: 720px) { .chart-page { max-width: 720px; } }
+@media (min-width: 1200px) { .chart-page { max-width: 1200px; } }
 .cframe-wrap { min-width: 0; }
-/* On a phone the 384-unit canvas is drawn 366 px wide at most, so its ticks stay near 13 px on the widest phones. */
-@media (max-width: 599.98px) { .cframe-plot { max-width: 366px; } }
 /* On the narrowest phones the canvas keeps 328 px (its ticks 12 px) and scrolls sideways inside its plot under that. */
 @media (max-width: 359.98px) {
   .cframe-plot { overflow-x: auto; }
-  .cframe-plot .cx { min-width: 328px; }
+  .cframe-plot .cx { min-width: 320px; }
 }
-/* The charts either side: one ruled row, the previous chart at the left and the next at the right, as index rows are
-   ruled; on chart 1 the left end is the way back to all the charts. */
+/* The charts either side: one ruled row, the previous chart at the left and the next at the right, their kickers on one
+   line and 16 px between a title and the rule that parts them; on chart 1 the left end is the way back to all the charts. */
 .chart-pager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; margin: var(--s-5) auto 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.chart-pager a { display: flex; align-items: center; gap: var(--s-3); min-height: 72px; padding: var(--s-3) 0; color: var(--ink); text-decoration: none; font-family: var(--sans); font-size: var(--t-small); font-weight: 500; line-height: 1.3; }
+.chart-pager a { display: flex; align-items: flex-start; gap: var(--s-3); min-height: 72px; padding: 14px 0; color: var(--ink); text-decoration: none; font-family: var(--sans); font-size: var(--t-small); font-weight: 500; line-height: 1.3; }
+.chart-pager a > span { text-wrap: balance; }
 .chart-pager a:hover > span { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .2em; }
 .chart-pager a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.chart-pager-prev { padding-right: var(--s-3); }
-.chart-pager-next { justify-content: flex-end; text-align: right; padding-left: var(--s-3); border-left: 1px solid var(--rule); }
-.chart-pager .chart-pager-next { padding-left: var(--s-3); }
+.chart-pager .chart-pager-prev { padding-right: 16px; }
+.chart-pager .chart-pager-next { justify-content: flex-end; text-align: right; padding-left: 16px; border-left: 1px solid var(--rule); }
 .chart-pager-n { display: block; margin-bottom: 2px; font-size: var(--t-kicker); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 /* The feedback row sits 48 px under the pager (the column's 16 px gap and this margin) and 64 px over the footer rule
    (the footer's own margin: the page adds no foot padding). */
@@ -170,6 +173,7 @@
 }
 @media (min-width: 900px) {
   .chart-page { padding-top: var(--s-6); }
+  .chart-pager { margin-top: var(--s-6); }
 }
 /* Narrow screens (and 200% zoom on a phone): the two charts either side stack, each with the width for its title. */
 @media (max-width: 359.98px) {

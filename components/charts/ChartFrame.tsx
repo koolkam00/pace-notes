@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ChartSpec } from '@/lib/charts/spec';
 import { walkOf } from '@/lib/charts/walk';
+import type { PageWords } from '@/lib/charts/page-words';
 import type { UnitSystem } from '@/lib/units';
 import FrameHead, { AxisTitle } from '@/components/viz/FrameHead';
 import { UnitLink as Link } from '@/components/UnitsProvider';
@@ -24,39 +25,36 @@ import ChartWalk from './ChartWalk.client';
  * `plain`: the headline then has no italic phrase, the readout no comparison line, and nothing is in the signal ink
  * (AGENTS rule 13). scripts/verify-charts.cjs draws this frame and checks each slot.
  */
-export default function ChartFrame({ number, total, theme, takeaway, long = false, body, hub }: {
+export default function ChartFrame({ number, total, theme, takeaway, body, hub }: {
   number: number;
   /** How many charts the catalog holds: read from it, never typed. */
   total: number;
   theme: string;
   /** The takeaway, rendered (its accent as <em>): the headline. */
   takeaway: ReactNode;
-  /** A sentence of more than 90 characters is set a size down, so it keeps to four lines on a phone. */
-  long?: boolean;
   /** The readout and the plot: a ChartBody, or both unit versions of one. */
   body: ReactNode;
   /** The hub's address: the chart's place in the kicker links back to it. */
   hub?: string;
 }) {
-  const place = <>Chart {number} of {total}</>;
+  // Under 480 px the row says "Chart 74 · Over the years", so it keeps to one line beside the badge.
+  const place = <>Chart {number}<span className="frame-of"> of {total}</span></>;
   return (
     <figure className="viz viz-frame cframe" data-chart={number}>
       <FrameHead kicker={<>{hub ? <Link href={hub}>{place}</Link> : place} · {theme}</>} />
-      <h1 className={`cframe-title${long ? ' is-long' : ''}`}>{takeaway}</h1>
+      <h1 className="cframe-title">{takeaway}</h1>
       {body}
     </figure>
   );
 }
 
-/** Whether a takeaway is set a size down (ChartFrame `long`). */
-export const longTakeaway = (plain: string) => plain.length > 90;
-
 /**
  * The readout and the plot in one unit system. The drawing is laid out twice, once for each column the page has
  * (lib/charts/page.ts PAGE_CANVAS), and CSS shows the one that fits, so the chart's type keeps its size instead of
- * scaling with the column. A form with no marks to step through draws its plot alone, under its axis title.
+ * scaling with the column. A chart with no readout (lib/charts/walk.ts) is its plot alone. Every plot stands under its
+ * one axis title, left-aligned (lib/charts/page-words.ts).
  */
-export function ChartBody({ spec, drawing = spec, label, units = 'mi', plain = false, axis, unit, noun }: {
+export function ChartBody({ spec, drawing = spec, label, units = 'mi', plain = false, words, reading }: {
   /** The spec of the readout and the table twin. */
   spec: ChartSpec;
   /** The spec of the drawing, when the page labels its marks in its own words (lib/charts/page.ts). */
@@ -66,27 +64,23 @@ export function ChartBody({ spec, drawing = spec, label, units = 'mi', plain = f
   units?: UnitSystem;
   /** The fallback state: no comparison line. */
   plain?: boolean;
-  /** The value axis's title and the readout's unit from the chart's words, where the spec gives none. */
-  axis?: string;
-  unit?: string;
-  /** The noun after a mark's name in the readout ("5th percentile"), from the chart's words. */
-  noun?: string;
+  /** The chart's page words: its axis title and its readout's phrases. */
+  words: PageWords;
+  /** The headline's accent (lib/charts/walk.ts accentOf): the one number the signal ink may carry in the readout. */
+  reading?: string;
 }) {
-  const read = walkOf(spec, units, plain);
-  const title = read?.axis ?? axis;
-  const walk = read ? { ...read, axis: title, marks: unit || noun ? read.marks.map((m) => ({ ...m, unit: m.unit ?? unit, ...(noun ? { label: `${m.label} ${noun}` } : {}) })) : read.marks } : null;
-  const layers = PAGE_CANVAS.map((c) => ({
-    name: c.name,
-    rings: walk ? chartRings(drawing, units, !!title, c.w, true) : null,
-    node: <ChartSvg spec={drawing} label={label} units={units} bare={!!title} hidden={!!walk} w={c.w} page />,
-  }));
-  if (!walk || layers.some((l) => !l.rings || l.rings.length !== walk.marks.length)) {
+  const walk = walkOf(spec, units, words, { plain, reading });
+  const title = <AxisTitle>{words.axis}</AxisTitle>;
+  const layers = PAGE_CANVAS.map((c) => ({ name: c.name, node: <ChartSvg spec={drawing} label={label} units={units} bare hidden={!!walk} w={c.w} page /> }));
+  if (!walk) {
     return (
-      <>
-        {title ? <div className="cframe-axis-still"><AxisTitle>{title}</AxisTitle></div> : null}
-        <div className={`cframe-plot is-still${title ? ' has-axis' : ''}`}>{layers.map((l) => <div key={l.name} className={`cframe-layer is-${l.name}`}><ChartSvg spec={drawing} label={label} units={units} bare={!!title} w={PAGE_CANVAS.find((c) => c.name === l.name)!.w} page /></div>)}</div>
-      </>
+      <div className="cframe-fig is-still">
+        {title}
+        <div className="cframe-plot">{layers.map((l) => <div key={l.name} className={`cframe-layer is-${l.name}`}>{l.node}</div>)}</div>
+      </div>
     );
   }
-  return <ChartWalk walk={walk} layers={layers.map((l) => ({ name: l.name, rings: l.rings!, node: l.node }))} label={label} axis={title ? <AxisTitle>{title}</AxisTitle> : undefined} />;
+  const rings = PAGE_CANVAS.map((c) => chartRings(drawing, units, true, c.w, true));
+  if (rings.some((r) => !r || r.length !== walk.marks.length)) throw new Error('A readout needs a ring for each of its marks.');
+  return <ChartWalk walk={walk} layers={layers.map((l, i) => ({ ...l, rings: rings[i]! }))} label={label} axis={title} />;
 }

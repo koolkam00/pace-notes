@@ -5,8 +5,9 @@
 import type { ReactNode } from 'react';
 import type { BarsSpec, DumbbellSpec, KeyItem, PyramidSpec, RangeSpec, SlopeSpec, StackedSpec, Tone } from '@/lib/charts/spec';
 import {
-  T, Txt, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, type Ctx,
+  T, Txt, clearOfRing, isWide, namesInRow, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, type Ctx,
 } from './kit';
+import { PRINTED_MAX } from '@/lib/charts/walk';
 
 /**
  * Where a mark's selection ring sits on the canvas (units), for the page's readout (lib/charts/walk.ts: mark i is row i
@@ -17,19 +18,69 @@ export type Mark = { x: number; y: number; around?: boolean; from?: number };
 export type Drawn = { height: number; node: ReactNode; marks?: Mark[] };
 
 const rowHeight = (n: number) => (n <= 6 ? 34 : n <= 10 ? 30 : n <= 14 ? 25 : 21);
+/** The same on a chart's page: rows a finger can pick, and room for the ring; more of it on the wide canvas. */
+const pageRowHeight = (n: number, wide: boolean) => (wide ? clamp(Math.round(430 / n), 36, 64) : n <= 6 ? 44 : n <= 10 ? 36 : 30);
 /** A row height that fills a fixed frame (the card) when one is set: from 18 units up to a third over the natural one. */
-const fitRows = (n: number, chrome: number, ctx: Ctx, min = 18) => (ctx.fit ? clamp(Math.floor((ctx.fit - chrome) / n), min, rowHeight(n) * 1.3) : rowHeight(n));
+const fitRows = (n: number, chrome: number, ctx: Ctx, min = 18) => (ctx.fit ? clamp(Math.floor((ctx.fit - chrome) / n), min, rowHeight(n) * 1.3) : ctx.page ? pageRowHeight(n, isWide(ctx)) : rowHeight(n));
 /** A domain that holds every value, so no mark runs off its track. */
 const span = (lo: number, hi: number, values: number[]): [number, number] => [Math.min(lo, ...values), Math.max(hi, ...values)];
 const labelGutter = (labels: string[], cap = 160) => Math.min(cap, Math.max(...labels.map((l) => tw(l, T.label))) + 12);
 
-/** Light fills take night text inside them; dark fills take ink. */
-const LIGHT: Tone[] = ['signal', 'ink', 'ink2', 'o3', 'o4'];
-const insideText = (t: Tone) => (LIGHT.includes(t) ? 'cx-inside is-dark' : 'cx-inside');
+/** A strong fill takes text of the surface's own colour inside it, the signal takes night (4.5:1 in both themes); others take ink. */
+const STRONG: Tone[] = ['ink', 'ink2', 'o3', 'o4'];
+const insideText = (t: Tone) => (t === 'signal' ? 'cx-inside is-on-signal' : STRONG.includes(t) ? 'cx-inside is-dark' : 'cx-inside');
+
+/**
+ * Six bars or fewer on a chart's page (December 22, 2026): every bar carries its name and its value, large, and there
+ * is no readout to say them again. Up to four stand 48 units tall under their names; five or six, or bars either side
+ * of zero, keep their names in the gutter.
+ */
+function FewBars(s: BarsSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx), n = s.rows.length, wide = isWide(ctx);
+  const texts = s.rows.map((r) => valueText(r.value, s.fmt, ctx));
+  const over = n <= 4 && s.rows.every((r) => r.value >= 0);
+  const size = over ? (wide ? 36 : 30) : wide ? 26 : 20;
+  const rh = over ? 92 : wide ? 60 : 50, bar = over ? 48 : wide ? 38 : 28;
+  const top = s.ref?.label ? 24 : 2;
+  const CAP = over ? W : wide ? 220 : 128;
+  const labels = s.rows.map((r) => (over ? [r.label] : wrap(r.label, CAP - 12).slice(0, 2)));
+  const lw = over ? 0 : labelGutter(labels.flat(), CAP);
+  const vw = Math.max(...texts.map((t) => tw(t, size, 'b660'))) + 12;
+  const min = Math.min(0, ...s.rows.map((r) => r.value)), max = Math.max(0, ...s.rows.map((r) => r.value), s.ref?.value ?? 0);
+  const x = scale(min, max, lw + (min < 0 ? vw : 0), W - (max > 0 ? vw : 4));
+  const zero = x(0);
+  const cyOf = (i: number) => top + i * rh + (over ? 26 + bar / 2 : rh / 2);
+  const height = top + n * rh - (over ? 14 : 0) + 4;
+  const node = (
+    <g>
+      {s.rows.map((r, i) => {
+        const cy = cyOf(i), tone = r.tone ?? 'quiet', xv = x(r.value), neg = r.value < 0;
+        return (
+          <g key={r.label} className={tone === 'signal' ? 'is-lit' : undefined}>
+            {labels[i].map((l, k) => <Txt key={k} x={0} y={over ? cy - bar / 2 - 9 : cy + 5 + (k - (labels[i].length - 1) / 2) * 17} cls={`cx-label ${textTone(tone)}`}>{l}</Txt>)}
+            <rect className={fillOf(tone)} x={r1(Math.min(zero, xv))} y={r1(cy - bar / 2)} width={r1(Math.max(1, Math.abs(xv - zero)))} height={bar} />
+            <Txt x={neg ? xv - 10 : xv + 10} y={cy + size * 0.35} size={size} cls={`cx-figure ${textTone(tone === 'quiet' ? undefined : tone)}`} anchor={neg ? 'end' : 'start'}>{texts[i]}</Txt>
+          </g>
+        );
+      })}
+      {min < 0 ? <line className="cx-axis" x1={r1(zero)} x2={r1(zero)} y1={top} y2={height - 2} /> : null}
+      {s.ref ? (
+        <g>
+          <line className={`cx-ref ${strokeOf(s.ref.tone ?? 'ink')}`} x1={r1(x(s.ref.value))} x2={r1(x(s.ref.value))} y1={top - 6} y2={height - 2} />
+          {s.ref.label ? <Txt x={x(s.ref.value)} y={top - 10} cls="cx-tick is-strong" anchor={x(s.ref.value) > W * 0.7 ? 'end' : 'middle'}>{s.ref.label}</Txt> : null}
+        </g>
+      ) : null}
+    </g>
+  );
+  return { height, node };
+}
 
 export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
+  if (ctx.page && s.rows.length <= PRINTED_MAX) return FewBars(s, ctx);
   const W = widthOf(ctx);
   const n = s.rows.length;
+  // On the page the reader's ring sits on the end of the selected bar, so every value starts clear of it.
+  const off = ctx.page ? 14 : 6;
   const top = s.ref?.label ? 24 : 4;
   const rh = fitRows(n, top + 6, ctx);
   const bar = Math.round(rh * 0.56);
@@ -39,7 +90,7 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
   const labels = s.rows.map((r) => (tw(r.label, T.label) + 12 > CAP ? wrap(r.label, CAP - 12).slice(0, 2) : [r.label]));
   const lw = labelGutter(labels.flat(), CAP);
   const texts = s.rows.map((r) => valueText(r.value, s.fmt, ctx));
-  const vw = Math.max(...texts.map((t) => tw(t, T.value, 'i600'))) + 8;
+  const vw = Math.max(...texts.map((t) => tw(t, T.value, 'i600'))) + off + 2;
   const [min, max] = span(Math.min(s.x.min, 0), s.x.max, s.rows.map((r) => r.value).concat(s.ref ? [s.ref.value] : []));
   const left = lw + (s.rows.some((r) => r.value < 0) ? vw : 0);
   const x = scale(min, max, left, W - vw);
@@ -73,13 +124,13 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
         {s.rows.map((r, i) => {
           const xv = x(r.value);
           const neg = r.value < 0;
-          return <Txt key={r.label} x={neg ? xv - 6 : xv + 6} y={cyOf(i) + 5} cls={`cx-value ${textTone(r.tone ?? 'quiet')}`} anchor={neg ? 'end' : 'start'} halo>{texts[i]}</Txt>;
+          return <Txt key={r.label} x={neg ? xv - off : xv + off} y={cyOf(i) + 5} cls={`cx-value ${textTone(r.tone ?? 'quiet')}`} anchor={neg ? 'end' : 'start'} halo>{texts[i]}</Txt>;
         })}
       </g>
-      <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
+      <Notes notes={clearOfRing(s.notes, ctx)} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
     </g>
   );
-  return { height, node, marks: s.rows.map((_, i) => ({ x: zero, y: cyOf(i) })) };
+  return { height, node, marks: s.rows.map((r, i) => ({ x: x(r.value), y: cyOf(i) })) };
 }
 
 export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
@@ -94,10 +145,11 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
   // key whose b mark is the one the rows draw (an arrowhead for a change, a dot for a gap).
   const r0 = s.rows[0];
   const aw = tw(s.a, T.tick), bw = tw(s.b, T.tick);
-  const own = !!s.key?.length;
-  const apart = !own && Math.abs(x(r0.a) - x(r0.b)) > (aw + bw) / 2 + 10;
-  const fallback: KeyItem[] = [{ label: s.a, tone: 'quiet', mark: 'ring' }, s.arrow ? { label: s.b, tone: 'ink2', mark: 'arrow' } : { label: s.b, tone: 'ink', mark: 'dot' }];
-  const key = apart ? { node: null, height: 0 } : keyLayout(own ? s.key : fallback, 14, W);
+  const own = !!s.key?.length && !ctx.page;
+  // On the page the two marks are always named over the first row, never in a key.
+  const apart = !!ctx.page || !own && Math.abs(x(r0.a) - x(r0.b)) > (aw + bw) / 2 + 10;
+  const fallback: KeyItem[] = [{ label: s.a, tone: 'quiet', mark: 'dot' }, s.arrow ? { label: s.b, tone: 'ink2', mark: 'arrow' } : { label: s.b, tone: 'ink', mark: 'dot' }];
+  const key = apart ? { node: null, height: 0 } : keyLayout(own ? s.key!.map((k) => (k.mark === 'ring' ? { ...k, mark: 'dot' as const } : k)) : fallback, 14, W);
   // A ref's label takes its own line over the plot, under the key and over the mark names, so it never meets them.
   const refLabel = !!s.ref?.label;
   const refY = key.height + 14;
@@ -109,6 +161,7 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
   const ticks = axisTicks({ ...s.x, min: x0, max: x1 }, ctx, 4);
   const height = top + plotH + 30 + titleH;
   const xr = s.ref ? x(s.ref.value) : 0;
+  const [na, nb] = ctx.page ? namesInRow([{ text: s.a, x: x(r0.a) }, { text: s.b, x: x(r0.b) }], W) : [x(r0.a), x(r0.b)];
   const node = (
     <g>
       {key.node}
@@ -121,8 +174,8 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
       ) : null}
       {apart ? (
         <g>
-          <Txt x={x(r0.a)} y={top - 8} cls="cx-tick" anchor="middle" halo={!!s.ref}>{s.a}</Txt>
-          <Txt x={x(r0.b)} y={top - 8} cls="cx-tick is-strong" anchor="middle" halo={!!s.ref}>{s.b}</Txt>
+          <Txt x={na} y={top - 8} cls="cx-tick" anchor="middle" halo={!!s.ref}>{s.a}</Txt>
+          <Txt x={nb} y={top - 8} cls="cx-tick is-strong" anchor="middle" halo={!!s.ref}>{s.b}</Txt>
         </g>
       ) : null}
       {s.rows.map((r, i) => {
@@ -137,12 +190,12 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
               <g>
                 <line className={`cx-stem ${lit ? 'ts-signal' : 'ts-ink2'}`} x1={r1(xa)} x2={r1(xb - dir * 6)} y1={r1(cy)} y2={r1(cy)} />
                 <path className={lit ? 'tf-signal' : 'tf-ink2'} d={`M${r1(xb)} ${r1(cy)}L${r1(xb - dir * 8)} ${r1(cy - 5)}L${r1(xb - dir * 8)} ${r1(cy + 5)}Z`} />
-                <circle className="cx-ring ts-quiet" cx={r1(xa)} cy={r1(cy)} r={4} />
+                <circle className="tf-quiet" cx={r1(xa)} cy={r1(cy)} r={4.5} />
               </g>
             ) : (
               <g>
                 <line className={`cx-stem ${lit ? 'ts-signal' : 'ts-quiet'}`} x1={r1(xa)} x2={r1(xb)} y1={r1(cy)} y2={r1(cy)} />
-                <circle className="cx-ring ts-quiet" cx={r1(xa)} cy={r1(cy)} r={5} />
+                <circle className="tf-quiet" cx={r1(xa)} cy={r1(cy)} r={5.5} />
                 <circle className={lit ? 'tf-signal' : 'tf-ink'} cx={r1(xb)} cy={r1(cy)} r={5.5} />
               </g>
             )}
@@ -153,10 +206,18 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
       <line className="cx-axis" x1={lw + 8} x2={W - gw - 8} y1={top + plotH} y2={top + plotH} />
       <XTicks a={s.x} ticks={ticks} at={x} y={top + plotH} left={lw} right={W - gw} ctx={ctx} />
       {s.x.title ? <Txt x={(lw + 8 + W - gw - 8) / 2} y={height - 4} cls="cx-tick is-quiet" anchor="middle">{s.x.title}</Txt> : null}
-      <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
+      <Notes notes={clearOfRing(s.notes, ctx)} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
     </g>
   );
   return { height, node, marks: s.rows.map((r, i) => ({ x: x(r.b), y: top + i * rh + rh / 2, around: true })) };
+}
+
+/** A range's names over its first row: the legend's, or those of its key where the card carries one ("10th–90th" names the two ends). */
+function rangeNames(s: RangeSpec): RangeSpec['legend'] {
+  if (s.legend.mid || !s.key) return s.legend;
+  const of = (mark: string) => s.key!.find((k) => k.mark === mark)?.label ?? '';
+  const [lo, hi] = of('line').split(/ to |–/);
+  return { lo: lo ?? '', mid: of('dot'), hi: hi ?? '', ...(of('square') ? { box: of('square') } : {}) };
 }
 
 export function Range(s: RangeSpec, ctx: Ctx): Drawn {
@@ -169,18 +230,19 @@ export function Range(s: RangeSpec, ctx: Ctx): Drawn {
   // The box is named on its own line over the end and middle names, centred on the first row's box. That line costs
   // 12 units at the top (its text box stays inside the canvas) and takes 6 from the axis margin (the tick text ends 20
   // under the axis), so in a fixed frame the rows keep nearly all their height and notes set between rows still fit.
-  const boxed = !!s.legend.box && r0.q1 !== undefined && r0.q3 !== undefined;
+  const legend = ctx.page ? rangeNames(s) : s.legend;
+  const boxed = !!legend.box && r0.q1 !== undefined && r0.q3 !== undefined;
   const top = boxed ? 38 : 26, bottom = boxed ? 24 : 30;
   const rh = fitRows(n, top + bottom, ctx, 20);
   const plotH = n * rh;
   const ticks = axisTicks({ ...s.x, min: x0, max: x1 }, ctx, 4);
   const height = top + plotH + bottom;
-  const boxW = boxed ? tw(s.legend.box!, T.tick) : 0;
+  const boxW = boxed ? tw(legend.box!, T.tick) : 0;
   const boxX = boxed ? clamp(x((r0.q1! + r0.q3!) / 2), boxW / 2, W - boxW / 2) : 0;
   // The three names sit centred over the first row's ends and middle. Where they would touch they keep their order and
   // stand side by side, 8 apart, as near their marks as the canvas allows (December 19, 2026: "lowestmedian" on the
   // card of chart 80, "typical editionhighest edition" on chart 67's).
-  const midW = tw(s.legend.mid, T.tick, 'i600'), loW = tw(s.legend.lo, T.tick), hiW = tw(s.legend.hi, T.tick), GAP = 8;
+  const midW = tw(legend.mid, T.tick, 'i600'), loW = tw(legend.lo, T.tick), hiW = tw(legend.hi, T.tick), GAP = 8;
   let m0 = clamp(x(r0.mid) - midW / 2, 0, W - midW);
   let l0 = Math.min(x(r0.lo) - loW / 2, m0 - GAP - loW);
   let h0 = Math.max(x(r0.hi) - hiW / 2, m0 + midW + GAP);
@@ -189,10 +251,10 @@ export function Range(s: RangeSpec, ctx: Ctx): Drawn {
   const node = (
     <g>
       {ticks.map((v) => <line key={v} className="cx-grid" x1={r1(x(v))} x2={r1(x(v))} y1={top} y2={top + plotH} />)}
-      {boxed ? <Txt x={boxX} y={top - 24} cls="cx-tick" anchor="middle">{s.legend.box}</Txt> : null}
-      <Txt x={l0 + loW / 2} y={top - 8} cls="cx-tick" anchor="middle">{s.legend.lo}</Txt>
-      <Txt x={m0 + midW / 2} y={top - 8} cls="cx-tick is-strong" anchor="middle">{s.legend.mid}</Txt>
-      <Txt x={h0 + hiW / 2} y={top - 8} cls="cx-tick" anchor="middle">{s.legend.hi}</Txt>
+      {boxed ? <Txt x={boxX} y={top - 24} cls="cx-tick" anchor="middle">{legend.box}</Txt> : null}
+      <Txt x={l0 + loW / 2} y={top - 8} cls="cx-tick" anchor="middle">{legend.lo}</Txt>
+      <Txt x={m0 + midW / 2} y={top - 8} cls="cx-tick is-strong" anchor="middle">{legend.mid}</Txt>
+      <Txt x={h0 + hiW / 2} y={top - 8} cls="cx-tick" anchor="middle">{legend.hi}</Txt>
       {s.rows.map((r, i) => {
         const cy = top + i * rh + rh / 2;
         const lit = r.tone === 'signal';
@@ -213,7 +275,8 @@ export function Range(s: RangeSpec, ctx: Ctx): Drawn {
       })}
       <line className="cx-axis" x1={lw + 8} x2={W - 8} y1={top + plotH} y2={top + plotH} />
       <XTicks a={s.x} ticks={ticks} at={x} y={top + plotH} left={lw} right={W} ctx={ctx} />
-      <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
+      {/* On the page the names stand over the first row, and the sentence says the figure the card's note prints there. */}
+      <Notes notes={clearOfRing(ctx.page ? s.notes?.filter((nt) => nt.row !== 0 || (nt.anchor ?? 'middle') !== 'middle') : s.notes, ctx)} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
     </g>
   );
   return { height, node, marks: s.rows.map((r, i) => ({ x: x(r.mid), y: top + i * rh + rh / 2, around: true })) };

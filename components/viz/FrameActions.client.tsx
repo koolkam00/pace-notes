@@ -1,27 +1,40 @@
 'use client';
 import { useId, useState, type ReactNode } from 'react';
+import { useShare } from '@/components/share/ShareRow.client';
 
 /**
- * The action under a chart's plot (the site-ten spec, section 0.5, step 6): words only, no icon. "Table 30 rows" opens
- * the chart's table twin under the row and becomes "Hide table"; it is at least 48 × 44. Without JavaScript the table
- * shows and the button goes (app/layout.tsx NO_SCRIPT_STYLE).
+ * The one row of actions under a chart (the site-ten spec, section 0.5, step 6): words only. "Table 30 rows" opens the
+ * chart's table twin under the row, its plus sign turning to a minus; "Save image" saves the chart's card; "Share", at
+ * the right end, opens the system share sheet on a phone and copies the address on a computer, where it says "Link
+ * copied". Each is at least 44 × 48. Without JavaScript the table shows and the buttons go (app/layout.tsx
+ * NO_SCRIPT_STYLE); the image stays a link.
  *
- * The spec also lists "Save image" and "Share" here. Every page that carries this row ends its frame on the share
- * panel (components/share/SharePanel.tsx: Share, Copy link, Save image, under the picture they send), a few lines
- * below, so the two verbs stood twice on one phone screen and did the same thing twice (a review, December 19, 2026).
- * Each verb now has one home: the table here, sharing and saving in the panel.
+ * From December 19 to 22, 2026 the page carried a share section with the card's picture under this row, so the chart
+ * stood on the page twice; the row alone took its place.
  */
-export default function FrameActions({ rows, table }: { rows: number; table: ReactNode }) {
+export default function FrameActions({ rows, table, share }: {
+  /** The table twin and its row count; left out for a frame whose numbers sit elsewhere on the page. */
+  rows?: number;
+  table?: ReactNode;
+  /** The page's title for the share sheet, and the card to save (null while it is withdrawn). `link: false` leaves Share to the page's own share row. */
+  share?: { title: string; image: string | null; imageName?: string; link?: boolean };
+}) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const { copy, save, saveWords, copyWords, said, share: onShare, onSave } = useShare({ title: share?.title ?? '', image: share?.image, imageName: share?.imageName });
   return (
     <>
-      <div className="frame-acts">
-        <button type="button" className="frame-act js-only-act" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-          {open ? 'Hide table' : 'Table'}<small>{rows.toLocaleString('en-US')} {rows === 1 ? 'row' : 'rows'}</small>
-        </button>
+      <div className="frame-acts" data-share-row={share && share.link !== false ? '' : undefined}>
+        {table ? (
+          <button type="button" className="frame-act js-only-act" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+            Table<small>{(rows ?? 0).toLocaleString('en-US')} {rows === 1 ? 'row' : 'rows'}</small><span className="frame-glyph" aria-hidden="true" />
+          </button>
+        ) : null}
+        {share?.image ? <a className={`frame-act${save === 'done' ? ' is-done' : ''}`} href={share.image} download={share.imageName} aria-disabled={save === 'busy' || undefined} onClick={onSave}>{saveWords}</a> : null}
+        {share && share.link !== false ? <button type="button" className={`frame-act is-share js-only-act${copy === 'done' ? ' is-done' : ''}`} onClick={onShare}>{copy === 'idle' ? 'Share' : copyWords}</button> : null}
+        {share ? <span className="sr-only" role="status">{said}</span> : null}
       </div>
-      <div className="frame-table" id={id} hidden={!open}>{table}</div>
+      {table ? <div className="frame-table" id={id} hidden={!open}>{table}</div> : null}
     </>
   );
 }
