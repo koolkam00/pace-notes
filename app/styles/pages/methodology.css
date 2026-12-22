@@ -72,9 +72,23 @@
 }
 .methods-definition > .methods-rule:last-child, .methods-definition > .methods-instrument:last-child { padding-bottom: var(--s-5); }
 
-/* The pacing types: each shape's glyph beside its name, two to a row. */
-.methods-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; padding: 0; list-style: none; }
-.methods-types li { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 10px; margin: 0; font-size: var(--t-small); line-height: 1.25; color: var(--ink-2); }
+/* The threshold columns keep to the text's measure, so their steps read as one shape (December 22, 2026: 22 px columns
+   had stood 114 px apart), and widen where there is room. */
+.methods-instrument .viz-frame.columns { max-width: 36rem; }
+@media (min-width: 600px) {
+  .methods-instrument .viz-frame.columns .column rect { width: 40px; transform: translateX(-20px); }
+  .methods-instrument .viz-frame.columns .column .column-foot { transform: translate(-20px, -3px); }
+}
+
+/* The pacing types: each shape over its name, drawn large enough to tell apart, on one vertical scale with the hairline
+   of the race's average pace: two to a row on a phone, three from 600 px. */
+.methods-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-4); max-width: 36rem; margin: 0; padding: 0; list-style: none; }
+.methods-types li { display: grid; justify-items: start; gap: 6px; margin: 0; font-size: .9375rem; font-weight: 600; line-height: 1.25; color: var(--ink); }
+.methods-types .type-glyph { width: 120px; height: 54px; margin-left: -6px; } /* its line starts 6 px in: level with the name */
+.methods-types .type-glyph :is(path, line) { vector-effect: non-scaling-stroke; }
+.methods-types .type-glyph line { stroke: var(--rule-strong); stroke-width: 1; }
+.methods-types + .methods-axis-note { margin-top: var(--s-4); }
+@media (min-width: 600px) { .methods-types { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* The evidence badges: each glyph and word, then what it means. */
 .methods-badges { display: grid; gap: var(--s-3); margin: 0; }
@@ -150,6 +164,3 @@
 .fold-body ol.methods-rules + .fold.is-sub { margin-top: var(--s-4); }
 /* A list of labels that stays open (Link confidence) keeps its last line off the hairline of the fold under it. */
 .methods-badges + .fold.is-sub { margin-top: var(--s-5); }
-
-/* The page's closing line (components/InfoNext.tsx, as on every info page), a beat below the downloads' note. */
-.methods-flow > .info-next { margin-top: var(--s-7); }

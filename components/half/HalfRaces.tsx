@@ -50,7 +50,7 @@ export default function HalfRaces() {
           <div className="half-race-folds">{full.map((race) => <RaceFold key={race.label} race={race} codes={directory.codes} />)}</div>
         </section>
 
-        <div className="chapter-end"><EndStrip back={{ href: HALF_PATH, label: HALF_NAME, sr: 'Back:' }} /></div>
+        <div className="chapter-end"><EndStrip back={{ href: HALF_PATH, label: HALF_NAME }} /></div>
       </article>
     </div>
   );

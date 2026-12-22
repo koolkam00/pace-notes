@@ -3,6 +3,7 @@ import EndStrip from '@/components/EndStrip';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { CHAPTERS, chapterNumber } from '@/lib/chapters';
 import { settledReadingOf } from '@/lib/nuggets';
+import { countWord } from '@/lib/nuggets/format';
 import { STORIES, storyHref, storyPublished } from '@/lib/stories';
 import HalfNext from './HalfNext';
 
@@ -34,7 +35,7 @@ export default function HalfEnd() {
             reading={reading ? { ...reading, key: reading.key ?? chapter?.key } : null} />
         </nav>
       ) : null}
-      <EndStrip back={{ href: '/research', label: 'The race, start to finish', sr: 'Back:' }} />
+      <EndStrip back={{ href: '/research', label: `All ${countWord(CHAPTERS.length)} chapters` }} />
     </div>
   );
 }
