@@ -41,7 +41,8 @@
 
 @media (min-width: 900px) {
   .site-footer { margin-top: var(--s-9); }
-  .site-footer-brand { flex: 0 1 auto; margin-right: var(--s-5); }
+  /* The brand on its line, then the links and the switch on one: seven links fit beside it from 1000 px. */
+  .site-footer-links { column-gap: clamp(12px, 1.5vw, 24px); }
   .motion-toggle { margin-left: auto; }
 }
 @media print {

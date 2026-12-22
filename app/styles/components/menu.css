@@ -76,7 +76,7 @@
 /* Under 360 px (a small phone, or a zoomed one) a row's hint goes under its name, which keeps one line, and "Distances
    in" goes over its switch; the small links' first column is as wide as its longest name. */
 @media (max-width: 359.98px) {
-  .main-nav > a { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding: 12px 0; }
+  .main-nav > a { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 60px; padding: 8px 0; }
   .nav-name { font-size: 1.375rem; white-space: nowrap; }
   .nav-hint { text-align: left; }
   .menu-units { flex-direction: column; align-items: stretch; gap: var(--s-2); }
@@ -96,7 +96,8 @@
   .menu-sheet > .sheet-scrim { background: none; }
   .menu-sheet > .sheet-scrim::before { content: ''; position: absolute; inset: var(--header-h) 0 0; background: var(--scrim); }
   .menu-panel {
-    top: var(--header-h); left: auto; right: var(--gutter); bottom: auto; width: 420px; max-height: calc(100vh - var(--header-h) - 16px); max-height: calc(100dvh - var(--header-h) - 16px);
+    /* No shadow: it would fall on the header the panel hangs from; the scrim parts it from the page. */
+    box-shadow: none; top: var(--header-h); left: auto; right: var(--gutter); bottom: auto; width: 420px; max-height: calc(100vh - var(--header-h) - 16px); max-height: calc(100dvh - var(--header-h) - 16px);
     border-radius: 0 0 var(--r-md) var(--r-md); opacity: 0; transform: translateY(-12px); transition: opacity var(--d-menu-scrim) var(--ease-out), transform var(--d-menu) var(--ease-out);
   }
   .menu-sheet.is-open .menu-panel { opacity: 1; }
@@ -109,10 +110,12 @@
   .menu-body { padding: 0 24px 18px; }
   .main-nav > a:first-child { border-top: 0; }
 }
-/* A phone on its side: shorter rows, and the panel scrolls inside. */
+/* A phone on its side: shorter rows, and the panel runs off the foot of the window, a row of links cut by it, so it is
+   plain that there is more to scroll to. */
 @media (min-width: 600px) and (max-width: 999.98px) and (max-height: 560px) {
   .main-nav > a { align-items: center; min-height: 48px; padding: 6px 0; }
   .nav-name { font-size: 1.375rem; }
+  .menu-panel { max-height: calc(100vh - var(--header-h)); max-height: calc(100dvh - var(--header-h)); border-radius: 0; }
 }
 
 /* Where there is a menu it carries these three; from 1000 px there is none, and the footer names all seven. */
