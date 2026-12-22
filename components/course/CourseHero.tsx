@@ -8,6 +8,7 @@ import { getNugget } from '@/lib/nuggets';
 import { heroKeyLead, profileUnderWater } from '@/lib/nuggets/courses';
 import { count, courseInstrument, routeClimb, type CoursePageData } from '@/lib/course-page';
 import { planHref } from '@/lib/tools/links';
+import { routeEnds } from '@/lib/course-route-names';
 import CourseInstrument from './CourseInstrument.client';
 import { Fact, Said } from './Fact';
 
@@ -55,7 +56,7 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
         </div>
         {inst ? (
           <div className="course-top-inst">
-            <CourseInstrument route={inst.route} routeKm={inst.routeKm} routeLen={inst.routeLen} profile={inst.profile} graded={inst.source === 'corrected'} openKm={inst.openKm} race={race}
+            <CourseInstrument route={inst.route} routeKm={inst.routeKm} routeLen={inst.routeLen} ends={routeEnds(inst.route)} profile={inst.profile} graded={inst.source === 'corrected'} openKm={inst.openKm} race={race}
               totals={climb ? (
                 <p className="cinst-totals">
                   <span>Climbs <b><Fact k={`${climb.key}.gain`} v={climb.gain_m}><Elevation metres={climb.gain_m} /></Fact></b></span>

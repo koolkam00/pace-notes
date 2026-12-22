@@ -520,7 +520,10 @@ for (const page of pages) {
     const card = SHARE_PAGES.get(page.path);
     const rows = (page.html.match(/data-share-row/g) || []).length;
     if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
-    const saves = [...page.html.matchAll(/<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '');
+    // 2026-12-22: a chart page shares from the row under its plot (components/viz/FrameActions.client.tsx), where
+    // "Save image" is a frame-act, and shows no second copy of the chart; a story and a course keep the panel.
+    const inFrame = /^\/charts\/\d+$/.test(page.path);
+    const saves = [...page.html.matchAll(inFrame ? /<a class="frame-act"[^>]*download[^>]*>/g : /<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '');
     const used = images.map((image) => { try { return new URL(image).pathname; } catch { return image; } });
     if (card) {
       for (const key of ['og:image', 'twitter:image']) {
@@ -534,10 +537,11 @@ for (const page of pages) {
       const [w, h] = card.tall ? [1080, 1350] : [1200, 630];
       if (size.error) fail('share-card', where, `${save} ${size.error}`);
       else if (size.width !== w || size.height !== h) fail('share-card', where, `${save} is ${size.width}x${size.height}, not ${w}x${h}`);
+      if (inFrame && page.html.includes('class="share-card"')) fail('share-card', where, 'shows a second copy of its chart');
       // 2026-12-22 (the site-ten review, round 2): a course page's share is one row; its picture, which repeats the hero,
       // is seen when it is saved. Every other page shows its card over the row.
       const oneRow = page.path.startsWith('/courses/');
-      if (oneRow === page.html.includes(`src="${card.wide}"`)) fail('share-card', where, oneRow ? `shows its card ${card.wide} over a one-line share row` : `does not show its card ${card.wide} over the share row`);
+      if (!inFrame && oneRow === page.html.includes(`src="${card.wide}"`)) fail('share-card', where, oneRow ? `shows its card ${card.wide} over a one-line share row` : `does not show its card ${card.wide} over the share row`);
     } else {
       if (saves.length) fail('share-card', where, `its share card is withdrawn, but "Save image" links ${saves.join(', ')}`);
       if (page.html.includes('class="share-card"')) fail('share-card', where, 'its share card is withdrawn, but the page shows a card over the share row');

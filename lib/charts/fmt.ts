@@ -83,3 +83,6 @@ function nice(min: number, max: number, count: number): number[] {
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? 10 * mag;
   return range(min, max, step);
 }
+
+/** How many races a list in words names ("New York, Austin and Paris" is three): a headline says the count, the chart's method names them. */
+export const raceCount = (names: string | number) => { const n = String(names).split(/, | and /).filter(Boolean).length; return ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n); };

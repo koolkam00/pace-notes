@@ -107,6 +107,8 @@ export interface PaceCardModel {
   /** The goal's average pace in the card's units ("9:09") and the unit ("mi" or "km"). */
   average: string;
   unit: 'mi' | 'km';
+  /** Even pace: every row runs at the average, so no row repeats it (its `pace` is empty) and the clocks take the room. */
+  even: boolean;
   rows: { name: string; pace: string; clock: string; half: boolean; finish: boolean }[];
 }
 
@@ -116,7 +118,8 @@ export function paceCardModel(goal: number, terrain: TerrainCourse | null, city:
     title: city ? `${city} · ${fmtGoal(goal)}` : fmtGoal(goal),
     average: formatDuration(perUnit(goal / MARATHON_KM, units)),
     unit,
-    rows: matLines(goal, terrain).map((l) => ({ name: l.name, pace: linePace(l, units), clock: lineClock(l), half: l.half, finish: l.finish })),
+    even: !terrain,
+    rows: matLines(goal, terrain).map((l) => ({ name: l.name, pace: terrain ? linePace(l, units) : '', clock: lineClock(l), half: l.half, finish: l.finish })),
   };
 }
 

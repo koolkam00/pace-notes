@@ -16,15 +16,15 @@
 //   7. a fill or background of var(--fill-quiet) comes with a var(--mark-quiet) edge in the same rule (stroke,
 //      box-shadow, border or outline): the quiet fill is 1.6:1 on paper and 1.5:1 in dark, so the edge carries the 3:1
 //      (spec section 3.1). An area silhouette is exempt: its top edge is the line drawn over it;
-//   8. the pace ramp (PACE_RAMP in lib/viz/format.ts) stays off the signal hue: every warm stop at OKLab ΔE ≥ 15 from
-//      --signal, --night-signal and the dark theme's --signal, and every colour on the warm half at ≥ 14, so a slow
-//      block never reads as the reading (principle 3);
+//   8. one data hue (the site-ten spec, section 0.2): a chart's colours come from the tokens, so no chart code
+//      (components/viz, components/charts, components/story, components/half, components/linked, lib/viz, lib/charts)
+//      holds a colour literal. Until December 22, 2026 rules 8 and 10 kept the blue-to-crimson pace ramp off the signal
+//      hue and paired with its dark twin; the ramp and the six pacing-type colours are retired, and this rule keeps every
+//      such palette out, where those two only bounded one;
 //   9. the dark theme follows the system setting (spec section 3.9): tokens.css's [data-theme="dark"] block and its
 //      @media (prefers-color-scheme: dark) :root:not([data-theme="light"]) twin hold the same declarations, and every
 //      component rule written for [data-theme="dark"] has the same rule under the media query, and none without one;
-//  10. every component that colours a block from the pace ramp (paceColour) also hands it the dark theme's ramp
-//      (PACE_RAMP_DARK), so no light-ramp colour is painted inline on the dark page (round 5: the elevation blocks' cream
-//      "0" was the brightest mark on the night page);
+//  10. retired with the pace ramp (December 22, 2026: rule 8 allows no ramp at all);
 //  11. a var() whose fallback is a plain number (opacity: var(--name, .1)) names no property that tokens.css declares as
 //      something else: the token's value wins over the fallback, and a colour where a number belongs makes the whole
 //      declaration invalid, so an opacity computes to 1. Checked in app/styles/** and in the var() strings components
@@ -48,7 +48,7 @@ const WIDTHS = new Set(['max-width:359.98px', 'max-width:299.98px', 'min-width:6
   'max-width:599.98px', 'max-width:899.98px', 'max-width:1179.98px', 'min-width:360px', 'min-width:300px']);
 const SMALL_TEXT_FILES = new Set(['components/chart-frame.css', 'components/scrubber.css']);
 /** Custom properties components set in a style attribute (stagger index, slider fill, segmented thumb). */
-const LOCAL = new Set(['--i', '--fill', '--thumb-x', '--thumb-w', '--nx', '--ny', '--nl', '--na', '--wx', '--wy', '--wl', '--wa', '--bg', '--bg-dark']);
+const LOCAL = new Set(['--i', '--zero', '--fill', '--thumb-x', '--thumb-w', '--nx', '--ny', '--nl', '--na', '--wx', '--wy', '--wl', '--wa', '--bg', '--bg-dark']);
 const declared = (css) => new Set([...uncomment(css).matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]));
 let TOKENS = null;
 const read = (name) => (fs.existsSync(path.join(STYLES, name)) ? fs.readFileSync(path.join(STYLES, name), 'utf8') : '');
@@ -193,34 +193,16 @@ function deltaE(a, b) {
   return 100 * Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
 }
 
-/** 8. The pace ramp against every signal colour the tokens define. */
-function checkRamp(formatTs, tokensCss) {
-  const ramp = (formatTs.match(/export const PACE_RAMP = \[([^\]]+)\]/) || [])[1];
-  if (!ramp) return ['lib/viz/format.ts: PACE_RAMP not found'];
-  // The dark theme's own ramp (PACE_RAMP_DARK), when there is one, follows the same rule.
-  const dark = (formatTs.match(/export const PACE_RAMP_DARK = \[([^\]]+)\]/) || [])[1];
-  return [...checkStops('PACE_RAMP', ramp, tokensCss), ...(dark ? checkStops('PACE_RAMP_DARK', dark, tokensCss) : [])];
+/** 8. A colour literal in chart code: a hex colour or an rgb()/hsl() call in a string or template. */
+const CHART_CODE = ['components/viz', 'components/charts', 'components/story', 'components/half', 'components/linked', 'lib/viz', 'lib/charts'];
+function checkOneHue(name, src) {
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  const hits = [...code.matchAll(/#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})(?![\w-])|\b(?:rgb|hsl)a?\(/g)].map((m) => m[0]);
+  return hits.length ? [`${name}: a chart's colours come from the tokens, and it writes ${[...new Set(hits)].join(', ')}`] : [];
 }
-function checkStops(name, ramp, tokensCss) {
-  const problems = [];
-  const stops = [...ramp.matchAll(/#[0-9A-Fa-f]{6}/g)].map((m) => m[0]);
-  const signals = [...uncomment(tokensCss).matchAll(/--(?:night-)?signal\s*:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
-  if (stops.length < 3 || !signals.length) return [`lib/viz/format.ts: ${name} or the --signal tokens could not be read`];
-  const mid = Math.floor(stops.length / 2);
-  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
-  for (const stop of stops.slice(mid + 1)) {
-    const worst = Math.min(...signals.map((sig) => deltaE(stop, sig)));
-    if (worst < 15) problems.push(`lib/viz/format.ts: ${name} warm stop ${stop} is ΔE ${worst.toFixed(1)} from a signal colour (needs ≥ 15)`);
-  }
-  for (let k = mid; k < stops.length - 1; k++) {
-    for (let f = 0; f <= 1; f += 0.05) {
-      const c = hex(rgb(stops[k]).map((v, j) => v + f * (rgb(stops[k + 1])[j] - v)));
-      const worst = Math.min(...signals.map((sig) => deltaE(c, sig)));
-      if (worst < 14) { problems.push(`lib/viz/format.ts: ${name} between ${stops[k]} and ${stops[k + 1]} passes ${c}, ΔE ${worst.toFixed(1)} from a signal colour (needs ≥ 14)`); break; }
-    }
-  }
-  return problems;
+function checkOneHueTree(root) {
+  const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [path.join(dir, d.name)] : [])) : []);
+  return CHART_CODE.flatMap((dir) => walk(path.join(root, dir))).flatMap((f) => checkOneHue(path.relative(root, f), fs.readFileSync(f, 'utf8')));
 }
 
 /** 9. The dark theme's two ways in (the attribute and the system setting) say the same thing everywhere. */
@@ -305,22 +287,10 @@ function selfTest() {
   if (checkDark([['tokens.css', twin]]).length) { failed++; console.error('self-test: matching dark blocks failed the dark check'); }
   if (!checkDark([['tokens.css', twin.replace('{ --ink: #fff; } }', '{ --ink: #eee; } }')]]).length) { failed++; console.error('self-test: a dark block that drifted passed the dark check'); }
   if (!checkDark([['tokens.css', twin], ['x.css', '[data-theme="dark"] .card { box-shadow: none; }']]).length) { failed++; console.error('self-test: a dark rule with no system-setting twin passed the dark check'); }
-  const tokensCss = ':root { --signal: #E5461A; --night-signal: #FF6A3D; }';
-  if (!checkRamp("export const PACE_RAMP = ['#1D3FD8', '#4F79F7', '#9DB6FB', '#EFE8DA', '#FFB48A', '#FF6A3D', '#C8202F'] as const;", tokensCss).length) { failed++; console.error('self-test: an orange warm stop passed the ramp check'); }
-  if (checkRamp("export const PACE_RAMP = ['#1D3FD8', '#4F79F7', '#9DB6FB', '#EFE8DA', '#EDA6C1', '#C65F9E', '#8F1449'] as const;", tokensCss).length) { failed++; console.error('self-test: the rose ramp failed the ramp check'); }
+  if (!checkOneHue('a.ts', "export const RAMP = ['#1D3FD8', '#8F1449'];").length || !checkOneHue('a.ts', 'return `rgb(${r},0,0)`;').length) { failed++; console.error('self-test: a chart with its own colours passed the one-hue check'); }
+  if (checkOneHue('a.ts', "/* once #1D3FD8 */ const f = 'var(--signal)'; // rgb(1,2,3)").length) { failed++; console.error('self-test: a chart coloured from tokens failed the one-hue check'); }
   console.log(failed ? `verify-css self-test: ${failed} failed` : 'verify-css self-test: ok');
   return failed ? 1 : 0;
-}
-
-/** 10. A component painting the pace ramp inline passes the dark ramp too. */
-function checkRampUse(root) {
-  const problems = [];
-  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [path.join(dir, d.name)] : []));
-  for (const file of [...walk(path.join(root, 'components')), ...walk(path.join(root, 'app'))]) {
-    const src = fs.readFileSync(file, 'utf8');
-    if (/\bpaceColour\(/.test(src) && !/\bPACE_RAMP_DARK\b/.test(src)) problems.push(`${path.relative(root, file)}: paces a block with paceColour() but never with PACE_RAMP_DARK, so the dark page shows the light ramp`);
-  }
-  return problems;
 }
 
 /** 11, in the components: a var(--name, <number>) string a component writes (a gradient stop's strength, an inline style). */
@@ -335,15 +305,14 @@ function main() {
   const list = files(STYLES);
   const problems = list.flatMap((f) => check(f, fs.readFileSync(f, 'utf8')))
     .concat(checkDark(list.map((f) => [path.relative(STYLES, f), fs.readFileSync(f, 'utf8')])))
-    .concat(checkRamp(fs.readFileSync(path.join(ROOT, 'lib', 'viz', 'format.ts'), 'utf8'), fs.readFileSync(path.join(STYLES, 'tokens.css'), 'utf8')))
-    .concat(checkRampUse(ROOT))
+    .concat(checkOneHueTree(ROOT))
     .concat(checkNumberFallbacks(ROOT));
   if (problems.length) {
     console.error(`verify-css: ${problems.length} problem${problems.length === 1 ? '' : 's'}`);
     for (const p of problems) console.error('  ' + p);
     process.exit(1);
   }
-  console.log(`verify-css: ${list.length} files in app/styles follow the token, breakpoint, chart-text, quiet-edge and compatibility rules; the dark theme reads the same by attribute and by system setting; the pace ramp stays off the signal hue and has its dark twin wherever it is painted`);
+  console.log(`verify-css: ${list.length} files in app/styles follow the token, breakpoint, chart-text, quiet-edge and compatibility rules; the dark theme reads the same by attribute and by system setting; chart code writes no colour of its own`);
 }
 
 main();

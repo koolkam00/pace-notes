@@ -34,7 +34,7 @@ export default function CoursePacing({ page }: { page: CoursePageData }) {
             const xa = x(elsewhere[i]), xb = x(types.shares[i]);
             return (
               <li key={a.slug} className={on ? 'is-highlight' : undefined}>
-                <span className="dumbbell-label"><TypeGlyph profile={a.profile} index={i} domain={domain} /><span>{a.name}</span></span>
+                <span className="dumbbell-label"><TypeGlyph profile={a.profile} domain={domain} /><span>{a.name}</span></span>
                 <svg className="dumbbell-track" width="100%" height="44" aria-hidden="true" focusable="false">
                   <rect className="grid-line" x="0" y="22" width="100%" height="1" transform="translate(0 -0.5)" />
                   <rect className={on ? 'dumbbell-gap is-signal' : 'dumbbell-gap'} x={pc(Math.min(xa, xb))} y="21" width={pc(Math.abs(xb - xa))} height="2" />

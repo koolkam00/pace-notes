@@ -1,13 +1,12 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import AsRunTable, { AsRunNote, MatName } from '@/components/tools/AsRunTable';
+import AsRunTable, { MatName } from '@/components/tools/AsRunTable';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import GoalField from '@/components/tools/GoalField';
 import PaceBandStrip from '@/components/tools/PaceBandStrip';
-import StretchTables from '@/components/tools/StretchTables';
 import { Choice, CopyLink } from '@/components/tools/ui';
 import { useQueryState } from '@/components/tools/useQueryState';
 import Arrow from '@/components/ui/Arrow';
@@ -15,14 +14,12 @@ import BigNumber from '@/components/ui/BigNumber';
 import Values from '@/components/ui/Values';
 import { loadInsight } from '@/lib/insights';
 import { loadShard, type CourseGoal, type PaceBandIndex, type PaceBandShard } from '@/lib/tools/data';
-import { bandChoice, bandMinute, bandRows, bandView, cardMats, climbParts, climbs, climbsLine, matRows, tidyChoice, unitSplits, type BandMode } from '@/lib/tools/terrain-band';
+import { bandChoice, bandMinute, bandRows, bandView, cardMats, climbs, matRows, slowestMiles, tidyChoice, unitSplits, type BandMode } from '@/lib/tools/terrain-band';
 import { MARATHON_KM, perUnit } from '@/lib/tools/pace';
 import { PACE_BAND_INDEX, cellOf, fmtGoal, fmtPace, paceBandShardPath, type PaceBandCell } from '@/lib/tools/pace-band-data';
-import { COURSE_GOAL_FILE, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, courseGoalResult, goalPaceNote, goalShare, goalSpread, publishedGoal, readPlanGoal, roundedNote, type GoalSpread } from '@/lib/tools/plan';
+import { COURSE_GOAL_FILE, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, STRIP_COVER, courseGoalResult, goalPaceNote, goalShare, goalSpread, publishedGoal, readPlanGoal, roundedNote, stripPlaces, type GoalSpread } from '@/lib/tools/plan';
 import { groundNet, groundSliver, lineClock, linePace, matLines, netLabel, paceCardModel, unitLines, type SplitLine } from '@/lib/tools/plan-splits';
-import type { CourseOutline } from '@/lib/tools/course-outline';
 import type { NoTerrainWhy, TerrainCourse, TerrainStrip } from '@/lib/tools/terrain-data';
-import { PLAN_PACES_LABEL, stretchesTitle, stripPaces, tidyPaces } from '@/lib/tools/stretch-paces';
 import { saveMyRace } from '@/lib/tools/my-race';
 import { formatDuration, formatHM } from '@/lib/tools/time';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
@@ -49,10 +46,11 @@ export interface PlanCourse {
 
 
 /**
- * The address: the course, the goal, the band's mode (`pace=even` only; terrain, the default where a course has it, stays
- * out) and each stretch's pace on the strips (`paces=1` only; off, the default, stays out).
+ * The address: the course, the goal and the band's mode (`pace=even` only; terrain, the default where a course has it,
+ * stays out). Until December 22, 2026 it also held `paces=1`, each stretch's pace on the strips: that option is the pace
+ * band's alone now (review round 2), one tap away under "Wristband options".
  */
-const DEFAULTS = { course: 'all', goal: '4:00', pace: '', paces: '' };
+const DEFAULTS = { course: 'all', goal: '4:00', pace: '' };
 /** The pace band's observed goals, before its index loads (whole minutes). */
 const BAND_GOALS_FALLBACK: [number, number] = [150, 390];
 
@@ -139,23 +137,26 @@ export type SplitsView = 'mats' | 'units';
 /**
  * The splits (the site-ten spec, section 2): one row per timing mat, or per mile, with the clock to see there and the
  * pace of the stretch that ends at it; on a course with a corrected route profile, the ground under that stretch as a
- * sliver on the course's one vertical scale, with its net climb as text. Halfway is a clock only. The rows are the
- * band's own (lib/tools/plan-splits.ts), the same on terrain and at even pace, so switching the basis changes figures,
- * never the table's height. Exported for scripts/verify-tools.cjs, which renders it.
+ * sliver on the course's one vertical scale, with its net climb as text. Halfway is a clock only. At even pace every row
+ * would hold the same pace, so the column is left out and the pace is said once over the table (December 22, 2026,
+ * review round 2; a departure from the spec's three columns). The rows are the band's own (lib/tools/plan-splits.ts), the
+ * same number at the same height on terrain and at even pace. In the mile list the slowest miles, which the sentence over
+ * the table names, take the ink. Exported for scripts/verify-tools.cjs, which renders it.
  */
 export function SplitsTable({ goal, units, terrain, strip, view, place }: {
   goal: number; units: UnitSystem; terrain: TerrainCourse | null; strip: TerrainStrip | null; view: SplitsView; place: string;
 }) {
   const lines: SplitLine[] = view === 'mats' ? matLines(goal, terrain) : unitLines(goal, terrain, units);
   const first = view === 'mats' ? 'Mat' : units === 'mi' ? 'Mile' : 'Km';
+  const slow = new Set(view === 'units' && terrain ? climbs(goal, terrain, units).map((c) => String(c.n)) : []);
   return (
-    <table className={`plan-splits-table${strip ? ' has-ground' : ''}`}>
+    <table className={`plan-splits-table${strip ? ' has-ground' : ''}${terrain ? '' : ' is-even'}`}>
       <caption className="sr-only">Splits for a {fmtGoal(goal)} marathon {place}</caption>
       <thead>
         <tr>
           <th scope="col">{first}</th>
           {strip ? <th scope="col" className="is-ground">Ground</th> : null}
-          <th scope="col">Pace /{units}</th>
+          {terrain ? <th scope="col">Pace /{units}</th> : null}
           <th scope="col">Clock</th>
         </tr>
       </thead>
@@ -163,7 +164,7 @@ export function SplitsTable({ goal, units, terrain, strip, view, place }: {
         {lines.map((l) => {
           const sliver = strip && l.fromKm !== null ? groundSliver(strip, l.fromKm, l.km, 100, 22) : null;
           return (
-            <tr key={l.name} className={l.finish ? 'is-finish' : l.half ? 'is-half' : undefined}>
+            <tr key={l.name} className={l.finish ? 'is-finish' : l.half ? 'is-half' : slow.has(l.name) ? 'is-slow' : undefined}>
               <th scope="row">{l.name}</th>
               {strip ? (
                 <td className="is-ground">
@@ -178,7 +179,7 @@ export function SplitsTable({ goal, units, terrain, strip, view, place }: {
                   ) : null}
                 </td>
               ) : null}
-              <td className="is-pace">{linePace(l, units)}</td>
+              {terrain ? <td className="is-pace">{linePace(l, units)}</td> : null}
               <td className="is-clock">{lineClock(l)}</td>
             </tr>
           );
@@ -188,36 +189,45 @@ export function SplitsTable({ goal, units, terrain, strip, view, place }: {
   );
 }
 
+/** The forewarning over the as-run medians, naming the group: "Of the finishes from 3:55 to 3:59, 24% had a sustained slowdown." */
+export function AsRunGroup({ window: from, sd }: { window: string; sd: number | null | undefined }) {
+  return typeof sd === 'number' && Number.isFinite(sd) ? <>Of the finishes from {from}, {pct(sd)} had a <SlowdownTerm />.</> : <>Finishes from {from}, slowdowns included.</>;
+}
+
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /**
  * Where the share sits among the courses (the site-ten spec, section 2): one axis from 0% to the first ten above the
  * highest course, an open quiet ring per course at its share, and one orange mark, the reading: the chosen course's
  * dot, named over it, or with every course pooled the "All courses" tick. With a course chosen, an ink tick marks the
- * other courses' pooled share, named under the axis; the highest course is named at the right where it has room.
- * Positions are percentages of the line, so the labels keep their size at every width. Exported for verify-tools.
+ * other courses' pooled share, named under the axis. The lowest and the highest course are named at their rings, over the
+ * line or under it, wherever their names clear the others (stripPlaces, lib/tools/plan.ts), and a ring the reading's dot
+ * would cover in part is left out, so no broken ring shows beside it (December 22, 2026, review round 2). The line under
+ * the axis says what a ring is. Positions are percentages of the line, so the labels keep their size at every width.
+ * Exported for verify-tools.
  */
-export function GoalStrip({ spread, chosen, pooled, label }: { spread: GoalSpread; chosen: string | null; pooled: number | null; label: string }) {
+export function GoalStrip({ spread, chosen, pooled, label, goal }: { spread: GoalSpread; chosen: string | null; pooled: number | null; label: string; goal: string }) {
   const { rows, top, others } = spread;
   const at = (v: number) => `${((Math.min(v, top) / top) * 100).toFixed(2)}%`;
   const mine = chosen ? rows.find((r) => r.city === chosen) ?? null : null;
-  const hi = rows[rows.length - 1];
   const reading = mine ? mine.under : pooled;
   // A label near an end is held inside the line: anchored to that end instead of its middle.
   const side = (v: number) => (v / top < 0.2 ? ' is-start' : v / top > 0.8 ? ' is-end' : '');
-  // The highest course is named only where its label clears the reading's; "All courses" is the longer label, so it needs more room.
-  const hiShown = hi !== mine && (reading === null || (hi.under - reading) / top > (mine ? 0.42 : 0.56));
+  const ends = stripPlaces({ spread, chosen: mine?.city ?? null, reading });
+  const covered = (v: number) => mine !== null && Math.abs(v - mine.under) / top < STRIP_COVER;
+  const end = (row: 'over' | 'under') => ends.filter((e) => e.row === row).map((e) => <span key={e.city} className={`is-course${side(e.under)}`} style={{ left: at(e.under) }}>{e.city} {pct(e.under)}</span>);
   const ticks = Array.from({ length: Math.round(top * 10) + 1 }, (_, i) => i / 10);
   return (
+    <>
     <div className="plan-strip" role="img" aria-label={label}>
       <div className="plan-strip-names" aria-hidden="true">
         {mine ? <b className={`is-reading${side(mine.under)}`} style={{ left: at(mine.under) }}>{mine.city} {pct(mine.under)}</b> : null}
         {!mine && pooled !== null ? <b className={`is-reading${side(pooled)}`} style={{ left: at(pooled) }}>All courses {pct(pooled)}</b> : null}
-        {hiShown ? <span className="is-end" style={{ left: at(hi.under) }}>{hi.city} {pct(hi.under)}</span> : null}
+        {end('over')}
       </div>
       <div className="plan-strip-line" aria-hidden="true">
         {ticks.map((v) => <i key={v} className="plan-strip-tick" style={{ left: at(v) }} />)}
-        {rows.map((r) => (r === mine ? null : <i key={r.city} className="plan-strip-dot" style={{ left: at(r.under) }} />))}
+        {rows.map((r) => (r === mine || covered(r.under) ? null : <i key={r.city} className="plan-strip-dot" style={{ left: at(r.under) }} />))}
         {mine && others ? <i className="plan-strip-rest" style={{ left: at(others.under) }} /> : null}
         {!mine && pooled !== null ? <i className="plan-strip-rest is-reading" style={{ left: at(pooled) }} /> : null}
         {mine ? <i className="plan-strip-dot is-reading" style={{ left: at(mine.under) }} /> : null}
@@ -225,8 +235,15 @@ export function GoalStrip({ spread, chosen, pooled, label }: { spread: GoalSprea
       <div className="plan-strip-axis" aria-hidden="true">
         {ticks.map((v, i) => <span key={v} className={i === 0 ? 'is-start' : i === ticks.length - 1 ? 'is-end' : undefined} style={{ left: at(v) }}>{pct(v)}</span>)}
       </div>
-      {mine && others ? <p className="plan-strip-others" aria-hidden="true"><span className={side(others.under).trim() || undefined} style={{ left: at(others.under) }}>{pct(others.under)} on the other courses</span></p> : null}
+      {(mine && others) || ends.some((e) => e.row === 'under') ? (
+        <p className="plan-strip-others" aria-hidden="true">
+          {mine && others ? <span className={side(others.under).trim() || undefined} style={{ left: at(others.under) }}>{pct(others.under)} on the other courses</span> : null}
+          {end('under')}
+        </p>
+      ) : null}
     </div>
+    <p className="plan-strip-key">Each ring is a course: share that made {goal}. <b>Not a prediction.</b></p>
+    </>
   );
 }
 
@@ -252,12 +269,10 @@ export interface PlanExample { minutes: number; tolerance: number; n: number; un
  * has terrain splits), the splits, the two things to take away (the pace card and the wristband), then what finishes on
  * that pace did there (Pace Notes data, under its floors, never a prediction).
  */
-export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips = {}, outlines = {}, example = null, how, feedback = null }: {
+export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips = {}, example = null, how, feedback = null }: {
   courseGoalSha: string | null; paceBandSha: string | null; courses: PlanCourse[];
   /** Each terrain course's corrected route profile (tools/course-terrain.json `strip`), by slug: the ground slivers. */
   strips?: Record<string, TerrainStrip>;
-  /** Each course's route outline for the course box, by slug. */
-  outlines?: Record<string, CourseOutline>;
   example?: PlanExample | null;
   /** The page's methods anchor, the last line of the As run fold. */
   how?: string;
@@ -325,12 +340,6 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
   }, [ready, q.pace, isAll, setQuery]);
   // The basis toggle sits under the card, whose height is the same in both modes, so a press never moves it.
   const chooseBand = (m: BandMode) => setQ({ pace: bandChoice(m) });
-  // Each stretch's pace on the wristband strips (owner request, October 29, 2026): `paces=1` stays, any other value
-  // leaves the address (tidyPaces); off is never written.
-  useEffect(() => {
-    if (ready && q.paces !== tidyPaces(q.paces)) setQuery({ paces: tidyPaces(q.paces) });
-  }, [ready, q.paces, setQuery]);
-  const pacesOn = q.paces === '1';
   // The corrected profile under the splits: the course's own, in either mode (the ground is the same at even pace).
   const strip = !isAll && course?.terrain ? strips[course.slug] ?? null : null;
   const [view, setView] = useState<SplitsView>('mats');
@@ -358,13 +367,11 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
     return goalSpread(goalData.data.rows, goalData.data.courses.map((c) => c.city), published.minutes, isAll ? null : course?.city ?? null);
   }, [exampleOn, example, goalData.data, published, isAll, course]);
   const pooled = exampleOn ? { under: example!.under } : goalData.data && published ? goalShare(goalData.data.rows, published.minutes) : null;
-  // The wristband: the band's rows and the terrain splits' nine mat times, with each stretch's pace when the option is on.
+  // The wristband: the band's rows and the terrain splits' nine mat times.
   const rows = useMemo(() => (goal === null ? [] : bandRows(goal, units === 'mi' ? 'mi' : 'km', banded)), [goal, units, banded]);
   const mats = goal !== null && banded ? matRows(goal, banded).map((m) => m.terrain!) : null;
-  const climbText = goal !== null && banded ? climbsLine(goal, banded, units) : '';
-  const paces = useMemo(() => (goal !== null && pacesOn ? stripPaces(goal, banded, units) : null), [goal, pacesOn, banded, units]);
-  // The finishes near the goal as they ran (unscaled), for the As run fold.
-  const asRunCaption = observed ? `Median elapsed time at each mat, finishes from ${formatDuration(observed.lo, true)} to ${formatDuration(observed.hi, true)} ${where}` : '';
+  // The finishes near the goal as they ran (unscaled), for the As run fold: the window's own whole minutes, "3:55 to 3:59".
+  const asRunWindow = observed ? `${formatHM(observed.lo)} to ${formatHM(observed.minute * 60 - 60)}` : '';
 
   // Printing: the wristband strips alone, or the one-page plan (also what the browser's own print command gives).
   const [printMode, setPrintMode] = useState<'plan' | 'strip'>('plan');
@@ -388,13 +395,10 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
   const retry = () => { if (goalData.error) goalData.retry(); if (bandIndex.error) bandIndex.retry(); if (shard.error) shard.retry(); };
   const madeOf100 = shareOk ? Math.round(shareOk.under * 100) : null;
   const shareGoal = shareOk ? formatHM(shareOk.minutes * 60) : null;
-  // The group's window, named wherever the group is ("within 2% of 4:00 pace"), as the chapter's reading names it: the
-  // checkpoint analysis and the projector say "on 4:00 pace" of groups of their own.
-  const tolerance = goalData.data?.tolerance ?? example?.tolerance ?? 0.02;
-  // The same words in either mode, as the chapter's card says them: the basis is about the splits, not this group.
-  const nearGoal = shareGoal ? `within ${Math.round(tolerance * 100)}% of ${shareGoal} pace` : null;
-  // The panel's sentence after its figure: "of 14,799 Boston finishes within 2% of 4:00 pace through 20K made 4:00".
-  const leadLine = nearGoal && shareGoal && shareOk ? `of ${count(shareOk.n)} ${isAll ? '' : `${course?.city ?? ''} `}finishes ${nearGoal} through 20K made ${shareGoal}` : null;
+  // The panel's sentence after its figure: "of 14,799 Boston finishes that were on 4:00 pace through 20K went on to make
+  // 4:00" (December 22, 2026, review round 2: "within 2% of 4:00 pace through 20K made 4:00" took two readings). What
+  // "on 4:00 pace" takes in, 5–20 km within 2% of it, is a definition, so it is on /methodology#tools-plan (rule 15).
+  const leadLine = shareGoal && shareOk ? `of ${count(shareOk.n)} ${isAll ? '' : `${course?.city ?? ''} `}finishes that were on ${shareGoal} pace through 20K went on to make ${shareGoal}` : null;
   const spreadText = spread && leadLine && madeOf100 !== null
     ? `${madeOf100}% ${leadLine}; course by course, from ${pct(spread.rows[0].under)} in ${spread.rows[0].city} to ${pct(spread.rows[spread.rows.length - 1].under)} in ${spread.rows[spread.rows.length - 1].city}${spread.others ? `; ${pct(spread.others.under)} on the other courses together` : ''}.`
     : null;
@@ -442,31 +446,25 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
     : result?.state === 'unavailable' && goalData.data && offered ? goalPaceNote(result, course?.city ?? 'this course')
     : result?.state === 'unavailable' ? `No results for ${course?.city ?? 'this course'} at this goal. ${result.reason} Your splits and pace card still work.`
     : null;
-  const outline = course ? outlines[course.slug] ?? null : null;
   // The wristband's other options (rows, a watch that reads long, the back strip) are the pace band's: the same goal,
   // course and basis, in its own address.
-  const bandHref = planned ? `/tools/pace-band?${[`goal=${fmtGoal(goal)}`, course?.band ? `course=${course.slug}` : '', banded || !offered ? '' : 'pace=even', pacesOn ? 'paces=1' : ''].filter(Boolean).join('&')}` : '/tools/pace-band';
-  // The two things to take away. On a phone they follow the splits; from 900 px they sit under the basis in the left
-  // column, so the block is in the page twice and one is shown (the other is display: none, out of the tab order).
-  const actions = (where_: 'is-flow' | 'is-side') => (planned ? (
-          <div className={`plan-actions no-print ${where_}`}>
-            {/* Opening the card, printing and copying the link are not edits of the plan (.share-bar). */}
-            <div className="plan-actions-main tool-share share-bar">
-              <button type="button" className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCard('open')}>Save pace card</button>
-              <button type="button" className="btn btn-secondary" onClick={() => printAs('strip')}>Print wristband</button>
-            </div>
-            {/* The wristband's one option sits directly under the button it changes and says so ("On the wristband:"),
-                before the note about the other button's picture (December 19, 2026: it read as a setting of the page). */}
-            <div className="plan-wristband">
-              <label className="tool-check band-paces"><input type="checkbox" checked={pacesOn} onChange={(e) => setQuery({ paces: e.target.checked ? '1' : '' })} /><span>{PLAN_PACES_LABEL}</span></label>
-              <Link href={bandHref} className="plan-wristband-more">More wristband options</Link>
-            </div>
-            <div className="plan-actions-row">
-              <p>The pace card is an image for your lock screen.</p>
-              <CopyLink />
-            </div>
-          </div>
-  ) : null);
+  const bandHref = planned ? `/tools/pace-band?${[`goal=${fmtGoal(goal)}`, course?.band ? `course=${course.slug}` : '', banded || !offered ? '' : 'pace=even'].filter(Boolean).join('&')}` : '/tools/pace-band';
+  // The two things to take away, once, straight after the answer they hold (December 22, 2026, review round 2: on a phone
+  // they sat under the whole table, 1,100 px down).
+  const actions = planned ? (
+    <div className="plan-actions no-print">
+      {/* Opening the card, printing and copying the link are not edits of the plan (.share-bar). */}
+      <div className="plan-actions-main tool-share share-bar">
+        <button type="button" className="btn btn-primary" aria-haspopup="dialog" aria-describedby="plan-card-hint" onClick={() => setCard('open')}>Save pace card</button>
+        <p id="plan-card-hint">An image for your lock screen</p>
+        <button type="button" className="btn btn-secondary" onClick={() => printAs('strip')}>Print wristband</button>
+      </div>
+      <div className="plan-actions-row">
+        <Link href={bandHref} className="plan-wristband-more">Wristband options</Link>
+        <CopyLink />
+      </div>
+    </div>
+  ) : null;
   return (
     <div className="plan-root tool-workspace" data-print={printMode}>
       <p className="sr-only" aria-live="polite">{status}</p>
@@ -478,14 +476,8 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
         <div className="plan-col">
         <form className="plan-form no-print" onSubmit={(e) => e.preventDefault()} aria-label="Your race">
           <GoalField className="plan-goal" value={goal} onChange={setGoal} result="plan" rejected={goal === null ? q.goal : ''} />
-          <label className={`plan-course${outline ? ' has-outline' : ''}`}>
+          <label className="plan-course">
             <span className="sr-only">Course</span>
-            {outline ? (
-              <svg className="plan-course-outline" viewBox="0 0 40 24" aria-hidden="true" focusable="false">
-                <path d={outline.d} />
-                <circle cx={outline.end[0]} cy={outline.end[1]} r="2.4" />
-              </svg>
-            ) : null}
             <select id="plan-course" value={unknown ? q.course : isAll ? 'all' : q.course} onChange={(e) => setQ({ course: e.target.value })}>
               <option value="all">Any course</option>
               {unknown ? <option value={q.course} disabled>Unknown course</option> : null}
@@ -498,12 +490,13 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
           {planned ? (
             <section className={`night plan-headline${banded ? ' is-terrain' : ''}`} aria-labelledby="plan-headline-title">
               <div className="plan-headline-top">
-                <p className="t-kicker" id="plan-headline-title">{place} · {fmtGoal(goal)}</p>
+                {/* A long course name shortens; the goal after it never does. */}
+                <p className="t-kicker" id="plan-headline-title"><span>{place}</span> <span>· {fmtGoal(goal)}</span></p>
                 <p className="t-kicker">Average pace</p>
               </div>
               <p className="plan-headline-big">
                 <span className="plan-headline-figure">{formatDuration(perUnit(pKm, units))}</span>
-                <span className="plan-headline-unit"><b>per {unitWord}</b><span>{formatDuration(perUnit(pKm, other))} per {other === 'mi' ? 'mile' : 'km'}</span></span>
+                <span className="plan-headline-unit"><b>per {unitWord}</b> <span>{formatDuration(perUnit(pKm, other))} per {other === 'mi' ? 'mile' : 'km'}</span></span>
               </p>
               <dl className="plan-card-mats">
                 {cardMats(goal, banded).map(([k, t]) => (
@@ -528,7 +521,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
           ) : null}
         </div>
 
-        {actions('is-side')}
+        {actions}
         </div>
         <div className="plan-col">
         <div className="tool-results plan-splits-slot no-print" data-track-section="pace-band" hidden={!planned}>
@@ -539,14 +532,12 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
                 <Choice label="Split list" value={view} onChange={setView} className="plan-view"
                   options={[{ value: 'mats', label: 'Timing mats' }, { value: 'units', label: units === 'mi' ? 'Every mile' : 'Every km' }]} />
               </div>
+              {/* One sentence over either list: at even pace the pace every row shares, on terrain the slowest miles. */}
+              <p className="plan-splits-lead">{banded ? slowestMiles(goal, banded, units).map((part, i) => (i % 2 ? <span key={i} className="nowrap">{part}</span> : part)) : <><b>{formatDuration(perUnit(pKm, units))}</b> every {unitWord}</>}</p>
               <SplitsTable goal={goal} units={units} terrain={banded} strip={strip} view={view} place={where} />
-              {/* The slowest miles in a sentence with their unit; with every mile listed above it, the line would repeat the table. */}
-              {climbText && view === 'mats' ? <p className="plan-climbs">{climbParts(climbText).map((part, i, all) => <Fragment key={i}>{i ? ' ' : ''}<span className="nowrap">{part}{i < all.length - 1 ? ',' : ''}</span></Fragment>)}</p> : null}
             </section>
           ) : null}
         </div>
-
-        {actions('is-flow')}
 
         <div className="tool-results plan-data-slot no-print">
           {planned && (missing || goalData.error) ? (
@@ -561,18 +552,16 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
                   <BigNumber value={String(madeOf100)} unit="%" sr={`${madeOf100} percent`} size="l" />
                   <span className="tool-lead-line">{leadLine}.</span>
                 </h2>
-                {spread ? <GoalStrip spread={spread} chosen={isAll ? null : city} pooled={pooled?.under ?? null} label={spreadText ?? ''} /> : null}
-                {shareOk.rounded && goalData.data ? <p className="tool-note">{roundedNote(shareOk.minutes, goal, goalData.data.goal_step_min)}</p> : null}
+                {shareOk.rounded ? <p className="tool-note plan-data-rounded">{roundedNote(shareOk.minutes, goal)}</p> : null}
                 {/* The share is pooled over the finishes; the slowdown share is the file's average of editions, and says so. */}
-                <p className="plan-data-after">
-                  {shareOk.sd !== null ? <>In an average edition, {pct(shareOk.sd)} of them had a <SlowdownTerm />. </> : null}
-                  <b>Not a prediction.</b>
-                </p>
+                {shareOk.sd !== null ? <p className="plan-data-after">In an average year, {pct(shareOk.sd)} of them had a <SlowdownTerm />.</p> : null}
+                {spread && shareGoal ? <GoalStrip spread={spread} chosen={isAll ? null : city} pooled={pooled?.under ?? null} label={spreadText ?? ''} goal={shareGoal} /> : <p className="plan-strip-key"><b>Not a prediction.</b></p>}
                 {/* How the finishes near the goal ran (Pace Notes data), at the times they ran, never scaled to the goal
-                    and never a band: in a fold of this panel, under the forewarning (rule 16). */}
+                    and never a band: in a fold of this panel, under the forewarning (rule 16), which names this group:
+                    it is not the panel's own (December 22, 2026: "24%" sat near the panel's "31%" with no group). */}
                 {observed ? (
-                  <Values id="plan-asrun-values" how={how} count={10} label="Table" name={`clock times of ${isAll ? '' : `${city} `}finishes near ${fmtGoal(goal)}`} className="plan-asrun"
-                    caption={<>{asRunCaption}. <AsRunNote sd={observed.all.sd} /></>}>
+                  <Values id="plan-asrun-values" how={how} label={`How ${asRunWindow} finishers ran${isAll ? '' : ` ${city}`}`} className="plan-asrun"
+                    caption={<><AsRunGroup window={asRunWindow} sd={observed.all.sd} /> The clock at each mat is the median. Observed, not a plan.</>}>
                     <AsRunTable cells={{ all: observed.all, held: observed.held, slow: observed.slow }} units={units} />
                   </Values>
                 ) : null}
@@ -609,27 +598,20 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
           </div>
           <div className="plan-print-strips">
             <PaceBandStrip goal={goal} pKm={pKm} units={units} rows={rows} interval={units === 'mi' ? 'mi' : 'km'} overrun={0} place={place} genderWord=""
-              profile={null} showBack={false} waiting={false} mats={mats} terrain={Boolean(banded)} paces={paces} />
+              profile={null} showBack={false} waiting={false} mats={mats} terrain={Boolean(banded)} city={city} />
           </div>
           <div className="plan-print-mats">
             <MatTable goal={goal} units={units} terrain={banded} />
             {observed ? (
               <div className="plan-print-asrun">
                 <p className="plan-print-asrun-title">As run near {fmtGoal(goal)} {where} · Pace Notes data</p>
-                <p className="plan-print-asrun-note"><AsRunNote sd={observed.all.sd} /></p>
+                <p className="plan-print-asrun-note"><AsRunGroup window={asRunWindow} sd={observed.all.sd} /> Observed, not a plan.</p>
                 <AsRunTable cells={{ all: observed.all, held: observed.held, slow: observed.slow }} units={units} short />
               </div>
             ) : null}
           </div>
           {/* Each source the printed page holds is named: the terrain splits (published research) and the as-run table (Pace Notes data). */}
           <p className="plan-print-source">{banded ? 'Terrain splits from published research' : observed ? 'Your plan' : 'Your race plan'}{observed ? ' · As run from Pace Notes data' : ''} · splithappens.run/tools/plan</p>
-          {/* With the option on, the printed plan adds every stretch's time and pace, on a page of its own. */}
-          {pacesOn ? (
-            <div className="plan-print-stretches">
-              <p className="plan-print-stretches-title">{stretchesTitle(units)} · {fmtGoal(goal)} · {place}{banded ? ' · terrain splits from published research' : ''}</p>
-              <StretchTables goal={goal} terrain={banded} units={units} />
-            </div>
-          ) : null}
         </div>
         </div>
       ) : null}
@@ -637,7 +619,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
       {/* Opening, closing and saving the card change nothing in the plan: none of it is an edit. */}
       {planned && card !== 'unasked' ? (
         <div data-not-edit="">
-          <PaceCardSheet open={card === 'open'} onClose={closeCard} model={paceCardModel(goal, banded, city, units)} kicker={`Plan a race · ${place} · ${fmtGoal(goal)}`} />
+          <PaceCardSheet open={card === 'open'} onClose={closeCard} model={paceCardModel(goal, banded, city, units)} />
         </div>
       ) : null}
     </div>

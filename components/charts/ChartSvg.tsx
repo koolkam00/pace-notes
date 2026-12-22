@@ -32,11 +32,23 @@ export function draw(spec: ChartSpec, ctx: Ctx): Drawn {
   }
 }
 
+/**
+ * A page's drawing carries no axis title of its own: the page's one title, over the plot, names both axes in words
+ * (lib/charts/page-words.ts; December 22, 2026: titles stood above the plot on some charts and centred under it on others).
+ */
+function untitled(spec: ChartSpec): ChartSpec {
+  const s = { ...spec } as Record<string, unknown>;
+  for (const k of ['x', 'y']) if (s[k] && typeof s[k] === 'object') s[k] = { ...(s[k] as object), title: undefined };
+  return s as unknown as ChartSpec;
+}
+
 /** The drawing laid out: its node, its height and where its marks' rings sit, as fractions of the canvas. */
 function layout(raw: ChartSpec, units: UnitSystem, fit?: number, bare?: boolean, w: number = W, page = false) {
-  const spec = typeset(raw);
-  // Forms that name their marks directly never take a key; a spec's own key (two encodings) sits above the plot.
-  const ownKey = spec.form === 'stacked' || spec.form === 'dumbbell' ? { node: null, height: 0 } : keyLayout(spec.key, 14, w);
+  const set = typeset(raw);
+  const spec = page ? untitled(set) : set;
+  // Forms that name their marks directly never take a key; a spec's own key (two encodings) sits above the plot. On a
+  // chart's page a range names its marks over the first row instead (rows.tsx Range).
+  const ownKey = spec.form === 'stacked' || spec.form === 'dumbbell' || (page && spec.form === 'range') ? { node: null, height: 0 } : keyLayout(spec.key, 14, w);
   const ctx: Ctx = { units, fit: fit ? fit - ownKey.height - 2 : undefined, bare, w, page };
   const drawn = draw(spec, ctx);
   const height = Math.ceil(drawn.height + ownKey.height + 2);
@@ -45,6 +57,7 @@ function layout(raw: ChartSpec, units: UnitSystem, fit?: number, bare?: boolean,
 
 /** A mark's ring as fractions of the drawing's box (0 to 1), for the page's readout island (ChartWalk). */
 export type RingAt = { x: number; y: number; around?: boolean; from?: number };
+
 
 /** Where the page's selection ring sits for each mark of lib/charts/walk.ts, or null for a form with none. */
 export function chartRings(spec: ChartSpec, units: UnitSystem = 'mi', bare = false, w: number = W, page = false): RingAt[] | null {

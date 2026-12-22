@@ -6,7 +6,6 @@ import { getInsightsManifest, readInsight } from '@/lib/insights-server';
 import { pageMetadata } from '@/lib/seo';
 import type { CourseGoal, PaceBandIndex } from '@/lib/tools/data';
 import { PACE_BAND_INDEX } from '@/lib/tools/pace-band-data';
-import { courseOutlines } from '@/lib/tools/course-outline';
 import { COURSE_GOAL_FILE, goalShare, goalSpread } from '@/lib/tools/plan';
 import { TERRAIN_FILE, terrainProps, type TerrainIndex } from '@/lib/tools/terrain-data';
 import { optionalInsight, planCourses } from '@/lib/tools/plan-courses';
@@ -40,14 +39,13 @@ export default function PlanPage() {
   const band = optional<PaceBandIndex>(PACE_BAND_INDEX);
   const terrainIndex = optional<TerrainIndex>(TERRAIN_FILE);
   const courses = planCourses(goal, band, terrainIndex);
-  // The corrected route profile under the splits (the ground slivers), and each course's route outline for the course box.
+  // The corrected route profile under the splits (the ground slivers).
   const { strips = {} } = terrainProps(terrainIndex, true);
-  const outlines = courseOutlines(optional<{ courses: { city: string; route?: number[][] }[] }>('course-geometry.json')?.courses);
 
   return (
     <div className="tool-page plan-page">
       <ToolHeader slug="plan" dek={null} />
-      <RacePlan courseGoalSha={courseGoalSha} paceBandSha={paceBandSha} courses={courses} strips={strips} outlines={outlines} example={courseGoalSha ? planExample(goal) : null} how="/methodology#tools-plan" feedback={<PageFeedback />} />
+      <RacePlan courseGoalSha={courseGoalSha} paceBandSha={paceBandSha} courses={courses} strips={strips} example={courseGoalSha ? planExample(goal) : null} how="/methodology#tools-plan" feedback={<PageFeedback />} />
       {/* No closing stack (December 19, 2026): the planner ends on its own row of doors and "Was this useful?" (RacePlan). */}
     </div>
   );

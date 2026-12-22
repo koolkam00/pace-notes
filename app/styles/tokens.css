@@ -65,6 +65,7 @@
   --ordinal-2: #8A8273;
   --ordinal-3: #676155;
   --ordinal-4: #444038;
+  --cell-mid: var(--ink);           /* a value on a half-ink heatmap cell: ink on paper, the surface's colour on a dark ground */
   --mark-lit: var(--ink-2);         /* a dense field of lit tiles (a waffle): soft ink by day, a softer light by night */
 
   /* ---------- Night (the race and the answer) ---------- */
@@ -225,6 +226,7 @@
   --ordinal-2: var(--night-ordinal-2);
   --ordinal-3: var(--night-ordinal-3);
   --ordinal-4: var(--night-ordinal-4);
+  --cell-mid: var(--paper);
   --shadow-raise: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .3);
 }
 
@@ -254,6 +256,7 @@
   --ordinal-2: #6B7180;
   --ordinal-3: #9097A5;
   --ordinal-4: #B9BECA;
+  --cell-mid: var(--paper);
   --mark-lit: #9097A5;
   /* The legacy surface names follow, so the section sheets that still read them stay legible on the dark page. */
   --paper-2: #1F242D;
@@ -294,6 +297,7 @@
     --ordinal-2: #6B7180;
     --ordinal-3: #9097A5;
     --ordinal-4: #B9BECA;
+    --cell-mid: var(--paper);
     --mark-lit: #9097A5;
     /* The legacy surface names follow, so the section sheets that still read them stay legible on the dark page. */
     --paper-2: #1F242D;

@@ -17,9 +17,12 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
       if (plot.form !== 'histogram') return [];
       const i = plot.bins.findIndex((b) => b.tone === 'signal'), before = plot.bins[i], after = plot.bins[i + 1];
       if (!before || !after) return [];
+      const left = Math.max(...plot.bins.slice(Math.max(0, i - 8), i).map((b) => b.v)), level = before.v > left * 1.04;
       return [
-        { x: before.x0, y: before.v, text: 'minute before', tone: 'signal', anchor: 'end', dx: -3, dy: 3 },
-        { x: (after.x0 + after.x1) / 2, y: after.v, text: 'minute after', tone: 'ink', anchor: 'start', dx: 0, dy: -26, leader: true },
+        // Level with its own bar's top where it stands clear of the bars at its left, else over the tallest of them.
+        { x: before.x0, y: level ? before.v : Math.max(left, before.v), text: 'minute before', tone: 'signal', anchor: 'end', dx: -4, dy: level ? 4 : -7 },
+        // Over the bars at its right, on two lines, with a line down to its own bar (December 22, 2026: it ran into them on a phone).
+        { x: (after.x0 + after.x1) / 2, y: Math.max(...plot.bins.slice(i + 1, i + 8).map((b) => b.v)), to: after.v, text: 'minute\nafter', tone: 'ink', anchor: 'start', dx: -3, dy: -26, leader: true },
       ];
     },
   },
@@ -27,7 +30,7 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
     title: 'In the biggest fields, most times are shared',
     takeaway: (v) => ({
       guard: n(v.big) > 0.8 && n(v.small) < n(v.big) - 0.3 && n(v.n_small) >= 100 && n(v.big_min) === 35000 && n(v.small_max) === 5000,
-      headline: `In fields of ${count(n(v.big_min))}+ finishes, *${pct(n(v.big))}* of finishes shared their exact recorded second with another; in fields under ${count(n(v.small_max))}, ${pct(n(v.small))}.`,
+      headline: `In fields of ${count(n(v.big_min))}+, *${pct(n(v.big))}* of finishes shared their exact second with another; in fields under ${count(n(v.small_max))}, ${pct(n(v.small))}.`,
       fallback: 'How often finishes share their recorded second, by field size.',
     }),
   },

@@ -20,6 +20,9 @@
 @supports (width: 1cqw) {
   .pace-band-sheet { font-size: min(1cm, calc((100cqw - 2px) / 19.3)); }
 }
+/* How many bands a group of strips makes, in a sentence: every other word on the sheet is print-sized. */
+.pace-band-group { margin: .5em 0 0; font-family: var(--sans); font-size: .42em; font-weight: 700; line-height: 1.3; color: var(--strip-ink); }
+.pace-band-group:first-child { margin-top: 0; }
 .pace-band-sheet-head { font-family: var(--sans); font-size: .2293em; letter-spacing: .02em; color: var(--strip-ink-3); }
 .pace-band-sheet-head b { font-weight: 700; color: var(--strip-ink); }
 .pace-band-sheet-head span { margin-left: .6em; }

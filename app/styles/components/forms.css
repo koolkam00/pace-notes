@@ -37,7 +37,11 @@
 
 /* A checkbox row: the label is the 44 px hit area. */
 .check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--t-small); color: var(--ink-2); cursor: pointer; }
-.check input[type='checkbox'] { width: 20px; height: 20px; min-height: 20px; margin: 0; accent-color: var(--ink); }
+.check input[type='checkbox'] { appearance: none; -webkit-appearance: none; display: grid; place-items: center; flex: none; width: 20px; height: 20px; min-width: 20px; min-height: 20px; margin: 0; padding: 0; border: 1.5px solid var(--ink-3); border-radius: var(--r-xs); background: transparent; cursor: pointer; }
+.check input[type='checkbox']::after { content: ''; width: 5px; height: 10px; margin-top: -2px; border: solid var(--paper); border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; }
+.check input[type='checkbox']:checked { border-color: var(--ink); background: var(--ink); }
+.check input[type='checkbox']:checked::after { opacity: 1; }
+@media (forced-colors: active) { .check input[type='checkbox'] { appearance: auto; -webkit-appearance: auto; } .check input[type='checkbox']::after { content: none; } }
 
 /* "Tap . for :" (components/KeypadHint.tsx): on a touch screen, only while one of its fields has focus (is-on, set by
    the component), so no first screen carries it. The two keys are bold glyphs, not key caps: caps cost width, and the

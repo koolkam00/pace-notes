@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { usePrefersReducedMotion } from '@/components/art/useTicker';
 
 /**
  * The pinned tabs of a course page and of How we know (CourseToc): one link per section, the section the reader is in marked `aria-current`. The
@@ -15,7 +14,6 @@ export default function CourseTabs({ sections }: { sections: [string, string][] 
   const [current, setCurrent] = useState(sections[0]?.[0]);
   const [more, setMore] = useState(false);
   const row = useRef<HTMLUListElement>(null);
-  const still = usePrefersReducedMotion();
   useEffect(() => {
     let frame = 0;
     const read = () => {
@@ -56,6 +54,7 @@ export default function CourseTabs({ sections }: { sections: [string, string][] 
   // Where a jump lands (course.css): a jump up the page brings a phone's header back over the section, a jump
   // down sends it away. With less motion asked for, the header never leaves (SiteHeader).
   const land = (id: string) => {
+    const still = document.documentElement.hasAttribute('data-motion-off') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const up = (document.getElementById(id)?.getBoundingClientRect().top ?? 0) < 0;
     row.current?.closest<HTMLElement>('.course-page')?.style.setProperty('--tabs-land', still || up || window.matchMedia('(min-width: 1000px)').matches ? 'var(--header-h)' : '0px');
   };

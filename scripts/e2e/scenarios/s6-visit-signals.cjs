@@ -367,11 +367,10 @@ async function planner(h) {
   for (let i = 0; i < 14; i++) { await page.mouse.wheel(0, 500); await page.waitForTimeout(250); }
   // window.print() would open the print dialog: the page's beforeprint stands in for it.
   await page.evaluate(() => { window.print = () => { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); }; });
-  // 2026-12-18: the rebuilt planner's actions sit under the splits on a phone (.plan-actions.is-flow; the copy under the
-  // basis is for 900 px and up): "Print wristband" and "Copy link".
-  await page.locator('.plan-actions.is-flow button:has-text("Print wristband")').click();
+  // 2026-12-22 (review round 2): the planner's actions are one block, under the card's basis at every width.
+  await page.locator('.plan-actions button:has-text("Print wristband")').click();
   await page.waitForTimeout(500);
-  await page.locator('.plan-actions.is-flow button:has-text("Copy link")').click();
+  await page.locator('.plan-actions button:has-text("Copy link")').click();
   await page.waitForTimeout(500);
   const copied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   await run.close();
@@ -416,7 +415,8 @@ async function plannerSplits(h) {
     basis: document.querySelector('#plan-band-choice > p')?.textContent ?? '',
     figure: document.querySelector('.plan-headline .plan-headline-figure')?.textContent ?? '',
     first: document.querySelector('.plan-splits-table tbody tr td.is-pace')?.textContent ?? '',
-    line: document.querySelector('.plan-climbs')?.textContent ?? '',
+    line: document.querySelector('.plan-splits-lead')?.textContent ?? '',
+    clock: document.querySelector('.plan-splits-table tbody tr td.is-clock')?.textContent ?? '',
     lead: document.querySelector('.plan-comparison .tool-lead-line')?.textContent ?? '',
     top: Math.round(document.querySelector('.plan-basis-toggle').getBoundingClientRect().top),
   }));
@@ -424,15 +424,16 @@ async function plannerSplits(h) {
   await page.locator('.plan-basis-toggle').click();
   await page.waitForTimeout(400);
   const after = await state();
-  await page.locator('.plan-actions.is-flow button:has-text("Copy link")').click();
+  await page.locator('.plan-actions button:has-text("Copy link")').click();
   await page.waitForTimeout(500);
   const copied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   await run.close();
   const used = named(run, 'tool_used').map(p => `${p.$pathname}:${p.action}`);
   h.check('planner: New York 5:15 opens on course terrain (average 12:01, the Verrazzano climb first), and "Use even pace" shows even pace',
-    before.toggle === 'Use even pace' && before.badge && before.figure === '12:01' && /Paces follow New York’s hills\. The finish stays 5:15:00\./.test(before.basis) && before.line.includes('Slowest miles: 1 at 12:50/mi (Verrazzano)') /* 2026-12-19: the line names its unit (was "Climbs: mile 1 (Verrazzano) 12:50") */
-      && after.toggle === 'Use course terrain' && !after.badge && after.figure === '12:01' && after.basis === 'Every mile at the same pace.' && after.first === '12:01' && before.first !== '' && after.line === '', { before, after });
-  h.check('planner: the lead keeps the chapter\'s words in either mode (within 2% of 5:15 pace)', /within 2% of 5:15 pace/.test(before.lead) && after.lead === before.lead && !/even 5:15/.test(after.lead), { before: before.lead, after: after.lead });
+    before.toggle === 'Use even pace' && before.badge && before.figure === '12:01' && /Paces follow New York’s hills\. The finish stays 5:15:00\./.test(before.basis) && before.line.startsWith('The slowest miles are 1 at 12:50 (Verrazzano)') /* 2026-12-22: a sentence over the table (was "Slowest miles: 1 at 12:50/mi (Verrazzano)" under it) */
+      && after.toggle === 'Use course terrain' && !after.badge && after.figure === '12:01' && after.basis === 'Every mile at the same pace.' && after.first === '' && after.clock === '37:20' && before.first === '12:01' && after.line === '12:01 every mile' /* 2026-12-22: at even pace the one pace is said once, over the table, which has no pace column */, { before, after });
+  // 2026-12-22: the sentence reads "that were on 5:15 pace through 20K" (was "within 2% of 5:15 pace"; the 2% is on /methodology).
+  h.check('planner: the lead keeps the chapter\'s words in either mode (on 5:15 pace through 20K)', /finishes that were on 5:15 pace through 20K went on to make 5:15/.test(before.lead) && after.lead === before.lead && !/even 5:15/.test(after.lead), { before: before.lead, after: after.lead });
   h.check('planner: pressing "Use even pace" leaves the control where it was', Math.abs(after.top - before.top) <= 1, { before: before.top, after: after.top });
   h.check('planner: the basis is one edit, then Copy link a copied link', JSON.stringify(used) === '["/tools/plan:edit","/tools/plan:copy_link"]', used);
   let link = null;
@@ -474,13 +475,12 @@ async function plannerSplits(h) {
     held.toggle === 'Use even pace' && held.terrain && held.select > 0 && held.select < 844 && moved.course === 'berlin' && !moved.terrain && moved.toggle === '' && Math.abs(moved.select - held.select) <= 2, { held, moved });
 }
 
-// Each stretch's pace (October 29, 2026, on branch feat/terrain-paces): on the planner (New York 5:15) ticking "Add each
-// stretch’s pace" puts 0–5K's 12:01/mi under the mat strip's 5K time and 12:50/mi under Mi 1, none in the halfway cell,
-// shows the line saying what each pace is and names the fold, is the page's one edit, and the copied link gains paces=1;
-// on the pace band a link with paces=1 opens the print options with the box ticked and the paces shown, a watch that reads
-// 1% long turns them into the watch's (11:54/mi, 12:42/mi, "Watch pace"), and paces=yes leaves the address; on the
-// planner's example the box keeps "Example ·", as does a link holding only paces=1. Every tool_used action is one the
-// policy allows.
+// Each stretch's pace (October 29, 2026): on the pace band a link with paces=1 opens the print options with the box ticked
+// and the paces shown (0–5K's 12:01/mi under the mat strip's 5K time, 12:50/mi under Mi 1, none in the halfway cell), a
+// watch that reads 1% long turns them into the watch's (11:54/mi, 12:42/mi, "Watch pace"), and paces=yes leaves the
+// address. December 22, 2026 (review round 2): the option is the pace band's alone. The planner has no such box, its
+// printed wristband carries none, a link holding paces=1 opens the plan without them, and "Wristband options" is the way
+// to the band's, with the same course and goal. Every tool_used action is one the policy allows.
 async function stretchPaces(h) {
   const run = await h.run('stretch paces', { ...PHONE });
   const page = await run.newPage();
@@ -506,14 +506,12 @@ async function stretchPaces(h) {
   await page.waitForSelector('.plan-headline.is-terrain', { timeout: 20000 });
   await page.waitForTimeout(600);
   const before = await strips();
-  await page.locator('.plan-actions.is-flow .band-paces input[type="checkbox"]').check();
-  await page.waitForTimeout(400);
-  const after = await strips();
-  // The browser's clipboard is shared by the jobs running at once, so the copied text is caught in the page instead.
-  await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { window.__e2eCopied = text; } } }); });
-  await page.locator('.plan-actions.is-flow button:has-text("Copy link")').click();
-  await page.waitForTimeout(500);
-  const copied = await page.evaluate(() => window.__e2eCopied || '');
+  const boxes = await page.locator('.plan-actions input[type="checkbox"]').count();
+  const options = await page.locator('.plan-actions a:has-text("Wristband options")').getAttribute('href');
+  await page.goto(SITE + '/tools/plan?course=new-york&goal=5:15&paces=1', { waitUntil: 'load' });
+  await page.waitForSelector('.plan-headline.is-terrain', { timeout: 20000 });
+  await page.waitForTimeout(600);
+  const linked = await strips();
   await page.goto(SITE + '/tools/pace-band?course=new-york&goal=5:15&paces=1', { waitUntil: 'load' });
   await page.waitForSelector('#pace-band-band .pace-band-strip.has-paces', { timeout: 20000 });
   await page.waitForTimeout(600);
@@ -530,45 +528,20 @@ async function stretchPaces(h) {
   await page.waitForSelector('#pace-band-band .pace-band-strip', { timeout: 20000 });
   await page.waitForTimeout(900);
   const junk = { ...(await strips()), open: await page.evaluate(() => Boolean(document.querySelector('#pace-band-band details.pace-band-options')?.open)) };
-  // The planner's example: the box shows the same plan another way, so "Example ·" stays when it is ticked and unticked,
-  // and with a link holding only paces=1.
-  await page.goto(SITE + '/tools/plan', { waitUntil: 'load' });
-  await page.waitForSelector('#plan-headline-title', { timeout: 20000 });
-  await page.waitForTimeout(600);
-  const example = [(await strips()).kicker];
-  await page.locator('.plan-actions.is-flow .band-paces input[type="checkbox"]').check();
-  await page.waitForTimeout(400);
-  const exampleOn = await strips();
-  example.push(exampleOn.kicker);
-  await page.locator('.plan-actions.is-flow .band-paces input[type="checkbox"]').uncheck();
-  await page.waitForTimeout(400);
-  example.push((await strips()).kicker);
-  await page.goto(SITE + '/tools/plan?paces=1', { waitUntil: 'load' });
-  await page.waitForSelector('.plan-print .pace-band-strip.has-paces', { state: 'attached', timeout: 20000 });
-  await page.waitForTimeout(600);
-  example.push((await strips()).kicker);
   await run.close();
   const used = named(run, 'tool_used').map(p => `${p.$pathname}:${p.action}`);
   const NOTE = 'Under each 5K mat: the pace of the 5K before it (Finish: the last 2.2 km). Under each mile: that mile’s pace.';
-  // 2026-12-18: on the rebuilt planner the option changes the printed wristband only (the splits table on the page already
-  // shows every stretch's pace), so its note and its fold of every 5K and mile are gone; the pace band keeps both.
-  h.check('stretch paces: the planner opens without paces; ticking the box puts 12:01/mi under 5K, 12:04/mi under the finish and 12:50/mi under Mi 1 on the wristband to print, none at halfway',
-    before.count === 0 && before.note === '' && after.at5k === '12:01/mi' && after.finish === '12:04/mi' && after.mile1 === '12:50/mi' && after.count === 9 + 26 && after.half.length === 1 && after.half[0] === 0
-      && after.paces === '1', { before, after });
-  h.check('stretch paces: the box is the planner\'s one edit, then Copy link a copied link, the watch the pace band\'s, the example\'s box the example page\'s; every action is one the policy allows',
-    JSON.stringify(used) === '["/tools/plan:edit","/tools/plan:copy_link","/tools/pace-band:edit","/tools/plan:edit"]' && named(run, 'tool_used').every((p) => ['edit', 'print', 'copy_link'].includes(p.action)), used);
+  const to = new URL(options ?? '/', SITE);
+  h.check('stretch paces: the planner has no paces box and none on its wristband, from a link with paces=1 too, and "Wristband options" opens the pace band on the same course and goal',
+    before.count === 0 && boxes === 0 && linked.count === 0 && linked.kicker === 'New York · 5:15' && to.pathname === '/tools/pace-band' && to.searchParams.get('course') === 'new-york' && to.searchParams.get('goal') === '5:15', { before, boxes, linked, options });
+  h.check('stretch paces: the watch is the page\'s one edit; every action is one the policy allows',
+    JSON.stringify(used) === '["/tools/pace-band:edit"]' && named(run, 'tool_used').every((p) => ['edit', 'print', 'copy_link'].includes(p.action)), used);
   h.check('stretch paces: on the pace band a watch that reads 1% long shows the watch\'s paces (11:54/mi under 5K, 12:42/mi under Mi 1, its time still 12:50) and says so',
     watch.at5k === '11:54/mi' && watch.mile1 === '12:42/mi' && watch.mile1Time === '12:50' && watch.count === 9 + 26 && watch.head === 'Stretch · Time · Watch pace'
       && watch.note === `${NOTE} Paces as a watch reading the course 1% long shows them.`, watch);
-  // 2026-12-18: the rebuilt card has no "Example ·" label; the box still never changes the plan the card names.
-  h.check('stretch paces: on the planner\'s first plan the box leaves the card as it was, ticked, unticked and from a link holding only paces=1',
-    example.length === 4 && example.every((k) => k === 'Any course · 4:00') /* 2026-12-19: the planner's default reads "Any course" (review round 1) */ && exampleOn.count === 9 + 26 && exampleOn.paces === '1', { example, exampleOn: exampleOn.paces });
-  let link = null;
-  try { link = new URL(copied); } catch { /* checked below */ }
-  h.check('stretch paces: the copied link gains paces=1 beside the course, goal and units', link && link.pathname === '/tools/plan' && JSON.stringify([...link.searchParams].sort()) === JSON.stringify([['course', 'new-york'], ['goal', '5:15'], ['paces', '1'], ['units', 'mi']]), copied);
   h.check('stretch paces: on the pace band a link with paces=1 opens the print options, the box ticked, and the paces show',
     band.open && band.ticked === true && band.label === 'Add each stretch’s pace (per mile)' && band.at5k === '12:01/mi' && band.mile1 === '12:50/mi' && band.count === 9 + 26 && band.paces === '1'
-      && band.note === NOTE && band.summary === 'All numbers each 5K and mile · 36 rows', band);
+      && band.note === NOTE && band.summary === 'Table each 5K and mile · 36 rows' /* 2026-12-22: every table fold is "Table" (was "All numbers") */, band);
   h.check('stretch paces: paces=yes leaves the address, with no paces and the print options closed', junk.paces === null && junk.count === 0 && !junk.open, junk);
 }
 
@@ -595,7 +568,7 @@ async function terrainFigures(h) {
     mats: [...document.querySelectorAll('.plan-card-mats > div')].map((d) => `${d.querySelector('dt')?.textContent} ${d.querySelector('dd')?.textContent}`).join(' · '),
     line: document.querySelector('#plan-band-choice > p')?.textContent ?? '',
     first: document.querySelector('.plan-splits-table tbody tr td.is-clock')?.textContent ?? '',
-    print: [...document.querySelectorAll('.plan-actions.is-flow .btn')].map((b) => b.disabled),
+    print: [...document.querySelectorAll('.plan-actions .btn')].map((b) => b.disabled),
     asRun: Boolean(document.querySelector('#plan-asrun-values')),
   }));
   hold = false;
@@ -683,7 +656,7 @@ async function terrainFigures(h) {
     JSON.stringify(plan.basis) === '["evidence-research"]' && plan.card.length === 0 && plan.splits.length === 0 && JSON.stringify(plan.data) === '["evidence-data"]'
       && JSON.stringify(plan.head) === '["Mat","Ground","Pace /mi","Clock"]' && JSON.stringify(plan.first) === '["12:01","37:19"]', plan);
   h.check('terrain: the as-run fold of the data panel, with the forewarning (48%, sustained slowdown linked) and the medians as they ran (5K 32:57)',
-    plan.summary === 'Table clock times of New York finishes near 5:15 · 10 rows' /* 2026-12-21: the fold names what it holds (was "All numbers as run near 5:15") */ && plan.note.includes('48%') && plan.note.includes('Not splits to copy.')
+    plan.summary.startsWith('How 5:10 to 5:14 finishers ran New York') /* 2026-12-22: the fold names its finishes (was "Table clock times of New York finishes near 5:15") */ && /Of the finishes from 5:10 to 5:14, 48% had a sustained slowdown\./.test(plan.note) && plan.note.includes('Observed, not a plan.')
       && plan.term === '/methodology#sustained-slowdown' && plan.all5k === '32:57', plan); // 32:52 on 1050; New York 2026 joins the cell (November 4, 2026)
   // November 19, 2026 (the combined release): 32:57. The As run panel is Pace Notes result data (rule 16), the median 5K
   // of New York finishes from 5:10:00 to 5:14:59 in tools/pace-band/new-york/all.json: 1,976 s over 17,566 finishes in 17

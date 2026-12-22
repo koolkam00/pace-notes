@@ -676,7 +676,7 @@ function ResultRest({ times, reading, units, gender, compareOptions, compareOpen
       <details className="values split-check-compare-options" id="split-check-sections" open={compareOpen || undefined}
         onToggle={(e) => onCompareToggle(e.currentTarget.open)}>
         <summary>
-          <span>All numbers<span className="values-count"> 9 rows</span></span>
+          <span>Table<span className="values-count"> 9 rows</span></span>
           <span className="values-glyph" aria-hidden="true" />
         </summary>
         <div className="values-body split-check-numbers">
@@ -754,8 +754,10 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
   const yB = y(B);
   const yT = y(T);
   const gap = narrow ? 2 : 3;
-  // Percentage labels (12 px) beyond the end of each bar, kept clear of every other bar, of the 25% line and of each
-  // other: a label that would touch one steps on, away from the base line, 13 px at a time.
+  // Percentage labels (12 px): inside the foot of its own bar where a slower bar is tall enough to hold one clear of the
+  // 25% line (December 22, 2026: set under the bars, a value ran into the next bar), else beyond the bar's end, kept clear
+  // of every other bar, of the 25% line and of each other: a label that would touch one steps on, away from the base line,
+  // 13 px at a time.
   type Box = { x0: number; x1: number; y0: number; y1: number };
   const hit = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
   const bars: Box[] = reading.paces.map((_, i) => {
@@ -769,18 +771,20 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
   // every place is taken, on its halo.
   const placed: Box[] = [];
   const right = m.l + iw;
-  const lineName = (text: string, yLine: number, from: number, also: Box[]) => {
+  const lineName = (text: string, yLine: number, from: number, also: Box[], atStart = false) => {
     const w = text.length * 6.3 + 4;
     const spots = [{ x: right, anchor: 'end' as const, dy: -6 }, { x: right, anchor: 'end' as const, dy: 14 }, { x: from + 2, anchor: 'start' as const, dy: -6 }, { x: from + 2, anchor: 'start' as const, dy: 14 },
       // Beside the line's own start, at its height: on a phone the name is wider than a section, and this place is clear of every bar.
       { x: from - 4, anchor: 'end' as const, dy: 4 }];
     const boxOf = (p: typeof spots[number]): Box => ({ x0: p.anchor === 'end' ? p.x - w : p.x, x1: p.anchor === 'end' ? p.x : p.x + w, y0: yLine + p.dy - 11, y1: yLine + p.dy + 3 });
+    // The 25% line's name stands at that line's own start first, where no slower bar is.
+    if (atStart) spots.unshift(spots.pop()!);
     const spot = spots.find((p) => { const box = boxOf(p); return box.x0 >= m.l && box.y0 >= 0 && box.y1 <= H - m.b + 2 && ![...bars, ...also, ...placed].some((other) => hit(box, other)); }) ?? spots[0];
     placed.push(boxOf(spot));
     return { text, x: spot.x, y: yLine + spot.dy, anchor: spot.anchor };
   };
   const baseLine: Box = { x0: m.l, x1: right, y0: yB - 2, y1: yB + 2 };
-  const names = [lineName(`${BASE} pace ${fmtPace(reading.baseline, units)}`, yB, m.l, [rule]), lineName('25% slower', yT, x(20), [baseLine])];
+  const names = [lineName(`${BASE} pace ${fmtPace(reading.baseline, units)}`, yB, m.l, [rule]), lineName('25% slower', yT, x(20), [baseLine], true)];
   // On a phone the sections are too narrow for every figure: only the accent bars keep theirs (or, with none, the
   // slowest 5K after 20K); the Values table under the card has every section.
   const anyQualify = reading.vsBaseline.some((_, i) => toneOf(reading, i) === 'qualify');
@@ -791,9 +795,11 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     const [a, b] = SECTION_BOUNDS[i];
     const cx0 = (x(a) + x(b)) / 2;
     const text = pctSigned(v, 0);
-    if (text === '0%' || !labelled(i)) return { i, cx: cx0, ly: 0, text: '0%', tone: toneOf(reading, i) };
+    if (text === '0%' || !labelled(i)) return { i, cx: cx0, ly: 0, text: '0%', tone: toneOf(reading, i), inside: false };
     const w = text.length * 8.4 + 4; // 12 px semibold figures, measured, with 2 px either side
     const cx = Math.max(w / 2 + 1, Math.min(cx0, width - w / 2 - 1));
+    const foot: Box = { x0: cx0 - w / 2, x1: cx0 + w / 2, y0: bars[i].y1 - 18, y1: bars[i].y1 - 5 };
+    if (v > 0 && bars[i].y1 - bars[i].y0 >= 22 && bars[i].x1 - bars[i].x0 >= w && !hit(foot, rule)) return { i, cx: cx0, ly: bars[i].y1 - 7, text, tone: toneOf(reading, i), inside: true };
     // Slower sections label below their bar, quicker ones above; a label with no room there goes to the other side.
     let below = v >= 0;
     const start = (side: boolean) => (side ? bars[i].y1 + 14 : bars[i].y0 - 5);
@@ -806,7 +812,7 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
       ly += below ? 13 : -13;
     }
     ly = Math.max(12, Math.min(ly, H - m.b + 10));
-    return { i, cx, ly, text, tone: toneOf(reading, i) };
+    return { i, cx, ly, text, tone: toneOf(reading, i), inside: false };
   });
   const xTicks = fitTicks([0, 10, 20, 30, 40].map((km) => ({ x: x(km), label: km ? `${km}K` : 'Start' })), width);
   const qualifying = reading.vsBaseline.map((v, i) => (i >= 4 && i <= 7 && qualifies(v) ? secName(i) : null)).filter(Boolean);
@@ -836,7 +842,7 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
         {names.map((n) => <text key={n.text} className="split-check-line-name" x={n.x} y={n.y} textAnchor={n.anchor}>{n.text}</text>)}
         {/* An even section (0%) is the base line itself: no label, so the ones that moved stand out. */}
         {labels.filter((l) => l.text !== '0%').map((l) => (
-          <text key={l.i} x={l.cx} y={l.ly} textAnchor="middle" className={`split-check-bar-label is-${l.tone}`}>{l.text}</text>
+          <text key={l.i} x={l.cx} y={l.ly} textAnchor="middle" className={`split-check-bar-label is-${l.tone}${l.inside ? ' is-inside' : ''}`}>{l.text}</text>
         ))}
       </svg>
     </div>

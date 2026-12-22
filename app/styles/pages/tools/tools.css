@@ -72,15 +72,17 @@
 .tool-page .tool-field input::placeholder, .tool-page .tool-inputs textarea::placeholder { color: var(--ink-3); opacity: 1; }
 /* The cell's value: the time a runner types. One time entry on every tool (December 19, 2026; the site-ten spec,
    section 10.3): the planner's goal field (goal-field.css), the figure in the reading face on a 2 px ink underline, no
-   box. With − and + (.tool-goal, below) it is the goal field whole: 52 px round steppers, the figure centred at 4.5rem.
-   Without them (a race time, a pace, the calculator's boxes) it is the compact form, the same figure at 2.5rem. */
+   box. A goal is the goal field itself (GoalField); any other time or pace (a race time, a target, the calculator's
+   boxes) is this compact form, the same figure at 2.5rem.
+   The states below carry the rule's own :not() list: without it they weighed less than it, and a focused or wrong time
+   showed no underline at all (December 22, 2026, review round 2). */
 .tool-page .tool-field.is-large input:not([type='checkbox']):not([type='radio']):not([type='range']) {
   min-height: 60px; padding: 0; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: none;
   font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums lining-nums;
 }
-.tool-page .tool-field.is-large input:focus { outline: none; border-bottom-color: var(--focus); box-shadow: 0 2px 0 var(--focus); }
-.tool-page .tool-field.is-large input[aria-invalid='true'] { color: var(--ink); border-bottom-color: var(--signal-ink); box-shadow: none; }
-.tool-page .tool-field.is-large input[aria-invalid='true']:focus { box-shadow: 0 2px 0 var(--signal-ink); }
+.tool-page .tool-field.is-large input:not([type='checkbox']):not([type='radio']):not([type='range']):focus { outline: none; border-bottom-color: var(--focus); box-shadow: 0 2px 0 var(--focus); }
+.tool-page .tool-field.is-large input:not([type='checkbox']):not([type='radio']):not([type='range'])[aria-invalid='true'] { color: var(--ink); border-bottom-color: var(--signal-ink); box-shadow: none; }
+.tool-page .tool-field.is-large input:not([type='checkbox']):not([type='radio']):not([type='range'])[aria-invalid='true']:focus { border-bottom-color: var(--signal-ink); box-shadow: 0 2px 0 var(--signal-ink); }
 .tool-page .tool-field.is-large input::placeholder { color: var(--rule-strong); }
 .tool-field.is-large > label { color: var(--ink-2); }
 /* A value worked out from the other fields (the pace calculator's third box) looks like every other box, so it reads as
@@ -90,7 +92,15 @@
 .tool-field-hint.is-error { color: var(--signal-ink); font-weight: 600; }
 .tool-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--t-small); color: var(--ink-2); line-height: 1.35; cursor: pointer; }
 /* A 24 px box (the runner rows' size) inside the label's 44 px row, which is the target (review round 1, December 19, 2026). */
-.tool-check input { flex: none; width: 24px; height: 24px; min-height: 24px; margin: 0; accent-color: var(--ink); }
+/* Drawn here, not by the browser: the browser's own box is a mid-grey fill on the dark page, which read as disabled
+   (December 22, 2026). Open, it is a hairline box; ticked, ink with the page's own colour for the tick. */
+.tool-page .tool-check input[type='checkbox'] { appearance: none; -webkit-appearance: none; display: grid; place-items: center; flex: none; width: 24px; height: 24px; min-width: 24px; min-height: 24px; margin: 0; padding: 0;
+  border: 1.5px solid var(--ink-3); border-radius: var(--r-xs); background: transparent; box-shadow: none; cursor: pointer; }
+.tool-page .tool-check input[type='checkbox']::after { content: ''; width: 6px; height: 12px; margin-top: -3px; border: solid var(--paper); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); opacity: 0; }
+.tool-page .tool-check input[type='checkbox']:checked { border-color: var(--ink); background: var(--ink); }
+.tool-page .tool-check input[type='checkbox']:checked::after { opacity: 1; }
+.tool-page .tool-check input[type='checkbox']:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (forced-colors: active) { .tool-page .tool-check input[type='checkbox'] { appearance: auto; -webkit-appearance: auto; } .tool-page .tool-check input[type='checkbox']::after { content: none; } }
 
 /* A choice of 2 to 5 options: the site's segmented control, filling its cell. */
 /* It may shrink inside a row and scroll sideways in its own track (a phone at 200% text); each option is at least 44 px. */
@@ -129,29 +139,6 @@
 .tool-page .tool-stepper > button:hover { border-color: var(--ink); }
 .tool-page .tool-stepper > button:active { transform: scale(.94); }
 .tool-stepper-value { min-width: 0; text-align: center; }
-/* The goal control every goal tool shares (pace band, course chooser, weather match): the label above, − field +
-   level on one row, the hint below, in the planner's goal field's measures (goal-field.css). */
-.tool-goal .tool-stepper { grid-template-columns: 52px minmax(0, 1fr) 52px; grid-template-areas: 'label label label' 'minus input plus' 'hint hint hint'; gap: 2px var(--s-3); }
-.tool-page .tool-goal .tool-stepper > button { width: 52px; height: 52px; min-height: 52px; border: 0; background: var(--paper-raised); box-shadow: inset 0 0 0 1.5px var(--rule-strong); font-size: 1.5rem; font-weight: 400; }
-.tool-page .tool-goal .tool-stepper > button:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
-.tool-page .tool-goal .tool-stepper > button:active { background: var(--paper-sunk); }
-.tool-page .tool-goal .tool-field.is-large input:not([type='checkbox']):not([type='radio']):not([type='range']) { min-height: 84px; font-size: 4.5rem; text-align: center; }
-.tool-page .tool-goal .tool-field.is-large.is-long input:not([type='checkbox']):not([type='radio']):not([type='range']) { font-size: 3.25rem; }
-@media (max-width: 359.98px) {
-  .tool-goal .tool-stepper { column-gap: var(--s-2); }
-  .tool-page .tool-goal .tool-field.is-large input:not([type='checkbox']):not([type='radio']):not([type='range']) { font-size: 3.75rem; }
-  .tool-page .tool-goal .tool-field.is-large.is-long input:not([type='checkbox']):not([type='radio']):not([type='range']) { font-size: 2.5rem; }
-}
-.tool-goal .tool-stepper-value, .tool-goal .tool-field { display: contents; }
-.tool-goal .tool-stepper > button:first-child { grid-area: minus; align-self: center; }
-.tool-goal .tool-stepper > button:last-child { grid-area: plus; align-self: center; }
-.tool-goal label { grid-area: label; justify-self: start; }
-.tool-goal input { grid-area: input; min-width: 0; text-align: center; }
-.tool-goal .tool-field-hint, .tool-goal .keypad-hint.is-block { grid-area: hint; text-align: left; }
-.tool-goal .tool-field.is-large .tool-field-hint, .tool-goal .tool-field.is-large .keypad-hint.is-block { text-align: center; }
-/* The keypad's line follows a hint that ends on a time, so a dot sets the two apart. */
-.tool-goal .tool-field.is-large .tool-field-hint > .keypad-hint.is-on::before { content: '\00b7\00a0'; }
-.tool-page .tool-goal .tool-stepper > button[aria-disabled='true'] { opacity: .4; cursor: not-allowed; }
 
 /* ---------- The result: one night card ---------- */
 .tool-reading { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin: 0; padding: 20px; border-radius: var(--r-md); background: var(--paper); color: var(--ink); min-width: 0; box-shadow: var(--night-edge); }
@@ -161,7 +148,7 @@
    card's padding, so the row keeps the badge's height. */
 .tool-reading-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); min-width: 0; }
 .tool-reading-foot.is-copy-only { justify-content: flex-end; }
-.tool-copy { flex: none; margin: -12px -6px -12px 0; }
+.tool-copy.tool-share { flex: none; margin: -12px -6px -12px 0; }
 .tool-page .tool-copy-button { min-height: 44px; padding: 0 6px; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink-2);
   font-family: var(--sans); font-size: var(--t-label); font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer;
   text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 4px; }
@@ -357,8 +344,6 @@
   .tool-reading-figure { font-size: 2.5rem; }
   .tool-page .tool-field.is-large input:not([type='checkbox']):not([type='radio']):not([type='range']) { font-size: 1.75rem; }
   .tool-page .tool-stepper { grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; }
-  .tool-page .tool-goal .tool-stepper > button { width: 44px; height: 44px; min-height: 44px; }
-  .tool-page .tool-goal .tool-field.is-large input:not([type='checkbox']):not([type='radio']):not([type='range']), .tool-page .tool-goal .tool-field.is-large.is-long input:not([type='checkbox']):not([type='radio']):not([type='range']) { min-height: 60px; font-size: 2rem; }
 }
 @media (min-width: 600px) {
   .tool-reading { padding: 24px; }

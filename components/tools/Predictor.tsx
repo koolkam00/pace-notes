@@ -801,7 +801,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
                 <DistanceField id={`${uid}-km2`} label="Race distance" km={dist2.typedKm} units={units} suffix={units} hint={snapHint(dist2)}
                   onChange={(km) => setQ({ d2: 'custom', km2: km === null ? '' : String(km) })} />
               ) : null}
-              <RaceTimeField id={`${uid}-t2`} label="Finish time" optional value={race2?.ok ? t2 : null} rejected={race2?.ok ? '' : q.t2} km={dist2.km} inputRef={race2Ref}
+              <RaceTimeField id={`${uid}-t2`} label="Finish time" large optional value={race2?.ok ? t2 : null} rejected={race2?.ok ? '' : q.t2} km={dist2.km} inputRef={race2Ref}
                 error={race2 && !race2.ok ? race2.message : est?.personal && 'error' in est.personal ? est.personal.error : null}
                 hint={race2?.ok && t2 !== null ? `Read as ${spoken(t2)} · ${fmtPace(race2.seconds / race2.km, units)}.` : undefined}
                 onChange={(s) => setQ({ t2: s === null ? '' : fmtTime(s), d2: q.d2 || dist2.key })} />

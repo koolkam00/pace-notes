@@ -519,8 +519,10 @@ export default function QualifyingChecker() {
               <RaceRows items={items} birth={birth} raceDate={raceDate} seconds={shown!} division={division} drop={drop}
                 dropIgnored={!dropValid} nyrr={nyrr} nyrrGuaranteed={nyrrGuaranteed} uk={uk} units={units} gender={bandGender} named={boston?.s.key} />
 
-              <p className="tool-note qualifying-share-note">The copied link carries your division, time and race date, never your date of birth.</p>
-              <ShareBar print />
+              <div className="qualifying-share">
+                <ShareBar print />
+                <p className="qualifying-share-note">The copied link carries your division, time and race date, never your date of birth.</p>
+              </div>
             </>
           ) : null}
         </div>

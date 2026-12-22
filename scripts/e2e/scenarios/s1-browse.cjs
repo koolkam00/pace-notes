@@ -325,14 +325,15 @@ async function keypad(h) {
   // At 200% zoom (195 px wide) the inline hint, shown once the goal has focus, wraps as one piece, never leaving the
   // colon alone on a line; before the focus no hint shows (no first screen carries it).
   await page.setViewportSize({ width: 195, height: 800 });
-  await page.goto(SITE + '/tools/pace-band', { waitUntil: 'load' });
+  // 2026-12-22: read on the half-to-full predictor; the pace band's goal is the large goal field now, whose hint has no key line.
+  await page.goto(SITE + '/tools/predictor', { waitUntil: 'load' });
   await page.waitForTimeout(1200);
   const idle = await page.evaluate(() => [...document.querySelectorAll('.keypad-hint')].filter(el => getComputedStyle(el).display !== 'none').length);
   h.check('phone: no keypad hint shows before a time field has focus', idle === 0, idle);
-  await page.locator('.tool-field-hint').first().evaluate((el) => el.closest('.tool-field, .tool-goal, .field')?.querySelector('input')?.focus());
+  await page.locator('.tool-field-hint').first().evaluate((el) => el.closest('.tool-field, .field')?.querySelector('input')?.focus());
   await page.waitForTimeout(200);
   const narrow = await page.evaluate(() => [...document.querySelectorAll('.tool-field-hint .keypad-hint')].filter(el => getComputedStyle(el).display !== 'none').map(el => new Set([...el.getClientRects()].map(r => Math.round(r.top))).size));
-  h.check('phone at 195 px: the pace band goal\'s inline "Tap . for :" sits on one line', narrow.length === 1 && narrow[0] === 1, narrow);
+  h.check('phone at 195 px: the race time\'s inline "Tap . for :" sits on one line', narrow.length === 1 && narrow[0] === 1, narrow);
   await page.setViewportSize(PHONE.viewport);
 
   // The split check's nine boxes share one hint; each box turns dots into colons, and its pasted list is left as it is.
@@ -356,8 +357,8 @@ async function goalRetype(h) {
   for (const route of ['/tools/plan', '/tools/pace-band', '/tools/course-chooser', '/tools/weather-match']) {
     await page.goto(SITE + route, { waitUntil: 'load' });
     await page.waitForTimeout(1200);
-    // 2026-12-18: the rebuilt planner's large goal field is labelled "Goal time" (the site-ten spec, section 2); the other goal tools keep "Goal finish time".
-    const field = page.getByLabel(route === '/tools/plan' ? 'Goal time' : 'Goal finish time', { exact: true }).first();
+    // 2026-12-22 (review round 2): one goal field, labelled "Goal time", on all four.
+    const field = page.getByLabel('Goal time', { exact: true }).first();
     await field.scrollIntoViewIfNeeded({ timeout: 8000 });
     await field.click({ timeout: 8000 });
     await page.keyboard.press('End');
