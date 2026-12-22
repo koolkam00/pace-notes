@@ -389,6 +389,7 @@
   .course-table.is-three td.edition-status { grid-area: 2 / 1 / auto / -1; }
   .results-page .course-table.is-three td.is-half { grid-area: 3 / 1 / auto / -1; text-align: left; }
   .course-table.is-three td.linked-year { grid-area: 4 / 1 / auto / -1; }
+  .course-table.is-three td.edition-status:empty { display: none; }
 }
 /* The wrap's sideways-scroll hint goes where its table is stacked (a browser without :has() keeps the hint: harmless). */
 @supports selector(:has(*)) {
