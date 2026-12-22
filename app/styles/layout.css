@@ -21,9 +21,9 @@
    Set here, over the values tokens.css gives --page-top, because the share cards' stamps hash tokens.css and
    pages/charts.css (scripts/build-chart-cards.cjs): a page's spacing is no input of a card, and an edit there would
    mark every card changed. The chart page's two rules below sit here for the same reason. */
-:root { --page-top: 10px; --title-top: 52px; }
+:root { --page-top: 10px; }
 @media (min-width: 900px) {
-  :root { --page-top: 12px; --title-top: var(--s-8); }
+  :root { --page-top: 12px; }
 }
 @media (max-width: 899.98px) {
   .main-content > .chart-page { padding-top: var(--page-top); }
@@ -40,12 +40,12 @@
 
 /* The page hero: the Reading, with room under the header. */
 
-/* The chapter rail (lg): in the page's own 1200 px container, so the rail starts on the edge every page starts on (120 px at
+/* The chapter rail (lg): as wide as main's container, so the rail starts on the edge every page starts on (120 px at
    1440), then one gap, so the content of every page with a rail starts on one edge too (416 px). */
 .with-rail { display: block; }
 
 @media (min-width: 1180px) {
-  .with-rail { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: clamp(48px, 6.67vw, 96px); width: min(calc(100% - 2 * var(--gutter)), var(--container)); margin-inline: auto; }
+  .with-rail { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: clamp(48px, 6.67vw, 96px); }
   .with-rail:has(> .chapter-rail) { --page-top: var(--title-top); }
   .with-rail > .rail { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100vh - var(--header-h) - 48px); overflow: auto; }
 }

@@ -3,9 +3,10 @@
    with the row's figure in ink, and a 96 x 48 glyph drawn from the row's own data. The whole row is the link.
    Site-wide (app/styles/site.css): three hubs share it. */
 
-/* Every row is ruled above and below; a rule two rows share is drawn once (the -1 px margin). */
+/* Every row is ruled above and below; a rule two rows share is drawn once (the -1 px margin; the class is
+   doubled because a tool page's `.tool-page li + li` sets the margin back to 0). */
 .irows { margin: 0; padding: 0; list-style: none; }
-.irows > li { display: grid; grid-template-columns: minmax(0, 1fr); margin: -1px 0 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); min-width: 0; }
+.irows.irows > li { display: grid; grid-template-columns: minmax(0, 1fr); margin: -1px 0 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); min-width: 0; }
 
 /* The words start at the row's top, so the rows on one line start level; the glyph stands beside their middle. */
 .irow {

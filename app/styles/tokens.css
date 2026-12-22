@@ -181,6 +181,7 @@
   /* The space from the header to a crumb-led page's first line (its crumb row on a phone, its H1 beside the rail):
      one value on every chapter template, so paging through a chapter the title never steps (round 5). */
   --page-top: var(--s-4);
+  --title-top: 52px;
   --reading-h: 36px;
   --chip-h: 48px;
 }
@@ -199,6 +200,7 @@
     --t-readout: 2rem;
     --header-h: 64px;
     --page-top: var(--s-6);
+    --title-top: var(--s-8);
   }
 }
 

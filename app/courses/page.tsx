@@ -212,7 +212,7 @@ export default function CoursesPage() {
       </section>
       <section className="courses-every" id="every-race" tabIndex={-1} aria-labelledby="every-title">
         <h2 id="every-title" className="courses-h2">Every marathon <span className="courses-n">{count(total)}</span></h2>
-        <p className="course-index-key">The results on record for each race, <TierTerm>verified or not</TierTerm>. An arrow opens a race’s own page.</p>
+        <p className="course-index-key">The results on record for each race, <span className="nowrap"><TierTerm>verified or not</TierTerm>.</span> An arrow opens a race’s own page.</p>
         <RaceFinder mode="browse" sha={directorySha()} total={count(total)} series={seriesNames()} />
       </section>
       <Doors doors={[{ href: '/tools/course-chooser', label: 'Course chooser' }, { href: '/analyses/course-comparison', label: 'Compare the courses' }, { href: '/research', label: 'Research' }]} />

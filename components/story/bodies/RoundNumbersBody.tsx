@@ -82,11 +82,11 @@ export default function RoundNumbersBody() {
         reading={ft.marks.findIndex((m) => m.mark === top.values.mark)} />,
     ]}>
       {/* The story opens on the count (December 22, 2026: the ratio to the expected count read "1.73×", the number that
-          chart 1, the home page and this story's rows give for another comparison, the minute after the mark). The
-          expected count stands beside it on the axis. */}
+          chart 1, the home page and this story's rows give for another comparison, the minute after the mark). Its
+          sentence is that comparison, 1.73×; the expected count stands beside the count on the axis. */}
       <StoryHero path={PATH} title={story.heading ?? story.title} stacked
         figure={top.figure ? { value: count(Number(top.values.n)), sr: count(Number(top.values.n)) } : undefined} unitLine={top.figure ? `finishes in the minute before ${top.values.mark}` : undefined} fallback={!top.guard}
-        sentence={top.figure ? undefined : <Say nugget={top} />} instrument={instrument} />
+        sentence={!top.figure ? <Say nugget={top} /> : top.guard ? <>{`${Number(top.values.times_after).toFixed(2)}× as many as in the minute after it.`}</> : undefined} instrument={instrument} />
 
       <Beat id="towers" track="chapter-1" label="The towers" aliases={['scoreboard', 'seconds', 'my-finish']} title={marksNugget}>
         <Scrolly className="towers-scrolly" steps={steps} graphic={(
