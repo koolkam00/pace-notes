@@ -294,8 +294,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
         {/* A tool opens on its inputs (the site-ten spec, section 10, item 4; review round 1, December 19, 2026: the goal
             that drives the band sat a full phone screen under its preview): the goal, the course and the recorded
             gender, then the band. From 900 px they are the left column beside it, as before. */}
-        <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Pace band inputs">
-          <h2>Your race</h2>
+        <form className="tool-inputs is-bare" onSubmit={(e) => e.preventDefault()} aria-label="Pace band inputs">
           <GoalField className="pace-band-goal" value={goal} onChange={setGoal} result="band"
             error={goal === null ? GOAL_PROBLEM : undefined} onProblem={setFieldProblem}
             onEditing={(on) => { if (on) setChanged((c) => (c.any ? c : { ...c, any: true })); }} />

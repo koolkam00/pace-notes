@@ -38,12 +38,12 @@ function lockClock(now: Date): { time: string; date: string } {
 
 /**
  * The pace card's panel (the site-ten spec, section 3): the card as it will sit on a lock screen, the choice of look,
- * Save image and the steps to set it. The image is drawn on the device from the planner's rows (`model`) once the fonts
+ * the save button, which names that look, and the steps to set it. The image is drawn on the device from the planner's rows (`model`) once the fonts
  * are ready, and shown as a real <img>, so pressing and holding the picture saves it too. Loaded only when the visitor
  * opens it (the planner imports it lazily). Its buttons are not edits of the plan (data-not-edit).
  *
  * Under 900 px one look shows at a time, with a switch; from 900 px (December 22, 2026, review round 2) both looks stand
- * side by side and a click on one, or its name under it, chooses it. Save image saves the chosen one.
+ * side by side and a click on one, or its name under it, chooses it. A ring by each name, filled on the chosen one, says so.
  */
 export default function PaceCardSheet({ open, onClose, model }: { open: boolean; onClose: () => void; model: PaceCardModel }) {
   const [look, setLook] = useState<CardLook>('night');
@@ -130,7 +130,7 @@ export default function PaceCardSheet({ open, onClose, model }: { open: boolean;
     <Sheet id="pace-card" title="Your pace card" open={open} onClose={onClose} className="pace-card-sheet">
       <div className="tool-results pace-card" data-not-edit="">
         <div className="pace-card-words">
-          <p className="pace-card-dek">For your lock screen: find the next mat, read the clock.</p>
+          <p className="pace-card-dek">For your lock screen: find the next distance, read the clock.</p>
           {wide ? null : (
             <div className="pace-card-look">
               <span id="pace-card-look-label">Look</span>
@@ -155,7 +155,7 @@ export default function PaceCardSheet({ open, onClose, model }: { open: boolean;
         {wide ? null : <PhoneSteps device={device} copied={copied} copy={copy} />}
       </div>
       <div className="pace-card-save" data-not-edit="">
-        <button type="button" className="btn btn-primary pace-card-save-button" disabled={!current || save === 'busy'} onClick={onSave}>{save === 'saved' ? 'Saved' : 'Save image'}</button>
+        <button type="button" className="btn btn-primary pace-card-save-button" disabled={!current || save === 'busy'} onClick={onSave}>{save === 'saved' ? 'Saved' : `Save ${look} image`}</button>
         <p className="pace-card-save-note" role="status">{save === 'failed' ? 'Could not save. Press and hold the picture instead.' : ''}</p>
       </div>
     </Sheet>

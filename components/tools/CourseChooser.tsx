@@ -147,10 +147,11 @@ function ShareStrip({ items, goalText }: { items: Item[]; goalText: string }) {
   const at = (it: Item) => `${((it.row.under - lo.row.under) / span) * 100}%`;
   return (
     <figure className="viz cc-strip" aria-label={`Share that made ${goalText}, course by course: from ${pctText(lo.row.under)} in ${displayCity(lo.course.city)} to ${pctText(hi.row.under)} in ${displayCity(hi.course.city)}.`} role="img">
+      <p>Share that made {goalText}, a line per course</p>
       <div className="cc-strip-track">
         {sorted.map((it) => <i key={it.course.slug} className={it === lo || it === hi ? 'is-end' : undefined} style={{ left: at(it) }} />)}
       </div>
-      <figcaption>Each line is one course</figcaption>
+      <figcaption>{[lo, hi].map((it) => <span key={it.course.slug}>{displayCity(it.course.city)} {pctText(it.row.under)}</span>)}</figcaption>
     </figure>
   );
 }
@@ -248,14 +249,13 @@ export default function CourseChooser({ sha, screened }: {
     <div className="course-chooser">
       <p className="sr-only" role="status">{srStatus}</p>
       <div className="tool-workspace">
-        <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Course chooser goal">
-          <h2>Your goal</h2>
+        <form className="tool-inputs is-bare" onSubmit={(e) => e.preventDefault()} aria-label="Course chooser goal">
           {/* The goal control every goal tool shares (a typed goal snaps to the published 5-minute grid, and the note
               under it says so); the − / + buttons step a grid goal at a time. */}
           <GoalField className="course-chooser-goal" id="course-chooser-goal" value={typed} {...fieldRange}
             step={step * 60} stepNames={[`${step} minutes quicker`, `${step} minutes slower`]} stepStart={DEFAULT_GOAL * 60} result="courses"
             onChange={(sec) => { if (sec !== null) setQ({ goal: fmtGoal(sec) }); }}
-            hint={`Type 4 or 345. From ${hm(range[0])} to ${hm(range[1])}, in ${step}-minute steps.`} />
+            hint={`Type 4 or 345, from ${hm(range[0])} to ${hm(range[1])} in ${step}-minute steps`} />
           {note ? <p className="tool-field-hint">{note}</p> : null}
         </form>
 
@@ -272,14 +272,13 @@ export default function CourseChooser({ sha, screened }: {
                 {ends ? (
                   <h2 className="cc-pair" id="course-chooser-title">
                     {/* Fewest first, as the strip under them runs. */}
-                    <span className="cc-pair-item"><b>{pctText(ends.lo.row.under)}</b><span>{displayCity(ends.lo.course.city)}</span></span>
-                    <span className="cc-pair-item"><b>{pctText(ends.hi.row.under)}</b><span>{displayCity(ends.hi.course.city)}</span></span>
-                    <span className="cc-pair-line">of finishes on {goalText} pace through 20K went on to break {goalText}. The lowest and highest of {published.length} courses.</span>
+                    <span className="cc-pair-line">Of finishes on {goalText} pace through 20K</span>
+                    {[ends.lo, ends.hi].map((e) => <span key={e.course.slug} className="cc-pair-item"><b>{pctText(e.row.under)}</b><span>made it in {displayCity(e.course.city)}</span></span>)}
                   </h2>
                 ) : (
                   <h2 className="tool-reading-figure course-chooser-title" id="course-chooser-title">
                     {range2(published.map((p) => p.row.under))}
-                    <small>of finishes on {goalText} pace through 20K went on to break {goalText}</small>
+                    <small>of finishes on {goalText} pace through 20K made {goalText}</small>
                   </h2>
                 )}
                 <ShareStrip items={published} goalText={goalText} />

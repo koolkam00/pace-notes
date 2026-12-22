@@ -21,6 +21,9 @@
    where every template's does (layout.css). A hidden crumb row takes its margin with it. */
 .tool-header > .tool-crumbs { margin-bottom: calc(var(--s-2) - var(--s-3)); }
 @media (max-width: 899.98px) { .tool-header > .tool-crumbs { margin-bottom: calc(-2px - var(--s-3)); } }
+/* From 900 px the words sit at the foot of the 44 px row, 12 px over the H1 (centred in it they floated between the header
+   and the title); the H1 keeps its place (December 22, 2026). The half race list's row does the same (half.css). */
+@media (min-width: 900px) { .tool-crumbs .crumb-chapter { align-items: flex-end; padding-bottom: 4px; } }
 .tool-crumbs .crumb-chapter { min-height: 44px; }
 .tool-title { margin: 0; font-family: var(--serif); font-optical-sizing: auto; font-weight: 440; color: var(--ink); max-width: 18ch; }
 .tool-dek { margin: 0; max-width: 34rem; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
@@ -50,8 +53,9 @@
 .tool-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-content: start; margin: 0; padding: var(--s-4) 0 0; border-top: 1px solid var(--rule); min-width: 0; }
 .tool-inputs > * { grid-column: 1 / -1; margin: 0; min-width: 0; }
 .tool-inputs > .is-half { grid-column: auto; }
-/* The secondary fields under the result card (ui.tsx useSecondary): no rule of their own over the first. */
-.tool-inputs.is-more { padding-top: 0; border-top: 0; }
+/* No rule over the first field: the secondary fields under the result card (ui.tsx useSecondary), and a tool whose one
+   goal field needs no heading (the pace band, the course chooser; December 22, 2026). */
+.tool-inputs.is-more, .tool-inputs.is-bare { padding-top: 0; border-top: 0; }
 .tool-inputs > h2 { font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
 
 /* ---------- Fields ---------- */

@@ -81,3 +81,5 @@
 .half-races .half-races-all .btn { justify-self: start; }
 .half-races .half-race-fold summary .race-name { font-weight: 600; }
 .half-races .half-race-fold summary .half-race-facts { display: block; margin-top: 2px; font-weight: 400; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
+/* The race list's one crumb sits 12 px over its H1 from 900 px, as a tool page's does (tools.css .tool-crumbs). */
+@media (min-width: 900px) { .half-races .reading-crumbs .crumb-chapter { align-items: flex-end; padding-bottom: 4px; } }

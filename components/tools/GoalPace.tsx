@@ -96,7 +96,7 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
           <p className="tool-reading-kicker">Even pace for {label}</p>
           <h2 className="tool-reading-figure" id="goal-pace-title">
             {formatDuration(perUnit(pKm, units))}
-            <small>per {unitWord(units)} · {paceText(pKm, other(units))} · halfway {clock(seconds / 2)}</small>
+            <small>per {unitWord(units)} · {paceText(pKm, other(units))} · half {clock(seconds / 2)}</small>
           </h2>
         </div>
         <ol className="tool-laps" aria-label={`Elapsed time at each 5 km mat for an even-pace ${label}`}>
@@ -150,13 +150,13 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
       {/* Section 00, cut 7: the page's tables in one disclosure at its foot, each with its caption, not a Values row under
           every beat. */}
       <AllNumbers id="goal-pace-numbers" className="goal-pace-numbers" how={how} tables={[
-        <Values bare key="every" id="goal-pace-every" caption={`Elapsed time at an even pace for a ${label} marathon, every ${unitWord(units)}, with the 5 km mats and halfway`}>
+        <Values bare key="every" id="goal-pace-every" caption={`Elapsed time at an even pace for a ${label} marathon, every ${unitWord(units)}, with every 5K and the half`}>
           <table className="table">
             <thead><tr><th scope="col">Split</th><th scope="col">Elapsed</th></tr></thead>
             <tbody>
               {fine.map((r) => (
                 <tr key={r.km} className={r.mat || r.halfway || r.finish ? 'is-reading' : undefined}>
-                  <th scope="row">{r.finish ? 'Finish' : r.halfway ? 'Halfway' : r.mat && units === 'mi' ? `${r.km}K mat` : units === 'mi' ? `${Math.round(r.km / KM_PER_MILE)} mi` : `${Math.round(r.km)} km${r.mat ? ' mat' : ''}`}</th>
+                  <th scope="row">{r.finish ? 'Finish' : r.halfway ? 'Half' : r.mat && units === 'mi' ? `${r.km}K mat` : units === 'mi' ? `${Math.round(r.km / KM_PER_MILE)} mi` : `${Math.round(r.km)} km${r.mat ? ' mat' : ''}`}</th>
                   <td>{elapsed(r.elapsed)}</td>
                 </tr>
               ))}

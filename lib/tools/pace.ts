@@ -10,7 +10,7 @@ export const DISTANCES: DistancePreset[] = [
   { key: '5k', label: '5K', km: 5 },
   { key: '10k', label: '10K', km: 10 },
   { key: '10mi', label: '10 miles', km: 10 * KM_PER_MILE },
-  { key: 'half', label: 'Half marathon', km: HALF_KM },
+  { key: 'half', label: 'Half', km: HALF_KM },
   { key: 'marathon', label: 'Marathon', km: MARATHON_KM },
 ];
 

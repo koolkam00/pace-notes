@@ -44,9 +44,10 @@
   .goalfield-row > button { grid-row: 2; }
 }
 /* In a tool's column of inputs on a tablet the field keeps a hand's width, its left edge on the column's: across a
-   700 px column the two buttons stood a screen apart (December 22, 2026). */
+   700 px column the two buttons stood a screen apart (December 22, 2026). One width, 480 px, on every page with the
+   field, the planner's column. */
 @media (min-width: 600px) and (max-width: 899.98px) {
-  .tool-inputs .goalfield { max-width: 420px; }
+  .goalfield { max-width: 480px; }
 }
 @media (min-width: 900px) {
   .goalfield-row > input { height: 100px; min-height: 100px; font-size: 5.5rem; }

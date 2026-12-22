@@ -90,7 +90,7 @@ export function drawPaceCard(ctx: Ctx, model: PaceCardModel, look: CardLook): vo
   // Column heads over an ink rule.
   ctx.fillStyle = c.ink3;
   ctx.font = `600 28px ${SANS}`;
-  tracked(ctx, 'MAT', NAME_X, COLS_Y + 24, 2.8);
+  tracked(ctx, 'DISTANCE', NAME_X, COLS_Y + 24, 2.8);
   if (!model.even) tracked(ctx, `PACE /${model.unit.toUpperCase()}`, PACE_X, COLS_Y + 24, 2.8);
   tracked(ctx, 'CLOCK', RIGHT, COLS_Y + 24, 2.8, 'right');
   ctx.fillStyle = c.ink;
@@ -133,11 +133,11 @@ export function drawPaceCard(ctx: Ctx, model: PaceCardModel, look: CardLook): vo
       tracked(ctx, row.pace, PACE_X, y + 15, -1, 'left', true);
     }
     ctx.fillStyle = row.finish ? c.signal : c.ink;
-    // Every digit on one advance, so the hours, the minutes and the seconds stand in columns down the card. The widest digit's
-    // advance is roomy round a 1 or a 7, so the tracking takes some of it back.
+    // One figure, each digit on its own advance, set to the right edge (December 22, 2026, review round 3: every digit on
+    // the widest one's advance left "2:21:42" and "56:01" in loose pieces round each 1).
     const size = model.even ? 96 : 82;
     ctx.font = `660 ${size}px ${FIGURE}`;
-    tracked(ctx, row.clock, RIGHT, y + (model.even ? 34 : 29), -size * .035, 'right', true);
+    tracked(ctx, row.clock, RIGHT, y + (model.even ? 34 : 29), -size * .03, 'right');
   });
 
   // Foot: the mark and the address, centred.
@@ -165,7 +165,7 @@ export function drawPaceCard(ctx: Ctx, model: PaceCardModel, look: CardLook): vo
 
 /** The card as a PNG: the fonts loaded first, then drawn on a canvas of its own. Rejects where a canvas cannot be read. */
 export async function renderPaceCard(model: PaceCardModel, look: CardLook): Promise<Blob> {
-  const sample = `${model.title}${model.rows.map((r) => r.name + r.pace + r.clock).join('')}PACECARDAVERAGEMTLOKsplithappens.run/`;
+  const sample = `${model.title}${model.rows.map((r) => r.name + r.pace + r.clock).join('')}PACECARDAVERAGEDISTLOKMsplithappens.run/`;
   if (document.fonts?.load) await Promise.all(CARD_FONTS.map((font) => document.fonts.load(font, sample).catch(() => [])));
   const canvas = document.createElement('canvas');
   canvas.width = CARD_W;
