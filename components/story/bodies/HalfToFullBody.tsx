@@ -204,7 +204,6 @@ export default function HalfToFullBody() {
 
       <Beat id="after" track="chapter-1" label="Half by half" title={range} dek={deks.rangeLead ?? undefined} how={deks.storySlide || undefined}>
         {chart}
-        <HalfActions slug="half-double" title={story.title} />
       </Beat>
 
       {/* With the guess, the heading is the beat's neutral line and the reading comes with the reveal, after the guess's

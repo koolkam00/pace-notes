@@ -53,7 +53,7 @@ export default function RoundNumbersBody() {
   const steps = [
     { text: sentenceOf(busiest), still: false },
     ...(hasQuarter ? [{ text: sentenceOf(quarter) }] : []),
-    { text: top.guard ? `Tallest of all: the minute before ${top.values.mark}.` : `The minute before ${top.values.mark}, against the curve.` },
+    { text: top.guard ? `Furthest above the curve: the minute before ${top.values.mark}.` : `The minute before ${top.values.mark}, against the curve.` },
   ];
   const last = steps.length - 1;
   const ratioFrom = hasQuarter ? last - 1 : last;
@@ -99,7 +99,7 @@ export default function RoundNumbersBody() {
               lens={{ label: 'Show', ...LENS }} lensControl={false} ratioAt={ratioAt}
               // Named on the plot, no key (the site-ten spec, 0.5): the reading's minute and the busiest one by their
               // marks, the curve on its own line. No name says a colour: "Dark:" named the light bars at night (2026-12-22).
-              axisTitle="Finishes in each minute"
+              axisTitle="Finishes in each minute" ratioTitle={'Finishes in each minute, against the curve (1×\u00a0=\u00a0as\u00a0expected)'}
               labels={[{ x: topMinute, text: `minute before ${top.values.mark}`, tone: 'signal', lines: ['minute', `before ${top.values.mark}`] },
                 ...(before.has(bins[busiestAt].x) && busiestAt !== topAt ? [{ x: bins[busiestAt].x, text: `minute before ${before.get(bins[busiestAt].x)}`, tone: 'ink' as const }] : [])]}
               curveLabel={{ x: 316, text: 'the curve' }}
@@ -120,7 +120,8 @@ export default function RoundNumbersBody() {
       </Beat>
 
       <Beat id="rescue" track="chapter-2" label="The last stretch"
-        title={rescue.guard ? 'The pull works late, too.' : 'Just over a round mark at 40K.'}>
+        // Where the question under it starts, never its answer (December 22, 2026: "The pull works late, too." gave a cause).
+        title={bubbleMark ? `Just over ${bubbleMark} at 40K.` : 'Just over a round mark at 40K.'}>
         <GuessFirst marks="ruler" min={0} max={100} step={1} unit="%"
           question={`At 40K, a finish is on course for just over ${bubbleMark}. What share still got under ${bubbleMark}?`}
           truth={Number(rescue.values.under) * 100} truthLabel="got under"

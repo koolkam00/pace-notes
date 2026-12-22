@@ -23,9 +23,12 @@ import { chapterNumber, placeOf } from './chapters';
 import { CATALOG, readChart } from './charts-server';
 import { chartPageState } from './charts/page';
 import { fmt } from './charts/fmt';
-import type { Axis, ChartSpec } from './charts/spec';
+import type { Axis, ChartSpec, HistogramSpec } from './charts/spec';
 import { THEME_NAMES, type CatalogItem, type ChartFile } from './charts/types';
 import { CHART_CARD_TEXT } from './charts/text/cards';
+import { MARK_CHART, markStates, type MarkState, type MinuteCount } from './charts/marks';
+import { CHART_TEXT } from './charts/registry';
+import { readInsight } from './insights-server';
 import { STORY_CARD } from './share-stories';
 import { HALF_CARD_CHIP, HALF_CARD_DISTANCE } from './charts/text/half';
 import { coursePage, courseInstrument, routeClimb, type CoursePageData } from './course-page';
@@ -69,7 +72,7 @@ export type ShareCardModel = {
   /** Scope chips a figure must carry wherever it is shown (the half pages' linked figures). */
   chips: string[];
   art: ShareArt | null;
-  /** Public paths of the two images; `tall` is null for a card with one shape. */
+  /** Public paths of the two images; `tall` is null for a card with one shape, `wide` empty for one no link previews. */
   wide: string;
   tall: string | null;
 };
@@ -150,11 +153,13 @@ export function cardSpec(plot: ChartSpec, figure?: ShareFigure): ChartSpec | nul
     const restates = note.tone === 'signal' && note.value !== undefined && note.fmt && note.text !== '{v}' && fmt(note.value, note.fmt, 'mi') === figure.big;
     if (!bin || !restates) return plot;
     const span = plot.y.max - plot.y.min;
+    // Where the next bar's value would stand level with this one's, this one's ends at its bar and runs to the left.
+    const level = plot.bins.some((b) => b.tone === 'ink' && b.x0 === bin.x1 && bin.v - b.v < span * 0.16);
     return {
       ...plot,
       y: { ...plot.y, ticks: plot.y.ticks?.filter((t) => !(t > bin.v && t - bin.v < span * 0.14)) },
       notes: [
-        { x: (bin.x0 + bin.x1) / 2, y: bin.v, text: plot.y.title ? `{v} ${plot.y.title}` : '{v}', value: bin.v, fmt: 'count', tone: 'signal', dy: -12 },
+        { x: level ? bin.x1 : (bin.x0 + bin.x1) / 2, y: bin.v, text: plot.y.title ? `{v} ${plot.y.title}` : '{v}', value: bin.v, fmt: 'count', tone: 'signal', dy: -12, ...(level ? { anchor: 'end' as const, dx: -4 } : {}) },
         ...plot.bins.filter((b) => b.tone === 'ink').map((b) => ({ x: b.x0, y: b.v, text: '{v}', value: b.v, fmt: 'count' as const, tone: 'ink' as const, anchor: 'start' as const, dy: -19 })),
       ],
     };
@@ -263,6 +268,34 @@ export function chartShareCard(item: CatalogItem, file: ChartFile = readChart(it
     wide: chartWide(item.number), tall: chartTall(item.number),
   };
 }
+
+/** The states of the marks chart 1's page lets a reader pick (lib/charts/marks.ts), 3:00 first. */
+export function chartMarks(item: CatalogItem, file: ChartFile = readChart(item.slug)): MarkState[] {
+  if (item.slug !== MARK_CHART) return [];
+  return markStates(file, chartPageState(item, file), readInsight<{ histogram: MinuteCount[] }>('finish-times.json').histogram, (p, v) => CHART_TEXT[MARK_CHART].pageNotes?.(p, v));
+}
+
+export const markTall = (number: number, mark: string) => `/charts/cards/${number}-${mark.replace(':', '-')}.png`;
+
+/**
+ * The portrait card of each mark after 3:00 (December 22, 2026, round 3: "Save image" was there at 3:00 alone and the
+ * action row lost it at any other mark). The chart's own card with the mark's bars, ratio and name; null while the
+ * mark's guard fails, as any card. Only the page's "Save image" links them: a link to the page previews 3:00's.
+ */
+export function markShareCards(item: CatalogItem, file: ChartFile = readChart(item.slug), marks: MarkState[] = chartMarks(item, file)): { mark: string; card: ShareCardModel | null }[] {
+  return marks.slice(1).map((m) => {
+    const base = chartShareCard(item, file), said = m.guard ? accentSentence(m.headline) : null, note = (file.plot as HistogramSpec).notes?.[0];
+    if (!base || !said || !note) return { mark: m.mark, card: null };
+    const lit = m.plot.bins.findIndex((b) => b.tone === 'signal'), bin = m.plot.bins[lit], top = Math.max(...m.plot.bins.map((b) => b.v));
+    const plot: HistogramSpec = { ...m.plot, y: { ...m.plot.y, max: Math.max(m.plot.y.max, top * 1.2) }, notes: [{ ...note, x: (bin.x0 + bin.x1) / 2, y: bin.v, value: bin.v / m.plot.bins[lit + 1].v }] };
+    const figure = accentFigure(said.accent), spec = cardSpec(plot, figure)!, own = CHART_CARD_TEXT[item.slug]({ ...file.values, mark: m.mark });
+    return { mark: m.mark, card: { ...base, id: `${base.id}-${m.mark.replace(':', '-')}`, figure, sentence: own.sentence, art: { kind: 'chart', spec, label: said.sentence.replace(/\*/g, '') }, wide: '', tall: markTall(item.number, m.mark) } };
+  });
+}
+
+/** What "Save image" saves at each mark after 3:00: its card, or null while it is withdrawn or not drawn yet. */
+export const markImages = (item: CatalogItem, marks: MarkState[]): ({ save: string; name: string } | null)[] => markShareCards(item, undefined, marks)
+  .map(({ card }) => (card?.tall && present(card.tall) ? { save: card.tall, name: `pace-notes-${card.id.replace(/\//g, '-')}.png` } : null));
 
 /** A nugget's figure as the card sets it: "%" and "×" stay on the number, any other unit is the small words. */
 function nuggetFigure(f: NuggetFigure): ShareFigure {

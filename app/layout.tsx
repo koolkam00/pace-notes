@@ -55,7 +55,7 @@ const NO_SCRIPT_STYLE = '<style>'
   + '.nav-toggle,.motion-toggle,.guess-actions,.guess-ask,.guess-range,.guess-key-you,.guess .guess-mark.is-you,.guess .guess-mark-label.is-you,.scrub-crown-row,.readout-steps,.scrub-foot,.cframe-ring,.js-only-act,.js-only{display:none!important}.frame-table[hidden]{display:block!important}'
   + '@media (max-width:999.98px){.nav-fallback{display:inline-flex!important}}@media (max-width:299.98px){.nav-fallback{padding:0!important}}'
   + '.guess .guess-dot.is-you{box-shadow:none!important}.guess .guess-dot.is-truth-ns{border-color:var(--signal)!important;background:var(--signal)!important}'
-  + '.guess .guess-mark.is-truth,.guess .guess-mark.is-compare{opacity:1!important;transform:none!important}.guess .guess-mark-label.is-truth,.guess .guess-key{opacity:1!important}'
+  + '.guess .guess-mark.is-truth,.guess .guess-mark.is-compare{opacity:1!important;transform:none!important}.guess .guess-mark-label.is-truth,.guess .guess-mark-label.is-compare{opacity:1!important}'
   + '.guess .guess-dots-name.is-truth b{color:var(--signal-ink)}'
   + '</style>';
 

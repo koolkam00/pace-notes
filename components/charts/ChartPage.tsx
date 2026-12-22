@@ -8,14 +8,12 @@ import Arrow from '@/components/ui/Arrow';
 import EndStrip from '@/components/EndStrip';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { rich } from '@/components/story/StoryPage';
-import { MARK_CHART, markStates, type MinuteCount } from '@/lib/charts/marks';
 import { chartPageState } from '@/lib/charts/page';
-import { CHART_TEXT, chartWords } from '@/lib/charts/registry';
+import { chartWords } from '@/lib/charts/registry';
 import type { ChartSpec } from '@/lib/charts/spec';
 import { unbroken } from '@/lib/charts/typo';
 import { accentOf } from '@/lib/charts/walk';
-import { readInsight } from '@/lib/insights-server';
-import { shareImages } from '@/lib/share-card';
+import { chartMarks, markImages, shareImages } from '@/lib/share-card';
 import { tableOf, unitAware } from '@/lib/charts/table';
 import { THEME_NAMES, type CatalogItem } from '@/lib/charts/types';
 import { CATALOG, chartHref, readChart } from '@/lib/charts-server';
@@ -30,11 +28,11 @@ export function CardFoot({ number }: { number: number }) {
  * hub and the evidence badge, the takeaway sentence (the page's H1; it links the sustained-slowdown term once), the
  * readout where the chart has more marks than it prints, the plot under its axis title, then one row of actions (the
  * table twin with the one link to /methodology, the image to save, Share), and the way to the charts on either side.
- * From 1180 px the words stand at the left and the plot takes the rest of the window (app/styles/pages/charts.css).
+ * From 900 px the words stand at the left and the plot takes the rest of the window (app/styles/pages/charts.css).
  * While the takeaway's guard does not hold, every slot falls back (AGENTS rule 13): the neutral title and sentence, the
  * chart and its table without the reading's marks, a readout with no comparison line, and no image to save, since the
  * share card is withdrawn. The state comes from chartPageState (lib/charts/page.ts), which scripts/verify-charts.cjs
- * checks slot by slot. Chart 1's sentence carries a picker of marks (lib/charts/marks.ts).
+ * checks slot by slot. Chart 1's sentence carries a picker of marks (lib/charts/marks.ts), each with its own card to save.
  */
 export default function ChartPage({ item }: { item: CatalogItem }) {
   const file = readChart(item.slug);
@@ -49,13 +47,13 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
     const t = tableOf(of, units, words.page);
     return <Values bare id="chart-numbers" caption={words.page.axis} columns={t.columns.map((c) => ({ ...c, label: upper(c.label) }))} rows={t.rows} />;
   };
-  const marks = item.slug === MARK_CHART
-    ? markStates(file, state, readInsight<{ histogram: MinuteCount[] }>('finish-times.json').histogram, (p, v) => CHART_TEXT[MARK_CHART].pageNotes?.(p, v)) : null;
+  const states = chartMarks(item, file), marks = states.length ? states : null;
   const sentence = (m: { mark: string; headline: string }) => {
     const at = m.headline.indexOf(m.mark);
     return <>{m.headline.slice(0, at)}<MarkPick name="Finish time mark" />{rich(m.headline.slice(at + m.mark.length))}</>;
   };
-  const images = shareImages(`/charts/${item.number}`);
+  const share = (images: { save: string; name: string } | null) => ({ title: `${words.title} | Pace Notes`, image: images?.save ?? null, imageName: images?.name });
+  const shares = [share(shareImages(`/charts/${item.number}`)), ...(marks ? markImages(item, marks).map(share) : [])];
   const prev = CATALOG.find((c) => c.number === item.number - 1);
   const next = CATALOG.find((c) => c.number === item.number + 1);
   const titleOf = (c: CatalogItem) => unbroken(chartWords(c, readChart(c.slug)).title);
@@ -66,7 +64,7 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
         body={marks ? <ByMark nodes={marks.map((m) => body('mi', m))} /> : dual ? <ByUnits mi={body('mi')} km={body('km')} /> : body('mi')} />
       <ChartActions rows={tableOf(plot).rows.length}
         table={<>{marks ? <ByMark nodes={marks.map((m) => table('mi', m.plot))} /> : dual ? <ByUnits mi={table('mi')} km={table('km')} /> : table('mi')}<HowLink href="/methodology#top-charts" /></>}
-        share={{ title: `${words.title} | Pace Notes`, image: images?.save ?? null, imageName: images?.name }} />
+        shares={shares} />
     </div>
   );
   return (

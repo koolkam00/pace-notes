@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { AxisTitle } from '@/components/viz/FrameHead';
+import { textWidth } from '@/components/viz/labels';
 
 /**
  * Rows of intervals on one shared scale (the chapter "Over the years"): a label, a track with its zero, the interval as a
@@ -9,7 +11,9 @@ import type { ReactNode } from 'react';
  */
 export type IntervalRow = { id: string; label: ReactNode; lo: number; hi: number; value: number | null; words: string; tone: 'ink' | 'quiet' | 'none' };
 
-export default function IntervalRows({ rows, domain, ticks, label, zeroLabel, groups }: {
+export default function IntervalRows({ rows, domain, ticks, label, title, zeroLabel, groups }: {
+  /** The scale's title in words, over the rows. */
+  title?: ReactNode;
   rows: IntervalRow[]; domain: [number, number]; ticks: { value: number; label: string }[]; label: string;
   /** The words at the zero line ("Other races of the same years"). */
   zeroLabel: string;
@@ -19,7 +23,10 @@ export default function IntervalRows({ rows, domain, ticks, label, zeroLabel, gr
   const [a, b] = domain;
   const at = (v: number) => `${(100 * (Math.min(b, Math.max(a, v)) - a) / (b - a)).toFixed(2)}%`;
   return (
-    <figure className="linked-rows" aria-label={label}>
+    // The words' column is as wide as the longest of them, so every row's words end on the rules' right edge (December
+    // 22, 2026: a fixed 8.5rem let "less often · −16.0 points" run 20 px past it).
+    <figure className="linked-rows" aria-label={label} style={{ '--words': `${Math.ceil(Math.max(...rows.map((r) => textWidth(r.words, 14))) * 1.06) + 2}px` } as CSSProperties}>
+      {title ? <AxisTitle>{title}</AxisTitle> : null}
       <div className="linked-rows-scale" aria-hidden="true">
         <span className="linked-rows-spacer" />
         <span className="linked-rows-ticks">

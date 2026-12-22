@@ -517,13 +517,19 @@ for (const page of pages) {
     else if (size.width !== 1200 || size.height !== 630) fail('og-image', where, `${url.pathname} is ${size.width}x${size.height}, not 1200x630`);
   }
   // The share row and the page's own card (the site-ten spec, section 6).
+  // 2026-12-22: the research pages with no card of their own share from the same one row, under the opening figure.
+  if (/^\/(finish-times|slowdown)$/.test(page.path) && !SHARE_PAGES.has(page.path)) {
+    const rows = (page.html.match(/data-share-row/g) || []).length;
+    if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
+  }
   if (SHARE_PAGES.has(page.path) && !page.notFound) {
     const card = SHARE_PAGES.get(page.path);
     const rows = (page.html.match(/data-share-row/g) || []).length;
     if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
     // 2026-12-22: a chart page shares from the row under its plot (components/viz/FrameActions.client.tsx), where
-    // "Save image" is a frame-act, and shows no second copy of the chart; a story and a course keep the panel.
-    const inFrame = /^\/charts\/\d+$/.test(page.path);
+    // "Save image" is a frame-act, and shows no second copy of the chart; a course keeps the panel. 2026-12-22, round 3:
+    // so does a story, from the same row under its lead figure (components/share/PageActions.tsx).
+    const inFrame = /^\/(charts\/\d+|stories\/[^/]+)$/.test(page.path);
     const saves = [...page.html.matchAll(inFrame ? /<a class="frame-act"[^>]*download[^>]*>/g : /<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '');
     const used = images.map((image) => { try { return new URL(image).pathname; } catch { return image; } });
     if (card) {

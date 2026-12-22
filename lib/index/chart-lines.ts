@@ -21,7 +21,7 @@ const pts = (share: number | string) => String(Math.round(Math.abs(n(share)) * 1
 export const CHART_LINE_MAX = 84;
 
 export const CHART_LINES: Record<string, (v: V) => string> = {
-  'minute-before-the-hour': (v) => `The minute before 3:00 holds *${ratio(n(v.ratio), 2)}* the minute after`,
+  'minute-before-the-hour': (v) => `The minute before 3:00 has *${ratio(n(v.ratio), 2)}* as many as the minute after`,
   'women-slow-down-less': (v) => `At the same finish times, *${pct(n(v.w))}* of women’s finishes had one, ${pct(n(v.m))} of men’s`,
   'second-20k-rarely-quicker': (v) => `*${shareText(n(v.all))}* of finishes ran 20–40K quicker than 0–20K; under 3:00, ${shareText(n(v.sub3))}`,
   'same-second-different-20k': (v) => `Level at the finish, a median *${min(v.gap)} minutes* apart at 20K`,

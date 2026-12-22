@@ -48,6 +48,8 @@ export type ScrubPoints = {
   side?: (Omit<ReadoutSide, 'value' | 'after'> & { values: string[]; /** The words after the figure, one for all points or one each. */ after?: string | string[] })[];
   /** What each value counts, beside it ("finishes", "of half finishes"). */
   unit?: string;
+  /** …or one for each point ("slower per year", "faster per year"). */
+  units?: string[];
   /** The slider's words at each point (its aria-valuetext and live line), where the readout's keys and values run
    *  together would not say what each value is a share of ("Under 2:00: 55% of half finishes, 33% of recorded women’s,
    *  67% of recorded men’s"). Without it, "key: value, side label side value". */
@@ -102,7 +104,7 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
   const text = useCallback((i: number) => {
     if (points.spoken?.[i]) return points.spoken[i];
     const side = points.side?.map((s) => `${s.after === undefined ? `${s.label} ` : s.before ?? ''}${s.values[i]}${(Array.isArray(s.after) ? s.after[i] : s.after ?? '').replace(/,$/, '')}`).join(', ');
-    return `${points.keys[i]}: ${points.values[i]}${points.unit ? ` ${points.unit}` : ''}${side ? `, ${side}` : ''}`;
+    return `${points.keys[i]}: ${points.values[i]}${points.units || points.unit ? ` ${points.units?.[i] ?? points.unit}` : ''}${side ? `, ${side}` : ''}`;
   }, [points]);
 
   // The live line settles 150 ms after the last change, so a screen reader hears one value, not every frame; it says
@@ -260,7 +262,7 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
   return (
     <div ref={root} className={`scrub is-${mode}${dragging ? ' is-dragging' : ''}${touched ? ' is-touched' : ''}${index !== clamp(home ?? initial) ? ' is-away' : ''}`}>
       {waiting ? <Readout hidden keyText={prompt} value="" steps={steps} />
-        : <Readout hidden keyText={points.keys[index]} value={points.values[index]} tone={tone} unit={points.unit} side={points.side?.map(({ values: v, ...s }) => ({ ...s, value: v[index], after: Array.isArray(s.after) ? s.after[index] : s.after }))} steps={steps} />}
+        : <Readout hidden keyText={points.keys[index]} value={points.values[index]} tone={tone} unit={points.units?.[index] ?? points.unit} side={points.side?.map(({ values: v, ...s }) => ({ ...s, value: v[index], after: Array.isArray(s.after) ? s.after[index] : s.after }))} steps={steps} />}
       <p className="sr-only" aria-live="polite">{settled}</p>
       {title}
       <div className="scrub-area" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(e) => end(e, false)} onPointerCancel={(e) => end(e, true)} onPointerLeave={onPointerLeave}>

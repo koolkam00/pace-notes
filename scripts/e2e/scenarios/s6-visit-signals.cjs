@@ -899,7 +899,7 @@ async function halfSections(h) {
   // qualify since the stamp correction, October 30, 2026); the other beats keep their ids.
   const women = JSON.parse(require('node:fs').readFileSync(path.join(ROOT, 'public/data/half/women.json'), 'utf8'));
   // November 19, 2026 (the combined release): /half's foot surface, how halves are paced (components/half/HalfPacing.tsx,
-  // its Beat track="chapter-5", an id already in TRACKED_SECTIONS), is drawn after the All numbers fold and before the
+  // its Beat track="chapter-5", an id already in TRACKED_SECTIONS), is drawn before the Tables fold (December 22, 2026; after it until then) and the
   // close only while the half manifest publishes pacing.json; it sends its id alone, like every other beat.
   const halfManifest = JSON.parse(require('node:fs').readFileSync(path.join(ROOT, 'public/data/half/manifest.json'), 'utf8'));
   const halfIds = ['hero', 'chapter-1', 'chapter-2', ...(women.band_editions.length >= women.min_band_editions ? ['chapter-3'] : []), 'chapter-4',

@@ -26,6 +26,13 @@ const fitRows = (n: number, chrome: number, ctx: Ctx, min = 18) => (ctx.fit ? cl
 const span = (lo: number, hi: number, values: number[]): [number, number] => [Math.min(lo, ...values), Math.max(hi, ...values)];
 const labelGutter = (labels: string[], cap = 160) => Math.min(cap, Math.max(...labels.map((l) => tw(l, T.label))) + 12);
 
+/**
+ * The length one unit of value takes so that the furthest bar, its value beside it, ends at the edge of its room: a page
+ * gives its bars the whole width (December 22, 2026, round 3: chart 64's longest bar stopped 90 px short of the column).
+ * `ends` holds each bar's value and the width of what stands after it.
+ */
+const fullScale = (ends: { v: number; after: number }[], room: number) => Math.min(...ends.filter((e) => e.v > 0).map((e) => (room - e.after) / e.v));
+
 /** A strong fill takes text of the surface's own colour inside it, the signal takes night (4.5:1 in both themes); others take ink. */
 const STRONG: Tone[] = ['ink', 'ink2', 'o3', 'o4'];
 const insideText = (t: Tone) => (t === 'signal' ? 'cx-inside is-on-signal' : STRONG.includes(t) ? 'cx-inside is-dark' : 'cx-inside');
@@ -39,15 +46,17 @@ function FewBars(s: BarsSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx), n = s.rows.length, wide = isWide(ctx);
   const texts = s.rows.map((r) => valueText(r.value, s.fmt, ctx));
   const over = n <= 4 && s.rows.every((r) => r.value >= 0);
-  const size = over ? (wide ? 36 : 30) : wide ? 26 : 20;
-  const rh = over ? 92 : wide ? 60 : 50, bar = over ? 48 : wide ? 38 : 28;
+  const size = over ? (wide ? 43 : 30) : wide ? 26 : 20;
+  // On a wide canvas two to four bars share at least 350 units, so the plot stands as tall as the words beside it.
+  const rh = over ? (wide ? clamp(Math.round(350 / n), 92, 150) : 92) : wide ? 60 : 50, bar = over ? Math.min(80, rh - 44) : wide ? 38 : 28;
   const top = s.ref?.label ? 24 : 2;
   const CAP = over ? W : wide ? 220 : 128;
   const labels = s.rows.map((r) => (over ? [r.label] : wrap(r.label, CAP - 12).slice(0, 2)));
   const lw = over ? 0 : labelGutter(labels.flat(), CAP);
   const vw = Math.max(...texts.map((t) => tw(t, size, 'b660'))) + 12;
   const min = Math.min(0, ...s.rows.map((r) => r.value)), max = Math.max(0, ...s.rows.map((r) => r.value), s.ref?.value ?? 0);
-  const x = scale(min, max, lw + (min < 0 ? vw : 0), W - (max > 0 ? vw : 4));
+  const k = min < 0 || s.ref || !max ? 0 : fullScale(s.rows.map((r, i) => ({ v: r.value, after: tw(texts[i], size, 'b660') + 12 })), W - lw);
+  const x = k ? (v: number) => lw + v * k : scale(min, max, lw + (min < 0 ? vw : 0), W - (max > 0 ? vw : 4));
   const zero = x(0);
   const cyOf = (i: number) => top + i * rh + (over ? 26 + bar / 2 : rh / 2);
   const height = top + n * rh - (over ? 14 : 0) + 4;
@@ -93,7 +102,9 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
   const vw = Math.max(...texts.map((t) => tw(t, T.value, 'i600'))) + off + 2;
   const [min, max] = span(Math.min(s.x.min, 0), s.x.max, s.rows.map((r) => r.value).concat(s.ref ? [s.ref.value] : []));
   const left = lw + (s.rows.some((r) => r.value < 0) ? vw : 0);
-  const x = scale(min, max, left, W - vw);
+  const k = ctx.page && min >= 0 && s.rows.some((r) => r.value > 0)
+    ? fullScale([...s.rows.map((r, i) => ({ v: r.value, after: tw(texts[i], T.value, 'i600') + off + 2 })), ...(s.ref ? [{ v: s.ref.value, after: 2 }] : [])], W - left) : 0;
+  const x = k ? (v: number) => left + v * k : scale(min, max, left, W - vw);
   const zero = x(Math.max(min, 0));
   const height = top + n * rh + 6;
   const cyOf = (i: number) => top + i * rh + rh / 2;
@@ -332,8 +343,13 @@ export function Pyramid(s: PyramidSpec, ctx: Ctx): Drawn {
   const texts = s.rows.map((r) => [valueText(r.left, s.fmt, ctx), valueText(r.right, s.fmt, ctx)]);
   const vw = Math.max(...texts.flat().map((t) => tw(t, T.value, 'i600'))) + 6;
   const half = (W - cw) / 2 - vw;
-  const cx = W / 2;
-  const len = (v: number) => (v / s.max) * half;
+  // On the page each side takes the room its own longest bar needs, on one scale, so the first value starts at the left
+  // edge and the last ends at the right one (December 22, 2026, round 3: chart 27 left a third of its width empty).
+  const ends = (side: 0 | 1) => s.rows.map((r, i) => ({ v: side ? r.right : r.left, after: 5 + tw(texts[i][side], T.value, 'i600') }));
+  const reach = (side: 0 | 1, k: number) => Math.max(...ends(side).map((e) => e.v * k + e.after));
+  const k = ctx.page ? Math.min(...ends(0).flatMap((a) => ends(1).map((b) => (W - cw - a.after - b.after) / Math.max(1e-9, a.v + b.v)))) : half / s.max;
+  const cx = ctx.page ? reach(0, k) + cw / 2 : W / 2;
+  const len = (v: number) => v * k;
   const top = 26;
   const height = top + n * rh + 6;
   const node = (
