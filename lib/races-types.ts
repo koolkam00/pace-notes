@@ -51,5 +51,6 @@ export type RaceFile = {
 /** The flag under which a list prints the label and the place, never the platform's title (docs/RACES.md rule 6). */
 export const TITLE_MISLEADS = 'title_misleads';
 
-/** How a list or a page names a race: its registry name, or its label where the platform's title misleads. */
-export const raceDisplayName = (race: { label: string; name: string; flags?: string[] }) => ((race.flags ?? []).includes(TITLE_MISLEADS) ? race.label : race.name);
+/** How a list or a page names a race: its registry name, or its label where the platform's title misleads, with typographic
+ *  apostrophes (Rock ’n’ Roll). Shown text only: the name in the data stays the key a search or a join uses. */
+export const raceDisplayName = (race: { label: string; name: string; flags?: string[] }) => ((race.flags ?? []).includes(TITLE_MISLEADS) ? race.label : race.name).replace(/'/g, '’');

@@ -163,13 +163,6 @@
 /* The weather scatter's x title is a label under its axis, in the weight of every axis title. */
 .course-weather .viz-frame .viz-axis-title { font-weight: 400; }
 
-/* Keyboard focus rings the whole instrument (the plot, its ticks and the drag handle), never a box drawn between the
-   baseline and the tick labels. */
-@supports selector(:has(a)) {
-  .course-page .viz-frame .scrub-area:has(.scrub-plot:focus-visible) { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: var(--r-xs); }
-  .course-page .viz-frame .scrub-plot:focus-visible { outline: none; }
-}
-
 /* ---------- All numbers: one disclosure, every table ---------- */
 .course-numbers { margin-top: var(--course-gap); }
 /* The share row under the numbers (components/share/SharePanel.tsx), across the page's column. */
@@ -253,6 +246,10 @@
   .course-glance.is-single .glance-row { grid-template-areas: "figure" "chart"; }
   /* A long one-word race name ("Copenhagen") fits the 163 px column: a step down, and a break inside the word if it must. */
   .course-title { font-size: 1.625rem; overflow-wrap: anywhere; hyphens: auto; }
+  /* The instrument: its steppers under the readout, no leader to a name, and the two ends alone on the axis. */
+  .cinst-readout { flex-wrap: wrap; }
+  .cinst-leader { display: none; }
+  .cprof-x:not(.is-first, .is-last) { visibility: hidden; }
 }
 
 @media print {
@@ -263,7 +260,8 @@
 
 /* A results page (components/races/ResultsPage.tsx): "Finish times only" at the end of its meta line, its line of medians
    where a course with a route has its instrument, and the one way on. */
-.results-tags { display: inline-block; margin-left: 10px; vertical-align: middle; }
+/* The meta line's parts wrap as wholes, 8 px apart; a label on a line of its own starts at the margin. */
+.results-page .hero-dek { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .results-line-title { margin: 0 0 var(--s-4); max-width: 34rem; font-family: var(--sans); font-size: 1.0625rem; font-weight: 550; line-height: 1.4; letter-spacing: 0; color: var(--ink-2); text-wrap: pretty; }
 .results-line-title em { font-style: normal; font-weight: 650; color: var(--ink); }
 .results-line .viz-frame { max-width: none; }
@@ -380,7 +378,7 @@
 /* On a phone the outline is kept low (72 px, 88 px for a route about as tall as it is wide), so the screen that opens
    the page ends on the tabs' row (the site-ten mockup, s7; December 19, 2026: the grade's own line took 24 px). */
 .cinst { --route-h: 72px; margin: 0; min-width: 0; }
-.cinst-route { position: relative; padding: 20px 8px 20px; }
+.cinst-route { position: relative; padding: 20px 8px 20px; container-type: inline-size; }
 /* The outline's two corner labels: what it is, and which way is north (the route is drawn north up). */
 .cinst-corner { position: absolute; top: 0; display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-tick); line-height: 14px; color: var(--ink-3); pointer-events: none; }
 .cinst-corner.is-route { left: 0; }
@@ -400,19 +398,25 @@
 .cinst-ring { width: 14px; height: 14px; background: var(--paper); border: 3px solid var(--ink); }
 /* The names of the route's ends stand clear of its line, each at its own px from the mark (CourseInstrument nameSpot: one
    spot for a phone's box, one for a wide screen's), on a 1 px leader where that is not beside it. */
-.cinst-name { position: absolute; transform: translate(var(--nx), var(--ny)); font-size: var(--t-tick); line-height: 12px; color: var(--ink-2); white-space: nowrap; pointer-events: none; }
-.cinst-leader { position: absolute; width: var(--nl); height: 1px; background: var(--ink-3); transform-origin: 0 50%; transform: rotate(var(--na)) translateX(8px); pointer-events: none; }
+/* A name never leaves the column (100cqw here is the instrument's width): the finish's stops at its right edge, the start's
+   at its left, whatever the width (the site-ten review, round 3; December 22, 2026). */
+.cinst-name { position: absolute; left: clamp(50% - 50cqw, var(--x) + var(--nx), 50% + 50cqw - var(--nw)); transform: translateY(var(--ny)); font-size: var(--t-tick); line-height: 12px; color: var(--ink-2); white-space: nowrap; pointer-events: none; }
+.cinst-leader { position: absolute; left: var(--x); width: var(--nl); height: 1px; background: var(--ink-3); transform-origin: 0 50%; transform: rotate(var(--na)) translateX(8px); pointer-events: none; }
 .cinst-readout { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 60px; margin-top: 18px; }
 .cinst-readout-text { display: grid; gap: 2px; min-width: 0; }
 .cinst-key { font-size: .9375rem; font-weight: 600; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cinst-value { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
 .cinst-value b { font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
 .cinst-unit { font-size: 1rem; line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
+.cinst-grade { font-size: .9375rem; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
-.cprof { position: relative; height: 160px; margin-top: 8px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; border-radius: var(--r-xs); }
+.cprof { position: relative; height: 172px; margin-top: 8px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; border-radius: var(--r-xs); }
 .cprof:focus { outline: none; }
 .cprof:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.cprof-plot { position: absolute; left: var(--y-gutter, 44px); right: 22px; top: 16px; bottom: 54px; }
+.cprof-plot { position: absolute; left: var(--y-gutter, 44px); right: 22px; top: 30px; bottom: 54px; }
+.cprof-title { position: absolute; left: 0; top: 0; font-size: var(--t-label); line-height: 16px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* The mile (kilometre) the readout's grade is over: the stretch that ends at the ring. */
+.cprof-last { position: absolute; top: 0; bottom: 0; background: var(--ink); opacity: .1; pointer-events: none; }
 .cprof-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cprof-area { fill: var(--fill-quiet); stroke: var(--mark-quiet); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .55; }
 .cprof-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -449,26 +453,27 @@
   .course-top { padding: 28px 0 64px; }
   .course-top-grid {
     display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 80px;
-    /* The left column reads from the top, level with the route; the action stands on the instrument's last line. */
-    grid-template-areas: "head inst" "notes inst" "figure inst" "actions inst"; grid-template-rows: auto auto auto 1fr;
+    /* The title, the figure and the action are one block, centred beside the instrument: what room is left stands over the
+       H1 and under the button, never as a hole between the reading and its action (December 22, 2026; until then the
+       action was pinned to the instrument's last line, 170 px under Boston's). */
+    grid-template-areas: ". inst" "head inst" "notes inst" "figure inst" "actions inst" ". inst"; grid-template-rows: 1fr auto auto auto auto 1fr;
   }
   .course-top-head { grid-area: head; }
   .course-top-notes { grid-area: notes; margin-top: var(--s-2); }
   .course-top .course-hero-figure { grid-area: figure; margin-top: 40px; gap: 14px 18px; }
   .course-top-inst { grid-area: inst; margin-top: 0; padding-top: 0; border-top: 0; }
-  .course-top-actions { grid-area: actions; align-self: end; margin: 40px 0 -14px; }
+  .course-top-actions { grid-area: actions; margin: 36px 0 0; }
   .course-top-actions .btn { display: inline-flex; width: auto; padding-inline: 40px; }
   .course-top .hero-dek { margin-top: 12px; font-size: 1.0625rem; }
   .course-top .course-hero-figure .big-number { font-size: 8rem; }
   .course-top .course-hero-key { font-size: var(--t-sentence); line-height: 1.2; }
   .course-top .course-hero-standing { font-size: 1.0625rem; }
-  .cinst-name { transform: translate(var(--wx), var(--wy)); }
+  .cinst-name { left: clamp(50% - 50cqw, var(--x) + var(--wx), 50% + 50cqw - var(--nw)); transform: translateY(var(--wy)); }
   .cinst-leader { width: var(--wl); transform: rotate(var(--wa)) translateX(8px); }
   .cinst, .cinst-route-box.is-tall { --route-h: 190px; --run: 2.5; --end: 10px; }
-  .cprof { height: 230px; }
+  .cprof { height: 240px; }
   /* Without an instrument the reading takes the width. */
   .course-top.is-plain .course-top-grid { display: block; }
-  .course-top.is-plain .course-top-actions { margin-bottom: 0; }
   .results-line-title { margin-bottom: var(--s-5); }
   .course-toc ul { gap: 32px; }
 }

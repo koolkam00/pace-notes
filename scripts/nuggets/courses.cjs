@@ -57,6 +57,7 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
   let checks = 0;
   const step = (fn) => { fn(); checks++; };
 
+  const corrected = json('public/data/insights/tools/course-terrain.json').courses;
   // The supplied route's sections for each city: the first counted edition's shard with nine sections. The context lists
   // a shard only for a counted edition with peers, weather or terrain; an edition without one has no sections.
   const terrain = new Map();
@@ -124,16 +125,14 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
     const guard = verified.length >= 3 && classes.size === 1;
     const reading = at('race.reading');
     step(() => eq(reading.guard, guard, `race.reading (${city}): the guard (three verified editions of 100 finishes on one timing class)`));
-    // The years' words: a weaker-source stamp always says "weaker source" (review m1, November 20, 2026).
-    const weak = verified.filter((e) => e.tier === 'stamped_weaker_source').length, plain = verified.length - weak;
-    const yearWord = weak === 0 ? 'verified year' : plain === 0 ? 'year (verified, weaker source)' : `verified year (${weak} of ${verified.length} verified, weaker source)`;
-    const yearsWord = weak === 0 ? 'verified years' : plain === 0 ? 'years (verified, weaker source)' : `verified years (${weak} verified, weaker source)`;
-    step(() => eq(said(reading), guard ? `In a typical ${yearWord}, the median finish was ${hm(median)}.` : dek, `race.reading (${city}): the sentence, else the count`));
-    step(() => eq(reading.key, `median finish in a typical ${yearWord}`, `race.reading (${city}): the key names the years' tier`));
+    // 2026-12-22 (the site-ten review, round 3): the two sentences name no tier; the years' status is the badge in the meta line
+    // (scripts/verify-courses.cjs checks it), and the range says how many of the race's years it rests on.
+    step(() => eq(said(reading), guard ? `In a typical year, the median finish was ${hm(median)}.` : dek, `race.reading (${city}): the sentence, else the count`));
+    step(() => eq(reading.key, 'median finish in a typical year', `race.reading (${city}): the key`));
     step(() => eq(reading.figure ? reading.figure.value : null, guard ? hm(median) : null, `race.reading (${city}): the figure only under the guard`));
     const range = at('race.range');
     const rangeGuard = guard && ms[ms.length - 1] - ms[0] >= 60 && hm(ms[0]) !== hm(ms[ms.length - 1]);
-    step(() => eq([range.guard, said(range)], [rangeGuard, rangeGuard ? `Across its ${verified.length} ${yearsWord}, the median finish ran from ${hm(ms[0])} to ${hm(ms[ms.length - 1])}.` : 'Median finish by year.'], `race.range (${city}): the guard and the heading`));
+    step(() => eq([range.guard, said(range)], [rangeGuard, rangeGuard ? `Across ${verified.length === live.length ? `its ${live.length}` : `${verified.length} of its ${live.length}`} years, the median finish ran from ${hm(ms[0])} to ${hm(ms[ms.length - 1])}.` : 'Median finish by year.'], `race.range (${city}): the guard and the heading`));
     step(() => eq(at('course.series').guard, (race.series ?? []).length >= 2, `course.series (${city}): only where the race file holds two series`));
   }
   // The series line: Warsaw's two (the race file's names and years), and no other course page names any.
@@ -183,11 +182,15 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       if (guard) step(() => eq(said(n), `Edition by edition, between ${whole(lo.slowdown)} (${lo.year}) and ${whole(hi.slowdown)} (${hi.year})${end ? `, its ${end} morning` : ''}.`, `course.slowdown (${city}): the sentence names the range, low end first, in no time order`));
     }
 
-    // At a glance (1): the first 5K's net, from the route's sections, only from 10 m either way.
+    // At a glance (1): the first 5K's net, only from 30 m either way. 2026-12-22 (the site-ten review, round 3): read off the corrected
+    // profile the planner's splits use, at 5.000 km, where the course has one (a page and its planner gave Boston's as
+    // 238 and 235 ft); else the route's first section.
     {
       const n = at('course.start');
       const t = route ? terrain.get(city) : null;
-      const net = t ? t[0].net_m : NaN;
+      const strip = route && route.route.length >= 2 ? corrected.find((x) => x.city === city)?.strip : null;
+      const at5 = strip ? 5 / strip.step_km : NaN;
+      const net = strip ? strip.m[Math.floor(at5)] + (strip.m[Math.ceil(at5)] - strip.m[Math.floor(at5)]) * (at5 % 1) - strip.m[0] : t ? t[0].net_m : NaN;
       step(() => ok(Number.isNaN(net) ? Number.isNaN(n.values.net_m) : Math.abs(n.values.net_m - net) < 1e-9, `course.start (${city}) recounts the first 5K's net`));
       step(() => eq(n.guard, Number.isFinite(net) && Math.abs(net) >= 30 && !underWater(city), `course.start (${city}): guard (30 m net, and no bridge read as water)`));
       step(() => eq(!!n.figure, n.guard, `course.start (${city}): a figure only for a start that drops or climbs`));
@@ -220,7 +223,7 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
     }
 
     // At a glance (3): where the pacing parts most from the typical course, from 3 points on three or more editions, as
-    // one figure ("London’s first 5K runs 3% quicker than on the typical course").
+    // one figure ("London runs 3% quicker than the typical course over the first 5K").
     {
       const n = at('course.signature');
       const i = c.signature_section ? courses.sections.indexOf(c.signature_section) : -1;
@@ -237,8 +240,8 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       if (n.guard) {
         // The figure is how far the section parts from the typical course's: the difference of the two whole percentages.
         const apart = Math.round(here) - Math.round(typ);
-        const place = i === 0 ? 'first 5K' : i === 8 ? 'last stretch' : sectionName(i);
-        step(() => eq(said(n), `${named(city)}’s ${place} runs ${Math.abs(apart)}% ${apart > 0 ? 'slower' : 'quicker'} than on the typical course.`, `course.signature (${city}): the sentence, one figure`));
+        const place = i === 0 ? 'over the first 5K' : i === 8 ? 'from 40K to the finish' : `from ${MATS[i][0]}K to ${MATS[i][1]}K`;
+        step(() => eq(said(n), `${named(city)} runs ${Math.abs(apart)}% ${apart > 0 ? 'slower' : 'quicker'} than the typical course ${place}.`, `course.signature (${city}): the sentence, one figure`));
         step(() => eq(n.key, `than on the typical course, at ${sectionName(i)}`, `course.signature (${city}): the row`));
         step(() => eq(`${n.figure.value}${n.figure.unit}`, `${Math.abs(apart)}% ${apart > 0 ? 'slower' : 'quicker'}`, `course.signature (${city}): the figure`));
         step(() => ok(Math.abs(apart) >= 3, `course.signature (${city}): the figure parts by 3 or more`));
@@ -246,8 +249,8 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       else if (solid && Math.abs(c.signature_points) < 3) step(() => ok(said(n).endsWith('paces much like the typical course, 5K by 5K.'), `course.signature (${city}): within 3 points everywhere, it paces like the typical course`));
     }
 
-    // The line under the hero (review M9, November 20, 2026): the years with results that are not counted, as spans, and
-    // how many carry each tier, from the race file and the cohort's counted editions.
+    // The line under the hero (review M9, November 20, 2026): the years with results that are not counted, as spans,
+    // from the race file and the cohort's counted editions.
     {
       const n = at('course.also');
       const rp = racePages.find((r) => r.label === city);
@@ -260,11 +263,8 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
         for (const y of ys) { const last = runs[runs.length - 1]; if (last && y === last[1] + 1) last[1] = y; else runs.push([y, y]); }
         const parts = runs.flatMap(([a, b]) => (b - a >= 2 ? [`${a}–${b}`] : b === a ? [String(a)] : [String(a), String(b)]));
         const spans = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-        const WORDS = { stamped: 'verified', stamped_weaker_source: 'verified, weaker source', partial: 'with partial results', unverified: 'unverified', held_for_review: 'held for review' };
-        const tiers = Object.keys(WORDS).map((t) => [t, other.filter((e) => e.tier === t).length]).filter(([, k]) => k > 0);
-        step(() => eq(tiers.reduce((a, [, k]) => a + k, 0), other.length, `course.also (${city}): every year's tier is a shown tier`));
-        const line = tiers.map(([t, k]) => `${k.toLocaleString('en-US')} ${WORDS[t]}`).join('\u00a0· ');
-        step(() => eq(said(n), `Results also for ${spans} (${line}).`, `course.also (${city}): the line`));
+        // 2026-12-22 (the site-ten review, round 3): the line says what the strip's dashes are; each year's tier is in the edition table.
+        step(() => eq(said(n), `Results for ${spans}, not counted here.`, `course.also (${city}): the line`));
       }
     }
 
@@ -272,35 +272,35 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
     // minutes or more apart are a trend; medians under six minutes apart, the window every one fell in (ends rounded
     // outward); otherwise the range, low end first, accenting an end no other section accents. Never a held edition.
     {
-      const n = at('course.times');
-      const named = cells.filter((x) => !held.has(`${city}|${x.year}`));
-      const lo = named.reduce((a, b) => (b.median_s < a.median_s ? b : a), named[0]), hi = named.reduce((a, b) => (b.median_s > a.median_s ? b : a), named[0]);
+      const n = at('course.times'), courseName = named(city);
+      const kept = cells.filter((x) => !held.has(`${city}|${x.year}`));
+      const lo = kept.reduce((a, b) => (b.median_s < a.median_s ? b : a), kept[0]), hi = kept.reduce((a, b) => (b.median_s > a.median_s ? b : a), kept[0]);
       const guard = cells.length >= 3 && !!lo && hi.median_s - lo.median_s >= 60 && hm(lo.median_s) !== hm(hi.median_s);
       step(() => eq(n.guard, guard, `course.times (${city}): guard`));
       if (guard) {
         step(() => eq([n.values.lo_year, n.values.hi_year], [lo.year, hi.year], `course.times (${city}): the range ends`));
         const spread = hi.median_s - lo.median_s;
         const avg = (xs) => xs.reduce((a, x) => a + x.median_s, 0) / xs.length;
-        const drift = named.length >= 6 ? avg(named.slice(-3)) - avg(named.slice(0, 3)) : NaN;
+        const drift = kept.length >= 6 ? avg(kept.slice(-3)) - avg(kept.slice(0, 3)) : NaN;
         const hero = at('course.slowdown');
         const heroYear = hero.guard ? hero.values.hi_year : null;
         const wx = at('course.weather');
-        const wxYear = wx.guard && !wx.values.quiet && whole(wx.values.hot_share) !== whole(wx.values.cool_share) ? wx.values.hot_year : null;
+        const wxYear = wx.guard ? wx.values.hot_year : null;
         const ceil = (s) => hm(Math.ceil(s / 60) * 60);
-        const years = (end) => { const ys = named.filter((x) => hm(x.median_s) === hm(end.median_s)).map((x) => x.year); return ys.length > 1 ? `${ys.slice(0, -1).join(', ')} and ${ys[ys.length - 1]}` : String(ys[0]); };
+        const years = (end) => { const ys = kept.filter((x) => hm(x.median_s) === hm(end.median_s)).map((x) => x.year); return ys.length > 1 ? `${ys.slice(0, -1).join(', ')} and ${ys[ys.length - 1]}` : String(ys[0]); };
         let want, accent = null;
-        // Of the finishes with all splits, and said so (November 20, 2026, lead decision D46).
-        const cohort = 'Among finishes with all splits, ';
-        if (Math.abs(drift) >= 300) want = `${cohort}the median finish got ${Math.round(Math.abs(drift) / 60)} minutes ${drift < 0 ? 'quicker' : 'slower'} from the first three editions to the last three.`;
-        else if (spread < 360) want = `${cohort}every median finish fell between ${hm(lo.median_s)} and ${ceil(hi.median_s)}.`;
+        // 2026-12-22 (the site-ten review, round 3): the finding first; the cohort (finishes with all splits, lead decision D46) is said
+        // in the readout beside its count, which scripts/verify-courses.cjs reads.
+        if (Math.abs(drift) >= 300) want = `The median ${courseName} finish got ${Math.round(Math.abs(drift) / 60)} minutes ${drift < 0 ? 'quicker' : 'slower'}, first three editions to last three.`;
+        else if (spread < 360) want = `Every median ${courseName} finish fell between ${hm(lo.median_s)} and ${ceil(hi.median_s)}.`;
         else {
           accent = [lo, hi].find((e) => e.year !== heroYear && e.year !== wxYear) ?? null;
-          want = `${cohort}the median finish ranged from ${hm(lo.median_s)} in ${years(lo)} to ${hm(hi.median_s)} in ${years(hi)}.`;
+          want = `The median ${courseName} finish ranged from ${hm(lo.median_s)} in ${years(lo)} to ${hm(hi.median_s)} in ${years(hi)}.`;
         }
         step(() => eq(said(n), want, `course.times (${city}): the sentence`));
         step(() => eq(Number.isNaN(n.values.accent_year) ? null : n.values.accent_year, accent ? accent.year : null, `course.times (${city}): the accented end`));
         // The line opens on the accented end, or on the latest edition other than the hero's.
-        const opening = accent ?? [...named].reverse().find((x) => x.year !== heroYear);
+        const opening = accent ?? [...kept].reverse().find((x) => x.year !== heroYear);
         step(() => eq(n.values.open_year, opening.year, `course.times (${city}): the line opens on ${opening.year}`));
         step(() => ok(n.values.open_year !== heroYear, `course.times (${city}): the line never opens on the hero's edition`));
       }
@@ -367,16 +367,15 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       const middle = solidSelf && Math.abs(higher - lower) <= 2;
       const count = higher >= lower ? higher : lower;
       step(() => eq(n.guard, others.length >= 5 && (middle || count > 0), `course.among (${city}): guard`));
-      const words = ['zero', 'one', 'two'];
-      const side = higher >= lower ? 'lower' : 'higher';
       const all = count === others.length;
-      // The comparator without the set's size (the strip's key names the courses counted); a course of fewer editions
-      // leads with how many it has.
-      const set = `${solidSelf ? 'other ' : ''}courses with three or more counted editions`;
-      const than = all ? `all ${others.length} ${set}` : `${count} of ${others.length} ${set}`;
-      const want = middle ? `${named(city)}’s ${whole(c.slowdown)}: near the middle of the ${set}.`
-        : solidSelf ? `${named(city)}’s ${whole(c.slowdown)}: ${side} than ${than}.`
-          : `From its ${words[c.editions]} counted edition${c.editions === 1 ? '' : 's'}, ${named(city)}’s ${whole(c.slowdown)} is ${side} than ${than}.`;
+      // 2026-12-22 (the site-ten review, round 3): the heading is the range over the courses the hero's line counts (and this one where
+      // it is of them), each end named, and this course's share; the count itself is the hero's.
+      const set = (solidSelf ? [...others, c] : others).sort((a, b) => a.slowdown - b.slowdown), first = set[0], last = set[set.length - 1];
+      const ends = solidSelf ? [first, last].map((o) => whole(o.slowdown) === whole(c.slowdown)) : [false, false];
+      const place = (o, own) => `${whole(o.slowdown)} in ${named(own ? city : o.city)}`;
+      const range = `Across ${set.length} courses, sustained slowdowns run from ${place(first, ends[0])} to ${place(last, ends[1])}.`;
+      const want = ends.some(Boolean) ? range : `${range} ${named(city)}${solidSelf ? '' : `, from ${c.editions === 1 ? 'one year' : 'two years'},`} sits at ${whole(c.slowdown)}.`;
+      step(() => eq([n.values.set, n.values.lowest, n.values.highest], [set.length, first.slowdown, last.slowdown], `course.among (${city}): the range recounts over ${set.length} courses`));
       if (n.guard) step(() => eq(said(n).replace(/\u00a0/g, ' '), want, `course.among (${city}): the sentence`));
       // The line under the hero's figure (2026-12-22 (the site-ten review, round 2)): the same count, only for a course with three editions itself.
       const st = at('course.standing');
@@ -424,15 +423,13 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       const alone = (e) => [(c) => (c * 1.8 + 32).toFixed(0), (c) => c.toFixed(0)].every((f) => pool.filter((o) => f(o.temp) === f(e.temp)).length === 1);
       const guard = shown && !!hot && hot.year !== cool.year && Math.round((hot.temp - cool.temp) * 10) / 10 >= courses.weather.pairs.min_gap_c && alone(hot) && alone(cool);
       step(() => eq(n.guard, guard, `course.weather (${city}): the pair other than the hero's edition, 5 °C apart`));
-      // Shares that round alike are said once; under 5 whole points apart, about the same share, warm or cool; 5 points
-      // or more, two facts. Otherwise the span of every morning.
+      // Shares that round alike are said once; any other pair is two facts (2026-12-22 (the site-ten review, round 3): a pair under 5
+      // points apart read "had about the same share"). Otherwise the span of every morning.
       if (guard) {
         const same = whole(hot.slowdown) === whole(cool.slowdown);
-        const apart = Math.abs(Math.round(hot.slowdown * 100) - Math.round(cool.slowdown * 100));
-        const quiet = !same && apart < 5;
-        step(() => eq([n.values.hot_year, n.values.cool_year, n.values.quiet], [hot.year, cool.year, quiet ? 1 : 0], `course.weather (${city}): the pair and the null rule`));
+        step(() => eq([n.values.hot_year, n.values.cool_year, n.values.accent_year], [hot.year, cool.year, hot.year], `course.weather (${city}): the pair, the warmer morning accented`));
         // The hero's edition, left out, as warm as the warmest morning named or as cool as the coolest (the hero's "its
-        // warmest morning", or a tie): #weather says it leaves that year out, so its sentence (a quiet null above all)
+        // warmest morning", or a tie): #weather says it leaves that year out, so its sentence (a shared share above all)
         // never denies what the hero has just shown (round 6).
         const own = mornings.find((e) => e.year === heroYear);
         const named = heroYear !== null && !!own && (own.temp >= hot.temp || own.temp <= cool.temp);
@@ -440,9 +437,8 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
         const lead = (rest) => (named ? `Apart from ${heroYear}, ${rest.charAt(0).toLowerCase()}${rest.slice(1)}` : rest);
         step(() => eq(said(n), lead(same
           ? `At ${degF(hot.temp)} in ${hot.year} and at ${degF(cool.temp)} in ${cool.year}, the same ${whole(hot.slowdown)} had a sustained slowdown.`
-          : quiet ? `Its warmest and coolest mornings had about the same share of sustained slowdowns: ${whole(hot.slowdown)} at ${degF(hot.temp)}, ${whole(cool.slowdown)} at ${degF(cool.temp)}.`
-            : `At ${degF(hot.temp)} in ${hot.year}, ${whole(hot.slowdown)} had a sustained slowdown. At ${degF(cool.temp)} in ${cool.year}, ${whole(cool.slowdown)}.`), `course.weather (${city}): the sentence`));
-        step(() => ok(!(named && (quiet || same)) || said(n).startsWith(`Apart from ${heroYear}, `), `course.weather (${city}): a null under a hero that names its ${Number(hero.values.morning) > 0 ? 'warmest' : 'coolest'} morning says it leaves ${heroYear} out`));
+          : `At ${degF(hot.temp)} in ${hot.year}, ${whole(hot.slowdown)} had a sustained slowdown. At ${degF(cool.temp)} in ${cool.year}, ${whole(cool.slowdown)}.`), `course.weather (${city}): the sentence`));
+        step(() => ok(!(named && same) || said(n).startsWith(`Apart from ${heroYear}, `), `course.weather (${city}): a null under a hero that names its ${Number(hero.values.morning) > 0 ? 'warmest' : 'coolest'} morning says it leaves ${heroYear} out`));
         step(() => ok(!/\bwarm or cool\b/i.test(said(n)), `course.weather (${city}): two mornings are not "warm or cool"`));
       } else if (mornings.length >= 2) {
         const temps = mornings.map((e) => e.temp);

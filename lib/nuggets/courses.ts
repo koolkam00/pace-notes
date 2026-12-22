@@ -8,13 +8,13 @@
  * source policy holds or the duplicate-edition screen copies. scripts/nuggets/courses.cjs recounts every one from the raw
  * files for every course, and checks that its guard and sentence follow.
  */
-import { coursePage, coursePages, finishMinute, heldEditions, type CoursePageData } from '@/lib/course-page';
+import { courseInstrument, coursePage, coursePages, displayCity, finishMinute, heldEditions, type CoursePageData } from '@/lib/course-page';
 import { racePageByLabel, racePages, raceFile, raceFileByLabel, raceSummary } from '@/lib/races-server';
 import type { RaceFile, RacePage } from '@/lib/races-types';
 import { readInsight } from '@/lib/insights-server';
 import type { Archetypes, Courses } from '@/lib/insights';
+import { elevationAt } from '@/lib/course-profile';
 import { courseSlug } from '@/lib/tools/links';
-import { countTiers, inline, tierLine, TIER_WORDS } from '@/lib/tiers';
 import { underWater } from '@/lib/terrain-reading';
 import { count, countWord, pct, sectionLabel, temp } from './format';
 import { yearSpans } from './years';
@@ -58,11 +58,10 @@ export const SIGNATURE_MIN = 3;
 export const TYPE_GAP = 0.03;
 /**
  * The cohort a course page's medians and finish counts are of: the finishes with all splits (courses.json), fewer and
- * quicker than every finish the race's results list holds. Every sentence, readout and table head on a course page that
- * states such a median or count says so once (November 20, 2026, lead decision D46).
+ * quicker than every finish the race's results list holds (lead decision D46, November 20, 2026). Said once per section,
+ * in the readout beside its count ("28,702 finishes with all splits") and in the table's heads; until December 22, 2026
+ * every #finish-times sentence opened on it, which put a qualifier where the finding goes (the site-ten review, round 3).
  */
-export const ALL_SPLITS = 'Among finishes with all splits';
-/** The same cohort as a label ("Finishes with all splits"). */
 export const FINISHES_ALL_SPLITS = 'Finishes with all splits';
 
 /** A median finish "moved" from 60 seconds. */
@@ -151,15 +150,14 @@ function raceReading(ctx?: NuggetContext): Nugget {
   const years = readingYears(found?.race);
   const guard = !!r && r.editions >= MIN_EDITIONS && classes.length === 1 && r.median_s > 0 && years.verified + years.weaker === r.editions;
   const editions = raceEditions(ctx);
-  const w = verifiedYearWords(years);
-  return {
+    return {
     id: 'race.reading', page: `/courses/${found?.page.slug ?? ''}`, denominator: 'none',
     values: { median_s: r?.median_s ?? NaN, editions: r?.editions ?? 0, timing_classes: classes.length, verified: years.verified, weaker: years.weaker },
     guard,
-    headline: r ? `In a typical ${w.year}, the median finish was *${finishMinute(r.median_s)}*.` : '',
+    headline: r ? `In a typical year, the median finish was *${finishMinute(r.median_s)}*.` : '',
     fallback: editions.guard ? String(editions.headline) : String(editions.fallback),
     figure: guard && r ? { value: finishMinute(r.median_s), sr: `${finishMinute(r.median_s)}`, spoken: finishMinute(r.median_s) } : null,
-    key: `median finish in a typical ${w.year}`,
+    key: 'median finish in a typical year',
   };
 }
 
@@ -174,20 +172,11 @@ export function readingYears(race: RaceFile | null | undefined): { verified: num
 }
 
 /**
- * How running copy names the reading's years, in the tier module's words: "verified year" where every one is plainly
- * verified; "year (verified, weaker source)" where every one is a weaker-source stamp; "verified year (3 of 9 verified,
- * weaker source)" where some are (review m1, November 20, 2026). `years` is the plural for a count ("9 verified years").
- */
-export function verifiedYearWords({ verified, weaker }: { verified: number; weaker: number }): { year: string; years: string } {
-  const plain = inline(TIER_WORDS.stamped), weak = inline(TIER_WORDS.stamped_weaker_source);
-  if (weaker === 0) return { year: `${plain} year`, years: `${plain} years` };
-  if (verified === 0) return { year: `year (${weak})`, years: `years (${weak})` };
-  return { year: `${plain} year (${count(weaker)} of ${count(verified + weaker)} ${weak})`, years: `${plain} years (${count(weaker)} ${weak})` };
-}
-
-/**
  * The heading over a results page's line: how far the verified years' medians ran (the reading's lowest and highest), to
- * the minute, under the reading's guard and a spread of a minute or more. Otherwise a plain caption.
+ * the minute, under the reading's guard and a spread of a minute or more. Otherwise a plain caption. Where only some of
+ * the race's years carry the reading it says how many ("Across 3 of its 5 years"); their status is the badge in the
+ * page's meta line, said once (December 22, 2026, the site-ten review, round 3: until then both sentences spelled out
+ * the tier, "a typical year (verified, weaker source)", in the largest words of the page).
  */
 function raceRange(ctx?: NuggetContext): Nugget {
   const found = resultsFor(ctx);
@@ -198,7 +187,7 @@ function raceRange(ctx?: NuggetContext): Nugget {
     id: 'race.range', page: `/courses/${found?.page.slug ?? ''}#finish-times`, denominator: 'none',
     values: { lowest_s: r?.lowest_s ?? NaN, highest_s: r?.highest_s ?? NaN, editions: r?.editions ?? 0 },
     guard,
-    headline: r ? `Across its ${count(r.editions)} ${verifiedYearWords(readingYears(found?.race)).years}, the median finish ran from *${finishMinute(r.lowest_s)}* to ${finishMinute(r.highest_s)}.` : '',
+    headline: r ? `Across ${r.editions === found?.page.editions ? `its ${count(r.editions)}` : `${count(r.editions)} of its ${count(found?.page.editions ?? 0)}`} years, the median finish ran from *${finishMinute(r.lowest_s)}* to ${finishMinute(r.highest_s)}.` : '',
     fallback: 'Median finish by year.',
     figure: null,
   };
@@ -227,9 +216,10 @@ function courseSeries(ctx?: NuggetContext): Nugget {
 
 /**
  * The line under a course hero for a race with results in years that are not counted (review M9, November 20, 2026: a
- * Frankfurt 2024 runner read "2 counted editions, 2018–2019" and thought the year missing): the years, and how many of
- * them carry each tier, in the tier module's words ("Results also for 2022–2025 (4 with partial results)."). The page
- * links it to the edition table. A course whose every edition with results is counted has no such line.
+ * Frankfurt 2024 runner read "2 counted editions, 2018–2019" and thought the year missing): the years, said to be the
+ * ones the strip above draws as dashes ("Results for 2012 and 2013, not counted here"). The page links it to the edition
+ * table, which gives each year's tier (until December 22, 2026 the line counted the tiers too, and never said the words
+ * the dashes needed). A course whose every edition with results is counted has no such line.
  */
 function courseAlso(ctx?: NuggetContext): Nugget {
   const page = pageFor(ctx);
@@ -239,7 +229,7 @@ function courseAlso(ctx?: NuggetContext): Nugget {
     id: 'course.also', page: `/courses/${page?.slug ?? ''}`, denominator: 'none',
     values: { editions: other.length, first: other[0]?.year ?? NaN, last: other[other.length - 1]?.year ?? NaN },
     guard,
-    headline: guard ? `Results also for ${yearSpans(other.map((l) => l.year))} (${tierLine(countTiers(other.map((l) => l.tier)), count)}).` : '',
+    headline: guard ? `Results for ${yearSpans(other.map((l) => l.year))}, not counted here.` : '',
     fallback: 'Editions with results.',
     figure: null,
   };
@@ -327,13 +317,25 @@ function courseSlowdown(ctx?: NuggetContext): Nugget {
 }
 
 /**
- * At a glance (1): the net change over the first 5K of the supplied route, said only from 30 m either way (a flat start
+ * The net change over the first 5 km: on the corrected profile the hero draws and the planner's splits use, at the same
+ * 5.000 km point, wherever the course has one (AGENTS rule 7 keeps the planner off the supplied route, so the page moves
+ * to the planner's: until December 22, 2026 Boston's page said 238 ft and its planner 235 ft); else the supplied route's
+ * first section.
+ */
+export function firstFiveNet(page: CoursePageData | null): number {
+  const inst = page ? courseInstrument(page) : null;
+  if (inst?.source === 'corrected') return elevationAt(inst.profile, 5) - elevationAt(inst.profile, 0);
+  return page?.terrain?.[0]?.net_m ?? NaN;
+}
+
+/**
+ * At a glance (1): the net change over the first 5K (firstFiveNet), said only from 30 m either way (a flat start
  * sets no course apart) and never on a profile that reads the water under a bridge. Net, not climb: the elevation
  * section gives each 5K's climb.
  */
 function courseStart(ctx?: NuggetContext): CourseNugget {
   const page = pageFor(ctx);
-  const net = page?.terrain?.[0]?.net_m ?? NaN;
+  const net = firstFiveNet(page);
   const has = Number.isFinite(net);
   const guard = has && Math.abs(net) >= NET_MIN_M && !profileUnderWater(page);
   const word = net < 0 ? 'lower' : 'higher';
@@ -410,8 +412,8 @@ function courseLate(ctx?: NuggetContext): Nugget {
 
 /**
  * At a glance (3): the 5K section where the course's pacing parts most from the typical course's (each against its own
- * average pace), said from 3 points apart on a course with three or more editions, as one figure: "London’s first 5K
- * runs 3% quicker than on the typical course." Where no section parts that far, the course "paces much like the
+ * average pace), said from 3 points apart on a course with three or more editions, as one figure: "London runs 3%
+ * quicker than the typical course over the first 5K." Where no section parts that far, the course "paces much like the
  * typical course", which the glance says alone when nothing else sets the course apart.
  */
 function courseSignature(ctx?: NuggetContext): Nugget {
@@ -432,13 +434,13 @@ function courseSignature(ctx?: NuggetContext): Nugget {
   // One figure in runner words (critic round 4: the two percentages and their difference read as three numbers on one
   // screen): how far the section parts from the typical course's, each against its own average pace. The two
   // percentages behind it are the glance row's note and "All numbers".
-  const place = i === 0 ? 'first 5K' : i === SECTION_KM.length - 1 ? 'last stretch' : name;
+  const place = i === 0 ? 'over the first 5K' : i === SECTION_KM.length - 1 ? 'from 40K to the finish' : i > 0 ? `from ${SECTION_KM[i][0]}K to ${SECTION_KM[i][1]}K` : '';
   const side = apart > 0 ? 'slower' : 'quicker';
   return {
     id: 'course.signature', page: `/courses/${page?.slug ?? ''}#at-a-glance`, denominator: 'shape',
     values: { section: s?.signature_section ?? '', here, typical, points: pts, apart, editions: s?.editions ?? 0, typical_like: solid && Math.abs(pts) < SIGNATURE_MIN ? 1 : 0 },
     guard,
-    headline: `${display}’s ${place} runs *${Math.abs(apart)}% ${side}* than on the typical course.`,
+    headline: `${display} runs *${Math.abs(apart)}% ${side}* than the typical course ${place}.`,
     fallback: solid ? `${display} paces *much like the typical course*, 5K by 5K.` : 'Its pacing, 5K by 5K.',
     figure: guard ? { value: `${Math.abs(apart)}%`, unit: ` ${side}`, sr: `${Math.abs(apart)}% ${side}` } : null,
     key: solid ? `than on the typical course, at ${name}` : undefined,
@@ -458,7 +460,7 @@ const yearList = (ys: number[]) => (ys.length > 1 ? `${ys.slice(0, -1).join(', '
 /**
  * #finish-times: what the hero has not told (critic round 5: the hero's readout already gives its year's median). With
  * six or more editions whose first three and last three average five minutes or more apart, the trend ("The median
- * finish got 11 minutes quicker from the first three editions to the last three."); medians that spread under six
+ * Boston finish got 11 minutes quicker, first three editions to last three."); medians that spread under six
  * minutes, the window every one fell in, its ends rounded outward ("Every median finish fell between 4:10 and 4:16.");
  * otherwise the range, low end first, accenting the end that is not the hero's edition. A range end another edition
  * shares to the minute names both years. The line opens on the accented end, or on the latest edition other than the
@@ -495,6 +497,7 @@ function courseTimes(ctx?: NuggetContext): Nugget {
   const yearsAt = (end: { median_s: number }) => named.filter((e) => at(e) === at(end)).map((e) => e.year);
   const endText = (end: { median_s: number }) => (end === accent ? `*${at(end)}*` : at(end)) + ` in ${yearList(yearsAt(end))}`;
   const minutes = Math.round(Math.abs(drift) / 60);
+  const name = page?.display ?? '';
   return {
     id: 'course.times', page: `/courses/${page?.slug ?? ''}#finish-times`, denominator: 'course',
     values: {
@@ -504,18 +507,18 @@ function courseTimes(ctx?: NuggetContext): Nugget {
       other_year: ranged && lo && hi ? (other ?? lo).year : NaN, open_year: opening?.year ?? NaN, hero_year: hero ?? NaN,
     },
     guard,
-    // The medians are of the finishes with all splits (courses.json), not of every finish the results list holds: the
-    // sentence says so (November 20, 2026, lead decision D46: Los Angeles 2023 is 5:06 here and 5:17 on the race's list).
+    // The medians are of the finishes with all splits (courses.json), not of every finish the results list holds (lead
+    // decision D46: Los Angeles 2023 is 5:06 here and 5:17 on the race's list): the readout says so beside its count.
     headline: !lo || !hi ? ''
-      : trend ? `${ALL_SPLITS}, the median finish got *${minutes} minutes ${drift < 0 ? 'quicker' : 'slower'}* from the first three editions to the last three.`
-        : steady ? `${ALL_SPLITS}, every median finish fell between ${floorMinute(lo.median_s)} and ${ceilMinute(hi.median_s)}.`
-          : `${ALL_SPLITS}, the median finish ranged from ${endText(lo)} to ${endText(hi)}.`,
+      : trend ? `The median ${name} finish got *${minutes} minutes ${drift < 0 ? 'quicker' : 'slower'}*, first three editions to last three.`
+        : steady ? `Every median ${name} finish fell between ${floorMinute(lo.median_s)} and ${ceilMinute(hi.median_s)}.`
+          : `The median ${name} finish ranged from ${endText(lo)} to ${endText(hi)}.`,
     // Within a minute the median "held"; two editions read first to latest.
     fallback: eds.length >= 3 && lo && hi
-      ? (at(lo) === at(hi) ? `${ALL_SPLITS}, the median finish was *${at(lo)}* in every edition.` : `${ALL_SPLITS}, the median finish held within a minute: ${at(lo)} to *${at(hi)}*.`)
+      ? (at(lo) === at(hi) ? `The median ${name} finish was *${at(lo)}* in every edition.` : `The median ${name} finish held within a minute: ${at(lo)} to *${at(hi)}*.`)
       : eds.length === 2
-        ? (at(first) === at(last) ? `${ALL_SPLITS}, the median finish was *${at(first)}* in both ${first.year} and ${last.year}.` : `${ALL_SPLITS}, the median finish was ${at(first)} in ${first.year}, *${at(last)}* in ${last.year}.`)
-        : first ? `${ALL_SPLITS}, the median finish in ${first.year}: *${at(first)}*.` : 'Finish times by year.',
+        ? (at(first) === at(last) ? `The median ${name} finish was *${at(first)}* in both ${first.year} and ${last.year}.` : `The median ${name} finish was ${at(first)} in ${first.year}, *${at(last)}* in ${last.year}.`)
+        : first ? `The median ${name} finish in ${first.year}: *${at(first)}*.` : 'Finish times by year.',
     figure: null,
   };
 }
@@ -576,11 +579,13 @@ function courseTypes(ctx?: NuggetContext): Nugget {
 }
 
 /**
- * #slowdown's finding, over the strip of every course: this course's share and where it sits among the other courses
- * with three or more editions (the rest are hollow on the strip), as a count of them, "any other course" (or "every
- * course") when it is all of them, or "near the middle" where the counts above and below are within two of each other
- * (12 above and 12 below never reads as "lower"). A course with fewer editions itself says how many, and compares itself with the courses with three
- * or more, never the other way round. The scope is said every time, since the count leaves out the hollow dots.
+ * #slowdown's finding, over the strip of every course: how far the courses with three or more editions run, lowest to
+ * highest, each named, and where this course sits ("Across 20 courses, sustained slowdowns run from 20% in Valencia to
+ * 53% in Los Angeles. Boston sits at 23%."). A course that is itself an end is named there alone. A course with fewer
+ * editions is not one of the set, so it says how many years its share is from. The scope is the count, which leaves out
+ * the strip's small dots. The count of courses above and below stays in the values: it is the hero's line
+ * (course.standing), which the heading had repeated two screens on until December 22, 2026 (the site-ten review, round 3).
+ * "Near the middle" is within MIDDLE_SPREAD of as many above as below.
  */
 export const MIDDLE_SPREAD = 2;
 function courseAmong(ctx?: NuggetContext): Nugget {
@@ -600,20 +605,21 @@ function courseAmong(ctx?: NuggetContext): Nugget {
   const guard = !!s && s.editions >= 1 && n >= 5 && (middle || count > 0);
   const name = page?.display ?? 'This course';
   const share = pct(s?.slowdown ?? NaN);
-  // The accent never breaks across lines ("16 of the 24" stays together).
+  // The set the heading's range is over: the same courses the hero's line counts, and this one where it is of them.
+  const set = solid && s ? [...others, s] : others;
+  const end = (dir: 1 | -1) => set.reduce<(typeof set)[number] | undefined>((a, b) => (a && (b.slowdown - a.slowdown) * dir >= 0 ? a : b), undefined);
+  const lo = end(1), hi = end(-1);
+  // This course is an end where it prints an end's share, so no other course is named for a share it has too.
+  const isLow = solid && !!s && !!lo && printed(s.slowdown) === printed(lo.slowdown), isHigh = solid && !!s && !!hi && printed(s.slowdown) === printed(hi.slowdown);
+  // The accent never breaks across lines ("20% in Valencia" stays together).
   const nb = (t: string) => t.replace(/ /g, '\u00a0');
-  const side = fewer ? 'lower' : 'higher';
-  // The accent is the comparison's count with its set, in one unbroken span ("21 of 24"), and the set is named every
-  // time (critic round 5: "lower than 21 of the other courses" over a strip of 27 other dots read as a miscount). A
-  // course of fewer editions leads with how many it has and is not one of the set, so it says "courses", not "other".
-  const set = `${solid ? 'other ' : ''}courses with three or more counted editions`;
-  const than = count === n ? `${side} than *${nb(`all ${n}`)}* ${set}` : `${side} than *${nb(`${count} of ${n}`)}* ${set}`;
-  const from = `From its ${countWord(s?.editions ?? 0)} ${s?.editions === 1 ? 'counted edition' : 'counted editions'}`;
+  const at = (o: (typeof set)[number] | undefined, own: boolean) => (own ? `*${nb(`${share} in ${name}`)}*` : o ? `${pct(o.slowdown)} in ${displayCity(o.city)}` : '');
+  const range = `Across ${set.length} courses, sustained slowdowns run from ${at(lo, isLow)} to ${at(hi, isHigh)}.`;
   return {
     id: 'course.among', page: `/courses/${page?.slug ?? ''}#slowdown`, denominator: 'course',
-    values: { share: s?.slowdown ?? NaN, higher, lower, courses: n, editions: s?.editions ?? 0, middle: middle ? 1 : 0 },
+    values: { share: s?.slowdown ?? NaN, higher, lower, courses: n, editions: s?.editions ?? 0, middle: middle ? 1 : 0, set: set.length, lowest: lo?.slowdown ?? NaN, highest: hi?.slowdown ?? NaN },
     guard,
-    headline: middle ? `${name}’s ${share}: *${nb('near the middle')}* of the ${set}.` : solid ? `${name}’s ${share}: ${than}.` : `${from}, ${name}’s ${share} is ${than}.`,
+    headline: isLow || isHigh ? range : `${range} ${name}${solid ? '' : `, from ${s?.editions === 1 ? 'one year' : `${countWord(s?.editions ?? 0)} years`},`} sits at *${share}*.`,
     fallback: `${name} beside every course.`,
     figure: null,
   };
@@ -655,18 +661,11 @@ function courseGoal(ctx?: NuggetContext): Nugget {
 }
 
 /**
- * The warmest and coolest mornings' shares differ "by weather" from this many whole points; closer, the two read as
- * about the same share (critic round 4: Boston's 29% at 61°F against 25% at 38°F read as a warm-day effect). The sentence
- * never says "worst" (verify-courses bans rank words).
- */
-export const WEATHER_GAP = 5;
-
-/**
  * #weather: the warmest and coolest race mornings other than the hero's edition (critic round 5: the hero already tells
  * that year's share and its start; where it was the warmest or coolest morning, the hero says so once), at least the
- * screen's gap apart (5 °C). A share both mornings round to is said once; shares under WEATHER_GAP points apart are said
- * as one null ("Its warmest and coolest mornings had about the same share…"); a gap of WEATHER_GAP points or more is
- * told as two facts. Where the hero called its edition the warmest or coolest morning, the sentence opens "Apart from
+ * screen's gap apart (5 °C). A share both mornings round to is said once; any other pair is told as two facts, with
+ * no word on whether they are alike or apart (until December 22, 2026 shares under five points apart read "had about the
+ * same share": the one heading that said nothing, over two dots it did not name; the site-ten review, round 3). Where the hero called its edition the warmest or coolest morning, the sentence opens "Apart from
  * {year}". Where the other mornings are closer than the screen's gap, the guard fails and the page leaves #weather out
  * (round 6: a temperature span is not a finding). Held and copied editions are never named.
  */
@@ -690,8 +689,6 @@ function courseWeather(ctx?: NuggetContext): Nugget {
   const alone = (e: (typeof pool)[number]) => (['mi', 'km'] as const).every((u) => pool.filter((o) => temp(o.temp, u) === temp(e.temp, u)).length === 1);
   const guard = weatherShown(page) && !!hot && !!cool && hot.year !== cool.year && apartC >= minGap && alone(hot) && alone(cool);
   const same = guard && pct(hot!.slowdown) === pct(cool!.slowdown);
-  const gap = guard ? Math.abs(Math.round(hot!.slowdown * 100) - Math.round(cool!.slowdown * 100)) : NaN;
-  const quiet = guard && !same && gap < WEATHER_GAP;
   // Where the hero's edition, left out of the pool, was as warm as the warmest morning the section names or as cool as
   // the coolest (the hero's "its warmest morning", or a tie: October 21, 2026, Frankfurt 2019 and 2022 both at 57°F), the
   // section says it leaves that year out ("Apart from 2022, …"), so it never seems to deny what the hero has just shown
@@ -701,17 +698,15 @@ function courseWeather(ctx?: NuggetContext): Nugget {
   const lead = (rest: string) => (named ? `Apart from ${hero}, ${rest.charAt(0).toLowerCase()}${rest.slice(1)}` : rest);
   return {
     id: 'course.weather', page: `/courses/${page?.slug ?? ''}#weather`, denominator: 'course',
-    values: guard ? { hot_year: hot!.year, hot_temp: hot!.temp, hot_share: hot!.slowdown, cool_year: cool!.year, cool_temp: cool!.temp, cool_share: cool!.slowdown, editions: w.length, quiet: quiet ? 1 : 0, hero_year: hero ?? NaN, apart: named ? 1 : 0,
-      // Two facts accent the warmer morning's start; a null accents nothing.
-      accent_year: !same && !quiet ? hot!.year : NaN }
+    values: guard ? { hot_year: hot!.year, hot_temp: hot!.temp, hot_share: hot!.slowdown, cool_year: cool!.year, cool_temp: cool!.temp, cool_share: cool!.slowdown, editions: w.length, hero_year: hero ?? NaN, apart: named ? 1 : 0,
+      // The warmer morning's start is the accent, and its dot the chart's one orange mark.
+      accent_year: hot!.year }
       : { editions: w.length, coolest: lo, warmest: hi, hero_year: hero ?? NaN, accent_year: NaN },
     guard,
     // Two mornings whose shares round alike say the share once: the point is that it did not move.
-    // A quiet pair names the two mornings it compares, never "warm or cool" (round 6: two editions are not every morning).
     headline: guard ? both((u) => lead(same
-      ? `At ${temp(hot!.temp, u)} in ${hot!.year} and at ${temp(cool!.temp, u)} in ${cool!.year}, the same ${pct(hot!.slowdown)} had a sustained slowdown.`
-      : quiet ? `Its warmest and coolest mornings had about the same share of sustained slowdowns: ${pct(hot!.slowdown)} at ${temp(hot!.temp, u)}, ${pct(cool!.slowdown)} at ${temp(cool!.temp, u)}.`
-        : `At *${temp(hot!.temp, u)}* in ${hot!.year}, ${pct(hot!.slowdown)} had a sustained slowdown. At ${temp(cool!.temp, u)} in ${cool!.year}, ${pct(cool!.slowdown)}.`)) : '',
+      ? `At *${temp(hot!.temp, u)}* in ${hot!.year} and at ${temp(cool!.temp, u)} in ${cool!.year}, the same ${pct(hot!.slowdown)} had a sustained slowdown.`
+      : `At *${temp(hot!.temp, u)}* in ${hot!.year}, ${pct(hot!.slowdown)} had a sustained slowdown. At ${temp(cool!.temp, u)} in ${cool!.year}, ${pct(cool!.slowdown)}.`)) : '',
     fallback: both((u) => w.length >= 2 ? `Race mornings from ${temp(lo, u)} to ${temp(hi, u)}.` : w.length ? `One race morning: ${temp(lo, u)} at the start.` : 'Race mornings.'),
     figure: null,
   };

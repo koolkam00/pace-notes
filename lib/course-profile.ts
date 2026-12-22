@@ -45,9 +45,13 @@ export function gradeBehind(p: CourseProfile, km: number, stretchKm: number): nu
   return Math.round(((elevationAt(p, b) - elevationAt(p, a)) / run) * 1000) / 10;
 }
 
-/** A grade in words: "climbing 2.8%", "dropping 1.4%" or "level". */
-export function gradeWords(grade: number): string {
-  return Math.abs(grade) < LEVEL_PCT ? 'level' : `${grade > 0 ? 'climbing' : 'dropping'} ${Math.abs(grade).toFixed(1)}%`;
+/**
+ * A grade in words with the stretch it covers: "up 1.3% over the last mile", "down 1.4% over the last km" or "level over
+ * the last mile". The stretch is named, and shaded on the profile, because it ends at the place: at a summit "climbing
+ * 1.3%" beside a line already falling read as wrong (the site-ten review, round 3; December 22, 2026).
+ */
+export function gradeWords(grade: number, units: UnitSystem): string {
+  return `${Math.abs(grade) < LEVEL_PCT ? 'level' : `${grade > 0 ? 'up' : 'down'} ${Math.abs(grade).toFixed(1)}%`} over the last ${units === 'mi' ? 'mile' : 'km'}`;
 }
 
 /** How far over the course's median height, in feet, its highest late mile must stand for the instrument to open there. */
@@ -95,17 +99,17 @@ export function heightText(metres: number, units: UnitSystem): string {
 }
 
 /**
- * What the readout says of one place: its name ("Mile 21", "Km 33"), its height, the unit and, on a profile with grades,
- * the grade over the mile (kilometre) that ends there, in words. None at the start, and none at the finish, whose last
- * stretch is not a whole mile.
+ * What the readout says of one place: what it reads there ("Elevation at mile 21", "Elevation at km 33"), the height, the
+ * unit and, on a profile with grades, the grade over the mile (kilometre) that ends there, in words. None at the start,
+ * and none at the finish, whose last stretch is not a whole mile.
  */
 export function placeReading(p: CourseProfile, place: number, units: UnitSystem, graded: boolean): { label: string; value: string; unit: string; grade: string | null; spoken: string } {
   const km = placeKm(place, units), finish = place >= lastPlace(units);
-  const label = place <= 0 ? 'Start' : finish ? 'Finish' : `${units === 'mi' ? 'Mile' : 'Km'} ${place}`;
+  const label = `Elevation at ${place <= 0 ? 'the start' : finish ? 'the finish' : `${units === 'mi' ? 'mile' : 'km'} ${place}`}`;
   const value = heightText(elevationAt(p, km), units);
   const g = graded && !finish ? gradeBehind(p, km, units === 'mi' ? KM_PER_MILE : 1) : null;
-  const grade = g === null ? null : gradeWords(g);
-  return { label, value, unit: units === 'mi' ? 'ft' : 'm', grade, spoken: `${label}, ${value} ${units === 'mi' ? 'feet' : 'metres'}${grade ? `, ${grade}` : ''}` };
+  const grade = g === null ? null : gradeWords(g, units);
+  return { label, value, unit: units === 'mi' ? 'ft' : 'm', grade, spoken: `${label}: ${value} ${units === 'mi' ? 'feet' : 'metres'}${grade ? `, ${grade}` : ''}` };
 }
 
 /** The steps a height scale may count in, in feet and in metres. */
