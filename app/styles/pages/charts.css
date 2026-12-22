@@ -108,6 +108,7 @@
 .cx-grid { stroke: var(--rule); stroke-width: 1px; }
 .cx-zero, .cx-axis { stroke: var(--rule-strong); stroke-width: 1.25px; }
 .cx-tickmark { stroke: var(--rule-strong); stroke-width: 1.25px; }
+.cx-mean { stroke-width: 2px; }
 .cx-ref { stroke-width: 1.5px; stroke-dasharray: 4 3; fill: none; }
 .cx-line { fill: none; stroke-width: 2.5px; stroke-linejoin: round; stroke-linecap: round; }
 .cx-line.is-thin { stroke-width: 1.75px; }

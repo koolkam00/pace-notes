@@ -293,33 +293,37 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
   // The dot radius shrinks (to 2.5) until every swarm fits the frame.
   const avail = (ctx.fit ?? s.height ?? 300) - 28 - titleH - head - 8;
   let r = s.r ?? 4.5, rows: { g: StripSpec['groups'][number]; offs: number[]; lo: number; hi: number }[] = [];
+  // A mean marked at its place on the axis (a note with `mark`) is named under its row.
+  const footOf = (i: number) => (s.notes?.some((n) => n.mark && (n.row ?? 0) === i) ? 20 : 0);
   const layout = () => {
     const xs = scale(s.x.min, s.x.max, r + 2, W - r - 2);
     rows = s.groups.map((g) => {
       const offs = swarm(g.dots.map((d) => xs(d.v)), r);
       return { g, offs, lo: Math.min(0, ...offs) - r, hi: Math.max(0, ...offs) + r };
     });
-    return rows.reduce((h, row) => h + (many ? 20 : 0) + (row.hi - row.lo) + 12, 0);
+    return rows.reduce((h, row, i) => h + (many ? 20 : 0) + (row.hi - row.lo) + 12 + footOf(i), 0);
   };
   let need = layout();
   while (need > avail && r > 2.5) { r = Math.max(2.5, r - 0.25); need = layout(); }
   const xs = scale(s.x.min, s.x.max, r + 2, W - r - 2);
   // In a fixed frame a single swarm sits midway between its labels and the axis (the leaders grow to reach it).
+  // Rows of dots share a taller frame's spare height evenly, so they never crowd into its top half.
+  const between = ctx.fit && many ? Math.max(0, ctx.fit - 28 - titleH - (4 + head) - need) / rows.length : 0;
   const spare = ctx.fit && !many ? Math.max(0, ctx.fit - 28 - titleH - (4 + head) - need) : 0;
   // A note set above the first swarm needs room over it, which a page (no spare height) does not otherwise give.
   const lo0 = rows[0]?.lo ?? 0;
-  const lift = Math.max(0, ...(s.notes ?? []).filter((n) => (n.row ?? 0) === 0 && (n.dy ?? -10) < 0)
+  const lift = Math.max(0, ...(s.notes ?? []).filter((n) => !n.mark && (n.row ?? 0) === 0 && (n.dy ?? -10) < 0)
     .map((n) => 0.75 * T.note + 2 - (n.dy ?? -10) + lo0 - 4 - head));
   let y = 4 + head + Math.max(lift, spare / 2);
   // Under a group's name, a note set over a flat swarm (small dots in a short frame, as on a share card) would run
   // into the name, so the swarm drops by what the note lacks.
-  const under = (i: number, lo: number) => (many ? Math.max(0, ...(s.notes ?? []).filter((n) => (n.row ?? 0) === i && (n.dy ?? -10) < 0)
+  const under = (i: number, lo: number) => (many ? Math.max(0, ...(s.notes ?? []).filter((n) => !n.mark && (n.row ?? 0) === i && (n.dy ?? -10) < 0)
     .map((n) => 0.75 * T.note - (n.dy ?? -10) + lo - 4)) : 0);
   const laid = rows.map((row, i) => {
     const top = y, pad = under(i, row.lo);
-    const centre = y + (many ? 20 : 0) + pad - row.lo + 2;
-    y += (many ? 20 : 0) + pad + (row.hi - row.lo) + 12;
-    return { ...row, centre, top };
+    const centre = y + between / 2 + (many ? 20 : 0) + pad - row.lo + 2;
+    y += between + (many ? 20 : 0) + pad + (row.hi - row.lo) + 12 + footOf(i);
+    return { ...row, centre, top: top + between / 2 };
   });
   const bottom = Math.max(y, ctx.fit ? ctx.fit - 28 - titleH : 0);
   const height = bottom + 28 + titleH;
@@ -354,7 +358,11 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
       <line className="cx-axis" x1={0} x2={W} y1={bottom} y2={bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={bottom} left={0} right={W} ctx={ctx} />
       <XTitle a={s.x} y={height - 4} w={W} />
-      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined ? null : [xs(n.x), laid[n.row ?? 0]?.centre ?? 0])} />
+      {(s.notes ?? []).filter((n) => n.mark && n.x !== undefined).map((n, i) => {
+        const row = laid[n.row ?? 0], x = xs(n.x!), tone = n.tone === 'signal' ? 'signal' : 'ink';
+        return <line key={`m${i}`} className={`cx-mean ${strokeOf(tone)}`} x1={r1(x)} x2={r1(x)} y1={r1(row.centre + row.lo - 4)} y2={r1(row.centre + row.hi + 5)} />;
+      })}
+      <Notes notes={s.notes?.map((n) => (n.mark ? { ...n, dy: (laid[n.row ?? 0]?.hi ?? 0) + 19 } : n))} ctx={ctx} px={(n) => (n.x === undefined ? null : [xs(n.x), laid[n.row ?? 0]?.centre ?? 0])} />
     </g>
   );
   return { height, node };

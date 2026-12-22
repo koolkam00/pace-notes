@@ -39,11 +39,24 @@ p { margin: 0; }
 .is-wide .sc-s { font-size: 40px; }
 .is-wide.is-bare .sc-f { font-size: 200px; margin: 34px 0 26px; }
 .is-wide.is-bare .sc-s { max-width: 1000px; }
-.is-wide .sc-art { right: 64px; top: 104px; width: 520px; height: 404px; }
-.is-wide .sc-art.is-glyph { top: 124px; height: 340px; }
-.is-wide .sc-foot { left: 64px; right: 64px; bottom: 44px; height: 40px; font-size: 24px; }
+.is-wide .sc-art { right: 64px; top: 112px; width: 520px; height: 396px; }
+.is-wide.is-named .sc-art { top: 60px; height: 448px; }
+.is-wide .sc-foot { left: 64px; right: 64px; bottom: 44px; height: 40px; font-size: 28px; }
 .is-wide .sc-foot b { font-size: 32px; }
 .is-wide .sc-mark { width: 40px; height: 40px; }
+
+/* The kicker, the page's address and the sentence are read at about a quarter of this size on a phone, so none goes
+   under 26 px (December 22, 2026). */
+.is-wide .sc-k { font-size: 26px; letter-spacing: .08em; }
+/* A second figure ("45% men") stands under the first in ink, both a step smaller. */
+.is-wide .sc-f.is-first, .is-wide .sc-f.is-second { font-size: 118px; }
+.sc-f.is-first { margin-bottom: 0 !important; }
+.sc-f.is-second { margin-top: 0 !important; color: var(--ink); }
+/* A course card opens on the race's name, in the serif at the page heading's own cut. */
+.sc-n { font-family: var(--serif); font-weight: 440; font-optical-sizing: none; font-variation-settings: 'opsz' 40; letter-spacing: -.015em; line-height: 1.06; color: var(--ink); text-wrap: balance; }
+.is-wide .sc-n { font-size: 54px; }
+.is-wide.is-named .sc-f { margin-top: 24px; font-size: 140px; }
+.is-tall .sc-n { font-size: 80px; }
 
 /* Tall: the same content stacked, the drawing across the full width. */
 .sc.is-tall { width: 1080px; height: 1350px; }
@@ -51,6 +64,7 @@ p { margin: 0; }
 .is-tall .sc-k { font-size: 26px; }
 .is-tall .sc-f { margin: 44px 0 30px; font-size: 220px; }
 .is-tall .sc-f.is-words { font-size: 120px; }
+.is-tall .sc-f.is-first, .is-tall .sc-f.is-second { font-size: 180px; }
 .is-tall .sc-s { font-size: 62px; }
 .is-tall .sc-art { left: 72px; right: 72px; }
 .is-tall .sc-foot { left: 72px; right: 72px; bottom: 60px; height: 48px; font-size: 28px; }
@@ -66,7 +80,11 @@ p { margin: 0; }
 .sc-prof-base { stroke: var(--ink-3); }
 .sc-end { font-family: var(--sans); font-weight: 500; fill: var(--ink-3); }
 .sc-unit { fill: var(--fill-quiet); }
-.sc-unit.is-lit { fill: var(--signal); }
+.sc-unit.is-signal { fill: var(--signal); }
+.sc-unit.is-ink { fill: var(--ink-2); }
+.sc-part { font-family: var(--sans); font-weight: 600; fill: var(--ink-2); }
+.sc-part.is-signal { fill: var(--signal-ink); }
+.sc-climb { font-family: var(--sans); font-weight: 550; fill: var(--ink-2); }
 /* Tall with no drawing: the kicker stays at the top and the figure with its sentence stands as one block in the middle
    of the room under it, never on the foot under an empty field (December 19, 2026). */
 .is-tall.is-bare .sc-txt { bottom: 164px; display: flex; flex-direction: column; }
@@ -81,7 +99,7 @@ p { margin: 0; }
    serif with at most one plain line under it, standing in the middle of the room between the kicker and the foot. */
 .is-title .sc-txt { bottom: 114px; display: flex; flex-direction: column; }
 .is-title .sc-tt { margin: auto 0; padding-bottom: 12px; }
-.sc-t { margin: 0; font-family: var(--serif); font-weight: 440; font-optical-sizing: auto; font-size: 96px; line-height: 1.04; letter-spacing: -.022em; color: var(--ink); text-wrap: balance; }
+.sc-t { margin: 0; font-family: var(--serif); font-weight: 440; font-optical-sizing: none; font-variation-settings: 'opsz' 40; font-size: 92px; line-height: 1.06; letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
 .is-title.is-bare .sc-t { max-width: 980px; }
 .sc-t em { font-style: italic; color: var(--signal-ink); }
 .sc-t .nb { white-space: nowrap; }

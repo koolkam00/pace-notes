@@ -65,6 +65,8 @@ export type Note = {
   dy?: number;
   /** Draw a leader from the text to the point. */
   leader?: boolean;
+  /** A strip's note only: a short upright at `x` across its row (a mean at its true place on the axis), the text under it. */
+  mark?: boolean;
 };
 
 export type Ref = { axis: 'x' | 'y'; value: number; label?: string; tone?: 'signal' | 'ink' | 'quiet' };
