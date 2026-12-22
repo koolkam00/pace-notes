@@ -330,9 +330,6 @@ Replaced after the second review of the site-ten build, word for word, by sectio
 
 - Motion and accessibility: "the footer's Motion switch"
 
-<<<<<<< HEAD
-Changed on December 22, 2026 (review round 2 of the site-ten programme, runners and tools): `/runners` keeps no chapter rail and no night next card, the exception among the chain's pages without a reading of their own: a visitor comes there with one task, so the page is one input in the site's full column (`docs/RUNNERS_AND_REPORT.md`). `ChainFrame` is `/report`'s and the goal pages' alone. A tool opens on its main field, then its card (`docs/TOOLS.md`, Page anatomy). A verdict's italic is `--signal-ink` whether or not the race slowed.
-=======
 ### Moved December 22, 2026 (index pages, review round 2)
 
 Replaced on December 22, 2026 in "Colour", word for word: "The pacing-type charts elsewhere (`TypeRiver`, `LineProfile`, `TypeGlyph`) keep the six type colours."
@@ -346,4 +343,5 @@ Replaced on December 22, 2026 in "Components (the glyph)", word for word: "a too
 Replaced on December 22, 2026 in "Components (a row without its guard)", word for word: "A row whose guard fails keeps its title and its neutral sentence, bolds nothing, and draws no orange mark (a chapter row then has no glyph)."
 
 Replaced on December 22, 2026 in "Where each goes", word for word: "- **A list row that stands for several editions** (a race in a directory) prints a tier line as plain words with counts: `tierLine({ stamped_weaker_source: 6, held_for_review: 10 })` reads "6 verified, weaker source · 10 held for review", and one tier for all reads "16 verified". Partial editions read "3 with partial results", so the count is plainly one of editions; the pill stays "Partial results". The parts follow the table's order and add up to the editions shown; they are joined as the list rows join their facts (a no-break space, a middle dot, a space). The line is the row's text, not a badge, so it may carry counts and is never a link; the list's key line links the words to their definition once (`TierTerm`)."
->>>>>>> claude/site-ten
+
+Changed on December 22, 2026 (review round 2 of the site-ten programme, runners and tools): `/runners` keeps no chapter rail and no night next card, the exception among the chain's pages without a reading of their own: a visitor comes there with one task, so the page is one input in the site's full column (`docs/RUNNERS_AND_REPORT.md`). `ChainFrame` is `/report`'s and the goal pages' alone. A tool opens on its main field, then its card (`docs/TOOLS.md`, Page anatomy). A verdict's italic is `--signal-ink` whether or not the race slowed.
