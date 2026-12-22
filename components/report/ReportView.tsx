@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import Arrow from '@/components/ui/Arrow';
 import { runnerHandoffHref } from '@/lib/analytics-policy';
@@ -29,10 +29,9 @@ function Starts() {
  * then shows the race report, or, without nine valid times, the split check's made-up example report (labelled so) above
  * the two ways to make one, saying so when the link carried times it could not read. A link from a runner record
  * (via=runner) never carries g; its onward links keep the marker, so the pages they open are not recorded either.
- * Without JavaScript the page cannot read the address, so its HTML offers the two ways in a <noscript>. `crumbs` is the
- * chapter line, drawn on the server.
+ * Without JavaScript the page cannot read the address, so its HTML offers the two ways in a <noscript>.
  */
-export default function ReportView({ data, crumbs }: { data: ReportData; crumbs?: ReactNode }) {
+export default function ReportView({ data }: { data: ReportData }) {
   const [query, setQuery] = useState<Query | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -50,7 +49,6 @@ export default function ReportView({ data, crumbs }: { data: ReportData; crumbs?
   const splitLink = split && query ? (query.fromRecord ? runnerHandoffHref(split) : query.gender === 'all' ? split : `${split}&g=${query.gender}`) : null;
   return (
     <>
-      {crumbs ? <div className="reading-crumbs t-kicker report-crumbs no-print">{crumbs}</div> : null}
       {/* Mounted from the first render (and hidden until a report shows), so the section tracker finds it. */}
       <div className="report-tracked" data-track-section="report" hidden={!times}>
         {/* The split check with these times is one of the report's actions, in its share sheet: the page's one onward way is the closing stack. */}

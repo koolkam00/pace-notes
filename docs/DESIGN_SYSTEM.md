@@ -425,6 +425,8 @@ Replaced in "Components (Info pages)", word for word: "then short sections divid
 
 Replaced in "Components (Charts)", word for word: "`YearStrip`, `ElevationPace` and `TypeGlyph`."
 
+Changed on December 22, 2026 (review round 3 of the site-ten programme, runners and tools): `/runners` ends on `EndStrip` alone and `/report` on its way back to the search; neither has a chapter card, a chapter line or a rail (`ChainFrame` is the goal pages' alone). The runner search's row as a next door (`NextDoor`) says what the search does, never its chapter's share. In a tool's headline the one italic phrase is in signal ink on every tool (`.tool-nugget-text em`; ink until then). A race's labels in a runner's profile are one line of plain text (`.tier-plain` in `badge.css`). The predictor's half panel marks the typical finish in signal over quiet bars; the predictor's and the projector's strips say their axis in words above the plot.
+
 ### Replaced December 22, 2026 (the index pages, review round 3)
 
 Replaced on December 22, 2026 in "Components (the index row, round 3)", word for word: "(a chapter on `/research`: the title ends in a small arrow, the glyph is 144 × 72 from 1180 px and 80 × 40 on a phone) and `is-plain` (a story or an analysis: no glyph, since only a chapter's lead reading has a drawing recounted from its data)"

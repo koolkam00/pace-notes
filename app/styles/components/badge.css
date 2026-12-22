@@ -102,3 +102,13 @@ a.tier-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
 .tier-quiet { font-family: var(--sans); font-size: var(--t-label); font-weight: 400; line-height: 1.3; letter-spacing: 0; text-transform: none; color: var(--ink-3); }
 /* Where the confidence is itself the term (the definitions on /methodology), it titles its line as the badges beside it do. */
 dt .tier-quiet { font-weight: 600; color: var(--ink); }
+
+/* .tier-plain: a race's row in a runner's profile, whose labels, link words and exception read as one quiet line of plain
+   text with a dot between them, not a tick, an outlined pill and a dot side by side (December 22, 2026). The labels in
+   it are never links (the row is a checkbox label; its list links the words once). */
+.tier-plain { font-family: var(--sans); font-size: var(--t-small); font-weight: 400; line-height: 1.45; color: var(--ink-3); }
+.tier-plain .tier-tags { display: inline; }
+.tier-plain :is(.tier-badge, .tier-chip) { display: inline; padding: 0; border: 0; border-radius: 0; }
+.tier-plain :is(.tier-badge, .tier-chip, .tier-quiet) { font: inherit; color: inherit; }
+.tier-plain .tier-badge::before { content: none; }
+.tier-plain .tier-tags > * + *::before, .tier-plain > * + *::before { content: ' · '; }
