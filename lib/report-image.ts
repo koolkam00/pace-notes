@@ -111,11 +111,11 @@ export async function renderReportImage(model: ReportModel, units: UnitSystem): 
     const lit = s.tone === 'qualify';
     ctx.font = `600 28px ${SANS}`;
     ctx.fillStyle = c.ink;
-    ctx.fillText(s.mat, M, y + 31);
-    ctx.fillText(s.split, M + 150, y + 31);
+    ctx.fillText(s.label, M, y + 31);
+    ctx.fillText(s.split, M + 176, y + 31);
     ctx.font = `500 26px ${SANS}`;
     ctx.fillStyle = lit ? c.signalInk : c.ink3;
-    ctx.fillText(s.pace, M + 280, y + 31);
+    ctx.fillText(s.pace, M + 292, y + 31);
     const a = at(0);
     const b = at(s.vs);
     ctx.fillStyle = lit ? c.signal : c.quiet;

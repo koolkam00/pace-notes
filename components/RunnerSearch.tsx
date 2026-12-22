@@ -4,16 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useUnits } from './UnitsProvider';
 import type { UnitSystem } from '@/lib/units';
 import RunnerContext from './RunnerContext';
-import KeypadHint from './KeypadHint';
 import Arrow from './ui/Arrow';
 import { LinkTerm } from './ui/TierTag';
-import { keypadInput } from '@/lib/keypad';
 import type { CopyEdition } from '@/lib/duplicate-editions-shared';
 import type { ReportData } from '@/lib/report';
 import type { LinkedYears } from '@/lib/report-year';
 import { trackAnalytics } from '@/lib/analytics';
 import { unitHref } from '@/lib/unit-preference';
-import { pacingPatternHref } from '@/lib/tools/links';
 import { loadErrorText } from '@/lib/error-text';
 import { POSSIBLE_MATCH, inline, possibleMatchCount } from '@/lib/tiers';
 import {
@@ -21,7 +18,7 @@ import {
   type RunnerManifest, type RunnerMatch, type RunnerProfile, type RunnerRace, type RunnerSearchAllow, type RunnerSearchResult,
 } from '@/lib/runner-search';
 import ProfileView from './runner/ProfileView';
-import { MatchRows, NarrowForm, NoMatchNext, SearchMore, alikeRows, matchKey } from './runner/SearchResults';
+import { MatchRows, NarrowForm, NoMatchNext, SearchMore, alikeRows, matchKey, oneName } from './runner/SearchResults';
 import { NO_COPIES, RecordList, analysed, finishLabel, inCopyEdition, raceLabel } from './runner/records';
 import { displayName } from '@/lib/runner-search';
 
@@ -57,32 +54,6 @@ function stripLegacyQuery(value: string) {
   url.searchParams.delete('q');
   // A fresh state object: Next.js's patched replaceState then copies its own router state and adopts the clean address.
   window.history.replaceState({ runnerQuery: value }, '', url.pathname + url.search + url.hash);
-}
-
-/**
- * "Only know your finish time?": a time typed here opens the pacing-pattern analysis for finishes near it, at the whole
- * minute at or below it (the rule for every link between tools). The time goes only into that page's own address, which
- * analytics never reads. The tools' time reader loads on the first press, so the page does not carry it; without
- * JavaScript the form opens the analysis, which asks for the time itself.
- */
-export function FinishTimeStart() {
-  const { units } = useUnits();
-  const [text, setText] = useState('');
-  const [error, setError] = useState('');
-  return <form className="runner-start runner-start-time" action="/analyses/pacing-pattern" method="get" onSubmit={async event => {
-    event.preventDefault();
-    let seconds: number | null = null;
-    // The tools' one reader, for a marathon finish from 1:30:00 to 12:00:00: digits alone are the clock ("40530" is 4:05:30).
-    try { seconds = (await import('@/lib/tools/time')).readTime(text, { context: 'marathon', min: 5400, max: 43200 }).seconds; } catch { setError('The time could not be read. Reload the page and try again.'); return; }
-    const href = seconds === null ? null : pacingPatternHref(Math.floor(seconds / 60));
-    if (!href) { setError('Enter a time from 1:30:00 to 12:00:00, such as 4:05:30 or 40530.'); return; }
-    window.location.assign(unitHref(href, units));
-  }}>
-    <label htmlFor="runner-finish-time"><b>Only know your finish time?</b><span>Type it to see how finishes near it were paced.</span></label>
-    <div className="runner-start-fields"><input id="runner-finish-time" className="input" inputMode="decimal" autoComplete="off" spellCheck={false} placeholder="4:05:30" value={text} aria-invalid={error ? true : undefined} aria-describedby={error ? 'runner-finish-time-error' : undefined} onChange={event => { setText(keypadInput(event.target, event.nativeEvent)); setError(''); }} /><button className="btn btn-secondary runner-start-go" type="submit">See finishes</button></div>
-    <KeypadHint block />
-    {error && <p className="runner-note runner-start-error" id="runner-finish-time-error" role="alert">{error}</p>}
-  </form>;
 }
 
 /**
@@ -136,11 +107,13 @@ export function SelectedAnalysis({ races, manifest, units, copyEditions = NO_COP
 
 /**
  * The name search, its records and the selected races' analysis. The page (app/runners/page.tsx) writes the heading and
- * passes the ways in without a name (`starts`): under the search until one is made, then under the matches until a race
- * is chosen (a search that finds none has its own next steps); `report` is what the race report needs from the build.
+ * passes what the page is for (`dek`), a drawn example of a reading (`example`, until a search is made) and the ways in
+ * without a name (`starts`): under the search until one is made, then under the matches until a race is chosen (a search
+ * that finds none has its own next steps). From 900 px the search stands at the left and what it finds at the right, as
+ * on the tools. `report` is what the race report needs from the build.
  * The field and its button work from the first paint: a search made while the search data still loads waits for it.
  */
-export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts, wet, years }: { copyEditions?: readonly CopyEdition[]; report?: ReportData; starts?: ReactNode; wet?: string[]; years?: LinkedYears }) {
+export default function RunnerSearch({ copyEditions = NO_COPIES, report, dek, example, starts, wet, years }: { copyEditions?: readonly CopyEdition[]; report?: ReportData; dek?: ReactNode; example?: ReactNode; starts?: ReactNode; wet?: string[]; years?: LinkedYears }) {
   const { units } = useUnits();
   const [manifest, setManifest] = useState<RunnerManifest | null>(null);
   const [manifestError, setManifestError] = useState('');
@@ -168,10 +141,14 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts,
   // Once the selection is viewed its bar folds to a quiet row ("3 races selected · Edit"): the orange button comes back
   // only when the selection changes (which sets the view aside), and Edit opens the chips to remove one.
   const [editing, setEditing] = useState(false);
+  // A surname alone asks for a first name, and that field is then the screen's one search: the first form folds to a row
+  // with Change (December 22, 2026: two fields and two Search buttons stood on one screen, the filled one for the old query).
+  const [formOpen, setFormOpen] = useState(false);
   const searchController = useRef<AbortController | null>(null);
   const profileController = useRef<AbortController | null>(null);
   const profileHeading = useRef<HTMLHeadingElement>(null);
   const analysisRef = useRef<HTMLDivElement>(null);
+  const splitRef = useRef<HTMLDivElement>(null);
   // True once the visitor has pressed Search in this visit: only then does the "add a first name" field take focus
   // (a search restored by Back or a reload must not open a phone's keyboard).
   const pressed = useRef(false);
@@ -180,8 +157,8 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts,
   const runSearch = useCallback(async (value: string, source: RunnerManifest) => {
     searchController.current?.abort(); profileController.current?.abort();
     const controller = new AbortController(); searchController.current = controller;
-    setProfile(null); setOpened(null); setProfileLoading(null); setProfileError(''); setResult(null); setAllow({}); setMoreLoading(false); setPage(0); setSearchError(''); setListOpen(true);
-    if (!normalizeRunnerName(value)) { setSearched(''); setSearchError('Enter a recorded name.'); setSearchLoading(false); return; }
+    setProfile(null); setOpened(null); setProfileLoading(null); setProfileError(''); setResult(null); setAllow({}); setMoreLoading(false); setPage(0); setSearchError(''); setListOpen(true); setFormOpen(false);
+    if (!normalizeRunnerName(value)) { setSearched(''); setSearchError('Type a first and last name.'); setSearchLoading(false); return; }
     setSearched(value.trim()); setSearchLoading(true);
     trackAnalytics('runner_search_submitted', {});
     try {
@@ -237,11 +214,11 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts,
     window.addEventListener('popstate', restore); return () => { window.clearTimeout(timer); window.removeEventListener('popstate', restore); };
   }, [manifest, runSearch]);
 
-  /** Opens the reading of the chosen races and brings it under the header. */
+  /** Opens the reading of the chosen races and brings the row that names it, with the answer right under it, under the header. */
   const view = (races: RunnerRace[], source: RunnerManifest) => {
     trackAnalytics('race_comparison_opened', { selection: races.length === 1 ? 'one' : 'multiple', availability: races.every(race => analysed({ race, manifest: source }, copyEditions)) ? 'eligible' : races.some(race => analysed({ race, manifest: source }, copyEditions)) ? 'mixed' : 'limited' });
     setConfirmed([...races]); setEditing(false);
-    requestAnimationFrame(() => analysisRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    requestAnimationFrame(() => splitRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' }));
   };
   const openProfile = async (row: RunnerMatch) => {
     if (!manifest) return;
@@ -279,7 +256,9 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts,
   const visibleMatches = runnerSearchPage(matches, page);
   const alike = useMemo(() => manifest ? alikeRows(matches, manifest) : new Map<string, string>(), [matches, manifest]);
   // Only with matches: the empty page renders no number (a throwing toLocaleString must fail the results, not hydration).
-  const namesFound = matches.length ? `${count(matches.length)} matching ${matches.length === 1 ? 'name' : 'names'}` : '';
+  const found = matches.length ? `${count(matches.length)} ${matches.length === 1 ? 'match' : 'matches'}` : '';
+  // A list of one recorded name says it once, in the heading, and its rows lead with their races.
+  const name = useMemo(() => oneName(matches), [matches]);
   const pages = Math.ceil(matches.length / RUNNER_PAGE_SIZE);
   const selectedKeys = useMemo(() => new Set(selected.map(race => race.key)), [selected]);
   // The records the open profile lists, each with its tags and (without a pacing view) its details.
@@ -315,36 +294,38 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, starts,
   // The reading is open: the steps that led to it fold to one line, so the answer is the first thing under the heading.
   const folded = !!confirmed && !editing && selected.length > 0 && !noMatch;
   const foldedLabel = !selected.length ? '' : selected.length === 1 && manifest ? `${displayName(selected[0].name)} · ${raceLabel(selected[0], manifest)}` : selectionCount;
+  const narrowing = !!result && !searchLoading && !searchError && (!!alone || matches.length > NARROW_ABOVE) && oneWord;
   const opening = result?.stage === 2 ? (allow.beginnings ? 'Names that start with these words. ' : 'No recorded name has exactly these words, so these are names that start with them. ') : '';
 
   return <>
-    <div className="runner-split">
+    <div className={`runner-split${folded ? ' is-folded' : ''}`} ref={splitRef}>
     <div className="runner-side" hidden={folded}>
-    <form className="runner-search-form ph-no-capture" role="search" onSubmit={event => {
+    {dek}
+    {narrowing && !formOpen ? <p className="runner-results-row"><b>{searched}</b><button type="button" className="btn btn-tertiary" onClick={() => { setFormOpen(true); requestAnimationFrame(() => document.getElementById('runner-name')?.focus()); }}>Change</button></p> : null}
+    <form className="runner-search-form ph-no-capture" role="search" hidden={narrowing && !formOpen} onSubmit={event => {
       event.preventDefault();
       submit(query);
-    }}><label htmlFor="runner-name" className="runner-search-label">Recorded name</label><div className="runner-search-fields"><input id="runner-name" className="input" type="search" enterKeyHint="search" autoComplete="name" maxLength={120} value={query} onChange={event => setQuery(event.target.value)} placeholder="First and last name" aria-describedby="runner-name-help" /><button className={`btn ${selected.length && !confirmed ? 'btn-secondary' : 'btn-primary'} runner-search-go`} type="submit" aria-busy={busy || undefined}>{busy ? 'Searching…' : 'Search'}</button></div><p id="runner-name-help" className="runner-note">Marathons and half marathons. A first name and a surname work best.</p></form>
+    }}><label htmlFor="runner-name" className="runner-search-label">Runner’s name</label><div className="runner-search-fields"><input id="runner-name" className="input" type="search" enterKeyHint="search" autoComplete="name" maxLength={120} value={query} onChange={event => setQuery(event.target.value)} placeholder="First and last name" aria-describedby="runner-name-help" /><p id="runner-name-help" className="runner-note">First and last name work best. Marathons and half marathons.</p><button className={`btn ${selected.length && !confirmed ? 'btn-secondary' : 'btn-primary'} runner-search-go`} type="submit" aria-busy={busy || undefined}>{busy ? 'Searching…' : 'Search'}</button></div></form>
     {waiting !== null && <p className="runner-note runner-status" role="status">Finding matching names…</p>}
     {manifestError && <div className="runner-error" role="alert"><p>{manifestError}</p><button type="button" className="btn btn-secondary is-compact" onClick={() => setManifestRetry(value => value + 1)}>Try again</button></div>}
     {searchError && <div className="runner-error" role="alert"><p>{searchError}</p>{searched && <button type="button" className="btn btn-secondary is-compact" onClick={() => manifest && void runSearch(searched, manifest)}>Try again</button>}</div>}
     {searchLoading && <p className="runner-note runner-status" role="status">Finding matching names…</p>}
+    {!searched && starts}
     </div>
     <div className="runner-main">
-    {!searched && starts}
+    {!searched && !busy && example}
     <div className="runner-steps" hidden={folded}>
     {manifest && searched && result && !searchLoading && !searchError && <section className="runner-results ph-no-capture" aria-labelledby="runner-results-title">{profile && !listOpen && matches.length > 0
-      ? <p className="runner-results-row"><span id="runner-results-title"><b>{searched}</b> · {alone ? `${count(alone.names)} names` : namesFound}</span><button type="button" className="btn btn-tertiary" onClick={() => setListOpen(true)}>Change</button></p>
+      ? <p className="runner-results-row"><span id="runner-results-title"><b>{searched}</b> · {alone ? `${count(alone.names)} names` : found}</span><button type="button" className="btn btn-tertiary" onClick={() => setListOpen(true)}>Change</button></p>
       : <>
       {/* A very common word typed alone leads with how many names hold it and asks for a first name; the few records
           stored under that one word follow, under their own smaller line (review round 1, December 19, 2026: "3
           matching names" read as the whole answer for a surname 44,365 names hold). */}
-      <h2 id="runner-results-title" className="runner-h"><span role="status">{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? namesFound : result.more ? 'No name listed yet' : 'No matching recorded name'}</span></h2>
-      {alone ? null : <p className="runner-note">{matches.length ? `${opening}For “${searched}”. People can share a name: check the races before combining them.` : deadEnd && !result.capped ? 'Try the spelling on the original result, a surname, or fewer name parts.' : `For “${searched}”.`}</p>}
-      {(alone || matches.length > NARROW_ABOVE) && oneWord && <NarrowForm key={searched} surname={searched} focus={pressed.current} busy={busy} onNarrow={narrow} />}
-      {alone && matches.length > 0 && <p className="runner-note runner-under">{matches.length === 1 ? 'One record is stored under that one word:' : `${count(matches.length)} records are stored under that one word:`}</p>}
-      {/* Each row as a runner recognizes a race: one race by its label, year and distance ("Washington 2014 · marathon"),
-          several by their counts, each distance apart, and their span. */}
-      {matches.length > 0 && <MatchRows rows={visibleMatches} manifest={manifest} openKey={opened ? matchKey(opened) : null} loadingKey={profileLoading} onOpen={row => void openProfile(row)} alike={alike} />}
+      <h2 id="runner-results-title" className="runner-h"><span role="status">{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? `${found} for ${name ?? `“${searched}”`}` : result.more ? 'No name listed yet' : 'No matching recorded name'}</span></h2>
+      {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : deadEnd && !result.capped ? 'Try the spelling on the original result, a surname, or fewer name parts.' : `For “${searched}”.`}</p>}
+      {narrowing && <NarrowForm key={searched} surname={searched} focus={pressed.current} busy={busy} onNarrow={narrow} />}
+      {alone && matches.length > 0 && <p className="runner-note runner-under">{`${count(matches.length)} ${matches.length === 1 ? 'is' : 'are'} listed with no other name than “${searched}”:`}</p>}
+      {matches.length > 0 && <MatchRows rows={visibleMatches} manifest={manifest} openKey={opened ? matchKey(opened) : null} loadingKey={profileLoading} onOpen={row => void openProfile(row)} alike={alike} named={!!name} />}
       {pages > 1 && <nav className="runner-pagination" aria-label="Search result pages"><button type="button" className="btn btn-secondary is-compact" disabled={page === 0} onClick={() => setPage(value => value - 1)}>Previous</button><span>{count(page * RUNNER_PAGE_SIZE + 1)}–{count(Math.min(matches.length, (page + 1) * RUNNER_PAGE_SIZE))} of {count(matches.length)}</span><button type="button" className="btn btn-secondary is-compact" disabled={page + 1 >= pages} onClick={() => setPage(value => value + 1)}>Next</button></nav>}
       <SearchMore result={result} searched={searched} busy={moreLoading} onMore={step => void loadMore(step)} />
       {deadEnd && <NoMatchNext />}

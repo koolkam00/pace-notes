@@ -13,7 +13,7 @@ import { useWidth } from '@/components/viz/useSize';
 import { fitTicks } from '@/components/tools/ticks';
 import { runnerHandoff } from '@/lib/analytics-policy';
 import { loadInsight, type Archetype, type Archetypes } from '@/lib/insights';
-import { pctSigned, qualifies, reportLink, toneOf, windowCells, windowCheck } from '@/lib/report-shared';
+import { pctSigned, qualifies, reportLink, sectionSpan, timesVerdict, toneOf, verdictWords, windowCells, windowCheck } from '@/lib/report-shared';
 import { loadShard, type PaceBandIndex, type PaceBandShard } from '@/lib/tools/data';
 import type { PaceBandCell } from '@/lib/tools/pace-band-data';
 import { MARATHON_KM, MATS_KM, perUnit } from '@/lib/tools/pace';
@@ -508,7 +508,7 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
   // One short status line for screen readers, updated only when no field is being typed in.
   const verdict = reading ? verdictOf(reading) : null;
   // The grid's own line announces a problem (role="alert"), so the status line says nothing then.
-  const settled = view === 'l' ? '' : verdict && shownTimes && !stale ? `${verdict.kicker}. ${pctSigned(verdict.value, 0)}: ${verdict.line} Finish ${formatDuration(shownTimes[8], true)}.` : '';
+  const settled = view === 'l' ? '' : verdict && shownTimes && !stale ? `${verdict.kicker}. ${verdict.change ? `${verdict.change}: ` : ''}${verdict.line} Finish ${formatDuration(shownTimes[8], true)}.` : '';
   const status = useHeld(settled, editing);
 
   const hintId = `${formId}-grid-hint`;
@@ -631,8 +631,8 @@ type TypeResult = { name: string; arch: Archetype; index: number; all: Archetype
  * The night card: the verdict and every section against the runner's own 5–20K pace. A plain calculation from the
  * visitor's own times, so it carries no badge (AGENTS.md); the data beat under it carries the page's one.
  */
-function ResultCard({ reading, units, isExample, finish }: { reading: SplitReading; units: UnitSystem; isExample: boolean; finish: number }) {
-  const verdict = verdictOf(reading, isExample);
+export function ResultCard({ reading, units, isExample, finish }: { reading: SplitReading; units: UnitSystem; isExample: boolean; finish: number }) {
+  const verdict = verdictOf(reading);
   return (
     <section className="tool-reading night split-check-headline" aria-labelledby="split-check-title">
       <div className="tool-reading-head">
@@ -642,7 +642,7 @@ function ResultCard({ reading, units, isExample, finish }: { reading: SplitReadi
         <h2 className="tool-reading-title" id="split-check-title">{verdict.kicker}</h2>
       </div>
       <p className="split-check-readout">
-        <b>{pctSigned(verdict.value, 0)}</b>
+        {verdict.change ? <b>{verdict.change}</b> : null}
         <span>{verdict.line}</span>
       </p>
       <SectionBars reading={reading} units={units} example={isExample} />
@@ -698,23 +698,15 @@ function ResultRest({ times, reading, units, gender, compareOptions, compareOpen
 }
 
 /**
- * The reading on the night card: the section that decides the verdict, against the runner's own 5–20K pace. With a
- * sustained slowdown, the section it began in; without one, the slowest 5K after 20K.
+ * The reading on the night card: the verdict the race report and the runner view give for the same nine times, from the
+ * one function they share (lib/report-verdict.ts timesVerdict), so the section and the percentage are the same on all
+ * three (scripts/verify-report.cjs renders the card and the report side by side).
  */
-function verdictOf(r: SplitReading, example = false): { kicker: string; value: number; qualifies: boolean; line: string } {
-  const vs = r.vsBaseline;
-  // "You" is the visitor's own race: the made-up example is spoken of in the third person until they type (critic round 5).
-  const [own, base] = example ? ['This race’s', `its ${BASE}`] : ['Your', `your ${BASE}`];
-  if (r.slowdown && r.onsetKm !== null) {
-    const i0 = (r.onsetKm - 20) / 5 + 4;
-    return { kicker: `Sustained slowdown from ${matLabel(r.onsetKm)}`, value: vs[i0], qualifies: true,
-      line: `${own} ${secName(i0)} against ${base} pace.` };
-  }
-  let worst = 4;
-  for (let i = 5; i < 8; i += 1) if (vs[i] > vs[worst]) worst = i;
-  const v = vs[worst];
-  return { kicker: 'No sustained slowdown', value: v, qualifies: false,
-    line: v > -0.02 ? `${own} slowest 5K after 20K, ${secName(worst)}, against ${base} pace.` : `Every 5K after 20K was quicker than ${base} pace; ${secName(worst)} came closest.` };
+function verdictOf(r: SplitReading): { kicker: string; change: string | null; line: string } {
+  const v = timesVerdict(r);
+  return { kicker: v.slowdown ? `Sustained slowdown from ${v.onsetKm}K` : 'No sustained slowdown',
+    change: v.worst ? `+${v.worst.off}` : null,
+    line: v.worst ? `Slowest ${sectionSpan(v.worst.index)}, against the pace from 5K to 20K.` : verdictWords(v).rest };
 }
 
 /* ------------------------------------------------------------------ */
@@ -769,18 +761,20 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
   // every place is taken, on its halo.
   const placed: Box[] = [];
   const right = m.l + iw;
-  const lineName = (text: string, yLine: number, from: number, also: Box[]) => {
+  const lineName = (text: string, yLine: number, from: number, also: Box[], atStart = false) => {
     const w = text.length * 6.3 + 4;
-    const spots = [{ x: right, anchor: 'end' as const, dy: -6 }, { x: right, anchor: 'end' as const, dy: 14 }, { x: from + 2, anchor: 'start' as const, dy: -6 }, { x: from + 2, anchor: 'start' as const, dy: 14 },
+    const all = [{ x: right, anchor: 'end' as const, dy: -6 }, { x: right, anchor: 'end' as const, dy: 14 }, { x: from + 2, anchor: 'start' as const, dy: -6 }, { x: from + 2, anchor: 'start' as const, dy: 14 },
       // Beside the line's own start, at its height: on a phone the name is wider than a section, and this place is clear of every bar.
       { x: from - 4, anchor: 'end' as const, dy: 4 }];
+    // The 25% line starts at 20K, over the quicker sections' empty space: its name stands at that end first, clear of the
+    // last bars' figures (December 22, 2026: "25% slower" was printed over the finish's "+22%").
+    const spots = atStart ? [all[4], all[2], all[3], all[0], all[1]] : all;
     const boxOf = (p: typeof spots[number]): Box => ({ x0: p.anchor === 'end' ? p.x - w : p.x, x1: p.anchor === 'end' ? p.x : p.x + w, y0: yLine + p.dy - 11, y1: yLine + p.dy + 3 });
     const spot = spots.find((p) => { const box = boxOf(p); return box.x0 >= m.l && box.y0 >= 0 && box.y1 <= H - m.b + 2 && ![...bars, ...also, ...placed].some((other) => hit(box, other)); }) ?? spots[0];
     placed.push(boxOf(spot));
     return { text, x: spot.x, y: yLine + spot.dy, anchor: spot.anchor };
   };
   const baseLine: Box = { x0: m.l, x1: right, y0: yB - 2, y1: yB + 2 };
-  const names = [lineName(`${BASE} pace ${fmtPace(reading.baseline, units)}`, yB, m.l, [rule]), lineName('25% slower', yT, x(20), [baseLine])];
   // On a phone the sections are too narrow for every figure: only the accent bars keep theirs (or, with none, the
   // slowest 5K after 20K); the Values table under the card has every section.
   const anyQualify = reading.vsBaseline.some((_, i) => toneOf(reading, i) === 'qualify');
@@ -802,12 +796,14 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     if (!below && ly < 12) { below = true; ly = start(true); }
     for (let k = 0; k < 10; k += 1) {
       const box = { x0: cx - w / 2, x1: cx + w / 2, y0: ly - 11, y1: ly + 2 };
-      if (![...bars.filter((_, j) => j !== i), rule, ...placed].some((p) => hit(box, p))) { placed.push(box); break; }
+      if (!bars.some((p, j) => j !== i && hit(box, p))) { placed.push(box); break; }
       ly += below ? 13 : -13;
     }
     ly = Math.max(12, Math.min(ly, H - m.b + 10));
     return { i, cx, ly, text, tone: toneOf(reading, i) };
   });
+  // The lines' names go where the figures leave room, so a figure always sits right under its own bar.
+  const names = [lineName(`${BASE} pace ${fmtPace(reading.baseline, units)}`, yB, m.l, [rule]), lineName('25% slower', yT, x(20), [baseLine], true)];
   const xTicks = fitTicks([0, 10, 20, 30, 40].map((km) => ({ x: x(km), label: km ? `${km}K` : 'Start' })), width);
   const qualifying = reading.vsBaseline.map((v, i) => (i >= 4 && i <= 7 && qualifies(v) ? secName(i) : null)).filter(Boolean);
   const aria = `Each section's pace against ${example ? 'the race’s' : 'your'} ${BASE} pace of ${fmtPace(reading.baseline, units)}; 25% slower is ${fmtPace(reading.baseline * 1.25, units)}. `

@@ -1,6 +1,6 @@
 import { matLabel } from '@/lib/units';
 import { copyEditionOf, type CopyEdition } from '@/lib/duplicate-editions-shared';
-import { LinkLabel, LinkTier, RecordTag, SplitTierTag, TagGroup, TierTag, TimingClassTag } from '@/components/ui/TierTag';
+import { LinkTier, RecordTag, SplitTierTag, TagGroup, TierTag, TimingClassTag } from '@/components/ui/TierTag';
 import { recordWords, type NoReportReason, type RecordOffer } from '@/lib/tiers';
 import { NO_FINISH, POINTS_KM, TIERS, displayName, raceFinish, runnerDuration, runnerLink, type RunnerEdition, type RunnerManifest, type RunnerRace } from '@/lib/runner-search';
 
@@ -63,26 +63,27 @@ export function EditionLabels({ edition, link = false }: { edition: RunnerEditio
 }
 
 /**
- * A link's confidence as its row shows it: quiet words for a link that keys a runner; the pill and the quiet words
- * for a possible match, with the screen that left a keyed tier without a runner key (the lookup's `w`, per result).
+ * A link's confidence as its row shows it, in quiet words, with the screen that left a keyed tier without a runner key
+ * (the lookup's `w`, per result).
  */
 export function RaceLink({ race }: { race: RunnerRace }) {
   const { confidence, keyed, screened } = runnerLink(race.link);
   if (!confidence) return null;
-  if (keyed) return <LinkTier confidence={confidence} keyed />;
-  return <LinkLabel confidence={confidence} keyed={false} reason={screened ? race.screen : null} link={false} />;
+  // The words say what they describe ("Link confidence: Low, no age"): a bare "Low" could mean anything. A possible
+  // match stands under the heading that says it is one, so its row draws no pill (December 22, 2026).
+  return <LinkTier confidence={confidence} keyed={keyed} reason={screened ? race.screen : null} labelled />;
 }
 
 /**
  * A row of a runner's own results shows its link's words only when they are not "High": the list's key line says
- * "High" once (components/runner/ProfileView.tsx). A possible match always shows its pill and its words.
+ * "High" once (components/runner/ProfileView.tsx). A possible match shows its words unless its list says them for all.
  */
 export const showsLinkWords = (race: RunnerRace): boolean => race.possible || race.link !== '2';
 
 /**
  * One recorded race as a row: the race and year and its recorded finish, then its edition's labels (every row shows
  * its tier) with a short tag only for the exception, and, where the row is one of several linked results, its link's
- * confidence. A possible match also says the name it was recorded under when the heading does not. The recorded age,
+ * confidence in words on the same line. A possible match also says the name it was recorded under when the heading does not. The recorded age,
  * gender, the full reason and the record's key are in its "Recorded details" disclosure (RecordedDetails).
  */
 export function RunnerRecordDetails({ race, manifest, copyEditions = NO_COPIES, linked = false, recordedAs = false }: Shown & {
@@ -97,8 +98,7 @@ export function RunnerRecordDetails({ race, manifest, copyEditions = NO_COPIES, 
   return <>
     <strong>{raceLabel(race, manifest)}</strong>
     <span className="runner-recorded-finish"><span className="sr-only">Recorded finish: </span>{finishLabel(race)}</span>
-    <span className="runner-race-tags"><EditionLabels edition={edition} /><RecordTag {...status} className={status.reason === 'copy_edition' ? 'runner-ineligible runner-copy' : 'runner-ineligible'} /></span>
-    {linked ? <span className="runner-race-link"><RaceLink race={race} /></span> : null}
+    <span className="runner-race-tags"><EditionLabels edition={edition} />{linked ? <span className="runner-race-link"><RaceLink race={race} /></span> : null}<RecordTag {...status} className={status.reason === 'copy_edition' ? 'runner-ineligible runner-copy' : 'runner-ineligible'} /></span>
     {recordedAs ? <span className="runner-race-as">Recorded as {displayName(race.name)}</span> : null}
   </>;
 }

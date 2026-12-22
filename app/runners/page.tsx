@@ -1,15 +1,12 @@
-import ChainFrame from '@/components/ChainFrame';
 import ChapterEnd from '@/components/ChapterEnd';
-import RunnerSearch, { FinishTimeStart } from '@/components/RunnerSearch';
+import RunnerSearch from '@/components/RunnerSearch';
+import ExampleRace from '@/components/runner/ExampleRace';
 import Arrow from '@/components/ui/Arrow';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { copyEditions } from '@/lib/duplicate-editions';
 import { readingOf } from '@/lib/nuggets';
 import { pageMetadata } from '@/lib/seo';
 import { reportData } from '@/lib/split-check-server';
-import { getStudyEvidence } from '@/lib/research-data';
-import { approxWords } from '@/lib/nuggets/format';
-import { capitalize } from '@/lib/nuggets/build';
 import { coursePages } from '@/lib/course-page';
 import { profileUnderWater } from '@/lib/nuggets/courses';
 import { LINKED_BY_NAME, LINKED_REVIEW_HREF, LINKED_YEAR_WORDS, getLinkedEditions, linkedEditionReading } from '@/lib/linked-server';
@@ -34,40 +31,37 @@ function linkedYears(): LinkedYears {
 // A name lookup, not a page for search results: noindex (lib/seo-routes NOINDEX), and searches never enter the address.
 export const metadata = pageMetadata({
   title: 'Find a runner | Pace Notes',
-  description: 'Find your race in every named result, paste your splits or start from your finish time, then explore pacing, peers, weather and a race report.',
+  description: 'Find your race in every named result, paste your splits or compare your finish time, then explore pacing, peers, weather and a race report.',
   path: '/runners',
   noindex: true,
 });
 
 /**
  * /runners (the redesign spec, section 7.12; the site-ten spec, section 0.3): reached from the navigation, so it opens on
- * the task under the menu's own words ("Find a runner": one of the five places, so no chapter line over it; December 19,
- * 2026), with one line that says what to do. The study's rate (how often a finish had a sustained slowdown, in words)
- * reads under the search, on the row that leads to the split check, where it says what a reading will tell (review round
- * 1, December 19, 2026: it opened the dek, ahead of the instruction). The H1 and its dek, then the search (usable from
- * the first paint) and two ways in without a name, in one column (centred from 900 px; from 1180 px beside the chapter rail, the
- * chain's frame). Ends on the closing stack: back to the split check (chapter 10's first page), on to chapter 11.
+ * the task under the menu's own words ("Find a runner": one of the five places, so no chapter line over it). One input,
+ * the name (December 22, 2026: a finish-time field with a button of its own and a chapter rail had stood beside it); the
+ * ways in without a name are two ruled links. What a reading looks like is drawn once, from the split check's made-up
+ * race, until a search is made. No rail either: from 900 px the search stands at the left and what it finds at the right,
+ * in the site's full column, as on the tools. Ends on the closing stack: back to the split check (chapter 10's first
+ * page), on to chapter 11.
  */
 export default function RunnersPage() {
-  const rate = (getStudyEvidence()?.rate ?? NaN) / 100;
   // The cities whose route profile reads the water under a bridge (New York, Dubai): as on their course pages, the
   // runner view shows no climb for them.
   const wet = [...coursePages().values()].filter(profileUnderWater).map(page => page.city);
   // Read at build time from the verified story manifest, so the page carries the copy editions and their counts, and the
   // race report's hashes, opening groups and pacing-type cohort.
-  return <ChainFrame path="/runners"><div className="runner-page">
-    <header className="runner-head">
-      <h1 className="t-title">Find a runner</h1>
-      <p className="runner-dek">Type a name to open a recorded race.</p>
-    </header>
+  return <div className="runner-page">
+    <header className="runner-head"><h1 className="t-title">Find a runner</h1></header>
     <div className="runner-work">
-      <RunnerSearch copyEditions={copyEditions()} report={reportData()} wet={wet} years={linkedYears()} starts={<nav className="runner-starts" aria-label="Start without a name">
-        <ul className="runner-rows">
-          <li><Link className="runner-start" href="/tools/split-check"><b>Have your splits? Paste them</b><span>{Number.isFinite(rate) ? `${capitalize(approxWords(rate, 'finishes'))} had a sustained slowdown. See whether yours did, section by section.` : 'Each section’s pace, the sustained-slowdown reading and a race report.'}</span><Arrow /></Link></li>
-          <li><FinishTimeStart /></li>
-        </ul>
-      </nav>} />
+      <RunnerSearch copyEditions={copyEditions()} report={reportData()} wet={wet} years={linkedYears()}
+        dek={<p className="runner-dek">Find a finish by name and, where splits were recorded, see how the race was paced.</p>}
+        example={<ExampleRace />}
+        starts={<nav className="runner-starts" aria-label="Start without a name"><ul className="runner-rows">
+          <li><Link className="runner-start" href="/tools/split-check"><b>Paste your splits</b><span>Have your 5K times? See where the race slowed.</span><Arrow /></Link></li>
+          <li><Link className="runner-start" href="/tools/compare"><b>Compare your finish</b><span>Only know the time? See where it sits.</span><Arrow /></Link></li>
+        </ul></nav>} />
     </div>
     <ChapterEnd path="/runners" readingOf={readingOf} track={false} />
-  </div></ChainFrame>;
+  </div>;
 }

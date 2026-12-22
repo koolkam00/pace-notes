@@ -705,6 +705,9 @@ export function displayName(name: string): string {
 /** How many results a search row stands for. */
 export const matchResults = (row: RunnerMatch): number => row.edition !== null ? 1 : row.onlyPossible || row.marathons + row.halves === 0 ? row.possible : row.marathons + row.halves + row.possible;
 
+/** Whether a row holds nothing but possible matches: no result the data joins to a runner, and more than one that may be. */
+export const onlyPossible = (row: RunnerMatch): boolean => row.onlyPossible || (row.edition === null && row.marathons + row.halves === 0);
+
 /**
  * Whether a row's name is exactly what was typed: its search words are the typed words, no more (word order, case,
  * accents and a trailing country code aside). A row of a longer name ("Ana Maria Example" for "ana example") is not.
@@ -717,7 +720,9 @@ export function exactName(row: Pick<RunnerMatch, 'name'>, typed: readonly string
 /**
  * The rows in the order the page lists them. With the typed query, the rows whose name is exactly what was typed come
  * first (M7, November 20, 2026: a common name's exact rows had come after every longer variant). Then, in each of the
- * two groups, by the shown name without its punctuation ("(Smith), Clara" sorts as "clara smith"); under one name the
+ * two groups, the rows with a result of their own before the rows of possible matches alone (December 22, 2026: a common
+ * name opened on a page of nothing but piles of low-confidence links), and by the shown name without its punctuation
+ * ("(Smith), Clara" sorts as "clara smith"); under one name the
  * rows that hold several results first (the most first), then single races by race and year, newest first. Plain
  * string order, so every browser lists them alike.
  */
@@ -725,9 +730,9 @@ export function sortMatches(rows: RunnerMatch[], manifest: Pick<RunnerManifest, 
   const typed = query === undefined ? [] : queryTokens(query, 1);
   const keyed = rows.map(row => {
     const edition = row.edition === null ? null : manifest.editions[row.edition];
-    return { row, exact: exactName(row, typed) ? 0 : 1, name: normalizeName(displayName(row.name)), results: matchResults(row), race: edition ? edition.city : '', year: edition ? edition.year : row.lastYear };
+    return { row, exact: exactName(row, typed) ? 0 : 1, possible: onlyPossible(row) ? 1 : 0, name: normalizeName(displayName(row.name)), results: matchResults(row), race: edition ? edition.city : '', year: edition ? edition.year : row.lastYear };
   });
-  keyed.sort((a, b) => a.exact - b.exact || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || b.results - a.results || (a.race < b.race ? -1 : a.race > b.race ? 1 : 0) || b.year - a.year ||
+  keyed.sort((a, b) => a.exact - b.exact || a.possible - b.possible || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || b.results - a.results || (a.race < b.race ? -1 : a.race > b.race ? 1 : 0) || b.year - a.year ||
     a.row.shard - b.row.shard || a.row.position - b.row.position || (a.row.name < b.row.name ? -1 : a.row.name > b.row.name ? 1 : 0));
   return keyed.map(entry => entry.row);
 }
