@@ -309,7 +309,15 @@ Server-rendered reference pages under `/tools`. Every number on them is computed
 - *The choices.* Under 900 px they stay a sheet. From 900 px they open in the left column under the row ("Change" becomes "Done"), so the answer beside them changes in view; no scrim, no dialog.
 - *The picture is a slider* (`role="slider"`, in the tab order, `aria-valuetext` the answer sentence): Left and Right move one minute, Home and End go to the picture's ends. Its description is a visually hidden line before it. Gridline labels sit at the right and move left while the time is in the right quarter; the ring stays inside the plot at either edge.
 - *The share row* is "Share" (where the browser has it), "Copy link" and "Save image". The image (`lib/tools/compare-image.ts`, 1080 × 1350, the night ground: the kicker, the share in the night signal, its sentence, the crowd with the needle and ring, the site's address and "Not a prediction") is drawn on a canvas in the browser from the words and numbers the page shows, by a module loaded on the first press; it makes no request and sends nothing (rule 18). A touch device's share sheet saves it; elsewhere it downloads as `pace-notes-compare.png`. "Link copied" and "Saved" are in `--signal-ink` with no fill.
-- *Layout.* The page has no crumb line (no tool has one since December 22, 2026; the breadcrumb JSON-LD stays). From 900 px the left column (field, row, course line, door) is sticky under the header and the closing row spans the container; from 600 px the form is at most 36rem wide; the plot's height grows with the width (`clamp(142px, 30vw, 270px)`, 240 px from 900 px).
+- *Layout.* The page has no crumb line (no tool has one since December 22, 2026; the breadcrumb JSON-LD stays). From 900 px the columns start level with the planner's, with no rule over them, nothing is sticky, the door stands at the foot of the left column and the closing row spans the container; from 600 px the form is at most 36rem wide; the plot's height grows with the width (`clamp(142px, 30vw, 270px)`, 240 px from 900 px).
+
+**Review round 3 (December 22, 2026).** Each recounted or asserted by `verify-compare`, or by S1's `compare at the foot`:
+- *The foot of the page.* On desktop the two columns were sticky in the grid that also holds the badge and share row, and slid over it. S1 now scrolls the page to its foot at 1000, 1200 and 1440 px, with the choices shut and open, and fails if anything in the columns reaches the row.
+- *The wider group's line* (`widerLine`). A comparison narrower than every finish has, in the course line's place, the same time in the wider group: for a race, the same sex and age across every race ("Across all races, the same 3:30 is ahead of N% of finishes by women aged 30 to 39."); for a sex or age across every race, everyone ("Among everyone, …"). It reads groups the page has already loaded, so the 100-finish floor holds, and is absent at either end of the scale.
+- *The door* names a chosen race and opens the planner on its course ("Plan Boston at 3:30", `?course=boston&goal=3:30`). A race the planner does not offer keeps "Plan a race at …" (`unplanned`, read at build time from `plannerCourses()`; none under the current release, and the verifier compares the list with the built planner).
+- *Near an edge* both shares stand on the ring's open side ("5% faster · 95% slower"); only a ring pinned at an edge has one label.
+- *The note under the picture* is one count, on one line on a phone: "Also counted: 28,913 finishes outside 2:00 to 7:00." (`undrawnWords`; `pace-notes-marathon-half-20261113-1113`, December 22, 2026).
+- *The saved image* balances its sentence and has the picture's title ("Finishes in each minute", or the step drawn) and labelled gridlines.
 - *The goal field* (shared with the planner): its message is the range alone, "Enter a time from 1:30 to 8:00.", with no "Showing your last valid …" clause (`TimeField` `big`), and an emptied field shows the time still in use as a quiet placeholder. The other time fields keep the clause.
 - The axis title of a wide-column picture reads "Finishes in each 5-minute span" (`stepWords`).
 
@@ -620,3 +628,9 @@ Replaced on December 22, 2026 in "Page anatomy" and the comparison (review round
 In "Two drawings, no third", word for word:
 
 > Any other time (a race, a mat, a pace, a target) is the compact form, `large`: the reading face on the same ink underline, no buttons. The split check's nine boxes are the one exception.
+
+### Replaced on December 22, 2026 (compare, review round 3)
+
+Under "Compare your finish", in *Layout*, word for word:
+
+> From 900 px the left column (field, row, course line, door) is sticky under the header and the closing row spans the container;
