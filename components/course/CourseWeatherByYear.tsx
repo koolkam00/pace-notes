@@ -29,11 +29,12 @@ export { WEATHER_MIN_MORNINGS };
  * "#weather", only where the warmest and coolest race mornings are at least 5 °C apart (the contrast is the beat's whole
  * point) and there are three or more: every morning a dot, start temperature against the share of finishes with a
  * sustained slowdown. The sentence compares the warmest and coolest mornings other than the hero's edition (the hero
- * tells that one, course.weather): the two it names are inked and labelled by year, no key, never joined (a line across
+ * tells that one, course.weather): the two it names are labelled by year, no key, never joined (a line across
  * the cloud would read as a trend, "warmer, therefore"); the year an "Apart from {year}" sentence sets aside is labelled
  * quietly on its quiet dot, so the sentence names nothing the chart does not show. The readout opens on the warmer
- * morning the sentence names (until December 19, 2026 on a prompt) and no dot is orange (a picked one draws larger in
- * ink); both axes are titled in words; where the other mornings are too close to compare, the page
+ * morning the sentence names (until December 19, 2026 on a prompt), whose dot is the one in orange; the morning read out
+ * wears the open ink ring with its year beside it, whichever it is, and the others are grey dots, the two the sentence
+ * names labelled in ink (December 22, 2026, review round 3: the picked dot had been a larger ink dot among ink dots); both axes are titled in words; where the other mornings are too close to compare, the page
  * leaves the section out (round 6; the page's contents drop its chip too). The y scale runs from zero on the baseline
  * to the round ten above the dots, both labelled, and the readout names the measure. Elsewhere the mornings are in
  * "All numbers".
@@ -57,9 +58,9 @@ export default function CourseWeatherByYear({ page }: { page: CoursePageData }) 
   const yTicks = Array.from({ length: Math.round((top * 10) / yStep) + 1 }, (_, k) => top - (k * yStep) / 10).map((v) => ({ value: Math.max(0, v), label: pct(Math.max(0, v)) }));
   const chart = (units: UnitSystem) => (
     <Scatter points={weather.map((e) => ({ id: String(e.year), x: e.temp, y: e.slowdown, label: String(e.year), key: `${e.year}, at the start`, value: temp(e.temp, units), inPair: inPair(e.year), named: v.apart === 1 && e.year === v.hero_year }))}
-      keys={[]} side={[{ label: 'had a sustained slowdown', values: weather.map((e) => pct(e.slowdown)) }]}
+      keys={[]} side={[{ label: 'had a sustained slowdown', values: weather.map((e) => pct(e.slowdown)), after: ' had a sustained slowdown' }]}
       xDomain={[lo - pad, hi + pad]} yDomain={[0, top]} xTicks={tempTicks(lo - pad, hi + pad, units)}
-      yTicks={yTicks} gridMax={yTicks.length} pairLine={false} selected={String(pair[0] ?? weather[weather.length - 1].year)}
+      yTicks={yTicks} gridMax={yTicks.length} pairLine={false} pickLabels accent={String(v.accent_year)} selected={String(pair[0] ?? weather[weather.length - 1].year)}
       yTitle="Share of finishes with a sustained slowdown" axisTitle={{ start: 'Temperature at the start' }}
       label={`Start temperature against sustained slowdown, ${weather.length} ${display} race mornings`} height={150} heightMd={200} />
   );

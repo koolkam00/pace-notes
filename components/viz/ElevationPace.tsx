@@ -3,6 +3,7 @@ import ChartFrame from './ChartFrame';
 import Axis from './Axis';
 import Plot, { Baseline, Gridlines } from './Plot';
 import Scrubber from './Scrubber.client';
+import { AxisTitle } from './FrameHead';
 import { areaPath, linear, linePath, pc } from './scale';
 import { fitClass, textWidth } from './labels';
 
@@ -26,7 +27,7 @@ export type PaceSection = { label: string; startKm: number; endKm: number; pct: 
  * keeps a 44 px touch target. */
 const FIT_MIN = 0.4;
 
-export default function ElevationPace({ km, metres, relief, reliefLabel, sections, focus, focusTo, initial, label, readoutKeys, lead = 'pace', values, height = 150, heightMd = 190, fit = false, blocksTitle, against }: {
+export default function ElevationPace({ km, metres, relief, reliefLabel, sections, focus, focusTo, initial, label, readoutKeys, lead = 'pace', values, height = 150, heightMd = 190, fit = false, blocksTitle, against, heights, title, stretch }: {
   km: number[]; metres: number[]; relief: number; sections: PaceSection[]; focus?: number;
   /** The last section of a washed stretch that starts at `focus` (two neighbouring climbs named as one). */
   focusTo?: number;
@@ -47,14 +48,22 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   fit?: boolean;
   /** What the blocks' figures are, in words with their unit, on a line above the blocks. */
   blocksTitle?: ReactNode;
+  /** A height scale: labelled gridlines at these heights (metres, on the profile's own datum), with the axis's `title`. */
+  heights?: { value: number; label: string }[];
+  title?: ReactNode;
+  /** The washed stretch of two or more sections as one stop of its own, where the readout opens: the climb the heading
+   *  names ("25–35K, climbing 334 ft"), before the steppers go 5K by 5K. It stands between its sections. */
+  stretch?: { label: string; climb: string; said?: string; after?: string };
 }) {
   const total = km[km.length - 1] || 42.195;
   const x = linear([0, total]);
-  const floor = Math.min(...metres);
+  // A labelled height scale stands on its own lowest line and reaches its highest; without one, the profile's extremes.
+  const floor = heights?.length ? heights[0].value : Math.min(...metres);
+  const ceiling = heights?.length ? heights[heights.length - 1].value : Math.max(...metres);
   const top = reliefLabel ? 0.2 : 0.08;
   // The share of the full height this course's relief takes on the shared scale (with the same top margin), so a metre
   // is as many pixels here as on every other course page.
-  const share = fit ? Math.min(1, Math.max(FIT_MIN, top + (1 - top) * ((Math.max(...metres) - floor) / Math.max(1, relief)))) : 1;
+  const share = fit ? Math.max(FIT_MIN, Math.min(heights?.length ? Infinity : 1, top + (1 - top) * ((ceiling - floor) / Math.max(1, relief)))) : 1;
   // On its own labelled scale the lowest point stands a little above the baseline, so the line never runs along it and
   // reads as clipped; the labelled top line stays at the lowest point plus the relief.
   const bottom = reliefLabel ? 0.05 : 0;
@@ -63,6 +72,9 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   const start = initial ?? focus ?? 0;
   const last = focus !== undefined && focusTo !== undefined && sections[focusTo] && focusTo >= focus ? focusTo : focus ?? 0;
   const labelRight = !!sections[start] && x((sections[start].startKm + sections[start].endKm) / 2) < 0.5;
+  // The scale's labels stand at the end of the plot where the profile meets fewer of them.
+  const met = (from: number, to: number) => (heights ?? []).filter((h) => line.some(([px, py]) => px >= from && px <= to && Math.abs(py - (y(h.value) - 9 / (height * share))) * height * share < 11)).length;
+  const heightSide = met(0, 0.1) <= met(0.9, 1) ? 'left' : 'right';
   const plot = (
     <Plot paths={(
       <>
@@ -73,6 +85,7 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
       {/* The wash stays inside the plot: under a labelled top line it starts there, not above it. */}
       {focus !== undefined && sections[focus] ? <rect className="a-signal" x={pc(x(sections[focus].startKm))} width={pc(x(sections[last].endKm) - x(sections[focus].startKm))} y={reliefLabel ? pc(top) : '0'} height={reliefLabel ? pc(1 - top) : '100%'} /> : null}
       {/* The top line's label hides below the plot width it fits (200% zoom); the chart's name keeps the relief. */}
+      {heights?.length ? <Gridlines max={heights.length} side={heightSide} lines={heights.map((h) => ({ y: y(h.value), label: h.label }))} /> : null}
       {reliefLabel ? <Gridlines lines={[{ y: top }]} /> : null}
       {/* On the side away from where the needle opens, so the needle never runs through it (critic round 5: a flat
           course opened on 5–10K, under a label at the left). */}
@@ -102,17 +115,23 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
       <Axis ticks={[0, 10, 20, 30, 40].map((k) => ({ x: x(k), label: k === 0 ? 'Start' : `${k}K` })).concat([{ x: 1, label: 'Finish' }])} />
     </>
   );
+  // The stops: the sections, and the washed stretch between the two halves of itself.
+  type Stop = { label: string; km: number; pct: string; climb: string; after: string };
+  const stops: Stop[] = sections.map((s) => ({ label: s.label, km: (s.startKm + s.endKm) / 2, pct: s.said ?? s.display, climb: s.climb, after: ` ${s.said === 'level' ? 'with' : 'than'} ${against}` }));
+  const spot = stretch && focus !== undefined && last > focus ? focus + Math.ceil((last - focus) / 2) : -1;
+  if (stretch && spot >= 0) stops.splice(spot, 0, { label: stretch.label, km: (sections[focus!].startKm + sections[last].endKm) / 2, pct: stretch.said ?? '', climb: stretch.climb, after: stretch.after ?? '' });
+  const opens = spot >= 0 ? spot : start;
   const points = {
-    x: sections.map((s) => x((s.startKm + s.endKm) / 2)),
-    keys: sections.map((s) => `${s.label}, ${readoutKeys[lead === 'climb' ? 0 : 1].toLowerCase()}`),
-    values: sections.map((s) => (lead === 'climb' ? s.climb : s.said ?? s.display)),
+    x: stops.map((s) => x(s.km)),
+    keys: stops.map((s) => `${s.label}, ${readoutKeys[lead === 'climb' ? 0 : 1].toLowerCase()}`),
+    values: stops.map((s) => (lead === 'climb' ? s.climb : s.pct)),
     // "4% slower than the same 5K on every course" where the page says what the pace is against.
-    side: [{ label: readoutKeys[lead === 'climb' ? 1 : 0], values: sections.map((s) => (lead === 'climb' ? s.said ?? s.display : s.climb)),
-      ...(against && lead === 'climb' ? { after: sections.map((s) => ` ${s.said === 'level' ? 'with' : 'than'} ${against}`) } : {}) }],
+    side: [{ label: readoutKeys[lead === 'climb' ? 1 : 0], values: stops.map((s) => (lead === 'climb' ? s.pct : s.climb)),
+      ...(against && lead === 'climb' ? { after: stops.map((s) => s.after) } : {}) }],
   };
   return (
     <ChartFrame className="elevation-pace" label={label} height={Math.round(height * share)} heightMd={Math.round(heightMd * share)}
-      scrub={<Scrubber points={points} initial={start} detents={[...new Set([start, ...(focus !== undefined ? [focus] : [])])]} label={label} axis={axis} stepName="section">{plot}</Scrubber>}
+      scrub={<Scrubber points={points} initial={opens} title={title ? <AxisTitle>{title}</AxisTitle> : undefined} detents={[...new Set([opens, ...(spot < 0 && focus !== undefined ? [focus] : [])])]} label={label} axis={axis} stepName="section">{plot}</Scrubber>}
       values={values}
     />
   );

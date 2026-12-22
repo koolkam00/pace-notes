@@ -123,7 +123,7 @@ export default function CityPage({ params }: { params: { city: string } }) {
       <CourseNumbers page={page} />
       {/* The course's share row (the site-ten spec, section 6). */}
       <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" /></div>
-      <CourseOthers display={page.display} alike={page.shapedLike} />
+      <CourseOthers display={page.display} curve={page.summary.curve} alike={page.shapedLike} />
     </div>
   );
 }

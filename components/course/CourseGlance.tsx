@@ -4,7 +4,8 @@ import { getNugget, type Nugget } from '@/lib/nuggets';
 import type { CourseNugget } from '@/lib/nuggets/courses';
 import type { Courses } from '@/lib/insights';
 import { readInsight } from '@/lib/insights-server';
-import type { CoursePageData } from '@/lib/course-page';
+import { courseInstrument, type CoursePageData } from '@/lib/course-page';
+import { elevationAt } from '@/lib/course-profile';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { sectionLabel } from '@/lib/nuggets/format';
 import { SECTION_BOUNDS } from '@/lib/viz/format';
@@ -36,9 +37,10 @@ const line = (p: readonly (readonly [number, number])[]) => p.map(([px, py], i) 
  * dashed level at the start's height, so the end sits plainly below it (or above). The figure beside it says how far.
  */
 function StartViz({ page }: { page: CoursePageData }) {
-  const g = page.geometry!;
-  const cut = Math.min(g.elevation_m.length - 1, Math.max(1, Math.round(5 / g.elevation_step_km)));
-  const first = g.elevation_m.slice(0, cut + 1);
+  // The corrected profile where the course has one (firstFiveNet reads the same two ends), else the route file's.
+  const g = page.geometry!, inst = courseInstrument(page), cut = 20;
+  const own = (km: number) => g.elevation_m[Math.min(g.elevation_m.length - 1, Math.round(km / g.elevation_step_km))];
+  const first = Array.from({ length: cut + 1 }, (_, i) => { const km = (5 * i) / cut; return inst?.source === 'corrected' ? elevationAt(inst.profile, km) : own(km); });
   const lo = Math.min(...first), hi = Math.max(...first);
   const pad = 6;
   const x = (i: number) => pad + (i / cut) * (W - 2 * pad);
@@ -88,27 +90,25 @@ function SignatureViz({ curve, typical, at }: { curve: number[]; typical: number
 /**
  * One row alone is the section's finding (its sentence is the H2), so it gets a chart a runner can read (critic round 5:
  * a 96 × 40 sparkline beside its caption was the smallest mark on the page): the course's pace 5K by 5K against its own
- * average (slower up, the average a solid hairline), the typical course dashed (a line of words over the plot says which is which), the section
- * the sentence names washed, its point in signal, at the column's width.
+ * average (slower up), the typical course dashed, each line named at its own end, on labelled lines at the average and 5%
+ * (10%) either side; the section the sentence names washed, its point in signal and, where the sentence gives the gap to
+ * the typical course, that gap bracketed with its figure (December 22, 2026, review round 3).
  */
-function ShapeChart({ display, curve, typical, at }: { display: string; curve: number[]; typical: number[]; at: number }) {
+function ShapeChart({ display, curve, typical, at, gap }: { display: string; curve: number[]; typical: number[]; at: number; gap?: string }) {
   const span = Math.max(2, ...curve.map((v) => Math.abs(v)), ...typical.map((v) => Math.abs(v)));
-  const top = Math.ceil(span + 0.5);
+  const step = span > 11 ? 10 : 5;
+  const top = Math.max(step + 1, Math.ceil(span + 1));
+  const courseUp = curve[8] >= typical[8];
   const name = SECTION_BOUNDS[at] ? sectionLabel(...SECTION_BOUNDS[at]) : '';
   return (
-    <>
-    {/* What the two lines are, in words over the plot: they run too close for a name on each (December 22, 2026; until
-        then a key under it). */}
-    <p className="glance-shape-words">Pace 5K by 5K, slower up. Solid: {display}. Dashed: the typical course.</p>
-    <LineProfile x={curve.map((_, i) => i + 0.5)} xDomain={[0, 9]} yDomain={[-top, top]}
+    <LineProfile x={curve.map((_, i) => i + 0.5)} xDomain={[-1.1, 9]} yDomain={[-top, top]}
       xTicks={[{ value: 0, label: 'Start' }, { value: 2, label: '10K' }, { value: 4, label: '20K' }, { value: 6, label: '30K' }, { value: 8, label: '40K' }]}
-      refs={[{ value: 0, label: 'Average pace' }]} washes={[{ from: at, to: at + 1, fill: true }]}
+      title="Slower (+) or quicker (−) than average pace" gridSide="left" gridMax={3} yTicks={[step, 0, -step].map((v) => ({ value: v, label: v ? `${v > 0 ? '+' : '−'}${step}%` : '0' }))} washes={[{ from: at, to: at + 1, fill: true }]}
       layers={[{ id: 'shape', label: display, series: [{ id: 'typical', values: typical, dashed: true }, { id: 'course', values: curve, tone: 'ink' }],
-        // The row's sentence names the section, so the chart marks it (the wash and the point) without a second label,
-        // which met "Average pace" at 195-320 px.
+        labels: [{ x: 8.5, y: curve[8], text: display, tone: 'ink', prefer: courseUp ? 'above' : 'below' }, { x: 8.5, y: typical[8], text: 'Typical course', tone: 'quiet', prefer: courseUp ? 'below' : 'above' }],
+        ...(gap ? { bracket: { x: at + 0.5, y0: typical[at], y1: curve[at], label: gap } } : {}),
         points: [{ x: at + 0.5, y: curve[at], kind: 'reading' }] }]}
       label={`${display}’s pace 5K by 5K against its own average, the typical course beside it; ${name} marked`} height={132} heightMd={176} />
-    </>
   );
 }
 
@@ -165,7 +165,7 @@ export default function CourseGlance({ page }: { page: CoursePageData }) {
     const at = s.signature_section ? page.sections.indexOf(s.signature_section) : -1;
     // Alone, the H2 says the one figure (critic round 4: the two curves' percentages beside it read as three numbers), so
     // the row is its chart, drawn wide.
-    if (single && curve && at >= 0) return { id, figure: null, key: n.key!, wide: <ShapeChart display={display} curve={curve} typical={typicalCurve} at={at} /> };
+    if (single && curve && at >= 0) return { id, figure: null, key: n.key!, wide: <ShapeChart display={display} curve={curve} typical={typicalCurve} at={at} gap={n.figure?.value} /> };
     return { id, figure: figureOf(n), key: n.key!, viz: curve && at >= 0 ? <SignatureViz curve={curve} typical={typicalCurve} at={at} /> : undefined };
   });
   const wide = single ? rows[0].wide : null;

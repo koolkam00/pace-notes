@@ -1,17 +1,16 @@
-import { Elevation } from '@/components/story/Units';
 import ElevationPace from '@/components/viz/ElevationPace';
 import { getNugget } from '@/lib/nuggets';
 import { profileUnderWater } from '@/lib/nuggets/courses';
 import { sectionLabel } from '@/lib/nuggets/format';
-import { routeClimb, type CoursePageData } from '@/lib/course-page';
+import type { CoursePageData } from '@/lib/course-page';
 import { getCityData, terrainSections } from '@/lib/analysis-server';
 import { EXAMPLE_PROFILE } from '@/lib/analysis-profile';
 import { hm } from '@/lib/nuggets/format';
-import { signedWhole, terrainReading } from '@/lib/terrain-reading';
+import { signedWhole } from '@/lib/terrain-reading';
 import type { UnitSystem } from '@/lib/units';
 import { SECTION_BOUNDS } from '@/lib/viz/format';
 import ByUnits from '@/components/ui/ByUnits.client';
-import { CourseSection, Fact, Said } from './Fact';
+import { CourseSection, Said } from './Fact';
 
 /** A section's pace against the same 5K elsewhere in words, from the whole percent its block shows: "4% slower", "2% quicker", "the same". */
 const paceWords = (v: number) => { const r = Math.round(v); return r === 0 ? 'level' : `${Math.abs(r)}% ${r > 0 ? 'slower' : 'quicker'}`; };
@@ -45,9 +44,9 @@ function againstEvery(city: string) {
  * 4:00 against the same 5K on every course combined, the hills page's reading (lib/terrain-reading.ts), so the course
  * page and /analyses/hills-and-pacing tell one story and the late fade every course has is not read as this course's
  * hill. The climb the heading names is washed (two neighbouring climbs named as one stretch wash both), and the readout
- * opens on its 5K: the one the hills reading names where it is in the stretch, else the bigger climb. Scrub along the
- * course: the readout leads with the section's climb and gives its pace against every course beside it. Under it the
- * route's two totals, up and down (the sums of the same sections, so the whole never climbs less than a part).
+ * opens on it ("25–35K, climbing 334 ft"), before the steppers go 5K by 5K. Scrub along the course: the readout leads with
+ * the section's climb and gives its pace against every course beside it. The heights are on labelled lines (December 22,
+ * 2026, review round 3: the profile had no scale); the route's climb and descent are the hero's and are not repeated here.
  *
  * Since December 19, 2026 (the site-ten review, round 1) the blocks are ink tints, not the blue-to-pink pace ramp (the
  * system has one hue: slower is the quiet fill, quicker and level an outline), their figures carry no "%" (the last
@@ -58,15 +57,9 @@ export default function CourseElevation({ page }: { page: CoursePageData }) {
   const { city, display, geometry: g, terrain, relief } = page;
   if (!g || !elevationShown(page)) return null;
   const n = getNugget('course.climb', { city });
-  // The route's totals are its sections' sums, the same climbs the readout gives one 5K at a time.
-  const climb = routeClimb(page);
   const from = Number(n.values.section), to = Number(n.values.section_to);
   const every = againstEvery(city);
   const vs = every?.map((x) => x.vs) ?? null;
-  const reading = every ? terrainReading(every.map((x) => x.gain), every.map((x) => x.vs)) : null;
-  // The 5K the readout opens on: the hills reading's, inside the washed stretch; else the stretch's bigger climb.
-  const bigger = terrain && to > from && terrain[to].gain_m > terrain[from].gain_m ? to : from;
-  const opens = reading && reading.i >= from && reading.i <= to ? reading.i : bigger;
   const km = g.elevation_m.map((_, i) => Math.min(g.distance_km, i * g.elevation_step_km));
   const goal = hm(EXAMPLE_PROFILE.goal);
   const sectionsFor = (units: UnitSystem) => SECTION_BOUNDS.map(([a, b], i) => ({
@@ -75,25 +68,30 @@ export default function CourseElevation({ page }: { page: CoursePageData }) {
     climb: terrain ? climbText(terrain[i].gain_m, units) : '—',
     ...(vs ? { said: paceWords(vs[i]) } : {}),
   }));
+  // The labelled heights: every 250 ft (100 m), from the line at or under the lowest point to the one at or over the highest.
+  const heights = (units: UnitSystem) => {
+    const step = units === 'mi' ? 250 * 0.3048 : 100, each = units === 'mi' ? 250 : 100;
+    const a = Math.floor(Math.min(...g.elevation_m) / step + 1e-9), b = Math.max(a + 1, Math.ceil(Math.max(...g.elevation_m) / step - 1e-9));
+    return Array.from({ length: b - a + 1 }, (_, k) => ({ value: (a + k) * step, label: `${a + k < 0 ? '−' : ''}${Math.abs((a + k) * each).toLocaleString('en-US')}` }));
+  };
+  // The washed stretch as the readout's first stop: its climb is the heading's, its pace each 5K's in turn.
+  const said = vs && to > from ? [paceWords(vs[from]), paceWords(vs[to])] : null;
+  const stretch = (units: UnitSystem) => (to > from ? {
+    label: sectionLabel(SECTION_BOUNDS[from][0], SECTION_BOUNDS[to][1]), climb: climbText(Number(n.values.gain_m), units),
+    ...(said ? { said: said[0] === said[1] ? said[0] : said.join(', then '), after: said.includes('level') ? ' against the same 5Ks on every course' : ' than the same 5Ks on every course' }
+      : terrain ? { said: climbText(terrain[from].loss_m + terrain[to].loss_m, units) } : {}),
+  } : undefined);
   const chart = (units: UnitSystem) => (
-    <ElevationPace km={km} metres={g.elevation_m} relief={relief} fit lead="climb" focus={from} focusTo={to} initial={opens}
+    <ElevationPace km={km} metres={g.elevation_m} relief={relief} fit heights={heights(units)} title={`Height, ${units === 'mi' ? 'ft' : 'm'}`} stretch={stretch(units)} lead="climb" focus={from} focusTo={to} initial={from}
       readoutKeys={vs ? ['Climbing', `Pace against the same 5K on every course, ${goal} finishes`] : ['Climbing', 'Descent']}
       against={vs ? 'the same 5K on every course' : undefined}
-      blocksTitle={vs ? 'Each 5K against the same 5K on every course: % slower (+) or quicker (−)' : undefined}
+      blocksTitle={vs ? 'Pace against other courses, %' : undefined}
       sections={sectionsFor(units)}
       label={`${display}: elevation on the height scale every course shares${vs ? `, with each 5K's pace near ${goal} against the same 5K on every course` : ''}`} height={120} heightMd={190} />
   );
   return (
     <CourseSection id="elevation" track="chapter-3" beat="Elevation" title={<Said nugget={n} />}>
       <div className={vs ? undefined : 'course-elevation-plain'}><ByUnits mi={chart('mi')} km={chart('km')} /></div>
-      {climb ? (
-        <dl className="course-totals">
-          <div>
-            <dt>Whole route</dt>
-            <dd>Climbs <Fact k={`${climb.key}.gain`} v={climb.gain_m}><Elevation metres={climb.gain_m} /></Fact>, descends <Fact k={`${climb.key}.loss`} v={climb.loss_m}><Elevation metres={climb.loss_m} /></Fact></dd>
-          </div>
-        </dl>
-      ) : null}
     </CourseSection>
   );
 }

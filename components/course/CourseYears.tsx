@@ -11,7 +11,8 @@ import { Said } from './Fact';
  * says how far the share ran (course.slowdown, shown only when its guard holds) and, with three or more editions, the
  * year strip scrubs them. The strip opens on the edition the sentence accents, so the needle, the readout and the
  * orange word agree; without the sentence, it opens on the latest edition the source policy keeps. Null when there is
- * neither a sentence nor a strip.
+ * neither a sentence nor a strip. The dashed line is said in the axis title and the dashes at the foot on a line under the
+ * plot (December 22, 2026, review round 3): a name set on the line itself wiped out the stems it stood on.
  */
 export default function CourseYears({ page }: { page: CoursePageData }) {
   const { city, display, summary: s, editions } = page;
@@ -52,10 +53,11 @@ export default function CourseYears({ page }: { page: CoursePageData }) {
           <YearStrip
             editions={points}
             selected={opening}
-            valueDomain={valueDomain} average={s.slowdown} averageLabel={`average year ${pct(s.slowdown)}`} averageOnLine gaps="not in the data" hollow={hollow} hollowKey="not counted" direct
+            valueDomain={valueDomain} average={s.slowdown} gaps="not in the data" hollow={hollow} hollowKey="Year not counted" direct
             extremeLabel={extremeLabel} labelled={labelled}
-            grid={grid} axisTitle="Share of finishes with a sustained slowdown, each edition"
+            grid={grid} axisTitle={`Share of finishes with a sustained slowdown, each edition. Dashed: average year, ${pct(s.slowdown)}.`}
             label={`Sustained slowdown in ${display}, edition by edition, ${span}`} height={132} heightMd={176} signal={reading.guard} />
+          {hollow.length ? <p className="strip-note">Dash: {hollow.length > 1 ? 'years' : 'year'} not counted</p> : null}
         </div>
       ) : null}
     </div>
