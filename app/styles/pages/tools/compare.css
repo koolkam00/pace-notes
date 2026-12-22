@@ -183,6 +183,12 @@ div.cmp-state p { margin: 0; }
   .cmp-courses { margin-bottom: 0; }
   .cmp-near.is-side { display: block; margin: 0; }
   .cmp-courses + .cmp-near.is-side { margin-top: 24px; }
+  /* With no course sentence the pair follows the group's row, whose own rule serves both, unless the notice stands between. */
+  @supports selector(:has(a)) {
+    .cmp-else.is-side:has(> .cmp-near:first-child) { margin-top: 0; }
+    .cmp-else.is-side:has(> .cmp-near:first-child) > .cmp-near { border-top: 0; }
+    .cmp-form:has(.cmp-notice:not(:empty)) + .cmp-else.is-side:has(> .cmp-near:first-child) > .cmp-near { margin-top: 14px; border-top: 1px solid var(--rule); }
+  }
   .cmp-near.is-side > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s-4); padding: 13px 0; }
   .cmp-near.is-side > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
   .cmp-near.is-side dd { margin: 0; }

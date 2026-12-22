@@ -306,11 +306,13 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   ) : (
     <p className="cmp-state" role="status">Loading the groups…</p>
   );
+  // "over 99%" goes to the next line whole.
+  const whole = (words: string) => words.replace(/ /g, '\u00a0');
   // The neighbours: a ruled pair under the picture on a phone, two ruled rows in the left column from 900 px.
   const neighbours = (place: 'side' | 'flow') => (pair ? (
     <dl className={`cmp-near is-${place}`}>
-      {quicker ? <div><dt>{NEIGHBOUR_MIN} minutes quicker, {clock(quicker.minute)}</dt><dd>faster than {pctWords(quicker.pct)}</dd></div> : null}
-      {slower ? <div><dt>{NEIGHBOUR_MIN} minutes slower, {clock(slower.minute)}</dt><dd>faster than {pctWords(slower.pct)}</dd></div> : null}
+      {quicker ? <div><dt>{NEIGHBOUR_MIN} minutes quicker, {clock(quicker.minute)}</dt><dd>faster than {whole(pctWords(quicker.pct))}</dd></div> : null}
+      {slower ? <div><dt>{NEIGHBOUR_MIN} minutes slower, {clock(slower.minute)}</dt><dd>faster than {whole(pctWords(slower.pct))}</dd></div> : null}
     </dl>
   ) : null);
   // The course sentence and the door: beside the answer in the left column from 900 px (with the neighbours between them), after it on a phone.
