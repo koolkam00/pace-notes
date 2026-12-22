@@ -63,12 +63,20 @@ div.cmp-state p { margin: 0; }
 .cmp-you { --x: 50%; position: absolute; top: -14px; left: clamp(10px, var(--x), calc(100% - 10px)); width: 0; height: 0; transition: left calc(1ms + 179ms * var(--motion)) var(--ease-out); pointer-events: none; }
 .cmp-ring { position: absolute; left: 0; top: -20px; width: 20px; height: 20px; margin-left: -10px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--paper); box-sizing: border-box; }
 @media (hover: hover) { .cmp-plot:hover .cmp-ring { background: var(--paper-raised); box-shadow: 0 0 0 3px var(--rule); } }
-.cmp-you b { position: absolute; top: -18px; font-size: .8125rem; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cmp-you-pair { font-size: .8125rem; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cmp-you b { position: absolute; top: -18px; }
+.cmp-you-dot { display: none; padding: 0 .35em; font-style: normal; color: var(--ink-3); }
 .cmp-you-faster { right: 16px; font-weight: 400; color: var(--ink-3); }
 .cmp-you-slower { left: 16px; font-weight: 650; color: var(--ink); }
-/* Near an edge the label on that side has no room and is left out; the figure above and the picture's text say both. */
-.cmp-you.is-near-left .cmp-you-faster, .cmp-you.is-near-right .cmp-you-slower { display: none; }
-.cmp-you.is-near-right .cmp-you-faster { font-weight: 650; color: var(--ink); }
+/* Near an edge the label on that side has no room: both stand on the open side, "5% faster · 95% slower". Pinned at an edge
+   (a time outside the picture) the side with nothing drawn has no label. */
+.cmp-you.is-near-left .cmp-you-pair, .cmp-you.is-near-right .cmp-you-pair { position: absolute; top: -18px; }
+.cmp-you.is-near-left .cmp-you-pair { left: 16px; } .cmp-you.is-near-right .cmp-you-pair { right: 16px; }
+.cmp-you.is-near-left b, .cmp-you.is-near-right b { position: static; }
+.cmp-you.is-near-left .cmp-you-dot, .cmp-you.is-near-right .cmp-you-dot { display: inline; }
+.cmp-you.is-pinned-left .cmp-you-faster, .cmp-you.is-pinned-right .cmp-you-slower,
+.cmp-you.is-pinned-left .cmp-you-dot, .cmp-you.is-pinned-right .cmp-you-dot { display: none; }
+.cmp-you.is-pinned-right .cmp-you-faster { font-weight: 650; color: var(--ink); }
 .cmp-axis { position: relative; height: 24px; }
 .cmp-axis span { position: absolute; top: 0; padding-top: 8px; transform: translateX(-50%); font-size: .75rem; line-height: 16px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .cmp-axis span::before { content: ''; position: absolute; left: 50%; top: 0; height: 5px; border-left: 1px solid var(--mark-quiet); }
@@ -92,6 +100,8 @@ div.cmp-state p { margin: 0; }
 /* ---------- Elsewhere: the same time on two courses, and the door to the planner ---------- */
 .cmp-else { margin-top: 28px; }
 .cmp-courses { margin: 0 0 6px; max-width: 22em; color: var(--ink); font-variant-numeric: lining-nums; }
+/* The second course keeps its figure and its place together, except on a screen too narrow for the line. */
+.cmp-courses-lo { white-space: nowrap; }
 .cmp-door { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: var(--ink); font-size: 1rem; font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; }
 .cmp-door:hover span { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .cmp-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
@@ -137,6 +147,7 @@ div.cmp-state p { margin: 0; }
 
 @media (max-width: 359.98px) {
   .cmp-near dd { font-size: 1rem; }
+  .cmp-courses-lo { white-space: normal; }
 }
 /* A phone at 200% zoom: every second hour is named (every hour keeps its tick), the two shares stand at the picture's
    edges above the ring, and the verbs are one column. */
@@ -144,8 +155,10 @@ div.cmp-state p { margin: 0; }
   .cmp-chart { padding-top: 60px; }
   .cmp-you { position: static; }
   .cmp-ring { left: clamp(10px, var(--x), calc(100% - 10px)); top: -34px; }
-  .cmp-you b { top: -58px; font-size: .75rem; }
-  .cmp-you.is-near-left .cmp-you-faster, .cmp-you.is-near-right .cmp-you-slower { display: block; }
+  .cmp-you-pair { font-size: .75rem; }
+  .cmp-you.is-near-left .cmp-you-pair, .cmp-you.is-near-right .cmp-you-pair { position: static; }
+  .cmp-you b, .cmp-you.is-near-left b, .cmp-you.is-near-right b { position: absolute; top: -58px; }
+  .cmp-you.is-near-left .cmp-you-dot, .cmp-you.is-near-right .cmp-you-dot { display: none; }
   .cmp-you-faster { left: 0; right: auto; } .cmp-you-slower { left: auto; right: 0; }
   .cmp-middle-label { left: 0; width: 100%; margin-left: 0; }
   .cmp-axis span:nth-child(even) { visibility: hidden; } .cmp-axis span:nth-child(even)::before { visibility: visible; }
@@ -161,25 +174,28 @@ div.cmp-state p { margin: 0; }
   .cmp-of { padding-bottom: 10px; }
 }
 
-/* ---------- Desktop: the title over both columns, one ink rule under it, the inputs at the left, the answer at the right,
-   and the badge and verbs in one ruled row under both ---------- */
+/* ---------- Desktop: the title over both columns, which start at the height the planner's do, with no rule over them; the
+   inputs at the left, the answer at the right, and the badge and verbs in one ruled row under both. Nothing here is
+   sticky: the two columns are one screen, and a sticky one slid over the row under it at the foot of the page
+   (December 22, 2026; the browser scenario S1 checks the scrolled page) ---------- */
 @media (min-width: 900px) {
   .cmp-page .tool-header { padding-bottom: var(--s-5); }
   .cmp-page { --cmp-gap: clamp(40px, 6vw, 88px); }
   .cmp-root.tool-workspace {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto; column-gap: var(--cmp-gap);
-    grid-template-areas: 'side answer' 'foot foot'; border-top: 1.5px solid var(--ink);
+    grid-template-areas: 'side answer' 'foot foot';
   }
-  /* The field stays beside the answer while the answer scrolls, and the answer beside the choices while they are open. */
-  .cmp-side { grid-area: side; display: block; align-self: start; position: sticky; top: var(--header-h); padding-top: 14px; }
-  .cmp-answer.tool-results { grid-area: answer; align-self: start; position: sticky; top: var(--header-h); margin-top: 0; padding-top: 17px; }
-  .cmp-else.is-side { display: block; margin-top: 32px; }
+  /* The left column is as tall as the answer, and its door stands at the foot, on the line of the picture's note, whatever
+     the time and the group leave to say between them. */
+  .cmp-side { grid-area: side; align-self: stretch; display: flex; flex-direction: column; }
+  .cmp-answer.tool-results { grid-area: answer; align-self: start; margin-top: 0; padding-top: 3px; }
+  .cmp-else.is-side { flex: 1; display: flex; flex-direction: column; margin-top: 32px; }
   .cmp-else.is-flow, .cmp-near.is-flow { display: none; }
   .cmp-fig { font-size: 9.5rem; }
   .cmp-chart { --cmp-plot: 240px; }
   .cmp-crowd { margin-top: 28px; }
   .cmp-courses { margin-bottom: 0; }
-  .cmp-near.is-side { display: block; margin: 0; }
+  .cmp-near.is-side { display: block; margin: 0 0 12px; }
   .cmp-courses + .cmp-near.is-side { margin-top: 24px; }
   /* With no course sentence the pair follows the group's row, whose own rule serves both, unless the notice stands between. */
   @supports selector(:has(a)) {
@@ -190,7 +206,7 @@ div.cmp-state p { margin: 0; }
   .cmp-near.is-side > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s-4); padding: 13px 0; }
   .cmp-near.is-side > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
   .cmp-near.is-side dd { margin: 0; }
-  .cmp-else.is-side .cmp-door { margin-top: 12px; }
+  .cmp-else.is-side .cmp-door { align-self: flex-start; margin: auto 0 -15px; }
   /* One row under both columns: the badge and the disclaimer at the left, the verbs at the right. */
   .cmp-foot { grid-area: foot; display: flex; align-items: center; justify-content: space-between; margin-top: 32px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
   .cmp-evidence { justify-content: flex-start; gap: 0 var(--s-5); border-top: 0; }
@@ -204,5 +220,9 @@ div.cmp-state p { margin: 0; }
   .cmp-inline .cmp-filter .seg-btn { min-height: 44px; }
 }
 @media (min-width: 900px) and (max-width: 1179.98px) {
-  .cmp-fig { font-size: 7.5rem; }
+  /* The answer's column is too narrow for the figure and its sentence side by side: the sentence goes under, as on a phone. */
+  .cmp-lead-row { display: block; }
+  .cmp-fig { font-size: 7.5rem; margin-bottom: 12px; }
+  .cmp-of { max-width: none; padding-bottom: 0; }
+  .cmp-courses { font-size: 1.375rem; }
 }

@@ -1,4 +1,5 @@
 import type { ChartText } from '../types';
+import { shareText } from '../share';
 import { count, countWord, pct, ratio } from '@/lib/nuggets/format';
 
 const n = (v: number | string) => Number(v);
@@ -22,7 +23,7 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'place-in-the-field-sticks': {
-    title: 'The quickest and slowest fifths mostly repeat',
+    title: 'Quick finishers repeat, and so do slow ones',
     takeaway: (v) => ({
       guard: n(v.front) > 0.5 && n(v.back) > 0.5 && n(v.cross) < 0.05,
       headline: `In records linked by name, *${pct(n(v.front))}* of quickest-fifth finishes were followed by another in the quickest fifth.`,
@@ -66,10 +67,10 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'five-races-in-same-share': {
-    title: 'Five linked finishes, the same slowdown share',
+    title: 'Slowdowns are as common at a fifth finish',
     takeaway: (v) => ({
       guard: Math.abs(n(v.fifth) - n(v.first)) < 0.03 && n(v.high) - n(v.low) < 0.05 && n(v.n) >= 100,
-      headline: `In records linked by name, ${pct(n(v.first), 1)} of first finishes had a sustained slowdown; at the fifth, *${pct(n(v.fifth), 1)}*.`,
+      headline: `In records linked by name, ${shareText(n(v.first))} of first finishes had a sustained slowdown; at the fifth, *${shareText(n(v.fifth))}*.`,
       fallback: 'Sustained slowdown share at each of the first five finishes of records linked by name.',
     }),
   },

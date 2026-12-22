@@ -16,7 +16,7 @@ import SharePanel from '@/components/share/SharePanel';
 import { getNugget } from '@/lib/nuggets';
 import { profileUnderWater } from '@/lib/nuggets/courses';
 import { courseDescription, courseList, coursePage, courseRouteSlugs, courseTitle, MAX_DESCRIPTION, MAX_TITLE } from '@/lib/course-page';
-import { resultsPages } from '@/lib/races-server';
+import { placeOf, resultsPages } from '@/lib/races-server';
 import { raceDisplayName } from '@/lib/races-types';
 import { JsonLd, pageCrumbs, pageMetadata } from '@/lib/seo';
 import '@/app/styles/pages/course.css';
@@ -32,7 +32,7 @@ export function generateMetadata({ params }: { params: { city: string } }) {
     const name = raceDisplayName(results);
     const branded = `${name}: Finish Times by Year | Pace Notes`;
     const [first, last] = results.years;
-    const where = results.place ? ` in ${results.place}` : '';
+    const at = placeOf(results), where = at ? ` in ${at}` : '';
     const describe = (place: string) => `${name}${place}: the median finish of each year and every edition from ${first} to ${last}, with the status of its results.`;
     const plain = `${name}: Finish Times by Year`;
     // The longest wording that fits: the brand, then without it, then the race's name alone; the description likewise.

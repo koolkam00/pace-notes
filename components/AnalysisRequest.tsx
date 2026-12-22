@@ -38,15 +38,15 @@ export default function AnalysisRequest() {
   return <div className="analysis-request">
     <form className="request-form" action={`mailto:${recipient}`} method="post" encType="text/plain" onSubmit={prepareEmail}>
       <div className="request-field">
-        <label htmlFor="analysis-question">What would you like to understand?</label>
+        <label className="field-label" htmlFor="analysis-question">What would you like to understand?</label>
         <textarea id="analysis-question" name="Question" rows={3} required maxLength={160} value={question} aria-describedby="question-hint" aria-invalid={error ? true : undefined} onChange={event => { setQuestion(event.target.value); setError(''); setStatus(''); }} />
+        <p className="request-hint" id="question-hint">For example: do runners slow down differently on warmer race days?</p>
       </div>
-      <p className="request-hint" id="question-hint">For example: do runners slow down differently on warmer race days?</p>
       <div className="request-field">
-        <label htmlFor="analysis-details">A little more context <span>(optional)</span></label>
+        <label className="field-label" htmlFor="analysis-details">A little more context <span>(optional)</span></label>
         <textarea id="analysis-details" name="Context" rows={4} maxLength={1000} value={details} aria-describedby="details-hint" onChange={event => { setDetails(event.target.value); setStatus(''); }} />
+        <p className="request-hint" id="details-hint">For example: the runners, races or comparison you have in mind.</p>
       </div>
-      <p className="request-hint" id="details-hint">Which runners, races or comparisons do you have in mind?</p>
       {error && <p className="request-error" role="alert">{error}</p>}
       <button className="btn btn-primary" type="submit"><span>Open email draft</span></button>
       <p className="request-note">It opens your email app with your request. Review it and press Send to email Andrew. Nothing is sent from this page.</p>

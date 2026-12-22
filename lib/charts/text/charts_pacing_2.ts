@@ -24,7 +24,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'where-the-slow-day-happened': {
-    title: 'Quickest vs slowest finish: most lost after 20K',
+    title: 'A slow day is mostly lost after 20K',
     takeaway: (v) => ({
       guard: n(v.pooled) > 0.5 && n(v.pooled) > n(v.even) + 0.08 && n(v.after_wider) === 5 && n(v.n) >= 100,
       headline: `For records linked by name, *${pct(n(v.pooled))}* of the gap opened after 20K, the last ${pct(n(v.even))} of the distance.`,
@@ -40,7 +40,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'steady-before-20k': {
-    title: 'The more 15–20K slowed, the more slowdowns',
+    title: 'Slowing before 20K went with later slowdowns',
     takeaway: (v) => ({
       guard: n(v.faster) < n(v.steady) && n(v.steady) < n(v.drift2) && n(v.drift2) < n(v.drift4) && n(v.drift4) < n(v.drift)
         && n(v.drift) > 2 * n(v.steady) && n(v.n_min) >= 100,
@@ -68,7 +68,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'middle-split-orders-the-field': {
-    title: 'The 25–30K split ordered the field best',
+    title: 'The 25–30K split best matches the finish order',
     takeaway: (v) => ({
       guard: [n(v.s0), n(v.s5), n(v.s10), n(v.s15), n(v.s20), n(v.s30), n(v.s35), n(v.s40)].every((x) => x < n(v.s25))
         && n(v.s25) - n(v.s35) > 0.2 && n(v.mid_beats_late) === n(v.editions) && n(v.editions) >= 100 && n(v.n_min) >= 1000,

@@ -6,7 +6,7 @@ const n = (v: number | string) => Number(v);
 /** The words of the Top 100 charts module charts_courses_2. */
 export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
   'finishing-kick-by-city': {
-    title: 'Boston’s finishes kicked least of eight races',
+    title: 'Boston had the fewest late kicks of eight races',
     takeaway: (v) => ({
       guard: v.top_city === 'Chicago' && v.bottom_city === 'Boston' && n(v.chi) > n(v.bos) + 0.15 && n(v.chi_low) > n(v.bos_high)
         && n(v.second_low) - n(v.bos) >= 0.04 && n(v.n_min) >= 100,
@@ -15,7 +15,7 @@ export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'downhill-start-quick-first-5k': {
-    title: 'Climbing starts: first 5K rarely the quickest',
+    title: 'Uphill starts: the first 5K is rarely quickest',
     takeaway: (v) => ({
       guard: n(v.uphill_races) >= 4 && n(v.falling_races) >= 4 && n(v.uphill_max) < 0.2 && n(v.uphill_max_grade) > 0.003
         && n(v.climb_lo) - n(v.next_climb) >= 0.001 && n(v.next_fall) - n(v.fall_hi) >= 0.001 && n(v.fall_hi) < -0.003

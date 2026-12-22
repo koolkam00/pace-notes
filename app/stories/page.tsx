@@ -1,7 +1,7 @@
 import { IndexFigure } from '@/components/ui/IndexLine';
 import Doors from '@/components/ui/Doors';
 import { CATALOG } from '@/lib/charts-server';
-import { nuggetLine } from '@/lib/index/rows';
+import { nuggetLine, storyGlyph } from '@/lib/index/rows';
 import { PageList } from '@/components/ui/ChapterList';
 import { CHAPTERS, livePages, type PageKind } from '@/lib/chapters';
 import { getNugget, readingOf } from '@/lib/nuggets';
@@ -53,9 +53,9 @@ export default function StoriesPage() {
         <p className="index-dek">{WORDS[count] ?? capital(countWord(count))} stories{found ? ', one finding each' : ''}.</p>
       </header>
       <section aria-label="Every story">
-        <PageList kind={KINDS} readingOf={readingOf} Figure={IndexFigure} lineOf={nuggetLine} label="Stories" />
+        <PageList kind={KINDS} readingOf={readingOf} Figure={IndexFigure} lineOf={nuggetLine} glyphOf={storyGlyph} label="Stories" />
       </section>
-      <Doors doors={[{ href: '/research', label: `All ${countWord(CHAPTERS.length)} chapters` }, { href: '/analyses', label: 'All analyses' }, { href: '/charts', label: `Top ${CATALOG.length} charts` }]} />
+      <Doors doors={['charts', 'research', 'analyses']} />
     </div>
   );
 }
