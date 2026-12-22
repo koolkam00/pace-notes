@@ -63,7 +63,7 @@ export default function ChartsHub() {
               {rows.filter((r) => r.theme === t.theme).map((r) => (
                 <li key={r.number}>
                   <Link href={r.href} className={indexRowClass({ lead: 'no', under: true })} data-index-row={r.number}>
-                    <IndexRowBody lead={r.number} title={joinRanges(r.title)} heading="h3" line={<IndexLineText line={{ mi: r.line }} />} glyph={r.glyph} />
+                    <IndexRowBody lead={r.number} title={joinRanges(r.title).replace(/-(?=\d)/g, '-\u2060')} heading="h3" line={<IndexLineText line={{ mi: r.line }} />} glyph={r.glyph} />
                   </Link>
                 </li>
               ))}

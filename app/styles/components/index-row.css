@@ -44,7 +44,8 @@
 .irow:hover .irow-go { transform: translateX(3px); color: var(--ink); }
 /* Only the figures are tabular: in the words, tabular figures also set the hyphen and the comma on a figure's width. */
 .irow-line { grid-area: line; min-width: 0; font-family: var(--sans); font-size: .9375rem; font-weight: 400; line-height: 1.38; color: var(--ink-2); text-wrap: pretty; }
-.irow-line b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+/* A figure and its unit stay on one line. */
+.irow-line b { white-space: nowrap; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 
 /* A row with no glyph (the stories and the analyses): the words take the glyph's column. */
 .irow.is-plain { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "line"; }
@@ -81,6 +82,8 @@
 
 /* ---------- The hubs that use it: a title and a line, then the rows ---------- */
 .index-page { padding: var(--title-top) 0 0; }
+/* A tool page pads its own foot; an index page leaves that gap to the footer. */
+.tools-index.index-page { padding-bottom: 0; }
 .index-hero { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
 .index-hero > h1 { margin: 0; }
 /* One line on a desktop; on a phone its lines are of a length, so no word stands alone. */
@@ -162,7 +165,8 @@ html:has(.site-header[data-hidden]) .chart-filter { top: 0; }
    is the one gap under them. */
 .doors { margin-top: var(--s-7); }
 .doors ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); }
-.doors li { margin: -1px 0 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+/* The class is doubled as on .irows: a tool page sets the margin back to 0. */
+.doors.doors li { margin: -1px 0 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 @media (min-width: 600px) { .doors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); } }
 @media (min-width: 900px) { .doors { margin-top: var(--s-8); } .doors ul { column-gap: 56px; } }
 @media (min-width: 1180px) { .doors ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .research-hub .doors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

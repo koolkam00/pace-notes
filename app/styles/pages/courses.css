@@ -18,7 +18,7 @@
 .course-index-head > span { text-align: right; }
 .course-index-head > span + span { display: none; }
 /* The line over a list: what its figure is. */
-.course-index-key { margin: var(--s-3) 0 0; max-width: var(--measure); font-size: .9375rem; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.course-index-key { margin: var(--s-3) 0 0; max-width: 54rem; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
 /* A link inside a note is a 44 px target: it takes the room above and below its line. */
 .course-index-key a { display: inline-block; padding-block: 13px; margin-block: -13px; color: var(--ink-2); }
 
