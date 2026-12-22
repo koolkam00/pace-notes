@@ -56,6 +56,9 @@ Module._resolveFilename = function (request, ...args) {
 
 const MODULE = 'lib/tiers.ts';
 const COMPONENTS = 'components/ui/TierTag.tsx';
+// December 22, 2026: the list row's text (TierLine) has a file of its own, so only the page that prints it loads it. That
+// file may write the one class tier-line and is held to every other rule here.
+const LINE_COMPONENT = 'components/ui/TierLine.tsx';
 const SHEET = 'app/styles/components/badge.css';
 
 // ---- 1. The vocabulary, as the lead fixed it. Sentence case, no number, no hue.
@@ -200,7 +203,7 @@ function scanFile(file, text, rules) {
     const words = flat(value);
     if (!words) continue;
     if (file !== MODULE) for (const { phrase, test } of rules.phrases) if (test.test(words)) found.push({ file, line, kind: 'phrase', what: phrase, text: words.slice(0, 110) });
-    if (!isCss && file !== MODULE && file !== COMPONENTS && rules.classes.test(words)) found.push({ file, line, kind: 'class', what: rules.classes.exec(words)[0], text: words.slice(0, 110) });
+    if (!isCss && file !== MODULE && file !== COMPONENTS && rules.classes.test(file === LINE_COMPONENT ? words.replace(/\btier-line\b/g, '') : words)) found.push({ file, line, kind: 'class', what: rules.classes.exec(words)[0], text: words.slice(0, 110) });
   }
   return found;
 }
@@ -492,6 +495,8 @@ function selfTest(t) {
     ['components/x.tsx', "const a = {'Finish times only'}; const b = 'chip and gun times';", ['phrase Finish times only', 'phrase Gun times']],
     ['components/x.tsx', "const a = 'Partial\\u00a0results';", ['phrase Partial results']],
     ['app/styles/x.css', ".a::before { content: 'Verified'; } .b::after { content: ''; } /* content: 'Unverified' */", ['phrase Verified']],
+    [LINE_COMPONENT, 'const a = <span className="tier-line">{words}</span>;', []],
+    [LINE_COMPONENT, 'const a = <span className="tier-chip">{words}</span>;', ['class tier-chip']],
     [COMPONENTS, "const a = <span className=\"tier-chip\">{words}</span>; const b = 'Possible match';", ['phrase Possible match']],
     ['components/x.tsx', "const a = 'Low, no age'; const b = <span>High, elite</span>;", ['phrase Low, no age', 'phrase High, elite']],
     ['components/x.tsx', "const a = 'Low, no age, same series';", ['phrase Low, no age', 'phrase Low, no age, same series']],
@@ -789,7 +794,7 @@ function main() {
   // ---- 4. The components.
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
-  const C = require(path.join(ROOT, COMPONENTS));
+  const C = { ...require(path.join(ROOT, COMPONENTS)), TierLine: require(path.join(ROOT, LINE_COMPONENT)).default };
   const html = (component, props) => renderToStaticMarkup(React.createElement(component, props));
   const attribute = (markup, name) => (new RegExp(`\\s${name}="([^"]*)"`).exec(markup) || [])[1];
   const label = (markup, { tag, cls, href, words, data }) => {
@@ -845,7 +850,7 @@ function main() {
   eq(html(C.TierLine, { counts: { stamped_weaker_source: 6, held_for_review: 10 } }), `<span class="tier-line">6 verified, weaker source${dot}10 held for review</span>`, 'the tier line is plain words');
   ok(t.TIER_LABEL_CLASS.test(html(C.TierLine, { counts: { stamped: 16 } })) && !t.TIER_LABEL_CLASS.test('<span class="frontier-chips">') && !t.TIER_LABEL_CLASS.test(html(C.TierTerm, { children: 'x' })), 'TIER_LABEL_CLASS finds the labels and the line, and nothing else');
   eq([attribute(html(C.TierTerm, { children: 'x' }), 'href'), attribute(html(C.LinkTerm, { children: 'x' }), 'href')], [ANCHOR.tier, ANCHOR.link], 'the two terms link to the two anchors');
-  const componentSource = read(COMPONENTS);
+  const componentSource = `${read(COMPONENTS)}\n${read(LINE_COMPONENT)}`;
   const code = componentSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   ok(!/['"]use client['"]|\buse[A-Z]\w*\(|\bon[A-Z]\w*=|\bwindow\b|\bdocument\b/.test(code), `${COMPONENTS} has no client script: no state, effect, handler or browser object`);
   for (const cls of t.TIER_CLASSES) ok(code.includes(cls), `${COMPONENTS} draws with ${cls}`);

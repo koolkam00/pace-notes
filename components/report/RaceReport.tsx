@@ -196,7 +196,7 @@ export function ReportCard({ id, model, units, level, gender, dropped, retryComp
           <span>Pacing type</span>
           {type.state === 'ok' ? (
             <>
-              <strong><TypeGlyph profile={type.profile} index={type.index} domain={type.domain} />{type.name}</strong>
+              <strong><TypeGlyph profile={type.profile} index={type.index} domain={type.domain} ink />{type.name}</strong>
               <small>{capitalize(approxWords(type.share, 'finishes'))} were {type.name}s.</small>
             </>
           ) : type.state === 'off' ? (

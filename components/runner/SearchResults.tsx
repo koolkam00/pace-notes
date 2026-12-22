@@ -72,26 +72,29 @@ export function alikeRows(rows: readonly RunnerMatch[], manifest: Pick<RunnerMan
 }
 
 const person = (name: string) => displayName(name).split(' · ')[0];
-/** The one name every row was recorded under (case, accents and a country code aside), or null: the heading then says it once and the rows lead with their races. */
-export const oneName = (rows: readonly RunnerMatch[]): string | null => rows.length > 0 && new Set(rows.map(row => normalizeRunnerName(person(row.name)))).size === 1 ? person(rows[0].name) : null;
+const nameWords = (name: string) => normalizeRunnerName(person(name)).split(' ').sort().join(' ');
+/** The one name every row was recorded under (case, accents, word order and a country code aside), or null: the heading then says it once and its rows lead with their races. */
+export const oneName = (rows: readonly RunnerMatch[]): string | null => rows.length > 0 && new Set(rows.map(row => nameWords(row.name))).size === 1 ? person(rows[0].name) : null;
 
 const NONE_ALIKE: ReadonlyMap<string, string> = new Map();
 
 /**
  * The rows of one page of results (sorted by sortMatches; `alike`, alikeRows of every match, numbers the rows that read
- * the same). A row leads with what tells it from the next: its races and years where the list is of one name (`named`,
- * said once in the results' heading), else its name. The rows of possible matches alone stand after the others under
+ * the same). A row leads with what tells it from the next: its races and years where it holds the name
+ * the results' heading says (`named`), else its name, under "Longer names" after the first. The rows of possible matches alone stand after the others under
  * their own small heading, so what they are is said once.
  */
-export function MatchRows({ rows, manifest, openKey, loadingKey, onOpen, alike = NONE_ALIKE, named = false }: { rows: RunnerMatch[]; manifest: Pick<RunnerManifest, 'editions'>; openKey: string | null; loadingKey: string | null; onOpen: (row: RunnerMatch) => void; alike?: ReadonlyMap<string, string>; named?: boolean }) {
+export function MatchRows({ rows, manifest, openKey, loadingKey, onOpen, alike = NONE_ALIKE, named = null }: { rows: RunnerMatch[]; manifest: Pick<RunnerManifest, 'editions'>; openKey: string | null; loadingKey: string | null; onOpen: (row: RunnerMatch) => void; alike?: ReadonlyMap<string, string>; named?: string | null }) {
   const runs: RunnerMatch[][] = [];
-  for (const row of rows) { const last = runs[runs.length - 1]; if (last && onlyPossible(last[0]) === onlyPossible(row)) last.push(row); else runs.push([row]); }
-  return <>{runs.map(run => <div key={matchKey(run[0])} className="runner-match-run">
-    {onlyPossible(run[0]) ? <><h3 className="runner-possible-h">{POSSIBLE_MATCHES}</h3><p className="runner-note">Results that may belong to one person. Open a row to check them.</p></> : runs.length > 1 && run !== runs[0] ? <h3 className="runner-possible-h">Longer names</h3> : null}
+  const said = named ? nameWords(named) : null, same = (row: RunnerMatch) => nameWords(row.name) === said;
+  for (const row of rows) { const last = runs[runs.length - 1]; if (last && onlyPossible(last[0]) === onlyPossible(row) && same(last[0]) === same(row)) last.push(row); else runs.push([row]); }
+  const longer = (run: RunnerMatch[]) => said !== null && !same(run[0]);
+  return <>{runs.map((run, at) => <div key={matchKey(run[0])} className="runner-match-run">
+    {onlyPossible(run[0]) ? <><h3 className="runner-possible-h">{POSSIBLE_MATCHES}{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">Results that may belong to one person. Open a row to check them.</p></> : (said === null ? at > 0 : longer(run)) ? <h3 className="runner-possible-h">Longer names</h3> : null}
     <ul className="runner-matches">{run.map(row => {
-      const key = matchKey(row), same = alike.get(key), races = racesLine(row, manifest.editions), [, country] = displayName(row.name).split(' · ');
-      const under = [named ? country : races, countLine(row, manifest), same].filter(Boolean).join(' · ');
-      return <li key={key}><button className="runner-match" type="button" aria-expanded={openKey === key} aria-controls="runner-profile" onClick={() => onOpen(row)}><span><strong>{named ? races : shownName(row.name)}</strong><small>{under}</small></span><span className="runner-match-action">{loadingKey === key ? 'Loading…' : <span className="sr-only">See races</span>}<Arrow /></span></button></li>;
+      const key = matchKey(row), number = alike.get(key), inHeading = same(row), races = racesLine(row, manifest.editions), [, country] = displayName(row.name).split(' · ');
+      const under = [inHeading ? country : races, countLine(row, manifest), number].filter(Boolean).join(' · ');
+      return <li key={key}><button className="runner-match" type="button" aria-expanded={openKey === key} aria-controls="runner-profile" onClick={() => onOpen(row)}><span><strong>{inHeading ? races : shownName(row.name)}</strong><small>{under}</small></span><span className="runner-match-action">{loadingKey === key ? 'Loading…' : <span className="sr-only">See races</span>}<Arrow /></span></button></li>;
     })}</ul>
   </div>)}</>;
 }

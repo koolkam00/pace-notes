@@ -132,7 +132,7 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
     also: [{ href: '/tools/marathon-pace/4-00', label: 'Pace for a 4:00 goal' }],
     children: ['/tools/marathon-pace/'],
-    lead: 'round.top', key: 'as many finishes as expected in the minute before a round mark' },
+    lead: 'round.top', key: 'finishes in the minute before a round mark' },
   { n: 7, id: 'chapter-07', part: 2, marker: '07', title: 'Who holds pace', subtitle: 'Women and men, age',
     pages: [
       story('who-holds-pace', 'Women and men', 'holds.gender'),

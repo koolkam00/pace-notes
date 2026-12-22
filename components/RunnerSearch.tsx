@@ -20,7 +20,7 @@ import {
 import ProfileView from './runner/ProfileView';
 import { MatchRows, NarrowForm, NoMatchNext, SearchMore, alikeRows, matchKey, oneName } from './runner/SearchResults';
 import { NO_COPIES, RecordList, analysed, finishLabel, inCopyEdition, raceLabel } from './runner/records';
-import { displayName } from '@/lib/runner-search';
+import { displayName, exactName, queryTokens } from '@/lib/runner-search';
 
 // The record pieces and the no-match block moved to components/runner/ with lookup version 2; they are still reached
 // from here by the verifiers and scenarios that render them.
@@ -257,8 +257,9 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, dek, ex
   const alike = useMemo(() => manifest ? alikeRows(matches, manifest) : new Map<string, string>(), [matches, manifest]);
   // Only with matches: the empty page renders no number (a throwing toLocaleString must fail the results, not hydration).
   const found = matches.length ? `${count(matches.length)} ${matches.length === 1 ? 'match' : 'matches'}` : '';
-  // A list of one recorded name says it once, in the heading, and its rows lead with their races.
-  const name = useMemo(() => oneName(matches), [matches]);
+  // The heading says the recorded name once and that name's rows lead with their races: the one name of the list, or the
+  // name typed in full where longer names follow it.
+  const name = useMemo(() => { const typed = queryTokens(searched, 1); return oneName(matches) ?? oneName(matches.filter(row => exactName(row, typed))); }, [matches, searched]);
   const pages = Math.ceil(matches.length / RUNNER_PAGE_SIZE);
   const selectedKeys = useMemo(() => new Set(selected.map(race => race.key)), [selected]);
   // The records the open profile lists, each with its tags and (without a pacing view) its details.
@@ -325,7 +326,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, dek, ex
       {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : deadEnd && !result.capped ? 'Try the spelling on the original result, a surname, or fewer name parts.' : `For “${searched}”.`}</p>}
       {narrowing && <NarrowForm key={searched} surname={searched} focus={pressed.current} busy={busy} onNarrow={narrow} />}
       {alone && matches.length > 0 && <p className="runner-note runner-under">{`${count(matches.length)} ${matches.length === 1 ? 'is' : 'are'} listed with no other name than “${searched}”:`}</p>}
-      {matches.length > 0 && <MatchRows rows={visibleMatches} manifest={manifest} openKey={opened ? matchKey(opened) : null} loadingKey={profileLoading} onOpen={row => void openProfile(row)} alike={alike} named={!!name} />}
+      {matches.length > 0 && <MatchRows rows={visibleMatches} manifest={manifest} openKey={opened ? matchKey(opened) : null} loadingKey={profileLoading} onOpen={row => void openProfile(row)} alike={alike} named={name} />}
       {pages > 1 && <nav className="runner-pagination" aria-label="Search result pages"><button type="button" className="btn btn-secondary is-compact" disabled={page === 0} onClick={() => setPage(value => value - 1)}>Previous</button><span>{count(page * RUNNER_PAGE_SIZE + 1)}–{count(Math.min(matches.length, (page + 1) * RUNNER_PAGE_SIZE))} of {count(matches.length)}</span><button type="button" className="btn btn-secondary is-compact" disabled={page + 1 >= pages} onClick={() => setPage(value => value + 1)}>Next</button></nav>}
       <SearchMore result={result} searched={searched} busy={moreLoading} onMore={step => void loadMore(step)} />
       {deadEnd && <NoMatchNext />}

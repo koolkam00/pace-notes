@@ -112,7 +112,9 @@ const keys = Object.fromEntries(N.CHAPTER_LEAD.map((id) => [id, N.getNugget(id).
 eq(keys['field.median'], 'median finish', 'chapter 01 key');
 ok(/^behind same-pace runners at the finish, after a first 5K over \d+% fast$/.test(keys['kick.bank']), 'chapter 02 key');
 eq(keys['slowdown.onset'], 'of sustained slowdowns began at 30K or later', 'chapter 05 key');
-ok(/^as many finishes as expected in the minute before \d:\d\d$/.test(keys['round.top']), 'chapter 06 key');
+// December 22, 2026: chart 1's comparison (the minute after the mark), no longer the count the curve expected, so one
+// figure ("1.73×") makes one claim on the home page, the rows and the chart.
+ok(/^as many finishes in the minute before (\d:\d\d) as in the minute after$/.test(keys['round.top']), 'chapter 06 key');
 eq(keys['holds.gender'], 'of recorded women’s and men’s finishes had a sustained slowdown, at the same finish times', 'chapter 07 key');
 ok(/^of races traced to their course by pacing shape alone, against \d+% by chance$/.test(keys['courses.named']), 'chapter 08 key');
 eq(keys['weather.pairs'], 'same-course pairs: the warmer year had more sustained slowdowns', 'chapter 09 key');

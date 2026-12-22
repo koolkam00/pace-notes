@@ -199,6 +199,7 @@
 
 /* ---------- The pacing-type glyph, next to a type's name anywhere on a page ---------- */
 .type-glyph { --type: currentColor; --type-night: currentColor; flex: none; display: inline-block; vertical-align: middle; overflow: visible; }
+.type-glyph.is-ink { color: var(--ink); }
 .type-glyph path { fill: none; stroke: var(--type); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .night .type-glyph path, [data-theme="dark"] .type-glyph path { stroke: var(--type-night); }
 

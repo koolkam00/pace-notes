@@ -18,7 +18,7 @@
    52 px steppers. */
 .weather-match-temp { grid-template-columns: 52px minmax(0, 1fr) 52px; gap: var(--s-3); }
 .tool-page .weather-match-temp > button { width: 52px; height: 52px; min-height: 52px; font-size: 1.5rem; font-weight: 400; }
-.tool-page .weather-match-num.is-large input { min-height: 84px; padding: 0 1.5rem; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: none; text-align: center;
+.tool-page .weather-match-num.is-large input:not([type='checkbox']):not([type='radio']):not([type='range']) { min-height: 84px; padding: 0 1.5rem; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: none; text-align: center;
   font-family: var(--figure); font-size: 4.5rem; font-weight: 660; line-height: 1; letter-spacing: -.035em; }
 .tool-page .weather-match-num.is-large input:focus { outline: none; border-bottom-color: var(--focus); box-shadow: 0 2px 0 var(--focus); }
 .weather-match-num.is-large > span { right: 2px; }

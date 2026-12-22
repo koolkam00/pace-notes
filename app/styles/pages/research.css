@@ -17,28 +17,32 @@
 .contents-page .term-link, .home .term-link { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-decoration-color: currentColor; text-underline-offset: .18em; }
 .contents-page .term-link:hover, .home .term-link:hover { text-decoration-style: solid; }
 
-/* ---------- The contents: each chapter an index row (components/index-row.css), its pages as the links under it ---------- */
+/* ---------- The contents: each chapter an index row (components/index-row.css), its other pages one line under it ---------- */
 .chapter-list.is-expanded .chapter-part + .chapter-part { margin-top: var(--s-7); }
-.chapter-list.is-expanded .chapter-part-label { margin-bottom: var(--s-3); }
-.chapter-entry { padding-bottom: var(--s-3); scroll-margin-top: calc(var(--header-h) + 16px); }
-/* The marker plate is wider than its 56 px column on no chapter; it sits flush left with the hairline. */
+.chapter-entry { align-content: start; scroll-margin-top: calc(var(--header-h) + 16px); }
+/* Ruled above only: the line of other pages closes a chapter, and the doors have a rule of their own. */
+.irows.chapter-entries > li { border-bottom: 0; }
 .chapter-entry .irow-lead .marker-badge { display: inline-flex; }
+.chapter-entry .irow { min-height: 0; padding-bottom: 6px; }
 
-/* The pages: one link each, under the chapter's words, a hairline between them. */
-.chapter-entry .chapter-pages { margin: 0 0 0 calc(56px + var(--s-3)); padding: 0; list-style: none; border-top: 1px solid var(--rule); }
-.chapter-entry .chapter-pages:empty { display: none; }
-.chapter-entry .chapter-pages li + li .chapter-page-link { border-top: 1px solid var(--rule); }
-.chapter-entry .chapter-page-link {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3); row-gap: 0;
-  min-height: 44px; padding: 6px 0; border-bottom: 0; color: var(--ink); text-decoration: none;
-}
-.chapter-entry .chapter-page-link:hover { color: var(--ink); text-decoration: none; }
-.chapter-page-title { font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1.3; color: var(--ink); }
-.chapter-page-link:hover .chapter-page-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+/* "Also: Downhill starts, …": quiet words, each link a 44 px target. */
+.chapter-also { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; margin: 0 0 10px calc(62px + 10px); font-family: var(--sans); font-size: .9375rem; line-height: 1.3; color: var(--ink-3); }
+.chapter-page-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: .2em; }
+.chapter-page-link:hover { color: var(--ink); text-decoration-color: currentColor; }
 .chapter-page-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.chapter-page-go { grid-column: 2; grid-row: 1; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
-.chapter-page-link:hover .chapter-page-go { transform: translateX(3px); color: var(--ink); }
-.chapter-page-link[aria-current] .chapter-page-title::after { content: ' · You are here'; font-weight: 600; color: var(--signal-ink); }
+.chapter-page-link[aria-current]::after { content: '\00a0· You are here'; font-weight: 600; color: var(--signal-ink); }
+@media (min-width: 600px) { .chapter-also { margin-left: calc(64px + var(--s-3)); } }
+@media (min-width: 900px) {
+  .chapter-list.is-expanded .chapter-part + .chapter-part { margin-top: var(--s-8); }
+}
+/* Two columns on a desktop (the parts hold six, four and two chapters), with room for a larger picture. */
+@media (min-width: 1180px) {
+  .irows.is-grid.chapter-entries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chapter-entries .irow.is-wide { --title: 1.5rem; }
+  .irow.is-wide.has-lead { grid-template-columns: 64px minmax(0, 1fr) 144px; }
+  .irow.is-wide.has-lead .irow-title, .irow.is-wide.has-lead .irow-line { padding-right: var(--s-4); }
+  .irow.is-wide .iglyph { width: 144px; height: 72px; }
+}
 
 /* ---------- The filtered lists (/stories, /analyses) ----------
    Index rows (app/styles/components/index-row.css): the chapter's marker, the page's title, one line with its figure. */
@@ -55,9 +59,8 @@
   .contents-page { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: start; padding: var(--s-8) 0 var(--s-9); }
   .contents-hero { position: sticky; top: calc(var(--header-h) + var(--s-6)); margin-bottom: 0; }
   .contents-hero > h1 { max-width: none; }
-  .chapter-page-title { font-size: 1rem; }
 }
 
 @media (max-width: 299.98px) {
-  .chapter-entry .chapter-pages { margin-left: 0; }
+  .chapter-also { margin-left: 0; }
 }

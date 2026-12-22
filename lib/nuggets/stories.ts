@@ -503,22 +503,28 @@ export function finishBusiestFrom(histogram: FinishTimes['histogram']): Nugget {
 }
 
 /**
- * The round-numbers reading: the minute before the round mark that stands tallest against the smooth curve. The figure
- * gives its ratio; the sentence gives the count and the minute, and "far above" needs the ratio at one and a half or more.
+ * The round-numbers reading: the minute before the round mark that stands tallest against the smooth curve. Its figure
+ * is chart 1's: how many times the finishes of the minute after it (December 22, 2026: the chapter and story rows said
+ * "1.73× as many as expected" where the home page and chart 1 said "1.73× the minute after", two claims with one
+ * number). The sentence gives the count, which the story opens on; the count the curve expected stays on the story's
+ * axis. The guard needs one and a half times the curve, and one and a half times a minute after of 100 finishes or more;
+ * without it the figure is the count.
  */
-export function roundTopFrom(marks: FinishTimes['marks']): Nugget {
+export function roundTopFrom(marks: FinishTimes['marks'], histogram: Pick<FinishTimes['histogram'][number], 'minute' | 'all'>[] = []): Nugget {
   const top = marks.length ? marks.reduce((a, b) => (b.ratio > a.ratio ? b : a)) : null;
   if (!top) return { id: 'round.top', page: '/stories/round-numbers', denominator: 'story', values: {}, guard: false, headline: '', fallback: 'Finish times, minute by minute.', figure: null };
   const before = hm(top.minutes - 1);
+  const after = histogram.find((b) => b.minute === top.minutes)?.all ?? NaN, times = top.minute_before / after;
+  const guard = top.ratio >= 1.5 && after >= 100 && times >= 1.5;
   return {
     id: 'round.top', page: '/stories/round-numbers', denominator: 'story',
-    values: { mark: top.mark, minutes: top.minutes, ratio: top.ratio, n: top.minute_before, expected: top.expected_minute_before }, guard: top.ratio >= 1.5,
-    // The figure and its key say how far above expected; the sentence gives the count and the minute.
+    values: { mark: top.mark, minutes: top.minutes, ratio: top.ratio, n: top.minute_before, expected: top.expected_minute_before, after, times_after: times }, guard,
+    // The figure and its key compare the two minutes either side of the mark; the sentence gives the count and the minute.
     headline: `${count(top.minute_before)} finishes landed between ${before}:00 and ${before}:59.`,
     fallback: `${count(top.minute_before)} finishes landed between ${before}:00 and ${before}:59.`,
-    // Two decimals (2026-12-19, the site-ten spec 0.4: a ratio is two decimals everywhere), so the hero, the towers'
-    // readout, All numbers and the goal page print one figure for one pile-up; its baseline is named in the key ("expected").
-    figure: { value: top.ratio.toFixed(2), unit: '×', sr: `${top.ratio.toFixed(2)} times` }, key: `as many finishes as expected in the minute before ${top.mark}`,
+    // Two decimals (2026-12-19, the site-ten spec 0.4: a ratio is two decimals everywhere), as chart 1 prints it.
+    figure: guard ? { value: times.toFixed(2), unit: '×', sr: `${times.toFixed(2)} times` } : { value: count(top.minute_before), sr: count(top.minute_before) },
+    key: guard ? `as many finishes in the minute before ${top.mark} as in the minute after` : `finishes in the minute before ${top.mark}`,
   };
 }
 
@@ -790,7 +796,7 @@ export const STORY_NUGGETS: Record<string, Builder> = {
   'kick.stay': () => kickStayFrom(kick().recovery.stay),
   'kick.magnet': () => kickMagnetFrom(kick().kick),
   'finish.busiest': () => finishBusiestFrom(finish().histogram),
-  'round.top': () => roundTopFrom(finish().marks),
+  'round.top': () => roundTopFrom(finish().marks, finish().histogram),
   'round.marks': () => roundMarksFrom(finish().marks),
   'round.quarter': () => roundQuarterFrom(finish().marks),
   'round.rescue': () => roundRescueFrom(finish().bubble),

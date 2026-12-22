@@ -40,7 +40,7 @@
 
 /* ---------- What a search opens: a made-up race, drawn until a name is typed ---------- */
 .runner-example { margin: var(--s-6) 0 0; padding: 20px; border-radius: var(--r-md); background: var(--paper-raised); border: 1px solid var(--rule); }
-.runner-example-kicker { font-size: var(--t-small); font-weight: 600; line-height: 1.3; color: var(--ink); }
+.runner-example .runner-example-kicker { margin: 0; font-size: var(--t-small); font-weight: 600; line-height: 1.3; color: var(--ink); }
 .runner-example-kicker span { font-weight: 500; color: var(--ink-3); }
 .runner-example-finish { margin: var(--s-3) 0 0; font-family: var(--bib); font-size: 2.5rem; font-weight: 660; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
 .runner-example-sentence { margin: var(--s-3) 0 0; max-width: 30rem; font-family: var(--serif); font-weight: 440; font-size: 1.125rem; line-height: 1.35; color: var(--ink); text-wrap: pretty; }

@@ -303,6 +303,17 @@
 .tool-more > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .tool-more-body { display: grid; gap: var(--s-4); padding-bottom: var(--s-5); }
 .tool-more-body > * { margin: 0; }
+/* A closed fold is one row under one rule: the next fold, or the rule of what follows, closes it with no gap; on a night
+   card the badge line stands 16 px under it. */
+.tool-inputs > .predictor-more + .predictor-more { margin-top: calc(-1 * var(--s-4)); }
+.tool-reading > .tool-more:not([open]) + .tool-reading-foot { margin-top: calc(-1 * var(--s-3)); }
+@supports selector(:has(a)) {
+  .tool-results:has(> .pace-band-print-panel > .pace-band-options:not([open])) > .pace-band-print-panel { margin-bottom: calc(-1 * var(--s-7)); }
+  @media (max-width: 899.98px) { .tool-results:has(> .pace-band-print-panel > .pace-band-options:not([open])) > .pace-band-print-panel { margin-bottom: calc(-1 * var(--s-6)); } }
+  @media (max-width: 599.98px) { .tool-results:has(> .pace-band-print-panel > .pace-band-options:not([open])) > .pace-band-print-panel { margin-bottom: calc(-1 * var(--s-5)); } }
+  @media (max-width: 899.98px) { .tool-workspace > .is-more:has(> details:last-child:not([open])) { margin-bottom: calc(-1 * var(--s-6)); } }
+  @media (max-width: 599.98px) { .tool-workspace > .is-more:has(> details:last-child:not([open])) { margin-bottom: calc(-1 * var(--s-5)); } }
+}
 /* The closed "How these were measured" row before the end strip: the strip's own rule closes it. */
 .tool-page .values-how.is-door { border-bottom: 0; }
 
