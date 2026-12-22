@@ -83,8 +83,8 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
         x: { min: 0, max: cut, fmt: 'mins', ticks: [0, 300, 600], title: 'Behind by' },
         y: { min: 0, max: 0.5, fmt: 'share', ticks: [0, 0.5] },
         notes: [
-          { x: at + step / 2, y: v(n, 'at30'), text: `{v}, from 30K`, value: v(n, 'at30'), fmt: 'share', tone: 'signal', anchor: 'start', dx: 9, dy: -3 },
-          { x: at + step / 2, y: v(n, 'at40'), text: `{v}, from 40K`, value: v(n, 'at40'), fmt: 'share', tone: 'ink', anchor: 'start', dx: 9, dy: 8 },
+          { x: at + step / 2, y: v(n, 'at30'), text: `30K: {v}`, value: v(n, 'at30'), fmt: 'share', tone: 'signal', anchor: 'start', dx: 9, dy: -3 },
+          { x: at + step / 2, y: v(n, 'at40'), text: `40K: {v}`, value: v(n, 'at40'), fmt: 'share', tone: 'ink', anchor: 'start', dx: 9, dy: 8 },
         ],
       }),
     };
@@ -109,7 +109,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
       art: chart('Share of women’s and men’s finishes with a sustained slowdown, by finish time', {
         form: 'lines',
         series: [{ label: 'Men', points: series('men_slowdown'), tone: 'ink' }, { label: 'Women', points: series('women_slowdown'), tone: 'signal' }],
-        x: { min: 9000, max: 21600, fmt: 'hm', ticks: [10800, 14400, 18000], title: 'Finish time' },
+        x: { min: 7200, max: 21600, fmt: 'hm', ticks: [10800, 14400, 18000], title: 'Finish time' },
         y: { min: 0, max: 0.75, fmt: 'share', ticks: [0, 0.25, 0.5, 0.75] },
       }),
     };

@@ -73,7 +73,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'women-move-up-after-20k': (v) => ({ sentence: `of woman–man pairs had the woman’s finish ahead at the line, up from ${pct(n(v.s20))} at 20K.` }),
   'pairs-in-step-split-up': () => ({ sentence: 'of pairs in step through 20K, on splits for a 2:45–3:15 finish, were apart by 25K.' }),
   'leads-overturned': () => ({ sentence: 'of pairs 5–\u206010 minutes apart at 20K finished in the reverse order, in the typical edition.' }),
-  'time-in-hand-for-4': () => ({ sentence: 'of finishes on 4:00 splits at 20K came in under 4:00.', wide: { yTitle: 'under 4:00', yTicks: [0.25, 0.75] } }),
+  'time-in-hand-for-4': () => ({ sentence: 'of finishes on 4:00 splits at 20K came in under 4:00.', wide: { yTitle: '', yTicks: [0.25, 0.75] } }),
   'slowing-that-still-gained': () => ({ sentence: 'slower over the second 20K still gained places in the median, from the back tenth at 20K.' }),
   'ahead-at-20k-gone-by-40k': (v) => ({ figure: big(`${mins(v.peak)}`, 'minutes ahead'), sentence: `of 4:00 splits at ${v.peak_mat}: the median 3:59 finish. At 40K it was ${Math.round(n(v.ahead40))} seconds ahead.` }),
   'front-settles-early': (v) => ({ sentence: `of mid-field finishes were already near their final place at 20K. By 35K, ${pct(n(v.d35))} were.` }),
