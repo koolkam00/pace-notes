@@ -92,7 +92,7 @@ export default function ShareRow({ title, image, imageName }: {
 }) {
   const { sheet, copy, save, copyWords, saveWords, said, onShare, onCopy, onSave } = useShare({ title, image, imageName });
   return (
-    <div className={`share-row${!sheet && !image ? ' is-single' : ''}`} data-share-row>
+    <div className="share-row" data-share-row>
       {sheet ? <button type="button" className="share-verb js-only-act" onClick={onShare}>Share</button> : null}
       <button type="button" className={`share-verb js-only-act${copy === 'done' ? ' is-done' : ''}`} onClick={onCopy}>{copyWords}</button>
       {image ? <a className={`share-verb${save === 'done' ? ' is-done' : ''}`} href={image} download={imageName} aria-disabled={save === 'busy' || undefined} onClick={onSave}>{saveWords}</a> : null}

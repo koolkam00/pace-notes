@@ -27,6 +27,10 @@ import type { UnitSystem } from '@/lib/units';
  * Since December 22, 2026 (review round 2): every place is a whole mile or kilometre, or an end; the height, its unit and
  * its grade are one line; the two ends' names stand clear of the route's line, on a short leader where they must stand
  * off; and the axis keeps every label, the needle ending on the axis and the pill under the labels.
+ *
+ * Later that day (review round 3): the readout says what it reads ("Elevation at mile 21"), the grade names the stretch
+ * it covers and that stretch is shaded under the line, and the height scale is titled, with its foot where that is not
+ * zero ("from 500 ft": Chicago's flat line stands on 500 ft of scale, not on the sea).
  */
 type Props = {
   route: [number, number][]; routeKm: number[]; routeLen: number;
@@ -87,8 +91,8 @@ export default function CourseInstrument({ route, routeKm, routeLen, ends, profi
   const x = km / MARATHON_KM;
   const y = yOf(elevationAt(profile, km));
   const unit = u === 'mi' ? 'ft' : 'm';
-  const tickText = (v: number, i: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-US')}${i === scale.length - 1 ? ` ${unit}` : ''}`;
-  const gutter = Math.max(44, Math.ceil(Math.max(...scale.map((v, i) => tickText(v, i).length)) * 7) + 12);
+  const tickText = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-US')}`;
+  const gutter = Math.max(44, Math.ceil(Math.max(...scale.map((v) => tickText(v).length)) * 7) + 12);
 
   const go = (next: number, say = false) => {
     const to = Math.min(last, Math.max(0, next));
@@ -135,7 +139,8 @@ export default function CourseInstrument({ route, routeKm, routeLen, ends, profi
       <div className="cinst-readout">
         <div className="cinst-readout-text" aria-hidden="true">
           <span className="cinst-key">{reading.label}</span>
-          <span className="cinst-value"><b>{reading.value}</b> <span className="cinst-unit">{reading.unit}{reading.grade ? ` · ${reading.grade}` : ''}</span></span>
+          <span className="cinst-value"><b>{reading.value}</b> <span className="cinst-unit">{reading.unit}</span></span>
+          {graded ? <span className="cinst-grade">{reading.grade ?? '\u00a0'}</span> : null}
         </div>
         <Steppers name={u === 'mi' ? 'mile' : 'kilometre'} onStep={(by) => step(by, true)} atStart={at <= 0} atEnd={at >= last} />
       </div>
@@ -147,8 +152,10 @@ export default function CourseInstrument({ route, routeKm, routeLen, ends, profi
         onPointerDown={(e) => { if (e.button > 0) return; e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); fromPointer(e); }}
         onPointerMove={(e) => { if (dragging) fromPointer(e); }}
         onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)}>
+        <span className="cprof-title">Height above sea level, {unit}{scale[0] ? ` (from ${tickText(scale[0])})` : ''}</span>
         <div className="cprof-plot" ref={plot}>
-          {scale.map((v, i) => <div key={v} className={`cprof-grid${i ? '' : ' is-foot'}`} style={{ top: pc(1 - i / (scale.length - 1)) }}><span>{tickText(v, i)}</span></div>)}
+          {reading.grade ? <i className="cprof-last" style={{ left: pc(placeKm(at - 1, u) / MARATHON_KM), right: pc(1 - x) }} /> : null}
+          {scale.map((v, i) => <div key={v} className={`cprof-grid${i ? '' : ' is-foot'}`} style={{ top: pc(1 - i / (scale.length - 1)) }}><span>{tickText(v)}</span></div>)}
           <svg viewBox="0 0 1000 100" preserveAspectRatio="none" focusable="false" aria-hidden="true">
             {/* Filled only from zero: on a scale with any other foot the line alone is drawn. */}
             {scale[0] === 0 ? <path className="cprof-area" d={`${line}L1000 100L0 100Z`} /> : null}

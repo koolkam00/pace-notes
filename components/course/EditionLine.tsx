@@ -181,7 +181,8 @@ export default function EditionLine({ points, selected, from, label, sideLabel, 
   const axis = <Axis centred ticks={yearTicks(first, last).map((yr) => ({ x: x(yr), label: String(yr) }))} />;
   const scrub = {
     x: years.map((yr) => x(yr)), keys: years.map((yr) => String(yr)), values: years.map((yr) => byYear.get(yr)?.display ?? '—'),
-    side: [{ label: sideLabel, values: years.map((yr) => byYear.get(yr)?.side ?? '—') }],
+    // The number first, as every readout says it ("28,702 finishes with all splits").
+    side: [{ label: sideLabel, values: years.map((yr) => byYear.get(yr)?.side ?? '—'), after: ` ${sideLabel}` }],
   };
   const detents = [...new Set([sel, ...(start >= 0 ? [start] : [])])].map((i) => scrubOf(sorted[i].year));
   return (

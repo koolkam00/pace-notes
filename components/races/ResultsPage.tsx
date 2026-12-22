@@ -1,8 +1,8 @@
 import BigNumber from '@/components/ui/BigNumber';
 import Button from '@/components/ui/Button';
 import Arrow from '@/components/ui/Arrow';
-import { SplitTierTag } from '@/components/ui/TierTag';
-import { EditionKey, editionKey, RowTags } from '@/components/course/EditionKey';
+import { SplitTierTag, TierTag } from '@/components/ui/TierTag';
+import { EditionKey, editionKey, RowTags, rowHasTags } from '@/components/course/EditionKey';
 import HowLink from '@/components/ui/HowLink';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import CourseOthers from '@/components/course/CourseOthers';
@@ -13,6 +13,7 @@ import { CourseSection, CourseTable, Fact, Said } from '@/components/course/Fact
 import { howWeKnowOf } from '@/lib/chapters';
 import { clock, count, finishMinute } from '@/lib/course-page';
 import { getNugget } from '@/lib/nuggets';
+import { readingYears } from '@/lib/nuggets/courses';
 import { JsonLd, pageCrumbs } from '@/lib/seo';
 import { placeOf, raceFile } from '@/lib/races-server';
 import { raceDisplayName, type RacePage } from '@/lib/races-types';
@@ -34,11 +35,13 @@ export const RESULTS_LINE_MIN = 3;
  * Since December 22, 2026 (the site-ten review, round 2) its top is the course page's own (.course-top): the way back, the
  * H1, one meta line, the figure with its words beside it and one action, with the median finish by year where a course with
  * a route has its instrument (#finish-times, which was the next section under a half-empty hero). It has no chapter kicker
- * and no reading bar, as no course page has. The action is "Plan your race": the planner has no courses preset for these
- * races, so it does not promise this one.
+ * and no reading bar, as no course page has. The action is "Plan any marathon": the planner has no course preset for these
+ * races, so it does not promise this one (until review round 3 "Plan your race", which read as this race's plan).
+ *
+ * Review round 3 (December 22, 2026): the tier the reading's years share is said once, as its badge in the meta line; the
+ * edition table has one count column (a year without finish times prints its recorded results, marked "recorded": where
+ * a year has both, they are the same number) and stays a three-column table on a phone.
  */
-/** A cell with no figure (a dash): stacked on a phone, it is left out rather than printed as a label and a dash. */
-const gap = (has: boolean) => (has ? {} : { 'data-empty': '' });
 
 export default function ResultsPage({ page }: { page: RacePage }) {
   const race = raceFile(page.slug);
@@ -53,6 +56,9 @@ export default function ResultsPage({ page }: { page: RacePage }) {
   const latest = medians[medians.length - 1];
   const lined = medians.length >= RESULTS_LINE_MIN;
   const finishTimesOnly = page.with_checkpoint_times === 0;
+  // The one tier the reading's years share (none where they differ: each year's own label is in the table).
+  const used = readingYears(race);
+  const tier = reading.guard && !(used.verified && used.weaker) ? (used.weaker ? 'stamped_weaker_source' : 'stamped') : null;
   const how = howWeKnowOf(`/courses/${page.slug}`);
   // The year's verdict for linked runners, a column only where some year has one.
   const linked = hasLinkedYears(city, shown.map((e) => e.year));
@@ -71,7 +77,7 @@ export default function ResultsPage({ page }: { page: RacePage }) {
         <div className="course-top-grid">
           <div className="course-top-head">
             <h1 className="course-title t-title">{name}</h1>
-            <p className="hero-dek">{/* Its place only where the race's name does not say it already ("Athens Marathon"). */}{place && !name.includes(place) ? <>{place}{' · '}</> : null}<Said nugget={dek} />{finishTimesOnly ? <span className="results-tags"><SplitTierTag splitTier={SPLIT_TIERS[1]} /></span> : null}</p>
+            <p className="hero-dek">{/* Its place only where the race's name does not say it already ("Athens Marathon"). */}<span>{place && !name.includes(place) ? <>{place}{' · '}</> : null}<Said nugget={dek} /></span>{tier ? <>{' '}<TierTag tier={tier} /></> : null}{finishTimesOnly ? <>{' '}<SplitTierTag splitTier={SPLIT_TIERS[1]} /></> : null}</p>
           </div>
           {reading.guard && reading.figure ? (
             <div className="course-hero-figure">
@@ -86,28 +92,26 @@ export default function ResultsPage({ page }: { page: RacePage }) {
                 selected={latest.year} sideLabel="finishes" label={`Median finish in ${name}, edition by edition, ${medians[0].year} to ${latest.year}`} height={150} heightMd={250} />
             </div>
           ) : null}
-          <div className="course-top-actions"><Button href="/tools/plan" block>Plan your race</Button></div>
+          <div className="course-top-actions"><Button href="/tools/plan" block>Plan any marathon</Button></div>
         </div>
       </section>
       <CourseSection id="editions" beat="Editions" title={`${name}, edition by edition`}>
         <EditionKey model={key} />
-        {/* On a phone each edition stacks (review M4): its year and labels, then its median finish and finishes, then the
-            rest, each figure under its column's name (data-label), so nothing sits off-screen. */}
-        <CourseTable id="results-editions-caption" caption={`${name}: each edition, the status of its results and its finish times`} captionHidden className="is-stack">
+        {/* On a phone it keeps three columns (year, median finish, finishes), the middle half on a line under the median. */}
+        <CourseTable id="results-editions-caption" caption={`${name}: each edition, the status of its results and its finish times`} captionHidden className="is-three">
           <thead>
-            <tr><th scope="col">Year</th><th scope="col" className="is-text">Status</th><th scope="col">Recorded results</th><th scope="col">Finishes</th><th scope="col">Median finish</th><th scope="col">Middle half</th>{linked ? <LinkedYearHead /> : null}</tr>
+            <tr><th scope="col">Year</th><th scope="col" className="is-text">Status</th><th scope="col" className="is-median">Median finish</th><th scope="col" className="is-half">Middle half</th><th scope="col" className="is-count">Finishes</th>{linked ? <LinkedYearHead /> : null}</tr>
           </thead>
           <tbody>
             {listed.map((e, i) => (
               <tr key={e.year} data-edition={e.year}>
                 <th scope="row">{e.year}</th>
                 {/* The edition's labels from the shared module: its tier, "Finish times only" and "Gun times" where they apply. */}
-                <td className="is-text edition-status"><RowTags row={rows[i]} model={key} /></td>
-                <td data-label="Recorded results"><Fact k={`rr@${e.year}`} v={e.results}>{count(e.results)}</Fact></td>
-                <td data-label="Finishes" className="is-key" {...gap(typeof e.finishes === 'number')}>{typeof e.finishes === 'number' ? <Fact k={`rf@${e.year}`} v={e.finishes}>{count(e.finishes)}</Fact> : '—'}</td>
-                <td data-label="Median finish" className="is-key is-first" {...gap(typeof e.median_s === 'number')}>{typeof e.median_s === 'number' ? <Fact k={`rm@${e.year}`} v={e.median_s}>{clock(e.median_s)}</Fact> : '—'}</td>
-                <td data-label="Middle half" {...gap(typeof e.p25_s === 'number' && typeof e.p75_s === 'number')}>{typeof e.p25_s === 'number' && typeof e.p75_s === 'number'
+                <td className="is-text edition-status" data-empty={rowHasTags(rows[i], key) ? undefined : ''}><RowTags row={rows[i]} model={key} /></td>
+                <td className="is-median">{typeof e.median_s === 'number' ? <Fact k={`rm@${e.year}`} v={e.median_s}>{clock(e.median_s)}</Fact> : '—'}</td>
+                <td className="is-half" data-empty={typeof e.p25_s === 'number' && typeof e.p75_s === 'number' ? undefined : ''}>{typeof e.p25_s === 'number' && typeof e.p75_s === 'number'
                   ? <span className="nowrap"><Fact k={`rq1@${e.year}`} v={e.p25_s}>{clock(e.p25_s)}</Fact>–<Fact k={`rq3@${e.year}`} v={e.p75_s}>{clock(e.p75_s)}</Fact></span> : '—'}</td>
+                <td className="is-count">{typeof e.finishes === 'number' ? <Fact k={`rf@${e.year}`} v={e.finishes}>{count(e.finishes)}</Fact> : <><Fact k={`rr@${e.year}`} v={e.results}>{count(e.results)}</Fact> <small>recorded</small></>}</td>
                 {linked ? <LinkedYearCell label={city} year={e.year} /> : null}
               </tr>
             ))}

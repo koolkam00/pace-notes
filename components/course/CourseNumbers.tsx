@@ -5,7 +5,7 @@ import { sectionLabel } from '@/lib/nuggets/format';
 import { FINISHES_ALL_SPLITS, profileUnderWater } from '@/lib/nuggets/courses';
 import { SECTION_BOUNDS, signedPct } from '@/lib/viz/format';
 import { CourseTable, Fact } from './Fact';
-import { Degrees, NetElevation, Wind } from './CourseUnits';
+import { Degrees, Wind } from './CourseUnits';
 import { GOAL_GAP } from './CourseGoals';
 import HowLink from '@/components/ui/HowLink';
 import { hasLinkedYears, LinkedYearCell, LinkedYearHead, LinkedYearNote } from '@/components/races/LinkedYear';
@@ -17,6 +17,11 @@ import { howWeKnowOf } from '@/lib/chapters';
  * pacing types. Every figure is a checked <data> (scripts/verify-courses.cjs); a missing value is a dash. A duration given
  * back carries its "+", so it never reads as a clock time or a pace. Its last line is the page's methods link (release:
  * every page with an "All numbers" ends it there; CourseOthers' closing row is the way back alone).
+ *
+ * Since December 22, 2026 (the site-ten review, round 3) each table opens on its own serif heading, the row says "All the
+ * numbers, 5 tables", and the 5K table prints no net: a course's one net change over its first 5K is the planner's, from
+ * the corrected profile (firstFiveNet), and a second one beside it from the supplied route's sections (238 ft against
+ * 235 ft at Boston) read as a mistake. The climb and descent are each their own column.
  */
 /** A cell with no figure (a dash): stacked on a phone, it is left out rather than printed as a label and a dash. */
 const gap = (v: unknown) => (v ? {} : { 'data-empty': '' });
@@ -41,11 +46,11 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
   return (
     <details className="values course-numbers" id="all-numbers">
       <summary>
-        <span>Tables<span className="values-count"> {tables}</span></span>
+        <span>All the numbers, {tables} tables</span>
         <span className="values-glyph" aria-hidden="true" />
       </summary>
       <div className="values-body course-numbers-body">
-        <CourseTable id="numbers-course-caption" caption={`${display}, the whole course`}>
+        <CourseTable id="numbers-course-caption" caption="The whole course">
           <tbody>
             <tr><th scope="row">{FINISHES_ALL_SPLITS}</th><td><Fact k="finishes" v={s.finishes}>{count(s.finishes)}</Fact></td></tr>
             <tr><th scope="row">Counted editions</th><td><Fact k="counted.editions" v={counted.editions}>{count(counted.editions)}</Fact></td></tr>
@@ -57,10 +62,12 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
           </tbody>
         </CourseTable>
         <div className="edition-table" id="numbers-editions" tabIndex={-1}>
+        {/* The heading stands over the key, so the table's own caption (the same words) is spoken only. */}
+        <h3 className="course-table-title">Edition by edition</h3>
         <EditionKey model={key} />
         {/* On a phone each edition stacks (review M4): its year and labels, then its median and finishes, then the rest,
             each figure under its column's name (data-label), so nothing sits off-screen. */}
-        <CourseTable id="numbers-editions-caption" caption={`${display}, edition by edition`} className="is-stack">
+        <CourseTable id="numbers-editions-caption" caption={`${display}, edition by edition`} captionHidden className="is-stack">
           <thead>
             <tr><th scope="col">Year</th><th scope="col" className="is-text">Status</th><th scope="col">Recorded results</th><th scope="col">Race date</th><th scope="col">Finishes with all splits</th><th scope="col">Median finish</th><th scope="col">Sustained slowdown</th><th scope="col">At the start</th><th scope="col">Dew point</th><th scope="col">Humidity</th><th scope="col">Wind</th><th scope="col">Start time</th>{linked ? <LinkedYearHead /> : null}</tr>
           </thead>
@@ -96,8 +103,8 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
         {linked ? <LinkedYearNote /> : null}
         </div>
         {sections ? (
-          <CourseTable id="numbers-sections-caption" caption={`${display}, 5K by 5K`}>
-            <thead><tr><th scope="col">Section</th>{wet ? null : <><th scope="col">Climb</th><th scope="col">Descent</th><th scope="col">Net</th></>}<th scope="col" className="nowrap">Pace vs. avg.</th></tr></thead>
+          <CourseTable id="numbers-sections-caption" caption="5K by 5K">
+            <thead><tr><th scope="col">Section</th>{wet ? null : <><th scope="col">Climb</th><th scope="col">Descent</th></>}<th scope="col" className="nowrap">Pace vs. avg.</th></tr></thead>
             <tbody>
               {sections.map((t, i) => (
                 <tr key={i}>
@@ -106,7 +113,6 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
                     <>
                       <td><Fact k={`t.gain@${i}`} v={t.gain_m}><Elevation metres={t.gain_m} /></Fact></td>
                       <td><Fact k={`t.loss@${i}`} v={t.loss_m}><Elevation metres={t.loss_m} /></Fact></td>
-                      <td><Fact k={`t.net@${i}`} v={t.net_m}><NetElevation metres={t.net_m} /></Fact></td>
                     </>
                   )}
                   <td>{curve ? <Fact k={`curve@${i}`} v={curve[i]}>{signedPct(curve[i], 1)}</Fact> : '—'}</td>
@@ -116,7 +122,7 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
           </CourseTable>
         ) : null}
         {goals.length ? (
-          <CourseTable id="numbers-goals-caption" caption={`${display}, goal by goal: finishes on each goal's pace through 20K`} className="is-stack is-goals">
+          <CourseTable id="numbers-goals-caption" caption="Goal by goal, finishes on each goal’s pace through 20K" className="is-stack is-goals">
             <thead><tr><th scope="col">Goal</th><th scope="col">Finishes</th><th scope="col">Made the goal</th><th scope="col">Sustained slowdown</th><th scope="col">Given back after 20K</th><th scope="col">Median finish</th><th scope="col">10th–90th percentile</th></tr></thead>
             <tbody>
               {goals.map(({ goal, row }) => (
@@ -138,7 +144,7 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
           </CourseTable>
         ) : null}
         {types ? (
-          <CourseTable id="numbers-types-caption" caption={`${display}, pacing types`}>
+          <CourseTable id="numbers-types-caption" caption="Pacing types">
             <thead><tr><th scope="col">Pacing type</th><th scope="col">{display}</th><th scope="col">Other courses</th></tr></thead>
             <tbody>
               {archetypes.map((a, i) => (
