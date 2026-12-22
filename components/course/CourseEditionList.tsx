@@ -1,7 +1,7 @@
 import Arrow from '@/components/ui/Arrow';
 import Button from '@/components/ui/Button';
 import { EditionKey, editionKey, RowTags } from './EditionKey';
-import { HowLink } from '@/components/ui/Values';
+import HowLink from '@/components/ui/HowLink';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { howWeKnowOf } from '@/lib/chapters';
 import type { CourseList } from '@/lib/course-page';

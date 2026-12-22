@@ -5,7 +5,7 @@ import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { useUnits } from '@/components/UnitsProvider';
 import { Choice, CopyLink, ReadingFoot } from '@/components/tools/ui';
 import useSecondary from '@/components/tools/useSecondary';
-import { HowLink } from '@/components/ui/Values';
+import HowLink from '@/components/ui/HowLink';
 import TimeField from '@/components/tools/TimeField';
 import { MARATHON_GOAL } from '@/lib/tools/plan';
 import { useQueryState } from '@/components/tools/useQueryState';

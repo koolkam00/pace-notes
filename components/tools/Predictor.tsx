@@ -5,7 +5,7 @@ import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { Choice, CopyLink, DataState, EvidencePanel, ExampleNote, ReadingFoot, Stat } from '@/components/tools/ui';
 import useSecondary from '@/components/tools/useSecondary';
-import { HowLink } from '@/components/ui/Values';
+import HowLink from '@/components/ui/HowLink';
 import TimeField from '@/components/tools/TimeField';
 import KeypadHint from '@/components/KeypadHint';
 import { useQueryState } from '@/components/tools/useQueryState';

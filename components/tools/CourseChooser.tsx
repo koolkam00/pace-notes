@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import Arrow from '@/components/ui/Arrow';
-import { HowLink } from '@/components/ui/Values';
+import HowLink from '@/components/ui/HowLink';
 import { CopyLink, DataState, GoalBar, ReadingFoot } from '@/components/tools/ui';
 import GoalField from '@/components/tools/GoalField';
 import { fmtGoal } from '@/lib/tools/pace-band-data';

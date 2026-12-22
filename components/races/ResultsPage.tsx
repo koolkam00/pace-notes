@@ -3,7 +3,7 @@ import Button from '@/components/ui/Button';
 import Arrow from '@/components/ui/Arrow';
 import { SplitTierTag } from '@/components/ui/TierTag';
 import { EditionKey, editionKey, RowTags } from '@/components/course/EditionKey';
-import { HowLink } from '@/components/ui/Values';
+import HowLink from '@/components/ui/HowLink';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import CourseOthers from '@/components/course/CourseOthers';
 import SharePanel from '@/components/share/SharePanel';

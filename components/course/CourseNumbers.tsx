@@ -7,7 +7,7 @@ import { SECTION_BOUNDS, signedPct } from '@/lib/viz/format';
 import { CourseTable, Fact } from './Fact';
 import { Degrees, NetElevation, Wind } from './CourseUnits';
 import { GOAL_GAP } from './CourseGoals';
-import { HowLink } from '@/components/ui/Values';
+import HowLink from '@/components/ui/HowLink';
 import { hasLinkedYears, LinkedYearCell, LinkedYearHead, LinkedYearNote } from '@/components/races/LinkedYear';
 import { howWeKnowOf } from '@/lib/chapters';
 
