@@ -136,7 +136,7 @@ export function SearchMore({ result, searched, busy, onMore }: { result: RunnerS
  * links are fixed addresses, so the search text never travels with them.
  */
 export function NoMatchNext() {
-  return <nav className="runner-nomatch" aria-label="Start without a name"><ul className="runner-rows">
+  return <nav className="runner-nomatch runner-nomatch-next" aria-label="Start without a name"><ul className="runner-rows">
     <li><Link className="runner-row" href="/analyses/finish-time-context"><b>Compare a finish time</b><span>Where a time falls among comparable recorded finishes.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/tools/split-check"><b>Paste your splits</b><span>See how you paced, 5K by 5K.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/request-analysis"><b>Ask for your race</b><span>Tell Andrew which race or year is missing.</span><Arrow /></Link></li>

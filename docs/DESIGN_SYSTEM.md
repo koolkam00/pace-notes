@@ -329,3 +329,5 @@ Replaced after the second review of the site-ten build, word for word, by sectio
 - Components: "`/about` opens on its ways in (`.info-ways`: one row per visitor goal over the page that answers it, the `/tools` row's shape)."
 
 - Motion and accessibility: "the footer's Motion switch"
+
+Changed on December 22, 2026 (review round 2 of the site-ten programme, runners and tools): `/runners` keeps no chapter rail and no night next card, the exception among the chain's pages without a reading of their own: a visitor comes there with one task, so the page is one input in the site's full column (`docs/RUNNERS_AND_REPORT.md`). `ChainFrame` is `/report`'s and the goal pages' alone. A tool opens on its main field, then its card (`docs/TOOLS.md`, Page anatomy). A verdict's italic is `--signal-ink` whether or not the race slowed.
