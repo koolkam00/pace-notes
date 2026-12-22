@@ -13,7 +13,7 @@ import type { Archetypes, Courses, Demographics, FinishTimes, Kick, Positions, R
 import { getStudyEvidence, table } from '@/lib/research-data';
 import { MARATHON_KM, type UnitSystem } from '@/lib/units';
 import { displayCity } from '@/lib/course-page';
-import { approxWords, count, countWord, distance, hm, inWords, matLabel, ms, pct, perDegree, sectionLabel, spokenPct, spokenTime, temp, tempGap } from './format';
+import { approxWords, count, countWord, hm, inWords, matLabel, ms, pct, perDegree, sectionLabel, spokenPct, spokenTime, temp, tempGap } from './format';
 import { capitalize, shareFigure, type Builder } from './build';
 import { HOME_NUGGETS } from './home';
 import type { Nugget, UnitsAware } from './types';
@@ -106,7 +106,9 @@ export function fieldFrontFrom(eras: Courses['years']['eras']): Nugget {
     values: { p10_change: p10.change, p10_lo: p10.ci95[0], p10_hi: p10.ci95[1], p90_change: p90.change, p90_lo: p90.ci95[0], p90_hi: p90.ci95[1],
       p10_lower: p10.lower, courses: eras.high_coverage_courses.length, pre_from: eras.pre[0], pre_to: eras.pre[1], post_from: eras.post[0], post_to: eras.post[1] },
     guard: ok,
-    headline: `The front got *${countWord(minutes)} minutes faster*; the back didn’t clearly move.`,
+    // The minutes as the chart's row prints them ("−6.5 min"), so the sentence and its figure say one number (December
+    // 22, 2026: "six minutes faster" stood over "−6.5 min").
+    headline: `The front got *${Math.abs(p10.change).toFixed(1)} minutes faster*; the back didn’t clearly move.`,
     fallback: `${span}, the 10th-percentile finish changed by ${signed(p10.change)} min and the 90th by ${signed(p90.change)} min.`,
     figure: null,
   };
@@ -474,15 +476,16 @@ export function kickStayFrom(stay: Kick['recovery']['stay']): Nugget {
  * last 2.2K faster than 35–40K, and how few of them got back to their early pace. "Even so" needs a majority.
  */
 export function kickMagnetFrom(k: Pick<Kick['kick'], 'slowdown_share' | 'slowdown_final_below_baseline'>): Nugget {
-  const last = MARATHON_KM - 40;
   const ok = k.slowdown_share > 0.5 && k.slowdown_final_below_baseline < 0.1;
   return {
     id: 'kick.magnet', page: '/stories/final-kick#magnet', denominator: 'kick',
     values: { share: k.slowdown_share, back: k.slowdown_final_below_baseline }, guard: ok,
     // The group it counts (finishes with a sustained slowdown) is the beat's dek, as for kick.stay; the comparator is the
     // 5K before the last stretch (round 6: "sped up" had none).
-    headline: both((u) => `Even so, *${pct(k.slowdown_share)}* ran the last ${distance(last, u)} faster than ${sectionLabel(35, 40)}.`),
-    fallback: both((u) => `Of finishes with a sustained slowdown, ${pct(k.slowdown_share)} ran the last ${distance(last, u)} faster than ${sectionLabel(35, 40)}; ${pct(k.slowdown_final_below_baseline, 1)} got back to their early pace.`),
+    // The stretch is named by its mats, as the chart under it names it (December 22, 2026: "the last 1.4 mi" named no
+    // place a runner knows, beside "35–40K").
+    headline: `Even so, *${pct(k.slowdown_share)}* ran from 40K to the finish faster than ${sectionLabel(35, 40)}.`,
+    fallback: `Of finishes with a sustained slowdown, ${pct(k.slowdown_share)} ran from 40K to the finish faster than ${sectionLabel(35, 40)}; ${pct(k.slowdown_final_below_baseline, 1)} got back to their early pace.`,
     figure: null,
   };
 }

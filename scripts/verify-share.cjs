@@ -92,6 +92,21 @@ for (const item of CATALOG) {
   const words = chartWords(item, file);
   report(`chart ${item.number}`, faults({ ...card, linked: /linked by name/i.test(words.plain), said: `${words.title} ${words.plain}`, values: file.values }));
 }
+// 2026-12-22: chart 1's page saves the card of the mark a reader picked, so each mark's card is held to its sentence and
+// its two minutes, and one whose guard fails has none (AGENTS rule 13).
+for (const item of CATALOG) {
+  const states = share.chartMarks(item);
+  share.markShareCards(item).forEach(({ mark, card }, i) => {
+    const m = states[i + 1];
+    if (!!card !== m.guard) problems.push(`chart ${item.number} at ${mark}: ${card ? 'a card while its guard fails' : 'no card while its guard holds'}`);
+    if (!card) return;
+    cards += 1;
+    const k = m.plot.bins.findIndex((b) => b.tone === 'signal'), before = m.plot.bins[k].v, after = m.plot.bins[k + 1].v;
+    if (card.figure.big !== `${(before / after).toFixed(2)}×` || !card.sentence.includes(`before ${mark} `)) problems.push(`chart ${item.number} at ${mark}: "${card.figure.big} ${card.sentence}" is not its mark's own reading`);
+    if (JSON.stringify(card.art.spec.notes.map((n) => n.value)) !== JSON.stringify([before, after])) problems.push(`chart ${item.number} at ${mark}: its card does not print its two minutes' counts`);
+    report(`chart ${item.number} at ${mark}`, faults({ ...card, linked: false, said: m.headline, values: { before, after } }));
+  });
+}
 for (const slug of Object.keys(CHART_CARD_TEXT)) if (!CATALOG.some((c) => c.slug === slug)) problems.push(`lib/charts/text/cards.ts has words for ${slug}, which is no chart`);
 for (const story of STORIES) {
   const card = share.storyShareCard(story);

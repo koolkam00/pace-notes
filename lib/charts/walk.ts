@@ -6,8 +6,9 @@
  * scripts/verify-charts.cjs recounts every line of it from the chart's file.
  *
  * A mark's readout is a label (what is selected), a figure with its unit, and one comparison line:
- * - a histogram of counts: how many times the next bar's count this bar holds ("1.73× the 10,679 of the next minute"),
- *   the two displayed counts divided;
+ * - a histogram of counts: the next bar's count ("10,679 in the next minute"). The sentence above says how many times one
+ *   is the other, so the line leaves the ratio out (until December 22, 2026, round 3, it read "1.73× the 10,679 of the
+ *   next minute", the headline's number a second time in a phrase a reader had to work out);
  * - a dumbbell, a range or a line chart with a second series: the row's other value, as the chart draws it (a range
  *   with a middle half names that, else its two ends);
  * - any other chart with exactly one signal mark: that mark's figure and name, while the reader is on another mark;
@@ -105,10 +106,9 @@ export function walkOf(raw: ChartSpec, units: UnitSystem, words: PageWords, { pl
       const names = bins.map((b) => (minute || (spec.x.fmt === 'int' && width === 1) ? at(spec.x, b.x0, units) : `${at(spec.x, b.x0, units)} to ${at(spec.x, b.x1, units)}`));
       const marks: WalkMark[] = bins.map((b, i) => {
         const next = bins[i + 1];
-        const lead = next && next.v > 0 ? `${(b.v / next.v).toFixed(2)}×` : '';
         return {
           label: name(names[i]), figure: f(b.v, spec.y.fmt), unit: r.unit,
-          ...(counts && lead ? { cmp: { lead, rest: ` the ${f(next.v, 'count')} ${r.other}`, ...(isReading(lead) ? { lit: true } : {}) } } : {}),
+          ...(counts && next ? { cmp: { lead: f(next.v, 'count'), rest: ` ${r.other}` } } : {}),
         };
       });
       // It opens on the first bar the sentence lights; with none lit, on the bar the drawing's reference line crosses.

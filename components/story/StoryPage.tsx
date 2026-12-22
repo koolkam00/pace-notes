@@ -4,7 +4,7 @@ import Reading, { type Figure } from '@/components/ui/Reading';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import ChapterRail from '@/components/ChapterRail';
 import ChapterEnd from '@/components/ChapterEnd';
-import SharePanel from '@/components/share/SharePanel';
+import PageActions from '@/components/share/PageActions';
 import RelatedTool from './RelatedTool';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import ByUnits from '@/components/ui/ByUnits.client';
@@ -77,11 +77,11 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
   halfScope?: 'verified' | 'linked';
   children: ReactNode;
 }) {
-  // A story ends on the tool that takes the reader's own race (RelatedTool), then its share row (the site-ten spec,
-  // section 6), over the chapter's closing stack and its next card; an analysis or an explainer drawn with this shell
-  // has no tool row, no card and no share row.
+  // A story ends on the tool that takes the reader's own race (RelatedTool), over the chapter's closing stack and its
+  // next card; an analysis or an explainer drawn with this shell has no tool row. Its row of actions stands under its
+  // lead figure (StoryHero).
   const story = path.startsWith('/stories/') ? STORIES.find((s) => `/stories/${s.slug}` === path) : undefined;
-  const body = <>{children}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} />{story ? <RelatedTool slug={story.slug} /> : null}{story ? <SharePanel path={path} title={`${story.title} | Pace Notes`} label="Share this story" /> : null}</>;
+  const body = <>{children}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} />{story ? <RelatedTool slug={story.slug} /> : null}</>;
   return (
     <div className={`story-page with-rail${className ? ` ${className}` : ''}`} {...readingAttrs(path)}>
       <ChapterRail path={path} />
@@ -115,6 +115,9 @@ export function StoryHero({ path, title, dek, figure, figures, variant, unitLine
   children?: ReactNode;
 }) {
   const bare = !figure && !figures && !sentence && !instrument;
+  // Every story and /finish-times is shared from the row under its lead figure; the half pages place their own
+  // (components/half/HalfActions.tsx).
+  const shared = path.startsWith('/stories/') ? STORIES.find((s) => `/stories/${s.slug}` === path)?.title : path === '/finish-times' ? 'Marathon finish times' : undefined;
   return (
     <section className={`story-hero-beat${bare ? ' is-bare' : ''}`} id={id} data-track-section="hero" data-beat={label}>
       {/* Every page in the chain sets its H1 at one size (round 4: stories 84 px beside analyses' and tools' 68 px
@@ -123,6 +126,7 @@ export function StoryHero({ path, title, dek, figure, figures, variant, unitLine
         variant={variant ?? (figures ? 'pair' : 'figure')} figure={figure} figures={figures} unitLine={unitLine}
         sentence={sentence} instrument={instrument} fallback={fallback} stacked={stacked} />
       {children}
+      {shared ? <PageActions path={path} title={shared} /> : null}
     </section>
   );
 }

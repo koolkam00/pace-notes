@@ -135,7 +135,9 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
       dirs: [{ dir: 'og/charts', owns: (f) => ours(`/og/charts/${f}`) }, { dir: 'charts/cards', owns: (f) => !f.startsWith('half-') }],
       all: () => {
         const { CATALOG } = require('../../lib/charts-server.ts');
-        return CATALOG.map((item) => ({ id: String(item.number), slug: item.slug, card: share.chartShareCard(item), files: [share.chartWide(item.number), share.chartTall(item.number)] }));
+        // Chart 1's page saves the picked mark's own card (lib/share-card.ts markShareCards): each is drawn beside 3:00's.
+        return CATALOG.flatMap((item) => [{ id: String(item.number), slug: item.slug, card: share.chartShareCard(item), files: [share.chartWide(item.number), share.chartTall(item.number)] },
+          ...share.markShareCards(item).map(({ mark, card }) => ({ id: `${item.number}@${mark}`, slug: `${item.slug} at ${mark}`, card, files: [share.markTall(item.number, mark)] }))]);
       },
     },
     stories: {

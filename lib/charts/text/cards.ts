@@ -33,7 +33,8 @@ const notes = (say: (n: Note, i: number) => Note | null) => (spec: ChartSpec): C
 
 export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   // Finish times
-  'minute-before-the-hour': () => ({ sentence: 'as many finishes in the minute before 3:00 as in the minute after.' }),
+  // `mark`: another of the marks the page lets a reader pick (lib/share-card.ts markShareCards); the chart's own is 3:00.
+  'minute-before-the-hour': (v) => ({ sentence: `as many finishes in the minute before ${v.mark ?? '3:00'} as in the minute after.` }),
   'shared-second': (v) => ({ sentence: `of finishes in fields of ${count(n(v.big_min))}+ shared their exact recorded second with another.` }),
   'seconds-before-the-mark': () => ({ sentence: 'finishes in the last ten seconds before 3:00 than in the first ten seconds of 2:59.' }),
   'a-year-apart': (v) => ({ sentence: `of finishes came within ${mins(v.tol)} minutes of the one about a year before, in records linked by name.`, wide: { notes: [0] } }),

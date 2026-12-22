@@ -181,6 +181,7 @@ const ChartFrame = require(path.join(root, 'components/charts/ChartFrame.tsx'));
 const { walkOf, walkText, mainSeries, accentOf, bigInBars } = require(path.join(root, 'lib/charts/walk.ts'));
 const { tableOf, stopNames, lineXs: xsOf } = require(path.join(root, 'lib/charts/table.ts'));
 const { PAGE_WORDS, markName, otherWords } = require(path.join(root, 'lib/charts/page-words.ts'));
+const { markShareCards, markTall } = require(path.join(root, 'lib/share-card.ts'));
 const { MARK_CHART, MARKS, markStates } = require(path.join(root, 'lib/charts/marks.ts'));
 const { cellOpacity, cellInk } = require(path.join(root, 'components/charts/grid.tsx'));
 const { chartRings } = require(path.join(root, 'components/charts/ChartSvg.tsx'));
@@ -272,7 +273,7 @@ for (const c of scope(catalog)) {
   }
   // The readout (lib/charts/walk.ts; the site-ten spec, section 4), recounted from the chart's file in both unit
   // systems: every mark is a row of the table twin and its figure is that row's own text; a count histogram's
-  // comparison line is the two displayed counts divided; a line that names another mark quotes that mark's figure; in
+  // comparison line is the next bar's count; a line that names another mark quotes that mark's figure; in
   // the fallback state no mark carries a comparison line, and the markup holds none. A form with a readout has a ring
   // for every mark, inside the drawing.
   for (const units of ['mi', 'km']) {
@@ -312,7 +313,8 @@ for (const c of scope(catalog)) {
       if (m.cmp?.lit) ok(words.guard && accent.includes(m.cmp.lead), `${where}: ${m.cmp.lead} is lit but is not the headline's reading (${reading})`);
       if (m.cmp && form === 'histogram') {
         const a = plot.bins[i].v, b = plot.bins[i + 1].v;
-        ok(plot.y.fmt === 'count' && m.cmp.lead === `${(a / b).toFixed(2)}×` && m.cmp.rest === ` the ${b.toLocaleString('en-US')} ${words.page.read.other}` && m.figure === a.toLocaleString('en-US'), `${where}: ${m.cmp.lead}${m.cmp.rest} is not ${a} over ${b}`);
+        // 2026-12-22 (round 3): the line is the next bar's count ("10,679 in the next minute"); it repeated the headline's ratio.
+        ok(plot.y.fmt === 'count' && m.cmp.lead === b.toLocaleString('en-US') && !m.cmp.lit && m.cmp.rest === ` ${words.page.read.other}` && m.figure === a.toLocaleString('en-US'), `${where}: ${m.cmp.lead}${m.cmp.rest} is not the ${b} of the next bar`);
       } else if (m.cmp && form === 'lines') {
         // The other series the line names, by the column of the table that holds its number at this stop.
         const named = plot.series.findIndex((se) => m.cmp.rest === ` ${otherWords(words.page, se.label)}` && se !== mainSeries(plot));
@@ -337,7 +339,7 @@ for (const c of scope(catalog)) {
     });
   }
   if (!words.guard) ok(!/cframe-cmp"><b/.test(html), `${c.slug}: the fallback readout still carries a comparison line`);
-  ok(textOf(html.replace(/<!-- -->/g, '').replace(/<\/?span[^>]*>/g, '')).includes(`Chart ${c.number} of ${catalog.length} · ${THEME_NAMES[c.theme]}`), `${c.slug}: the kicker names its place among the ${catalog.length} charts`);
+  ok(textOf(html.replace(/<!-- -->/g, '').replace(/<\/?span[^>]*>/g, '')).includes(`Marathon chart ${c.number} of ${catalog.length} · ${THEME_NAMES[c.theme]}`), `${c.slug}: the kicker names the distance and its place among the ${catalog.length} charts`); // 2026-12-22 (round 3): "Marathon", so every chart names its distance on its first screen
   if (text.neutral !== undefined) {
     ok(typo(text.neutral).length <= 47, `${c.slug}: the neutral title is ${typo(text.neutral).length} characters (at most 47)`);
     for (const [re, what] of BANNED) ok(!re.test(text.neutral), `${c.slug} neutral title: ${what}: ${text.neutral}`);
@@ -387,6 +389,11 @@ if (!opt.input) {
   for (const c of scope(catalog)) {
     const words = chartWords(c, files.get(c.slug));
     const png = fs.existsSync(path.join(root, 'public/charts/cards', `${c.number}.png`));
+    // 2026-12-22 (round 3): chart 1 has a card for each mark its page offers, exactly while that mark's guard holds.
+    for (const { mark, card } of markShareCards(c, files.get(c.slug))) {
+      const at = markTall(c.number, mark);
+      ok(!!card === fs.existsSync(path.join(root, 'public', at)), `${c.slug} at ${mark}: public${at} ${card ? 'is missing' : 'must go'} (node scripts/build-chart-cards.cjs)`);
+    }
     ok(words.guard === png, words.guard ? `${c.slug}: its guard holds but public/charts/cards/${c.number}.png is missing (node scripts/build-chart-cards.cjs)`
       : `${c.slug}: the takeaway's guard fails on the published values, so the card is withdrawn; public/charts/cards/${c.number}.png must go (node scripts/build-chart-cards.cjs removes it)`);
     const heading = new RegExp(`^## ${c.number}\\. `, 'm');

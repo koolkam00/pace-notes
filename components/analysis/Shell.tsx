@@ -4,6 +4,7 @@ import { UnitLink as Link } from '@/components/UnitsProvider';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import ChapterRail from '@/components/ChapterRail';
 import ChapterEnd from '@/components/ChapterEnd';
+import PageActions from '@/components/share/PageActions';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { keepTogether } from '@/components/ui/keepTogether';
 import { readingAttrs } from '@/lib/chapters';
@@ -92,6 +93,7 @@ export default function AnalysisShell({ path, title, heading, dek, answer, child
           {/* While a Make it yours selection redraws the card, one quiet line under the dek says so (HeroSwap "scope"), so
               the H1's example figure and the card's selection never read as two numbers for one thing (round 6). */}
           <Reading crumbs={<ChapterCrumbs path={path} />} title={heading ?? <Say nugget={title} quiet={NULL_FINDINGS.includes(title.id)} />} titleSize="title" dek={dek ? <>{dek}<HeroSwap slot="scope" /></> : undefined} variant="receipt" receipt={answer} />
+          <PageActions path={path} title={said(title)} tables={false} />
         </section>
         {children}
         <ChapterEnd path={path} variant="analysis" readingOf={settledReadingOf} />
