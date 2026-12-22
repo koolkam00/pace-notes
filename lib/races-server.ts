@@ -49,6 +49,15 @@ export const racePage = (slug: string): RacePage | null => racePages().find((p) 
 /** The race with a page whose label (the pipeline's `city`) is this, or null. */
 export const racePageByLabel = (label: string): RacePage | null => racePages().find((p) => p.label === label) ?? null;
 
+let places: Map<string, string> | undefined;
+/** The places the reviewed table gives (analysis/race-places.json, checked by verify-races): races whose release key states no city. */
+export function racePlaces(): Map<string, string> {
+  if (!places) places = new Map((JSON.parse(fs.readFileSync(path.join(process.cwd(), 'analysis/race-places.json'), 'utf8')) as { places: { label: string; place: string }[] }).places.map((p) => [p.label, p.place]));
+  return places;
+}
+/** Where a race is, as the pages print it: the reviewed table's city, else the registry's place. */
+export const placeOf = (race: { label: string; place: string | null }): string | null => racePlaces().get(race.label) ?? race.place;
+
 /** One race's file (a race with a page). */
 export function raceFile(slug: string): RaceFile {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw new Error(`No race file for ${slug}.`);

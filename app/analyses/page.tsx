@@ -34,7 +34,7 @@ export default function AnalysesPage() {
       <section aria-label="Every analysis">
         <PageList kind="analysis" prefix="/analyses/" readingOf={verifiedReadingOf} Figure={IndexFigure} lineOf={nuggetLine} label="Analyses" />
       </section>
-      <Doors doors={[{ href: '/research', label: `All ${countWord(CHAPTERS.length)} chapters` }, { href: '/stories', label: 'All stories' }, { href: '/charts', label: `Top ${CATALOG.length} charts` }]} />
+      <Doors doors={['charts', 'research', 'stories']} />
     </div>
   );
 }
