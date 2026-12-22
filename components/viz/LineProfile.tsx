@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import ChartFrame, { type KeyItem } from './ChartFrame';
+import { AxisTitle } from './FrameHead';
 import Axis from './Axis';
 import Plot, { Baseline, Gridlines, RefLine } from './Plot';
 import Lens from './Lens.client';
@@ -7,7 +8,6 @@ import Scrubber, { type ScrubPoints } from './Scrubber.client';
 import Annotation from './Annotation';
 import { fitClass, keepClearOf, placeLabels, REF_WIDTH, textWidth, WIDTH_STEPS, type Box, type LabelItem } from './labels';
 import { areaPath, extent, linear, linePath, pc, u, yScale } from './scale';
-import { typeStyle } from '@/lib/viz/palette';
 
 /**
  * A line profile (the redesign spec, section 3.6): x along the course (mats or sections) or along any continuous
@@ -19,7 +19,7 @@ import { typeStyle } from '@/lib/viz/palette';
  * `layers` are the lens: goal chips or the like. Each is drawn on the server and the chosen one shows (the lens fades
  * between them). `scrub` adds the needle, with detents at the values the headline names.
  */
-export type ProfileSeries = { id: string; values: number[]; tone?: 'ink' | 'quiet' | 'signal' | 'type'; typeIndex?: number; dashed?: boolean; fillAbove?: number;
+export type ProfileSeries = { id: string; values: number[]; tone?: 'ink' | 'quiet' | 'signal'; dashed?: boolean; fillAbove?: number;
   /** The `fillAbove` area's fill: the signal wash (default) or quiet, where the filled side is "behind" (slower is never orange). */
   fillTone?: 'signal' | 'quiet' };
 export type ProfileLayer = {
@@ -75,6 +75,8 @@ type Props = {
      *  review, October 31, 2026). */
     flipGrid?: boolean | 'needle' };
   axisTitle?: { start?: string; end?: string };
+  /** The value axis's title in words, above the plot (the site-ten spec, section 0.5, step 4). */
+  title?: string;
   /** A quiet direction cue at the plot's top left, where a y axis is read ("faster ↑"), for a scale drawn against habit
    * (slower down). */
   yCue?: string;
@@ -85,7 +87,7 @@ type Props = {
   heightMd?: number;
 };
 
-export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = [], gridSide = 'right', gridMax, layers, initial, lensLabel, chips, refs = [], washes = [], scrub, axisTitle, yCue, label, keys, values, height = 220, heightMd = 280 }: Props) {
+export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = [], gridSide = 'right', gridMax, layers, initial, lensLabel, chips, refs = [], washes = [], scrub, axisTitle, title, yCue, label, keys, values, height = 220, heightMd = 280 }: Props) {
   const x = linear(xDomain ?? extent(xs));
   const all = layers.flatMap((l) => [...l.series.flatMap((s) => s.values), ...(l.band ? [...l.band.lo, ...l.band.hi] : [])]).concat(refs.map((r) => r.value));
   const [lo, hi] = yDomain ?? extent(all);
@@ -167,8 +169,7 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
             <path key={`fill-${s.id}`} className={s.fillTone === 'quiet' ? 'a-silhouette' : 'a-signal'} d={areaPath(pts(s.values.map((v) => Math.max(v, s.fillAbove!))), pts(s.values.map(() => s.fillAbove!)))} />
           ))}
           {layer.series.map((s) => (
-            <path key={s.id} className={s.dashed ? 'l-dash' : s.tone === 'quiet' ? 'l-quiet' : s.tone === 'signal' ? 'l-signal' : s.tone === 'type' ? 'l-type' : 'l-ink'}
-              style={s.tone === 'type' ? typeStyle(s.typeIndex ?? 0) : undefined} d={linePath(pts(s.values))} />
+            <path key={s.id} className={s.dashed ? 'l-dash' : s.tone === 'quiet' ? 'l-quiet' : s.tone === 'signal' ? 'l-signal' : 'l-ink'} d={linePath(pts(s.values))} />
           ))}
         </svg>
         {(layer.links ?? []).map((k, i) => (
@@ -278,8 +279,8 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
   return (
     <ChartFrame label={label} height={height} heightMd={heightMd} k={lensOn ? current : undefined}
       lens={lensOn ? <Lens label={lensLabel ?? 'Show'} options={layers.map((l) => ({ value: l.id, label: l.label }))} defaultValue={current} chips={chips} /> : undefined}
-      scrub={scrub ? <Scrubber points={followed(scrub)} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis} stepName={scrub.stepName}>{plot}</Scrubber> : undefined}
-      plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} keys={keys} values={values}
+      scrub={scrub ? <Scrubber points={followed(scrub)} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis} stepName={scrub.stepName} title={title ? <AxisTitle>{title}</AxisTitle> : undefined}>{plot}</Scrubber> : undefined}
+      plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} axisTitle={scrub ? undefined : title} keys={keys} values={values}
     />
   );
 }

@@ -98,20 +98,14 @@
 .viz-frame .era-mean-text { fill: var(--ink-3); }
 .viz-frame .era-mean-text.is-signal { fill: var(--signal-ink); }
 
-.viz-frame .river-stream { fill: var(--paper-sunk); }
+.viz-frame .river-stream { fill: var(--fill-quiet); stroke: var(--mark-quiet); stroke-width: 1; }
 .viz-frame .river-seam { fill: none; stroke: var(--mark-quiet); stroke-width: 1; }
-.viz-frame .river-on { --type: currentColor; fill: var(--type); stroke: var(--paper); stroke-width: 1; }
-/* A stream's end shares sit on a raised tab edged in the stream's colour: ink text, readable on a thin stream or a wide one. */
-.viz-frame .river-tab { fill: var(--paper-raised); stroke: var(--type); stroke-width: 1.5; }
+.viz-frame .river-on { fill: var(--signal); stroke: var(--paper); stroke-width: 1; }
+/* The named stream's share at its wide end sits on a raised tab: ink text, readable on a thin stream or a wide one. */
+.viz-frame .river-tab { fill: var(--paper-raised); }
 .viz-frame .river-end { font-family: var(--sans); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; fill: var(--ink); }
-/* The neighbouring stream's name, quiet, inside its own band. */
-.viz-frame .river-other { font-family: var(--sans); font-size: 13px; font-weight: 500; fill: var(--ink-3); }
-[data-theme="dark"] .viz-frame .river-on { fill: var(--type-night, var(--type)); }
-[data-theme="dark"] .viz-frame .river-tab { stroke: var(--type-night, var(--type)); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .viz-frame .river-on { fill: var(--type-night, var(--type)); }
-  :root:not([data-theme="light"]) .viz-frame .river-tab { stroke: var(--type-night, var(--type)); }
-}
+/* The neighbouring stream's name, inside its own band. */
+.viz-frame .river-other { font-family: var(--sans); font-size: 13px; font-weight: 500; fill: var(--ink); }
 
 /* The waffle sits on the column's left edge like every other figure on a story, not centred in it. */
 .story-beat .viz-frame.waffle .viz-plot { margin-inline: 0; }
@@ -131,6 +125,11 @@
 
 /* The field as 99 finishes and the eras' two rows: phone dots, and from 900 px larger dots across the story's measure.
    The course-by-course strip grows its dots with its taller plot (DotStrip mdScale) the same way. */
+/* The run the H2 names, bracketed under the axis. */
+.pd-bracket { box-sizing: border-box; margin-top: 4px; padding-top: 5px; border: solid var(--signal); border-width: 2px 0 0; font-size: 14px; font-weight: 600; line-height: 1.3; text-align: center; color: var(--signal-ink); position: relative; }
+.pd-bracket::before, .pd-bracket::after { content: ''; position: absolute; top: -7px; width: 2px; height: 7px; background: var(--signal); }
+.pd-bracket::before { left: 0; }
+.pd-bracket::after { right: 0; }
 .viz-frame.percentile-dots .pd-wide, .viz-frame.era-shift .es-wide { display: none; }
 @media (min-width: 900px) {
   .viz-frame.percentile-dots .pd-phone, .viz-frame.era-shift .es-phone { display: none; }
@@ -173,25 +172,24 @@
 .which-name { display: flex; align-items: center; gap: var(--s-3); margin: 0; }
 .which-name .type-glyph { width: 48px; height: 22px; }
 .which-name strong { font-weight: inherit; font-style: italic; }
-/* The nine sections as pace blocks: three rows on a phone (like the fields above), one row from 600 px. The blocks'
-   colours are the fixed pace ramp, so their text is the night pair, dark or light in either theme. */
-.which-blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
-.which-blocks li { display: grid; align-content: space-between; gap: 6px; min-height: 56px; margin: 0; padding: 8px 4px; border-radius: 2px; text-align: center; color: var(--night); background: var(--bg, var(--paper-sunk)); }
-.which-blocks li.is-dark { color: var(--night-ink); }
-.which-blocks .which-block-mat { font-size: 12px; font-weight: 600; line-height: 1; }
-.which-blocks b { font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+/* The nine sections as bars either side of the race's own average pace, nine across at every width. The plot keeps a
+   line of text over its tallest bar and under its lowest, where each bar's figure sits. */
+.which-bars-figure { margin: 0; }
+.which-bars-title { margin: 0 0 var(--s-2); font-size: var(--t-label); font-weight: 500; line-height: 1.4; color: var(--ink-3); }
+.which-bars { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
+.which-bars li { display: grid; gap: 6px; min-width: 0; margin: 0; text-align: center; }
+.which-bar-plot { position: relative; display: block; height: 150px; margin: 18px 0; }
+/* The average itself: one hairline across the row, a segment under each bar. */
+.which-bar-plot::before { content: ''; position: absolute; inset-inline: 0; top: var(--zero); height: 1px; background: var(--ink-3); }
+.which-bar-plot i { position: absolute; left: 50%; width: min(22px, 62%); min-height: 1px; transform: translateX(-50%); border-radius: 2px; background: var(--mark-quiet); }
+.which-bar-plot b { position: absolute; inset-inline: -6px; padding: 2px 0; font-size: 12px; font-weight: 600; line-height: 14px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.which-bars .is-reading i { background: var(--signal); }
+.which-bars .is-reading b { color: var(--signal-ink); }
+.which-bar-mat { font-size: 12px; font-weight: 500; line-height: 1.2; color: var(--ink-3); }
+@media (min-width: 600px) { .which-bar-plot { height: 190px; } .which-bar-plot b { font-size: 14px; line-height: 16px; } }
+/* At 200% zoom nine names do not fit side by side: every other one, the finish among them. */
+@media (max-width: 299.98px) { .which-bars li:nth-child(even) .which-bar-mat { visibility: hidden; } .which-bar-plot b { font-size: 10px; } }
 .which-error { margin: 0; }
-.which-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: calc(-1 * var(--s-2)) 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
-.which-ramp { display: inline-flex; gap: 2px; margin: 0 4px; }
-/* Each swatch keeps a hairline edge, so the ramp's midpoint (paper on paper) still reads as one of its five steps. */
-.which-key i { flex: none; width: 12px; height: 10px; border-radius: 2px; background: var(--bg, var(--paper-sunk)); box-shadow: inset 0 0 0 1px var(--rule); }
-/* Dark mode: the blocks take the dark theme's own ramp (--bg-dark, lib/viz/format.ts PACE_RAMP_DARK), light ink on
-   every step, and the key swatches the same colours. Every block and swatch keeps a hairline edge, so an even section
-   (the ramp's midpoint, the surface's own colour) still reads as a block rather than dissolving into the page. */
-[data-theme="dark"] .which-blocks li, [data-theme="dark"] .which-key i { background: var(--bg-dark, var(--paper-sunk)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .which-blocks li, :root:not([data-theme="light"]) .which-key i { background: var(--bg-dark, var(--paper-sunk)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); }
-}
 
 /* ---------- Name that course ---------- */
 /* The round spans the story's measure: the plot stretches to it at a fixed height, its strokes kept at screen width. */
@@ -224,7 +222,7 @@
    row hold while the needle is on the H2's band; scrubbed away, the pair steps back and the same readout row reads the
    40K line at the needle's gap instead, so nothing jumps and no row stands empty. */
 .pl-pair .scrub.is-away .is-link, .pl-pair .scrub.is-away .is-compare { visibility: hidden; }
-.pl-pair .scrub:not(.is-away) .readout-side > div:nth-child(2), .pl-pair .scrub.is-away .readout-side > div:nth-child(1) { display: none; }
+.pl-pair .scrub:not(.is-away) .readout-cmp > span:nth-child(2), .pl-pair .scrub.is-away .readout-cmp > span:nth-child(1) { display: none; }
 
 /* ---------- Round numbers: the towers' steps ----------
    Every step shows the whole chart: the silhouette, the curve, the minutes before each round mark, and the reading's
@@ -270,8 +268,6 @@
   .story-hero-beat .reading.is-stacked .viz-frame.ruler .tick { font-size: 13px; }
   .type-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .which-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
-  /* Nine sections in a row once each has room for "40K–finish". */
-  .which-blocks { grid-template-columns: repeat(9, minmax(0, 1fr)); }
   .story-replay { padding: var(--s-6); }
   /* The towers' chart stands at the top of its pinned column, so its first screen shows the chart, not a gap. */
   .towers-scrolly .scrolly-graphic { align-items: flex-start; }
@@ -300,23 +296,13 @@
 .fingerprints .viz-label { stroke-width: 5px; }
 
 /* ---------- The half pages (components/half, components/story/bodies/HalfToFullBody.tsx) ---------- */
-/* Both half pages load this sheet (/half through app/half/layout.tsx). "Save image" under a figure that has a
-   "From the half" card: the chart frame's actions row (.frame-acts, .frame-act), one action in it. */
-.half-save { margin: var(--s-2) 0 0; }
 /* After the guess: the same comparison at the halves either side, in the page's small text. */
 .half-guess-more { max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.guess-after .half-save { margin: 0; }
-/* The reading's ruler names its band in a key under it (the band's own label has no room beside "Typical" on a phone). */
-.half-ruler-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: var(--s-3) 0 0; padding: 0; list-style: none; font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); }
-.half-ruler-key li { display: inline-flex; align-items: flex-start; gap: 8px; margin: 0; }
-.half-ruler-key i { flex: none; width: 18px; height: 10px; margin-top: calc((1.4em - 10px) / 2); border-radius: 5px; background: var(--ink); opacity: .2; }
-/* The ruler's "Half of them" band one step stronger than the generic band (.1), so it and its swatch read in both
-   themes. */
-.viz-frame.half-ruler .a-band { opacity: .2; }
-.half-ruler-key b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
-/* The stretch under double: the ruler's thickened quiet run, keyed as a short bar of the same tone. */
-.half-ruler-key i.is-shade { height: 4px; margin-top: calc((1.4em - 4px) / 2); border-radius: 0; background: var(--mark-quiet); opacity: 1; }
-/* Under the key: the minutes over double grow with the half (the H1's typical value moves with it). */
+/* The opener's strip: the bar that holds half of the marathons, a step stronger than the generic band. */
+.viz-frame.half-over .ruler-track { fill: var(--rule-strong); }
+.viz-frame.half-over .ruler-shade { fill: var(--mark-quiet); }
+.viz-frame .half-of-them { fill: var(--mark-quiet); opacity: .45; }
+/* Under the strip: the minutes over double grow with the half (the H1's typical value moves with it). */
 .half-ruler-note { margin: var(--s-2) 0 0; max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }
 /* Under the half-by-half profile: the scrubbed half's pace line, "Not a prediction." on its own line, the predictor link.
    The profile and those lines share one wrapper (the lines read the profile's needle), which keeps a beat's figure width. */
@@ -327,6 +313,7 @@
 [data-theme="dark"] .half-after-chart { --band-wash: .15; --band-wash-thin: .085; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .half-after-chart { --band-wash: .15; --band-wash-thin: .085; } }
 .half-pace-gap { margin: var(--s-4) 0 0; max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }
+.half-pace-gap + .half-pace-gap { margin-top: var(--s-2); }
 .half-pace-gap b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 .half-not { margin: var(--s-3) 0 0; font-size: var(--t-small); font-weight: 600; line-height: 1.5; color: var(--ink); }
 /* The predictor link: body-small and underlined like the panels' links (.arrow-line), so it reads as the beat's next

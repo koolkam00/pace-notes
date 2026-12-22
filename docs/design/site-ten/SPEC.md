@@ -224,6 +224,13 @@ Ten rows: 5K to 40K, Half, Finish. Half shows no pace. With kilometres chosen th
 
 **States.** Stepper at an end: disabled. Picker: closed, open, focus. Plot: loading (axes and gridlines, no marks), empty (under a floor the chart and its beat are omitted; the frame is never shown empty), fallback (when the guard fails the headline is a neutral count, no italic phrase, no orange mark). Table open: the frame grows downward; "Table" becomes "Hide table".
 
+**Built differently (review round 2, December 22, 2026).** Where 0.2, 0.5, this section and the list differ, the list is what is built.
+- *Readout.* The comparison line is a phrase after the number ("7.3% at the 90th percentile"), and its number is `--signal-ink` only where it is the reading the headline states: an orange 18.4% beside the orange 8.7% bar told two readings. A chart with six bars or fewer, each with its name and value drawn on it, has no readout and no steppers: they repeated what was printed.
+- *Actions.* Share and Save image stand once, in the frame's own row under the plot; the panel with a second, smaller copy of the chart is gone from chart pages.
+- *Marks.* The open ring is only a selection. A comparison mark is a filled quiet dot, bars that are not the reading are quiet, and the pacing types are ink shapes, not six hues.
+- *Desktop.* From 1180px the frame uses the window: headline and readout left, plot and actions right. Between 600 and 1180px it is one column.
+- *Picker.* Chart 1's five marks (3:00, 3:30, 4:00, 4:30, 5:00) each have their own guard and their own neutral sentence.
+
 ---
 
 ## 5. Index rows (`s5-index.html`)

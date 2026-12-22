@@ -5,7 +5,7 @@
 /* The share panel at the end of a story, a chart or a course page (the site-ten spec, section 6; components/share):
    the picture a link to the page shows, the three verbs in one ruled strip, one line about the picture. The picture
    is an image, which paints over an inset shadow, so its dark-theme edge is an outline. */
-.share { max-width: 680px; margin: var(--s-7) 0 0; }
+.share { margin: var(--s-7) 0 0; }
 .share-kicker { margin: 0 0 var(--s-3); }
 .share-card { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; margin: 0 0 14px; border-radius: var(--r-md); background: var(--night); outline: 1px solid var(--night-edge-colour); outline-offset: -1px; }
 .share-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); }

@@ -69,7 +69,7 @@ export const CHARTS_FINISH_TIMES_2_TEXT: Record<string, ChartText> = {
       // the headline says so under its own clause.
       guard: n(v.dbl) < 0.5 && n(v.slower_dbl) > 0.5 && n(v.yr) > 0.5 && n(v.gap_top) >= 0.15 && n(v.narrows) === 1
         && n(v.min_pairs) >= 100,
-      headline: `Under 3:30, records linked by name ran a double's second finish quicker *${pct(n(v.dbl))}* of the time; a year on, ${pct(n(v.yr))}. Slower bands, smaller gaps.`,
+      headline: `Under 3:30, records linked by name ran a second marathon within three weeks quicker *${pct(n(v.dbl))}* of the time; a year on, ${pct(n(v.yr))}.`,
       fallback: 'How often the second of two finishes by records linked by name was quicker, weeks apart and a year apart.',
     }),
   },

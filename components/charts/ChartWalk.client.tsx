@@ -6,7 +6,7 @@ import type { RingAt } from './ChartSvg';
 
 /**
  * The readout and the slider of a Top 100 chart's page (the site-ten spec, sections 0.5 and 4). Above the plot: what is
- * selected, its figure and unit, one comparison line whose leading number is in the signal ink, and at the right the two
+ * selected, its figure and unit, one comparison line (its number in the signal ink only where it is the headline's reading), and at the right the two
  * steppers. The plot is a slider (role="slider", its value text the readout's sentence): Left and Right step one mark,
  * Home and End jump to the ends, a tap picks the nearest mark and, on a chart whose marks run across, a sideways drag
  * moves through them while an up-and-down one scrolls the page (touch-action: pan-y). Where the reader is shows as an
@@ -93,11 +93,12 @@ export default function ChartWalk({ walk, layers, label, axis }: {
         <div className="readout-text" aria-hidden="true">
           <span className="readout-key">{mark.label}</span>
           <span className="cframe-val"><span className="readout-value">{mark.figure}</span>{mark.unit ? <span className="cframe-unit">{mark.unit}</span> : null}</span>
-          {mark.cmp ? <span className="cframe-cmp"><b>{mark.cmp.lead}</b>{mark.cmp.rest}</span> : null}
+          {mark.cmp ? <span className={`cframe-cmp${mark.cmp.lit ? ' is-lit' : ''}`}>{mark.cmp.before ? `${mark.cmp.before} ` : null}<b>{mark.cmp.lead}</b>{mark.cmp.rest}</span> : null}
         </div>
-        <Steppers name={walk.step} onStep={(by) => go(index + by, true)} atStart={index === 0} atEnd={index === n - 1} />
+        <Steppers name={walk.step} onStep={(by) => go(index + by, true)} atStart={index === 0} atEnd={index === n - 1} between={walk.step === 'minute' ? '1 min' : undefined} />
       </div>
       <p className="sr-only" aria-live="polite">{said}</p>
+      <div className="cframe-fig">
       {axis}
       <div ref={plot} className={`cframe-plot${walk.rows ? ' is-rows' : ''}`} role="slider" tabIndex={0} aria-label={label} aria-orientation={walk.rows ? 'vertical' : 'horizontal'}
         aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={index} aria-valuetext={walkText(mark)}
@@ -112,6 +113,7 @@ export default function ChartWalk({ walk, layers, label, axis }: {
             </div>
           );
         })}
+      </div>
       </div>
     </div>
   );

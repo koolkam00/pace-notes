@@ -60,7 +60,7 @@ export default function RoundNumbersBody() {
   // A one-minute bin named as the minute it is ("Finishes in 3:58"), and the minute before a round mark by that mark
   // (round 6: "from 3:58 to 3:59" read as two minutes of finishes).
   const before = new Map(ft.marks.map((m) => [m.minutes - 1, m.mark]));
-  const binKey = (minute: number) => (before.has(minute) ? `In the minute before ${before.get(minute)}` : `Finishes in ${hm(minute)}`);
+  const binKey = (minute: number) => (before.has(minute) ? `In the minute before ${before.get(minute)}` : `At ${hm(minute)}`);
 
   const bubbleMark = String(rescue.values.mark);
   // The opener's instrument: the H1's minute against the curve, as two marks on one count scale (what the curve expected,
@@ -97,17 +97,18 @@ export default function RoundNumbersBody() {
               // The steps turn the lens (ScrollyLens), so the beat draws no lens control of its own (round 5: a lens, a
               // scrubber and four steps were three controls on one beat).
               lens={{ label: 'Show', ...LENS }} lensControl={false} ratioAt={ratioAt}
-              // Named on the plot, no key (2026-12-19, the site-ten spec 0.5): the reading's minute by its mark, the
-              // curve on its own line, and the count axis in a title that also says what the dark minutes and the line are.
-              axisTitle="Finishes in each minute. Dark: the minute before an hour or half-hour. Line: where finishes would fall if no minute were special."
-              labels={[{ x: topMinute, text: `minute before ${top.values.mark}`, tone: 'signal' }]}
-              curveLabel={{ x: 330, text: 'the curve' }}
+              // Named on the plot, no key (the site-ten spec, 0.5): the reading's minute and the busiest one by their
+              // marks, the curve on its own line. No name says a colour: "Dark:" named the light bars at night (2026-12-22).
+              axisTitle="Finishes in each minute"
+              labels={[{ x: topMinute, text: `minute before ${top.values.mark}`, tone: 'signal', lines: ['minute', `before ${top.values.mark}`] },
+                ...(before.has(bins[busiestAt].x) && busiestAt !== topAt ? [{ x: bins[busiestAt].x, text: `minute before ${before.get(bins[busiestAt].x)}`, tone: 'ink' as const }] : [])]}
+              curveLabel={{ x: 316, text: 'the curve' }}
               ratioBase="1×"
               scrub={{
                 label: `Finish minute, ${hm(LO)} to ${hm(HI)}`,
-                points: { x: xs, keys: bins.map((b) => binKey(b.x)), values: bins.map((b) => count(b.n)),
+                points: { x: xs, keys: bins.map((b) => binKey(b.x)), values: bins.map((b) => count(b.n)), unit: 'finishes',
                   // Two decimals, as the figure above it and All numbers say it (2026-12-19, the site-ten spec 0.4).
-                  side: [{ label: 'Against the curve', values: bins.map((b) => (Number.isFinite(ratio(b)) ? `${ratio(b).toFixed(2)}×` : '—')) }] },
+                  side: [{ label: 'Against the curve', values: bins.map((b) => (Number.isFinite(ratio(b)) ? `${ratio(b).toFixed(2)}×` : '—')), after: ' the curve' }] },
                 // The chart opens on step one (the busiest minute), so its first readout adds to the reading above;
                 // the reading's minute is its home, the tower that stays orange.
                 initial: busiestAt, home: topAt, detents, stepName: 'minute',

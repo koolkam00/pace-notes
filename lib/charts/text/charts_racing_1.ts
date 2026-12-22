@@ -11,7 +11,7 @@ export const CHARTS_RACING_1_TEXT: Record<string, ChartText> = {
     title: "In the quickest 1%'s time, most were shy of 30K",
     takeaway: (v) => ({
       guard: n(v.past30) < 0.5 && n(v.past25) > 0.5 && n(v.eds) >= 20 && n(v.n_min) >= 100,
-      headline: `In the typical edition, only *${pct(n(v.past30))}* of finishes reached 30K within the time the quickest 1% took to finish (about ${time(n(v.t1), 'h:mm')}).`,
+      headline: `Only *${pct(n(v.past30))}* of finishes had reached 30K in the time the quickest 1% took to finish.`,
       fallback: 'The share of finishes that reached each mat within the running time of the quickest 1%.',
     }),
   },
@@ -19,7 +19,7 @@ export const CHARTS_RACING_1_TEXT: Record<string, ChartText> = {
     title: "After 20K, women's finishes gained on men's",
     takeaway: (v) => ({
       guard: n(v.sfin) - n(v.s20) > 0.01 && Math.abs(n(v.s20) - n(v.s5)) < 0.01 && n(v.eds_up) >= 0.9 * n(v.eds) && n(v.n_min) >= 100,
-      headline: `In the typical edition, women's finishes were ahead in ${pct(n(v.s20))} of woman–man pairs at 20K and *${pct(n(v.sfin))}* at the finish; up in ${n(v.eds_up) === n(v.eds) ? 'all' : `${count(n(v.eds_up))} of`} ${count(n(v.eds))} editions.`,
+      headline: `Take any woman and man in a field: the woman was ahead in ${pct(n(v.s20))} of pairs at 20K and *${pct(n(v.sfin))}* at the finish.`,
       fallback: "The share of woman–man pairs of finishes with the woman ahead, at each mat.",
     }),
   },
@@ -29,7 +29,7 @@ export const CHARTS_RACING_1_TEXT: Record<string, ChartText> = {
       const parts = [0, 1, 2, 3, 4].map((j) => n(v[`part${j}`]));
       return {
         guard: n(v.apart25) > 0.5 && n(v.apart25) === n(v.top_part) && Math.max(...parts) === parts[0] && n(v.fast) < 0.01 && n(v.n_fast) >= 100,
-        headline: `Of pairs of finishes in step through 20K on splits for a 2:45–3:15 finish, *${pct(n(v.apart25), 1)}* were apart by 25K; ${pct(n(v.fast), 1)} stayed in step to the finish.`,
+        headline: `Of pairs in step through 20K on 2:45–3:15 splits, *${pct(n(v.apart25), 1)}* were apart by 25K and ${pct(n(v.fast), 1)} stayed in step to the finish.`,
         fallback: 'Pairs of finishes in step through 20K on quick splits, and where they parted.',
       };
     },
@@ -38,7 +38,7 @@ export const CHARTS_RACING_1_TEXT: Record<string, ChartText> = {
     title: 'Gaps of 5–10 minutes at 20K still flipped',
     takeaway: (v) => ({
       guard: n(v.p20) > 0.05 && n(v.p20) < 0.5 && n(v.p20_1) > 2 * n(v.p20) && n(v.pairs_min) >= 100,
-      headline: `In the typical edition, *${pct(n(v.p20))}* of pairs of finishes 5–\u206010 minutes apart at 20K ended in the reverse order; under 1 minute apart, ${pct(n(v.p20_1))}.`,
+      headline: `*${pct(n(v.p20))}* of pairs 5–\u206010 minutes apart at 20K finished in the reverse order; under 1 minute apart, ${pct(n(v.p20_1))}.`,
       fallback: 'Pairs of finishes in the same edition, by their gap at 20K and whether the order held.',
     }),
   },
@@ -54,7 +54,7 @@ export const CHARTS_RACING_1_TEXT: Record<string, ChartText> = {
     title: 'Further back, more slowing still gained places',
     takeaway: (v) => ({
       guard: n(v.back) > n(v.front) && n(v.cross) > 0.05 && n(v.cross) < 0.2 && n(v.back) > n(v.typical) && n(v.front) < n(v.typical),
-      headline: `From the back tenth at 20K, finishes with 20–\u206040K up to *${pct(n(v.back), 1)}* slower than 0–\u206020K still gained places in the median; front tenth, ${pct(n(v.front), 1)}.`,
+      headline: `From the back tenth at 20K, a second 20K up to *${pct(n(v.back), 1)}* slower still gained places at the median; from the front tenth, ${pct(n(v.front), 1)}.`,
       fallback: 'The slowing after 20K at which the median finish stopped gaining places by 40K, by place at 20K.',
     }),
   },
