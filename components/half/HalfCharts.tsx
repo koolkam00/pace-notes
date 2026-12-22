@@ -3,7 +3,7 @@ import ChartFrame from '@/components/viz/ChartFrame';
 import Axis from '@/components/viz/Axis';
 import Plot, { Baseline, Gridlines, RefLine } from '@/components/viz/Plot';
 import Annotation from '@/components/viz/Annotation';
-import { REF_WIDTH, placeLabels, textWidth, type LabelItem, type PlacedLabel } from '@/components/viz/labels';
+import { FIT_STEPS, REF_WIDTH, placeLabels, textWidth, type LabelItem, type PlacedLabel } from '@/components/viz/labels';
 import { linePath, linear, niceTicks, pc, stepEdge, stepPath, yScale } from '@/components/viz/scale';
 import { count, hm } from '@/lib/nuggets/format';
 import type { HalfField, HalfPacingHist, HalfRoundMark } from '@/lib/half-types';
@@ -40,10 +40,11 @@ function Silhouette({ lo, counts, mark, name, ticks, axisTitle, label, height, h
   const pts = counts.map((n, i) => ({ x: x(lo + i), y: y(n) }));
   const under = mark === null ? [] : pts.slice(0, Math.max(0, mark - lo));
   const lines = niceTicks(0, max, 4).filter((v) => v <= max).map((v) => ({ y: y(v), label: count(v) }));
-  // The area's name sits at the plot's top, ending at the area's edge, or starting there where the area has no room.
+  // The area's name stands on the area it names, over its tallest bin, and ends 8 px short of the area's edge (December
+  // 22, 2026, review round 3: "55% under 2:00" started at the edge and stood over the finishes the share leaves out).
+  // Where the plot is narrower than the name needs (200% zoom) it is left out: the words over the plot give the share.
   const at = mark === null ? 0 : x(mark);
-  const left = name ? at * REF_WIDTH >= textWidth(name, 16) + 40 : true;
-  const named: PlacedLabel[] = mark !== null && name ? [{ id: 'mark', text: name, x: at, y: 0, priority: 3, tone: 'signal', size: 16, anchor: left ? 'end' : 'start', dx: left ? 0 : 7, dy: 14, minWidth: 0 }] : [];
+  const named: PlacedLabel[] = mark !== null && name && under.length ? [{ id: 'mark', text: name, x: at, y: Math.min(...under.map((p) => p.y)), priority: 3, tone: 'signal', size: 15, anchor: 'end', dx: -8, dy: -9, minWidth: FIT_STEPS.find((w) => w * at >= textWidth(name, 15) + 8) ?? null }] : [];
   const plot = (
     <Plot>
       <Gridlines lines={lines} max={lines.length} part="lines" />
@@ -143,7 +144,7 @@ export function RatioDots({ marks, signal, ink, label, values }: {
   );
   return (
     <ChartFrame className="half-ratio" label={label} height={190} heightMd={240} plot={plot}
-      axisTitle="Finishes in the minute before each round time, as a multiple of the smooth curve (1×). Lines are 95% intervals."
+      axisTitle="Finishes in the minute before each round time, against what the minutes around it suggest (1×). Lines are 95% intervals."
       axis={<Axis ticks={marks.map((m, i) => ({ x: x(i + 0.5), label: m.mark, priority: tone(m) === 'signal' ? 4 : 2 }))} />}
       values={values} />
   );

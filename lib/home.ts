@@ -4,15 +4,15 @@
  *
  * - the count in the dek: the eligible finishes of the site.totals nugget;
  * - the pace in the button: an even pace for the example goal over the marathon distance;
- * - the "Plan a race" row: the courses the planner offers, the form's own list (lib/tools/plan-courses.ts
- *   plannerCourses; December 22, 2026, review round 2: the row counted the 10 courses with terrain splits, under a form
- *   that offers 28, and read as if the planner covered 10 races);
- * - the "Find a runner" row: the year of the earliest race the name search holds (runners/editions.json.gz; December 22,
- *   2026: the row repeated the count of the title and the dek);
+ * - the "Plan a race" row: the same pace, in the visitor's units ("9:09 per mile for 4:00"; December 22, 2026, review
+ *   round 3: it counted the 28 courses the form offers, three rows over the 63 races of the Courses row, and nothing
+ *   said why the two differ);
+ * - the "Find a runner" row: "since" and the year of the earliest race the name search holds (runners/editions.json.gz;
+ *   December 22, 2026: the row repeated the count of the title and the dek);
  * - "finish after 4:00": one minus the finishes in the minutes before that goal (finish-times.json, one-minute bins),
  *   over every eligible finish;
- * - the race pages (the races with a page of their own, public/data/races/pages.json: the count and the noun the
- *   menu's Courses row gives, "63 race pages", and /courses itself, "63 have a page of their own"; December 19, 2026,
+ * - the races (those with a page of their own, public/data/races/pages.json: the count and the noun the
+ *   menu's Courses row gives, "63 races", and the number /courses links to; December 19, 2026,
  *   review round 1: the row said 28 courses, the marathons with eligible finishes, beside a menu that said 63 races)
  *   and the chapters (lib/chapters.ts);
  * - the finding: chart 1 of the catalog, its ratio and its own bars, shown only while the chart's guard holds;
@@ -32,7 +32,7 @@ import type { ReplayIndex } from '@/lib/insights';
 import { getNugget } from '@/lib/nuggets';
 import { racePages } from '@/lib/races-server';
 import { decodeEditions, type EditionsFile } from '@/lib/runner-search';
-import { plannerCourses } from '@/lib/tools/plan-courses';
+import { GOAL_HINT, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S } from '@/lib/tools/plan';
 import { KM_PER_MILE, MARATHON_KM, type UnitSystem } from '@/lib/units';
 
 /** The example goal the page opens on, in seconds: the planner's own example (4:00). */
@@ -46,6 +46,9 @@ export function evenPace(goalSeconds: number, units: UnitSystem): string {
   const s = Math.round((goalSeconds / MARATHON_KM) * (units === 'mi' ? KM_PER_MILE : 1));
   return `${Math.floor(s / 60)}:${two(s % 60)}`;
 }
+
+/** The home form's words for a goal it cannot read: the planner's hint, then the range ("Type 4, 345 or 3:59:30, from 1:30 to 8:00."). */
+export const HOME_GOAL_PROBLEM = `${GOAL_HINT}, from ${goalLabel(PLAN_GOAL_MIN_S)} to ${goalLabel(PLAN_GOAL_MAX_S)}.`;
 
 export type HomeFinding = {
   number: number; total: number; theme: string; href: string;
@@ -72,8 +75,6 @@ export type HomeFigures = {
   pace: { mi: string; km: string };
   /** The share of eligible finishes after the example goal, 0–1. */
   after: number;
-  /** The courses the planner offers by name. */
-  courses: number;
   /** The year of the earliest race in the name search. */
   earliest: number;
   /** The races with a page of their own. */
@@ -134,7 +135,6 @@ export function homeFigures(): HomeFigures {
     goal: goalLabel(HOME_GOAL_S),
     pace: { mi: evenPace(HOME_GOAL_S, 'mi'), km: evenPace(HOME_GOAL_S, 'km') },
     after: 1 - sooner / finishes,
-    courses: plannerCourses().length,
     earliest: earliestRace(),
     races: racePages().length,
     chapters: CHAPTERS.length,

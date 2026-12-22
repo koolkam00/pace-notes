@@ -633,3 +633,13 @@ Word for word:
 > (linked, from `linked.json`; title "Double the half, plus 22 min", its footer carrying the chip and the distance label)
 >
 > - "Save image" stands in the chart frame's own row (`HalfActions`); "Share" stands beside it once, under the opening chart (December 22, 2026: every row sent the same link).
+
+## Plain words on /half (December 22, 2026, review round 3)
+
+The words changed; the numbers, guards and fallbacks did not (figures of `pace-notes-marathon-half-20261113-1113`).
+
+- The line under the H1 is two sentences: "The typical half took 1:57. For women it was 2:08, for men 1:52." ("recorded women's 2:08, men's 1:52" had no noun.)
+- The share's name on the opening histogram ("55% under 2:00") ends 8 px left of the 2:00 edge, just over the tallest filled bar. It stood right of the edge, over the finishes the share leaves out. The pacing histogram's follows the same rule. Where the plot is narrower than the name needs, the name is left out: the H1 gives the share.
+- Beat 2's heading: "The minute before 2:00 held 1.21× as many finishes as expected." Its line says from what: "17,029 finishes came in at 1:59, where the minutes around it suggest about 14,100: the most extra finishes before any round time. Before 1:30 the ratio was higher, 1.24×." The other three marks' median is left to the chart, which prints each. The expected count is the same smooth curve as before, and "smooth curve" is said on /methodology only. It is a comparison with that count, never with the minute after.
+
+`scripts/nuggets/half.cjs` recounts each sentence.

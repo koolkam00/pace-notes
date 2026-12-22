@@ -159,14 +159,16 @@ export function ReportCard({ id, model, units, level, gender, dropped, retryComp
   // was orange and a slowdown plain, so the race where nothing happened looked like the alarming one); a slowdown's rows
   // carry the same reading. Without a record (a typed or shared link) the sentence is the verdict from the times alone.
   const said = verdictWords(timesVerdict(readSplits(model.times)));
-  // The first 5K in the one decimal of the lap list's 0–5K row (openingPct, m3, November 20, 2026): level only where
-  // that reads 0.0%, so the card and the row never disagree.
+  // The first 5K as the lap list's 0–5K row says it (openingPct, m3, November 20, 2026): level only where
+  // that reads 0%, so the card and the row never disagree.
   const even = Number(openingPct(opening.fraction).slice(0, -1)) === 0;
   return (
     <article className="race-report ph-no-capture" id={id} aria-labelledby={`${id}-title`}>
       <div className="race-report-screen night">
-        <p className="race-report-kicker"><span>{example ? 'Example · a made-up race' : 'Race report'}{model.tier ? <> <TierTag tier={model.tier} className="race-report-tier" /></> : null}</span><span>{distance(MARATHON_KM, units)}</span></p>
-        <Title className="race-report-title" id={`${id}-title`} tabIndex={-1}><span className="race-report-race">{model.race ?? 'Marathon'}</span></Title>
+        {/* The title says what the sheet is: the race where it is known, else "Race report" (December 22, 2026: a report of
+            typed times was headed "Marathon", with "26.2 mi" over it). */}
+        {example || model.race || model.tier ? <p className="race-report-kicker"><span>{example ? 'Example' : model.race ? 'Race report' : null}{model.tier ? <> <TierTag tier={model.tier} className="race-report-tier" /></> : null}</span></p> : null}
+        <Title className="race-report-title" id={`${id}-title`} tabIndex={-1}><span className="race-report-race">{model.race ?? (example ? 'A made-up race' : 'Race report')}</span></Title>
         <p className="race-report-finish">
           <BigNumber value={lines.finish} sr={`Finish ${lines.finish}`} size="l" />
           <span className="race-report-average">{lines.pace}</span>

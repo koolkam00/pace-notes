@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import { useWidth } from '@/components/viz/useSize';
+import { AxisTitle } from '@/components/viz/FrameHead';
 import { formatDuration, formatHM } from '@/lib/tools/time';
 import { RangeBracket, bracketLayout } from './RangeBracket';
 
@@ -11,14 +12,15 @@ import { RangeBracket, bracketLayout } from './RangeBracket';
  * and named in place, flags over the times it marks.
  *
  * With `est` (the 20K panel): the whole minute the cohort is on pace for, dashed, and the median, solid; the finishes
- * under the estimate are the signal. With `marks` (the half panel, components/tools/LinkedPanel.tsx): the round times
- * the data publishes for the group, every one dashed (solid stays the median's line on this tool) and flagged with the
- * share under it ("22% under 4:00"), the bars under the one nearest the median in signal and its flag in the signal
- * ink. A flag never crosses another mark's line: where no placement keeps every flag clear (a phone at 200% zoom), the
+ * under the estimate are the signal (the share its sentence names). With `marks` (the half panel,
+ * components/tools/LinkedPanel.tsx): the round times the data publishes for the group, every one dashed, in ink, and
+ * flagged with the share under it ("22% under 4:00"), over quiet bars; the one signal mark is the solid line at the
+ * typical finish, the time the sentence above is about ("Typical 4:16"; December 22, 2026: the bars under the nearest
+ * round time had been orange, a share the sentence never names). A flag never crosses another mark's line: where no placement keeps every flag clear (a phone at 200% zoom), the
  * flags shrink to their times and the shares move to one key line under the strip, or the lines go unlabelled and the
  * key line names them all. It never marks a research estimate. The half panel passes a `domain` shared by its three
- * groups and the `signalAt` time of all marathons, so switching between all, recorded women's and men's keeps the axis
- * and the orange question still while the bars move and narrow in place; its bracket is named "8 in 10" (the sentence
+ * groups, so switching between all, recorded women's and men's keeps the axis still while the bars move and narrow in
+ * place; its bracket is named "8 in 10" (the sentence
  * above gives the range).
  */
 
@@ -110,12 +112,10 @@ function placeFlags(markers: Marker[], width: number, margin: number): Placed[] 
 /** A share of finishes as the strip's flags print it: "22%". */
 const flagPct = (share: number) => `${Math.round(share * 100)}%`;
 
-export function FinishStrip({ q, Q, est, marks, format = fmtShort, domain, signalAt, bracketName }: {
+export function FinishStrip({ q, Q, est, marks, format = fmtShort, domain, bracketName }: {
   q: number[]; Q: number[];
   /** The times the axis must span (before its padding): one range for every group a panel switches between. */
   domain?: [number, number];
-  /** The round time whose share is the signal, when it is one of `marks` (else the mark nearest the median). */
-  signalAt?: number;
   /** The bracket's name without its range, when the sentence above gives the range ("8 in 10"). */
   bracketName?: string;
   /** How the bracket and the flags print a time: the 20K panel's to the nearest minute (fmtShort); the half panel's
@@ -131,9 +131,6 @@ export function FinishStrip({ q, Q, est, marks, format = fmtShort, domain, signa
   const narrow = width < 480;
   const i10 = qIndex(Q, 0.1); const i50 = qIndex(Q, 0.5); const i90 = qIndex(Q, 0.9);
   const flags = marks ?? [];
-  // The signal split: the estimate, or the round time nearest the median (ties to the earlier).
-  const nearest = flags.find((m) => m.s === signalAt) ?? (flags.length ? flags.reduce((b, m) => (Math.abs(m.s - q[i50]) < Math.abs(b.s - q[i50]) ? m : b)) : null);
-  const split = est ?? nearest?.s ?? null;
   const lo0 = Math.min(q[0], ...(est !== undefined ? [est] : []), ...flags.map((m) => m.s), ...(domain ? [domain[0]] : []));
   const hi0 = Math.max(q[q.length - 1], ...(est !== undefined ? [est] : []), ...flags.map((m) => m.s), ...(domain ? [domain[1]] : []));
   const pad = Math.max(hi0 - lo0, 900) * 0.06;
@@ -144,9 +141,11 @@ export function FinishStrip({ q, Q, est, marks, format = fmtShort, domain, signa
   // The half panel's flags: "22% under 4:00" where every flag fits clear of the other lines; else the times alone, the
   // shares in the key line under the strip; else no flags, the key line naming every mark.
   const flagText = (f: { s: number; share: number }) => `${flagPct(f.share)} under ${format(f.s)}`;
-  const flagMarkers = (label: (f: { s: number; share: number }) => string) => flags.map((f) => ({ key: `m${f.s}`, x: x(f.s), label: label(f), tone: 'est' as const, signal: f === nearest }));
-  const full = est === undefined ? placeFlags(flagMarkers(flagText), width, m.l) : null;
-  const times = est === undefined && !full ? placeFlags(flagMarkers((f) => format(f.s)), width, m.l) : null;
+  const flagMarkers = (label: (f: { s: number; share: number }) => string, typical: string): Marker[] => flags.length
+    ? [...flags.map((f) => ({ key: `m${f.s}`, x: x(f.s), label: label(f), tone: 'est' as const })), { key: 'typical', x: x(q[i50]), label: typical, tone: 'median' as const, signal: true }] : [];
+  const typicalText = `Typical ${format(q[i50])}`;
+  const full = est === undefined ? placeFlags(flagMarkers(flagText, typicalText), width, m.l) : null;
+  const times = est === undefined && !full ? placeFlags(flagMarkers((f) => format(f.s), format(q[i50])), width, m.l) : null;
   const keyLine = est === undefined && !full && flags.length > 0;
   const markers: Placed[] = est !== undefined ? stackLabels([
     // The marker is the whole minute the cohort is on pace for ("On 4:11 pace"), never the estimate's own label: the
@@ -154,7 +153,7 @@ export function FinishStrip({ q, Q, est, marks, format = fmtShort, domain, signa
     { key: 'est', x: x(est), label: tiny ? fmtShort(est) : `On ${fmtShort(est)} pace`, tone: 'est' as const },
     // The median in whole minutes, as the sentence above names it (one precision for one number).
     { key: 'median', x: x(q[i50]), label: `Their median ${fmtShort(q[i50])}`, tone: 'median' as const },
-  ], width, m.l) : full ?? times ?? flagMarkers(() => '').map((mk) => ({ ...mk, x0: mk.x, row: 0, w: 0 }));
+  ], width, m.l) : full ?? times ?? flagMarkers(() => '', '').map((mk) => ({ ...mk, x0: mk.x, row: 0, w: 0 }));
   const labelRows = Math.max(1, ...markers.map((mk) => mk.row + 1));
   const top = 8 + labelRows * 17;
   const plotH = narrow ? 80 : 96;
@@ -169,9 +168,10 @@ export function FinishStrip({ q, Q, est, marks, format = fmtShort, domain, signa
   const ticks = fittingTicks(lo, hi, step, x, width, fmtShort);
   const label = est !== undefined
     ? `Finish times of these finishes, in 5% slices: 10th percentile ${fmtTime(q[i10])}, median ${fmtTime(q[i50])}, 90th percentile ${fmtTime(q[i90])}. ${fmtShort(est)} pace is marked; the finishes under it are highlighted.`
-    : `Finish times of these marathons, in 5% slices: 10th percentile ${fmtTime(q[i10])}, median ${fmtTime(q[i50])}, 90th percentile ${fmtTime(q[i90])}.${flags.length ? ` ${flags.map((f) => `${flagPct(f.share)} under ${fmtShort(f.s)}`).join(', ')}; the marathons under ${fmtShort(nearest!.s)} are highlighted.` : ''}`;
+    : `Finish times of these marathons, in 5% slices: 10th percentile ${fmtTime(q[i10])}, median ${fmtTime(q[i50])}, 90th percentile ${fmtTime(q[i90])}.${flags.length ? ` ${flags.map((f) => `${flagPct(f.share)} under ${fmtShort(f.s)}`).join(', ')}; the typical finish, ${format(q[i50])}, is highlighted.` : ''}`;
   return (
     <div ref={ref} className="viz predictor-strip">
+      <AxisTitle>{est === undefined ? 'Marathons' : 'Finishes'} by finish time, taller = more per minute</AxisTitle>
       <svg width={width} height={H} role="img" aria-label={label}>
         {ticks.map((t) => (
           <g key={t} className="grid">
@@ -179,13 +179,13 @@ export function FinishStrip({ q, Q, est, marks, format = fmtShort, domain, signa
             <text x={x(t)} y={base + 18} textAnchor="middle">{fmtShort(t)}</text>
           </g>
         ))}
-        {/* The share under the estimate (or the round time nearest the median) is the reading: each 5% slice holds its
+        {/* With an estimate, the share under it is the reading: each 5% slice holds its
             finishes evenly, so the part of the bars left of the line, in the accent, is that share's area; the rest is quiet. */}
         {dens.map((dv, i) => {
           const h = (dv / maxD) * (plotH - 6);
           const x0 = x(q[i]);
           const x1 = Math.max(x0 + 0.5, x(q[i + 1]));
-          const xe = split === null ? -Infinity : x(split);
+          const xe = est === undefined ? -Infinity : x(est);
           if (x1 <= xe || x0 >= xe) return <rect key={i} x={x0} width={x1 - x0} y={base - h} height={h} className={`predictor-strip-bar${x1 <= xe ? ' is-under' : ''}`} />;
           return (
             <g key={i}>
@@ -197,7 +197,7 @@ export function FinishStrip({ q, Q, est, marks, format = fmtShort, domain, signa
         <line x1={m.l} x2={width - m.r} y1={base} y2={base} className="predictor-strip-base" />
         <RangeBracket b={bracket} y={bracketY} />
         {markers.map((mk) => (
-          <line key={mk.key} x1={mk.x} x2={mk.x} y1={14 + mk.row * 17 - 11} y2={base} className={`predictor-marker-line is-${mk.tone}`} />
+          <line key={mk.key} x1={mk.x} x2={mk.x} y1={14 + mk.row * 17 - 11} y2={base} className={`predictor-marker-line is-${mk.tone}${mk.signal ? ' is-signal' : ''}`} />
         ))}
         {markers.filter((mk) => mk.label).map((mk) => (
           <g key={mk.key}>
@@ -208,7 +208,8 @@ export function FinishStrip({ q, Q, est, marks, format = fmtShort, domain, signa
       </svg>
       {keyLine ? (
         <p className="predictor-strip-key" aria-hidden="true">
-          {flags.map((f) => <span key={f.s} className={f === nearest ? 'is-signal' : undefined}>{flagText(f)}</span>)}
+          {flags.map((f) => <span key={f.s}>{flagText(f)}</span>)}
+          <span className="is-signal">{typicalText}</span>
         </p>
       ) : null}
     </div>

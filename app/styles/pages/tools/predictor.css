@@ -72,6 +72,7 @@
 .predictor-strip .predictor-strip-base { stroke: var(--rule-strong); }
 .predictor-strip .predictor-marker-line { stroke-width: 2; }
 .predictor-strip .predictor-marker-line.is-median { stroke: var(--ink); }
+.predictor-strip .predictor-marker-line.is-signal { stroke: var(--signal); stroke-width: 3; }
 .predictor-strip .predictor-marker-line.is-est { stroke: var(--ink); stroke-dasharray: 4 3; stroke-width: 1.5; }
 .predictor-strip .predictor-marker-halo { fill: var(--paper); }
 .predictor-strip svg .predictor-marker { font-size: 12px; font-weight: 600; }

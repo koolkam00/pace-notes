@@ -150,6 +150,7 @@ function ShareStrip({ items, goalText }: { items: Item[]; goalText: string }) {
       <div className="cc-strip-track">
         {sorted.map((it) => <i key={it.course.slug} className={it === lo || it === hi ? 'is-end' : undefined} style={{ left: at(it) }} />)}
       </div>
+      <figcaption>Each line is one course</figcaption>
     </figure>
   );
 }
@@ -273,12 +274,12 @@ export default function CourseChooser({ sha, screened }: {
                     {/* Fewest first, as the strip under them runs. */}
                     <span className="cc-pair-item"><b>{pctText(ends.lo.row.under)}</b><span>{displayCity(ends.lo.course.city)}</span></span>
                     <span className="cc-pair-item"><b>{pctText(ends.hi.row.under)}</b><span>{displayCity(ends.hi.course.city)}</span></span>
-                    <span className="cc-pair-line">made {goalText} from within {Math.round((data.tolerance ?? 0.02) * 100)}% of its pace through 20K: the fewest and the most of any course.</span>
+                    <span className="cc-pair-line">of finishes on {goalText} pace through 20K went on to break {goalText}. The lowest and highest of {published.length} courses.</span>
                   </h2>
                 ) : (
                   <h2 className="tool-reading-figure course-chooser-title" id="course-chooser-title">
                     {range2(published.map((p) => p.row.under))}
-                    <small>of finishes within {Math.round((data.tolerance ?? 0.02) * 100)}% of {goalText} pace through 20K made {goalText}</small>
+                    <small>of finishes on {goalText} pace through 20K went on to break {goalText}</small>
                   </h2>
                 )}
                 <ShareStrip items={published} goalText={goalText} />

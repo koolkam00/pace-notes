@@ -17,12 +17,15 @@ export default function NextDoor({ next, reading }: { next: Next; reading?: Chap
   const { page, chapter, opensChapter } = next;
   const tool = page.kind === 'tool' ? toolRows().find((row) => row.href === page.href) : undefined;
   const key = reading ? (reading.key ?? (opensChapter ? chapter.key : undefined)) : undefined;
+  // The search is a door to a visitor's own race: its line says what it does. Its chapter's share (a sustained slowdown
+  // among all finishes) stood under the split check's own share of another group and invited a false comparison.
+  const line = tool ? <IndexLineText line={tool.line} /> : page.href === '/runners' ? 'Search recorded finishes by name, then read the race back.' : null;
   // A half reading (records linked by name) repeated as a link to its own page, as on the night card (verify-half).
-  const isHalf = !tool && !!reading && (opensChapter ? chapter.lead : page.nugget).startsWith('half.');
+  const isHalf = !line && !!reading && (opensChapter ? chapter.lead : page.nugget).startsWith('half.');
   return (
     <ChapterLink href={page.href} className="next-door" {...(isHalf ? { 'data-half-link': 'linked' } : {})}>
       <span className="next-door-title"><span className="sr-only">Next: </span>{page.title}</span>
-      {tool ? <span className="next-door-line"><IndexLineText line={tool.line} /></span>
+      {line ? <span className="next-door-line">{line}</span>
         : reading ? <span className="next-door-line"><IndexFigure reading={reading} />{key ? <> {joinRanges(key)}</> : null}{isHalf ? <DistanceTag link={false} className="next-door-distance" /> : null}</span> : null}
       <Arrow />
     </ChapterLink>
