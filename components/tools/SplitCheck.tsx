@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import DotGrid from '@/components/viz/DotGrid';
-import { Choice, CopyLink } from '@/components/tools/ui';
+import { Choice, CopyLink, ShareBar } from '@/components/tools/ui';
 import BigNumber from '@/components/ui/BigNumber';
 import Values from '@/components/ui/Values';
 import HowLink from '@/components/ui/HowLink';
@@ -540,6 +540,9 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
     </>
   );
   const hasReading = reading && shownTimes && view !== 'l';
+  // The race report reads the same times, course and comparison group (none from a runner's record); the made-up example
+  // gets no report.
+  const report = shownTimes && !isExample ? reportLink(shownTimes, q.course !== 'all' ? scope?.city ?? null : null, gender, fromRunner) : null;
   return (
     <div className="split-check-root">
       <div className="tool-workspace split-check-workspace">
@@ -596,7 +599,7 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
         <div className={`tool-results tool-answer split-check-results${stale ? ' is-stale' : ''}`}>
           {stale ? <p className="split-check-updating" aria-hidden="true">Showing your last complete race</p> : null}
           {view === 'l' ? <div className="tool-state">Reading the times…</div>
-            : reading && shownTimes ? <ResultCard reading={reading} units={units} isExample={isExample} finish={shownTimes[8]} />
+            : reading && shownTimes ? <ResultCard reading={reading} units={units} isExample={isExample} finish={shownTimes[8]} report={report} />
             : (
               <div className="tool-empty">Enter all nine elapsed times (5, 10, 15, 20, 25, 30, 35 and 40 km, and the finish) to read your race. {entered ? `${entered} of 9 so far.` : ''} Missing mats are never estimated.</div>
             )}
@@ -611,9 +614,9 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
 
         <div className={`tool-results split-check-results split-check-rest${stale ? ' is-stale' : ''}`}>
           {hasReading ? (
-            <ResultRest times={shownTimes!} reading={reading!} units={units} gender={gender} compareOptions={compareOptions}
+            <ResultRest times={shownTimes!} reading={reading!} units={units} compareOptions={compareOptions}
               compareOpen={compareOpen} onCompareToggle={setCompareOpen}
-              isExample={isExample} reportCity={q.course !== 'all' ? scope?.city ?? null : null} fromRunner={fromRunner} />
+              isExample={isExample} />
           ) : null}
         </div>
       </div>
@@ -632,7 +635,9 @@ type TypeResult = { name: string; arch: Archetype; index: number; all: Archetype
  * The night card: the verdict and every section against the runner's own 5–20K pace. A plain calculation from the
  * visitor's own times, so it carries no badge (AGENTS.md); the data beat under it carries the page's one.
  */
-export function ResultCard({ reading, units, isExample, finish }: { reading: SplitReading; units: UnitSystem; isExample: boolean; finish: number }) {
+export function ResultCard({ reading, units, isExample, finish, report = null }: { reading: SplitReading; units: UnitSystem; isExample: boolean; finish: number;
+  /** The race report of these times: the tool's one way on with a race of the visitor's own (none for the example). */
+  report?: string | null }) {
   const verdict = verdictOf(reading);
   return (
     <>
@@ -649,29 +654,24 @@ export function ResultCard({ reading, units, isExample, finish }: { reading: Spl
       </p>
       <SectionBars reading={reading} units={units} example={isExample} />
     </section>
-    <CopyLink />
+    {/* The report is the answer's own action, right under it with Copy link beside it (December 22, 2026: it stood alone
+        under the dots, the table and the methods row, 1,600 px down a phone). */}
+    {report ? <ShareBar extra={<Link className="btn btn-primary" href={report}>Make a race report</Link>} /> : <CopyLink />}
     </>
   );
 }
 
 /**
  * Everything after the inputs: one "Table" fold (the comparison's course and recorded gender, which change the data
- * beat, then every section as a table), the print line and the copy link. The chapter's next card is the one way forward.
+ * beat, then every section as a table), the methods row and the print line. The chapter's next row is the one way forward.
  */
-function ResultRest({ times, reading, units, gender, compareOptions, compareOpen, onCompareToggle, isExample, reportCity, fromRunner }: {
-  times: number[]; reading: SplitReading; units: UnitSystem; gender: Gender;
+function ResultRest({ times, reading, units, compareOptions, compareOpen, onCompareToggle, isExample }: {
+  times: number[]; reading: SplitReading; units: UnitSystem;
   /** The comparison's course and gender controls, first in the fold. */
   compareOptions: ReactNode;
   compareOpen: boolean; onCompareToggle: (open: boolean) => void;
   isExample: boolean;
-  /** The compared course's name for the race report link (null for all courses). */
-  reportCity: string | null;
-  /** The page was opened from a runner's record (via=runner). */
-  fromRunner: boolean;
 }) {
-  // The race report reads the same times, course and comparison group (none from a runner's record); the made-up example
-  // gets no report.
-  const report = isExample ? null : reportLink(times, reportCity, gender, fromRunner);
   return (
     <>
       {/* The site's one fold name and summary (components/ui/Values.tsx), holding the comparison's options and the table. */}
@@ -694,9 +694,6 @@ function ResultRest({ times, reading, units, gender, compareOptions, compareOpen
       <div className="print-only split-check-print">
         <p>Pace Notes split check{isExample ? ' (example race)' : ''}. Mat times entered: {CHECKPOINTS.map((km, i) => `${matLabel(km)} ${formatDuration(times[i], true)}`).join(' · ')}.</p>
       </div>
-
-      {/* One way forward: the chapter's next card. The race report is this tool's own action (Copy link sits under the card). */}
-      {report ? <p className="split-check-report no-print"><Link className="btn btn-primary is-compact" href={report}>Make a race report</Link></p> : null}
     </>
   );
 }
@@ -781,17 +778,16 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     return { text, x: spot.x, y: yLine + spot.dy, anchor: spot.anchor };
   };
   const baseLine: Box = { x0: m.l, x1: right, y0: yB - 2, y1: yB + 2 };
-  // On a phone the sections are too narrow for every figure: only the accent bars keep theirs (or, with none, the
-  // slowest 5K after 20K); the Values table under the card has every section.
-  const anyQualify = reading.vsBaseline.some((_, i) => toneOf(reading, i) === 'qualify');
+  // On a phone the sections are too narrow for every figure: only the slowest section after 20K keeps its
+  // own, the figure the card says (December 22, 2026: the last two bars' figures ran together); the Values table under the card has every section.
   let worst = 4;
   for (let i = 5; i < reading.vsBaseline.length; i += 1) if (reading.vsBaseline[i] > reading.vsBaseline[worst]) worst = i;
-  const labelled = (i: number) => !narrow || (anyQualify ? toneOf(reading, i) === 'qualify' : i === worst);
+  const labelled = (i: number) => !narrow || i === worst;
   const labels = reading.vsBaseline.map((v, i) => {
     const [a, b] = SECTION_BOUNDS[i];
     const cx0 = (x(a) + x(b)) / 2;
-    const text = pctSigned(v, 0);
-    if (text === '0%' || !labelled(i)) return { i, cx: cx0, ly: 0, text: '0%', tone: toneOf(reading, i), inside: false };
+    const text = pctSigned(v);
+    if (Math.abs(v) < 0.005 || !labelled(i)) return { i, cx: cx0, ly: 0, text: '0%', tone: toneOf(reading, i), inside: false };
     const w = text.length * 8.4 + 4; // 12 px semibold figures, measured, with 2 px either side
     const cx = Math.max(w / 2 + 1, Math.min(cx0, width - w / 2 - 1));
     const foot: Box = { x0: cx0 - w / 2, x1: cx0 + w / 2, y0: bars[i].y1 - 18, y1: bars[i].y1 - 5 };

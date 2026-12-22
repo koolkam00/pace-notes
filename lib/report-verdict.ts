@@ -33,30 +33,33 @@ export function pctAbs(frac: number): string {
   if (Math.round(p) === 0 && p >= 0.05) return `${p.toFixed(1)}%`;
   return `${pctNum(frac, 0)}%`;
 }
-/** "+27.3%" / "−4.1%", threshold-safe like pctNum. */
-export function pctSigned(frac: number, digits = 1): string {
+/**
+ * "+27%" / "−4%" / "+24.9%": pctAbs with its sign. Whole percentages (the site-ten spec, section 0.4) since December 22,
+ * 2026: the split check's figure read "+26.6%" over a chart that said "+27%", and the report's sentence followed it.
+ */
+export function pctSigned(frac: number): string {
   if (!Number.isFinite(frac)) return '—';
-  const text = pctNum(frac, digits);
-  return `${Number(text) === 0 ? '' : frac > 0 ? '+' : '−'}${text}%`;
+  const text = pctAbs(frac);
+  return `${text === '0%' ? '' : frac > 0 ? '+' : '−'}${text}`;
 }
 /**
- * The opening (the first 5K against the 5–20K pace) as a percentage, in the one decimal every section's change takes on
- * the runner pages (m3, November 20, 2026: "2.5% slower" in the sentence above a row that said "+2%"), with a second
- * decimal only where one would land on an edge of the opening groups (2, 5 and 10%) that the value is not on.
+ * The opening (the first 5K against the 5–20K pace) as a percentage, whole like every section's change on these pages
+ * (one precision for one quantity: m3, November 20, 2026), with a decimal, or two, only where the whole one would land on
+ * an edge of the opening groups (2, 5 and 10%) that the value is not on.
  */
 export function openingPct(frac: number): string {
   const p = Math.abs(frac) * 100;
-  const one = p.toFixed(1);
-  return `${[2, 5, 10].includes(Number(one)) && Number(one) !== p ? p.toFixed(2) : one}%`;
+  const text = [0, 1, 2].map((d) => p.toFixed(d)).find((t) => ![2, 5, 10].includes(Number(t)) || Number(t) === p) ?? p.toFixed(2);
+  return `${text}%`;
 }
-/** The opening signed, as the 0–5K row of a lap list says it beside the other sections ("+2.5%", "−4.96%"). */
+/** The opening signed, as the 0–5K row of a lap list says it beside the other sections ("+3%", "−4.96%"). */
 export function openingSigned(frac: number): string {
   if (!Number.isFinite(frac)) return '—';
   const text = openingPct(frac);
   return `${Number(text.slice(0, -1)) === 0 ? '' : frac > 0 ? '+' : '−'}${text}`;
 }
 /** A section's change against the 5–20K pace as a lap list's row says it: the opening's words for 0–5K, else pctSigned. */
-export const sectionChange = (frac: number, index: number): string => (index === 0 ? openingSigned(frac) : pctSigned(frac, 1));
+export const sectionChange = (frac: number, index: number): string => (index === 0 ? openingSigned(frac) : pctSigned(frac));
 
 /* ---------- Section tones (the split check's bar colours) ---------- */
 
@@ -66,20 +69,20 @@ export type Tone = 'quick' | 'even' | 'slow' | 'qualify';
  * section after 20 km, the last 2.195 km among them, against the 5–20 km pace (null when none was slower). The split
  * check's card, the race report's night card and the runner view all state this one reading in the same words
  * (verdictWords; December 22, 2026: the split check had named the slowest full 5K and the report the slowest section, so
- * one race read "+9%" on one page and "11.6%" on the next). Percentages take one decimal, as the lap list's rows beside
- * them (m3, November 20, 2026), and are threshold-safe (pctNum), so the words never round across 25%.
+ * one race read "+9%" on one page and "11.6%" on the next). Percentages are whole, as the chart and the rows beside
+ * them, and threshold-safe (pctNum): one that would round across 25% keeps its decimal in every place.
  */
 export type TimesVerdict = { slowdown: boolean; onsetKm: number | null; worst: { index: number; frac: number; off: string } | null };
 export function timesVerdict(r: SplitReading): TimesVerdict {
   const late = r.vsBaseline.slice(4);
   const frac = Math.max(...late);
-  return { slowdown: r.slowdown, onsetKm: r.onsetKm, worst: frac >= 0.0005 ? { index: 4 + late.indexOf(frac), frac, off: `${pctNum(frac, 1)}%` } : null };
+  return { slowdown: r.slowdown, onsetKm: r.onsetKm, worst: frac >= 0.0005 ? { index: 4 + late.indexOf(frac), frac, off: pctAbs(frac) } : null };
 }
 /** A section after 20 km as a sentence names it: "from 35K to 40K", "from 40K to the finish". */
 export const sectionSpan = (index: number): string => `from ${index * 5}K to ${index === 8 ? 'the finish' : `${index * 5 + 5}K`}`;
 /**
  * The verdict in words, one wording for the three surfaces: "No sustained slowdown." or "A sustained slowdown from
- * 30K.", then the slowest section ("Slowest from 35K to 40K: 6.3% slower than from 5K to 20K."). `lead` comes before the
+ * 30K.", then the slowest section ("Slowest from 35K to 40K: 6% slower than from 5K to 20K."). `lead` comes before the
  * linked term, `from` after it.
  */
 export function verdictWords(v: TimesVerdict): { lead: 'A' | 'No'; from: string; rest: string } {

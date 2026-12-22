@@ -14,7 +14,7 @@ import { useWidth } from '@/components/viz/useSize';
 import { MARATHON_KM, perUnit } from '@/lib/tools/pace';
 import {
   BOSTON_CUTOFFS, CHICAGO_ROUTE, STANDARDS, VERIFIED_AT, bostonDownhillIndex, bostonDownhillIndexMetres, clearedCutoffs, comparisonText, evaluate,
-  type Band, type Division, type QualifyInput, type QualifyResult, type Standard,
+  type Band, type Division, type QualifyInput, type QualifyResult, type Standard, ageOn,
 } from '@/lib/tools/qualifying';
 import { formatDuration, readTime } from '@/lib/tools/time';
 import { METRES_PER_FOOT, type UnitSystem } from '@/lib/units';
@@ -107,21 +107,21 @@ function applicationInfo(s: Standard, today: string, now: number | null): AppInf
   const a = s.applications;
   const opens = a?.opens;
   const closes = a?.closes;
-  if (!opens && !closes) return { kind: 'unknown', label: 'Dates not announced', short: 'Not announced', detail: '' };
+  if (!opens && !closes) return { kind: 'unknown', label: 'Dates not announced', short: 'Entry dates not announced', detail: '' };
   // Before the visitor's clock is read (the static HTML and the first render), the calendar dates decide, so both agree.
   const opensAt = now !== null && a?.opensAt ? Date.parse(a.opensAt) : null;
   const closesAt = now !== null && a?.closesAt ? Date.parse(a.closesAt) : null;
   const closed = closesAt !== null ? now! >= closesAt : Boolean(closes && today > closes);
-  if (closed) return { kind: 'closed', label: 'Closed', short: 'Closed', detail: '' };
+  if (closed) return { kind: 'closed', label: 'Closed', short: 'Entry closed', detail: '' };
   const notYet = opensAt !== null ? now! < opensAt : Boolean(opens && today < opens);
   if (notYet) {
     const openDay = opensAt !== null ? localDate(opensAt) : opens!;
     const d = daysBetween(today, openDay);
-    return { kind: 'upcoming', label: 'Upcoming', short: d <= 1 ? `Opens ${inDays(d)}` : `Opens ${fmtDay(openDay)}`, detail: `Opens ${inDays(d)}.` };
+    return { kind: 'upcoming', label: 'Upcoming', short: d <= 1 ? `Entry opens ${inDays(d)}` : `Entry opens ${fmtDay(openDay)}`, detail: `Opens ${inDays(d)}.` };
   }
   const closeDay = closesAt !== null ? localDate(closesAt) : closes;
   const d = closeDay ? daysBetween(today, closeDay) : null;
-  return { kind: 'open', label: 'Open now', short: 'Open now', detail: d === null ? '' : `Closes ${inDays(d)}.` };
+  return { kind: 'open', label: 'Open now', short: 'Entry open now', detail: d === null ? '' : `Closes ${inDays(d)}.` };
 }
 const APP_RANK: Record<AppKind, number> = { open: 0, upcoming: 1, unknown: 2, closed: 3 };
 
@@ -189,7 +189,7 @@ function verdict(r: QualifyResult, opts: { uk: boolean; nyrrGuaranteed: boolean;
     case 'no-category':
       return { tone: 'muted', label: 'No non-binary category', short: 'No category', reason: r.standard.nonbinaryNote };
     case 'outside-window':
-      return { tone: 'warn', label: 'Outside the qualifying window', short: 'Outside window' };
+      return { tone: 'warn', label: 'Outside the qualifying window', short: 'Race date · outside its window' };
     case 'misses':
       return { tone: 'bad', label: 'Misses the standard', short: 'Misses' };
     default: {
@@ -395,43 +395,19 @@ export default function QualifyingChecker() {
   ].filter((x): x is string => x !== null);
   // The kicker stays one line, the time then the division, the same order as the untouched example's; what is still the
   // example's is one quiet line under the card (critic round 5: two lines of caps named the division twice).
-  const stillExample = allExample || !stillShort.length ? '' : `Example ${listWords(stillShort)}: add yours below.`;
+  // Until a date of birth is typed the answer is for someone else's age group: the line says so, whatever else was changed
+  // (December 22, 2026: a visitor's own time read a verdict for a prefilled age nobody had pointed out).
+  const stillExample = allExample ? 'Set your date of birth: each standard depends on age.' : !stillShort.length ? ''
+    : `Example ${listWords(stillShort)}${example ? '. Set your date of birth: each standard depends on age.' : ': add yours.'}`;
   // Links to the pace band name the division only when the visitor chose it (from the link or here).
   const bandGender = !exampleDiv && division !== 'nonbinary' ? division : null;
 
   const more = useSecondary(<>
     <div className="qualifying-secondary" onChangeCapture={() => setInteracted(true)} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) setInteracted(true); }}>
-          {/* The two dates side by side, their notes under both, so the answer starts sooner on a phone. */}
-          <div className="qualifying-dates">
-            <div className="tool-field">
-              <label htmlFor={`${ids}-race`}>Race date</label>
-              <input id={`${ids}-race`} type="date" className="qualifying-date" value={raceOk ? raceDate : ''} min="2024-01-01" max="2028-12-31"
-                aria-invalid={!raceOk || undefined} aria-describedby={`${ids}-race-hint`} onChange={(e) => setRaceDate(e.target.value)} />
-            </div>
-            <div className="tool-field">
-              <label htmlFor={`${ids}-birth`}>Date of birth</label>
-              <input id={`${ids}-birth`} type="date" className="qualifying-date" value={birth} min="1900-01-01" max={today} autoComplete="bday"
-                aria-invalid={(!birthOk || Boolean(orderError)) || undefined} aria-describedby={`${ids}-birth-hint`}
-                onChange={(e) => { setBirth(e.target.value); setExample(false); }} />
-            </div>
-            {/* "The day you ran it" goes without saying on screen; a planned race or a missing date is said. */}
-            <p className={`tool-field-hint${raceOk ? '' : ' is-error'}${raceOk && !planned ? ' sr-only' : ''}`} id={`${ids}-race-hint`}>
-              {raceOk ? (planned ? 'A future race date checks a planned race against the current windows.' : 'The day you ran it.') : 'Enter the race date.'}
-            </p>
-            {/* A missing or impossible date is said under the fields; otherwise the privacy note sits under "Remember", as
-                its second line, so the answer starts sooner on a phone. */}
-            {!birthOk || orderError ? (
-              <p className="tool-field-hint is-error" id={`${ids}-birth-hint`}>
-                {!birthOk ? 'Enter your date of birth: each race works out your age group differently.' : orderError}
-              </p>
-            ) : null}
-            <label className="tool-check">
+          <label className="tool-check qualifying-remember">
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} aria-describedby={`${ids}-birth-note`} />
-              <span>Remember my date of birth on this device</span>
-            </label>
-            {birthOk && !orderError ? <p className="tool-field-hint qualifying-birth-note" id={`${ids}-birth-hint`}><span id={`${ids}-birth-note`}>It never goes into links or analytics.</span></p> : null}
-          </div>
-
+              <span>Remember my date of birth on this device<small id={`${ids}-birth-note`}>It never goes into links or analytics.</small></span>
+          </label>
           <details className="qualifying-more">
             <summary>
               Course and entry details
@@ -476,7 +452,7 @@ export default function QualifyingChecker() {
             </div>
           </details>
     </div>
-  </>, 'Dates and entry details');
+  </>, 'Entry details');
 
   return (
     <div className="qualifying">
@@ -494,6 +470,30 @@ export default function QualifyingChecker() {
             {/* Left out of session replays: the division is the visitor's gender. */}
             <div className="ph-no-capture"><Choice label="Division" value={divEntry.value} onChange={(v) => { mark('div'); setQ({ div: v }); }} options={DIVISIONS.map(({ value, label }) => ({ value, label }))} /></div>
           </div>
+          {/* The dates above the answer on a phone too: a standard depends on age, so the answer never rests on a field
+              below it (December 22, 2026). The birth date first, straight after the division. */}
+          <div className="qualifying-dates">
+            <div className="tool-field">
+              <label htmlFor={`${ids}-birth`}>Date of birth</label>
+              <input id={`${ids}-birth`} type="date" className="qualifying-date" value={birth} min="1900-01-01" max={today} autoComplete="bday"
+                aria-invalid={(!birthOk || Boolean(orderError)) || undefined} aria-describedby={!birthOk || orderError ? `${ids}-birth-hint` : undefined}
+                onChange={(e) => { setBirth(e.target.value); setExample(false); }} />
+            </div>
+            <div className="tool-field">
+              <label htmlFor={`${ids}-race`}>Race date</label>
+              <input id={`${ids}-race`} type="date" className="qualifying-date" value={raceOk ? raceDate : ''} min="2024-01-01" max="2028-12-31"
+                aria-invalid={!raceOk || undefined} aria-describedby={`${ids}-race-hint`} onChange={(e) => setRaceDate(e.target.value)} />
+            </div>
+            {/* "The day you ran it" goes without saying on screen; a planned race or a missing date is said. */}
+            <p className={`tool-field-hint${raceOk ? '' : ' is-error'}${raceOk && !planned ? ' sr-only' : ''}`} id={`${ids}-race-hint`}>
+              {raceOk ? (planned ? 'A future race date checks a planned race against the current windows.' : 'The day you ran it.') : 'Enter the race date.'}
+            </p>
+            {!birthOk || orderError ? (
+              <p className="tool-field-hint is-error" id={`${ids}-birth-hint`}>
+                {!birthOk ? 'Enter your date of birth: each race works out your age group differently.' : orderError}
+              </p>
+            ) : null}
+          </div>
           {more.inside}
         </form>
 
@@ -504,8 +504,9 @@ export default function QualifyingChecker() {
             <>
               <section className="tool-reading night qualifying-headline" aria-labelledby={`${ids}-headline`}>
                 <div className="tool-reading-head">
-                  {/* One line at a phone's width: the time and the division (the race date is in the form below). */}
-                  <p className="tool-reading-kicker">{allExample ? 'Example · ' : ''}{fmtTime(shown!)} · {DIVISIONS.find((d) => d.division === division)!.label}</p>
+                  {/* One line at a phone's width: the time, the division and the age on race day (on screen only: neither the age nor
+                      the birth date it is counted from is in a link or an event, rule 18). */}
+                  <p className="tool-reading-kicker">{allExample ? 'Example · ' : ''}{fmtTime(shown!)} · {DIVISIONS.find((d) => d.division === division)!.label}, {example && !allExample ? 'example ' : ''}age {ageOn(birth, raceDate)}</p>
                   <h2 className="tool-reading-figure" id={`${ids}-headline`}>
                     {meets === items.length ? `Meets all ${items.length}` : `Meets ${meets} of ${items.length}`}
                     <small>{boston ? <BostonLine it={boston} raceDate={raceDate} /> : 'time standards'}</small>
@@ -606,7 +607,7 @@ function RaceRows({ items, named, ...rest }: { items: Item[]; named?: string } &
                     {/* The amount, then its direction in words (the bar carries it too): never a sign. */}
                     <b>{m !== null ? <>{marginAmount(m)}<span className="qualifying-race-word"> {Math.round(m) === 0 ? 'on' : marginWord(m)}</span></> : '—'}</b>
                     {m !== null ? <span className="sr-only"> the standard.</span> : null}
-                    <small><span aria-hidden="true">{GLYPH[v.tone]}</span> {v.short.includes(' · ') ? v.short.split(' · ').map((part, k) => <Fragment key={k}>{k ? ' · ' : ''}<span className="nowrap">{part}</span></Fragment>) : v.short}</small>
+                    <small><span aria-hidden="true">{GLYPH[v.tone]}</span> {v.short.split(' · ').map((part, k) => <Fragment key={part}>{k ? <br /> : null}<span className="nowrap">{part}</span></Fragment>)}</small>
                   </span>
                 </summary>
                 <RaceBody it={it} {...rest} />

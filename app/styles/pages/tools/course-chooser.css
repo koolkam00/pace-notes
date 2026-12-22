@@ -42,11 +42,12 @@
 .cc-row:hover .cc-name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .2em; }
 .cc-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .cc-name { grid-area: name; min-width: 0; font-size: 1rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.cc-bar { grid-area: bar; height: 8px; border-radius: var(--r-pill); background: var(--paper-sunk); box-shadow: inset 0 0 0 1px var(--rule); overflow: hidden; }
+.cc-bar { grid-area: bar; height: 8px; border-radius: var(--r-pill); background: var(--paper-sunk); box-shadow: inset 0 0 0 1px var(--rule); }
 .cc-bar i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--ink); }
-/* Every course pooled, on every row's scale: a faint tick (the night card above gives its share). */
+/* Every course pooled, on every row's scale: one thin tick standing a little over and under the bar, which stays whole
+   (December 22, 2026: a paper-coloured gap round the tick cut every longer bar in two). */
 .cc-bar { position: relative; }
-.cc-bar .cc-bar-mark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink-3); box-shadow: 0 0 0 1px var(--paper); }
+.cc-bar .cc-bar-mark { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink-3); }
 /* The tick's key, once above the rows: the same 2 px mark, then what it is. */
 .cc-key { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); }
 .cc-key-mark { flex: none; width: 2px; height: 12px; border-radius: 1px; background: var(--ink-3); }
@@ -65,6 +66,8 @@
 @media (max-width: 359.98px) {
   .cc-row { grid-template-columns: minmax(0, 1fr) 3rem 14px; grid-template-areas: 'name share plan' 'bar bar .' 'sub sub .'; }
 }
+/* The methods row closes the full-width list, so its rule runs as far as the list's. */
+.course-chooser .values-how.is-door { max-width: none; }
 /* One input: from 900 px the goal and the card share the first row and the list runs the full width under them (two
    columns of ranked rows from 1180 px), so no column stands empty beside it. */
 @media (min-width: 900px) {

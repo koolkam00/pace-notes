@@ -189,8 +189,12 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   assert.match(field, /readTime\(typed, range\)/); assert.match(field, /timeProblem\(/); assert.match(field, /stepTime\(/);
   assert.match(field, /inputMode="decimal"/); assert.match(field, /role="status"/);
   // The home form's range is the planner's (it does not load the planner's library), and its words are the planner's.
-  const home = require('../components/home/PlanFormUnits.tsx');
-  assert.equal(home.HOME_GOAL_PROBLEM, plan.GOAL_PROBLEM);
+  const home = require('../lib/home.ts');
+  // 2026-12-22 (site-ten review round 3): the home form's message shows what can be typed as well as the range, in the
+  // planner's own words (its hint and its limits).
+  assert.equal(home.HOME_GOAL_PROBLEM, 'Type 4, 345 or 3:59:30, from 1:30 to 8:00.');
+  assert.equal(home.HOME_GOAL_PROBLEM, `${plan.GOAL_HINT}, from 1:30 to 8:00.`);
+  assert.match(read('components/home/HomeDoors.tsx'), /problemWords=\{HOME_GOAL_PROBLEM\}/);
   assert.match(read('components/home/PlanFormUnits.tsx'), new RegExp(`min: ${plan.PLAN_GOAL_MIN_S}, max: ${plan.PLAN_GOAL_MAX_S} `));
   // Every goal tool takes its goal through the one goal field, which holds the marathon range and steps one minute
   // (December 22, 2026: until then three tools drew their own, in five-minute steps). The course chooser alone passes its

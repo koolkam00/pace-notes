@@ -90,7 +90,8 @@ module.exports = function half({ json, eq, ok, core }) {
     eq([n.values.ratio, n.values.ratio_lo], [m.ratio, m.ratio_ci95[0]], 'half.crowd: values');
     eq(n.guard, m.ratio >= 1.15 && m.ratio_ci95[0] > 1, 'half.crowd: guard');
     // 2026-12-19: two decimals, as the column over it and the table print the same ratio (one decimal before: "1.2×" over "1.21×").
-    if (n.guard) has(n, `*${m.ratio.toFixed(2)}×*`, 'half.crowd names the ratio');
+    // 2026-12-22 (site-ten review round 3): "the finishes a smooth curve expects" became the plain words for the same fit.
+    if (n.guard) eq(shown(n), `The minute before 2:00 held *${m.ratio.toFixed(2)}×* as many finishes as expected.`, 'half.crowd: the ratio, against the minutes around it');
   };
 
   // The band medians are published only from at least 20 editions (analysis/half_women.py; 15 qualify since the stamp
@@ -239,7 +240,8 @@ module.exports = function half({ json, eq, ok, core }) {
   const deks = (H) => {
     const d = H.halfDeks();
     // 2026-12-22: the medians are one sentence under the H1, no longer the unit line of a second, larger figure.
-    eq(d.fieldUnit, `The typical half took ${clock(field.quantiles.all.p50)}; recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}.`, 'half deks: the line under the reading');
+    // 2026-12-22 (site-ten review round 3): full sentences; "recorded women’s 2:08, men’s 1:52" had no noun. The same three medians.
+    eq(d.fieldUnit, `The typical half took ${clock(field.quantiles.all.p50)}. For women it was ${clock(field.quantiles.F.p50)}, for men ${clock(field.quantiles.M.p50)}.`, 'half deks: the line under the reading');
     // The needle stops on the published marks only, so the dek names their step, never "any time" (review, October 30,
     // 2026: a 1:52 runner could not set 1:52).
     const step = (field.under[1].s - field.under[0].s) / 60;
@@ -326,10 +328,11 @@ module.exports = function half({ json, eq, ok, core }) {
     // The orange column's key line, while 2:00 holds the most extra finishes (review round nit, 2026-11-20): orange is
     // what the sentence is about, and 1:30's column stands taller.
     eq(d.crowdKey, most ? `${two.mark}: the most extra finishes` : null, 'half deks: beat 2, the orange column\u2019s key line');
+    // 2026-12-22 (site-ten review round 3): plain words, and the other three marks are left to the chart, which prints each.
     const rest = taller
-      ? ` The minute before 1:30 stood a little taller against its curve, ${marks[90].ratio.toFixed(2)}×; before 1:45, 2:15 and 2:30, about ${median(others).toFixed(2)}×.`
-      : ` The minute before 1:30 held ${marks[90].ratio.toFixed(2)}× too; before 1:45, 2:15 and 2:30, about ${median(others).toFixed(2)}×.`;
-    eq(d.crowd, `${fmtCount(two.minute_before)} finishes came in at 1:59, where the smooth curve expects about ${fmtCount(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.${crowdOk ? rest : ''}`, 'half deks: beat 2, the minute before 2:00 against the curve, then the other marks while 1:30 stands out and the others do not');
+      ? ` Before 1:30 the ratio was higher, ${marks[90].ratio.toFixed(2)}×.`
+      : ` Before 1:30 the ratio was ${marks[90].ratio.toFixed(2)}×.`;
+    eq(d.crowd, `${fmtCount(two.minute_before)} finishes came in at 1:59, where the minutes around it suggest about ${fmtCount(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.${crowdOk ? rest : ''}`, 'half deks: beat 2, the minute before 2:00 against the curve, then the other marks while 1:30 stands out and the others do not');
     eq(JSON.stringify(d.crowdNamed), JSON.stringify(crowdOk ? [90] : []), 'half deks: beat 2 draws 1:30 a step up only while its dek names it');
     for (const text of Object.values(d).filter(Boolean)) ok(!/\b(?:fastest|chance|predict|goal|target|because|verified|unverified)\b/i.test(text), `half deks: banned word in "${text}"`);
   };

@@ -34,7 +34,9 @@ function reportQuery(out) {
     const profiles = L.decodeShard(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, L.shardPath(shard))))), lookup.editions);
     for (let position = 0; position < profiles.length; position++) {
       const own = profiles[position].results.filter(result => result.confirmed || profiles[position].results.length === 1);
-      if (!own.length || own.length > 3 || !own.some(result => result.distance === 'marathon' && result.status === '0')) continue;
+      // Two or three races of the runner's own (December 22, 2026: one alone opens by itself with no chips to edit, so
+      // its record ID would be on no control the harvest below reads).
+      if (own.length < 2 || own.length > 3 || !own.some(result => result.distance === 'marathon' && result.status === '0')) continue;
       const words = L.searchWords(own[0].name);
       if (words.length < 2 || !words.every(word => /^[a-z]{3,}$/.test(word))) continue;
       const found = lookup.search(words.join(' '), 1, L.SEARCH_AUTO);
@@ -259,8 +261,10 @@ async function journey(h, blocklist) {
     // open reading folds the search and the profile to one line with Change. So the profile is waited for attached,
     // Change is pressed where the fold is in place, and the view button is pressed only where there is one.
     const unfold = async () => { if (await page.locator('.runner-edit').count()) { await page.click('.runner-edit'); await page.waitForTimeout(300); } };
+    // December 22, 2026: an open profile folds the form; New search brings it back, empty.
+    const fresh = async () => { if (await page.locator('.runner-new').count()) { await page.click('.runner-new'); await page.waitForTimeout(300); } };
     for (let match = 0; ; match++) {
-      await unfold();
+      await fresh();
       await page.waitForSelector('#runner-name:not([disabled])', { timeout: 30000 });
       await page.locator('#runner-name').fill('');
       await page.locator('#runner-name').pressSequentially(QUERY, { delay: 20 });
