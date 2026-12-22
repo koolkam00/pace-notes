@@ -283,6 +283,10 @@ A card whose takeaway fails its guard is withdrawn (rule 13): the row then offer
 - The course card opens on the race's name in the serif (54 px; 80 px on the portrait card), not on a kicker: in a message a reader must know which race before the figure means anything. The profile's ends read "Start" and "Finish, 26.2 mi" on every course.
 - The wide card's plot is cut to what reads at a phone's width; the portrait card keeps the full axes.
 - A withdrawn chart's link shows a title-only card (theme, number, neutral title) in place of the section's card.
+- **Round 3, the same day.** Every page shows the row in one form: the ruled strip, Share | Copy link | Save image. In a chart's actions "Table N rows" has its own ruled row and the strip stands directly under it. On a phone the cells are equal and fill the column; from 900 px they are at most 180 px each and start where the text starts.
+- A portrait card's sentence is 60 px, one step down to 52 px only where it would run past four lines; the plot and then the figure give way, never the sentence.
+- Every page that holds a guarded figure has a figure card: `/half`, `/finish-times`, `/research`, five tools and the races with finish times alone too (`lib/share-pages.ts`). A course with no route draws its slowdown share by year in the route's place.
+- No label stands on a dot or a line: the generator refuses to write such a card (`OVERLAPS` in `scripts/share/cards.cjs`).
 
 **Built differently (review round 3, December 22, 2026).** The row under the opening figure is the page's one share row on every research page (the stories, /finish-times, /slowdown, /half and the analyses): "Table", "Save image", and "Copy link" (or "Share") at the right end. It had stood after the last beat on some and nowhere on others. "Table" opens the tables at the foot. An analysis page has no "Table" there: its table is under its own chart.
 

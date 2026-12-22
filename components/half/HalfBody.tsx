@@ -118,7 +118,7 @@ export default function HalfBody() {
           // 2026 the median stood over the plot as a giant figure, a second number beside the H1's.
           <>
             <FieldHistogram field={field} mark={READING_MARK} share={reading.guard ? pct(at(READING_MARK * 60).all) : null} label={histLabel} />
-            <HalfActions slug="half-under-2" title={HALF_NAME} send />
+            <HalfActions slug="half-under-2" title={HALF_NAME} />
           </>
         )} />
 
@@ -185,7 +185,6 @@ export default function HalfBody() {
             axisTitle="Women’s share of finishes" direct domain={[0, 0.6]} ticks={[0, 0.2, 0.4, 0.6].map((v) => ({ value: v, label: pct(v) }))} keyLabels={{ a: 'marathon', b: 'half' }}
             label={`Women’s share of recorded finishes in the same city and year, marathon then half: ${cities.guard ? `typically ${pct(sc.summary.marathon_median)} and ${pct(sc.summary.half_median)}; ` : ''}${sc.cities.map((c) => `${c.city} ${pct(c.marathon)} and ${pct(c.half)}`).join('; ')}.`} />
         </div>
-        <HalfActions slug="half-more-women" title={HALF_NAME} />
       </Beat>
 
       {/* The last finding before the page's tables (December 22, 2026, round 3: it stood under them, so "Tables 4" and the

@@ -8,9 +8,13 @@
 //   stories  one per published story whose nugget's guard holds: public/og/stories/<slug>.png and
 //            public/share/stories/<slug>.png
 //   courses  one per course page: public/og/courses/<slug>.png and public/share/courses/<slug>.png (the route with its
-//            profile where the course has one)
+//            profile where the course has one, else its slowdown share by year)
+//   half     the unnumbered "From the half" cards: public/charts/cards/half-<...>.png, and /half's link image
+//            public/og/pages/half.png (December 22, 2026: they kept the earlier card, components/charts/ChartCard.tsx)
+//   pages    the link images of /finish-times, /research, the tools with a reading and the races with finish times
+//            alone: public/og/pages/, public/og/tools/ and public/og/courses/ (wide only)
 //
-// The models come from lib/share-card.ts, which reads every figure from the data; nothing is typed here. Each PNG is
+// The models come from lib/share-card.ts and lib/share-pages.ts, which read every figure from the data; nothing is typed here. Each PNG is
 // stamped with a hash of its model, its shape and the code, styles and fonts it was drawn with, so `--check` (no
 // browser) fails on a missing, stale, oversized or leftover image. A card whose reading fails its guard is withdrawn
 // (AGENTS rule 13): none is drawn, a run removes the images it had and `--check` reports one left behind. For a story
@@ -23,7 +27,7 @@ const KEY = 'pace-notes-share';
 const SHAPES = { wide: { w: 1200, h: 630, max: 150 * 1024 }, tall: { w: 1080, h: 1350, max: 300 * 1024 } };
 
 /** Everything a share card's pixels depend on besides its model. */
-const CODE = ['components/share/ShareCard.tsx', 'scripts/share/card.css', 'scripts/share/cards.cjs', 'lib/share-card.ts', 'lib/share-stories.ts', 'lib/charts/text/cards.ts',
+const CODE = ['components/share/ShareCard.tsx', 'scripts/share/card.css', 'scripts/share/cards.cjs', 'lib/share-card.ts', 'lib/share-pages.ts', 'lib/share-stories.ts', 'lib/charts/text/half.ts', 'lib/charts/text/cards.ts',
   'components/charts/ChartSvg.tsx', 'components/charts/kit.tsx', 'components/charts/rows.tsx', 'components/charts/xy.tsx', 'components/charts/grid.tsx',
   'lib/charts/fmt.ts', 'lib/charts/measure.ts', 'lib/charts/spec.ts', 'lib/charts/typo.ts', 'lib/nuggets/format.ts', 'lib/units.ts',
   'app/styles/tokens.css', 'app/styles/fonts.css', 'app/styles/pages/charts.css'];
@@ -34,6 +38,7 @@ module.exports = function shareSets(kit) {
   const ShareCard = require('../../components/share/ShareCard.tsx').default;
   const ChartSvg = require('../../components/charts/ChartSvg.tsx').default;
   const share = require('../../lib/share-card.ts');
+  const pages = require('../../lib/share-pages.ts');
   const PUBLIC = path.join(root, 'public');
 
   let codeMemo = null;
@@ -151,6 +156,16 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
         return [...coursePages().values()].map((page) => ({ id: page.slug, slug: page.slug, card: share.courseShareCard(page), files: [share.courseWide(page.slug), share.courseTall(page.slug)] }));
       },
     },
+    half: {
+      name: 'half', label: 'half cards', dirs: [{ dir: 'charts/cards', owns: (f) => f.startsWith('half-') }],
+      all: () => pages.halfShareCards().map((it) => ({ id: it.slug, slug: it.slug, card: it.card, files: it.files })),
+    },
+    pages: {
+      // Every folder it writes to also holds title cards of scripts/build-og-images.cjs, whose --check reports a file neither draws.
+      name: 'pages', label: 'page share cards', dirs: [],
+      all: () => [...pages.pageShareCards().map((it) => ({ id: it.page.split('/').pop(), slug: it.page, card: it.card, files: [it.file] })),
+        ...pages.resultsShareCards().map((it) => ({ id: it.slug, slug: it.slug, card: it.card, files: [it.file] }))],
+    },
   };
 
   const abs = (file) => path.join(PUBLIC, file);
@@ -209,12 +224,17 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
     const figureFits = () => (words ? f.getBoundingClientRect().height <= size * 0.98 * 2 + 2 && big.scrollWidth <= col() + 1 : big.getBoundingClientRect().width <= col() + 1);
     while (!figureFits() && size > floor) { size -= 2; resize(); }
     // The smallest sentence is one a link preview still shows readably: 30 px of 1200 (27 until December 19, 2026).
-    const steps = wide ? (art ? [40, 36, 33, 30] : [56, 50, 46, 42, 38, 34, 30]) : art ? [62, 56, 50, 46, 42] : [84, 76, 70, 62, 56, 50];
-    const gap = wide ? 30 : 56, least = Math.max(400, need);
+    // A portrait card has one sentence size, 60 px, and one step down, 52, for a sentence that would run past four lines
+    // (December 22, 2026: the shorter the sentence, the smaller it was set, wherever the drawing asked for more room). The
+    // drawing gives way, down to four fifths of its size, then the figure; 52 px is also the last resort for room.
+    const FIGURE_LEAST = 132;
+    const steps = wide ? (art ? [40, 36, 33, 30] : [56, 50, 46, 42, 38, 34, 30]) : [60, 52];
+    const gap = wide ? 30 : 56, least = Math.max(320, need * 0.81);
     const room = () => footTop - gap - (txt.getBoundingClientRect().bottom + gap);
     const lines = () => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight));
     const fits = (step) => {
       s.style.fontSize = `${step}px`;
+      if (!wide && step > 52 && lines() > 4) return false;
       if (wide) return txt.getBoundingClientRect().bottom <= footTop - gap;
       // Tall with no drawing: the figure and its sentence stand as one block in the middle of the card, so they fit
       // while the block stays clear of the kicker above it and the foot under it.
@@ -229,6 +249,12 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
       if (longer === null || (sentence !== null && longer <= sentence)) { q('.sc').classList.remove('is-long'); if (sentence !== null) s.style.fontSize = `${sentence}px`; }
       else sentence = longer;
     }
+    if (!wide && art && sentence !== 60 && ((s.style.fontSize = '60px'), lines() <= 4)) {
+      const full = size;
+      while (!fits(60) && size > FIGURE_LEAST) { size -= 4; resize(); }
+      sentence = fits(60) ? 60 : null;
+      if (sentence === null) { size = full; resize(); sentence = steps.find(fits) ?? null; }
+    }
     // A long sentence under a large figure: the figure gives way before the sentence goes under its smallest size.
     while (sentence === null && size > floor) { size = Math.max(floor, size - 10); resize(); sentence = steps.find(fits) ?? null; }
     if (art && !wide) { const top = txt.getBoundingClientRect().bottom + gap; art.style.top = `${top}px`; art.style.height = `${footTop - gap - top}px`; }
@@ -239,33 +265,48 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
   };
 
   /**
-   * Runs in the page: the pairs of texts in the drawing whose ink boxes overlap, and the texts that leave the card.
-   * A text's box is its glyph run (getBBox), shrunk by a pixel so neighbours that only touch pass.
+   * Runs in the page: the pairs of texts in the drawing whose ink boxes overlap, the texts that leave the card, and the
+   * texts that stand on a mark. A text's box is its glyph run (getBBox), shrunk by a pixel so neighbours that only touch
+   * pass. A mark is a dot or a line of data (not a gridline or an axis, which a label's halo parts): its
+   * outline is sampled every 3 px, and a label may touch it by a sliver, never sit on it (December 22, 2026: "3:10" on its
+   * dots, "same start" on its lines, "52%" across another line).
    */
   const OVERLAPS = () => {
     const art = document.querySelector('.sc-art');
     if (!art) return [];
     const card = document.querySelector('.sc').getBoundingClientRect();
-    const texts = [...art.querySelectorAll('svg text')].filter((t) => t.textContent.trim()).map((t) => {
-      const r = t.getBoundingClientRect();
+    const inkOf = (el, of) => {
+      const r = el.getBoundingClientRect();
       // The line box is taller than the letters: keep the middle 70% (cap height and descender room).
       const h = r.height * 0.7, y = r.top + (r.height - h) / 2;
-      return { s: t.textContent.trim(), x0: r.left + 1, x1: r.right - 1, y0: y, y1: y + h };
-    });
+      return { s: el.textContent.trim(), of, x0: r.left + 1, x1: r.right - 1, y0: y, y1: y + h };
+    };
+    // A label of two lines is two boxes: the union would claim the room beside its short line.
+    const texts = [...art.querySelectorAll('svg text')].filter((t) => t.textContent.trim()).flatMap((t) => { const spans = [...t.querySelectorAll('tspan')]; return spans.length > 1 ? spans.map((sp) => inkOf(sp, t)) : [inkOf(t, t)]; });
     const out = [];
     for (const t of texts) if (t.x0 < card.left - 1 || t.x1 > card.right + 1 || t.y0 < card.top || t.y1 > card.bottom) out.push(`"${t.s}" leaves the card`);
     for (let i = 0; i < texts.length; i += 1) for (let j = i + 1; j < texts.length; j += 1) {
       const a = texts[i], b = texts[j];
-      if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) out.push(`"${a.s}" and "${b.s}"`);
+      if (a.of !== b.of && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) out.push(`"${a.s}" and "${b.s}"`);
+    }
+    const inside = (t, x, y) => x > t.x0 && x < t.x1 && y > t.y0 && y < t.y1;
+    for (const mark of art.querySelectorAll('svg path.cx-line, svg path.cx-slope, svg line.cx-stem, svg line.cx-slope, svg line.cx-fit, svg circle')) {
+      const m = mark.getScreenCTM(), long = mark.getTotalLength(), k = m.a || 1, points = [];
+      for (let at = 0; at <= long; at += 3 / k) { const p = mark.getPointAtLength(at).matrixTransform(m); points.push([p.x, p.y]); }
+      if (mark.tagName === 'circle') { const r = mark.getBoundingClientRect(); points.push([(r.left + r.right) / 2, (r.top + r.bottom) / 2]); }
+      for (const t of texts) {
+        const n = points.filter(([x, y]) => inside(t, x, y)).length;
+        if (n >= (mark.tagName === 'circle' ? 3 : 4)) out.push(`"${t.s}" stands on a ${mark.tagName === 'circle' ? 'dot' : 'line'}`);
+      }
     }
     // A row label must end before the mark it names begins: a bar drawn over its label hides the end of it.
     for (const g of art.querySelectorAll('svg g')) {
-      const label = g.querySelector(':scope > text.cx-label'), bar = g.querySelector(':scope > rect');
+      const label = g.querySelector(':scope > text.cx-label'), bar = g.querySelector(':scope > rect:not(.cx-ground)');
       if (!label || !bar) continue;
       const l = label.getBoundingClientRect(), b = bar.getBoundingClientRect();
       if (l.right > b.left + 1 && l.left < b.right - 1 && l.bottom - l.height * 0.15 > b.top && l.top + l.height * 0.15 < b.bottom) out.push(`"${label.textContent}" runs under its bar`);
     }
-    return out;
+    return [...new Set(out)];
   };
 
   async function render(set, { force, only, chromium, scan = false }) {

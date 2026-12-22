@@ -186,7 +186,7 @@ const { MARK_CHART, MARKS, markStates } = require(path.join(root, 'lib/charts/ma
 const { cellOpacity, cellInk } = require(path.join(root, 'components/charts/grid.tsx'));
 const { chartRings } = require(path.join(root, 'components/charts/ChartSvg.tsx'));
 // The frame as the page draws it (components/charts/ChartPage.tsx hands ChartFrame the same state; before December 18,
-// 2026 the page drew the night card, ChartCard, which is now only the image), as text and markup.
+// 2026 the page drew a night card, which is now only the image), as text and markup.
 // Since December 19, 2026 the frame's H1 is the takeaway sentence (the title names the chart in the tab, the hub and the
 // pager), and the drawing is `state.drawing`: the plot with the page's own direct labels where the chart's words give them.
 const drawn = (c, state) => renderToStaticMarkup(React.createElement(ChartFrame.default, { number: c.number, total: catalog.length, theme: THEME_NAMES[c.theme],

@@ -262,7 +262,7 @@ Three layers, and the tests:
 
 ## The cards
 
-The unnumbered "From the half" cards share the Top 100 card kit (1080 × 1350). On this release `half-under-2` (verified, from `field.json`) and `half-double` (linked, from `linked.json`; title "Double the half, plus 22 min", its footer carrying the chip and the distance label) are drawn; `half-same-half` (half.sexes falls back) and `half-more-women` (half.cities falls back) are **withdrawn**: no PNG, no caption, no link, and `/methodology#half-cards` names them as withdrawn. The words are in `lib/charts/text/half.ts`; `node scripts/build-chart-cards.cjs --set half` draws the cards whose guard holds and removes a withdrawn card's PNG, `--check --set half` recomputes their stamps without a browser, and `--captions` writes the "From the half" section of [CHARTS_INSTAGRAM.md](CHARTS_INSTAGRAM.md). See [Top 100 charts](TOP_100_CHARTS.md#from-the-half-cards).
+The unnumbered "From the half" cards are drawn in the one share card design (1080 × 1350; `lib/share-pages.ts`, December 22, 2026). On this release `half-under-2` (verified, from `field.json`) and `half-double` (linked, from `linked.json`; the card of the story from half to full, with the chip and the distance label under its sentence) are drawn; `half-same-half` (half.sexes falls back) and `half-more-women` (half.cities falls back) are **withdrawn**: no PNG, no caption, no link, and `/methodology#half-cards` names them as withdrawn. The words are in `lib/charts/text/half.ts`; `node scripts/build-chart-cards.cjs --set half` draws the cards whose guard holds and removes a withdrawn card's PNG, `--check --set half` recomputes their stamps without a browser, and `--captions` writes the "From the half" section of [CHARTS_INSTAGRAM.md](CHARTS_INSTAGRAM.md). See [Top 100 charts](TOP_100_CHARTS.md#from-the-half-cards).
 
 ## When to rebuild
 
@@ -616,13 +616,23 @@ Replaced on December 18, 2026 (the site-ten chart frame: the scrubber's crown ro
 - The round times are dots with their 95% intervals against the 1× line (`RatioDots`), not columns that began at 1×: a dot's place carries the value, so the scale need not start at zero.
 - The two-distances chart has an axis title and filled marks; an open ring is only the reader's own mark.
 - `/stories/half-to-full` opens on the strip of minutes over double (`OverDouble`): the typical marathon, the bar holding half of them and, over the stretch it counts, the share under double, each named on the line. The band chart names its lines at their right end. The chips and "Not a prediction." are unchanged.
-- "Save image" stands in the chart frame's own row (`HalfActions`); "Share" stands beside it once, under the opening chart (December 22, 2026: every row sent the same link).
+- `/half` has one share row (`HalfActions`), under its opening chart; the story from half to full has one, at its end, as every story (December 22, 2026: a chart in the middle of the story carried a second "Save image").
 
 In the `half.range` row, the text before this date, word for word: "the readout's third column keeps its round time in the value under a fixed key, "Round time" over "65% under 4:00" (round 5: keyed per point, the share jumped at each half-hour switch)".
 
 ## The opening of /half (December 22, 2026)
 
 Review round 2 of the site-ten programme. The page opened on two figures (55% in the H1, the median 1:57 larger under it), "Save image" was the only thing to touch on the first phone screen, and the half's tools closed the page. Now the medians are one line under the H1 (`halfDeks().fieldUnit`: "The typical half took 1:57; recorded women's 2:08, men's 1:52.", figures of `pace-notes-marathon-half-20261113-1113`), shown only while the H1's guard (`half.field`) holds; the histogram ends on the chart frame's action row (`HalfActions`, with the `half-under-2` card as its image); and "For your half" (`components/half/HalfTools.tsx`: the pace chart, the calculator, the predictor) follows it. `scripts/nuggets/half.cjs` recounts the line.
+
+### Replaced on December 22, 2026 (one share card design, one share row a page)
+
+Word for word:
+
+> The unnumbered "From the half" cards share the Top 100 card kit (1080 × 1350). On this release
+>
+> (linked, from `linked.json`; title "Double the half, plus 22 min", its footer carrying the chip and the distance label)
+>
+> - "Save image" stands in the chart frame's own row (`HalfActions`); "Share" stands beside it once, under the opening chart (December 22, 2026: every row sent the same link).
 
 ## /half after review round 3 (December 22, 2026)
 
@@ -632,7 +642,7 @@ Where an earlier section differs, this one is what is built.
 - **The split histograms** (`Silhouette`, finishes under 2:00 and pacing) set the reading's name to the left of the split line, over the area it counts, and name the other side at the right ("over 2:00", "slower"). Under 240 px of plot the names take two lines. The axis runs past its last label.
 - **`half.crowd`'s dek** names 2:00 alone; the other marks' ratios, 1:30's included, stand beside their dots.
 - **Two fallback headings are labels**, not sentences that sound like findings: "Women’s share, marathon and half" (`half.cities`) and "Your half, and the marathon after it" (the pairs' beat). They still state no reading (rule 13).
-- **`/stories/half-to-full` has one "Save image" in its opening row** (the story's own card, the share under double). The second one under "Half by half" is gone: it saved `half-double`, the same finding again, under a chart of something else. The card stays in the build and in `docs/CHARTS_INSTAGRAM.md`; `half-same-half` still follows the guess's answer.
+- **`/stories/half-to-full` has one "Save image" in its opening row** (the story's own card, the share under double). The second one under "Half by half" is gone: it saved `half-double`, the same finding again, under a chart of something else. The card stays in the build and in `docs/CHARTS_INSTAGRAM.md`.
 
 ## Plain words on /half (December 22, 2026, review round 3)
 

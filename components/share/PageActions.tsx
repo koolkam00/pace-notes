@@ -2,10 +2,10 @@ import FrameActions from '@/components/viz/FrameActions.client';
 import { shareImages } from '@/lib/share-card';
 
 /**
- * The row of actions under a research page's lead figure: the row every chart has (components/viz/FrameActions.client.tsx),
- * in the same order: "Table" (to the page's fold of tables at its foot), "Save image" while the page has a card whose
- * reading holds, and "Share" or "Copy link" at the right. Once a page. Until December 22, 2026 a story ended on a second
- * form of it, a bar of two or three cells after its last beat, and /finish-times, /slowdown and the analyses had none.
+ * The actions under a research page's lead figure: "Table" in its ruled row (to the page's fold of tables at its foot),
+ * then the share row every page has (components/share/ShareRow.client.tsx), with "Save image" while the page has a card
+ * whose reading holds. Once a page. Until December 22, 2026 a story had the share row after its last beat, and
+ * /finish-times, /slowdown and the analyses had none.
  */
 export default function PageActions({ path, title, tables = true }: {
   /** The page's canonical path: its card is looked up by it. */

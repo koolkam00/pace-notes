@@ -311,7 +311,7 @@ Server-rendered reference pages under `/tools`. Every number on them is computed
 - *The choices.* Under 900 px they stay a sheet. From 900 px they open in the left column under the row ("Change" becomes "Done"), so the answer beside them changes in view; no scrim, no dialog.
 - *The picture is a slider* (`role="slider"`, in the tab order, `aria-valuetext` the answer sentence): Left and Right move one minute, Home and End go to the picture's ends. Its description is a visually hidden line before it. Gridline labels sit at the right and move left while the time is in the right quarter; the ring stays inside the plot at either edge.
 - *The share row* is "Share" (where the browser has it), "Copy link" and "Save image". The image (`lib/tools/compare-image.ts`, 1080 × 1350, the night ground: the kicker, the share in the night signal, its sentence, the crowd with the needle and ring, the site's address and "Not a prediction") is drawn on a canvas in the browser from the words and numbers the page shows, by a module loaded on the first press; it makes no request and sends nothing (rule 18). A touch device's share sheet saves it; elsewhere it downloads as `pace-notes-compare.png`. "Link copied" and "Saved" are in `--signal-ink` with no fill.
-- *Layout.* The page has no crumb line (no tool has one since December 22, 2026; the breadcrumb JSON-LD stays). From 900 px the columns start level with the planner's, with no rule over them, nothing is sticky, the door stands at the foot of the left column and the closing row spans the container; from 600 px the form is at most 36rem wide; the plot's height grows with the width (`clamp(142px, 30vw, 270px)`, 240 px from 900 px).
+- *Layout.* The page has no crumb line (no tool has one since December 22, 2026; the breadcrumb JSON-LD stays). From 900 px the columns start level with the planner's, with no rule over them, nothing is sticky, the door stands at the foot of the left column, and under both the badge stands at the left and the share row at the answer column's left edge; from 600 px the form is at most 36rem wide; the plot's height grows with the width (`clamp(142px, 30vw, 270px)`, 240 px from 900 px).
 
 **Review round 3 (December 22, 2026).** Each recounted or asserted by `verify-compare`, or by S1's `compare at the foot`:
 - *The foot of the page.* On desktop the two columns were sticky in the grid that also holds the badge and share row, and slid over it. S1 now scrolls the page to its foot at 1000, 1200 and 1440 px, with the choices shut and open, and fails if anything in the columns reaches the row.
@@ -636,6 +636,8 @@ In "Two drawings, no third", word for word:
 Under "Compare your finish", in *Layout*, word for word:
 
 > From 900 px the left column (field, row, course line, door) is sticky under the header and the closing row spans the container;
+
+Replaced on December 22, 2026 in the Compare layout (one share row on every page), word for word: "the door stands at the foot of the left column and the closing row spans the container;"
 
 ## Changed December 22, 2026 (fix round 3 of the site-ten programme, the planner and the tools)
 

@@ -785,9 +785,9 @@ const pageGuards = {};
   texts.push(['not a prediction', T.NOT_A_PREDICTION]);
   // The words of the "From the half" cards (lib/charts/text/half.ts), held to the Top 100's card rules: the guard
   // holds for this build, titles fit 47 characters, one accent, a takeaway of at most 150 characters; a card of records
-  // linked by name says so (and its footer carries the chip, scripts/half/card-images.cjs); a verified card does not.
+  // linked by name says so (and it carries both chips, lib/share-pages.ts; scripts/verify-share.cjs checks them); a verified card does not.
   // A card whose takeaway's guard fails for this build is withdrawn, never drawn with words its page has fallen back
-  // from: no PNG (scripts/half/card-images.cjs draws only holding cards; --check reports a leftover as an orphan) and no
+  // from: no PNG (the half set of scripts/share/cards.cjs draws only holding cards; --check reports a leftover as an orphan) and no
   // "Save the image" link (--html, section 9).
   const CW = require(path.join(ROOT, 'lib/charts/text/half.ts'));
   const docs = { field, women, linked };

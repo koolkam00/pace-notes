@@ -15,7 +15,6 @@ import Dumbbell from '@/components/viz/Dumbbell';
 import GuessFirst from '@/components/ui/GuessFirst.client';
 import Values from '@/components/ui/Values';
 import PredictorLink from '@/components/half/PredictorLink.client';
-import { HalfActions } from '@/components/half/HalfActions';
 import { OverDouble } from '@/components/half/HalfCharts';
 import { HalfWay } from '@/components/half/HalfWays';
 import { Beat, Say, SayText, StoryHero, StoryPage, rich } from '../StoryPage';
@@ -217,13 +216,12 @@ export default function HalfToFullBody() {
           <GuessFirst marks="dots" unit="of 100" initial={Number(guess.values.men_of_100)}
             question={deks.guess!} truth={women!.sus * 100} truthLabel="had a sustained slowdown" truthName={gridName('Recorded women’s')} compareName={gridName(M)}
             compare={{ value: men!.sus * 100, label: M }} answer={sexes.guard ? `${sentenceOf(guess)} ${sentenceOf(sexes).replace(/\*/g, '')}` : sentenceOf(guess)}
-            after={<>{deks.guessMore ? <p className="half-guess-more">{deks.guessMore}</p> : null}<HalfActions slug="half-same-half" title={story.title} /></>} />
+            after={deks.guessMore ? <p className="half-guess-more">{deks.guessMore}</p> : null} />
         ) : (
           <Dumbbell rows={both.map(({ h, f, m }) => ({ id: String(h), label: `${floorHM(h)} half`, a: m.sus, b: f.sus, display: `${pct(f.sus)} · ${pct(m.sus)}` }))}
             domain={[0, 0.6]} ticks={[0, 0.2, 0.4, 0.6].map((v) => ({ value: v, label: pct(v) }))} keyLabels={{ a: 'Recorded men’s', b: 'Recorded women’s' }}
             label={`Sustained slowdowns after the same half, recorded women’s and men’s marathons: ${both.map(({ h, f, m }) => `${hm(minutes(h))} ${pct(f.sus)} and ${pct(m.sus)}`).join('; ')}.`} />
         )}
-        {showGuess ? null : <HalfActions slug="half-same-half" title={story.title} />}
         {/* The way on to every half finish, not only those linked to a marathon: no figure of its own (spec 3.4). */}
         <HalfWay className="story-way" lead="Where your half sits among half finishes:">The half marathon</HalfWay>
       </Beat>

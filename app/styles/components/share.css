@@ -3,8 +3,9 @@
 .share-actions { display: grid; gap: 10px; }
 
 /* The share row of a chart, a story and a course page (the site-ten spec, section 6; components/share): two or three
-   verbs in one ruled strip across the column; a verb alone (Copy link, on a page with no card in a browser with no share
-   sheet) keeps the strip and takes all of it, so the row is one thing on every page (December 22, 2026). */
+   verbs in one ruled strip across the column on a phone, and from 900 px in cells of at most 180 px from the column's
+   left edge, one form on every page; a verb
+   alone (Copy link, on a page with no card in a browser with no share sheet) keeps the strip, one cell wide. */
 .share { margin: var(--s-7) 0 0; }
 .share-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); }
 .share-verb {
@@ -25,6 +26,10 @@
 .tool-copy .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
 /* The line under a runner record's row (components/runner/RaceShare.tsx): what the link and the image carry. */
 .share-note { margin: 10px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
+@media (min-width: 900px) {
+  .share-row { width: fit-content; max-width: 100%; grid-auto-columns: minmax(0, 180px); }
+  .share-verb { min-height: 52px; }
+}
 @media (max-width: 359.98px) { .share-verb { font-size: .9375rem; } }
 /* At 200% zoom the verbs stand one under the other: side by side "Save image" ran past the strip. */
 @media (max-width: 299.98px) { .share-row { grid-auto-flow: row; } .share-verb + .share-verb { border-left: 0; border-top: 1px solid var(--rule-strong); } }

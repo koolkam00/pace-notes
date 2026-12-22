@@ -183,9 +183,6 @@
 
 /* ---------- All numbers: one disclosure, every table ---------- */
 .course-numbers { margin-top: var(--course-gap); }
-/* The share row under the numbers (components/share/SharePanel.tsx), across the page's column. */
-.course-share { margin-top: var(--course-gap); }
-.course-share .share { margin-top: 0; }
 .course-numbers-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
 .course-table-wrap { position: relative; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .course-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -232,9 +229,12 @@
 .course-door:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .course-door:hover .door-go { transform: translateX(3px); color: var(--ink); }
 .course-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+/* The page's share row closes the foot's list, with the same air over it as under it (components/share/SharePanel.tsx). */
+.course-foot > .share { margin: var(--s-6) 0; }
 @media (min-width: 900px) {
-  .course-foot[aria-labelledby] { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: start; }
+  .course-foot { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: start; }
   .course-foot > .course-h2 { max-width: none; font-size: var(--t-sentence); line-height: 1.22; letter-spacing: -.012em; }
+  .course-foot > .share { grid-column: 2; }
   .course-doors-note { margin-top: 0; }
   .course-foot .end-strip { grid-column: 1 / -1; }
 }

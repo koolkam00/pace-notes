@@ -14,7 +14,7 @@ import ChartWalk from './ChartWalk.client';
  * A Top 100 chart in the chart frame (the site-ten spec, sections 0.5 and 4), top to bottom: the kicker row (its
  * place and theme, the evidence badge), the sentence headline, then the body: the readout with its comparison line and
  * steppers, the value axis's title in words, and the plot, which is a slider. The page adds the actions under it
- * (components/charts/ChartPage.tsx). On the page's own ground, in both themes; the night card (ChartCard) is the image
+ * (components/charts/ChartPage.tsx). On the page's own ground, in both themes; the night card (components/share/ShareCard.tsx) is the image
  * the page saves and shares, not what it draws.
  *
  * The headline is the finding itself: the takeaway sentence in the serif, its one accent an italic phrase in the signal

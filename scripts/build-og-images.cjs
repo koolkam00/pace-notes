@@ -12,6 +12,9 @@
  *                                  marathon pace" beside the page's own even-pace splits
  *   public/og/tools/qualifying/<race>.png     one per race in STANDARDS (lib/tools/qualifying.ts): the race name and
  *                                             "qualifying times" (London: "Good For Age times", as its page says)
+ * A page with a guarded reading carries a share card instead at the same path (scripts/build-chart-cards.cjs: a story, a
+ * chart, a course page, /half, /finish-times, /research, the tools with a reading, a race with finish times alone; the last
+ * five since December 22, 2026); its title card below is drawn only while that card is withdrawn.
  *   public/og/courses/<slug>.png   one per results page and per course page without a share card: the race name, and
  *                                  the supplied route with its elevation profile where the course has one. It states
  *                                  no reading (AGENTS rule 13). A course page with a sustained-slowdown share carries
@@ -227,6 +230,9 @@ function cardSpecs() {
   }
   for (const page of PAGE_CARDS) cards.push({ file: `pages/${slug(page.slug)}.png`, eyebrow: page.eyebrow, title: page.title, page: `/${page.slug}` });
   for (const section of SECTION_CARDS) cards.push({ file: `sections/${section.name}.png`, eyebrow: sectionLabel(section.name, counts), title: section.title, page: `/${section.name}`, markup: true });
+  // A page whose reading has a share card (scripts/build-chart-cards.cjs --set half|pages: /half, /finish-times, /research,
+  // the tools with a reading, the races with finish times alone; December 22, 2026) has no title card while it stands.
+  for (let i = cards.length - 1; i >= 0; i -= 1) if (shared.has(cards[i].file)) cards.splice(i, 1);
   const files = cards.map((c) => c.file);
   if (new Set(files).size !== files.length) throw new Error('Two cards would share one file name.');
   return cards;

@@ -359,19 +359,16 @@
 .frame-kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 .frame-kicker a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .frame-axis-title { margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
+/* The table's row: its own rule over it, the share row's rule under it; the plus sign at the right end. */
 .page-acts { max-width: var(--measure-figure); margin-top: var(--s-4); }
-.frame-acts { display: flex; align-items: center; gap: 0 24px; margin-top: 6px; border-top: 1px solid var(--rule); }
 .frame-act {
-  display: inline-flex; align-items: center; min-height: 48px; min-width: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  display: flex; align-items: center; width: 100%; min-height: 52px; margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; text-align: left; cursor: pointer;
   font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1.2; color: var(--ink); white-space: nowrap; text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
 .frame-act small { margin-left: 6px; font-size: var(--t-label); font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.frame-act.is-share { margin-left: auto; }
-.frame-act.is-done { color: var(--signal-ink); }
-.frame-act[aria-disabled="true"] { color: var(--ink-3); cursor: default; }
 /* The table's plus sign, a minus while it is open. */
-.frame-glyph { position: relative; flex: none; width: 14px; height: 14px; margin-left: 10px; }
+.frame-glyph { position: relative; flex: none; width: 14px; height: 14px; margin-left: auto; margin-right: 2px; }
 .frame-glyph::before, .frame-glyph::after { content: ''; position: absolute; left: 0; top: 50%; width: 14px; height: 1.5px; margin-top: -.75px; border-radius: 1px; background: currentColor; }
 .frame-glyph::after { transform: rotate(90deg); }
 [aria-expanded="true"] > .frame-glyph::after { display: none; }
@@ -379,8 +376,6 @@
 .frame-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .frame-table { padding: var(--s-2) 0 var(--s-5); }
 .frame-table .values-how { margin-bottom: 0; }
-/* At 200% zoom the three words wrap rather than push the page sideways. */
-@media (max-width: 299.98px) { .frame-acts { flex-wrap: wrap; gap: 0 18px; } .frame-act.is-share { margin-left: 0; } }
 
 /* ---------- A Top 100 chart in the frame (components/charts/ChartFrame.tsx, ChartWalk.client.tsx) ---------- */
 .viz-frame.cframe { max-width: none; }
@@ -460,8 +455,9 @@
   .viz-frame .cframe-readout { border-bottom: 0; }
   .viz-frame .cframe-readout .readout-value:not(.is-long) { font-size: 3rem; }
   .cframe-fig, .cframe-fig.is-still { grid-column: 2; grid-row: 1 / span 3; margin-top: 12px; }
-  .cframe-wrap > .frame-acts { grid-column: 2; grid-row: 4; margin-top: 14px; }
+  .cframe-wrap > .frame-act { grid-column: 2; grid-row: 4; margin-top: 14px; }
   .cframe-wrap > .frame-table { grid-column: 2; grid-row: 5; }
+  .cframe-wrap > .share-row { grid-column: 2; grid-row: 6; }
 }
 @media (min-width: 1180px) { .cframe-title { font-size: 2.25rem; } }
 /* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */

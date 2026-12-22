@@ -381,7 +381,8 @@ export function Stacked(s: StackedSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx);
   const key = keyLayout(s.parts.map((p) => ({ label: p.label, tone: p.tone, mark: 'square' as const })), 14, W);
   const top = key.height + 2;
-  const rowH = ctx.fit ? clamp(Math.floor((ctx.fit - top) / s.rows.length), 46, 66) : 58;
+  // One bar alone on a card stands twice as tall.
+  const rowH = ctx.fit ? clamp(Math.floor((ctx.fit - top) / s.rows.length), 46, s.rows.length === 1 ? 118 : 66) : 58;
   // The row label sits over its bar; the bar keeps the rest of the row (less a 6-unit gap), so its value text fits inside.
   const barH = rowH - 28;
   const height = top + s.rows.length * rowH;
