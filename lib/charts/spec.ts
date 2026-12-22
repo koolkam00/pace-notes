@@ -135,7 +135,7 @@ export type HistogramSpec = Common & {
   x: Axis;
   y: Axis;
   /** A comparison curve over the bars (a smooth expectation, another group). */
-  overlay?: { points: [number, number][]; label?: string; tone?: Tone };
+  overlay?: { points: [number, number][]; label?: string; tone?: Tone; /** A thin whole line, not a dashed one (a share card's). */ solid?: boolean };
   bands?: Band[];
   refs?: Ref[];
 };

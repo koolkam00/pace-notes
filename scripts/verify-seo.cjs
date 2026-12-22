@@ -47,7 +47,8 @@ const { plannedCards, cardStamp, sectionLabel } = require(path.join(ROOT, 'scrip
 // …and the share cards scripts/build-chart-cards.cjs makes for the charts, the stories and the course pages (lib/share-card.ts).
 const { plannedShareCards, shareKit } = require(path.join(ROOT, 'scripts/share/planned.cjs'));
 // Each chart, story and course page with its share card's model (lib/share-card.ts), or null while the card is withdrawn.
-const SHARE_PAGES = new Map(Object.values(shareKit().sets).flatMap((set) => set.all().map((it) => [`/${set.name}/${it.id}`, it.card])));
+// The half and pages sets (December 22, 2026) carry link images for pages whose rows are checked on their own terms.
+const SHARE_PAGES = new Map(['charts', 'stories', 'courses'].map((name) => shareKit().sets[name]).flatMap((set) => set.all().map((it) => [`/${set.name}/${it.id}`, it.card])));
 const WORDS_CARDS = new Set(plannedCards().map((file) => `/og/${file}`));
 const PLANNED_CARDS = new Set([...WORDS_CARDS, ...plannedShareCards().filter((file) => file.startsWith('/og/'))]);
 const { SITE_URL, NOINDEX, FORWARD_ONLY, ROBOTS_DISALLOW } = routes;

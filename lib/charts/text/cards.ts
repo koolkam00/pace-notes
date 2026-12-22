@@ -10,10 +10,15 @@
  * no entry here opens its takeaway on the accent, and the card prints the rest of it (lib/share-card.ts).
  */
 import { count, countWord, pct, ratio, time } from '@/lib/nuggets/format';
+import type { ChartSpec, Note } from '../spec';
 import type { CardWide, ShareFigure } from '@/lib/share-card';
 
 type V = Record<string, number | string>;
-export type ChartCardWords = { figure?: ShareFigure; sentence: string; wide?: CardWide };
+export type ChartCardWords = {
+  figure?: ShareFigure; sentence: string; wide?: CardWide;
+  /** What both of the card's drawings change from the page's: shorter row names, a note left out or moved clear of a mark. */
+  plot?: (spec: ChartSpec) => ChartSpec;
+};
 
 const n = (v: number | string) => Number(v);
 const mins = (s: number | string) => Math.round(Math.abs(n(s)) / 60);
@@ -22,6 +27,9 @@ const big = (text: string, small?: string): ShareFigure => ({ big: text, ...(sma
 /** "2 min 13 s", as the takeaway of chart 50 writes a gap. */
 const gap = (s: number | string) => { const t = Math.round(Math.abs(n(s))), m = Math.floor(t / 60); return m ? `${m} min ${t % 60}\u00a0s` : `${t} seconds`; };
 const six = (v: V) => `in the ${countWord(n(v.races_n))} races compared`;
+
+/** The spec with its notes rewritten (a note mapped to null goes). */
+const notes = (say: (n: Note, i: number) => Note | null) => (spec: ChartSpec): ChartSpec => ({ ...spec, notes: spec.notes?.flatMap((note, i) => say(note, i) ?? []) }) as ChartSpec;
 
 export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   // Finish times
@@ -35,7 +43,9 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'men-bunch-at-round-marks': (v) => ({ sentence: `as many men’s finishes in the minute before 3:00 as in the minute after. For women’s, ${ratio(n(v.women), 2)}.`, wide: { xTitle: 'minute before over minute after' } }),
   'long-back-of-the-field': (v) => ({ sentence: `behind the median: the slowest 1% of a typical edition. The quickest 1% were ${mins(v.front)} minutes ahead.` }),
   'kick-just-under-the-mark': (v) => ({ sentence: `of 2:59 finishes ran 40K to the finish quicker than 35–40K. Of 3:00 finishes, ${pct(n(v.b))} did.`, wide: { notes: [0, 3], yTicks: [0.5, 0.8] } }),
-  'even-ten-minute-marks': () => ({ sentence: 'as sharp a drop in finishes across marks like 3:10 as across the minutes nearby.', wide: { xTitle: 'drop across the mark' } }),
+  'even-ten-minute-marks': () => ({ sentence: 'as sharp a drop in finishes across marks like 3:10 as across the minutes nearby.', wide: { xTitle: 'drop across the mark' },
+    // The mark's name sat on its own dots.
+    plot: notes((note) => (note.mark ? note : null)) }),
   'fields-stretching-out': (v) => ({ sentence: `added to the spread of Berlin’s middle 80% of finishes. All ${n(v.races)} races compared spread out.` }),
   'quick-double-mostly-slower': (v) => ({ sentence: `of quick doubles under 3:30 had the faster finish second. A year apart, ${pct(n(v.yr))} did, in records linked by name.`, wide: { xTitle: 'second finish quicker' } }),
 
@@ -45,7 +55,9 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'two-ways-to-run-359': () => ({ sentence: 'than their own average pace for the first 15K: finishes of 3:59 with a sustained slowdown.', wide: { yTitle: 'slower', yTicks: [0.1], notes: [] } }),
   'rarely-back-to-early-pace': (v) => ({ sentence: `of sustained slowdowns that began before 35K had a later 5K within ${pct(n(v.thr))} of the early pace.` }),
   'bigger-fade-later-finish': (v) => ({ sentence: `over 35–40K than over 5–20K: the median ${hm(v.slow_lo)}–${hm(n(v.slow_lo) + n(v.band))} finish. For ${hm(v.fast_lo)}–${hm(n(v.fast_lo) + n(v.band))}, ${pct(n(v.fast))}.`, wide: { colTitle: 'against 5–20K pace' } }),
-  'where-the-slow-day-happened': () => ({ sentence: 'of the gap between quickest and slowest finish opened after 20K, in records linked by name.', wide: { notes: [] } }),
+  // The figure is a share of one gap, so the small card draws that gap as one bar; the page's nine rows stay on the tall one.
+  'where-the-slow-day-happened': (v) => ({ sentence: 'of the gap between quickest and slowest finish opened after 20K, in records linked by name.',
+    wide: { spec: { form: 'stacked', fmt: 'share', parts: [{ label: 'by 20K', tone: 'quiet' }, { label: 'after 20K', tone: 'signal' }], rows: [{ label: 'Where the gap opened', parts: [1 - n(v.pooled), n(v.pooled)] }] } } }),
   'slowest-5k-after-20k': () => ({ sentence: 'slower than the pace over 5–20K: the slowest 5K after 20K in the typical finish.', wide: { xTitle: 'slowest 5K, against 5–20K pace', notes: [] } }),
   'steady-before-20k': (v) => ({ sentence: `of finishes had a sustained slowdown when 15–20K was 6%+ slower than 5–10K. Within 2%, ${pct(n(v.steady))} did.` }),
   'most-ran-second-5k-quicker': (v) => ({ sentence: `of 6:00+ finishes ran the second 5K quicker than the first. At 3:00–3:30, ${pct(n(v.peak))} did.` }),
@@ -53,16 +65,20 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'middle-split-orders-the-field': () => ({ sentence: 'of finishes were placed within 5 per 100 of their final spot by the 25–30K split alone.' }),
 
   // Courses and weather
-  'same-race-warmer-return': () => ({ sentence: 'over 35–40K, after an equal first 5K: the same race on a much warmer morning, in records linked by name.' }),
+  'same-race-warmer-return': () => ({ sentence: 'over 35–40K, after an equal first 5K: the same race on a much warmer morning, in records linked by name.',
+    plot: notes((note) => (note.text === 'same start' ? null : note)) }),
   'every-race-has-its-minute': (v) => ({ sentence: `is when Berlin’s busiest finish minute fell in ${n(v.bk)} of ${n(v.bn)} editions.` }),
   'where-each-race-slows': (v) => ({ sentence: `over 20–25K than over 5–20K in New York, against ${pct(n(v.next), 1)} in ${v.next_city}, at the same early pace.`, wide: { notes: [] } }),
   'how-spread-out-each-race-is': (v) => ({ sentence: `covered the middle half of ${v.top}’s finishes in a typical edition. In ${v.low}, ${mins(v.low_iqr)} did.` }),
   'races-that-warmed-up': () => ({ sentence: 'the race’s usual sustained slowdown share, on the mornings that warmed most after the start.', wide: { yTitle: 'against the race’s usual', w: 300 } }),
-  'climb-a-loose-guide': () => ({ sentence: 'flat Gold Coast: hilly Boston’s sustained slowdown share, at the same early pace.' }),
+  // The gap between the two is the card's figure already.
+  'climb-a-loose-guide': () => ({ sentence: 'flat Gold Coast: hilly Boston’s sustained slowdown share, at the same early pace.', plot: notes((note) => (note.value === undefined ? note : null)) }),
   'finishing-kick-by-city': (v) => ({ sentence: `of finishes sped up after 40K in the typical Boston edition. In Chicago, ${pct(n(v.chi))} did.` }),
   'downhill-start-quick-first-5k': (v) => ({ sentence: `of finishes, at most, ran their quickest 5K first where the start climbs most. Where it falls most, ${pct(n(v.falling_median))}.`, wide: { xTitle: '← downhill · first 5K · uphill →', notes: [] } }),
   'boston-slowest-before-35k': (v) => ({ sentence: `of Boston’s finishes ran their slowest 5K from 30K to 35K. Across all races, ${pct(n(v.typ))} did.` }),
-  'wind-about-the-same': (v) => ({ figure: big(`${Math.round(n(v.warm) * 100)}`, 'points higher'), sentence: 'was the sustained slowdown share on warmer mornings than usual. On windier ones, within a point of usual.' }),
+  'wind-about-the-same': (v) => ({ figure: big(`${Math.round(n(v.warm) * 100)}`, 'points higher'), sentence: 'was the sustained slowdown share on warmer mornings than usual. On windier ones, within a point of usual.',
+    // "Warmer than usual" took half the plot: the sentence says what against, and the bars get the room.
+    plot: (spec) => (spec.form === 'bars' ? { ...spec, rows: spec.rows.map((r) => ({ ...r, label: r.label.replace(' than usual', '') })), x: { ...spec.x, min: Math.min(...spec.rows.map((r) => r.value)), max: Math.max(...spec.rows.map((r) => r.value)) } } : spec) }),
   'cooler-mornings-more-even-pacing': () => ({ sentence: 'races had a smaller share of even-paced finishes on warmer mornings than on cooler ones.', wide: { xTitle: 'even-paced share, warmer − cooler' } }),
   'new-york-sped-up-at-25k': (v) => ({ sentence: `of New York’s finishes ran 25–30K at least ${pct(n(v.margin))} quicker than 20–25K. In the typical race, ${pct(n(v.typ))} did.`, wide: { xTitle: 'finishes quicker over 25–30K' } }),
   'boston-packed-front-long-back': () => ({ sentence: 'from Boston’s median at the back of the field (90th percentile) as at the front (10th).', wide: { xTicks: [] } }),
@@ -95,7 +111,9 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'women-beat-the-median-man': () => ({ sentence: 'of women’s finishes beat the median men’s finish, in the typical edition.' }),
   'new-york-2006-vs-2025': (v) => ({ figure: big(pct(n(v.b53))), sentence: `of New York’s finishes at 53 or older were women’s in 2025, about double the ${pct(n(v.a53))} of 2006.` }),
   'gap-widest-at-the-front': (v) => ({ figure: big(pct(n(v.front), 1), 'slower'), sentence: `than men’s at the 5th percentile: women’s finishes in a typical edition. At the 90th, ${pct(n(v.back), 1)}.` }),
-  'younger-finishes-slowed-more': (v) => ({ sentence: `of men’s 4:00–4:30 finishes at ages 70–79 had a sustained slowdown. Under 30, ${pct(n(v.young))} did.` }),
+  'younger-finishes-slowed-more': (v) => ({ sentence: `of men’s 4:00–4:30 finishes at ages 70–79 had a sustained slowdown. Under 30, ${pct(n(v.young))} did.`,
+    // Each end's share stands over its own point, in the line's colour.
+    plot: notes((note) => (note.value === undefined ? note : { ...note, tone: 'signal', anchor: note.x === 0 ? 'start' : 'end', dx: note.x === 0 ? 4 : 0, dy: -12 })) }),
   'womens-share-by-finish-time': (v) => ({ sentence: `of finishes under 3:00 were women’s. From ${hm(v.cross)} to ${hm(v.last_end)}, over half were.` }),
   'sixties-beat-the-young-median': (v) => ({ sentence: `of men’s 60–64 finishes came in under the men’s 25–34 median, ${six(v)}.` }),
   'even-pace-paradox': (v) => ({ sentence: `of women’s finishes were even-paced, against ${pct(n(v.men), 1)} of men’s at the same finish time.` }),

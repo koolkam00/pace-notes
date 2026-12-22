@@ -44,7 +44,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     };
   },
   'round-numbers': (n) => {
-    const { histogram } = readInsight<FinishTimes>('finish-times.json');
+    const { histogram, expected_curve } = readInsight<FinishTimes>('finish-times.json');
     const at = v(n, 'minutes'), top = v(n, 'n');
     const bins = histogram.filter((h) => h.minute >= at - 10 && h.minute < at + 10);
     return {
@@ -54,7 +54,9 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
         bins: bins.map((h) => ({ x0: h.minute * 60, x1: (h.minute + 1) * 60, v: h.all, tone: h.minute === at - 1 ? 'signal' as const : 'quiet' as const })),
         x: { min: (at - 10) * 60, max: (at + 10) * 60, fmt: 'hm', ticks: minutes(at - 10, at + 10, 10) },
         y: { min: 0, max: Math.max(...bins.map((h) => h.all)) * 1.12, fmt: 'count', ticks: [] },
-        notes: [{ x: (at - 0.5) * 60, y: top, text: '{v} finishes', value: top, fmt: 'count', tone: 'signal', dy: -10 }],
+        notes: [{ x: (at - 0.5) * 60, y: top, text: '{v} finishes', value: top, fmt: 'count', tone: 'signal', dy: -10 }, { x: at * 60, y: v(n, 'expected'), text: 'expected {v}', value: v(n, 'expected'), fmt: 'count', tone: 'ink', anchor: 'start', dx: 6, dy: -12 }],
+        // The smooth count the figure is measured against, over every bar.
+        overlay: { points: expected_curve.filter((c) => c.minute >= at - 10 && c.minute < at + 10).map((c) => [(c.minute + 0.5) * 60, c.expected]), tone: 'ink', solid: true },
       }),
     };
   },

@@ -123,6 +123,7 @@
 .cx-band { fill: var(--ink); fill-opacity: .06; }
 .cx-band.is-signal { fill: var(--signal); fill-opacity: .12; }
 .cx-stem { stroke-width: 2.5px; stroke-linecap: round; }
+.cx-ground { fill: var(--paper); }
 .cx-ring { fill: var(--paper); stroke-width: 2px; }
 .cx-slope { stroke-width: 2px; fill: none; }
 .cx-fit { stroke: var(--ink-2); stroke-width: 1.5px; stroke-dasharray: 5 4; }

@@ -13,6 +13,8 @@ p { margin: 0; }
 .sc-f.is-words { line-height: .98; letter-spacing: -.035em; }
 .sc-f.is-words .sc-f-big { white-space: normal; text-wrap: balance; }
 .sc-s { font-family: var(--serif); font-weight: 440; font-optical-sizing: auto; letter-spacing: -.012em; line-height: 1.16; color: var(--ink); text-wrap: balance; }
+/* A portrait card's sentence fills the measure (balanced lines of a short one stood in the left half). */
+.is-tall .sc-s { text-wrap: pretty; }
 .sc-s em { font-style: italic; }
 .sc-foot { position: absolute; display: flex; align-items: center; gap: 14px; font-weight: 550; color: var(--ink-2); white-space: nowrap; }
 .sc-foot b { font-family: var(--serif); font-weight: 440; font-optical-sizing: auto; color: var(--ink); margin-right: auto; }
@@ -65,7 +67,7 @@ p { margin: 0; }
 .is-tall .sc-f { margin: 44px 0 30px; font-size: 220px; }
 .is-tall .sc-f.is-words { font-size: 120px; }
 .is-tall .sc-f.is-first, .is-tall .sc-f.is-second { font-size: 180px; }
-.is-tall .sc-s { font-size: 62px; }
+.is-tall .sc-s { font-size: 60px; }
 .is-tall .sc-art { left: 72px; right: 72px; }
 .is-tall .sc-foot { left: 72px; right: 72px; bottom: 60px; height: 48px; font-size: 28px; }
 .is-tall .sc-foot b { font-size: 38px; }

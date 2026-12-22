@@ -5,8 +5,9 @@
  * Each card's guard is its page's nugget guard (the pure `…From` builders of lib/nuggets/half.ts) plus the card's own
  * checks, so a card never states what its page has fallen back from. Every number comes from the card's values in
  * public/data/half/cards.json, which verify-half holds equal to their sources. scripts/build-chart-cards.cjs --set half
- * draws the cards with the Top 100 ChartCard (scripts/half/card-images.cjs sets the kicker and the footer). A card of
- * records linked by name says so in its takeaway and prints the chip in its footer stamp line.
+ * draws the cards in the share cards' one design (lib/share-pages.ts halfShareCards, since December 22, 2026). A card of
+ * records linked by name says so in its takeaway and prints both chips under its sentence. The titles serve the captions
+ * (docs/CHARTS_INSTAGRAM.md, scripts/half/card-captions.cjs).
  */
 import type { HalfCard, HalfCardSlug, HalfField, HalfLinked, HalfWomen } from '@/lib/half-types';
 import { pct } from '@/lib/nuggets/format';

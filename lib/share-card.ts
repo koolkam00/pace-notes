@@ -41,7 +41,7 @@ export const SHARE_HOST = 'splithappens.run';
 export type ShareFigure = { big: string; small?: string; /** A phrase, not a number: set smaller, on up to two lines. */ words?: boolean };
 
 /** What one chart's wide drawing changes from the general cut (wideSpec): shorter axis words, which ticks and notes stay (by index), its canvas width. */
-export type CardWide = { w?: number; xTitle?: string; yTitle?: string; colTitle?: string; xTicks?: number[]; yTicks?: number[]; notes?: number[] };
+export type CardWide = { w?: number; xTitle?: string; yTitle?: string; colTitle?: string; xTicks?: number[]; yTicks?: number[]; notes?: number[]; /** Another drawing altogether, where the page's own cannot say the figure this small. */ spec?: ChartSpec };
 
 export type ShareArt =
   /** `wide` is the drawing the 1200 × 630 card shows, cut to what reads at a phone's preview size (wideSpec). */
@@ -69,8 +69,8 @@ export type ShareCardModel = {
   /** Scope chips a figure must carry wherever it is shown (the half pages' linked figures). */
   chips: string[];
   art: ShareArt | null;
-  /** Public paths of the two images; `tall` is null for a card with one shape. */
-  wide: string;
+  /** Public paths of the two images; null for a shape the card does not have. */
+  wide: string | null;
   tall: string | null;
 };
 
@@ -205,6 +205,7 @@ function keepRows<R extends { tone?: string }>(rows: R[], most: number): R[] {
  * spec's own.
  */
 export function wideSpec(plot: ChartSpec, set: CardWide = {}): ChartSpec {
+  if (set.spec) return set.spec;
   const cut = trimmed(plot) as ChartSpec & { x?: Axis; y?: Axis; colTitle?: string };
   return {
     ...cut,
@@ -216,7 +217,7 @@ export function wideSpec(plot: ChartSpec, set: CardWide = {}): ChartSpec {
 }
 
 /** 520 px over 260 units draws 14-unit text at 28 px; a grid needs more units for its cells and its legend. */
-const wideUnits = (plot: ChartSpec) => (plot.form === 'waffle' || plot.form === 'heatmap' ? 320 : 260);
+export const wideUnits = (plot: ChartSpec) => (plot.form === 'waffle' || plot.form === 'heatmap' ? 320 : 260);
 
 function trimmed(plot: ChartSpec): ChartSpec {
   switch (plot.form) {
@@ -256,7 +257,7 @@ export function chartShareCard(item: CatalogItem, file: ChartFile = readChart(it
   // The card's own sentence, or the rest of a takeaway that opens on its accent. Both stand under the one guard.
   const own = CHART_CARD_TEXT[item.slug]?.(file.values as Record<string, number | string>);
   const figure = own?.figure ?? accentFigure(said.accent);
-  const spec = cardSpec(plot, accentFigure(said.accent));
+  const cut = cardSpec(plot, accentFigure(said.accent)), spec = cut && own?.plot ? own.plot(cut) : cut;
   return {
     id: `charts/${item.number}`, page: `/charts/${item.number}`, kicker: `${THEME_NAMES[item.theme]} · No. ${item.number} of ${CATALOG.length}`,
     figure, sentence: own?.sentence ?? said.sentence, chips: [], art: spec ? { kind: 'chart', spec, label: words.plain, wide: wideSpec(spec, own?.wide), wideUnits: own?.wide?.w ?? wideUnits(spec) } : null,
@@ -265,7 +266,7 @@ export function chartShareCard(item: CatalogItem, file: ChartFile = readChart(it
 }
 
 /** A nugget's figure as the card sets it: "%" and "×" stay on the number, any other unit is the small words. */
-function nuggetFigure(f: NuggetFigure): ShareFigure {
+export function nuggetFigure(f: NuggetFigure): ShareFigure {
   const unit = (f.unit ?? '').trim();
   if (!unit || unit === '%' || unit === '×') return { big: `${f.value}${unit}` };
   return { big: f.value, small: unit };
@@ -323,13 +324,32 @@ export function courseArt(page: CoursePageData): ShareArt | null {
   return { kind: 'course', climb, route, ratio: r4(w / h), profile, ends: ['Start', `Finish, ${(MARATHON_KM / KM_PER_MILE).toFixed(1)} mi`] };
 }
 
+/** The fewest editions a course's drawing by year needs (the floor under any reading across editions, AGENTS rule 13). */
+export const COURSE_YEARS_MIN = 3;
+
+/**
+ * The drawing of a course with no supplied route: its sustained-slowdown share edition by edition, the average year
+ * (the card's figure) ruled across. Null under three editions.
+ */
+export function courseYearsArt(page: CoursePageData): ShareArt | null {
+  const share = page.summary?.slowdown, rows = [...page.editions].sort((a, b) => a.year - b.year);
+  if (typeof share !== 'number' || rows.length < COURSE_YEARS_MIN) return null;
+  const all = rows.length <= 6, top = Math.max(...rows.map((e) => e.slowdown));
+  const spec: ChartSpec = {
+    form: 'columns', cols: rows.map((e) => ({ label: String(e.year), value: e.slowdown, tone: 'ink2' as const })), fmt: 'share', values: all ? 'all' : 'none',
+    y: { min: 0, max: top * 1.12, fmt: 'share', ticks: all ? [] : [0, 0.2, 0.4, 0.6].filter((t) => t <= top * 1.12) },
+    ref: { axis: 'y', value: share, tone: 'signal' },
+  };
+  return { kind: 'chart', spec, label: 'Share of finishes with a sustained slowdown, by year', wide: spec, wideUnits: 260 };
+}
+
 /** A course page's card: its sustained-slowdown share with the hero's own key. Null for a course with no share to print. */
 export function courseShareCard(page: CoursePageData): ShareCardModel | null {
   const reading = getNugget('course.slowdown', { city: page.city });
   if (!reading.figure || !reading.key) return null;
   return {
     id: `courses/${page.slug}`, page: `/courses/${page.slug}`, kicker: null, name: page.race,
-    figure: nuggetFigure(reading.figure), sentence: `${reading.key}.`, chips: [], art: courseArt(page), wide: courseWide(page.slug), tall: courseTall(page.slug),
+    figure: nuggetFigure(reading.figure), sentence: `${reading.key}.`, chips: [], art: courseArt(page) ?? courseYearsArt(page), wide: courseWide(page.slug), tall: courseTall(page.slug),
   };
 }
 
@@ -358,7 +378,7 @@ const present = (image: string) => fs.existsSync(path.join(process.cwd(), 'publi
  */
 export function shareImages(pagePath: string): { preview: string; save: string; name: string; alt: string; portrait: boolean } | null {
   const card = shareCardFor(pagePath);
-  if (!card || !present(card.wide)) return null;
+  if (!card?.wide || !present(card.wide)) return null;
   const tall = card.tall && present(card.tall) ? card.tall : null;
   return { preview: card.wide, save: tall ?? card.wide, portrait: !!tall, name: `pace-notes-${card.id.replace(/\//g, '-')}.png`, alt: [cardWords(card), ...card.chips.map((c) => `${c}.`)].join(' ') };
 }

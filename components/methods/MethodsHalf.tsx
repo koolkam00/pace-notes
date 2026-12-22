@@ -414,7 +414,7 @@ export function HalfCardsDetail() {
   const shown = cards.filter((c) => halfCardWords(c, docs).guard), withdrawn = cards.filter((c) => !halfCardWords(c, docs).guard);
   return (
     <Detail id="half-cards" title="From the half: cards outside the hundred">
-      <p>{countWord(shown.length)} share card{shown.length === 1 ? '' : 's'} draw the half pages’ findings in the Top 100 charts’ style, unnumbered: {and(shown.map((c) => CARD_TOPICS[c.slug]))}. Each reads its values from the half file it names; a card of records linked by name prints “Includes unverified half results” in its footer.{withdrawn.length ? ` A card is drawn only while its takeaway holds, so the card${withdrawn.length === 1 ? '' : 's'} on ${and(withdrawn.map((c) => CARD_TOPICS[c.slug]))} ${withdrawn.length === 1 ? 'is' : 'are'} withdrawn for now.` : ''}</p>
+      <p>{countWord(shown.length)} share card{shown.length === 1 ? '' : 's'} draw the half pages’ findings in the design of every share card, unnumbered: {and(shown.map((c) => CARD_TOPICS[c.slug]))}. Each reads its values from the half file it names; a card of records linked by name says so and prints “Includes unverified half results” and “Half-to-marathon comparison” under its sentence.{withdrawn.length ? ` A card is drawn only while its takeaway holds, so the card${withdrawn.length === 1 ? '' : 's'} on ${and(withdrawn.map((c) => CARD_TOPICS[c.slug]))} ${withdrawn.length === 1 ? 'is' : 'are'} withdrawn for now.` : ''}</p>
     </Detail>
   );
 }
