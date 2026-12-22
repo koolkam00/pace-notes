@@ -108,6 +108,7 @@
 .plan-actions-main p { margin: 0 0 var(--s-2); font-size: var(--t-small); line-height: 1.4; text-align: center; color: var(--ink-2); }
 .plan-actions-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-1); }
 .plan-actions-row .tool-copy { flex: none; }
+.plan-actions-row .share-verb { font-size: var(--t-small); font-weight: 600; }
 .plan-wristband-more { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-small); font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 4px; white-space: nowrap; }
 .plan-wristband-more:hover { text-decoration-color: currentColor; }
 
