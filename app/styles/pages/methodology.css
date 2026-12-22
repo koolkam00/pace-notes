@@ -73,12 +73,9 @@
 .methods-definition > .methods-rule:last-child, .methods-definition > .methods-instrument:last-child { padding-bottom: var(--s-5); }
 
 /* The threshold columns keep to the text's measure, so their steps read as one shape (December 22, 2026: 22 px columns
-   had stood 114 px apart), and widen where there is room. */
+   had stood 114 px apart). Their width is Columns.tsx's own share of the step: a second width set here had pushed them
+   off their values. */
 .methods-instrument .viz-frame.columns { max-width: 36rem; }
-@media (min-width: 600px) {
-  .methods-instrument .viz-frame.columns .column rect { width: 40px; transform: translateX(-20px); }
-  .methods-instrument .viz-frame.columns .column .column-foot { transform: translate(-20px, -3px); }
-}
 
 /* The pacing types: each shape over its name, drawn large enough to tell apart, on one vertical scale with the hairline
    of the race's average pace: two to a row on a phone, three from 600 px. */

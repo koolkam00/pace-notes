@@ -405,8 +405,9 @@ export default function QualifyingChecker() {
   const more = useSecondary(<>
     <div className="qualifying-secondary" onChangeCapture={() => setInteracted(true)} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) setInteracted(true); }}>
           <label className="tool-check qualifying-remember">
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} aria-describedby={`${ids}-birth-note`} />
-              <span>Remember my date of birth on this device<small id={`${ids}-birth-note`}>It never goes into links or analytics.</small></span>
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} aria-labelledby={`${ids}-remember`} aria-describedby={`${ids}-birth-note`} />
+              {/* The checkbox is named by its own words; the note under them is its description, never read twice. */}
+              <span><span id={`${ids}-remember`}>Remember my date of birth on this device</span><small id={`${ids}-birth-note`}>It never goes into links or analytics.</small></span>
           </label>
           <details className="qualifying-more">
             <summary>
