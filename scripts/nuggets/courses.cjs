@@ -110,7 +110,7 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
     const years = live.map((e) => e.year);
     step(() => eq([rp.editions, rp.years], [live.length, [Math.min(...years), Math.max(...years)]], `race.editions (${city}): pages.json's editions and years are the race file's live editions`));
     const span = rp.years[0] === rp.years[1] ? `in ${rp.years[0]}` : `${rp.years[0]}–${rp.years[1]}`;
-    const dek = live.length === 1 ? `One edition with recorded results, ${span}.` : `${live.length.toLocaleString('en-US')} editions with recorded results, ${span}.`;
+    const dek = live.length === 1 ? `One edition, ${span}` : `${live.length.toLocaleString('en-US')} editions, ${span}`;
     step(() => eq(said(at('race.editions')), dek, `race.editions (${city}): the dek`));
     // The reading: the median of the edition medians over the badge-verified editions of the universe with 100 finishes,
     // three or more, recounted here; stated only when those years share one timing class.
@@ -171,7 +171,7 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       step(() => eq(n.figure.value, String(Math.round(c.slowdown * 100)), `course.slowdown (${city}): the figure`));
       // The figure averages the editions' shares: the key names the average edition, the two editions' average, or with
       // one edition its year (no average was taken).
-      const lead = cells.length === 1 ? `of finishes in ${cells[0].year} had a` : cells.length === 2 ? 'of finishes in its two counted editions, on average, had a' : 'of finishes in an average year had a';
+      const lead = cells.length === 1 ? `of finishes in ${cells[0].year} had a` : cells.length === 2 ? 'of finishes, averaged over its two years, had a' : 'of finishes in an average year had a';
       step(() => eq(n.key, `${lead} sustained slowdown`, `course.slowdown (${city}): the key names what the figure averages`));
       // Where the high end was also the warmest (or coolest) of the mornings the policy keeps, on a page that shows
       // #weather, the hero says so once (critic round 5), and #weather compares the other mornings.
@@ -210,7 +210,10 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
         const from = c.editions < 3 ? `From its ${['zero', 'one', 'two'][c.editions]} counted edition${c.editions === 1 ? '' : 's'}, ` : '';
         step(() => eq(said(n), `${from}${named(city)}’s slowest ${stretch(i)} is ${name}; on ${on} it’s ${usual}.`, `course.late (${city}): the sentence`));
         // The row names its baseline, the course's own average pace (the hills page's is other courses; critic round 4).
-        step(() => eq(n.key, `than ${named(city)}’s average pace, at ${name}, its slowest ${stretch(i)}; on ${on} it’s ${usual}`, `course.late (${city}): the row names its baseline`));
+        // 2026-12-22 (the site-ten review, round 2): two sentences, and the tally over the other courses alone (this course, whose slowest section is
+        // not the usual one, was in the denominator it was set against).
+        const rest = shaped - 1, others = k === rest ? 'every other course' : k / rest >= 0.85 ? 'nearly every other course' : k / rest > 0.5 ? 'most other courses' : `${k} of ${rest} other courses`;
+        step(() => eq(n.key, `than its average pace at ${name}, ${named(city)}’s slowest ${stretch(i)}. On ${others} the slowest is ${usual}.`, `course.late (${city}): the row names its baseline`));
         // The row's figure: how much slower than the course's own average its slowest section runs, in whole percent.
         step(() => eq(n.figure && `${n.figure.value}${n.figure.unit}`, `${Math.round(c.curve[i])}% slower`, `course.late (${city}): the figure`));
       }
@@ -375,6 +378,10 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
         : solidSelf ? `${named(city)}’s ${whole(c.slowdown)}: ${side} than ${than}.`
           : `From its ${words[c.editions]} counted edition${c.editions === 1 ? '' : 's'}, ${named(city)}’s ${whole(c.slowdown)} is ${side} than ${than}.`;
       if (n.guard) step(() => eq(said(n).replace(/\u00a0/g, ' '), want, `course.among (${city}): the sentence`));
+      // The line under the hero's figure (2026-12-22 (the site-ten review, round 2)): the same count, only for a course with three editions itself.
+      const st = at('course.standing');
+      step(() => eq([st.guard, st.values.higher, st.values.lower, st.values.courses], [solidSelf && others.length >= 5 && (middle || count > 0), higher, lower, others.length], `course.standing (${city}): the guard and the counts`));
+      if (st.guard) step(() => eq(said(st), middle ? `Near the middle of the ${others.length + 1} courses we compare.` : `${higher >= lower ? 'Lower' : 'Higher'} than ${all ? `all ${others.length} other` : `${count} of ${others.length} other`} courses we compare.`, `course.standing (${city}): the sentence`));
     }
 
     // #goals: the lead goal's row, where the course chooser publishes the course with enough editions.

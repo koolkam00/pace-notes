@@ -162,7 +162,13 @@ export function cardSpec(plot: ChartSpec, figure?: ShareFigure): ChartSpec | nul
   // A mean named beside its dots is marked at its own place on the axis, its name under the mark; another note over a
   // dot of that row moves above the row, clear of it.
   if (plot.form === 'strip' && plot.notes?.some((n) => /^average /.test(n.text) && n.value !== undefined)) {
-    return { ...plot, notes: plot.notes.map((n) => (/^average /.test(n.text) && n.value !== undefined ? { ...n, x: n.value, mark: true, anchor: 'middle' as const, dx: 0 } : { ...n, dy: -11 })) };
+    // The axis ends just past the last dot, so the rows fill the drawing.
+    const last = Math.max(...plot.groups.flatMap((g) => g.dots.map((d) => d.v))), end = last + (last - plot.x.min) * 0.12;
+    return { ...plot, x: { ...plot.x, max: Math.min(plot.x.max, end), ticks: plot.x.ticks?.filter((t) => t <= end) }, notes: plot.notes.map((n) => (/^average /.test(n.text) && n.value !== undefined ? { ...n, x: n.value, mark: true, anchor: 'middle' as const, dx: 0 } : { ...n, dy: -11 })) };
+  }
+  // A name set to end at a reference line stops short of the line.
+  if (plot.form === 'strip' && plot.refs?.length && plot.notes?.some((n) => n.anchor === 'end')) {
+    return { ...plot, notes: plot.notes.map((n) => (n.anchor === 'end' ? { ...n, dx: Math.min(n.dx ?? 0, -6) } : n)) };
   }
   // Two ends that print the same value on one line are named once.
   if (plot.form === 'lines' && plot.notes?.length === 2 && plot.notes.every((n) => n.text === '{v}' && n.value !== undefined && n.fmt)) {

@@ -116,7 +116,7 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
           </CourseTable>
         ) : null}
         {goals.length ? (
-          <CourseTable id="numbers-goals-caption" caption={`${display}, goal by goal: finishes on each goal's pace through 20K`}>
+          <CourseTable id="numbers-goals-caption" caption={`${display}, goal by goal: finishes on each goal's pace through 20K`} className="is-stack is-goals">
             <thead><tr><th scope="col">Goal</th><th scope="col">Finishes</th><th scope="col">Made the goal</th><th scope="col">Sustained slowdown</th><th scope="col">Given back after 20K</th><th scope="col">Median finish</th><th scope="col">10th–90th percentile</th></tr></thead>
             <tbody>
               {goals.map(({ goal, row }) => (
@@ -124,12 +124,12 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
                   <th scope="row">{goalText(goal)}</th>
                   {row ? (
                     <>
-                      <td><Fact k={`g.n@${goal}`} v={row.n}>{count(row.n)}</Fact></td>
-                      <td><Fact k={`g.under@${goal}`} v={row.under}>{pct(row.under)}</Fact></td>
-                      <td><Fact k={`g.sd@${goal}`} v={row.sd}>{pct(row.sd)}</Fact></td>
-                      <td>{row.after20 > 0 ? '+' : ''}<Fact k={`g.after20@${goal}`} v={row.after20}>{minutes(row.after20)}</Fact></td>
-                      <td><Fact k={`g.p50@${goal}`} v={row.fin[1]}>{clock(row.fin[1])}</Fact></td>
-                      <td><Fact k={`g.p10@${goal}`} v={row.fin[0]}>{clock(row.fin[0])}</Fact>–<Fact k={`g.p90@${goal}`} v={row.fin[2]}>{clock(row.fin[2])}</Fact></td>
+                      <td data-label="Finishes"><Fact k={`g.n@${goal}`} v={row.n}>{count(row.n)}</Fact></td>
+                      <td data-label="Made the goal"><Fact k={`g.under@${goal}`} v={row.under}>{pct(row.under)}</Fact></td>
+                      <td data-label="Sustained slowdown"><Fact k={`g.sd@${goal}`} v={row.sd}>{pct(row.sd)}</Fact></td>
+                      <td data-label="Given back after 20K">{row.after20 > 0 ? '+' : ''}<Fact k={`g.after20@${goal}`} v={row.after20}>{minutes(row.after20)}</Fact></td>
+                      <td data-label="Median finish"><Fact k={`g.p50@${goal}`} v={row.fin[1]}>{clock(row.fin[1])}</Fact></td>
+                      <td data-label="10th–90th percentile"><Fact k={`g.p10@${goal}`} v={row.fin[0]}>{clock(row.fin[0])}</Fact>–<Fact k={`g.p90@${goal}`} v={row.fin[2]}>{clock(row.fin[2])}</Fact></td>
                     </>
                   ) : <td colSpan={6} className="course-reason" data-goal={goal}>{GOAL_GAP}</td>}
                 </tr>

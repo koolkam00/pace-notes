@@ -12,7 +12,8 @@
 /* While the row has more to its right (CourseTabs sets data-more), its trailing edge fades, so a tab cut at the
    screen's edge reads as "more this way". */
 .course-toc ul[data-more] { -webkit-mask-image: linear-gradient(to left, transparent, var(--ink) 56px); mask-image: linear-gradient(to left, transparent, var(--ink) 56px); }
-.course-toc ul { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+/* The first tab's words start on the page's left edge, over the headings (its own 4 px pad hangs outside it). */
+.course-toc ul { margin-inline: calc(-1 * var(--gutter)); padding-inline: calc(var(--gutter) - 4px) var(--gutter); }
 .course-toc ul {
   display: flex; gap: 14px; margin-block: 0; padding-block: 0; list-style: none; white-space: nowrap;
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
