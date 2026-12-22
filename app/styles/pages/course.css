@@ -380,7 +380,7 @@
   .course-table.is-three td.is-half { grid-area: 2 / 2; align-self: start; margin-top: 4px; font-size: var(--t-label); color: var(--ink-3); }
   .course-table.is-three td.linked-year { grid-area: 3 / 1 / auto / -1; margin-top: 4px; }
   .course-table.is-three td.linked-year[data-empty] { display: none; }
-  .course-table.is-three td.is-half[data-empty], .course-table.is-three td.edition-status:empty { visibility: hidden; margin: 0; line-height: 0; }
+  .course-table.is-three td.is-half[data-empty], .course-table.is-three td.edition-status[data-empty] { visibility: hidden; margin: 0; line-height: 0; }
   .course-table.is-three td.edition-status .tier-tags { flex-wrap: wrap; width: auto; }
 }
 /* At 200% zoom the three columns are as wide as their figures, and the labels and the middle half take lines of their own. */
@@ -389,7 +389,7 @@
   .course-table.is-three td.edition-status { grid-area: 2 / 1 / auto / -1; }
   .results-page .course-table.is-three td.is-half { grid-area: 3 / 1 / auto / -1; text-align: left; }
   .course-table.is-three td.linked-year { grid-area: 4 / 1 / auto / -1; }
-  .course-table.is-three td.edition-status:empty { display: none; }
+  .course-table.is-three td.edition-status[data-empty] { display: none; }
 }
 /* The wrap's sideways-scroll hint goes where its table is stacked (a browser without :has() keeps the hint: harmless). */
 @supports selector(:has(*)) {

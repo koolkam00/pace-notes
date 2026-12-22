@@ -2,7 +2,7 @@ import BigNumber from '@/components/ui/BigNumber';
 import Button from '@/components/ui/Button';
 import Arrow from '@/components/ui/Arrow';
 import { SplitTierTag, TierTag } from '@/components/ui/TierTag';
-import { EditionKey, editionKey, RowTags } from '@/components/course/EditionKey';
+import { EditionKey, editionKey, RowTags, rowHasTags } from '@/components/course/EditionKey';
 import HowLink from '@/components/ui/HowLink';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import CourseOthers from '@/components/course/CourseOthers';
@@ -107,7 +107,7 @@ export default function ResultsPage({ page }: { page: RacePage }) {
               <tr key={e.year} data-edition={e.year}>
                 <th scope="row">{e.year}</th>
                 {/* The edition's labels from the shared module: its tier, "Finish times only" and "Gun times" where they apply. */}
-                <td className="is-text edition-status"><RowTags row={rows[i]} model={key} /></td>
+                <td className="is-text edition-status" data-empty={rowHasTags(rows[i], key) ? undefined : ''}><RowTags row={rows[i]} model={key} /></td>
                 <td className="is-median">{typeof e.median_s === 'number' ? <Fact k={`rm@${e.year}`} v={e.median_s}>{clock(e.median_s)}</Fact> : '—'}</td>
                 <td className="is-half" data-empty={typeof e.p25_s === 'number' && typeof e.p75_s === 'number' ? undefined : ''}>{typeof e.p25_s === 'number' && typeof e.p75_s === 'number'
                   ? <span className="nowrap"><Fact k={`rq1@${e.year}`} v={e.p25_s}>{clock(e.p25_s)}</Fact>–<Fact k={`rq3@${e.year}`} v={e.p75_s}>{clock(e.p75_s)}</Fact></span> : '—'}</td>
