@@ -202,7 +202,7 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq(n.values.share, kick.kick.slowdown_share, 'kick.magnet: the sentence counts the slowdown group, not all finishes');
     eq(n.guard, kick.kick.slowdown_final_below_baseline < 0.1 && kick.kick.slowdown_share > 0.5, 'kick.magnet: guard');
     // The group is the beat's dek ("Finishes with a sustained slowdown."); the fallback names it in the sentence.
-    if (n.guard) has(n, `Even so, *${pct(kick.kick.slowdown_share)}* ran the last`, 'kick.magnet: the share');
+    if (n.guard) has(n, `Even so, *${pct(kick.kick.slowdown_share)}* ran from 40K to the finish`, 'kick.magnet: the share');
     has(n, 'faster than 35–40K', 'kick.magnet: the comparator, the 5K before the last stretch');
     has({ ...n, guard: false }, `Of finishes with a sustained slowdown, ${pct(kick.kick.slowdown_share)}`, 'kick.magnet: the fallback names its denominator');
     // 2026-12-22 (round 3 of the site-ten review): the stretch is named by its mats in both units, not "the last 1.4 mi".

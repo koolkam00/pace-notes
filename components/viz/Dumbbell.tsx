@@ -49,7 +49,7 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
           const aLeft = xa <= xb;
           // Over their marks where the two names clear each other on a phone, else each away from the other from its mark.
           const apart = Math.abs(xb - xa) * 200 > (textWidth(keyLabels.a, 12) + textWidth(keyLabels.b, 12)) / 2 + 10;
-          const nameAt = (left: boolean) => (apart ? { textAnchor: 'middle' as const } : left ? { textAnchor: 'end' as const, dx: 5 } : { textAnchor: 'start' as const, dx: -5 });
+          const nameAt = (left: boolean) => (apart ? { textAnchor: 'middle' as const } : left ? { textAnchor: 'end' as const, dx: 2 } : { textAnchor: 'start' as const, dx: -2 });
           return (
             <li key={r.id} className={r.highlight ? 'is-highlight' : undefined}>
               <span className="dumbbell-label">{r.label}</span>

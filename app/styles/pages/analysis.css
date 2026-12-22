@@ -67,7 +67,7 @@
 @supports selector(:has(a)) {
   @media (min-width: 900px) {
     .analysis-hero .answer-stack:has(.viz-frame.columns):not(:has(.column ~ .column ~ .column ~ .column ~ .column ~ .column ~ .column)) { max-width: 36rem; }
-    .analysis-hero .viz-frame.columns { max-width: none !important; }
+    .analysis-hero .viz-frame.columns { max-width: none; }
   }
 }
 

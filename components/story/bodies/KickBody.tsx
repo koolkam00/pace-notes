@@ -71,8 +71,8 @@ export default function KickBody() {
         dek={twins.guard ? rich('Against finishes with no sustained slowdown, from the same pace through 20K.', { term: true }) : undefined}
         fallback={!twins.guard} sentence={twins.guard ? undefined : <Say nugget={twins} term />}
         instrument={(
-          <LineProfile x={cx} // The first ninth is the gridlines' labels' own, and the area runs to the right edge.
-            xDomain={[cx[0] - (cx[cx.length - 1] - cx[0]) / 8, cx[cx.length - 1]]} gridSide="left" yDomain={[0, gTop]}
+          <LineProfile x={cx} // The first seventh is the gridlines' labels' own, and the area runs to the right edge.
+            xDomain={[cx[0] - (cx[cx.length - 1] - cx[0]) / 6, cx[cx.length - 1]]} gridSide="left" yDomain={[0, gTop]}
             layers={[{ id: 'gap', label: 'Minutes later', series: [{ id: 'gap', values: gap }], band: { lo: gap.map(() => 0), hi: gap },
               labels: [
                 // The range's two ends, each on a point on the line: the low end under its point (the H1's line runs

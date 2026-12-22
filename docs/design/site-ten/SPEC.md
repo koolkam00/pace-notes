@@ -234,7 +234,7 @@ Ten rows: 5K to 40K, Half, Finish. Half shows no pace. With kilometres chosen th
 
 **Built differently (review round 3, December 22, 2026).** The reviewers read the built pages as first-time visitors; where the list and this section differ, the list is what is built.
 - *Chart 1's words.* "The minute before 4:00 has *{ratio}×* as many finishes as the minute after." is one line shape for every mark, so the readout stands still when the mark changes. The comparison line reads "{10,679} in the next minute", the count itself, not a second ratio. The kicker says "Marathon chart 1 of 100": nothing on the page said which race the times were for.
-- *Widths.* A chart is drawn at 384, 600 or 800 px, so its type is its size on a phone, on a tablet and on a desktop. The words and the plot stand side by side from 960px, not 1180px; there the kicker leaves the topic out.
+- *Widths.* A chart is drawn at 384, 560 or 800 px, whichever its own column fits, so its type is its size on a phone, on a tablet and on a desktop. The words and the plot stand side by side from 900px, not 1180px; there the kicker leaves the topic out.
 - *Save image.* Every mark of chart 1 has its own picture, so the verb is there whichever mark is open.
 
 ---

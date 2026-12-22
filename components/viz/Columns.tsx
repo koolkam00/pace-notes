@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import ChartFrame, { type KeyItem } from './ChartFrame';
 import Axis from './Axis';
 import Plot, { Baseline, Gridlines } from './Plot';
@@ -70,7 +70,7 @@ export default function Columns({ items, max, label, keys, values, height = 180,
   );
   return (
     // A few columns keep to a width they fill: about 128 px a step, 640 px at most.
-    <ChartFrame className="columns" style={items.length <= 6 ? { maxWidth: Math.min(640, Math.max(352, items.length * 128)) } : undefined} axisTitle={axisTitle} label={label} height={height} heightMd={heightMd} plot={plot}
+    <ChartFrame className="columns" style={items.length <= 6 ? { '--columns-w': `${Math.min(640, Math.max(352, items.length * 128))}px` } as CSSProperties : undefined} axisTitle={axisTitle} label={label} height={height} heightMd={heightMd} plot={plot}
       // The signal column and the labelled extremes are named under their columns first, then the ends.
       axis={<Axis ticks={items.map((c, i) => ({ x: x(i + 0.5), label: c.label, priority: c.tone === 'signal' ? 4 : !all && (i === lo || i === hi) ? 3 : i === 0 || i === items.length - 1 ? 2 : 1 }))} />}
       keys={keys} values={values} caption={caption}

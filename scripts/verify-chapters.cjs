@@ -406,7 +406,10 @@ test('ChapterEnd on a story: related section, one next card, no also rows, the w
   assert.match(nav[1], /Next in this chapter/);
   assert.ok(!hrefs(html).includes('/tools/marathon-pace/4-00'), 'no also-in-this-chapter row: one way forward (spec section 00, cut 4)');
   assert.doesNotMatch(html, /chapter-also/);
-  assert.ok(hrefs(html).includes('/analyses/where-time-is-gained'), '← previous');
+  // 2026-12-22 (review round 3): the way back names where it goes, the list of all twelve chapters, not the page before.
+  assert.ok(hrefs(html).includes('/research'), '← all twelve chapters');
+  assert.match(html, /All twelve chapters/);
+  assert.ok(!hrefs(html).includes('/analyses/where-time-is-gained'), 'one way back');
   assert.match(html, /<aside class="page-feedback/);
   assert.ok(html.indexOf('chapter-prev') < html.indexOf('page-feedback'), 'the way back, then feedback');
   // December 22, 2026: the methods are at the foot of the page's tables and in the footer, never in the closing stack.

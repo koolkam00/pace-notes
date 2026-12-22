@@ -16,6 +16,9 @@
   color: var(--ink);
 }
 
+/* A few columns keep to a width they fill (components/viz/Columns.tsx sets it). */
+.viz-frame.columns { max-width: var(--columns-w, var(--measure-figure)); }
+
 /* ---------- Lens, readout ---------- */
 .viz-frame .viz-lens { margin-bottom: var(--s-4); }
 /* A lens wider than a zoomed-in screen scrolls sideways rather than widening the page. */
@@ -263,7 +266,7 @@
 /* A phone at 200% zoom: the names as lines of their own. */
 @container (max-width: 239.98px) {
   .viz-frame.share-bar .share-bar-each { display: grid; }
-  .viz-frame.share-bar .share-bar-each > span { justify-content: flex-start !important; }
+  .viz-frame.share-bar .share-bar-each > span, .viz-frame.share-bar .share-bar-each > .is-lead { justify-content: flex-start; }
   .viz-frame.share-bar .share-bar-each b { display: inline; margin-left: 6px; }
 }
 .viz-frame.share-bar .share-bar-under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--s-4); margin: 8px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); }
@@ -348,8 +351,8 @@
 .frame-kicker { flex: 1 1 9em; min-width: 0; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .cframe .frame-kicker { letter-spacing: .03em; }
 .frame-kicker a { display: inline-block; padding-block: 15px; margin-block: -15px; color: inherit; text-decoration: none; }
-@media (max-width: 599.98px), (min-width: 960px) { .frame-topic { display: none; } }
-@media (min-width: 960px) { .frame-rest { display: none; } }
+@media (max-width: 599.98px), (min-width: 900px) { .frame-topic { display: none; } }
+@media (min-width: 900px) { .frame-rest { display: none; } }
 .frame-kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 .frame-kicker a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .frame-axis-title { margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
@@ -374,7 +377,7 @@
 .frame-table { padding: var(--s-2) 0 var(--s-5); }
 .frame-table .values-how { margin-bottom: 0; }
 /* At 200% zoom the three words wrap rather than push the page sideways. */
-@media (max-width: 299.98px) { .frame-acts { flex-wrap: wrap; gap: 0 18px; } }
+@media (max-width: 299.98px) { .frame-acts { flex-wrap: wrap; gap: 0 18px; } .frame-act.is-share { margin-left: 0; } }
 
 /* ---------- A Top 100 chart in the frame (components/charts/ChartFrame.tsx, ChartWalk.client.tsx) ---------- */
 .viz-frame.cframe { max-width: none; }
@@ -404,8 +407,13 @@
 /* One drawing for each width the plot takes (lib/charts/page.ts PAGE_CANVAS), so its type reads at 12 to 15 px on all. */
 .cframe-layer.is-mid, .cframe-layer.is-wide { display: none; }
 @media (min-width: 600px) { .cframe-layer.is-phone { display: none; } }
-@media (min-width: 600px) and (max-width: 739.98px), (min-width: 960px) and (max-width: 1179.98px) { .cframe-layer.is-mid { display: block; } }
-@media (min-width: 740px) and (max-width: 959.98px), (min-width: 1180px) { .cframe-layer.is-wide { display: block; } }
+@media (min-width: 600px) { .cframe-layer.is-mid { display: block; } }
+/* The plot's own width says which: under 480 px the phone's, from 680 px the widest. A browser without container queries
+   keeps the window's rule above: the phone's under 600 px, the middle one from there. */
+.cframe-fig { container: plot / inline-size; }
+@container plot (max-width: 479.98px) { .cframe-layer.is-phone { display: block; } .cframe-layer.is-mid, .cframe-layer.is-wide { display: none; } }
+@container plot (min-width: 480px) { .cframe-layer.is-mid { display: block; } .cframe-layer.is-phone, .cframe-layer.is-wide { display: none; } }
+@container plot (min-width: 680px) { .cframe-layer.is-wide { display: block; } .cframe-layer.is-phone, .cframe-layer.is-mid { display: none; } }
 /* On the page the sentence carries the reading's number in the signal ink and the readout carries the figure, so a
    value printed at a bar's end reads in ink: the orange is the bar and its name. */
 .cframe .cx .cx-value.is-signal, .cframe .cx .cx-figure.is-signal { fill: var(--ink); }
@@ -439,10 +447,10 @@
 .is-dragging .cframe-ring { transition: none; }
 @media (prefers-reduced-motion: reduce) { .cframe-ring { transition: none; } }
 :root[data-motion-off] .cframe-ring { transition: none; }
-/* From 960 px (1180 px until December 22, 2026, round 3) the words stand in a column of 320 to 400 px at the left and the plot, its axis title over it and its actions
+/* From 900 px (1180 px until December 22, 2026, round 3) the words stand in a column of 300 to 400 px at the left and the plot, its axis title over it and its actions
    under it, takes the rest of the window. The frame's own boxes step aside so the page's grid places their parts. */
-@media (min-width: 960px) {
-  .cframe-wrap { display: grid; grid-template-columns: clamp(320px, 30vw, 400px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
+@media (min-width: 900px) {
+  .cframe-wrap { display: grid; grid-template-columns: clamp(300px, 30vw, 400px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
   .viz-frame.cframe, .cframe-walk { display: contents; }
   .cframe-wrap > * > .frame-head, .cframe-title, .viz-frame .cframe-readout { grid-column: 1; }
   .cframe-title { font-size: 2rem; line-height: 1.14; }
@@ -452,7 +460,6 @@
   .cframe-wrap > .frame-acts { grid-column: 2; grid-row: 4; margin-top: 14px; }
   .cframe-wrap > .frame-table { grid-column: 2; grid-row: 5; }
 }
-@media (min-width: 740px) and (max-width: 959.98px) { .cframe-title { font-size: 2rem; } }
 @media (min-width: 1180px) { .cframe-title { font-size: 2.25rem; } }
 /* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */
 @container (max-width: 239.98px) { .viz-frame .cframe-readout.has-steps { flex-wrap: wrap; } }
