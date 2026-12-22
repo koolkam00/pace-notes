@@ -143,16 +143,26 @@ assert.equal(index.groups, Object.keys(all.groups).length + all.races.reduce((su
   assert.equal(C.columns(edge(31)).values.length, 360, 'The wide picture has a column for every minute to 8:00');
   assert.equal(C.middleHalf({ n: 4, after: 0, bins: dist.bins.map((_, i) => (i === 30 ? 1 : i === 340 ? 3 : 0)) }, C.DRAWN), null, 'A quartile past 7:00 draws no bracket on the 7:00 picture');
   assert.deepEqual(C.middleHalf({ n: 4, after: 0, bins: dist.bins.map((_, i) => (i === 30 ? 1 : i === 340 ? 3 : 0)) }), { q25: 120, q50: 430, q75: 430 }, 'and is drawn on the 8:00 one');
-  assert.deepEqual([C.pctThan({ value: 99, bound: 'over' }), C.pctThan({ value: 1, bound: 'under' }), C.pctThan({ value: 59, bound: null })], ['more than 99%', 'fewer than 1%', '59%'], 'After "faster than"');
+  // 2026-12-22 (review round 2): a bounded share is "over 99%" or "under 1%" after "faster than" too; "faster than more than
+  // 99%" was not English, so pctThan and boundThan are gone and pctWords is the one form.
+  assert.deepEqual([C.pctWords({ value: 1, bound: 'under' }), C.pctThan, C.boundThan], ['under 1%', undefined, undefined], 'One form of a share');
   assert.deepEqual([C.stepWords(1), C.stepWords(5), C.stepWords(10)], ['minute', '5-minute span', '10-minute span']);
   assert.ok(C.samePct({ value: 1, bound: 'under' }, { value: 1, bound: 'under' }) && !C.samePct({ value: 1, bound: 'under' }, { value: 1, bound: null }));
-  assert.deepEqual([C.gridlines(44609), C.gridlines(2103), C.gridlines(131), C.gridlines(60), C.gridlines(1), C.gridlines(0)], [[20000, 40000], [500, 1000], [50, 100], [20, 40], [1], []]);
+  // 2026-12-22 (review round 2): the top line now reaches at least 65% of the peak (a peak of 21 had lines at 5 and 10 and
+  // no scale above), so 2,103 and 60 take a larger step, and a third line is drawn where two cannot reach.
+  assert.deepEqual([C.gridlines(44609), C.gridlines(2103), C.gridlines(131), C.gridlines(60), C.gridlines(21), C.gridlines(18), C.gridlines(9), C.gridlines(1), C.gridlines(0)], [[20000, 40000], [1000, 2000], [50, 100], [25, 50], [10, 20], [5, 10, 15], [2, 4, 6], [1], []]);
+  for (let peak = 5; peak <= 50000; peak++) {
+    const lines = C.gridlines(peak), top = lines[lines.length - 1];
+    if (top > peak || top < 0.65 * peak || lines.length < 2 || lines.length > 3 || lines.some((v, i) => !Number.isInteger(v) || v !== lines[0] * (i + 1))) assert.fail(`Gridlines under a peak of ${peak}: ${lines}`);
+  }
+  assert.deepEqual([C.crowdedEnd([9, 9, 9, 9, 9, 9, 9, 3], [2, 4]), C.crowdedEnd([9, 9, 9, 9, 9, 9, 9, 2], [2, 4])], [true, false], 'Columns under the right-hand labels');
   const big = { n: 300 * 70, after: 0, bins: Array.from({ length: BINS }, (_, i) => (i >= 30 && i < 330 ? 70 : 0)) };
   assert.deepEqual([C.columns(big).step, C.columns(big).values.length, C.columns(big).peak], [1, 300, 70]);
   const mid = { ...big, bins: big.bins.map((v) => (v ? 15 : 0)) }, low = { ...big, bins: big.bins.map((v) => (v ? 2 : 0)) };
   assert.deepEqual([C.columns(mid).step, C.columns(mid).peak, C.columns(low).step, C.columns(low).peak], [5, 75, 10, 20], 'Wider columns for a smaller group');
-  assert.equal(C.groupLine(null, 'all', 'all'), 'All races · everyone · all ages');
-  assert.equal(C.groupLine('Boston Marathon', 'women', '40-49'), 'Boston Marathon · women · ages 40 to 49');
+  // 2026-12-22 (review round 2): a chosen race stands on its own line over who is counted; over every race the line is in unbroken parts.
+  assert.equal(C.groupParts('all', 'all').join(' '), 'All races · everyone · all ages'); assert.equal(C.groupParts('women', '30-39').join(' '), 'All races · women · ages 30 to 39');
+  assert.deepEqual([C.whoLine('women', '40-49'), C.whoLine('all', 'all'), C.whoLine('men', '70-89')], ['Women, ages 40 to 49', 'Everyone, all ages', 'Men, ages 70 and over']);
   assert.equal(C.groupFinishes(null, 'all', 'all'), 'marathon finishes');
   assert.equal(C.groupFinishes('Boston Marathon', 'women', '70-89'), 'Boston Marathon finishes by women aged 70 and over');
   assert.equal(C.groupFinishes(null, 'all', '18-29'), 'marathon finishes by runners aged 18 to 29');
@@ -267,7 +277,7 @@ if (!skipRecords) {
     quicker: `5 minutes quicker, ${clock(example - 5)}`, quickerPct: `faster than ${share(example - 5)}%`,
     slowerBy: `5 minutes slower, ${clock(example + 5)}`, slowerPct: `faster than ${share(example + 5)}%`,
     courses: `The same ${clock(example)} is ahead of ${pct(row[1], hiRace.counts[0][0])}% of finishes in ${hiRace.city} and ${pct(row[3], loRace.counts[0][0])}% in ${loRace.city}.`,
-    door: `Plan a race at ${clock(example)}`,
+    door: `Plan a race at ${clock(example)}`, hint: 'Drag to change the time', among: 'All races · everyone · all ages',
   };
   // The helpers give the same words.
   const dist = all.groups['all.all'], s = C.standing(dist, example), mid = C.middleHalf(dist), line = C.courseLine(all, example);

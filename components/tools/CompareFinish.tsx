@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import GoalField from '@/components/tools/GoalField';
@@ -10,8 +10,8 @@ import Arrow from '@/components/ui/Arrow';
 import Sheet from '@/components/ui/Sheet.client';
 import { loadVerified } from '@/lib/insights';
 import {
-  COMPARE_AGES, COMPARE_ALL, COMPARE_DIR, COMPARE_SEXES, NEIGHBOUR_MIN, ageWords, boundThan, clock, columns, compareRacePath, countOf, courseLine, drawnOf,
-  gridlines, groupFinishes, groupKey, groupLine, isAge, isSex, middleHalf, minuteOf, pctThan, pctWords, samePct, standing, stepWords, undrawn,
+  COMPARE_AGES, COMPARE_ALL, COMPARE_DIR, COMPARE_SEXES, NEIGHBOUR_MIN, ageWords, clock, columns, compareRacePath, countOf, courseLine, crowdedEnd, drawnOf,
+  gridlines, groupFinishes, groupKey, groupParts, isAge, isSex, middleHalf, minuteOf, pctWords, samePct, standing, stepWords, undrawn, whoLine,
   type CompareAge, type CompareAll, type CompareDist, type CompareRaceFile, type CompareSex, type CourseLine,
 } from '@/lib/tools/compare';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
@@ -47,7 +47,7 @@ function useFile<T>(name: string | null, sha: string | null) {
 }
 
 /** The crowd: every finish minute of the picture as a step area, the faster side quiet, the slower side ink, a ring at the time. */
-function Crowd({ dist, minute, said, onPick }: { dist: CompareDist; minute: number; said: string; onPick: (minute: number) => void }) {
+function Crowd({ dist, minute, said, hint, onPick }: { dist: CompareDist; minute: number; said: string; hint: boolean; onPick: (minute: number) => void }) {
   const drawn = useMemo(() => drawnOf(dist), [dist]);
   const [from, to] = drawn, span = to - from;
   const cols = useMemo(() => columns(dist, drawn), [dist, drawn]);
@@ -70,6 +70,8 @@ function Crowd({ dist, minute, said, onPick }: { dist: CompareDist; minute: numb
     return `${d}L${b - from} 1000Z`;
   };
   const lines = gridlines(cols.peak);
+  // The gridline labels sit at the right, over the thin end of the crowd, and move left when the time or tall columns are there.
+  const left = x > 75 || crowdedEnd(cols.values, lines);
   const per = stepWords(cols.step);
   const hours: number[] = [];
   for (let m = from; m <= to; m += 60) hours.push(m);
@@ -77,13 +79,28 @@ function Crowd({ dist, minute, said, onPick }: { dist: CompareDist; minute: numb
     + (mid ? ` The middle half finished between ${clock(mid.q25)} and ${clock(mid.q75)}.` : '');
 
   // Dragging on the picture moves the time, a minute at a time; a vertical drag still scrolls the page (touch-action: pan-y).
+  // A finger moves the time once it has moved sideways, or on a tap, so scrolling past the picture leaves the time alone.
   const plot = useRef<HTMLDivElement>(null);
-  const pick = (e: ReactPointerEvent) => {
+  const pick = (e: { clientX: number }) => {
     const box = plot.current?.getBoundingClientRect();
     if (!box || box.width <= 0) return;
     onPick(Math.round(from + Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * span));
   };
-  const dragging = useRef(false);
+  const press = useRef<{ x: number; live: boolean } | null>(null);
+  const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button > 0) return;
+    const live = e.pointerType !== 'touch';
+    press.current = { x: e.clientX, live };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (live) pick(e);
+  };
+  const onMove = (e: ReactPointerEvent) => {
+    const p = press.current;
+    if (!p) return;
+    if (!p.live && Math.abs(e.clientX - p.x) > 6) p.live = true;
+    if (p.live) pick(e);
+  };
+  const onUp = (e: ReactPointerEvent) => { if (press.current && !press.current.live) pick(e); press.current = null; };
   // The picture is also a slider: Left and Right move one minute, Home and End go to the picture's ends.
   const onKey = (e: ReactKeyboardEvent) => {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
@@ -101,17 +118,14 @@ function Crowd({ dist, minute, said, onPick }: { dist: CompareDist; minute: numb
 
   return (
     <figure className="cmp-crowd">
-      <p className="cmp-axis-title" aria-hidden="true">Finishes in each {per}</p>
+      <p className="cmp-axis-title" aria-hidden="true"><span>Finishes in each {per}</span><span className={`cmp-hint no-print${hint ? '' : ' is-done'}`}>Drag to change the time</span></p>
       <p className="sr-only">{label}</p>
       <div className="cmp-chart">
         <div className="cmp-plot" ref={plot} role="slider" tabIndex={0} aria-label="Finish time" aria-orientation="horizontal"
           aria-valuemin={from} aria-valuemax={to} aria-valuenow={at} aria-valuetext={said} onKeyDown={onKey}
-          onPointerDown={(e) => { dragging.current = true; e.currentTarget.setPointerCapture?.(e.pointerId); pick(e); }}
-          onPointerMove={(e) => { if (dragging.current) pick(e); }}
-          onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }}>
-          {/* The gridline labels sit at the right, over the thin end of the crowd, and move left when the time is there. */}
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { press.current = null; }}>
           {lines.map((v) => (
-            <span key={v} className={`cmp-grid${x > 75 ? ' is-left' : ''}`} style={{ bottom: `${(v / top) * 100}%` }} aria-hidden="true"><i>{count(v)}</i></span>
+            <span key={v} className={`cmp-grid${left ? ' is-left' : ''}`} style={{ bottom: `${(v / top) * 100}%` }} aria-hidden="true"><i>{count(v)}</i></span>
           ))}
           <svg viewBox={`0 0 ${span} 1000`} preserveAspectRatio="none" focusable="false" aria-hidden="true">
             <path className="cmp-faster" d={area(from, at)} vectorEffect="non-scaling-stroke" />
@@ -200,11 +214,15 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
     return { minute: m, pct: standing(dist, m).pct };
   };
   const quicker = near(-NEIGHBOUR_MIN), slower = near(NEIGHBOUR_MIN);
-  // At an end of the scale both neighbours repeat the figure above them ("fewer than 1%" three times): the pair is left out.
+  // At an end of the scale both neighbours repeat the figure above them ("under 1%" three times): the pair is left out.
   const pair = Boolean(s && (quicker || slower) && !(s.pct.bound && [quicker, slower].every((n) => !n || samePct(n.pct, s.pct))));
   const kicker = minute === null ? '' : `A ${clock(minute)} marathon is faster than`;
   const of = s ? `of ${count(s.n)} recorded ${groupFinishes(raceName, sex, age)}.` : '';
-  const said = s ? `${kicker} ${pctThan(s.pct)} ${of}` : '';
+  const said = s ? `${kicker} ${pctWords(s.pct)} ${of}` : '';
+
+  // The hint beside the picture's title goes once the picture has moved the time.
+  const [dragged, setDragged] = useState(false);
+  const pickMinute = (m: number) => { setDragged(true); setGoal(m * 60); };
 
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -233,7 +251,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
     try {
       const { renderCompareImage, saveCompareImage } = await import('@/lib/tools/compare-image');
       const blob = await renderCompareImage({
-        title: TITLE, kicker, bound: boundThan(s.pct), value: s.pct.value, sentence: of, faster: `${pctWords(s.rest)} faster`, slower: `${pctWords(s.pct)} slower`,
+        title: TITLE, kicker, bound: s.pct.bound, value: s.pct.value, sentence: of, faster: `${pctWords(s.rest)} faster`, slower: `${pctWords(s.pct)} slower`,
         note: NOT_A_PREDICTION, dist, drawn: drawnOf(dist), minute,
       });
       next = (await saveCompareImage(blob)) ? 'done' : 'idle';
@@ -288,12 +306,22 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   ) : (
     <p className="cmp-state" role="status">Loading the groups…</p>
   );
-  // The course sentence and the door: beside the answer in the left column from 900 px, after it on a phone.
+  // "over 99%" goes to the next line whole.
+  const whole = (words: string) => words.replace(/ /g, '\u00a0');
+  // The neighbours: a ruled pair under the picture on a phone, two ruled rows in the left column from 900 px.
+  const neighbours = (place: 'side' | 'flow') => (pair ? (
+    <dl className={`cmp-near is-${place}`}>
+      {quicker ? <div><dt>{NEIGHBOUR_MIN} minutes quicker, {clock(quicker.minute)}</dt><dd>faster than {whole(pctWords(quicker.pct))}</dd></div> : null}
+      {slower ? <div><dt>{NEIGHBOUR_MIN} minutes slower, {clock(slower.minute)}</dt><dd>faster than {whole(pctWords(slower.pct))}</dd></div> : null}
+    </dl>
+  ) : null);
+  // The course sentence and the door: beside the answer in the left column from 900 px (with the neighbours between them), after it on a phone.
   const elsewhere = (place: 'side' | 'flow') => (
     <div className={`cmp-else is-${place}`}>
       {line && minute !== null ? (
         <p className="t-sentence cmp-courses">The same {clock(minute)} is ahead of {pctWords(line.hi.pct)} of finishes in {line.hi.city} and {pctWords(line.lo.pct)} in {line.lo.city}.</p>
       ) : null}
+      {place === 'side' ? neighbours('side') : null}
       {goal !== null ? <Link className="cmp-door" href={`/tools/plan?goal=${fmtGoal(goal)}`}><span>Plan a race at {fmtGoal(goal)}</span><Arrow /></Link> : null}
     </div>
   );
@@ -304,7 +332,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
         <form className="cmp-form no-print" onSubmit={(e) => e.preventDefault()} aria-label="Your finish">
           <GoalField className="cmp-goal" label="Marathon finish time" value={goal} onChange={setGoal} result="comparison" rejected={goal === null ? q.t : ''} />
           <div className="cmp-among">
-            <p><span>Compared with</span><b>{groupLine(raceName, sex, age)}</b></p>
+            <p><span>Compared with</span>{raceName ? <><b>{raceName}</b><small>{whoLine(sex, age)}</small></> : <b>{groupParts(sex, age).map((part, k) => <Fragment key={part}>{k ? ' ' : ''}<i>{part}</i></Fragment>)}</b>}</p>
             {wide
               ? <button type="button" aria-expanded={open} aria-controls={SHEET_ID} onClick={() => setOpen((o) => !o)}>{open ? 'Done' : 'Change'}</button>
               : <button type="button" data-sheet-open={SHEET_ID} aria-haspopup="dialog" aria-expanded={open} aria-controls={SHEET_ID} onClick={() => setOpen(true)}>Change</button>}
@@ -313,7 +341,8 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
           {/* From 900 px the choices open here, in the column, so the answer beside them changes in view. */}
           {wide ? <div className="cmp-inline" id={SHEET_ID} role="group" aria-label="Compared with" hidden={!open}>{filters}</div> : null}
         </form>
-        {elsewhere('side')}
+        {/* The open choices take this place, so the column still ends beside the picture. */}
+        {wide && open ? null : elsewhere('side')}
       </div>
 
       <section className="cmp-answer tool-results" aria-label="Your comparison">
@@ -322,18 +351,13 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
             <div className="cmp-lead" aria-live="polite" aria-atomic="true">
               <p className="t-kicker cmp-kicker">{kicker}</p>
               <div className="cmp-lead-row">
-                <p className={`cmp-fig${s.pct.bound ? ' has-bound' : ''}`}>{s.pct.bound ? <span className="cmp-fig-bound">{boundThan(s.pct)}</span> : null}<span className="cmp-fig-value">{s.pct.value}<small>%</small></span></p>
-                <p className="t-sentence cmp-of">{of}</p>
+                <p className={`cmp-fig${s.pct.bound ? ' has-bound' : ''}`}>{s.pct.bound ? <span className="cmp-fig-bound">{s.pct.bound}</span> : null}<span className="cmp-fig-value">{s.pct.value}<small>%</small></span></p>
+                <p className="t-sentence cmp-of">{of.replace(/\d+ to \d+/, (ages) => ages.replace(/ /g, '\u00a0'))}</p>
               </div>
               {goal % 60 ? <p className="cmp-whole">Compared at the whole minute, {clock(minute)}.</p> : null}
             </div>
-            <Crowd dist={dist} minute={minute} said={said} onPick={(m) => setGoal(m * 60)} />
-            {pair ? (
-              <dl className="cmp-near">
-                {quicker ? <div><dt>{NEIGHBOUR_MIN} minutes quicker, {clock(quicker.minute)}</dt><dd>faster than {pctThan(quicker.pct)}</dd></div> : null}
-                {slower ? <div><dt>{NEIGHBOUR_MIN} minutes slower, {clock(slower.minute)}</dt><dd>faster than {pctThan(slower.pct)}</dd></div> : null}
-              </dl>
-            ) : null}
+            <Crowd dist={dist} minute={minute} said={said} hint={!dragged} onPick={pickMinute} />
+            {neighbours('flow')}
           </>
         ) : goal === null ? null : error ? (
           <div className="cmp-state" role="alert"><p>{error}</p><button type="button" className="btn btn-secondary is-compact" onClick={retry}>Try again</button></div>

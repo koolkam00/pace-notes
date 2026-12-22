@@ -76,11 +76,8 @@ export function wholePct(count: number, n: number): WholePct {
   if (value <= 0 && count > 0) return { value: 1, bound: 'under' };
   return { value, bound: null };
 }
+/** "59%", "over 99%", "under 1%": the one form of a share, on a label and after "faster than" alike. */
 export const pctWords = (p: WholePct) => `${p.bound ? `${p.bound} ` : ''}${p.value}%`;
-/** The words a bounded share takes after "faster than": "more than" for over, "fewer than" for under. */
-export const boundThan = (p: WholePct) => (p.bound === 'over' ? 'more than' : p.bound === 'under' ? 'fewer than' : null);
-/** A share after "faster than": "59%", "more than 99%", "fewer than 1%". */
-export const pctThan = (p: WholePct) => `${p.bound ? `${boundThan(p)} ` : ''}${p.value}%`;
 export const samePct = (a: WholePct, b: WholePct) => a.value === b.value && a.bound === b.bound;
 /** The other side of a displayed share, so the two on screen add up: "over 99%" leaves "under 1%". */
 export const restOf = (p: WholePct): WholePct => ({ value: 100 - p.value, bound: p.bound === 'over' ? 'under' : p.bound === 'under' ? 'over' : null });
@@ -146,20 +143,34 @@ export function columns(dist: CompareDist, drawn: Drawn = drawnOf(dist), first =
 /** What one column holds, after "Finishes in each": "minute", "5-minute span". */
 export const stepWords = (step: number) => (step === 1 ? 'minute' : `${step}-minute span`);
 
-/** Two labelled gridlines under a peak: a 1, 2 or 5 step whose double stays at or under the peak (the step alone for a tiny peak). */
+/** The top gridline stands at least this far up the tallest column, so no part of the picture is without a scale. */
+export const GRID_REACH = 0.65;
+/**
+ * The labelled gridlines under a peak: two on a round step (1, 2, 2.5 or 5 times a power of ten, whole counts only)
+ * when the second reaches GRID_REACH of the peak, otherwise three.
+ */
 export function gridlines(peak: number): number[] {
   if (peak < 2) return peak >= 1 ? [1] : [];
-  const raw = peak / 2.2, pow = 10 ** Math.floor(Math.log10(raw));
-  const step = Math.max(1, [5, 2, 1].map((k) => k * pow).find((v) => v <= raw) ?? pow);
-  return [step, 2 * step];
+  const stepFor = (lines: number) => {
+    let best = 0;
+    for (let pow = 1; pow * lines <= peak; pow *= 10) for (const k of [1, 2, 2.5, 5]) if (Number.isInteger(k * pow) && lines * k * pow <= peak) best = k * pow;
+    return best;
+  };
+  const two = stepFor(2), three = stepFor(3);
+  return 2 * two >= GRID_REACH * peak || 3 * three <= 2 * two ? [two, 2 * two] : [three, 2 * three, 3 * three];
 }
+/** Whether the last eighth of the picture stands as high as a gridline, so the labels there would sit on the columns. */
+export const crowdedEnd = (values: number[], lines: number[]) => values.slice(-Math.ceil(values.length / 8)).some((v) => v > lines[0]);
 
 const AGE_WORDS: Record<CompareAge, string> = { all: 'all ages', '18-29': '18 to 29', '30-39': '30 to 39', '40-49': '40 to 49', '50-59': '50 to 59', '60-69': '60 to 69', '70-89': '70 and over' };
 const SEX_WORDS: Record<CompareSex, string> = { all: 'everyone', women: 'women', men: 'men' };
 export const ageWords = (age: CompareAge) => AGE_WORDS[age];
 export const sexWords = (sex: CompareSex) => SEX_WORDS[sex];
-/** "All races · everyone · all ages", "Boston Marathon · women · 40 to 49". */
-export const groupLine = (race: string | null, sex: CompareSex, age: CompareAge) => `${race ?? 'All races'} · ${SEX_WORDS[sex]} · ${age === 'all' ? AGE_WORDS[age] : `ages ${AGE_WORDS[age]}`}`;
+const agesWords = (age: CompareAge) => (age === 'all' ? AGE_WORDS[age] : `ages ${AGE_WORDS[age]}`);
+/** The group in the "Compared with" row: over every race, one line in parts that never break inside ("All races", "· women", "· ages 40 to 49"). */
+export const groupParts = (sex: CompareSex, age: CompareAge): string[] => ['All races', `· ${SEX_WORDS[sex]}`, `· ${agesWords(age)}`];
+/** The second line under a chosen race's name: "Women, ages 40 to 49", "Everyone, all ages". */
+export const whoLine = (sex: CompareSex, age: CompareAge) => `${SEX_WORDS[sex][0].toUpperCase()}${SEX_WORDS[sex].slice(1)}, ${agesWords(age)}`;
 /** What follows "of {n} recorded": "marathon finishes", "Boston Marathon finishes by women aged 40 to 49". */
 export function groupFinishes(race: string | null, sex: CompareSex, age: CompareAge): string {
   const who = sex === 'all' ? (age === 'all' ? '' : ' by runners') : ` by ${SEX_WORDS[sex]}`;

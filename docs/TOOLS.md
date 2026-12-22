@@ -300,7 +300,8 @@ Server-rendered reference pages under `/tools`. Every number on them is computed
 
 **Review round 1 (December 19, 2026).** What changed after the first review, each recounted or asserted by `verify-compare`:
 - *The picture's range.* A group with more than 3 in 100 of its finishes at 7:00 or slower is drawn from 2:00 to 8:00, the last minute the files carry and the slowest time the field takes (`drawnOf`, `DRAWN_WIDE`, `WIDE_SHARE`); every other group keeps 2:00 to 7:00. Under `pace-notes-marathon-half-20261113-1113` (counted December 19, 2026) that is 5 of the 21 all-races groups: ages 60 to 69 among everyone and among women, and ages 70 and over among everyone, women and men (the verifier prints the list). The caption counts only what the picture leaves out ("from 8:00 on"), the hour ticks, the middle half and the ring's pin follow the range. No bin is inferred: the files already carry every minute to 7:59.
-- *The ends of the scale.* After "faster than" a bounded share reads "fewer than 1%" or "more than 99%" (`pctThan`, `boundThan`), in the figure (the words in the serif at `--t-sentence`, on the figure's baseline, from the gutter) and in the neighbours; the ring's labels keep "over 99% slower" and "under 1% faster". When the figure is bounded and each neighbour shows the same share, the pair is left out.
+- *The ends of the scale.* A bounded share reads "over 99%" or "under 1%" everywhere (`pctWords`): after "faster than" in the figure (the word in the serif at `--t-sentence`, on the figure's baseline, from the gutter), the neighbours, the slider's spoken value and the saved image, and on the ring's labels (December 22, 2026; "faster than more than 99%" was not English). When the figure is bounded and each neighbour shows the same share, the pair is left out.
+- *The gridlines* (December 22, 2026). Two on a round step (1, 2, 2.5 or 5 times a power of ten) when the second reaches 65% of the tallest column (`GRID_REACH`), otherwise three, so no part of the picture is without a scale; the verifier tries every peak from 5 to 50,000. Their labels move to the left end when columns at the right end stand above the first line (`crowdedEnd`).
 - *Ages.* A race with no age band of 100 finishes (19 of 28 races under that release) has no age select: the sheet says "No age groups for this race" in its place. A race is offered whenever it holds 100 finishes at all; when a link or a race change names a group the data does not publish, the page widens it as before and says so in one line under the row ("Showing all ages: too few finishes in that group." or "…: no age groups for this race."), cleared by the next choice.
 - *The choices.* Under 900 px they stay a sheet. From 900 px they open in the left column under the row ("Change" becomes "Done"), so the answer beside them changes in view; no scrim, no dialog.
 - *The picture is a slider* (`role="slider"`, in the tab order, `aria-valuetext` the answer sentence): Left and Right move one minute, Home and End go to the picture's ends. Its description is a visually hidden line before it. Gridline labels sit at the right and move left while the time is in the right quarter; the ring stays inside the plot at either edge.
@@ -575,6 +576,10 @@ In "the anatomy of a tool page", word for word:
 In "Adding a tool", word for word:
 
 > `<ToolEnd path="/tools/<slug>" how="/methodology#tools-<slug>" />`, with `numbers` when the page's All numbers fold holds measured figures)
+
+Replaced under "Compare your finish" on December 22, 2026 (review round 2), word for word:
+
+> *The ends of the scale.* After "faster than" a bounded share reads "fewer than 1%" or "more than 99%" (`pctThan`, `boundThan`), in the figure (the words in the serif at `--t-sentence`, on the figure's baseline, from the gutter) and in the neighbours; the ring's labels keep "over 99% slower" and "under 1% faster". When the figure is bounded and each neighbour shows the same share, the pair is left out.
 
 Replaced on December 22, 2026 in "Page anatomy" and the comparison (review round 2 of the site-ten programme: tool titles at one height, a ruled row in place of the night card), word for word:
 
