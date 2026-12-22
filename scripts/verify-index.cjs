@@ -690,7 +690,7 @@ if (process.argv.includes('--build')) {
     const chapters = `All ${countWord(CHAPTERS.length)} chapters`, charts = `Top ${chartRows.length} charts`;
     const DOORS = {
       'tools.html': [['/runners', 'Find a runner'], ['/courses', 'Courses'], ['/research', 'Research']],
-      'research.html': [['/stories', 'All stories'], ['/analyses', 'All analyses'], ['/charts', charts], ['/half', 'The half marathon']],
+      'research.html': [['/stories', 'All stories'], ['/analyses', 'All analyses'], ['/charts', charts], ['/half', 'Half marathon']], // the menu's name (December 22, 2026: "The half marathon" until then)
       'charts.html': [['/research', chapters], ['/tools/plan', 'Plan a race']],
       'stories.html': [['/research', chapters], ['/analyses', 'All analyses'], ['/charts', charts]],
       'analyses.html': [['/research', chapters], ['/stories', 'All stories'], ['/charts', charts]],

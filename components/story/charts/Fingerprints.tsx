@@ -37,7 +37,7 @@ export default function Fingerprints({ x, xDomain, courses, typical, common, com
   // Their names stand at the left of their dots, each level with its own, spread to one line's height where two dots are
   // closer than that; the order down the column is the dots' order.
   const off = dots.filter((d) => !d.on);
-  const LINE = 15 / height;
+  const LINE = 17 / height;
   const named = Array.from(new Set(off.map((d) => d.k))).flatMap((k) => {
     const column = off.filter((d) => d.k === k).sort((a, b) => a.y - b.y), at = column.map((d) => d.y);
     for (let pass = 0; pass < 20; pass++) for (let i = 1; i < at.length; i++) {

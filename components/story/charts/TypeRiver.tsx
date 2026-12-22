@@ -66,7 +66,7 @@ export default function TypeRiver({ bands, types, subject, ticks, label, values 
       <text className="river-end is-on" x={pc(said.x)} y={pc(said.y)} dy={5} textAnchor="middle">{types[subject].name} {pct(a)}</text>
       {/* The right end's share, where the stream is thin, stands just above its top edge. */}
       <text className="river-end is-plain" x="100%" y={pc(y(last.hi))} dx={-4} dy={-7} textAnchor="end">{pct(b)}</text>
-      {others ? <text className="river-other" x={pc(others.x)} y={pc(others.y)} dy={4} textAnchor="middle">{rest}</text> : null}
+      {others ? <text className="river-other w240" x={pc(others.x)} y={pc(others.y)} dy={4} textAnchor="middle">{rest}</text> : null}
       <Baseline />
     </Plot>
   );

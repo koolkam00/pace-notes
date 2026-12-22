@@ -74,8 +74,8 @@ export default function GettingOlderBody() {
         <Dumbbell rows={men.map((b) => ({ id: String(b.age_from), label: words(b), a: b.cross_section.M!.pct_per_year, b: b.by_sex.M!.median_pct_per_year,
           aText: signedPct(b.cross_section.M!.pct_per_year), bText: signedPct(b.by_sex.M!.median_pct_per_year),
           display: `${signedPct(b.cross_section.M!.pct_per_year)} · ${signedPct(b.by_sex.M!.median_pct_per_year)}` }))}
-          // Half a step past the last tick, so the last row's value has its room on a phone.
-          domain={[0, Math.ceil(Math.max(...men.map((b) => b.by_sex.M!.median_pct_per_year))) + 0.5]}
+          // Half a step past the last tick, so the last row's value has its room on a phone; a little before 0, so the first row's has.
+          domain={[-0.9, Math.ceil(Math.max(...men.map((b) => b.by_sex.M!.median_pct_per_year))) + 0.5]}
           ticks={[0, 1, 2, 3].filter((t) => t <= Math.ceil(Math.max(...men.map((b) => b.by_sex.M!.median_pct_per_year)))).map((t) => ({ value: t, label: t === 0 ? '0%' : `+${t}%` }))}
           keyLabels={{ a: 'Different men', b: 'Same men' }} direct axisTitle="Slower per year of age"
           label={`Recorded men per year of age, different men against the same men: ${men.map((b) => `${words(b)} ${signedPct(b.cross_section.M!.pct_per_year)} against ${signedPct(b.by_sex.M!.median_pct_per_year)}`).join('; ')}.`} />

@@ -151,14 +151,14 @@
 .chart-page { max-width: 440px; margin: 0 auto; padding: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-4); }
 @media (min-width: 600px) { .chart-page { max-width: 1200px; } }
 .cframe-wrap { min-width: 0; }
-/* On the narrowest phones the canvas keeps 328 px (its ticks 12 px) and scrolls sideways inside its plot under that. */
+/* On the narrowest phones the canvas keeps 330 px (its ticks 12 px) and scrolls sideways inside its plot under that. */
 @media (max-width: 359.98px) {
-  /* The plot keeps 320 px and scrolls; where the browser can, it opens on the selected mark, not on its left edge. */
+  /* The plot keeps 330 px and scrolls; where the browser can, it opens on the selected mark, not on its left edge. */
   .cframe-plot { overflow-x: auto; }
   /* Centred a little to the left, so the name at the left of its bar ("minute before") is whole. */
   .cframe-ring { scroll-initial-target: nearest; scroll-margin-left: 46px; }
   /* The layer, not the drawing in it: the ring and the needle are placed on the layer. */
-  .cframe-plot .cframe-layer { min-width: 320px; }
+  .cframe-plot .cframe-layer { min-width: 330px; }
 }
 /* The charts either side: one ruled row, the previous chart at the left and the next at the right, their kickers on one
    line and 16 px between a title and the rule that parts them; on chart 1 the left end is the way back to all the charts. */

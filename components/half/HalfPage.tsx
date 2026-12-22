@@ -6,10 +6,10 @@ import HalfEnd from './HalfEnd';
 
 /** The page's path and the name its crumbs, its breadcrumbs and its way back use. */
 export const HALF_PATH = '/half';
-export const HALF_NAME = 'The half marathon';
+export const HALF_NAME = 'Half marathon';
 
 /**
- * The line over /half's H1: the page's name, "The half marathon" (its H1 is the page's finding, so the name is said
+ * The line over /half's H1: the page's name, "Half marathon", the menu's words (its H1 is the page's finding, so the name is said
  * here). /half sits off the chapter chain (like the Top 100 charts), so it has no chapter to name. One crumb style on
  * the site (December 19, 2026): kicker capitals, parents only, " · " between them; until then this read "Pace Notes ›
  * The half marathon", with a link home the header's name already is. The JSON-LD breadcrumbs (app/half/page.tsx) keep

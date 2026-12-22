@@ -3,12 +3,12 @@
 // Checks the chapter registry, lib/chapters.ts (the redesign spec, sections 2.2 and 2.3), which the header's menu, the
 // chapters drawer, the contents, the rail, the reading bar and every next card read.
 //
-//   1. Unit tests of the registry's functions (placeOf, nextOf, prevOf, howWeKnowOf, readingAttrs and
+//   1. Unit tests of the registry's functions (placeOf, nextOf, parentOf, howWeKnowOf, readingAttrs and
 //      cleanPath) on known pages, and its shape: twelve chapters in three parts, the markers in race order, ids
 //      chapter-01 … chapter-12, short titles of 28 characters or fewer, unique hrefs, nugget ids of the form area.name.
 //   2. The chain, walked forward from /finish-times with nextOf, visits every built page once and ends on /tools/plan
-//      (the journey's finish, whose nextOf is null); walked back with prevOf it returns the same way.
-//   3. Routes: every page, also-in-this-chapter link, and every nextOf and prevOf of them, is a built route (the export
+//      (the journey's finish, whose nextOf is null).
+//   3. Routes: every page, also-in-this-chapter link, and every nextOf and parentOf of them, is a built route (the export
 //      in out/ when there is one, otherwise the sitemap, the noindex list and app/); a page marked pending is not built
 //      yet (once it is, the flag must go).
 //   4. Every story and analysis in the sitemap appears exactly once in CHAPTERS, except the pages the spec merges away.
@@ -21,6 +21,8 @@
 //      and the tools' headings are reported as notes until their package shortens them; every other page fails.
 //  11. One way to a page's methods (with the export): a page's tables end on them ("How these were measured") and no
 //      closing row carries "How we know" (December 22, 2026: the closing stack is next card, way back, feedback).
+//      The way back (.chapter-prev) is always the page's parent, never the page before it in the chain; of the five
+//      places the menu names only the planner, a row of /tools, has one.
 //   6. The shell's components rendered on the server: the closing stack (its related section, the one next card last in
 //      its pagination nav as S2 and S3 follow it, no also rows, the way back, PageFeedback, in that order; the finish
 //      card on /tools/plan; a next chapter's lead and key), the rail's current page, the chapter list's variants and
@@ -96,25 +98,26 @@ test('nextOf: within a chapter, into the next one, from a child, and the finish'
   const years = C.nextOf('/tools/weather-match');
   assert.deepEqual([href(years), years.opensChapter, years.chapter.n], ['/stories/fast-and-slow-years', true, 10]);
   assert.deepEqual([href(C.nextOf('/stories/getting-older')), C.nextOf('/stories/getting-older').opensChapter], ['/tools/split-check', true]);
-  assert.equal(C.prevOf('/tools/split-check').href, '/stories/getting-older');
   assert.equal(href(C.nextOf('/runners')), '/stories/half-to-full');
   assert.deepEqual([href(C.nextOf('/stories/half-to-full')), C.nextOf('/stories/half-to-full').opensChapter], ['/analyses/finding-improvement', false]);
   assert.equal(href(C.nextOf('/tools/pace-band')), '/tools/plan');
   assert.equal(C.nextOf('/tools/plan'), null);
   assert.equal(C.nextOf('/methodology'), null);
 });
-test('prevOf: within a chapter, across chapters, children and the start', () => {
-  assert.equal(C.prevOf('/stories/race-replay').href, '/finish-times');
-  assert.equal(C.prevOf('/analyses/starting-pace').href, '/stories/race-replay');
-  assert.equal(C.prevOf('/courses/boston').href, '/courses');
-  assert.equal(C.prevOf('/courses').href, '/analyses/hills-and-pacing');
-  assert.equal(C.prevOf('/stories/race-morning').href, '/analyses/hills-and-pacing');
-  assert.equal(C.prevOf('/report').href, '/runners');
-  assert.equal(C.prevOf('/tools/marathon-pace/3-30').href, '/analyses/finish-time-context');
-  for (const tool of ['/tools/pace-band', '/tools/course-chooser', '/tools/predictor']) assert.equal(C.prevOf(tool).href, '/stories/half-to-full', `${tool} leads back to its chapter's opener`);
-  assert.equal(C.prevOf('/stories/half-to-full').href, '/runners');
-  assert.equal(C.prevOf('/analyses/finding-improvement').href, '/stories/half-to-full');
-  assert.equal(C.prevOf('/finish-times'), null);
+// December 22, 2026: the way back is the page's parent. It had been the page before in the chain (prevOf), so /runners, a
+// place the menu names, pointed back to "Split check", which a visitor from the menu had never seen (review round 3).
+const CONTENTS = `/research|All ${require(path.join(root, 'lib/nuggets/format.ts')).countWord(C.CHAPTERS.length)} chapters`;
+const parent = (p) => { const up = C.parentOf(p); return up && `${up.href}|${up.label}`; };
+test('parentOf: the contents, the hub, the search, every tool, and none for a place the menu names', () => {
+  for (const c of C.CHAPTERS) for (const page of C.livePages(c)) {
+    const want = page.href === '/runners' ? null : page.kind === 'tool' ? '/tools|All tools' : CONTENTS;
+    assert.equal(parent(page.href), want, page.href);
+  }
+  assert.equal(parent('/courses'), null);
+  assert.equal(parent('/courses/boston'), '/courses|All courses');
+  assert.equal(parent('/report'), '/runners|Find a runner');
+  for (const tool of ['/tools/marathon-pace/3-30', '/tools/pace-band', '/tools/course-chooser', '/tools/predictor']) assert.equal(parent(tool), '/tools|All tools', tool);
+  assert.equal(parent('/methodology'), null);
 });
 test('a pending page is skipped by every link', () => {
   const pending = C.CHAPTERS.flatMap((c) => c.pages.filter((p) => p.pending).map((p) => ({ chapter: c, page: p })));
@@ -160,7 +163,7 @@ test('the registry\'s shape', () => {
 
 // ---------- 2. The chain ----------
 const live = C.CHAPTERS.flatMap((c) => C.livePages(c).map((p) => p.href));
-test('the chain runs from /finish-times to /tools/plan through every built page once, and back', () => {
+test('the chain runs from /finish-times to /tools/plan through every built page once', () => {
   const forward = ['/finish-times'];
   for (let next = C.nextOf('/finish-times'); next; next = C.nextOf(next.page.href)) {
     assert.ok(!forward.includes(next.page.href), `the chain loops at ${next.page.href}`);
@@ -168,9 +171,6 @@ test('the chain runs from /finish-times to /tools/plan through every built page 
   }
   assert.deepEqual(forward, live);
   assert.equal(forward[forward.length - 1], '/tools/plan');
-  const back = ['/tools/plan'];
-  for (let prev = C.prevOf('/tools/plan'); prev; prev = C.prevOf(prev.href)) back.push(prev.href);
-  assert.deepEqual(back.reverse(), live);
 });
 
 // ---------- 3. Routes ----------
@@ -189,9 +189,9 @@ const childSamples = prefixed.map((prefix) => sitemap.find((p) => p.startsWith(p
 check(childSamples.length === prefixed.length, 'routes', `a child prefix has no built page: ${prefixed.join(', ')}`);
 for (const p of [...live, ...children, ...childSamples]) {
   check(built(p), p, 'is not a built route');
-  const next = C.nextOf(p), prev = C.prevOf(p);
+  const next = C.nextOf(p), up = C.parentOf(p);
   if (next) check(built(next.page.href), p, `nextOf is ${next.page.href}, which is not built`);
-  if (prev) check(built(prev.href), p, `prevOf is ${prev.href}, which is not built`);
+  if (up) check(built(up.href), p, `parentOf is ${up.href}, which is not built`);
 }
 for (const c of C.CHAPTERS) for (const p of c.pages.filter((x) => x.pending)) {
   check(!built(p.href), p.href, `is built now: remove its pending flag (${p.pending})`);
@@ -369,7 +369,8 @@ if (hasOut) {
   const pages = [];
   const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) { if (e.name !== '_next') walk(f); } else if (e.name.endsWith('.html')) pages.push(f); } };
   walk(OUT);
-  let folds = 0;
+  let folds = 0, ways = 0;
+  const PARENTS = [/^\/research\|All [a-z]+ chapters$/, /^\/tools\|All tools$/, /^\/courses\|All courses$/, /^\/charts\|All \d+ charts$/, /^\/runners\|Find a runner$/, /^\/half\|Half marathon$/];
   for (const file of pages) {
     const route = '/' + path.relative(OUT, file).replace(/\\/g, '/').replace(/(\/index)?\.html$/, '').replace(/^index$/, '');
     if (route === '/methodology' || route === '/404') continue;
@@ -382,12 +383,20 @@ if (hasOut) {
     // The way back stands before the feedback, on every page that has both.
     const prevAt = main.lastIndexOf('class="chapter-prev"'), askedAt = main.lastIndexOf('page-feedback');
     if (prevAt > 0 && askedAt > 0) check(prevAt < askedAt, route, 'asks for feedback before its way back');
+    // The way back is the page's parent, in its own name (December 22, 2026). A page outside the race may only go up too.
+    const backs = [...main.matchAll(/<a\b[^>]*class="chapter-prev"[^>]*>[\s\S]*?<\/a>/g)].map((m) => `${/href="([^"]*)"/.exec(m[0])[1]}|${textOf(m[0]).trim()}`);
+    check(backs.length <= 1, route, `has ${backs.length} ways back`);
+    const up = parent(route);
+    if (C.placeOf(route) && backs.length) check(backs[0] === up, route, `its way back is ${backs[0]}, not its parent ${up}`);
+    if (['/runners', '/courses', '/research', '/tools'].includes(route)) check(!backs.length, route, 'is a place the menu names and has a way back');
+    if (backs.length) { ways++; if (!PARENTS.some((p) => p.test(backs[0]))) check(false, route, `its way back, ${backs[0]}, is not a list or a page above it`); }
     check(how.length <= 1, route, `its tables link ${how.length} different methods anchors (${how.join(', ')})`);
     if (numbers && !how.length && !NOT_MEASURED[route]) check(false, route, 'has a table fold that does not end on "How these were measured" (Values or AllNumbers `how`)');
     if (how.length) folds++;
   }
   for (const route of Object.keys(NOT_MEASURED)) check(built(route), route, 'is listed in NOT_MEASURED but not built');
   check(folds >= 40, 'methods links', `only ${folds} pages end their tables on their methods (stories, analyses and course pages should)`);
+  check(ways >= 150, 'ways back', `only ${ways} pages have one`);
   notes.push(`methods: ${folds} pages close their tables on them`);
 }
 
@@ -406,15 +415,14 @@ test('ChapterEnd on a story: related section, one next card, no also rows, the w
   assert.match(nav[1], /Next in this chapter/);
   assert.ok(!hrefs(html).includes('/tools/marathon-pace/4-00'), 'no also-in-this-chapter row: one way forward (spec section 00, cut 4)');
   assert.doesNotMatch(html, /chapter-also/);
-  // 2026-12-22 (review round 3): the way back names where it goes, the list of all twelve chapters, not the page before.
-  assert.ok(hrefs(html).includes('/research'), '← all twelve chapters');
-  assert.match(html, /All twelve chapters/);
-  assert.ok(!hrefs(html).includes('/analyses/where-time-is-gained'), 'one way back');
+  assert.ok(/href="\/research"/.test((html.match(/<a\b[^>]*class="chapter-prev"[^>]*>/) || [''])[0]) && !hrefs(html).includes('/analyses/where-time-is-gained'), 'the way back is the contents, not the page before');
+  assert.match(html, /All twelve chapters/, 'and names it');
   assert.match(html, /<aside class="page-feedback/);
   assert.ok(html.indexOf('chapter-prev') < html.indexOf('page-feedback'), 'the way back, then feedback');
   // December 22, 2026: the methods are at the foot of the page's tables and in the footer, never in the closing stack.
   assert.ok(!hrefs(html).some((h) => h.startsWith('/methodology')), 'no methods link in the closing stack');
-  const tool = render('components/ChapterEnd.tsx', { path: '/tools/predictor', back: { href: '/tools', label: 'All tools' } });
+  const tool = render('components/ChapterEnd.tsx', { path: '/tools/predictor' });
+  assert.doesNotMatch(render('components/ChapterEnd.tsx', { path: '/runners' }), /chapter-prev/, 'a place the menu names has no way back');
   assert.match(tool, /<a\b[^>]*href="\/tools"[^>]*>[\s\S]*?<span>All tools<\/span>/, 'a tool goes back to every tool');
 });
 // December 22, 2026: the night card is the way from one research page to the next; a tool, a course page, the runner

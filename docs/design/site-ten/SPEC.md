@@ -394,3 +394,11 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *Slowest miles:* a sentence over the table names them.
 - *Data panel:* "9% of 14,799 Boston finishes that were on 4:00 pace through 20K went on to make 4:00." and, under the strip, what a ring is.
 - *Pace card page:* the kicker ("Plan a race · Boston · 4:00") and the caption under the phone are gone, since the picture carries both; the dek is one line, "For your lock screen: find the next mat, read the clock." On desktop it is a centred dialog with both looks whole, not a drawer that cut the card.
+
+**December 22, 2026 (review round 3, section 9 and the information pages).**
+
+- *Menu from 600 to 999 px:* not a sheet. A 420 px panel hangs from the header at the right gutter, Close stands where the Menu button was, there is no grab bar, and the header stays clear of the scrim. On a phone on its side the rows are 48 px and the panel scrolls inside.
+- *Menu under 360 px:* a row's hint under its name, "Distances in" over its switch.
+- *Footer:* the menu's six small links and "Request an analysis", all seven from 1000 px (there is no menu there); four under it. The current page is underlined.
+- *Way back:* always the page's parent, never the page before it in the chain. A place the menu names has none, except the planner, which is also a row of Tools.
+- *Information pages* end on their last section, with no "Read the research" under a rule. `/about` uses both columns on desktop.

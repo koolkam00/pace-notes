@@ -263,8 +263,8 @@
 .viz-frame.share-bar .share-bar-each > .is-lead { justify-content: center; font-weight: 600; color: var(--signal-ink); }
 .viz-frame.share-bar .share-bar-each > span > span { flex: none; white-space: nowrap; }
 .viz-frame.share-bar .share-bar-each b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
-/* A phone at 200% zoom: the names as lines of their own. */
-@container (max-width: 239.98px) {
+/* A plot under 320 px (a small phone, or 200% zoom): the names as lines of their own. */
+@container (max-width: 319.98px) {
   .viz-frame.share-bar .share-bar-each { display: grid; }
   .viz-frame.share-bar .share-bar-each > span, .viz-frame.share-bar .share-bar-each > .is-lead { justify-content: flex-start; }
   .viz-frame.share-bar .share-bar-each b { display: inline; margin-left: 6px; }
@@ -327,6 +327,9 @@
 /* ---------- Columns (components/viz/Columns.tsx): a column's square foot takes its fill, never its edge ---------- */
 .viz-frame .column-foot { stroke: none; }
 .viz-frame .ref-line.is-signal { stroke: var(--signal); stroke-width: 1.5; }
+/* A quiet column is drawn as the ink and signal ones are, flat and square on the baseline (December 22, 2026: its edge
+   had rounded the feet and run under the baseline), in the quiet mark itself, 3:1 on the paper without an edge. */
+.viz-frame .column.m-quiet { fill: var(--mark-quiet); stroke: none; }
 
 /* ---------- Steppers: previous and next mark (components/viz/Steppers.tsx) ---------- */
 .readout-steps { flex: none; display: inline-flex; gap: 8px; }
