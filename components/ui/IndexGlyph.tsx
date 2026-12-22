@@ -127,12 +127,18 @@ function draw(g: Glyph): JSX.Element {
     }
     case 'dots': {
       const n = g.rows.length, x = scale(g.min, g.max, 4, W - 4), each = (H - 8) / n, y = (i: number) => 4 + each * (i + 0.5);
-      // Many dots on one row are small and stand apart; the lit one keeps its size.
-      const long = Math.max(...g.rows.map((row) => row.length)), rad = long > 24 ? 1.6 : long > 12 ? 1.9 : 2.6;
+      const long = Math.max(...g.rows.map((row) => row.length)), rad = long > 24 ? 1.6 : long > 12 ? 2 : 2.6;
+      // One row of a couple of dozen courses would run together into a line: they stand on the axis and stack where they
+      // meet, as the finishes and the course pages' dots do.
+      const stacks = n === 1 && long > 12 && long <= 24, top: number[] = [], base = H - 9;
+      const lift = new Map(stacks ? [...g.rows[0]].sort((a, b) => a.v - b.v).map((d) => {
+        let k = 0; while (top[k] !== undefined && x(d.v) - top[k] < 2 * rad + 0.6) k += 1;
+        top[k] = x(d.v); return [d, base - rad - 1.5 - k * (2 * rad + 0.6)] as const;
+      }) : []);
       return <>
-        <path className="ig-base" d={g.rows.map((_, i) => `M0 ${r(y(i))}H${W}`).join('')} />
+        <path className="ig-base" d={g.rows.map((_, i) => `M0 ${r(stacks ? base : y(i))}H${W}`).join('')} />
         {g.ref !== undefined ? <path className="ig-needle is-quiet" d={`M${r(x(g.ref))} 1V${H - 1}`} /> : null}
-        <Fills marks={g.rows.flatMap((row, i) => row.map((d) => ({ tone: d.tone, d: disc(x(d.v), y(i), long > 12 && long <= 24 && d.tone === 'signal' ? 3 : rad) })))} />
+        <Fills marks={g.rows.flatMap((row, i) => row.map((d) => ({ tone: d.tone, d: disc(x(d.v), lift.get(d) ?? y(i), rad) })))} />
       </>;
     }
     case 'points': {

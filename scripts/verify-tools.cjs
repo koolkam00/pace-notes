@@ -1240,7 +1240,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.match(dataPanel, /^<section className="plan-data plan-comparison" id="plan-comparison" aria-labelledby="plan-comparison-title">\s*<EvidenceTag kind="data" \/>/, 'The data panel opens on its Pace Notes data badge'); ok();
   // 2026-12-22 (review round 2): the fold is named by its group ("How 3:55–3:59 finishers ran Boston") and its caption names
   // that group beside its slowdown share, so it is never read against the panel's own share of another group.
-  assert.match(dataPanel, /<Values id="plan-asrun-values" how=\{how\} label=\{`How \$\{asRunWindow\} finishers ran\$\{isAll \? '' : ` \$\{city\}`\}`\} className="plan-asrun"\s*caption=\{<><AsRunGroup window=\{asRunWindow\} sd=\{observed\.all\.sd\} \/> The clock at each mat is the median\. Observed, not a plan\.<\/>\}>/, 'As run: a fold of the data panel, its forewarning in the caption over the medians'); ok();
+  assert.match(dataPanel, /<Values id="plan-asrun-values" how=\{how\} label=\{`How \$\{asRunWindow\} finishers ran\$\{isAll \? '' : ` \$\{city\}`\}`\} className="plan-asrun"\s*caption=\{<><AsRunGroup window=\{asRunWindow\} sd=\{observed\.all\.sd\} \/> The clock at each distance is the median\. Observed, not a plan\.<\/>\}>/, 'As run: a fold of the data panel, its forewarning in the caption over the medians'); ok();
   assert.match(dataPanel, /<b>Not a prediction\.<\/b>/, 'The data panel says it is not a prediction'); ok();
   assert.match(dataPanel, /\{shareOk\.sd !== null \? <p className="plan-data-after">In an average year, \{pct\(shareOk\.sd\)\} of them had a <SlowdownTerm \/>\.<\/p> : null\}/, 'The slowdown share names its measure (the file averages editions) and links the term'); ok();
   assert.match(planSource, /const shareOk = share && typeof share\.n === 'number' && share\.n >= 100 && typeof share\.under === 'number' \?/, 'The floor: no share under 100 finishes (rule 13)'); ok();
@@ -1252,7 +1252,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.match(planSource, /<PaceBandStrip goal=\{goal\} pKm=\{pKm\} units=\{units\} rows=\{rows\} /, 'The planner\'s strips print the band\'s rows'); ok();
   // December 18, 2026: the print action is the secondary button beside "Save pace card" (one accent button a screen), inside
   // the .share-bar row, which the edit tracker leaves out; a course without terrain splits shows no line (the site-ten spec).
-  assert.match(planSource, /<div className="plan-actions-main tool-share share-bar">\s*<button type="button" className="btn btn-primary" aria-haspopup="dialog" aria-describedby="plan-card-hint" onClick=\{\(\) => setCard\('open'\)\}>Save pace card<\/button>\s*<p id="plan-card-hint">An image for your lock screen<\/p>\s*<button type="button" className="btn btn-secondary" onClick=\{\(\) => printAs\('strip'\)\}>Print wristband<\/button>/, 'The planner prints at once'); ok();
+  assert.match(planSource, /<div className="plan-actions tool-share share-bar no-print">\s*<button type="button" className="btn btn-primary" aria-haspopup="dialog" aria-describedby="plan-card-hint" onClick=\{\(\) => setCard\('open'\)\}>Save pace card<\/button>\s*<button type="button" className="btn btn-secondary plan-print-band" onClick=\{\(\) => printAs\('strip'\)\}>Print wristband<\/button>\s*<p id="plan-card-hint">An image for your lock screen<\/p>/, 'The planner prints at once'); ok();
   assert.match(planSource, /bandView\(\{ terrain: isAll \? null : course\?\.terrain \?\? null, choice: q\.pace \}\)/, 'The planner: All courses has no terrain'); ok();
   // December 18, 2026: the card's second kicker says "Average pace" in both modes (the figure is the goal's average either way).
   assert.match(card, /<p className="t-kicker">Average pace<\/p>/, 'The card\'s figure is the average pace in both modes'); ok();
@@ -1303,12 +1303,12 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.match(bandPage, /const \{ terrain, why, strips = \{\} \} = terrainProps\(terrainIndex, true\);/); ok();
   assert.match(bandPage, /const profiles: RouteProfile\[\] = Object\.values\(terrain\)\.map\(/, 'The back strip: terrain courses only, from the corrected profile'); ok();
   assert.doesNotMatch(bandPage, /elevation_m|elevation_step_km/, 'The back strip never draws the supplied profile'); ok();
-  assert.match(planPage, /description: 'Plan a marathon goal on your course: splits for every mat, with its climbs and bridges where the route is checked, how that pace held up there, and a pace band to print\.'/); ok();
+  assert.match(planPage, /description: 'Plan a marathon goal on your course: splits for every 5K, with its climbs and bridges where the route is checked, how that pace held up there, and a pace band to print\.'/); ok();
   assert.match(bandPage, /description: 'Print a free marathon wristband for any goal time, with your course’s climbs and bridges or at even pace, by mile, km or 5 km mat, beside what finishes at that goal ran\.'/); ok();
   const registry = require('../lib/tools/registry.ts');
   const tool = (slug) => registry.TOOLS.find((t) => t.slug === slug);
   assert.deepEqual([tool('plan').evidence, tool('pace-band').evidence], [['data', 'research'], ['data', 'research']], 'The planner and the pace band show both kinds, never in one figure'); ok();
-  assert.equal(tool('pace-band').dek, 'A wristband to print with your course’s climbs and bridges or at even pace, beside the mat times of finishes near your goal.'); ok();
+  assert.equal(tool('pace-band').dek, 'A wristband to print with your course’s climbs and bridges or at even pace, beside the 5K times of finishes near your goal.'); ok();
   assert.equal(registry.EVIDENCE_TEXT.research, 'Published models and studies, cited: shown as ranges where studies differ, or as one named method where a tool needs a single plan. Not fitted to Pace Notes data.'); ok();
   assert.ok(sourceOf('components/methods/MethodsDefinitions.tsx').includes('Shown as ranges where studies differ, or as one cited method where a tool needs a single plan (the terrain splits); each method on its own, and kept apart from Pace Notes results.'), 'The research badge\'s definition names the terrain splits'); ok();
   // Copy rules: no advice, chance, prediction (other than "Not a prediction") or causal wording in the terrain files; no

@@ -12,7 +12,7 @@ import { optionalInsight, planCourses } from '@/lib/tools/plan-courses';
 
 export const metadata = pageMetadata({
   title: 'Marathon Race Planner: Goal Pace by Course | Pace Notes',
-  description: 'Plan a marathon goal on your course: splits for every mat, with its climbs and bridges where the route is checked, how that pace held up there, and a pace band to print.',
+  description: 'Plan a marathon goal on your course: splits for every 5K, with its climbs and bridges where the route is checked, how that pace held up there, and a pace band to print.',
   path: '/tools/plan',
 });
 
