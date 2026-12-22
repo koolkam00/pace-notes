@@ -5,6 +5,7 @@ import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { useUnits } from '@/components/UnitsProvider';
 import { Choice, CopyLink, ReadingFoot } from '@/components/tools/ui';
 import useSecondary from '@/components/tools/useSecondary';
+import { HowLink } from '@/components/ui/Values';
 import TimeField from '@/components/tools/TimeField';
 import { MARATHON_GOAL } from '@/lib/tools/plan';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -901,6 +902,7 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
         <div className="tool-results">
           <p className="sr-only" role="status">{settledStatus}</p>
           {results}
+          <HowLink href="/methodology#tools-projector" door />
         </div>
       </div>
     </div>

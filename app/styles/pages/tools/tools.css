@@ -288,6 +288,9 @@
   @media (max-width: 899.98px) { .tool-workspace > .is-more:has(> details:last-child:not([open])) { margin-bottom: calc(-1 * var(--s-6)); } }
   @media (max-width: 599.98px) { .tool-workspace > .is-more:has(> details:last-child:not([open])) { margin-bottom: calc(-1 * var(--s-5)); } }
 }
+/* Copy link belongs to the card above it: one small step under it, not a section's gap. */
+.tool-answer > .tool-copy { margin-top: calc(-1 * var(--s-5)); }
+@media (min-width: 900px) { .tool-answer > .tool-copy { margin-top: calc(-1 * var(--s-6)); } }
 /* The closed "How these were measured" row before the end strip: the strip's own rule closes it. */
 .tool-page .values-how.is-door { border-bottom: 0; }
 

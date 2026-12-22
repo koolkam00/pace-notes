@@ -6,7 +6,7 @@ import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import DotGrid from '@/components/viz/DotGrid';
 import { Choice, CopyLink } from '@/components/tools/ui';
 import BigNumber from '@/components/ui/BigNumber';
-import Values from '@/components/ui/Values';
+import Values, { HowLink } from '@/components/ui/Values';
 import { useQueryState } from '@/components/tools/useQueryState';
 import KeypadHint from '@/components/KeypadHint';
 import { useWidth } from '@/components/viz/useSize';
@@ -687,6 +687,8 @@ function ResultRest({ times, reading, units, gender, compareOptions, compareOpen
           </Values>
         </div>
       </details>
+
+      <HowLink href="/methodology#tools-split-check" door />
 
       <div className="print-only split-check-print">
         <p>Pace Notes split check{isExample ? ' (example race)' : ''}. Mat times entered: {CHECKPOINTS.map((km, i) => `${matLabel(km)} ${formatDuration(times[i], true)}`).join(' · ')}.</p>

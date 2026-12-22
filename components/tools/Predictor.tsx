@@ -5,6 +5,7 @@ import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { Choice, CopyLink, DataState, EvidencePanel, ExampleNote, ReadingFoot, Stat } from '@/components/tools/ui';
 import useSecondary from '@/components/tools/useSecondary';
+import { HowLink } from '@/components/ui/Values';
 import TimeField from '@/components/tools/TimeField';
 import KeypadHint from '@/components/KeypadHint';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -842,6 +843,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
                published-research block stands between it and the Pace Notes data panel. */
             /* The card is published research only and ends on its one badge (critic round 4: a Pace Notes data line on it
                combined two kinds of evidence and put two answers on the first screen); the data beat below has its own. */
+            <>
             <Headline est={est} dist={dist1} units={units} example={isExample}>
               {/* Every estimate folds away: the range is the answer, the formulas behind it are a tap below. */}
               <details className="tool-more predictor-methods" id="predictor-methods">
@@ -851,6 +853,8 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
                 </div>
               </details>
             </Headline>
+            <CopyLink />
+            </>
           )}
         </div>
 
@@ -870,6 +874,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
                 : <ObservedPanel indexSha={indexSha} proj={proj} est={est} looks={looks} units={units} />}
               {/* A half outside the half panel's range reads the 20K panel; this line says why the half reading is not there. */}
               {!linked && half && halfSeconds !== null ? <p className="tool-note predictor-half-range">{outOfRangeSentence(half)}</p> : null}
+              <HowLink href="/methodology#tools-predictor" door />
               {/* One way forward: the chapter's next card (the planner); Copy link sits under the card. */}
             </>
           ) : null}

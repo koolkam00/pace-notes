@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import Arrow from '@/components/ui/Arrow';
+import { HowLink } from '@/components/ui/Values';
 import { CopyLink, DataState, GoalBar, ReadingFoot } from '@/components/tools/ui';
 import GoalField from '@/components/tools/GoalField';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
@@ -368,6 +369,7 @@ export default function CourseChooser({ sha, screened }: {
               {unpublished.length ? <p className="tool-note">Not published at {goalText}: {unpublished.map(displayCity).join(', ')}.</p> : null}
             </section>
           </div>
+          <HowLink href="/methodology#tools-course-chooser" door />
             </>
           ) : null}
           {data && !noGoal ? (
