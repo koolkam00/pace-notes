@@ -338,9 +338,10 @@ input or an audit script changes, and review the notes when its list moves; run 
 - Tier words come from the code through `lib/tiers.ts`, and a list row's tier text from its `tierLine(race.tiers)`;
   a tier label links to `/methodology#edition-tiers`. No official count, coverage, note or reason on any page but
   `/methodology`.
-- A reading's years are named in the tier words (review m1, November 20, 2026): "verified year" where every one
-  is plainly verified, "year (verified, weaker source)" where every one is a weaker-source stamp, both counted where
-  they mix (`readingYears`, `verifiedYearWords` in `lib/nuggets/courses.ts`).
+- A reading's sentence says "a typical year"; the tier its years share is said once, as its badge in the page's meta
+  line (`readingYears` in `lib/nuggets/courses.ts`), and the sentence over the line says how many of the race's years it
+  rests on where that is not all of them (December 22, 2026; the replaced words are at the end of this file). Years of
+  two tiers would show no badge there; each year's own label is in the table.
 - A `null` reading is the fallback: no reading in any slot. Each sentence about a reading or an edition number is a
   nugget with its own guard and recount, as on every other page.
 - A reading may rest on years timed differently: `timing` counts them by class. Years whose class is `gun` or
@@ -391,3 +392,11 @@ from the committed files; `verify-races` and the source recount count them again
   4,977,512 distinct recorded names.
 - `verify-races`: 116,091 checks pass; the self-test refuses 25 of 25 broken copies. The source recount compared 2,688
   editions, 487 sets of quartiles, 487 shares of women and 213 editions without results: 0 differences.
+
+## History
+
+Replaced on December 22, 2026 in "What a page builder must know", word for word:
+
+> - A reading's years are named in the tier words (review m1, November 20, 2026): "verified year" where every one
+>   is plainly verified, "year (verified, weaker source)" where every one is a weaker-source stamp, both counted where
+>   they mix (`readingYears`, `verifiedYearWords` in `lib/nuggets/courses.ts`).
