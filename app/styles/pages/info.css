@@ -59,6 +59,9 @@
    (December 22, 2026). */
 .info-prose { display: grid; gap: var(--s-7); margin-top: var(--s-7); }
 .info-prose .info-section { padding: 0; border-top: 0; }
+/* The ways in carry a rule of their own under their heading, so the section draws none over it. */
+.info-body > .info-section.is-ways { padding-top: 0; border-top: 0; }
+.info-prose + .info-next { margin-top: var(--s-6); }
 @media (min-width: 900px) {
   .info-prose { grid-column: 1 / -1; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--s-8); margin-top: var(--s-8); }
   .info-prose + .info-next { grid-column: 1 / -1; margin-top: var(--s-7); }

@@ -17,7 +17,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function door(key: DoorKey): Door {
   switch (key) {
     case 'charts': return { href: '/charts', label: `Top ${CATALOG.length} charts`, line: `One picture each, in ${countWord(Object.keys(THEME_NAMES).length)} topics` };
-    case 'half': return { href: '/half', label: 'The half marathon', line: 'Its finish times, who runs it and how they pace it' };
+    case 'half': return { href: '/half', label: 'The half marathon', line: 'Finish times, who runs it and at what pace' };
     case 'stories': return { href: '/stories', label: 'All stories', line: `${capital(countWord(CHAPTERS.flatMap(livePages).filter((p) => p.kind === 'story' || p.kind === 'explainer').length))} data stories, in race order` };
     case 'analyses': return { href: '/analyses', label: 'All analyses', line: `${capital(countWord(listedAnalyses().length))} to set to your course and time` };
     case 'research': return { href: '/research', label: 'Research', line: `The race, start to finish, in ${countWord(CHAPTERS.length)} chapters` };

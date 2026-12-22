@@ -56,7 +56,7 @@ export default function AboutPage() {
       <p className="info-dek">Pace Notes reads the recorded splits of {finishesM()} million marathon finishes, so you can see how races like yours went. It is free, and there is nothing to sign up for.</p>
     </header>
     <div className="info-body">
-      <section className="info-section" aria-labelledby="about-start" data-track-section="steps">
+      <section className="info-section is-ways" aria-labelledby="about-start" data-track-section="steps">
         <h2 id="about-start" className="info-h2">Where to start</h2>
         <ul className="info-ways">
           {ways().map((w) => <li key={w.href}><Link href={w.href} className="info-way"><span className="info-way-text"><b>{w.name}</b><span>{w.line}</span></span><Arrow /></Link></li>)}

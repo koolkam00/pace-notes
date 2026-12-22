@@ -130,5 +130,7 @@ a.race-row-name:hover { text-decoration: underline; text-decoration-thickness: 1
 .race-finder-more { margin-top: var(--s-4); }
 @media (min-width: 900px) {
   .race-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: stretch; }
+  /* The course rows of a search stand on the same two columns as the plain rows under them. */
+  .race-finder-found .course-index { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; }
 }
 .courses-every { scroll-margin-top: calc(var(--header-h) + var(--s-4)); }
