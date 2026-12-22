@@ -81,7 +81,7 @@
 .iglyph .a-silhouette { fill: var(--fill-quiet); }
 
 /* ---------- The hubs that use it: a title and a line, then the rows ---------- */
-.index-page { padding: var(--title-top) 0 0; }
+.index-page { padding: var(--s-6) 0 0; }
 /* A tool page pads its own foot; an index page leaves that gap to the footer. */
 .tools-index.index-page { padding-bottom: 0; }
 .index-hero { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
