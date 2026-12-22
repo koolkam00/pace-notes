@@ -1,4 +1,5 @@
 import type { ChartText } from '../types';
+import { shareText } from '../share';
 import { count, pct, time } from '@/lib/nuggets/format';
 import { raceCount } from '@/lib/charts/fmt';
 
@@ -7,11 +8,11 @@ const n = (v: number | string) => Number(v);
 /** The words of the people charts of the Top 100. */
 export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
   'gap-widest-at-the-front': {
-    title: 'From quick to slow, the gender gap halves',
+    title: 'The gender gap halves from front to back',
     takeaway: (v) => ({
       guard: n(v.front) > n(v.back) + 0.05 && n(v.wider_share) > 0.9 && n(v.front_max) >= n(v.rest_max) &&
         n(v.back) / n(v.front) > 0.4 && n(v.back) / n(v.front) < 0.6,
-      headline: `In the typical edition, women's finishes were *${pct(n(v.front), 1)}* slower than men's at the 5th percentile but ${pct(n(v.back), 1)} at the 90th.`,
+      headline: `In the typical edition, women's finishes were *${shareText(n(v.front))}* slower than men's at the 5th percentile but ${pct(n(v.back), 1)} at the 90th.`,
       fallback: "Women's and men's finish times compared percentile by percentile.",
     }),
   },
@@ -50,7 +51,7 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'even-pace-paradox': {
-    title: "Same finish, more women's finishes even-paced",
+    title: 'At the same finish time, more women pace evenly',
     takeaway: (v) => ({
       guard: n(v.ratio) > 1.5 && n(v.weight) >= 100 && n(v.women_pooled) < n(v.men_pooled),
       headline: `At the same finish time, *${pct(n(v.women), 1)}* of women's finishes were even-paced against ${pct(n(v.men), 1)} of men's.`,

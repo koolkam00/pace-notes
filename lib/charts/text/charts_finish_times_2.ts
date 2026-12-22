@@ -60,7 +60,7 @@ export const CHARTS_FINISH_TIMES_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'quick-double-mostly-slower': {
-    title: 'Sub-3:30 doubles: the second more often slower',
+    title: 'Two marathons in 3 weeks: second often slower',
     takeaway: (v) => ({
       // Under half quicker within three weeks (and most slower), well over half a year on at the same race pairs; every
       // group holds 100+ pairs. Until November 5, 2026 the band was singled out because its gap was over 1.5× any other
