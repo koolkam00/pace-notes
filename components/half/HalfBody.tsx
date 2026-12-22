@@ -9,9 +9,11 @@ import Values from '@/components/ui/Values';
 import ArrowTail from '@/components/ui/ArrowTail';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { STORIES, storyHref, storyPublished } from '@/lib/stories';
-import HalfPage, { HALF_PATH, HalfCrumbs } from './HalfPage';
+import HalfPage, { HALF_NAME, HALF_PATH, HalfCrumbs } from './HalfPage';
 import HalfPacing from './HalfPacing';
-import { FieldHistogram, RatioColumns, SaveImage, ShareColumns } from './HalfCharts';
+import ShareRow from '@/components/share/ShareRow.client';
+import HalfTools from './HalfTools';
+import { FieldHistogram, RatioColumns, SaveImage, ShareColumns, halfCard } from './HalfCharts';
 
 /** The round time the reading names (2:00) and the one beat 1's readout opens on (1:45), in minutes. */
 const READING_MARK = 120;
@@ -41,8 +43,11 @@ const gapPoints = (half: number, marathon: number) => { const d = tenths(half) -
  * women.json; no scope chip). Off the chapter chain like the Top 100 charts: no rail and no reading bar. Every sentence
  * and every figure is a half nugget or a dek built with them (lib/nuggets/half.ts); the charts draw the same files. The
  * page types no number.
+ * The medians were a figure larger than the headline's own share until December 22, 2026: two answers on one screen, and
+ * neither said which was the page's (review round 2 of the site-ten programme).
  *
- * The reading (just over half under 2:00, the median 1:57, every minute as a histogram), then four beats: where any time
+ * The reading (the share under 2:00, the medians as its one line, every minute as a histogram, the share row), the half's
+ * tools, then four beats: where any time
  * sits (the share under it, scrubbable), the crowd in the minute before 2:00, women the majority of finishes from 2:15,
  * and the same city's half and marathon. One All numbers fold at the foot holds every chart's table. After it, on a
  * surface of its own with its own scope and chip, how halves are paced (HalfPacing; every usable result).
@@ -59,7 +64,7 @@ export default function HalfBody() {
   const roundStory = STORIES.find((st) => st.slug === 'round-numbers');
   const roundNumbers = roundStory && storyPublished(roundStory) ? roundStory : null;
   const womenN = getNugget('half.women'), cities = getNugget('half.cities');
-  const figure = reading.figure;
+  const card = halfCard('half-under-2');
   const at = (s: number) => field.under.find((u) => u.s === s)!;
   const total = field.cohort.finishes;
 
@@ -106,14 +111,15 @@ export default function HalfBody() {
           gapPoints(womenShare(p.half), womenShare(p.marathon))])} />,
     ]}>
       <StoryHero path={HALF_PATH} crumbs={<HalfCrumbs />} title={sentenceOf(reading)} stacked fallback={!reading.guard}
-        figure={figure ? { value: figure.value, unit: figure.unit, sr: figure.sr } : undefined}
-        unitLine={figure ? deks.fieldUnit : undefined}
+        dek={reading.guard ? deks.fieldUnit.replace(/’s (?=\d)/g, '’s\u00a0') : undefined}
         instrument={(
           <>
             <FieldHistogram field={field} mark={READING_MARK} label={histLabel} />
-            <SaveImage slug="half-under-2" />
+            <ShareRow title={`${HALF_NAME} | Pace Notes`} image={card?.href ?? null} imageName={card?.name} />
           </>
         )} />
+
+      <HalfTools />
 
       {/* The dek says how to use the chart, step included (the needle stops on the published marks only), and only with
           JavaScript (Beat how; round 5 review): the recorded women's and men's shares are the readout's own side rows,
