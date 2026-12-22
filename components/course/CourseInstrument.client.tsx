@@ -63,7 +63,7 @@ function nameSpot(pts: Pt[], [W, h]: Pt, room: number, at: Pt, w: number, taken:
     for (let k = 0; k <= n; k += 1) dots.push([ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n]);
   }
   const side = (room - W) / 2, x0 = at[0] * W, y0 = at[1] * h;
-  const blocked = [...taken, [-side - 8, -22, 42, 18], [W + side - 16, -22, 24, 18]];
+  const blocked = [...taken, [-side - 8, -22, 42, 18], [W + side - 16, -22, 40, 18]];
   let best: Spot & { cost: number } = { x: 11, y: -NAME_H / 2, len: 0, turn: 0, cost: Infinity };
   for (let r = 10; r <= 110; r += 4) {
     if (r >= best.cost) break;
@@ -88,7 +88,7 @@ function nameSpot(pts: Pt[], [W, h]: Pt, room: number, at: Pt, w: number, taken:
 }
 
 type Name = { text: string; style: CSSProperties };
-/** The names of the route's ends, each placed twice: for a phone's box and for a wide screen's (course.css picks one). */
+/** The names of the route's ends, each placed twice: for a phone's box (at the narrowest phone, 360 px) and for a wide screen's (course.css picks one). */
 function placeNames(pts: Pt[], ratio: number, joined: boolean): Name[] {
   const start = pts[0], finish = pts[pts.length - 1], mid: Pt = [(start[0] + finish[0]) / 2, (start[1] + finish[1]) / 2];
   const list: [string, number, Pt][] = joined ? [['Start and finish', 87, mid]] : [['Start', 28, start], ['Finish', 34, finish]];
@@ -97,7 +97,7 @@ function placeNames(pts: Pt[], ratio: number, joined: boolean): Name[] {
     const taken: [number, number, number, number][] = [start, finish].map(([x, y]) => [x * box[0] - 5, y * box[1] - 5, 10, 10]);
     return list.map(([, w, at]) => nameSpot(pts, box, room, at, w, taken));
   };
-  const narrow = place(phoneBox(ratio), 342), wide = place(wideBox(ratio, 600), 600);
+  const narrow = place(phoneBox(ratio), 312), wide = place(wideBox(ratio, 600), 600);
   const px = (v: number) => `${v.toFixed(1)}px`;
   return list.map(([text, , at], i) => ({ text, style: {
     left: pc(at[0]), top: pc(at[1]),

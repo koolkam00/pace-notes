@@ -116,7 +116,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
       if (Math.abs(pxOf(i) - pxOf(subject)) < reach) labelled.delete(i);
     }
   }
-  let lesserAt = -1;
+  let lesserAt: { i: number; y: number; anchor: 'middle' | 'start' | 'end'; cls: string; level: number } | null = null;
   // A label rises above the tallest stack under its own width (at the narrowest phone), on a leader down to its dot
   // when it had to climb, so a stacked neighbour never hides it.
   const lift = (i: number) => {
@@ -129,22 +129,29 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
   const lab: LabelItem[] = [...labelled].map((i) => ({ id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(lift(i)), priority: i === subject ? 3 : sorted[i].subject ? 2 : 1, tone: sorted[i].subject ? 'signal' : 'ink', size: i === subject ? 14 : 13, gap: i === subject ? RING + 2 : keepEnds ? 12 : 10, prefer: 'above' as const, ...((i === subject && labelSubject) || keepEnds ? {} : { at: i }) }));
   const avoid = sorted.map((s, i) => ({ x: x(s.value), y: yOf(levels[i]), r: R }));
   const labels = placeLabels(lab, { height, avoid });
-  // The lesser dots' own words: each such dot is tried in turn, beside the labels already placed, and the first whose
-  // label finds room keeps it. It never displaces a name.
+  // The lesser dots' own words: each such dot is tried, at the narrowest width that has room for them over the stacks
+  // under their span, clear of the names and of the names' leaders. They never displace a name.
   if (lesserLabel) {
-    const spots = sorted.map((s, i) => i).filter((i) => sorted[i].hollow && !sorted[i].subject && !labelled.has(i)).map((i) => {
-      const item: LabelItem = { id: 'lesser', text: lesserLabel, x: x(sorted[i].value), y: yOf(lift(i)), priority: 0, tone: 'quiet', size: 12, gap: 9, prefer: 'above' };
-      const tried = placeLabels([...lab, item], { height, avoid });
-      const l = tried.find((t) => t.id === 'lesser');
-      const kept = labels.every((a) => { const b = tried.find((t) => t.id === a.id); return !!b && b.minWidth === a.minWidth && b.dx === a.dx && b.dy === a.dy; });
-      return kept && l && l.minWidth !== null ? { i, l } : null;
-    }).filter((s): s is { i: number; l: PlacedLabel } => s !== null).sort((a, b) => (a.l.minWidth ?? 0) - (b.l.minWidth ?? 0) || lift(a.i) - levels[a.i] - (lift(b.i) - levels[b.i]));
-    if (spots[0]) { labels.push(spots[0].l); lesserAt = spots[0].i; }
+    const w = textWidth(lesserLabel, 12, 500) + 6;
+    search: for (const W of [288, 320, 600]) for (const [i, s] of sorted.entries()) {
+      if (!s.hollow || s.subject || labelled.has(i)) continue;
+      const at = x(s.value) * W;
+      for (const anchor of ['middle', 'start', 'end'] as const) {
+        const x0 = anchor === 'middle' ? at - w / 2 : anchor === 'start' ? at - 5 : at + 5 - w, x1 = x0 + w;
+        if (x0 < 0 || x1 > W) continue;
+        if ([...labelled].some((l) => { const c = x(sorted[l].value) * W, half = textWidth(sorted[l].label, l === subject ? 14 : 13) / 2 + 6; return c + half > x0 && c - half < x1; })) continue;
+        const level = Math.max(...sorted.map((o, n) => (x(o.value) * W > x0 - R && x(o.value) * W < x1 + R ? levels[n] : 0)));
+        const y = base * height - level * STEP - 10;
+        if (y < 12) continue;
+        lesserAt = { i, y: y / height, anchor, cls: W === 288 ? 'w240' : `w${W}`, level };
+        break search;
+      }
+    }
   }
   // A leader goes with its label: none for a label the placement dropped, and hidden at the widths its label hides at
   // (a leader left under another dot's label read as pointing at that dot; WP9 round 4).
   const shownAt = (i: number) => labels.find((l) => l.id === String(i))?.minWidth ?? null;
-  const leaders = [...labelled, ...(lesserAt >= 0 ? [lesserAt] : [])].filter((i) => lift(i) > levels[i] && (i === lesserAt || shownAt(i) !== null)).map((i) => ({ i, cls: widthClass(i === lesserAt ? labels[labels.length - 1].minWidth : shownAt(i)), y0: yOf(lift(i)) - (R + 2) / height, y1: yOf(levels[i]) - (R + 2) / height }));
+  const leaders = [...labelled].filter((i) => lift(i) > levels[i] && shownAt(i) !== null).map((i) => ({ i, cls: widthClass(shownAt(i)), y0: yOf(lift(i)) - (R + 2) / height, y1: yOf(levels[i]) - (R + 2) / height }));
   const heightMd = Math.round(height * mdScale);
   // Greedy placement depends on the order: the labels are placed left to right and right to left, and the pass that
   // names more of them is kept.
@@ -203,6 +210,8 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
         <circle key={s.id} className={s.subject ? 'm-signal' : s.hollow ? (lesser === 'small' ? 'm-context is-lesser' : 'm-hollow') : 'm-context'} cx={pc(x(s.value))} cy={pc(yOf(levels[i]))} r={s.hollow && !s.subject && lesser === 'small' ? 3.5 : R} />
       ))}
       <Annotation labels={labels} />
+      {lesserAt && lesserAt.level > levels[lesserAt.i] ? <rect className={`leader ${lesserAt.cls}`} x={pc(x(sorted[lesserAt.i].value))} width={1} transform="translate(-0.5 0)" y={pc(lesserAt.y + 4 / height)} height={pc(Math.max(0, yOf(levels[lesserAt.i]) - lesserAt.y - 10 / height))} /> : null}
+      {lesserAt ? <text className={`viz-label is-quiet is-sm strip-lesser ${lesserAt.cls}`} x={pc(x(sorted[lesserAt.i].value))} y={pc(lesserAt.y)} dx={lesserAt.anchor === 'start' ? -5 : lesserAt.anchor === 'end' ? 5 : 0} textAnchor={lesserAt.anchor}>{lesserLabel}</text> : null}
       {wide.length ? <g className="md-only"><Annotation labels={wide.map((n) => n.label)} /></g> : null}
     </Plot>
   );

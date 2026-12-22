@@ -131,7 +131,7 @@ function raceEditions(ctx?: NuggetContext): Nugget {
   const span = first === last ? `in ${first}` : `${first}–${last}`;
   return {
     id: 'race.editions', page: `/courses/${found?.page.slug ?? ''}`, denominator: 'none', values: { editions: n, first, last }, guard: n > 0,
-    headline: n === 1 ? `One edition with recorded results, ${span}.` : `${count(n)} editions with recorded results, ${span}.`,
+    headline: n === 1 ? `One edition, ${span}` : `${count(n)} editions, ${span}`,
     fallback: 'Editions with recorded results.',
     figure: null,
   };

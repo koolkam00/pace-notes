@@ -28,7 +28,7 @@ export default function Readout({ keyText, value, side, tone = 'ink', hidden, st
     <>
       <div className="readout-main">
         <span className="readout-key">{keyText}</span>
-        <span className={`readout-value${tone === 'signal' ? ' is-signal' : ''}${long ? ' is-long' : ''}`}>{parts ? <>{parts.number}{parts.space}<span className={`big-number-unit ${unitClass(parts.unit)}`}>{parts.unit}</span></> : value}</span>
+        <span className={`readout-value${tone === 'signal' ? ' is-signal' : ''}${long ? ' is-long' : ''}`}>{parts ? <>{parts.number}{parts.space}<span className={`big-number-unit ${unitClass(`${parts.space}${parts.unit}`)}`}>{parts.unit}</span></> : value}</span>
       </div>
       {side?.length ? (
         <dl className="readout-side">

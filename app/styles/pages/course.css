@@ -48,7 +48,7 @@
    the row stands over the section; a jump back up brings it back (CourseTabs sets --tabs-land). */
 /* The page's own scroll-padding (base.css: the header and 16 px) is taken back, so the two add up to what stands there. */
 .course-page { --tabs-land: 0px; }
-@media (min-width: 1000px) { .course-page { --tabs-land: var(--header-h); } }
+@media (min-width: 900px) { .course-page { --tabs-land: var(--header-h); } }
 .course-toc ~ .course-beat { scroll-margin-top: calc(32px - var(--header-h) + var(--tabs-land)); }
 .course-beat + .course-beat { margin-top: var(--course-gap); border-top: 1px solid var(--rule); }
 .course-toc + .course-beat { padding-top: var(--s-6); }
@@ -219,7 +219,7 @@
 .course-share { margin-top: var(--course-gap); }
 .course-share .share { margin-top: 0; }
 /* One verb alone (Copy link, where the browser has no share sheet) starts at the row's left, as every link does. */
-.course-share .share-verb:only-of-type { justify-content: flex-start; padding-left: 0; }
+.course-share .share-row > :only-child { justify-content: flex-start; padding-left: 0; }
 .course-numbers-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
 .course-table-wrap { position: relative; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .course-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -237,13 +237,13 @@
 .results-page .course-table th, .results-page .course-table td { height: 44px; padding: 6px 0 6px 16px; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: middle; white-space: nowrap; }
 .course-numbers .course-table th:first-child, .course-numbers .course-table td:first-child,
 .results-page .course-table th:first-child, .results-page .course-table td:first-child { position: sticky; left: 0; z-index: 1; padding-left: 0; padding-right: 12px; text-align: left; background: var(--paper); }
-.course-numbers .course-table thead th, .results-page .course-table thead th { font-size: var(--t-label); font-weight: 600; color: var(--ink-3); vertical-align: bottom; white-space: normal; min-width: 4.5rem; }
+.course-numbers .course-table thead th, .results-page .course-table thead th { font-size: var(--t-label); font-weight: 600; color: var(--ink-3); vertical-align: bottom; white-space: normal; min-width: 4rem; }
 .course-numbers .course-table tbody th, .results-page .course-table tbody th { font-weight: 500; color: var(--ink); }
 /* The words of a head or a row wrap; a value never does. */
 .course-numbers .course-table tbody th { white-space: normal; text-wrap: pretty; }
 .course-numbers .course-table thead .is-text, .results-page .course-table thead .is-text { text-align: left; }
 /* Two columns read as pairs: no 1,200 px between a name and its value. */
-.course-numbers .course-table-wrap:has(> .is-pairs) { max-width: 36rem; }
+.course-numbers-body > .course-table-wrap:first-child { max-width: 36rem; }
 .course-numbers .course-table td.course-reason { text-align: left; white-space: normal; color: var(--ink-3); }
 
 /* ---------- The foot: the courses paced most like this one, then every course (CourseOthers) ---------- */
@@ -327,7 +327,8 @@
 #numbers-editions { scroll-margin-top: 48px; }
 #numbers-editions:focus { outline: none; }
 /* The year's verdict for linked runners (components/races/LinkedYear.tsx): quiet words, under one line saying the links are by name. */
-.course-table td.linked-year { color: var(--ink-2); white-space: normal; }
+.course-table td.linked-year { min-width: 8.5rem; color: var(--ink-2); white-space: normal; text-wrap: balance; }
+.course-numbers .course-table.is-stack:not(.is-goals) th, .course-numbers .course-table.is-stack:not(.is-goals) td { padding-left: 12px; }
 .linked-year-note { margin: var(--s-2) 0 var(--s-4); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
 /* An edition's labels sit on one line in a table cell (the table scrolls sideways), so each linked label keeps its 44 px
    row clear of the next row's. */
@@ -355,6 +356,11 @@
    sideways, so no edition's numbers sit off-screen. */
 @media (max-width: 599.98px) {
   .course-table.is-stack { display: block; min-width: 0; width: 100%; }
+.course-table.is-stack caption { display: block; width: 100%; }
+  /* Five short columns stand side by side on the narrowest phone. */
+  .course-numbers .course-table:not(.is-stack) thead th { min-width: 3.25rem; }
+  .course-numbers .course-table:not(.is-stack) th, .course-numbers .course-table:not(.is-stack) td { padding-left: 10px; }
+  .course-numbers .course-table:not(.is-stack) th:first-child, .course-numbers .course-table:not(.is-stack) td:first-child { padding-left: 0; padding-right: 0; }
   .course-table.is-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .course-table.is-stack tbody { display: block; }
   .course-table.is-stack tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-4); row-gap: 4px; padding: var(--s-2) 0 var(--s-3); border-bottom: 1px solid var(--rule); }

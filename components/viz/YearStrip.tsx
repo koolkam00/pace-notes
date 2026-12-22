@@ -199,7 +199,7 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
   const hollowSpot = (() => {
     if (!direct || !hollowKey || !open.length) return null;
     const px = textWidth(hollowKey, 12, 500) + 6;
-    for (const W of [200, 288, 320]) for (const h of open) for (const anchor of ['middle', 'start', 'end'] as const) {
+    for (const W of [200, 288, 320, 480, 600]) for (const h of open) for (const anchor of ['middle', 'start', 'end'] as const) {
       const at = x(h.year), w = px / W, x0 = anchor === 'middle' ? at - w / 2 : anchor === 'start' ? at - 5 / W : at - w + 5 / W, x1 = x0 + w;
       if (x0 < 0 || x1 > 1) continue;
       if (sorted.some((e) => x(e.year) > x0 - 4 / W && x(e.year) < x1 + 4 / W)) continue;

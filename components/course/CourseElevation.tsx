@@ -73,11 +73,11 @@ export default function CourseElevation({ page }: { page: CoursePageData }) {
     label: sectionLabel(a, b), startKm: a, endKm: b, pct: vs ? vs[i] : 0,
     display: vs ? signedWhole(vs[i]) : terrain ? climbText(terrain[i].loss_m, units) : '—',
     climb: terrain ? climbText(terrain[i].gain_m, units) : '—',
-    ...(vs ? { said: paceWords(vs[i]) } : {}),
+    ...(vs ? { said: Math.round(vs[i]) === 0 ? 'as quick as' : `${paceWords(vs[i])} than` } : {}),
   }));
   const chart = (units: UnitSystem) => (
     <ElevationPace km={km} metres={g.elevation_m} relief={relief} fit lead="climb" focus={from} focusTo={to} initial={opens}
-      readoutKeys={vs ? ['Climbing', `Pace against the same 5K on every course, ${goal} finishes`] : ['Climbing', 'Descent']}
+      readoutKeys={vs ? ['Climbing', `the same 5K on every course, ${goal} finishes`] : ['Climbing', 'descending']}
       blocksTitle={vs ? 'Each 5K against the same 5K on every course: % slower (+) or quicker (−)' : undefined}
       sections={sectionsFor(units)}
       label={`${display}: elevation on the height scale every course shares${vs ? `, with each 5K's pace near ${goal} against the same 5K on every course` : ''}`} height={120} heightMd={190} />

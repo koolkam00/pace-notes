@@ -534,7 +534,10 @@ for (const page of pages) {
       const [w, h] = card.tall ? [1080, 1350] : [1200, 630];
       if (size.error) fail('share-card', where, `${save} ${size.error}`);
       else if (size.width !== w || size.height !== h) fail('share-card', where, `${save} is ${size.width}x${size.height}, not ${w}x${h}`);
-      if (!page.html.includes(`src="${card.wide}"`)) fail('share-card', where, `does not show its card ${card.wide} over the share row`);
+      // 2026-12-22 (the site-ten review, round 2): a course page's share is one row; its picture, which repeats the hero,
+      // is seen when it is saved. Every other page shows its card over the row.
+      const oneRow = page.path.startsWith('/courses/');
+      if (oneRow === page.html.includes(`src="${card.wide}"`)) fail('share-card', where, oneRow ? `shows its card ${card.wide} over a one-line share row` : `does not show its card ${card.wide} over the share row`);
     } else {
       if (saves.length) fail('share-card', where, `its share card is withdrawn, but "Save image" links ${saves.join(', ')}`);
       if (page.html.includes('class="share-card"')) fail('share-card', where, 'its share card is withdrawn, but the page shows a card over the share row');
