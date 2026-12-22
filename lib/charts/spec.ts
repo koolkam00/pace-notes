@@ -65,6 +65,8 @@ export type Note = {
   dy?: number;
   /** Draw a leader from the text to the point. */
   leader?: boolean;
+  /** A page label only: the value its mark stands at, when the text sits higher than the mark (its leader runs down to it). */
+  to?: number;
 };
 
 export type Ref = { axis: 'x' | 'y'; value: number; label?: string; tone?: 'signal' | 'ink' | 'quiet' };

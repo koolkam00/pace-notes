@@ -5,6 +5,7 @@
  */
 import type { CatalogItem, ChartFile, ChartText } from './types';
 import { typo } from './typo';
+import { PAGE_WORDS, type PageWords } from './page-words';
 import { CHARTS_FINISH_TIMES_1_TEXT } from './text/charts_finish_times_1';
 import { CHARTS_FINISH_TIMES_2_TEXT } from './text/charts_finish_times_2';
 import { CHARTS_PACING_1_TEXT } from './text/charts_pacing_1';
@@ -42,10 +43,8 @@ export type ChartWords = {
    * the share card is withdrawn (scripts/build-chart-cards.cjs draws none and no page links one).
    */
   guard: boolean;
-  /** The value axis's title in words and the readout's unit, where the chart's words give them (ChartText). */
-  axis?: string;
-  unit?: string;
-  noun?: string;
+  /** The words the page sets around the plot: its axis title, its table's columns, its readout's phrases. */
+  page: PageWords;
 };
 
 const plainOf = (text: string) => text.replace(/\*/g, '');
@@ -67,6 +66,8 @@ export function highLinksReading(item: CatalogItem, file: ChartFile): { guard: b
 export function chartWords(item: CatalogItem, file: ChartFile): ChartWords {
   const text = CHART_TEXT[item.slug];
   if (!text) throw new Error(`No words registered for chart ${item.slug}.`);
+  const page = PAGE_WORDS[item.slug];
+  if (!page) throw new Error(`No page words for chart ${item.slug} (lib/charts/page-words.ts).`);
   const t = text.takeaway(file.values);
   const fallback = typo(t.fallback);
   const headline = t.guard ? typo(t.headline) : fallback;
@@ -74,6 +75,5 @@ export function chartWords(item: CatalogItem, file: ChartFile): ChartWords {
   // Without its guard a chart takes its neutral title; one that has none yet is named by its fallback sentence (the
   // verifier refuses that state, so it never ships).
   const title = typo(t.guard ? text.title : text.neutral ?? t.fallback.replace(/\.$/, ''));
-  return { title, headline, plain, fallback, description: t.guard && text.description ? typo(text.description(file.values)) : plain, guard: t.guard,
-    ...(text.axis ? { axis: typo(text.axis) } : {}), ...(text.unit ? { unit: text.unit } : {}), ...(text.noun ? { noun: text.noun } : {}) };
+  return { title, headline, plain, fallback, description: t.guard && text.description ? typo(text.description(file.values)) : plain, guard: t.guard, page: { ...page, axis: typo(page.axis) } };
 }

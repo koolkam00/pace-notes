@@ -43,7 +43,7 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
   // Each of the 99 dots is a hundredth of the field, said as a count (to the nearest hundred) in the key; the median's
   // tick stands at the median itself, the median the ruler above names, not at its column's centre.
   const each = Math.round(groups.all.total / 100 / 100) * 100;
-  const layer = { minutes, band: [24, 74] as [number, number], bandLabel: 'the middle half', mark: { index: 49, text: 'Median', at: medianAll },
+  const layer = { minutes, band: [24, 74] as [number, number], bandLabel: 'middle half', mark: { index: 49, text: 'Median', at: medianAll },
     each: `Each dot ≈ ${count(each)} finishes` };
   const dLo = Math.floor(minutes[0] / 30) * 30;
   const dHi = Math.ceil(minutes[98] / 30) * 30;
@@ -121,7 +121,7 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
           clock: a median at 3:59:56 is "3:59", never a rounded "4:00". */}
       <Beat id="by-race" track="chapter-3" label="Course by course" title={byRace} dek="Each course’s median across its editions, three or more.">
         <DotStrip items={drawn.map((c) => ({ id: c.city, label: c.city, value: c.median_s, display: finishMinute(c.median_s), detail: count(c.finishes) }))}
-          domain={[t0, t1]} ticks={stripTicks} readoutKey="Finishes" hint="Choose a dot to read its course." mdScale={1.4} headroom={28} keepEnds
+          domain={[t0, t1]} ticks={stripTicks} readoutKey="Finishes" readoutUnit="median finish" hint="Choose a dot to read its course." mdScale={1.4} headroom={28} keepEnds
           axisTitle="Median finish time, one dot for each course"
           label={`Median finish of ${drawn.length} courses with three or more editions, ranked; choose a dot to read it`} />
         <HalfWay className="story-way" lead="Ran a half?">The half marathon</HalfWay>

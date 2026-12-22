@@ -377,7 +377,7 @@ if (hasOut) {
     const main = html.slice(Math.max(0, html.indexOf('<main')));
     const row = (main.match(/class="chapter-how"/g) || []).length;
     const how = [...new Set([...main.matchAll(/<a\b[^>]*class="values-how-link"[^>]*href="([^"]+)"|<a\b[^>]*href="([^"]+)"[^>]*class="values-how-link"/g)].map((m) => m[1] || m[2]))];
-    const numbers = /<summary><span>All numbers/.test(main);
+    const numbers = /<summary><span>Tables?<span/.test(main);
     check(row <= 1, route, `${row} "How we know" links in its closing stack`);
     check(!(row && how.length), route, 'carries its methods twice: "How we know" in the closing row and "How these were measured" in its All numbers');
     check(how.length <= 1, route, `its All numbers link ${how.length} different methods anchors (${how.join(', ')})`);

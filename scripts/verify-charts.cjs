@@ -178,17 +178,50 @@ const { typo } = require(path.join(root, 'lib/charts/typo.ts'));
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const ChartFrame = require(path.join(root, 'components/charts/ChartFrame.tsx'));
-const { walkOf, walkText, mainSeries } = require(path.join(root, 'lib/charts/walk.ts'));
-const { tableOf } = require(path.join(root, 'lib/charts/table.ts'));
+const { walkOf, walkText, mainSeries, accentOf, bigInBars } = require(path.join(root, 'lib/charts/walk.ts'));
+const { tableOf, stopNames, lineXs: xsOf } = require(path.join(root, 'lib/charts/table.ts'));
+const { PAGE_WORDS, markName, otherWords } = require(path.join(root, 'lib/charts/page-words.ts'));
+const { MARK_CHART, MARKS, markStates } = require(path.join(root, 'lib/charts/marks.ts'));
+const { cellOpacity, cellInk } = require(path.join(root, 'components/charts/grid.tsx'));
 const { chartRings } = require(path.join(root, 'components/charts/ChartSvg.tsx'));
 // The frame as the page draws it (components/charts/ChartPage.tsx hands ChartFrame the same state; before December 18,
 // 2026 the page drew the night card, ChartCard, which is now only the image), as text and markup.
 // Since December 19, 2026 the frame's H1 is the takeaway sentence (the title names the chart in the tab, the hub and the
 // pager), and the drawing is `state.drawing`: the plot with the page's own direct labels where the chart's words give them.
 const drawn = (c, state) => renderToStaticMarkup(React.createElement(ChartFrame.default, { number: c.number, total: catalog.length, theme: THEME_NAMES[c.theme],
-  takeaway: state.words.plain, body: React.createElement(ChartFrame.ChartBody, { spec: state.plot, drawing: state.drawing, label: state.words.plain, units: 'mi', plain: !state.words.guard, axis: state.words.axis, unit: state.words.unit, noun: state.words.noun }) }));
+  takeaway: state.words.plain, body: React.createElement(ChartFrame.ChartBody, { spec: state.plot, drawing: state.drawing, label: state.words.plain, units: 'mi', plain: !state.words.guard, words: state.words.page, reading: accentOf(state.words.headline) }) }));
 const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
 const titles = new Set(), descriptions = new Set();
+// Every chart carries its page words (lib/charts/page-words.ts, December 22, 2026): one axis title, over its plot, that
+// names no reading; and none for a chart the catalog does not hold.
+assert.deepEqual(Object.keys(PAGE_WORDS).sort(), catalog.map((c) => c.slug).sort(), 'Page words for every chart of the catalog and no other');
+for (const [slug, w] of Object.entries(PAGE_WORDS)) for (const t of [w.axis, w.group, w.value, ...Object.values(w.read ?? {}).filter((v) => typeof v === 'string'), ...Object.values(w.names ?? {}), ...Object.values(w.says ?? {})].filter(Boolean)) {
+  for (const [re, what] of BANNED) ok(!re.test(t), `${slug} page words: ${what}: ${t}`);
+  ok(!RELEASE_LABEL.test(t) && !/\b(dark|light|orange|black|grey|gray)\b/i.test(t), `${slug} page words: a colour or an export label (${t})`);
+}
+// A heatmap's values read on their cells: at least 4.5:1 on the page in both themes (December 22, 2026: at night-only
+// colours the dark cells of charts 32, 52 and 60 read 1.1:1 on paper). The colours are the tokens' own.
+const luminance = (rgb) => { const f = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const tokensCss = fs.readFileSync(path.join(root, 'app/styles/tokens.css'), 'utf8');
+const hexIn = (css, name) => { const m = new RegExp(`--${name}:\\s*#([0-9A-Fa-f]{6})`).exec(css); assert.ok(m, `tokens.css holds --${name}`); return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); };
+const darkCss = tokensCss.slice(tokensCss.indexOf('\n[data-theme="dark"] {'));
+// The page by day, the page at night, and the night card (the share image).
+const grounds = [['light', tokensCss, 'paper', 'ink'], ['dark', darkCss, 'paper', 'ink'], ['card', tokensCss, 'night', 'night-ink']]
+  .map(([name, css, ground, ink]) => ({ name, ground: hexIn(css, ground), ink: hexIn(css, ink) })).map((g) => ({ ...g, mid: g.name === 'light' ? g.ink : g.ground }));
+let cellsMeasured = 0;
+function heatmapReads(slug, spec) {
+  const [d0, d1] = spec.domain;
+  for (const v of spec.cells.flat()) {
+    if (v === null) continue;
+    const l = Math.max(0, Math.min(1, (v - d0) / (d1 - d0 || 1))), o = cellOpacity(l), cls = cellInk(l).trim();
+    for (const g of grounds) {
+      const cell = g.ground.map((c, i) => c + (g.ink[i] - c) * o), text = cls === '' ? g.ink : cls === 'is-mid' ? g.mid : g.ground;
+      ok(contrast(cell, text) >= 4.5, `${slug}: a heatmap value reads ${contrast(cell, text).toFixed(2)}:1 on its cell in the ${g.name} theme (${v})`);
+    }
+    cellsMeasured++;
+  }
+}
 // The charts whose takeaway's guard does not hold on these values. They are in the fallback state (AGENTS rule 13): a
 // guard is never loosened to keep a headline, and no slot may still state the reading it rejected. Each slot the words
 // and the drawing feed is checked here; the card and the caption are checked against the files below.
@@ -206,6 +239,9 @@ for (const c of scope(catalog)) {
   // now sets the takeaway sentence itself as its one headline (the site-ten spec, sections 0.5 and 4), so the reading's
   // number is printed once over the readout. Exactly one H1, and it is the takeaway (the fallback sentence when the guard fails).
   ok((html.match(/<h1[\s>]/g) || []).length === 1 && textOf(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)[1]).trim() === words.plain, `${c.slug}: the page's one H1 is the takeaway sentence`);
+  // 2026-12-22: one axis title over the plot, in the chart's page words.
+  ok((html.match(/class="frame-axis-title"/g) || []).length === 1 && textOf(/class="frame-axis-title"[^>]*>([\s\S]*?)<\/p>/.exec(html)[1]).replace(/\u2060/g, '').trim() === words.page.axis, `${c.slug}: the plot stands under its one axis title`);
+  if (state.plot.form === 'heatmap') heatmapReads(c.slug, state.plot);
   ok(!/class="cframe-take"/.test(html), `${c.slug}: the frame repeats the takeaway as a dek under its headline`);
   // The page's direct labels are words: the sentence and the readout carry the figure, so a label never repeats a number.
   if (state.drawing !== state.plot) {
@@ -242,44 +278,66 @@ for (const c of scope(catalog)) {
   for (const units of ['mi', 'km']) {
     // 2026-12-19: the page lays the drawing out on its own canvases (lib/charts/page.ts PAGE_CANVAS) instead of scaling
     // the card's, so the rings are checked on each of them, in the page's drawing mode.
-    const walk = walkOf(state.plot, units, !words.guard), table = tableOf(state.plot, units);
-    const ringSets = PAGE_CANVAS.map((cv) => chartRings(state.drawing, units, false, cv.w, true));
-    ok(ringSets.every((rings) => (walk === null) === (rings === null)), `${c.slug}: a readout and its rings come together`);
-    if (!walk) continue;
+    // 2026-12-22: the readout speaks in the chart's phrases, and a chart whose few marks are all printed on the drawing
+    // (six bars or columns or fewer, a big figure's bars) has none, though its drawing still knows where each mark is.
+    const reading = accentOf(words.headline);
+    const walk = walkOf(state.plot, units, words.page, { plain: !words.guard, reading }), table = tableOf(state.plot, units, words.page);
+    const ringSets = PAGE_CANVAS.map((cv) => chartRings(state.drawing, units, true, cv.w, true));
+    const plot = state.plot, form = plot.form;
+    const listed = form === 'bars' ? plot.rows.length : form === 'columns' ? plot.cols.length : 0;
+    const expected = ['histogram', 'dumbbell', 'range', 'lines'].includes(form) || listed > 6;
+    ok((walk !== null) === expected, `${c.slug}: a readout exactly where the drawing does not print every mark`);
+    if (!walk) { ok(!/cframe-readout/.test(html), `${c.slug}: a readout in the markup of a chart with none`); continue; }
     ok(walk.marks.length >= 2 && walk.start >= 0 && walk.start < walk.marks.length, `${c.slug}: a first mark among the readout's marks`);
     for (const rings of ringSets) {
-      ok(rings.length === walk.marks.length, `${c.slug}: a ring for each of the readout's marks`);
+      ok(rings && rings.length === walk.marks.length, `${c.slug}: a ring for each of the readout's marks`);
       ok(rings.every((r) => r.x >= 0 && r.x <= 1 && r.y >= 0 && r.y <= 1), `${c.slug}: a ring outside the drawing`);
     }
-    const plot = state.plot;
-    const lineXs = plot.form === 'lines' ? [...new Set(plot.series.flatMap((se) => se.points.map((q) => q[0])))].sort((x, y) => x - y) : [];
+    const lineXs = form === 'lines' ? xsOf(plot) : [];
+    const stops = form === 'lines' ? stopNames(plot, lineXs, units, words.page) : [];
+    const accent = reading.replace(/[()]/g, '').split(/\s+/);
     walk.marks.forEach((m, i) => {
       const where = `${c.slug} readout mark ${i + 1} (${units})`;
       // A line chart's marks are its main series' points: the table lists every series' x in order, one row each.
-      // A big figure's marks are its comparison bars: the table's rows after the figure's own (2026-12-19).
-      const row = plot.form === 'lines' ? table.rows[lineXs.indexOf(mainSeries(plot).points[i][0])] : plot.form === 'big' ? table.rows[i + 1] : table.rows[i];
-      ok(row && row.includes(m.figure) && (plot.form !== 'lines' || m.label.endsWith(row[0])), `${where}: its figure ${m.figure} is not in its row of the table`);
-      ok(plot.form === 'lines' || plot.form === 'histogram' || row[0] === m.label, `${where}: its label is its row's name`);
+      const k = form === 'lines' ? lineXs.indexOf(mainSeries(plot).points[i][0]) : i;
+      const row = table.rows[k];
+      ok(row && row.includes(m.figure), `${where}: its figure ${m.figure} is not in its row of the table`);
+      // 2026-12-22: the label is the row's name inside the chart's phrase ("Recorded age 26").
+      const wide = form === 'histogram' && plot.bins[0].x1 - plot.bins[0].x0;
+      const own = form === 'lines' ? stops[k] : form !== 'histogram' ? row[0] : (wide === 60 && ['hm', 'hms'].includes(plot.x.fmt)) || (plot.x.fmt === 'int' && wide === 1) ? row[0] : `${row[0]} to ${row[1]}`;
+      ok(m.label === markName(words.page, own), `${where}: its label "${m.label}" is not its row's name (${own})`);
+      ok(m.unit === words.page.read.unit && m.unit.length > 0, `${where}: its figure has the chart's unit`);
       if (!words.guard) ok(m.cmp === undefined, `${where}: a comparison line in the fallback state`);
-      if (m.cmp && plot.form === 'histogram' && plot.y.fmt === 'count') {
+      // The signal ink only where the comparison's number is the headline's own accent.
+      if (m.cmp?.lit) ok(words.guard && accent.includes(m.cmp.lead), `${where}: ${m.cmp.lead} is lit but is not the headline's reading (${reading})`);
+      if (m.cmp && form === 'histogram') {
         const a = plot.bins[i].v, b = plot.bins[i + 1].v;
-        ok(m.cmp.lead === `${(a / b).toFixed(2)}×` && m.cmp.rest.includes(` ${b.toLocaleString('en-US')} `) && m.figure === a.toLocaleString('en-US'), `${where}: ${m.cmp.lead}${m.cmp.rest} is not ${a} over ${b}`);
-      } else if (m.cmp && (plot.form === 'dumbbell' || plot.form === 'range' || plot.form === 'lines')) {
-        ok(row.includes(m.cmp.lead), `${where}: the comparison's ${m.cmp.lead} is not in its row of the table`);
+        ok(plot.y.fmt === 'count' && m.cmp.lead === `${(a / b).toFixed(2)}×` && m.cmp.rest === ` the ${b.toLocaleString('en-US')} ${words.page.read.other}` && m.figure === a.toLocaleString('en-US'), `${where}: ${m.cmp.lead}${m.cmp.rest} is not ${a} over ${b}`);
+      } else if (m.cmp && form === 'lines') {
+        // The other series the line names, by the column of the table that holds its number at this stop.
+        const named = plot.series.findIndex((se) => m.cmp.rest === ` ${otherWords(words.page, se.label)}` && se !== mainSeries(plot));
+        ok(named >= 0 && row[named + 1] === m.cmp.lead, `${where}: the comparison's ${m.cmp.lead}${m.cmp.rest} is not that series' number in its row`);
+      } else if (m.cmp && form === 'dumbbell') {
+        ok(m.cmp.lead === row[1] && m.figure === row[2] && m.cmp.rest === ` ${words.page.read.other}`, `${where}: the comparison's ${m.cmp.lead} is not the row's other value`);
+      } else if (m.cmp && form === 'range') {
+        const q = plot.rows[i], half = q.q1 !== undefined && q.q3 !== undefined, { fmt } = require(path.join(root, 'lib/charts/fmt.ts'));
+        const [lo, hi] = (half ? [q.q1, q.q3] : [q.lo, q.hi]).map((v) => fmt(v, plot.fmt, units));
+        ok(m.cmp.before === words.page.read.before && m.cmp.lead === lo && m.cmp.rest.startsWith(` to ${hi}`), `${where}: the comparison is not the row's ${half ? 'middle half' : 'two ends'}`);
+        // The phrase says which run it is: "middle half" only where the row holds its quartiles.
+        ok((m.cmp.before === 'middle half') === half, `${where}: "${m.cmp.before}" over ${half ? 'quartiles' : 'the two ends'}`);
       } else if (m.cmp) {
-        // 2026-12-19: the signal mark's own line now names the chart's one ink mark (the comparator the sentence names),
-        // where there is exactly one; every other mark still names the one signal mark. The tones are read from the spec.
-        const tones = plot.form === 'bars' ? plot.rows.map((r) => r.tone) : plot.form === 'columns' ? plot.cols.map((r) => r.tone) : plot.form === 'big' ? plot.compare.map((r) => r.tone) : plot.bins.map((r) => r.tone);
-        const only1 = (tone) => { const hit = tones.map((t, k) => (t === tone ? k : -1)).filter((k) => k >= 0); return hit.length === 1 ? hit[0] : -1; };
-        const lit = only1('signal'), ink = only1('ink');
-        const named = i === lit ? ink : lit;
-        ok(lit >= 0 && named >= 0 && m.cmp.lead === walk.marks[named].figure && m.cmp.rest === ` · ${walk.marks[named].label}`, `${where}: the comparison names a mark that is not the chart's one signal mark (or, on it, its one ink mark)`);
+        // 2026-12-19: the signal mark's own line names the chart's one ink mark (the comparator the sentence names),
+        // where there is exactly one; every other mark names the one signal mark. The tones are read from the spec.
+        const rows = form === 'bars' ? plot.rows : plot.cols;
+        const only1 = (tone) => { const hit = rows.map((t, j) => (t.tone === tone ? j : -1)).filter((j) => j >= 0); return hit.length === 1 ? hit[0] : -1; };
+        const lit = only1('signal'), ink = only1('ink'), named = i === lit ? ink : lit;
+        ok(lit >= 0 && named >= 0 && m.cmp.lead === walk.marks[named].figure && m.cmp.rest === ` ${otherWords(words.page, table.rows[named][0])}`, `${where}: the comparison names a mark that is not the chart's one signal mark (or, on it, its one ink mark)`);
       }
       for (const [re, what] of BANNED) ok(!re.test(walkText(m)), `${where}: ${what}`);
     });
   }
   if (!words.guard) ok(!/cframe-cmp"><b/.test(html), `${c.slug}: the fallback readout still carries a comparison line`);
-  ok(new RegExp(`Chart <!-- -->${c.number}<!-- --> of <!-- -->${catalog.length}|Chart ${c.number} of ${catalog.length}`).test(html), `${c.slug}: the kicker names its place among the ${catalog.length} charts`);
+  ok(textOf(html.replace(/<!-- -->/g, '').replace(/<\/?span[^>]*>/g, '')).includes(`Chart ${c.number} of ${catalog.length} · ${THEME_NAMES[c.theme]}`), `${c.slug}: the kicker names its place among the ${catalog.length} charts`);
   if (text.neutral !== undefined) {
     ok(typo(text.neutral).length <= 47, `${c.slug}: the neutral title is ${typo(text.neutral).length} characters (at most 47)`);
     for (const [re, what] of BANNED) ok(!re.test(text.neutral), `${c.slug} neutral title: ${what}: ${text.neutral}`);
@@ -297,6 +355,30 @@ for (const c of scope(catalog)) {
     const norm = normaliseName(value);
     if (norm) strings.set(norm, { where: `${c.slug} ${field}`, text: value });
   }
+}
+// Chart 1's marks (lib/charts/marks.ts, December 22, 2026): each window is the insights file's minute counts, 3:00's are
+// the chart file's own bins, and every ratio, guard and sentence is recounted here. The cohort recount is below.
+const markWindows = [];
+if (!only || only.has(MARK_CHART)) {
+  const item = catalog.find((c) => c.slug === MARK_CHART), doc = files.get(MARK_CHART), own = chartPageState(item, doc);
+  const insight = read(path.join(dataRoot, 'insights/finish-times.json'));
+  assert.equal(insight.release_tag, manifest.release_tag, 'Chart 1 marks: the minute counts of the adopted release');
+  const at = new Map(insight.histogram.map((h) => [h.minute, h.all]));
+  const states = markStates(doc, own, insight.histogram, (p, v) => CHART_TEXT[MARK_CHART].pageNotes?.(p, v));
+  assert.deepEqual(states.map((s) => s.mark), ['3:00', '3:30', '4:00', '4:30', '5:00'], 'Chart 1 marks');
+  assert.deepEqual(doc.plot.bins.map((b) => b.v), doc.plot.bins.map((b) => at.get(b.x0 / 60)), 'Chart 1: its bins are the minute counts of the finish-times file');
+  states.forEach((s, i) => {
+    const bins = s.plot.bins, start = MARKS[i] - 20;
+    assert.deepEqual(bins.map((b) => [b.x0, b.x1, b.v]), Array.from({ length: 30 }, (_, k) => [(start + k) * 60, (start + k + 1) * 60, at.get(start + k)]), `Chart 1, ${s.mark}: its 30 minutes`);
+    const falls = bins.slice(0, -1).map((b, k) => b.v / bins[k + 1].v), ratio = falls[19];
+    const holds = bins[20].v >= MIN_CELL && ratio > 1.1 && falls.every((f, k) => k === 19 || f < ratio);
+    if (i > 0) ok(s.guard === holds, `Chart 1, ${s.mark}: its guard`);
+    const said = s.headline.replace(/\*/g, '');
+    if (s.guard) ok(holds && said.includes(s.mark) && accentOf(s.headline) === `${ratio.toFixed(2)}×` && bins[19].tone === 'signal', `Chart 1, ${s.mark}: "${said}" is not ${ratio.toFixed(2)}×`);
+    else ok(!/\d×/.test(said) && said.includes(s.mark) && readingMarks(s.plot).length === 0, `Chart 1, ${s.mark}: a fallback that states a reading`);
+    for (const [re, what] of BANNED) ok(!re.test(said), `Chart 1, ${s.mark}: ${what}`);
+    markWindows.push([s.mark, start, bins.map((b) => b.v)]);
+  });
 }
 // The share cards and the captions of the published charts (not of a folder built elsewhere): a chart has its card and
 // its caption exactly while its guard holds. scripts/build-chart-cards.cjs --check holds each card to its stamp.
@@ -324,7 +406,7 @@ for (const c of scope(catalog)) {
   highGuards.push({ chart: c.number, slug: c.slug, guard: all.guard, guard_high_links: high.guard });
 }
 const highOnlyFails = highGuards.filter((g) => g.guard && !g.guard_high_links).map((g) => g.chart);
-console.log(JSON.stringify({ text: 'ok', charts: scope(catalog).length, fallback: fallen.map((c) => c.number),
+console.log(JSON.stringify({ text: 'ok', charts: scope(catalog).length, fallback: fallen.map((c) => c.number), heatmap_cells: cellsMeasured,
   high_links: { charts: highGuards.length + highRefused.length, refused: highRefused.map((h) => h.chart), guard_fails_on_high_links_alone: highOnlyFails }, checks }));
 if (opt.textOnly) process.exit(0);
 
@@ -343,6 +425,12 @@ assert.equal(C.n, manifest.analysis_n, 'The story cohort (no duplicate-edition s
     shape: sum(C.shapeKeep), shape_editions_left_out: C.shapeFlagged.length, exact_age: sum(C.exactAgeOk), exact_age_editions: C.granular.size,
   }, 'The cohort counts in the charts manifest');
   checks++;
+}
+// Chart 1's five windows, recounted minute by minute from the cohort (December 22, 2026).
+for (const [mark, start, counts] of markWindows) {
+  const mine = new Array(30).fill(0);
+  for (let i = 0; i < C.n; i++) { const k = Math.floor(C.finish[i] / 60) - start; if (k >= 0 && k < 30) mine[k]++; }
+  assert.deepEqual(counts, mine, `Chart 1, ${mark}: its minutes from the cohort`); checks++;
 }
 const H = require('./charts/helpers.cjs')(C);
 const recounts = {};

@@ -95,16 +95,9 @@
 
 /* Elevation: without section paces, no pace blocks. The route's totals under the chart, one line. */
 .course-elevation-plain .pace-blocks { display: none; }
-/* The blocks are ink tints (the site-ten spec, section 0.2: no second hue; until December 19, 2026 the blue-to-pink pace
-   ramp): a 5K run slower than the same 5K elsewhere is the quiet fill, a quicker or level one an outline, the stretch
-   the heading names outlined in ink. No block prints a "%": the line above them names the unit (a block too narrow for
-   it had dropped it alone, "+2" beside "+4%"), and the readout says it in words. */
-.course-page #elevation .viz-frame .pace-block { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); }
-.course-page #elevation .viz-frame .pace-block.is-slower { background: var(--fill-quiet); box-shadow: inset 0 0 0 1px var(--mark-quiet); }
-.course-page #elevation .viz-frame .pace-block.is-focus { box-shadow: inset 0 0 0 2px var(--ink); }
+/* The blocks are the frame's ink tints (chart-frame.css). None prints a "%": the line above them names the unit (a block
+   too narrow for it had dropped it alone, "+2" beside "+4%"), and the readout says it in words. */
 .course-page #elevation .viz-frame .pace-pct { display: none; }
-/* The readout's second key is a phrase: it wraps beside the steppers, never under them. */
-.course-page #elevation .viz-frame .readout-side dt { white-space: normal; text-wrap: pretty; }
 .course-page #elevation .pace-blocks-title { margin: 12px 0 0; font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
 /* The climb the heading names is washed in ink, its blocks outlined in ink: slower is never orange (spec 1.3), and a
    signal-tinted wash over the ramp's slower blocks read close to orange (round 6). */
@@ -119,7 +112,6 @@
 @container (min-width: 300px) { .viz-frame.dumbbell.course-types .dumbbell-rows { grid-template-columns: auto minmax(0, 1fr) 3rem; } }
 /* One hue (the site-ten spec, section 0.2): the glyphs draw quiet, ink on the row the heading names; the dots are ink
    and grey (CoursePacing), orange only on that row. */
-.course-page .course-types .type-glyph path { stroke: var(--mark-quiet); }
 .course-page .course-types .is-highlight .type-glyph path { stroke: var(--ink); }
 .course-types .dumbbell-label { display: inline-flex; align-items: center; gap: var(--s-2); }
 .course-types .dumbbell-label > span { min-width: 0; }

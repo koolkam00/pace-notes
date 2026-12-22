@@ -17,7 +17,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     title: "Boston's field: packed in front, long behind",
     takeaway: (v) => ({
       guard: n(v.boston_min) > n(v.next_max) && n(v.ratio) > 1.25 * n(v.typ) && n(v.ratio) > 1.25 * n(v.typ_ed) && n(v.other_eds) >= 20 && n(v.men_ratio) > 1.5 && n(v.women_ratio) > 1.5,
-      headline: `In the typical Boston edition, the 90th percentile finish trails the median *${ratio(n(v.ratio), 1)} as far* as the 10th leads it; elsewhere, ${ratio(n(v.typ_ed), 1)}.`,
+      headline: `In Boston, the 90th percentile finish trails the median *${ratio(n(v.ratio), 1)} as far* as the 10th leads it; elsewhere, ${ratio(n(v.typ_ed), 1)}.`,
       fallback: "How far each race's 10th and 90th percentile finishes sit from its median.",
     }),
   },
@@ -48,6 +48,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     }),
   },
   'late-climber-came-in-first': {
+    pageNotes: () => [], // the axis title says it on the page
     title: 'Level at 40K? Behind at 30K usually ends ahead',
     takeaway: (v) => ({
       guard: n(v.share) > 0.6 && n(v.eds_above_half) === n(v.eds) && n(v.eds) >= 100 && n(v.g30_60) > 0.5 && n(v.g10) > n(v.g30_60),
@@ -68,7 +69,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     title: 'Pairs in step at every mat are closer in age',
     takeaway: (v) => ({
       guard: n(v.ratio) > 2 && n(v.eds_obs_gt_exp) === n(v.eds_100) && n(v.n_pairs) >= 100 && n(v.hump) > 1 && n(v.trough) < 1 && n(v.back) >= 25,
-      headline: `Pairs of finishes in step at every mat were within two years in recorded age *${ratio(n(v.ratio), 1)}* as often as pairs level only at the finish.`,
+      headline: `Pairs in step at every mat were within two years in recorded age *${ratio(n(v.ratio), 1)}* as often as pairs level only at the finish.`,
       fallback: 'How far apart in recorded age pairs of finishes in step at every mat were, against pairs level only at the finish.',
     }),
   },
@@ -77,7 +78,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     title: 'Pairs in step once are often in step again',
     takeaway: (v) => ({
       guard: n(v.n_later) >= 100 && n(v.again) >= 0.2 && n(v.again4) >= 0.2 && n(v.ctrl_later) >= 100 && n(v.again) > 20 * n(v.ctrl_again) && n(v.ctrl_again) < n(v.under),
-      headline: `When two records linked by name ran in step at every mat, they were in step again in *${pct(n(v.again))}* of the later editions both finished.`,
+      headline: `Two records linked by name, once in step at every mat, were in step again in *${pct(n(v.again))}* of later editions both finished.`,
       fallback: 'How often two records linked by name that ran in step at every mat were in step again in a later edition.',
     }),
   },

@@ -103,7 +103,7 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
  * place (the pacing types' continuation of the home page's guess). With no figure, sentence or instrument (the race
  * replay, whose replay is its reading), the hairline under the H1 goes too, so the H1 sits straight over the children.
  */
-export function StoryHero({ path, title, dek, figure, figures, variant, unitLine, sentence, instrument, fallback, stacked = false, label = 'The reading', crumbs, children }: {
+export function StoryHero({ path, title, dek, figure, figures, variant, unitLine, sentence, instrument, fallback, stacked = false, label = 'The reading', id, crumbs, children }: {
   path: string; title: ReactNode; dek?: ReactNode; figure?: Figure; figures?: [Figure, Figure]; variant?: 'figure' | 'pair';
   unitLine?: ReactNode; sentence?: ReactNode; instrument?: ReactNode; fallback?: boolean;
   /** The instrument runs under the figure across the whole column at every width, as on a phone: a scale (a ruler, a
@@ -111,13 +111,15 @@ export function StoryHero({ path, title, dek, figure, figures, variant, unitLine
    *  half). A block instrument (a legend, a waffle) sits beside the figure from 900 px instead. */
   stacked?: boolean;
   label?: string;
+  /** Names the opener as the rail's first row (/half, whose rail has no row for the page itself). */
+  id?: string;
   /** The crumbs over the H1: the page's chapter (ChapterCrumbs) by default; a page off the chain (/half) passes its own. */
   crumbs?: ReactNode;
   children?: ReactNode;
 }) {
   const bare = !figure && !figures && !sentence && !instrument;
   return (
-    <section className={`story-hero-beat${bare ? ' is-bare' : ''}`} data-track-section="hero" data-beat={label}>
+    <section className={`story-hero-beat${bare ? ' is-bare' : ''}`} id={id} data-track-section="hero" data-beat={label}>
       {/* Every page in the chain sets its H1 at one size (round 4: stories 84 px beside analyses' and tools' 68 px
           read as two sites in one chapter): the title size. */}
       <Reading crumbs={crumbs ?? <ChapterCrumbs path={path} />} title={typeof title === 'string' ? rich(title) : title} titleSize="title" dek={dek}
