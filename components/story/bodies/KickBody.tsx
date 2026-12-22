@@ -75,9 +75,9 @@ export default function KickBody() {
             xDomain={[cx[0] - (cx[cx.length - 1] - cx[0]) / 5, cx[cx.length - 1]]} gridSide="left" yDomain={[0, gTop]}
             layers={[{ id: 'gap', label: 'Minutes later', series: [{ id: 'gap', values: gap }], band: { lo: gap.map(() => 0), hi: gap },
               labels: [
-                // The range's two ends, each on a point on the line: the low end under its point (the H1's line runs
-                // just above it), the high end over its own.
-                { x: cx[lowAt], y: gap[lowAt], text: `+${Math.round(gap[lowAt])}`, tone: 'ink', priority: 3, prefer: 'below', gap: 8 },
+                // The range's two ends, each over its own point on the line (under the low one stands the grid's
+                // "10 min", which it covered on a narrow plot).
+                { x: cx[lowAt], y: gap[lowAt], text: `+${Math.round(gap[lowAt])}`, tone: 'ink', priority: 3, prefer: 'above', gap: 12 },
                 { x: cx[highAt], y: gap[highAt], text: `+${Math.round(gap[highAt])}`, tone: 'ink', priority: 3, prefer: 'above' },
               ],
               points: [{ x: cx[lowAt], y: gap[lowAt], kind: 'compare' }, { x: cx[highAt], y: gap[highAt], kind: 'compare' }] }]}
