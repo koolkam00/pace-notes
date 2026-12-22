@@ -18,13 +18,8 @@
    on a phone, where the row's bottom margin is -2 px, and 12 px from 900 px, where it is 8 px. From 1180 px a page with
    the chapter rail has no crumb row, so it takes --title-top too. The home hero, a course's opening and a chart's frame
    keep their own offset.
-   Set here, over the values tokens.css gives --page-top, because the share cards' stamps hash tokens.css and
-   pages/charts.css (scripts/build-chart-cards.cjs): a page's spacing is no input of a card, and an edit there would
-   mark every card changed. The chart page's two rules below sit here for the same reason. */
-:root { --page-top: 10px; }
-@media (min-width: 900px) {
-  :root { --page-top: 12px; }
-}
+   The two values are in tokens.css. The chart page's two rules below sit here, not in pages/charts.css, because the
+   share cards' stamps hash that file (scripts/build-chart-cards.cjs) and a page's spacing is no input of a card. */
 @media (max-width: 899.98px) {
   .main-content > .chart-page { padding-top: var(--page-top); }
   .chart-page h1.cframe-title { margin-top: -2px; }
