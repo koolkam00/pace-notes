@@ -293,6 +293,9 @@
 @media (min-width: 900px) { .tool-answer > .tool-copy { margin-top: calc(-1 * var(--s-6)); } }
 /* The closed "How these were measured" row before the end strip: the strip's own rule closes it. */
 .tool-page .values-how.is-door { border-bottom: 0; }
+/* A closed table fold directly over it is one row under one rule, as any two folds are. */
+.tool-results > .values:not([open]) + .values-how.is-door { margin-top: calc(-1 * var(--s-6)); }
+@media (min-width: 900px) { .tool-results > .values:not([open]) + .values-how.is-door { margin-top: calc(-1 * var(--s-7)); } }
 
 /* ---------- The goal bar (phones) ---------- */
 .tool-goalbar { display: none; }
