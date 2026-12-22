@@ -294,5 +294,5 @@ export function OverDouble({ min, max, ticks, typical, half, under, label }: {
 export function HalfActions({ slug, title }: { slug: string; title: string }) {
   const name = [`${slug}.png`, `half-${slug}.png`].find((f) => fs.existsSync(path.join(process.cwd(), 'public/charts/cards', f)));
   if (!name) return null;
-  return <FrameActions share={{ title: `${title} | Pace Notes`, image: `/charts/cards/${name}`, imageName: `pace-notes-${slug}.png` }} />;
+  return <FrameActions share={{ title: `${title} | Pace Notes`, image: `/charts/cards/${name}`, imageName: `pace-notes-${slug}.png`, main: false }} />;
 }

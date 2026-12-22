@@ -88,8 +88,13 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
   const gutter = ends.length ? Math.min(130, Math.max(...ends.map((se) => tw(se.label, T.label, 'i600'))) + 10) : 6;
   const b = box(W, height, s.x, gutter);
   const xs = scale(s.x.min, s.x.max, b.left + 2, b.right);
-  const ys = s.y.invert ? scale(s.y.min, s.y.max, b.top + 8, b.bottom) : scale(s.y.min, s.y.max, b.bottom, b.top + 8);
   const yt = axisTicks(s.y, ctx, 4), xt = axisTicks(s.x, ctx, 5);
+  // On the page the plot starts at its top gridline or its highest point, whichever is higher, as a histogram's does:
+  // the drawing's own room over the lines read as an empty band under the axis title (chart 9, December 22, 2026).
+  const peak = Math.max(...yt, ...s.series.flatMap((se) => se.points.map((q) => q[1])), ...(s.refs ?? []).filter((rf) => rf.axis === 'y').map((rf) => rf.value));
+  const yMax = ctx.page && !s.y.invert ? Math.min(s.y.max, peak) : s.y.max;
+  if (ctx.page && !s.y.invert) b.top = pageTop(b.top, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8));
+  const ys = s.y.invert ? scale(s.y.min, s.y.max, b.top + 8, b.bottom) : scale(s.y.min, yMax, b.bottom, b.top + 8);
   const order = [...s.series].sort((a, c) => rank(a.tone) - rank(c.tone));
   const endY = relax(ends.map((se) => ys(se.points[se.points.length - 1][1])), 17, b.top, b.bottom);
   const node = (

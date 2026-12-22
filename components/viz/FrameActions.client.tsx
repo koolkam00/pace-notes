@@ -16,22 +16,22 @@ export default function FrameActions({ rows, table, share }: {
   /** The table twin and its row count; left out for a frame whose numbers sit elsewhere on the page. */
   rows?: number;
   table?: ReactNode;
-  /** The page's title for the share sheet, and the card to save (null while it is withdrawn). `link: false` leaves Share to the page's own share row. */
-  share?: { title: string; image: string | null; imageName?: string; link?: boolean };
+  /** The page's title for the share sheet, and the card to save (null while it is withdrawn). `main: false` on a page whose own share row (counted by verify-seo) stands elsewhere. */
+  share?: { title: string; image: string | null; imageName?: string; main?: boolean };
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const { copy, save, saveWords, copyWords, said, share: onShare, onSave } = useShare({ title: share?.title ?? '', image: share?.image, imageName: share?.imageName });
   return (
     <>
-      <div className="frame-acts" data-share-row={share && share.link !== false ? '' : undefined}>
+      <div className="frame-acts" data-share-row={share && share.main !== false ? '' : undefined}>
         {table ? (
           <button type="button" className="frame-act js-only-act" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
             Table<small>{(rows ?? 0).toLocaleString('en-US')} {rows === 1 ? 'row' : 'rows'}</small><span className="frame-glyph" aria-hidden="true" />
           </button>
         ) : null}
         {share?.image ? <a className={`frame-act${save === 'done' ? ' is-done' : ''}`} href={share.image} download={share.imageName} aria-disabled={save === 'busy' || undefined} onClick={onSave}>{saveWords}</a> : null}
-        {share && share.link !== false ? <button type="button" className={`frame-act is-share js-only-act${copy === 'done' ? ' is-done' : ''}`} onClick={onShare}>{copy === 'idle' ? 'Share' : copyWords}</button> : null}
+        {share ? <button type="button" className={`frame-act is-share js-only-act${copy === 'done' ? ' is-done' : ''}`} onClick={onShare}>{copy === 'idle' ? 'Share' : copyWords}</button> : null}
         {share ? <span className="sr-only" role="status">{said}</span> : null}
       </div>
       {table ? <div className="frame-table" id={id} hidden={!open}>{table}</div> : null}
