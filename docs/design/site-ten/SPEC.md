@@ -392,6 +392,13 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *Data panel:* "9% of 14,799 Boston finishes that were on 4:00 pace through 20K went on to make 4:00." and, under the strip, what a ring is.
 - *Pace card page:* the kicker ("Plan a race · Boston · 4:00") and the caption under the phone are gone, since the picture carries both; the dek is one line, "For your lock screen: find the next mat, read the clock." On desktop it is a centred dialog with both looks whole, not a drawer that cut the card.
 
+**December 22, 2026 (review round 3, section 8).** Compare your finish on desktop.
+
+- *No ink rule* over the answer column, or under the title: the page starts as its sibling, the planner, does.
+- *The door* stands at the foot of the left column and names a chosen race; the course sentence's place holds the same time in the wider group when the comparison is narrowed.
+- *Under the picture:* "Also counted: {28,913} finishes outside 2:00 to 7:00."
+- *Near an edge* both shares stand on the ring's open side.
+
 **December 22, 2026 (review round 3, section 9 and the information pages).**
 
 - *Menu from 600 to 999 px:* not a sheet. A 420 px panel hangs from the header at the right gutter, Close stands where the Menu button was, there is no grab bar, and the header stays clear of the scrim. On a phone on its side the rows are 48 px and the panel scrolls inside.

@@ -1292,6 +1292,11 @@ if (html) {
   // its place and the count of its editions, the reading's figure only under race.reading's guard, the median by year
   // under race.range's heading, every edition with its labels and its figures against the race file, the runner search
   // and the planner with no preset, the closing stack; no pacing word in the page's own text, no other section.
+  // Where a race is held: the reviewed table's place where the directory's key states no city, else the directory's (2026-12-22).
+  const PLACES = JSON.parse(fs.readFileSync(path.join(root, 'analysis/race-places.json'), 'utf8')).places;
+  const placeFor = (race) => PLACES.find((p) => p.label === race.label)?.place ?? race.place ?? '';
+  // A race as the site names it: its name (its label where the platform's title misleads), no separator left at either end.
+  const shownName = (race) => ((race.flags ?? []).includes('title_misleads') ? race.label : race.name).replace(/^[\s,:–—-]+|[\s,:–—-]+$/g, '');
   const RESULTS_SECTIONS = ['finish-times', 'editions', 'find', 'other-courses'];
   const PACING = /\b(?:pac(?:e|es|ed|ing)|splits?|slowdowns?|checkpoints?|fades?|negative split)\b/i;
   for (const rp of RESULTS) {
@@ -1303,7 +1308,7 @@ if (html) {
     const main = /<main\b[\s\S]*<\/main>/.exec(body)?.[0] ?? '';
     const race = raceFileOf(rp.slug);
     const live = race.editions.filter((e) => e.review !== 'copy');
-    const name = (race.flags ?? []).includes('title_misleads') ? race.label : race.name;
+    const name = shownName(race);
     const city = race.label;
     const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)];
     check(h1.length === 1 && innerText(h1[0][1]) === name, where, `the H1 is not the race "${name}"`);
@@ -1315,7 +1320,7 @@ if (html) {
     const dek = textOf(/<p class="hero-dek">([\s\S]*?)<\/p>/.exec(hero)?.[1] ?? '');
     // 2026-12-22 (the site-ten review, round 2): the course page's own top. The place only where the race's name does not say it, and the
     // "Finish times only" label at the end of the same line.
-    check(norm(dek) === norm(`${race.place && !name.includes(race.place) ? `${race.place} · ` : ''}${said('race.editions', city)}${rp.with_checkpoint_times === 0 ? ` ${T.FINISH_TIMES_ONLY}` : ''}`), where, `the dek "${dek}"`);
+    check(norm(dek) === norm(`${placeFor(race) && !name.includes(placeFor(race)) ? `${placeFor(race)} · ` : ''}${said('race.editions', city)}${rp.with_checkpoint_times === 0 ? ` ${T.FINISH_TIMES_ONLY}` : ''}`), where, `the dek "${dek}"`);
     check(/^<section class="night course-top/.test(hero) && /<a class="course-back" href="\/courses">/.test(hero) && !/reading-crumbs/.test(body) && !/data-reading/.test(body) && !/class="chapter-(?:end|next)[" ]/.test(main), where, 'the top is not the course page\'s, or a chapter kicker, card or reading bar is on the page');
     check((hero.match(/class="btn btn-primary/g) ?? []).length === 1 && /<a\b[^>]*href="\/tools\/plan"[^>]*>(?:<[^>]+>)*Plan your race</.test(hero), where, 'the hero has not its one action');
     check(/id="finish-times"/.test(hero) === live.filter((e) => typeof e.median_s === 'number').length >= 3, where, 'the median by year is not in the hero');
@@ -1393,7 +1398,7 @@ if (html) {
     // Every course page, full or list-only, A to Z.
     const alpha = [...PAGES].sort((a, b) => a.localeCompare(b));
     // The ItemList names every race with a page (course and results pages, November 19, 2026), A to Z by the name its row shows.
-    const resultsNamed = RESULTS.map((p) => { const r = raceFileOf(p.slug); const name = (r.flags ?? []).includes('title_misleads') ? r.label : r.name; return { key: name, slug: p.slug, name }; });
+    const resultsNamed = RESULTS.map((p) => { const name = shownName(raceFileOf(p.slug)); return { key: name, slug: p.slug, name }; });
     const listed = [...alpha.map((city) => ({ key: city, slug: slugOf(city), name: null })), ...resultsNamed].sort((a, b) => a.key.localeCompare(b.key));
     const raceOf = (city) => facts.get(city)?.race ?? (((cohort.editions.filter((e) => e.city === city && e.race).sort((a, b) => a.year - b.year).at(-1) ?? {}).race) || `${city} Marathon`).replace(/^PZU\s+/, '');
     check(list && list.numberOfItems === listed.length && list.itemListElement.length === listed.length && listed.length === RACE_PAGES.length, where, 'no ItemList of every race with a page');
@@ -1405,7 +1410,8 @@ if (html) {
     // editions, in whole percent), and no row carries coverage copy.
     const rows = new Map([...markup(full).matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].filter((m) => attr(m[1], 'class') === 'course-index-row')
       .map((m) => [(attr(m[1], 'href') ?? '').replace(/^\/courses\//, ''), m[2]]));
-    check(rows.size === PAGES.length + RESULTS.length, where, `${rows.size} rows for ${PAGES.length} course pages and ${RESULTS.length} results pages`);
+    // 2026-12-22: a course whose page has no finish time is a link under "Every marathon", not a row with nothing to say.
+    check(rows.size === PAGE_CITIES.length + RESULTS.length, where, `${rows.size} rows for ${PAGE_CITIES.length} course pages and ${RESULTS.length} results pages`);
     // A results page's row: its figure the race's reading where race.reading's guard holds, else a dash; no pacing word.
     for (const rp of RESULTS) {
       const row = rows.get(rp.slug) ?? '';
@@ -1419,7 +1425,7 @@ if (html) {
       // of its editions by tier ("6 editions: 5 verified, …") is on the race's own page.
       const own = raceFileOf(rp.slug).editions.filter((e) => e.review !== 'copy'), n1 = new Set(own.map((e) => e.year)).size;
       const meta = textOf(/<span class="course-index-meta">([\s\S]*?)<\/span><\/span>/.exec(row)?.[1] ?? '').replace(/\u00a0/g, ' ');
-      check(own.length === n1 && new RegExp(`(?:^| )${n1} ${n1 === 1 ? 'year' : 'years'}$`).test(meta) && !/verified|editions/i.test(meta), where, `the ${rp.label} row's small line "${meta}" against ${n1} years`);
+      check(own.length === n1 && new RegExp(`(?:^| )${n1} ${n1 === 1 ? 'year' : 'years'}$`).test(meta) && !/verified|editions/i.test(meta) && meta.replace(/ · /, ' ') === `${placeFor(raceFileOf(rp.slug)) ? `${placeFor(raceFileOf(rp.slug))} ` : ''}${n1} ${n1 === 1 ? 'year' : 'years'}`, where, `the ${rp.label} row's small line "${meta}" against ${n1} years`);
     }
     // Every marathon: the on-demand list, inside an element recordings leave out (AGENTS rule 18), with its filter;
     // none of its rows is in the first load (the list is fetched from directory.json), and no sort by tier exists.
@@ -1439,27 +1445,33 @@ if (html) {
       // (Merged the same day with the index pages' review: the box is at the top of the page and says the count, and
       // "Every marathon" holds the one button that asks for all of them; both counts are the directory's.)
       const all = textOf(/<button\b[^>]*class="[^"]*race-finder-all[^"]*"[^>]*>([\s\S]*?)<\/button>/.exec(every)?.[1] ?? '');
-      check(all === `Show all ${dirRaces.toLocaleString('en-US')} marathons`, where, `the list's button "${all}" against ${dirRaces} races in the directory`);
+      // 2026-12-22: it opens the first fifty, so it no longer promises all of them; the count stands in the heading.
+      check(all === 'Browse the list', where, `the list's button "${all}" against ${dirRaces} races in the directory`);
       check(new RegExp(`placeholder="Search ${dirRaces.toLocaleString('en-US')} marathons"`).test(find), where, `the search box's count against ${dirRaces} races in the directory`);
       check(!/courses-jump|Find any marathon/.test(full) && (full.match(/type="search"/g) ?? []).length === 1, where, 'more than one search entry on /courses');
       check(!/data-reading/.test(full), where, 'the reading bar is on /courses');
     }
     check(!/sort[^"]*tier|tier[^"]*sort/i.test(every), where, 'a sort by tier');
-    // A list-only course's row: its name, "No pacing figures" and no figure from the data files.
-    for (const city of LIST_CITIES) {
-      const row = rows.get(slugOf(city)) ?? '';
-      check(!/<data\b/.test(row) && /No pacing figures/.test(textOf(row)) && !/\d/.test(textOf(row)), where, `the ${city} row prints a figure, or does not say that the course has none: "${textOf(row)}"`);
+    // 2026-12-22: the list-only courses, named with what their pages lack, in the line under "Every marathon".
+    {
+      const line = /<p class="course-index-key">([\s\S]*?)<\/p>/.exec(every)?.[1] ?? '';
+      const linked = [...line.matchAll(/<a\b([^>]*)>/g)].map((m) => attr(m[1], 'href')).filter((h) => h?.startsWith('/courses/')).sort();
+      check(JSON.stringify(linked) === JSON.stringify(LIST_CITIES.map((c) => `/courses/${slugOf(c)}`).sort()) && (!LIST_CITIES.length || /without finish times/.test(textOf(line))), where, `the courses without finish times are not linked under "Every marathon": ${linked}`);
     }
     for (const city of PAGE_CITIES) {
       const row = rows.get(slugOf(city)) ?? '';
-      const d = /<data\b([^>]*)>([\s\S]*?)<\/data>/.exec(row);
+      const data = [...row.matchAll(/<data\b([^>]*)>([\s\S]*?)<\/data>/g)], d = data.find((m) => attr(m[1], 'data-k') === 'slowdown.r');
       const s0 = facts.get(city).s.slowdown;
+      { // 2026-12-22: under A–Z, the page's first view, the median finish (a share with no unit a newcomer knows was the default).
+        const m0 = facts.get(city).s.median_s, min = Math.floor(m0 / 60), md = /<span class="f-median">([\s\S]*?)<\/data>/.exec(row)?.[0] ?? '', t = data.find((m) => attr(m[1], 'data-k') === `median@${slugOf(city)}`);
+        check(md && t && attr(t[1], 'value') === String(m0) && innerText(t[2]) === `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`, where, `the ${city} row's median finish ${t ? innerText(t[2]) : 'is missing'} against ${m0} s`);
+      }
       check(d && attr(d[1], 'data-k') === 'slowdown.r' && attr(d[1], 'value') === String(s0) && innerText(d[2]) === F.pct0(s0), where, `the ${city} row: ${d ? innerText(d[2]) : 'no share'} against the page's ${F.pct0(s0)}`);
-      // 2026-12-22: "13 years · 114 ft climb": the years the figures rest on, "counted" where the race has more on record.
+      // 2026-12-22: "13 years · 114 ft climb": the years the figures rest on (round 3: no "counted", a word that asked why).
       {
-        const n1 = facts.get(city).s.editions, live = raceFileOf(slugOf(city)).editions.filter((e) => e.review !== 'copy').length;
+        const n1 = facts.get(city).s.editions;
         const line = textOf(/<span class="m-default">([\s\S]*?)(?:<\/span>)/.exec(row)?.[1] ?? '').replace(/\u00a0/g, ' ').split(' · ')[0].trim();
-        check(line === `${n1} ${n1 === 1 ? 'year' : 'years'}${live > n1 ? ' counted' : ''}`, where, `the ${city} row's years "${line}" against ${n1} counted of ${live}`);
+        check(line === `${n1} ${n1 === 1 ? 'year' : 'years'}`, where, `the ${city} row's years "${line}" against ${n1}`);
         // The start temperature: the middle of the race mornings the course page uses, in degrees Fahrenheit, and their range.
         const t = courses.weather.editions.filter((e) => e.city === city).map((e) => e.temp).sort((a, b) => a - b), f1 = (c) => (c * 1.8 + 32).toFixed(0);
         const mid = t.length ? (t[Math.floor((t.length - 1) / 2)] + t[Math.ceil((t.length - 1) / 2)]) / 2 : null;
@@ -1469,8 +1481,7 @@ if (html) {
       }
       check(!/with complete splits|supplied/i.test(textOf(row)), where, `the ${city} row carries coverage copy: "${textOf(row)}"`);
     }
-    // The list opens A–Z (the share's order is course comparison's finding; critic round 4), under a key saying what
-    // the figure is, and the courses with fewer than three editions are marked (their share drawn quieter).
+    // The list opens A–Z (the share's order is course comparison's finding; critic round 4), and the courses with fewer than three editions are marked (their share drawn quieter).
     const index = /<ol class="course-index"[^>]*>([\s\S]*?)<\/ol>/.exec(markup(full));
     const order = [...(index?.[1] ?? '').matchAll(/href="\/courses\/([^"?#]+)/g)].map((m) => m[1]);
     // 2026-12-19: the sorted list holds the courses with pacing figures only; a course whose page lists its editions
@@ -1479,33 +1490,32 @@ if (html) {
     check(index && /data-sort="az"/.test(index[0]) && JSON.stringify(order) === JSON.stringify(alphaFull.map(slugOf)), where, `the list does not open A–Z: ${order.join(', ')}`);
     const second = /<ol class="course-index is-results"[^>]*>([\s\S]*?)<\/ol>/.exec(markup(full))?.[1] ?? '';
     const secondOrder = [...second.matchAll(/href="\/courses\/([^"?#]+)/g)].map((m) => m[1]);
-    const secondWant = [...resultsNamed.map((r) => ({ key: r.name, slug: r.slug })), ...LIST_CITIES.map((c) => ({ key: [...rows.keys()].includes(slugOf(c)) ? textOf(/<span class="course-index-name">([\s\S]*?)<\/span>/.exec(rows.get(slugOf(c)))?.[1] ?? c) : c, slug: slugOf(c) }))].sort((a, b) => a.key.localeCompare(b.key)).map((r) => r.slug);
-    check(JSON.stringify(secondOrder) === JSON.stringify(secondWant), where, `the second list is not the results pages and the list-only courses, A–Z: ${secondOrder.join(', ')}`);
+    const secondWant = [...resultsNamed].map((r) => ({ key: r.name, slug: r.slug })).sort((a, b) => a.key.localeCompare(b.key)).map((r) => r.slug);
+    check(JSON.stringify(secondOrder) === JSON.stringify(secondWant), where, `the second list is not the results pages, A–Z: ${secondOrder.join(', ')}`);
     // The counts the page prints are the lists' own rows, and they add up to every race with a page. 2026-12-22: the headings
-    // name the lists ("Full course pages", "Results by year") with the count after them in small, and the dek says what a
-    // page shows, so it holds no count.
-    const h2s = [...markup(full).matchAll(/<h2[^>]*class="courses-h2"[^>]*>([^<]*)<span class="courses-n">([\d,]+)<\/span><\/h2>/g)].map((m) => [m[1].trim(), m[2]]);
+    // say how many and what of in words ("26 courses, start to finish"; "Full course pages 26" named our templates), and
+    // the dek says what a page shows, so it holds no count.
+    const h2s = [...markup(full).matchAll(/<h2[^>]*class="courses-h2"[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => textOf(m[1]).replace(/\s+/g, ' ').trim());
     const everyRace = F.count(N.getNugget('courses.index').values.races);
-    check(JSON.stringify(h2s) === JSON.stringify([['Full course pages', String(order.length)], ['Results by year', String(secondOrder.length)], ['Every marathon', everyRace]]), where, `the lists' headings read ${JSON.stringify(h2s)}; their rows ${order.length}, ${secondOrder.length} and ${everyRace}`);
-    check(order.length + secondOrder.length === RACE_PAGES.length, where, `the lists hold ${order.length} + ${secondOrder.length} of ${RACE_PAGES.length} pages`);
+    check(JSON.stringify(h2s) === JSON.stringify([`${order.length} courses, start to finish`, `${secondOrder.length} more races and their median finish`, `Every marathon ${everyRace}`]), where, `the lists' headings read ${JSON.stringify(h2s)}; their rows ${order.length}, ${secondOrder.length} and ${everyRace}`);
+    check(order.length + secondOrder.length + LIST_CITIES.length === RACE_PAGES.length, where, `the lists hold ${order.length} + ${secondOrder.length} and ${LIST_CITIES.length} without finish times of ${RACE_PAGES.length} pages`);
     // The figure has a label in the words of its sort at the head of every column (three in the markup, the style sheet shows
     // as many as there are columns; read out once), and no chapter plate or reading bar. 2026-12-22: one label over the
     // last of three columns left two unlabelled; "sustained slowdown" links its definition in the line over the list.
-    check(/<p class="course-index-head"><span>Sustained slowdown<\/span><span aria-hidden="true">Sustained slowdown<\/span><span aria-hidden="true">Sustained slowdown<\/span><\/p>/.test(markup(full)), where, 'no label at the head of each column over the share');
+    check(/<p class="course-index-head"><span>Median finish<\/span><span aria-hidden="true">Median finish<\/span><span aria-hidden="true">Median finish<\/span><\/p>/.test(markup(full)), where, 'no label at the head of each column over the median finish');
     check(!/data-reading=|class="chapter-end"|reading-crumbs/.test(markup(full)), where, 'an index page carries the chapter plate, the reading bar or the chapter foot');
-    // 2026-12-22: a course without a route shows its city's initials (its empty slot read as a picture that failed).
+    // 2026-12-22 (round 3): a course without a route leaves its slot empty: letters are not a shape, and none is invented.
     for (const city of PAGE_CITIES) {
-      const face = /<span class="course-index-face">([\s\S]*?)<\/span>/.exec(rows.get(slugOf(city)) ?? '')?.[1] ?? '';
-      const initials = city.split(' ').map((w) => w[0]).join('');
-      check(/<svg\b[^>]*class="route-face/.test(face) || face === `<span class="course-index-initials" aria-hidden="true">${initials}`, where, `the ${city} row's face is neither its route nor "${initials}": ${face.slice(0, 80)}`);
+      const cell = /<span class="course-index-face">([\s\S]*?)<\/span><span class="course-index-name">/.exec(rows.get(slugOf(city)) ?? '')?.[1];
+      check(cell === '' || /^<svg\b[^>]*class="route-face/.test(cell ?? ''), where, `the ${city} row's face is neither its route nor empty: ${String(cell).slice(0, 80)}`);
     }
     check(!/<ol class="course-index is-foot"/.test(markup(full)), where, 'the A–Z list sets the fewer-edition courses apart');
     const fewMarked = [...(index?.[1] ?? '').matchAll(/<li class="is-few"><a\b[^>]*href="\/courses\/([^"?#]+)/g)].map((m) => m[1]).sort();
     // Fewer than three editions with a row, and the list-only courses (none): their place under the share's order is apart.
     const fewSlugs = PAGE_CITIES.filter((c) => facts.get(c).s.editions < 3).map(slugOf).sort();
     check(JSON.stringify(fewMarked) === JSON.stringify(fewSlugs), where, `the courses marked as fewer than three editions are ${fewMarked}, not ${fewSlugs}`);
-    const key = textOf(/<p class="course-index-key"[^>]*>([\s\S]*?)<\/p>/.exec(markup(full))?.[1] ?? '');
-    check(/share of finishes with a sustained slowdown\s*, in an average year/.test(key), where, `the list's key: "${key}"`);
+    // 2026-12-22 (round 3): the first view needs no key: a median finish is a figure a runner knows.
+    check(!/<p class="course-index-key"/.test(sectionOf(markup(full), 'pages') ?? ''), where, 'a key paragraph over the list on the page\'s first view');
     // One list (section 00): the H1 and the dek, then the courses. The spread across courses (19–46%) is course
     // comparison's finding alone, so /courses draws no reading figure (critic round 2).
     check(!/class="reading-figure/.test(markup(full)), where, '/courses draws a reading figure: the spread across courses belongs to course comparison');

@@ -1,4 +1,5 @@
 import type { ChartText } from '../types';
+import { shareText } from '../share';
 import { pct, time } from '@/lib/nuggets/format';
 
 const n = (v: number | string) => Number(v);
@@ -11,7 +12,7 @@ export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
     title: 'Even pace is rare, and rarer in slower finishes',
     takeaway: (v) => ({
       guard: n(v.share) < 0.12 && n(v.sub3) > 3 * n(v.share) && n(v.slow) < n(v.share) && n(v.n_slow) >= 100,
-      headline: `*${pct(n(v.sub3), 1)}* of finishes under 3:00 kept every 5K within ${pct(n(v.tol))} of their average pace; ${pct(n(v.share), 1)} of all finishes did, ${pct(n(v.slow), 1)} at 6:00+.`,
+      headline: `*${shareText(n(v.sub3))}* of finishes under 3:00 kept every 5K within ${pct(n(v.tol))} of their average pace; ${pct(n(v.share), 1)} of all finishes did, ${pct(n(v.slow), 1)} at 6:00+.`,
       fallback: 'Finishes that kept every 5K near their average pace, by finish time.',
     }),
   },

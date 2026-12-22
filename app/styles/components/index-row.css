@@ -39,9 +39,6 @@
   font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: var(--title); font-weight: 440; line-height: var(--title-line); letter-spacing: -.01em;
   color: var(--ink); text-wrap: pretty;
 }
-/* The arrow of a row with other links beside it: this one is the door. */
-.irow-go { width: 15px; height: 15px; margin-left: 7px; vertical-align: -.06em; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
-.irow:hover .irow-go { transform: translateX(3px); color: var(--ink); }
 /* Only the figures are tabular: in the words, tabular figures also set the hyphen and the comma on a figure's width. */
 .irow-line { grid-area: line; min-width: 0; font-family: var(--sans); font-size: .9375rem; font-weight: 400; line-height: 1.38; color: var(--ink-2); text-wrap: pretty; }
 /* A figure and its unit stay on one line. */
@@ -67,7 +64,6 @@
 .ig-needle { stroke: var(--ink); stroke-width: 1.5px; }
 .ig-needle.is-quiet { stroke: var(--mark-quiet); stroke-width: 1px; }
 .ig-needle.is-signal { stroke: var(--signal); stroke-width: 2px; }
-.ig-hollow { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5px; stroke-opacity: .6; }
 .ig-tick { stroke: var(--ink); stroke-width: 1.25px; }
 .ig-strap { stroke: var(--ink); stroke-width: 1.5px; stroke-dasharray: 3 2.5; }
 .igs-signal { stroke: var(--signal); }
@@ -119,7 +115,9 @@
 }
 /* A wide screen: more air. */
 @media (min-width: 900px) {
-  .index-hero { margin-bottom: var(--s-6); }
+  /* One gap under the head on every index page; what stands between (the charts' chips, the courses' search) has its own. */
+  .index-hero { margin-bottom: var(--s-8); }
+  .charts-hub .index-hero, .courses-page .index-hero { margin-bottom: var(--s-5); }
   .index-group + .index-group { margin-top: var(--s-8); }
   .irows.is-grid { column-gap: 56px; }
 }
@@ -127,18 +125,26 @@
 @media (min-width: 1180px) {
   .irows.is-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .irows.is-grid .irow { --title: 1.25rem; }
+  /* The chapters, the stories and the analyses: two, with room for a line of a hundred characters and a larger picture. */
+  .irows.is-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .irows.is-grid.is-two .irow { --title: 1.5rem; }
+  .irow.is-wide.has-lead { grid-template-columns: 64px minmax(0, 1fr) 144px; }
+  .irow.is-wide.has-lead .irow-title, .irow.is-wide.has-lead .irow-line { padding-right: var(--s-4); }
+  .irow.is-wide .iglyph { width: 144px; height: 72px; }
 }
 
 /* ---------- The charts' topics (app/charts/page.tsx): one radio a topic, drawn as a chip; no script ----------
    The row holds its place under the header while the list scrolls (it rides up with the header when that hides), and
-   scrolls sideways on a phone. The chosen topic's section stays and the others leave the page. A browser without :has()
-   cannot filter, so it shows no chips and every section. */
+   scrolls sideways under the chips' own 24 px edge fade where it does not fit. The chosen topic's rows and heading stay
+   and the others leave the page; under All there is no heading, only 1 to 100. A browser without :has() cannot filter,
+   so it shows no chips and every row. */
+.chart-topic-title { display: none; }
 .chart-topics { scroll-margin-top: calc(var(--header-h) + 76px); }
 .chart-filter { display: none; }
 @supports selector(:has(*)) {
 .chart-filter { display: block; position: sticky; top: var(--header-h); z-index: 2; min-width: 0; margin: 0 calc(-1 * var(--gutter)) var(--s-3); padding: 0; border: 0; background: var(--paper); transition: top calc(1ms + 279ms * var(--motion)) var(--ease-out); }
 html:has(.site-header[data-hidden]) .chart-filter { top: 0; }
-.chart-filter-row { display: flex; gap: 8px; padding: 8px var(--gutter); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); }
+.chart-filter-row { display: flex; gap: 8px; padding: 8px var(--gutter); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: calc(var(--gutter) + 24px); }
 .chart-filter-row::-webkit-scrollbar { display: none; }
 .chart-filter-chip { position: relative; flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--rule-strong); border-radius: var(--r-pill); color: var(--ink); font-family: var(--sans); font-size: .9375rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; }
 .chart-filter-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -147,23 +153,34 @@ html:has(.site-header[data-hidden]) .chart-filter { top: 0; }
 .chart-filter-chip:has(input:checked) { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .chart-filter-chip:has(input:checked) i { color: inherit; opacity: .72; }
 .chart-filter-chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.charts-hub:has(input[value="finish-times"]:checked) .chart-topics > section:not([data-theme="finish-times"]),
-.charts-hub:has(input[value="pacing"]:checked) .chart-topics > section:not([data-theme="pacing"]),
-.charts-hub:has(input[value="racing"]:checked) .chart-topics > section:not([data-theme="racing"]),
-.charts-hub:has(input[value="courses"]:checked) .chart-topics > section:not([data-theme="courses"]),
-.charts-hub:has(input[value="people"]:checked) .chart-topics > section:not([data-theme="people"]),
-.charts-hub:has(input[value="trends"]:checked) .chart-topics > section:not([data-theme="trends"]) { display: none; }
-/* One topic alone keeps no gap over it, whichever it is. */
-.charts-hub:has(.chart-filter input:not([value="all"]):checked) .index-group + .index-group { margin-top: 0; }
+.charts-hub:has(input[value="finish-times"]:checked) .chart-topics li:not([data-theme="finish-times"]),
+.charts-hub:has(input[value="pacing"]:checked) .chart-topics li:not([data-theme="pacing"]),
+.charts-hub:has(input[value="racing"]:checked) .chart-topics li:not([data-theme="racing"]),
+.charts-hub:has(input[value="courses"]:checked) .chart-topics li:not([data-theme="courses"]),
+.charts-hub:has(input[value="people"]:checked) .chart-topics li:not([data-theme="people"]),
+.charts-hub:has(input[value="trends"]:checked) .chart-topics li:not([data-theme="trends"]) { display: none; }
+.charts-hub:has(input[value="finish-times"]:checked) .chart-topic-title[data-theme="finish-times"],
+.charts-hub:has(input[value="pacing"]:checked) .chart-topic-title[data-theme="pacing"],
+.charts-hub:has(input[value="racing"]:checked) .chart-topic-title[data-theme="racing"],
+.charts-hub:has(input[value="courses"]:checked) .chart-topic-title[data-theme="courses"],
+.charts-hub:has(input[value="people"]:checked) .chart-topic-title[data-theme="people"],
+.charts-hub:has(input[value="trends"]:checked) .chart-topic-title[data-theme="trends"] { display: block; }
+/* The edge fade of a chip row that scrolls (components/chips.css), without a script: this one always ends past the edge. */
+@media (max-width: 899.98px) {
+  .chart-filter-row { -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - 24px), transparent); mask-image: linear-gradient(to right, var(--ink) calc(100% - 24px), transparent); }
+  .chart-filter-row::after { content: ''; flex: none; width: 8px; }
+}
 @media (min-width: 900px) {
-  .chart-filter { margin-bottom: var(--s-4); }
   .chart-filter-row { flex-wrap: wrap; overflow: visible; }
+  /* 48 px to the list: 40 and the row's own 8. */
+  .chart-filter { margin-bottom: 40px; }
 }
 @media (forced-colors: active) { .chart-filter-chip:has(input:checked) { background: Highlight; color: HighlightText; border-color: Highlight; } }
 }
 
 /* ---------- The doors at an index page's foot (components/ui/Doors.tsx) ----------
-   On the page's own columns: three on a desktop as its rows, two on /research as its chapters. The footer's 64 px margin
+   On the page's own columns: three on a desktop as its rows, two on /research as its chapters. Each a name and a short
+   line of what is behind it. The footer's 64 px margin
    is the one gap under them. */
 .doors { margin-top: var(--s-7); }
 .doors ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -172,9 +189,12 @@ html:has(.site-header[data-hidden]) .chart-filter { top: 0; }
 @media (min-width: 600px) { .doors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); } }
 @media (min-width: 900px) { .doors { margin-top: var(--s-8); } .doors ul { column-gap: 56px; } }
 @media (min-width: 1180px) { .doors ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .research-hub .doors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.door { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; padding: 8px 0; color: var(--ink); font-family: var(--sans); font-size: 1rem; font-weight: 600; line-height: 1.3; text-decoration: none; }
+.door { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; padding: 14px 0; color: var(--ink); font-family: var(--sans); font-size: 1rem; line-height: 1.3; text-decoration: none; }
+.door-text { display: grid; gap: 2px; min-width: 0; }
+.door-text > b { font-weight: 600; }
+.door-text > span { font-size: .9375rem; line-height: 1.38; color: var(--ink-2); }
 .door:hover { color: var(--ink); text-decoration: none; }
-.door:hover > span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.door:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .door:active { background-color: var(--paper-sunk); }
 .door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .door-go { flex: none; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }

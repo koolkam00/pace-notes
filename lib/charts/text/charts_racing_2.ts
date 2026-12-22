@@ -15,7 +15,7 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'front-settles-early': {
-    title: 'The middle of the field settles late',
+    title: 'Mid-field places settle late',
     takeaway: (v) => ({
       guard: n(v.d35) > n(v.d20) + 0.3,
       headline: `At 20K, only *${pct(n(v.d20))}* of mid-field finishes were already near their final place; by 35K, ${pct(n(v.d35))} were.`,
@@ -56,7 +56,7 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'warm-mornings-reshuffle': {
-    title: 'Warmest mornings: often more late reordering',
+    title: 'Warmest mornings: often more late place changes',
     takeaway: (v) => ({
       guard: n(v.warm_count) >= 0.5 * n(v.cities) && n(v.cool_count) === 0 && n(v.level_count) === n(v.cities) - n(v.warm_count) && n(v.cities) >= 10,
       headline: `In *${n(v.warm_count)} of ${n(v.cities)}* races compared, more of the order changed after 20K on the warmest morning than on the coolest.`,
