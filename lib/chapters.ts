@@ -11,6 +11,8 @@
  * no JavaScript.
  */
 import type { Marker } from '@/components/ui/MarkerBadge';
+import { PLACES } from './menu-places';
+import { countWord } from './nuggets/format';
 import type { NuggetFigure, NuggetId } from './nuggets/types';
 
 export type { NuggetId };
@@ -21,7 +23,7 @@ export type ChapterPage = {
   /** The canonical path, no query. */
   href: string;
   kind: PageKind;
-  /** At most 28 characters: the rail, the reading bar and "← previous". */
+  /** At most 28 characters: the rail and the reading bar. */
   short: string;
   /** The page's display title. */
   readonly title: string;
@@ -48,8 +50,6 @@ export type Chapter = {
   also?: { href: string; label: string }[];
   /** Pages that belong to the chapter without being in its chain: a path, or a prefix ending in "/". */
   children?: string[];
-  /** Where a child's "← previous" goes (default: the chapter's hub, else its last page). */
-  back?: string;
   /** The off-chain page a chapter's children belong to (/courses for the course pages): their way back, listed in the
    *  rail and the contents, never in the next chain (round 5: a directory was a stop the journey stalled on). */
   hub?: ChapterPage;
@@ -178,7 +178,7 @@ export const CHAPTERS: readonly Chapter[] = [
       tool('split-check', 'Split check', 'Split check', 'splitcheck.share'),
       page('/runners', 'runner', 'Find a runner', 'Find a runner', 'runner.yours', '/methodology#runner-search'),
     ],
-    children: ['/report'], back: '/runners',
+    children: ['/report'],
     lead: 'splitcheck.share', key: 'of finishes at one finish time had a sustained slowdown' },
   // The half opens the next one (October 29, 2026, docs/HALF_MARATHON.md): the marathons that followed a half, then
   // where runners improve, then the plan. Its reading is the chapter's lead, as every opener's is.
@@ -189,9 +189,7 @@ export const CHAPTERS: readonly Chapter[] = [
       tool('plan', 'Plan a race', 'Plan a race', 'plan.goal'),
     ],
     also: [{ href: '/tools/pace-band', label: 'Pace band' }, { href: '/tools/course-chooser', label: 'Course chooser' }, { href: '/tools/predictor', label: 'Finish-time predictor' }],
-    // The chapter's tools lead on to the planner (their next card) and back to the chapter's opener, as every other
-    // also-in-this-chapter page has a way back (round 6: theirs ended on "How we know" alone).
-    back: '/stories/half-to-full',
+    // The chapter's tools lead on to the planner (their next card).
     lead: 'half.extra', key: 'of marathons came in under double the half marathon before them' },
 ];
 
@@ -275,25 +273,24 @@ export function nextOf(path: string): Next | null {
   return following ? { page: following, chapter, opensChapter: false } : opener(chapter);
 }
 
-/** The page before this one: the previous page in the chain (across chapters), or for a child its chapter's way back. */
-export function prevOf(path: string): ChapterPage | null {
+/** A way back: always up, to the list or the page this one belongs to, in that place's own name. */
+export type Parent = { href: string; label: string };
+
+/**
+ * The page above this one, for the foot link with the left arrow (December 22, 2026: on some pages it had been the page
+ * before in the chain, which a visitor from the menu or a search had never seen). A page of the research goes back to
+ * the contents, a course page to its hub, the race report to the runner search, a tool to every tool (the planner is a row
+ * of that list too); any other place the menu names (/runners, /courses) has none, nor has a page outside the race. The next card carries the sequence.
+ */
+export function parentOf(path: string): Parent | null {
   const place = placeOf(path);
+  const here = cleanPath(path);
   if (!place) return null;
-  const { chapter } = place;
-  if ('child' in place) {
-    const live = livePages(chapter);
-    const here = cleanPath(path);
-    // The hub hands back to the chain's last page; its children hand back to the hub.
-    if (chapter.hub && chapter.hub.href !== here) return chapter.hub;
-    return live.find((p) => p.href === chapter.back) ?? lastOf(live) ?? null;
-  }
-  const before = lastOf(chapter.pages.slice(0, place.index).filter((p) => !p.pending));
-  if (before) return before;
-  for (const earlier of CHAPTERS.filter((c) => c.n < chapter.n).reverse()) {
-    const last = lastOf(livePages(earlier));
-    if (last) return last;
-  }
-  return null;
+  if (here.startsWith('/tools/')) return { href: '/tools', label: 'All tools' };
+  if (PLACES.some((p) => p.href === here)) return null;
+  if (here === '/report') return PLACES.find((p) => p.href === '/runners') ?? null;
+  if (place.chapter.hub && 'child' in place) return { href: place.chapter.hub.href, label: 'All courses' };
+  return { href: '/research', label: `All ${countWord(CHAPTERS.length)} chapters` };
 }
 
 /** "How we know" for any page in the race: its own anchor, or its child family's. */

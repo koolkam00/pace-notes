@@ -1,10 +1,9 @@
 import AnalyticsPreference from '@/components/AnalyticsPreference';
-import InfoNext from '@/components/InfoNext';
 import type { AnalyticsEvents } from '@/lib/analytics-policy';
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata = pageMetadata({
-  title: 'Privacy & Analytics | Pace Notes',
+  title: 'Privacy | Pace Notes',
   description: 'How Pace Notes counts visits and records anonymous session replays, what it never records, such as runner names or what you type, and how to turn it off.',
   path: '/privacy',
 });
@@ -38,14 +37,14 @@ const MEASURED = [
 const Glyph = () => <span className="fold-glyph" aria-hidden="true" />;
 
 /**
- * Privacy & analytics (the redesign spec, sections 7.15, 6.7 and 00): four short facts, the visitor's switch, then the
+ * Privacy (the redesign spec, sections 7.15, 6.7 and 00): four short facts, the visitor's switch, then the
  * full account in folds: what is counted (the COUNTED list names every event, verify-analytics), what replays show,
  * what identifies a visitor and what does not, what stays on this device, and analysis requests.
  */
 export default function PrivacyPage() {
   return <article className="info-page">
     <header className="info-hero">
-      <h1 className="t-title">Privacy &amp; analytics</h1>
+      <h1 className="t-title">Privacy</h1>
       <p className="info-dek">How we measure use of the site, what we never record, and how to switch it off.</p>
     </header>
     <div className="info-body">
@@ -100,7 +99,6 @@ export default function PrivacyPage() {
           </div>
         </details>
       </div>
-      <InfoNext />
     </div>
   </article>;
 }

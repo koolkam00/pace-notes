@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { UnitLink, UnitSwitch } from './UnitsProvider';
 import MenuSheet, { WIDE } from './MenuSheet';
 import type { MenuHints } from '@/lib/menu';
+import type { MenuLink } from '@/lib/menu-places';
 import { usePrefersReducedMotion } from './art/useTicker';
 
 /** Scroll this far (px) in one direction before the header moves, so a finger resting on the page does not flicker it. */
@@ -33,10 +34,10 @@ const menuEntry = () => { try { return !!window.history.state?.[MENU_ENTRY]; } c
  * returns to this one, closed. Forward onto the entry opens the menu again (closing it then, on an address with a
  * #section, lets Chromium scroll to that section: the entry behind was given its scroll back when the menu first closed).
  *
- * `brand` (the Pace Notes link and the credit) and `hints` (the menu rows' counts, lib/menu.ts) come from the root
+ * `brand` (the Pace Notes link and the credit) `hints` (the menu rows' counts, lib/menu.ts) and `more` (the smaller links) come from the root
  * layout, a server component, so neither their markup nor the data behind the counts is part of a page's JavaScript.
  */
-export default function SiteHeader({ brand, hints }: { brand: ReactNode; hints: MenuHints }) {
+export default function SiteHeader({ brand, hints, more }: { brand: ReactNode; hints: MenuHints; more: readonly MenuLink[] }) {
   const header = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   // For the popstate listener: whether the menu is open, and the address its history entry was pushed on.
@@ -131,7 +132,7 @@ export default function SiteHeader({ brand, hints }: { brand: ReactNode; hints: 
       <div className="container header-inner">
         {brand}
         <div className="header-controls">
-          <MenuSheet open={open} onClose={close} onFollow={follow} hints={hints} />
+          <MenuSheet open={open} onClose={close} onFollow={follow} hints={hints} more={more} />
           <UnitSwitch />
           <button type="button" className="nav-toggle" data-sheet-open="site-sheet" aria-haspopup="dialog" aria-expanded={open} aria-controls="site-sheet" onClick={toggle}>
             <span className="nav-toggle-label">Menu</span><span className="nav-toggle-glyph" aria-hidden="true" />
