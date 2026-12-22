@@ -19,7 +19,10 @@
   .site-footer-links { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 0 var(--s-5); }
 }
 .site-footer-links a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
-/* The same four links on every page (December 19, 2026). Until then the link to /methodology stepped aside where the
+/* The current page, as in the menu's small links (menu.css), a line heavier: the header underlines none of these pages. */
+.site-footer-links a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+/* Under 1000 px three of the seven are the menu's alone (menu.css, the sheet that knows where the menu ends). */
+/* The same links on every page (December 19, 2026). Until then the link to /methodology stepped aside where the
    closing row carried the page's own "How we know" (round 6), so the footer was three links on some pages and four on
    others and its row shifted from page to page; a page's own door to its methods and the footer's now both stand. */
 

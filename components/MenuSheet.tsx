@@ -29,7 +29,8 @@ function inertOutside(el: HTMLElement) {
 /**
  * The site menu (the site-ten spec, section 9). Under 1000 px a bottom sheet over a scrim: the grab bar, "Menu" and
  * Close, the five places as rows with a hint each (nav#site-menu), the units in words, six smaller links in two columns
- * and the one line that says whose site this is. From 600 px the sheet keeps to 560 px, centred.
+ * and the one line that says whose site this is. From 600 px the same rows hang from the header at the right gutter, under
+ * the Menu button, with Close in the button's place and nothing to drag (menu.css).
  *
  * From 1000 px the same markup serves the header (menu.css): the sheet and its panel flatten (display: contents), so
  * nav#site-menu is the header's row of five words and everything else here is not drawn. One copy of every link.

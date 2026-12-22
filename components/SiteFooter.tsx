@@ -1,11 +1,15 @@
 import MotionToggle from './MotionToggle';
+import { SiteNavMore } from './SiteNav';
 import { UnitLink as Link } from './UnitsProvider';
 
 /**
  * The footer (the redesign spec, sections 2.8 and 00): the brand line, one row of links to the pages outside the race
- * (the five main links are in the header on every page) and the Animations switch, in under half a phone screen. Four
- * links, two columns on a phone as in the menu, one row from 600 px: the open data is on How we know (#downloads) and in the menu.
- * The same four links on every page (December 19, 2026: the first no longer steps aside for a page's own "How we know").
+ * (the five main links are in the header on every page) and the Animations switch, in under half a phone screen. The
+ * links are the menu's own six, in its order and words, then "Request an analysis" (components/SiteNav.tsx SiteNavMore):
+ * from 1000 px, where there is no menu, all seven; under it the four the menu does not lead with, two columns on a phone
+ * (menu.css hides Compare your finish, Half marathon and Open data, a tap away under Menu). The current page is
+ * underlined in ink, as in the menu (December 22, 2026: the wide footer had named four links, and nothing on a wide
+ * screen named the half, the comparison or the data). scripts/verify-menu.cjs pins the list.
  * S1 follows footer a[href="/privacy"] and S6 footer a[href="/about"].
  */
 export default function SiteFooter() {
@@ -13,12 +17,7 @@ export default function SiteFooter() {
     <footer className="site-footer">
       <div className="container site-footer-inner">
         <p className="site-footer-brand"><Link href="/" className="site-footer-home">Pace Notes</Link><span>by Andrew Kam</span></p>
-        <nav className="site-footer-links" aria-label="About Pace Notes">
-          <Link href="/methodology">How we know</Link>
-          <Link href="/about">About</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/request-analysis">Request an analysis</Link>
-        </nav>
+        <SiteNavMore foot />
         <MotionToggle />
       </div>
     </footer>

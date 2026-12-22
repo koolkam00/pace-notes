@@ -18,7 +18,7 @@ import { PLACES, type MenuPlace } from '@/lib/menu-places';
 /** The pages that belong to Research: the chapters' own pages. */
 const RESEARCH = ['/research', '/stories', '/analyses', '/charts', '/packs', '/slowdown', '/finish-times', '/half'];
 
-/** The smaller links under the five (the phone menu only; from 1000 px the footer and the pages carry them). */
+/** The smaller links under the five: in the phone menu, and in the footer (from 1000 px, where there is no menu, all of them). */
 export const MORE: readonly { href: string; label: string }[] = [
   { href: '/tools/compare', label: 'Compare your finish' },
   { href: '/half', label: 'Half marathon' },
@@ -49,10 +49,13 @@ export default function SiteNav({ id, hints, replace = false }: { id?: string; h
   </nav>;
 }
 
-/** The six smaller links, two columns in the phone menu. */
-export function SiteNavMore({ replace = false }: { replace?: boolean }) {
+/** The footer's own last link, after the menu's six. */
+const FOOT = [...MORE, { href: '/request-analysis', label: 'Request an analysis' }];
+
+/** The six smaller links, two columns in the phone menu; with `foot`, the footer's row (components/SiteFooter.tsx). */
+export function SiteNavMore({ replace = false, foot }: { replace?: boolean; foot?: boolean }) {
   const path = (usePathname() || '').replace(/(.)\/+$/, '$1');
-  return <nav aria-label="More" className="nav-more">
-    {MORE.map(({ href, label }) => <Link key={href} href={href} replace={replace} aria-current={here(!href.includes('#') && path === href)}>{label}</Link>)}
+  return <nav aria-label={foot ? 'About Pace Notes' : 'More'} className={foot ? 'site-footer-links' : 'nav-more'}>
+    {(foot ? FOOT : MORE).map(({ href, label }) => <Link key={href} href={href} replace={replace} aria-current={here(!href.includes('#') && path === href)}>{label}</Link>)}
   </nav>;
 }
