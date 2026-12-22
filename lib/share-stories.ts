@@ -130,7 +130,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
         x: { min: Math.min(...points.map((p) => p.x)), max: Math.max(...points.map((p) => p.x)), fmt: 'dtemp', ticks: [50 / 9, 100 / 9, 150 / 9], title: 'Warmer at the start by' },
         y: { min: Math.min(...points.map((p) => p.y)), max: Math.max(...points.map((p) => p.y)), fmt: 'dpts', ticks: [] }, refs: [{ axis: 'y', value: 0, tone: 'quiet' }],
         notes: [
-          { x: 150 / 9, y: Math.max(...points.map((p) => p.y)), text: 'more in the warmer year', tone: 'signal', anchor: 'middle', dy: -8 },
+          { x: Math.max(...points.map((p) => p.x)), y: Math.max(...points.map((p) => p.y)), text: 'more in the warmer year', tone: 'signal', anchor: 'end', dy: -8 },
           { x: 150 / 9, y: 0, text: 'fewer', tone: 'ink', anchor: 'middle', dy: 24 },
         ],
       }),
