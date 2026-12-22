@@ -134,7 +134,7 @@ export function StoryHero({ path, title, dek, figure, figures, variant, unitLine
  */
 export function Beat({ id, track, label, title, dek, how, aliases = [], className, children }: {
   id: string; track: Track; label: string; title: Nugget | ReactNode; dek?: ReactNode;
-  /** How to use the beat's control ("Slide from 1:15 to 3:00, 5 minutes at a time."), after the dek: said only with
+  /** How to use the beat's control ("Step from 1:15 to 3:00, 5 minutes at a time."), after the dek: said only with
    *  JavaScript (.js-only, app/layout.tsx), since a static page's needle cannot move (round 5 review, October 31, 2026). */
   how?: string; aliases?: string[]; className?: string; children: ReactNode;
 }) {
