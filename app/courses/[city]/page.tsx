@@ -72,7 +72,7 @@ export function generateMetadata({ params }: { params: { city: string } }) {
  * One course page (the redesign spec, sections 4.3 and 7.10, cut under section 00): the night hero with the race's
  * reading, then one finding and one chart per section in the pinned order (at a glance, finish times, elevation,
  * pacing, sustained slowdown, goals, weather), each only where the course's data gives it something to show, every long
- * table in one "All numbers" disclosure, then the closing stack every page ends on (#other-courses). The hero's "Plan your
+ * table in one "All numbers" disclosure, then the share row and the doors to other courses (#other-courses). The hero's "Plan your
  * …" is #plan, the page's call to action. The contents row lists the findings only. Sections and their data are in docs/SEO.md ("Course pages"); every figure is
  * checked against its file by scripts/verify-courses.cjs and every sentence by scripts/verify-nuggets.cjs.
  *
@@ -91,9 +91,8 @@ export default function CityPage({ params }: { params: { city: string } }) {
         <JsonLd data={pageCrumbs(`/courses/${params.city}`, list.race, { parents: [['Courses', '/courses']] })} />
         <CourseEditionList course={list} />
         {/* A course that lists its editions has no card: the row offers Share and Copy link (December 19, 2026). */}
-        <div className="course-share"><SharePanel path={`/courses/${list.slug}`} title={`${list.race} | Pace Notes`} label="Share this course" /></div>
-        {/* No next-chapter card: the page's way on is its door back to the courses (December 19, 2026). */}
-        <CourseOthers page={list} card={false} />
+        <div className="course-share"><SharePanel path={`/courses/${list.slug}`} title={`${list.race} | Pace Notes`} label="Share this course" card={false} /></div>
+        <CourseOthers />
       </div>
     );
   }
@@ -122,9 +121,9 @@ export default function CityPage({ params }: { params: { city: string } }) {
       <CourseGoals page={page} />
       <CourseWeatherByYear page={page} />
       <CourseNumbers page={page} />
-      {/* The course's share row and the picture a link to the page shows (the site-ten spec, section 6). */}
-      <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" /></div>
-      <CourseOthers page={page} />
+      {/* The course's share row, one line: its picture repeats the hero, so it is seen when it is saved (December 22, 2026). */}
+      <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" card={false} /></div>
+      <CourseOthers display={page.display} alike={page.shapedLike} />
     </div>
   );
 }

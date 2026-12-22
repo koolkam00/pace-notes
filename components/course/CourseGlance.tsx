@@ -88,14 +88,18 @@ function SignatureViz({ curve, typical, at }: { curve: number[]; typical: number
 /**
  * One row alone is the section's finding (its sentence is the H2), so it gets a chart a runner can read (critic round 5:
  * a 96 × 40 sparkline beside its caption was the smallest mark on the page): the course's pace 5K by 5K against its own
- * average (slower up, the average a solid hairline), the typical course dashed, the section the sentence names washed,
- * its point in signal and its name on it, at the column's width.
+ * average (slower up, the average a solid hairline), the typical course dashed (a line of words over the plot says which is which), the section
+ * the sentence names washed, its point in signal, at the column's width.
  */
 function ShapeChart({ display, curve, typical, at }: { display: string; curve: number[]; typical: number[]; at: number }) {
   const span = Math.max(2, ...curve.map((v) => Math.abs(v)), ...typical.map((v) => Math.abs(v)));
   const top = Math.ceil(span + 0.5);
   const name = SECTION_BOUNDS[at] ? sectionLabel(...SECTION_BOUNDS[at]) : '';
   return (
+    <>
+    {/* What the two lines are, in words over the plot: they run too close for a name on each (December 22, 2026; until
+        then a key under it). */}
+    <p className="glance-shape-words">Pace 5K by 5K, slower up. Solid: {display}. Dashed: the typical course.</p>
     <LineProfile x={curve.map((_, i) => i + 0.5)} xDomain={[0, 9]} yDomain={[-top, top]}
       xTicks={[{ value: 0, label: 'Start' }, { value: 2, label: '10K' }, { value: 4, label: '20K' }, { value: 6, label: '30K' }, { value: 8, label: '40K' }]}
       refs={[{ value: 0, label: 'Average pace' }]} washes={[{ from: at, to: at + 1, fill: true }]}
@@ -103,8 +107,8 @@ function ShapeChart({ display, curve, typical, at }: { display: string; curve: n
         // The row's sentence names the section, so the chart marks it (the wash and the point) without a second label,
         // which met "Average pace" at 195-320 px.
         points: [{ x: at + 0.5, y: curve[at], kind: 'reading' }] }]}
-      keys={[{ label: `${display}, 5K by 5K`, mark: 'line' }, { label: 'The typical course', mark: 'dash' }]}
       label={`${display}’s pace 5K by 5K against its own average, the typical course beside it; ${name} marked`} height={132} heightMd={176} />
+    </>
   );
 }
 

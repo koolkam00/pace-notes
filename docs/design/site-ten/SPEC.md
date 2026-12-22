@@ -63,6 +63,7 @@ Each page has exactly one `<h1>`, Fraunces 440, `--t-title` (home: `--t-display`
 - Tabular lining numerals on every number that can change or sits in a column. Times drop the leading zero ("27:40", "1:24:34"). Shares are whole percentages; ratios two decimals with "×".
 - Two numbers on one screen must add up (41% faster + 59% slower; 18,450 = 1.73 × 10,679 as displayed).
 - Timing points are named "5K … 40K", "Half", "Finish". Never "3.1 mi" as a name. Mile rows are "Mile 1 … Mile 26".
+- One rule for a figure's unit (December 22, 2026): a sign (%, ×, °F) is half the figure's size in its own face, weight and ink; a word (ft, min, "slower") is Inter 500 at 1 rem in `--ink-2`, 8 px on. No unit is under 16 px.
 
 ### 0.5 Chart grammar
 
@@ -280,15 +281,15 @@ A card whose takeaway fails its guard is withdrawn (rule 13): the row then offer
 
 **Layout, phone (one screen, night).** Back link "Courses" (44px); H1 `--t-title`; meta line; figure `--t-figure-l` with the sentence beside it; hairline; route outline 150px high with start and finish named; readout (label "Mile {20.5}", figure, unit and grade) with two 48px steppers; elevation profile 170px high with y labels (0, 250, 500 ft) and x labels (Start, 5, 10, 15, 26.2 mi); a thumb pill under the axis; "Climbs {817} ft" left, "Descends {1,281} ft" right; primary button; then the section tabs on the page ground.
 
-**Desktop.** Two columns 5fr / 7fr on night: title, meta, figure, button left; route and profile right; tabs centred below.
+**Desktop.** Two columns 5fr / 7fr on night: title, meta, figure, button left; route and profile right; tabs below, the first tab's words on the page's left edge over a full-width hairline (review round 2, December 22, 2026; until then "tabs centred below"). The title stands at the top, level with the route, and the button on the line of "Climbs" and "Descends".
 
-**Copy.** "{10} counted editions, {2014}–{2026} · {257,269} finishes"; "{23}% of finishes in an average year had a sustained slowdown"; readout "Mile {x.x}" / "{173} ft · climbing {2.8}%" (or "dropping", or "level" under 0.5%); "Climbs", "Descends"; button "Plan your {Boston}"; tabs "At a glance", "Finish times", "Elevation", "Pacing", "Slowdowns", "Goals", "Weather". In kilometres: "{33.0} km", metres. The elevation is context, read from the supplied route profile; it adjusts nothing.
+**Copy** (revised December 22, 2026, review round 2; it read "{10} counted editions, {2014}–{2026} · {257,269} finishes" and "Mile {x.x}", "{33.0} km"). "{257,269} finishes, {10} editions, {2014}–{2026}"; "{23}% of finishes in an average year had a sustained slowdown"; under it "Lower than {16} of {19} other courses we compare."; readout "Mile {21}" / "{211} ft · climbing {2.8}%" (or "dropping", or "level" under 0.5%); "Climbs", "Descends"; button "Plan your {Boston}"; tabs "At a glance", "Finish times", "Elevation", "Pacing", "Slowdowns", "Goals", "Weather". In kilometres: "Km {33}", metres. The elevation is context, read from the supplied route profile; it adjusts nothing.
 
-**Interaction.** One selection drives three things: the ring on the route, the ring and needle on the profile, and the readout. Drag the profile or the pill; steppers move one mile (one kilometre in km); Left/Right the same; Home/End to start and finish. Starts at the course's highest late point.
+**Interaction.** One selection drives three things: the ring on the route, the ring and needle on the profile, and the readout. Drag the profile or the pill; steppers move one mile (one kilometre in km); Left/Right the same; Home/End to start and finish. Every place is a whole mile or kilometre. Starts at the highest whole mile from 14 to 24 where it stands 50 ft or more above the route's median height, else at mile 13 (December 22, 2026; until then the course's highest late point, which opened a flat course on nothing).
 
 **States.** Profile absent for a course: the route and readout block are omitted and the figure spans the width. Steppers disabled at the ends. Loading: axes drawn, line absent.
 
-**Accessibility.** The profile is `role="slider"` with `aria-valuetext` "Mile 20.5, 173 feet, climbing 2.8%". The pill has a 44×44 hit area. Route SVG `aria-hidden`; tabs are a `nav` with `aria-current`.
+**Accessibility.** The profile is `role="slider"` with `aria-valuetext` "Mile 21, 211 feet, climbing 1.3%". The pill has a 44×44 hit area. Route SVG `aria-hidden`; tabs are a `nav` with `aria-current`.
 
 ---
 

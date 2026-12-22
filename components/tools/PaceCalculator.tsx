@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, ShareBar, useSecondary } from '@/components/tools/ui';
+import { Choice, ShareBar } from '@/components/tools/ui';
+import useSecondary from '@/components/tools/useSecondary';
 import TimeField from '@/components/tools/TimeField';
 import Values from '@/components/ui/Values';
 import { MarathonHandoffs, ToolHandoffs } from '@/components/tools/Handoffs';

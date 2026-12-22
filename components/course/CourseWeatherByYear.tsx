@@ -57,7 +57,7 @@ export default function CourseWeatherByYear({ page }: { page: CoursePageData }) 
   const yTicks = Array.from({ length: Math.round((top * 10) / yStep) + 1 }, (_, k) => top - (k * yStep) / 10).map((v) => ({ value: Math.max(0, v), label: pct(Math.max(0, v)) }));
   const chart = (units: UnitSystem) => (
     <Scatter points={weather.map((e) => ({ id: String(e.year), x: e.temp, y: e.slowdown, label: String(e.year), key: `${e.year}, at the start`, value: temp(e.temp, units), inPair: inPair(e.year), named: v.apart === 1 && e.year === v.hero_year }))}
-      side={[{ label: 'Sustained slowdown', values: weather.map((e) => pct(e.slowdown)) }]}
+      keys={[]} side={[{ label: 'had a sustained slowdown', values: weather.map((e) => pct(e.slowdown)) }]}
       xDomain={[lo - pad, hi + pad]} yDomain={[0, top]} xTicks={tempTicks(lo - pad, hi + pad, units)}
       yTicks={yTicks} gridMax={yTicks.length} pairLine={false} selected={String(pair[0] ?? weather[weather.length - 1].year)}
       yTitle="Share of finishes with a sustained slowdown" axisTitle={{ start: 'Temperature at the start' }}

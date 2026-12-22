@@ -7,36 +7,9 @@
 .course-page .term-link { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .course-page .term-link:hover { text-decoration-style: solid; }
 
-/* ---------- The hero: night, full-bleed by its background only (box-shadow and clip-path paint past the column without
-   widening the page) ---------- */
-.course-hero {
-  --route-w: 128px;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "head head" "figure route" "sentence sentence" "strip strip" "actions actions";
-  column-gap: var(--s-4); align-items: end;
-  padding: var(--s-4) 0 var(--s-5); background: var(--night); color: var(--ink);
-  /* On the dark page a hairline (--night-edge-colour, transparent on paper) at its top and foot keeps the band from
-     dissolving into the page, as the home page's bands do. */
-  box-shadow: 0 0 0 100vmax var(--night), 0 1px 0 100vmax var(--night-edge-colour), 0 -1px 0 100vmax var(--night-edge-colour); clip-path: inset(-1px -100vmax);
-}
-.course-hero-head { grid-area: head; }
-.course-crumbs { margin-bottom: 0; color: var(--ink-3); }
-.course-title { margin: var(--s-2) 0 0; color: var(--ink); max-width: 16ch; }
-.course-hero .hero-dek { margin: var(--s-3) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
-
-.course-hero-figure { grid-area: figure; display: grid; gap: var(--s-2); justify-items: start; margin-top: var(--s-5); min-width: 0; }
+/* ---------- The hero's parts, shared by every course page (the rest is .course-top, below) ---------- */
+.course-title { margin: 0; color: var(--ink); }
 .course-hero-figure .big-number { margin-left: -.04em; }
-.course-hero-key { margin: 0; max-width: 15rem; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); text-wrap: balance; }
-.course-hero-route { grid-area: route; display: grid; justify-items: center; gap: var(--s-2); width: var(--route-w); margin: var(--s-5) 0 0; color: var(--ink); }
-.course-hero-route .route-face { max-height: 132px; }
-.course-hero-route figcaption { font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); text-align: center; white-space: nowrap; }
-.course-hero-sentence { grid-area: sentence; margin: var(--s-5) 0 0; max-width: 30rem; color: var(--ink); }
-.course-hero-strip { grid-area: strip; margin-top: var(--s-5); min-width: 0; }
-.course-hero-strip .viz-frame { max-width: none; }
-.course-hero-actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
-
-/* The route as a face (it paints itself in currentColor). */
-.route-face { display: block; width: 100%; height: auto; overflow: visible; }
 
 /* ---------- The contents row: text tabs under the hero (the site-ten spec, section 7; December 19, 2026: until then a
    row of outlined 44 px chips). The section in view is underlined in ink. The row stays on screen: under the header,
@@ -45,10 +18,15 @@
 /* The row's own look is components/section-tabs.css. */
 
 /* ---------- Beats: a finding and one chart, a hairline between ---------- */
-.course-beat { padding-top: var(--course-gap); scroll-margin-top: calc(var(--header-h) + var(--s-4)); }
+.course-beat { padding-top: var(--course-gap); }
 /* Under the tabs' row, where the page has one. */
-.course-toc ~ .course-beat { scroll-margin-top: calc(var(--header-h) + 48px + var(--s-3)); }
-.course-beat + .course-beat, .course-numbers + .course-beat, .course-share + .course-beat { margin-top: var(--course-gap); border-top: 1px solid var(--rule); }
+/* A tab lands its section's top rule on the row's foot. On a phone the header is away after a jump down the page, so only
+   the row stands over the section; a jump back up brings it back (CourseTabs sets --tabs-land). */
+/* The page's own scroll-padding (base.css: the header and 16 px) is taken back, so the two add up to what stands there. */
+.course-page { --tabs-land: 0px; }
+@media (min-width: 900px) { .course-page { --tabs-land: var(--header-h); } }
+.course-toc ~ .course-beat { scroll-margin-top: calc(32px - var(--header-h) + var(--tabs-land)); }
+.course-beat + .course-beat { margin-top: var(--course-gap); border-top: 1px solid var(--rule); }
 .course-toc + .course-beat { padding-top: var(--s-6); }
 .course-beat[tabindex="-1"]:focus { outline: none; }
 .course-h2 {
@@ -62,6 +40,7 @@
 .course-beat-body > * + * { margin-top: var(--s-5); }
 .course-beat-body .viz-frame { max-width: none; }
 
+.glance-shape-words { margin: 0 0 var(--s-3); font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
 /* At a glance: three rows, hairlines between, a figure, its words and a micro-chart. */
 .course-glance .glance-rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .glance-row {
@@ -142,9 +121,9 @@
 /* Every other course's share on the same bar: a short ink tick across it, ringed in paper so it reads over the bar too
    (until December 19, 2026 an open ring, which is the reader's mark and looked like a handle to drag). */
 .course-goals-table .goal-bar .goal-every { position: absolute; top: 50%; width: 2px; height: 18px; margin: -9px 0 0 -1px; border-radius: 1px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--paper); }
-.course-beat-body > .course-goals-key { margin: var(--s-3) 0 0; }
-.course-key-bar { display: inline-block; width: 18px; height: 8px; border-radius: 4px; background: var(--ink); }
-.course-key-tick { display: inline-block; width: 2px; height: 14px; margin-inline: 4px; border-radius: 1px; background: var(--ink); }
+/* The first tick is named under itself. */
+.course-goals-table .goal-name { position: absolute; top: calc(50% + 11px); transform: translateX(-50%); font-size: var(--t-tick); font-style: normal; font-weight: 500; line-height: 1; color: var(--ink-3); white-space: nowrap; }
+.course-goals-table .goal-name.is-end { transform: translateX(-100%); }
 .course-goals-table td.course-reason { padding: var(--s-3) 0; font-size: var(--t-small); color: var(--ink-3); }
 .course-goals-table tbody tr:last-child th, .course-goals-table tbody tr:last-child td { border-bottom: 0; }
 /* The bars' scale, under the bar column: zero and the round ten above the largest share. */
@@ -160,9 +139,6 @@
   .course-goals-table .goal-go { display: none; }
 }
 
-.course-rows-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 var(--s-3); padding: 0; list-style: none; font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); }
-.course-rows-key li { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
-.course-beat .chapter-end { margin-top: var(--s-6); }
 
 /* The scrubbers' detent dots show only once the needle leaves the edition the chart opens on (a mark at rest on the axis
    would read as data). */
@@ -184,9 +160,6 @@
    in signal while the chart rests on it, any other morning the reader picks in ink. */
 .course-page .viz-frame.scatter .scrub-ring { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
 
-/* The course strip's and the scatter's keys draw their marks as the plots do: a solid grey dot (and a smaller one). */
-.course-page .viz-frame.dot-strip .viz-key-mark.is-quiet, .course-page .viz-frame.scatter .viz-key-mark.is-quiet { background: var(--mark-quiet); box-shadow: none; }
-
 /* The weather scatter's x title is a label under its axis, in the weight of every axis title. */
 .course-weather .viz-frame .viz-axis-title { font-weight: 400; }
 
@@ -202,8 +175,11 @@
 /* The share row under the numbers (components/share/SharePanel.tsx); the panel brings its own top margin. */
 .course-share { margin-top: var(--course-gap); }
 .course-share .share { margin-top: 0; }
-.course-numbers-body { display: grid; gap: var(--s-6); }
-.course-table-wrap { position: relative; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+/* One verb alone (Copy link, where the browser has no share sheet) starts at the row's left, as every link does. */
+/* The row ends in its spoken status, so a lone verb is the first of two. */
+.course-share .share-row > .share-verb:first-child:nth-last-child(2) { justify-content: flex-start; padding-left: 0; }
+.course-numbers-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+.course-table-wrap { position: relative; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .course-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* A wide table shows an edge at the right while it has more to scroll to: a shade fixed to the region's edge, and a
    cover of paper that rides at the table's own end and hides the shade once the reader gets there. No script. */
@@ -219,75 +195,52 @@
 .results-page .course-table th, .results-page .course-table td { height: 44px; padding: 6px 0 6px 16px; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: middle; white-space: nowrap; }
 .course-numbers .course-table th:first-child, .course-numbers .course-table td:first-child,
 .results-page .course-table th:first-child, .results-page .course-table td:first-child { position: sticky; left: 0; z-index: 1; padding-left: 0; padding-right: 12px; text-align: left; background: var(--paper); }
-.course-numbers .course-table thead th, .results-page .course-table thead th { font-size: var(--t-label); font-weight: 600; color: var(--ink-3); vertical-align: bottom; white-space: normal; min-width: 4.5rem; }
+.course-numbers .course-table thead th, .results-page .course-table thead th { font-size: var(--t-label); font-weight: 600; color: var(--ink-3); vertical-align: bottom; white-space: normal; min-width: 4rem; }
 .course-numbers .course-table tbody th, .results-page .course-table tbody th { font-weight: 500; color: var(--ink); }
+/* The words of a head or a row wrap; a value never does. */
+.course-numbers .course-table tbody th { white-space: normal; text-wrap: pretty; }
+.course-numbers .course-table thead .is-text, .results-page .course-table thead .is-text { text-align: left; }
+/* Two columns read as pairs: no 1,200 px between a name and its value. */
+.course-numbers-body > .course-table-wrap:first-child { max-width: 36rem; }
 .course-numbers .course-table td.course-reason { text-align: left; white-space: normal; color: var(--ink-3); }
 
-/* ---------- The foot: after "All numbers", the closing stack every page ends on ---------- */
-.course-foot { margin-top: var(--s-6); scroll-margin-top: calc(var(--header-h) + var(--s-4)); }
+/* ---------- The foot: the courses paced most like this one, then every course (CourseOthers) ---------- */
+.course-foot { margin-top: var(--s-6); scroll-margin-top: 48px; }
 .course-foot[tabindex="-1"]:focus { outline: none; }
-.course-foot.is-last .chapter-end { margin-top: 0; }
-/* #pacing's last line: the courses paced most like this one, three inline links in a quiet sentence (each link's hit
-   area 44 px tall, a pseudo-element; the line keeps its own height). */
-.course-alike { margin: var(--s-4) 0 0; max-width: var(--measure); font-size: var(--t-small); line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
-.course-alike-link { position: relative; white-space: nowrap; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: var(--rule-strong); }
-.course-alike-link:hover { text-decoration-color: var(--ink); }
-/* 17 px of text and 14 px each way: a 45 px target for a link that is navigation, not prose (phone sweep, December 19, 2026: 41 px). */
-.course-alike-link::after { content: ''; position: absolute; inset: -14px -2px; }
-#plan[tabindex="-1"]:focus { outline: none; }
-
-/* ---------- From 600 px ---------- */
-@media (min-width: 600px) {
-  .course-hero { --route-w: 168px; }
+.course-doors { margin: 0; padding: 0; list-style: none; }
+.course-h2 + .course-doors { margin-top: var(--s-4); }
+.course-doors li { margin: 0; border-top: 1px solid var(--rule); }
+.course-door { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; column-gap: var(--s-3); min-height: 52px; padding: 6px 0; color: var(--ink); text-decoration: none; }
+.course-door b { font-weight: 600; }
+.course-door span { font-size: var(--t-small); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* On a phone the share keeps one line beside the longest name (New York City). */
+@media (max-width: 599.98px) { .course-door .door-had { display: none; } }
+.course-door:hover { color: var(--ink); text-decoration: none; }
+.course-door:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.course-door:hover .door-go { transform: translateX(3px); color: var(--ink); }
+.course-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+@media (min-width: 900px) {
+  .course-foot[aria-labelledby] { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: start; }
+  .course-foot > .course-h2 { max-width: none; font-size: var(--t-sentence); line-height: 1.22; letter-spacing: -.012em; }
+  .course-h2 + .course-doors { margin-top: 0; }
+  .course-foot .end-strip { grid-column: 1 / -1; }
 }
+
+#plan[tabindex="-1"]:focus { outline: none; }
 
 /* ---------- From 900 px: two columns ---------- */
 @media (min-width: 900px) {
   .course-page { --course-gap: 64px; }
-  /* The route beside the race's name and its figure (the figure follows the name directly; the route spans both rows),
-     the year strip beside the sentence and the action: no column runs empty. The figure's row is the flexible one, so
-     the route's height opens no gap under the name. */
-  /* Two rows under the name (critic round 5: the name broke in a narrow column while the route floated small in an empty
-     frame, and the strip fell below the fold): the race's name on one line across the band; then the figure beside the
-     route; then the sentence and the action beside the year strip. The whole hero, drag handle included, fits a
-     1440 × 900 screen. */
-  .course-hero {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--s-8);
-    grid-template-areas: "head head" "figure route" "sentence strip" "actions strip";
-    grid-template-rows: auto auto auto 1fr; align-items: start; padding: var(--s-6) 0 var(--s-7);
-  }
-  .course-title { max-width: none; }
-  .course-hero-route { --route-w: 100%; justify-self: center; align-self: center; width: min(100%, 440px); margin-top: var(--s-4); }
-  /* Without a route the year strip takes the route's place beside the race's name: no cell runs empty. */
-  /* Without a route the name and figure take the whole width and the year strip keeps its row beside its sentence, so
-     the instrument never floats up beside the hero figure, away from the sentence that names it (critic round 4). */
-  .course-hero.is-routeless { grid-template-areas: "head head" "figure figure" "sentence strip" "actions strip"; grid-template-rows: auto auto auto 1fr; }
-  /* With one or two editions there is no strip: the route takes the whole right column, centred against the reading,
-     and the band ends after the button. */
-  .course-hero.is-stripless { grid-template-areas: "head route" "figure route" "sentence route" "actions route"; grid-template-rows: auto auto auto auto; align-content: center; }
-  .course-hero.is-stripless .course-hero-route { grid-row: 1 / -1; align-self: center; }
-  .course-hero.is-routeless.is-stripless { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "figure" "sentence" "actions"; }
-  .course-hero-route .route-face { max-height: 220px; }
-  .course-hero-figure { margin-top: var(--s-5); }
-  .course-hero-key { max-width: 22rem; }
-  .course-hero-strip { margin-top: var(--s-5); align-self: start; }
   .course-beat { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: start; }
   /* Beside its chart the finding is set at the sentence size (26 px), so a data-built sentence runs three or four lines
      in the side column, not six at 42 px over a chart half its height (the site-ten review, round 1; December 19, 2026). */
   .course-beat > .course-h2 { position: sticky; top: calc(var(--header-h) + var(--s-6)); max-width: none; font-size: var(--t-sentence); line-height: 1.22; letter-spacing: -.012em; }
   .course-toc ~ .course-beat > .course-h2 { top: calc(var(--header-h) + 48px + var(--s-5)); }
   .course-beat-body { margin-top: 0; }
-  .course-beat .chapter-end { grid-column: 1 / -1; }
-  /* The share panel sits in the sections' grid: its kicker and its note in the heading column, the picture and the
-     row in the content column, so the page has no block hung at the left with half the width empty beside it
-     (December 19, 2026). A page with no card keeps the kicker beside the row. */
-  .course-share .share { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); grid-template-rows: auto 1fr auto; column-gap: var(--s-8); max-width: none;
-    grid-template-areas: "kicker card" "note card" ". row"; }
-  .course-share .share.is-plain { grid-template-rows: auto; grid-template-areas: "kicker row"; align-items: center; }
-  .course-share .share-kicker { grid-area: kicker; margin: 0; }
-  .course-share .share-card { grid-area: card; }
-  .course-share .share-row { grid-area: row; }
-  .course-share .share-note { grid-area: note; margin: var(--s-3) 0 0; max-width: 22rem; }
+  /* The share row sits in the sections' grid: what it shares in the heading column, the verbs in the content column. */
+  .course-share .share.is-plain { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: center; max-width: none; }
+  .course-share .share-kicker { margin: 0; }
+  .course-share .share-row { max-width: 440px; }
   .course-numbers { max-width: none; }
   /* The figure's column is as wide as its figure ("40K–finish" is wider than "9 of 10"), so a figure never prints over
      its words; with subgrid every row shares the widest figure's column and the words line up. */
@@ -301,15 +254,8 @@
   }
 }
 
-@media (min-width: 1180px) {
-  /* The header's "Plan your race" steps down to a plain link on a course page (SiteNav data-quiet-primary), so the hero's
-     "Plan your Boston" stays the screen's one primary. */
-}
-
 /* At 200% zoom a phone's column is 163 px: the route face sits under the figure, chips keep their row. */
 @media (max-width: 299.98px) {
-  .course-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "figure" "route" "sentence" "strip" "actions"; }
-  .course-hero-route { --route-w: 120px; justify-self: start; margin-top: var(--s-4); }
   .glance-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "figure" "key" "chart"; }
   .course-glance.is-single .glance-row { grid-template-areas: "figure" "chart"; }
   /* A long one-word race name ("Copenhagen") fits the 163 px column: a step down, and a break inside the word if it must. */
@@ -317,26 +263,36 @@
 }
 
 @media print {
-  .course-toc, .course-hero-actions, .course-top-actions, .readout-steps, .cprof-thumb { display: none; }
-  .course-hero, .course-top { box-shadow: none; clip-path: none; }
+  .course-toc, .course-top-actions, .readout-steps, .cprof-thumb { display: none; }
+  .course-top { box-shadow: none; clip-path: none; }
 }
 
 
-/* A results page (components/races/ResultsPage.tsx, November 19, 2026): "Finish times only" under the H1, the ways on. */
-.results-tags { margin: var(--s-3) 0 0; }
-.results-ways-body { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-5); align-items: center; }
+/* A results page (components/races/ResultsPage.tsx): "Finish times only" at the end of its meta line, its line of medians
+   where a course with a route has its instrument, and the one way on. */
+.results-tags { display: inline-block; margin-left: 10px; vertical-align: middle; }
+.results-line-title { margin: 0 0 var(--s-4); max-width: 34rem; font-family: var(--sans); font-size: 1.0625rem; font-weight: 550; line-height: 1.4; letter-spacing: 0; color: var(--ink-2); text-wrap: pretty; }
+.results-line-title em { font-style: normal; font-weight: 650; color: var(--ink); }
+.results-line .viz-frame { max-width: none; }
+.results-line[tabindex="-1"]:focus { outline: none; }
+.results-ways-body { display: flex; }
 /* Two races under one label (Warsaw), named once, under the hero's dek (review m5, November 20, 2026). */
 .course-beat-body .course-series { margin: var(--s-3) 0 0; max-width: var(--measure); font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
-.course-hero .hero-dek.course-series { margin-top: var(--s-2); }
 /* The years with results that are not counted, a note under #slowdown's edition strip, linked to the edition table
    (which the link opens): a 44 px hit area without moving the line. */
 .course-beat-body > .course-also { margin: var(--s-4) 0 0; max-width: var(--measure); font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
 .course-also-link { display: inline-block; padding: 12px 0; margin: -12px 0; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: .22em; }
 .course-also-link:hover { text-decoration-color: var(--ink); }
-#numbers-editions { scroll-margin-top: calc(var(--header-h) + 48px + var(--s-4)); }
+#numbers-editions { scroll-margin-top: 48px; }
 #numbers-editions:focus { outline: none; }
 /* The year's verdict for linked runners (components/races/LinkedYear.tsx): quiet words, under one line saying the links are by name. */
-.course-table td.linked-year { color: var(--ink-2); white-space: normal; min-width: 11em; }
+.course-table td.linked-year { min-width: 8.5rem; color: var(--ink-2); white-space: normal; text-wrap: balance; }
+/* The widest table keeps its thirteen columns 12 px apart; the year stays on the caption's edge, and the last column, words
+   after a time, stands clear of it. A stacked row (under 600 px) has no columns to part. */
+@media (min-width: 600px) {
+  .course-numbers .course-table.is-stack:not(.is-goals) :is(th, td):not(:first-child) { padding-left: 12px; }
+  .course-numbers .course-table.is-stack:not(.is-goals) :is(th, td).is-text:last-child { padding-left: 24px; }
+}
 .linked-year-note { margin: var(--s-2) 0 var(--s-4); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
 /* An edition's labels sit on one line in a table cell (the table scrolls sideways), so each linked label keeps its 44 px
    row clear of the next row's. */
@@ -364,6 +320,11 @@
    sideways, so no edition's numbers sit off-screen. */
 @media (max-width: 599.98px) {
   .course-table.is-stack { display: block; min-width: 0; width: 100%; }
+.course-table.is-stack caption { display: block; width: 100%; }
+  /* Five short columns stand side by side on the narrowest phone. */
+  .course-numbers .course-table:not(.is-stack) thead th { min-width: 3.25rem; }
+  .course-numbers .course-table:not(.is-stack) th, .course-numbers .course-table:not(.is-stack) td { padding-left: 10px; }
+  .course-numbers .course-table:not(.is-stack) th:first-child, .course-numbers .course-table:not(.is-stack) td:first-child { padding-left: 0; padding-right: 0; }
   .course-table.is-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .course-table.is-stack tbody { display: block; }
   .course-table.is-stack tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-4); row-gap: 4px; padding: var(--s-2) 0 var(--s-3); border-bottom: 1px solid var(--rule); }
@@ -392,8 +353,8 @@
 
 /* ---------- The top of a course page (components/course/CourseHero.tsx; the site-ten spec, section 7; December 19,
    2026): one night screen. The way back, the race, what the figures rest on, the reading, then the route instrument
-   (CourseInstrument) and the one primary action. Full-bleed by its background only, as the band it replaced. The list
-   and results templates keep .course-hero above. ---------- */
+   (CourseInstrument) and the one primary action. Full-bleed by its background only, as the band it replaced. Every
+   template under /courses opens on it since December 22, 2026. ---------- */
 .course-top {
   padding: 6px 0 28px; background: var(--night); color: var(--ink); overflow: visible;
   box-shadow: 0 0 0 100vmax var(--night), 0 1px 0 100vmax var(--night-edge-colour), 0 -1px 0 100vmax var(--night-edge-colour); clip-path: inset(-1px -100vmax);
@@ -409,8 +370,10 @@
 /* On a screen too narrow for the figure and its key side by side (200% zoom) the key goes under the figure. */
 .course-top .course-hero-figure { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 18px; min-width: 0; }
 .course-top .course-hero-figure .big-number { flex: none; margin-left: -.04em; font-size: 5rem; line-height: .86; }
-.course-top .course-hero-figure .big-number-unit { font-size: .42em; margin-left: 3px; color: var(--ink-2); }
-.course-top .course-hero-key { flex: 1 1 8em; margin: 0; padding-bottom: 6px; max-width: 13em; font-size: 1.0625rem; line-height: 1.32; color: var(--ink); text-wrap: pretty; }
+/* The sentence the figure finishes, in the page's sentence face; its last line stands on the figure's baseline. */
+.course-top .course-hero-figure { align-items: last baseline; }
+.course-top .course-hero-key { flex: 1 1 7.5em; margin: 0; max-width: 13em; font-family: var(--serif); font-variation-settings: normal; font-weight: 440; font-size: 1.1875rem; line-height: 1.24; letter-spacing: -.006em; color: var(--ink); text-wrap: pretty; }
+.course-top .course-hero-standing { flex: 1 1 100%; margin: -2px 0 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 /* The term's link keeps a 44 px reach on its two lines (it measured 42). */
 .course-top .course-hero-key .term-link { padding-block: 2px; }
 /* A course with no figures (CourseEditionList): the sentence across the width, then its one door. */
@@ -434,22 +397,24 @@
 .cinst-route-box { position: relative; width: min(100%, calc(var(--route-h) * var(--ratio, 2))); aspect-ratio: var(--ratio, 2); margin-inline: auto; }
 .cinst-route-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cinst-route-box path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.cinst-route-box.is-tall { --route-h: 88px; }
+.cinst-route-box.is-tall { --route-h: 88px; --run: 2; --end: 8px; }
 .cinst-route-all { stroke: var(--mark-quiet); stroke-width: 2; }
-.cinst-route-run { stroke: var(--ink); stroke-width: 2.5; }
+.cinst-route-run { stroke: var(--ink); stroke-width: var(--run, 2.5); }
 .cinst-mark, .cinst-ring, .cprof-ring { position: absolute; box-sizing: border-box; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
-.cinst-mark.is-start { width: 10px; height: 10px; background: var(--paper); border: 2px solid var(--ink); }
-.cinst-mark.is-finish { width: 10px; height: 10px; background: var(--ink); }
+.cinst-mark.is-start { width: var(--end, 10px); height: var(--end, 10px); background: var(--paper); border: 2px solid var(--ink); }
+.cinst-mark.is-finish { width: var(--end, 10px); height: var(--end, 10px); background: var(--ink); }
 .cinst-mark.is-both { width: 14px; height: 14px; background: var(--ink); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--paper); }
 .cinst-ring { width: 14px; height: 14px; background: var(--paper); border: 3px solid var(--ink); }
-.cinst-name { position: absolute; padding: 1px 3px; margin: -1px -3px; border-radius: 3px; background: var(--paper); font-size: var(--t-tick); line-height: 1; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
-.cinst-readout { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 68px; margin-top: 2px; }
+/* The names of the route's ends stand clear of its line, each at its own px from the mark (CourseInstrument nameSpot: one
+   spot for a phone's box, one for a wide screen's), on a 1 px leader where that is not beside it. */
+.cinst-name { position: absolute; transform: translate(var(--nx), var(--ny)); font-size: var(--t-tick); line-height: 12px; color: var(--ink-2); white-space: nowrap; pointer-events: none; }
+.cinst-leader { position: absolute; width: var(--nl); height: 1px; background: var(--ink-3); transform-origin: 0 50%; transform: rotate(var(--na)) translateX(8px); pointer-events: none; }
+.cinst-readout { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 60px; margin-top: 18px; }
 .cinst-readout-text { display: grid; gap: 2px; min-width: 0; }
 .cinst-key { font-size: .9375rem; font-weight: 600; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cinst-value { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
 .cinst-value b { font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
 .cinst-unit { font-size: 1rem; line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
-.cinst-grade { font-size: .9375rem; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
 .cprof { position: relative; height: 160px; margin-top: 8px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; border-radius: var(--r-xs); }
 .cprof:focus { outline: none; }
@@ -466,11 +431,8 @@
 .cprof-x.is-first { transform: none; }
 .cprof-x.is-first::before { left: 0; }
 .cprof-x.is-last { transform: translateX(-100%); }
-/* The two end labels sit over the needle when it stands at the start or the finish. */
-.cprof-x.is-first, .cprof-x.is-last { z-index: 1; background: var(--paper); box-shadow: 0 0 0 3px var(--paper); }
 .cprof-x.is-last::before { left: auto; right: 0; }
-.cprof-x.is-hidden { visibility: hidden; }
-.cprof-needle { position: absolute; top: -8px; bottom: -28px; width: 0; border-left: 1.25px solid var(--ink); transform: translateX(-.625px); pointer-events: none; }
+.cprof-needle { position: absolute; top: -8px; bottom: 0; width: 0; border-left: 1.25px solid var(--ink); transform: translateX(-.625px); pointer-events: none; }
 .cprof-ring { width: 13px; height: 13px; background: var(--paper); border: 2.5px solid var(--ink); }
 /* The thumb: a 44 x 24 pill under the axis; the whole profile takes the drag, so its hit area is the row it sits in. */
 .cprof-thumb { position: absolute; top: calc(100% + 28px); width: 44px; height: 24px; border-radius: 12px; background: var(--ink); transform: translateX(-50%); pointer-events: none; }
@@ -494,24 +456,28 @@
   .course-top { padding: 28px 0 64px; }
   .course-top-grid {
     display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 80px;
-    grid-template-areas: ". inst" "head inst" "notes inst" "figure inst" "actions inst" ". inst"; grid-template-rows: 1fr auto auto auto auto 1fr;
+    /* The left column reads from the top, level with the route; the action stands on the instrument's last line. */
+    grid-template-areas: "head inst" "notes inst" "figure inst" "actions inst"; grid-template-rows: auto auto auto 1fr;
   }
   .course-top-head { grid-area: head; }
   .course-top-notes { grid-area: notes; margin-top: var(--s-2); }
-  .course-top .course-hero-figure { grid-area: figure; margin-top: 44px; gap: 18px; }
+  .course-top .course-hero-figure { grid-area: figure; margin-top: 40px; gap: 14px 18px; }
   .course-top-inst { grid-area: inst; margin-top: 0; padding-top: 0; border-top: 0; }
-  .course-top-actions { grid-area: actions; margin-top: 40px; }
+  .course-top-actions { grid-area: actions; align-self: end; margin: 40px 0 -14px; }
   .course-top-actions .btn { display: inline-flex; width: auto; padding-inline: 40px; }
   .course-top .hero-dek { margin-top: 12px; font-size: 1.0625rem; }
   .course-top .course-hero-figure .big-number { font-size: 8rem; }
-  .course-top .course-hero-key { padding-bottom: 14px; font-size: 1.3125rem; }
-  .cinst, .cinst-route-box.is-tall { --route-h: 190px; }
+  .course-top .course-hero-key { font-size: var(--t-sentence); line-height: 1.2; }
+  .course-top .course-hero-standing { font-size: 1.0625rem; }
+  .cinst-name { transform: translate(var(--wx), var(--wy)); }
+  .cinst-leader { width: var(--wl); transform: rotate(var(--wa)) translateX(8px); }
+  .cinst, .cinst-route-box.is-tall { --route-h: 190px; --run: 2.5; --end: 10px; }
   .cprof { height: 230px; }
-  /* The readout stands clear of a name under the route's low end ("Start"). */
-  .cinst-readout { margin-top: 10px; }
   /* Without an instrument the reading takes the width. */
   .course-top.is-plain .course-top-grid { display: block; }
-  .course-toc ul { justify-content: center; gap: 36px; }
+  .course-top.is-plain .course-top-actions { margin-bottom: 0; }
+  .results-line-title { margin-bottom: var(--s-5); }
+  .course-toc ul { gap: 32px; }
 }
 
 /* A phone's course page opens where every page with a line over its H1 does (layout.css --page-top, December 19, 2026):

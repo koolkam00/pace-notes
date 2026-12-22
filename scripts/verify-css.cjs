@@ -48,7 +48,7 @@ const WIDTHS = new Set(['max-width:359.98px', 'max-width:299.98px', 'min-width:6
   'max-width:599.98px', 'max-width:899.98px', 'max-width:1179.98px', 'min-width:360px', 'min-width:300px']);
 const SMALL_TEXT_FILES = new Set(['components/chart-frame.css', 'components/scrubber.css']);
 /** Custom properties components set in a style attribute (stagger index, slider fill, segmented thumb). */
-const LOCAL = new Set(['--i', '--zero', '--fill', '--thumb-x', '--thumb-w', '--bg', '--bg-dark']);
+const LOCAL = new Set(['--i', '--zero', '--fill', '--thumb-x', '--thumb-w', '--nx', '--ny', '--nl', '--na', '--wx', '--wy', '--wl', '--wa', '--bg', '--bg-dark']);
 const declared = (css) => new Set([...uncomment(css).matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]));
 let TOKENS = null;
 const read = (name) => (fs.existsSync(path.join(STYLES, name)) ? fs.readFileSync(path.join(STYLES, name), 'utf8') : '');

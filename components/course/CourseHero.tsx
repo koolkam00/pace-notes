@@ -8,6 +8,7 @@ import { getNugget } from '@/lib/nuggets';
 import { heroKeyLead, profileUnderWater } from '@/lib/nuggets/courses';
 import { count, courseInstrument, routeClimb, type CoursePageData } from '@/lib/course-page';
 import { planHref } from '@/lib/tools/links';
+import { routeEnds } from '@/lib/course-route-names';
 import CourseInstrument from './CourseInstrument.client';
 import { Fact, Said } from './Fact';
 
@@ -36,23 +37,26 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
   const span = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0] ?? '');
   // The finishes are the counted editions' (countedEditions adds them up to the total, or the build stops); the line
   // counts those editions only where they are the ones the figure averages.
-  const finishes = page.counted.editions === s.editions ? `\u00a0· ${count(s.finishes)} finishes` : '';
+  const finishes = page.counted.editions === s.editions ? `${count(s.finishes)} finishes, ` : '';
+  const standing = getNugget('course.standing', { city });
   return (
     <section className={`night course-top${inst ? '' : ' is-plain'}`} data-track-section="hero">
       <p className="course-back-row"><Link href="/courses" className="course-back"><Arrow dir="left" />Courses</Link></p>
       <div className="course-top-grid">
         <div className="course-top-head">
           <h1 className="course-title t-title">{race}</h1>
-          {/* The editions the figures are of are the counted ones, and the dek says so (review M9, November 20, 2026). */}
-          <p className="hero-dek">{s.editions === 1 ? `One counted edition, ${span}` : `${s.editions} counted editions, ${span}`}{finishes}</p>
+          {/* The editions are the counted ones (their finishes are these); years with results that are not counted are named
+              under #slowdown's strip. One line on a phone since December 22, 2026: the years never part. */}
+          <p className="hero-dek">{finishes}{s.editions === 1 ? 'one edition' : `${s.editions} editions`}, <span className="nowrap">{span}</span></p>
         </div>
         <div className="course-hero-figure">
           {reading.figure ? <BigNumber value={reading.figure.value} unit={reading.figure.unit} sr={reading.figure.sr} size="l" tone="night" /> : null}
           <p className="course-hero-key">{heroKeyLead(s.editions, years[0])} <SlowdownTerm /></p>
+          {standing.guard ? <p className="course-hero-standing"><Said nugget={standing} /></p> : null}
         </div>
         {inst ? (
           <div className="course-top-inst">
-            <CourseInstrument route={inst.route} routeKm={inst.routeKm} routeLen={inst.routeLen} profile={inst.profile} graded={inst.source === 'corrected'} openKm={inst.openKm} race={race}
+            <CourseInstrument route={inst.route} routeKm={inst.routeKm} routeLen={inst.routeLen} ends={routeEnds(inst.route)} profile={inst.profile} graded={inst.source === 'corrected'} openKm={inst.openKm} race={race}
               totals={climb ? (
                 <p className="cinst-totals">
                   <span>Climbs <b><Fact k={`${climb.key}.gain`} v={climb.gain_m}><Elevation metres={climb.gain_m} /></Fact></b></span>

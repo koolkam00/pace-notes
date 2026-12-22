@@ -131,7 +131,7 @@ function raceEditions(ctx?: NuggetContext): Nugget {
   const span = first === last ? `in ${first}` : `${first}–${last}`;
   return {
     id: 'race.editions', page: `/courses/${found?.page.slug ?? ''}`, denominator: 'none', values: { editions: n, first, last }, guard: n > 0,
-    headline: n === 1 ? `One edition with recorded results, ${span}.` : `${count(n)} editions with recorded results, ${span}.`,
+    headline: n === 1 ? `One edition, ${span}` : `${count(n)} editions, ${span}`,
     fallback: 'Editions with recorded results.',
     figure: null,
   };
@@ -247,12 +247,34 @@ function courseAlso(ctx?: NuggetContext): Nugget {
 
 
 /**
+ * The line under the hero's sentence (review round 2, December 22, 2026: the first figure a visitor meets had nothing to
+ * be read against): where the course's share sits among the other courses #slowdown compares it with, those with three
+ * or more counted editions (course.among's own count), "Lower than 19 of 24 other courses we compare." Only for a course with
+ * three editions itself; under the guard the line is left out.
+ */
+function courseStanding(ctx?: NuggetContext): Nugget {
+  const page = pageFor(ctx);
+  const among = courseAmong(ctx);
+  const { higher, lower, courses: n, editions, middle } = among.values as Record<string, number>;
+  const guard = among.guard && editions >= MIN_EDITIONS;
+  const count = Math.max(higher, lower), side = higher >= lower ? 'Lower' : 'Higher';
+  return {
+    id: 'course.standing', page: `/courses/${page?.slug ?? ''}`, denominator: 'course',
+    values: { higher, lower, courses: n, editions, middle },
+    guard,
+    headline: middle ? `Near the middle of the ${n + 1} courses we compare.` : `${side} than ${count === n ? `all ${n} other` : `${count} of ${n} other`} courses we compare.`,
+    fallback: 'One course of several.',
+    figure: null,
+  };
+}
+
+/**
  * The words under a course hero's figure, up to the term: the figure averages the editions' shares, so with three or
  * more editions they name an average year (plain words for the average edition); with two, the average of the two;
  * with one, its year (no averaging happened). course.slowdown's key is these words and the term.
  */
 export function heroKeyLead(editions: number, year: number | undefined): string {
-  return editions === 1 ? `of finishes in ${year} had a` : editions === 2 ? 'of finishes in its two counted editions, on average, had a' : 'of finishes in an average year had a';
+  return editions === 1 ? `of finishes in ${year} had a` : editions === 2 ? 'of finishes, averaged over its two years, had a' : 'of finishes in an average year had a';
 }
 
 /** The fewest race mornings #weather draws: two or three dots say nothing a sentence would not. */
@@ -379,8 +401,10 @@ function courseLate(ctx?: NuggetContext): Nugget {
     headline: `${from}${display}’s slowest ${stretchOf(i)} is *${name}*; on ${onCourses(k, n)} it’s ${usual}.`,
     fallback: i >= 0 && m >= 0 ? `${display}’s slowest ${stretchOf(i)} is ${name}, as on ${onCourses(k, n)}.` : i >= 0 ? `${display}’s slowest ${stretchOf(i)} is ${name}.` : 'Where the median finish slowed most.',
     figure: i >= 0 && Number.isFinite(v) && v > 0 ? { value: `${by}%`, unit: ' slower', sr: `${by}% slower` } : null,
-    // The baseline named (critic round 4: "than average" beside the hills page's "than elsewhere" read as one number).
-    key: `than ${display}’s average pace, at ${name}, its slowest ${stretchOf(i)}; on ${onCourses(k, n)} it’s ${usual}`,
+    // The baseline named (critic round 4: "than average" beside the hills page's "than elsewhere" read as one number). Two
+    // sentences since December 22, 2026 (one ran four clauses): the course's own section, then the other courses', counted
+    // without this one.
+    key: `than its average pace at ${name}, ${display}’s slowest ${stretchOf(i)}. On ${onCourses(k, n - 1).replace(/(every )(course)/, '$1other $2').replace(/courses$/, 'other courses')} the slowest is ${usual}.`,
   };
 }
 
@@ -702,6 +726,7 @@ export const COURSE_NUGGETS: Record<string, Builder> = {
   'course.series': courseSeries,
   'course.also': courseAlso,
   'course.slowdown': courseSlowdown,
+  'course.standing': courseStanding,
   'course.start': courseStart,
   'course.late': courseLate,
   'course.signature': courseSignature,
@@ -714,7 +739,7 @@ export const COURSE_NUGGETS: Record<string, Builder> = {
 };
 
 /** The nuggets a course page builds with its city (index.ts CONTEXT_NUGGETS). */
-export const COURSE_CONTEXT_NUGGETS = ['course.also', 'course.slowdown', 'course.start', 'course.late', 'course.signature', 'course.times', 'course.climb', 'course.types', 'course.among', 'course.goal', 'course.weather'] as const;
+export const COURSE_CONTEXT_NUGGETS = ['course.also', 'course.slowdown', 'course.standing', 'course.start', 'course.late', 'course.signature', 'course.times', 'course.climb', 'course.types', 'course.among', 'course.goal', 'course.weather'] as const;
 
 /** The nuggets a results page builds with its race label, and the series line any race page builds (index.ts CONTEXT_NUGGETS). */
 export const RACE_CONTEXT_NUGGETS = ['race.editions', 'race.reading', 'race.range', 'course.series'] as const;

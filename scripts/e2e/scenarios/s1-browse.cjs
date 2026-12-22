@@ -466,6 +466,17 @@ async function courseBack(h, device) {
   const page = await run.newPage();
   await page.goto(SITE + '/courses/boston', { waitUntil: 'load' });
   await page.waitForTimeout(800);
+  // Every table of "All numbers" stays inside the page's column: until December 22, 2026 an auto grid track let the widest
+  // table stretch them all past the right edge, where no scrollbar showed that figures were cut.
+  const cut = await page.evaluate(() => {
+    const fold = document.getElementById('all-numbers'), was = fold.open;
+    fold.open = true;
+    const edge = fold.getBoundingClientRect().right;
+    const out = [...fold.querySelectorAll('th, td')].filter((c) => { const r = c.getBoundingClientRect(); return r.width > 1 && r.right > edge + 1; }).map((c) => c.textContent.trim().slice(0, 40));
+    fold.open = was;
+    return out;
+  });
+  h.check('no cell of the course page\'s "All numbers" passes the right edge of the page\'s column', cut.length === 0, cut.slice(0, 5));
   const race = (await page.locator('h1').textContent()).trim();
   await page.locator('nav.course-toc a[href="#goals"]').click();
   await page.waitForFunction(() => location.hash === '#goals');

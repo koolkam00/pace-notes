@@ -3,7 +3,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, ReadingFoot, useSecondary } from '@/components/tools/ui';
+import { Choice, ReadingFoot } from '@/components/tools/ui';
+import useSecondary from '@/components/tools/useSecondary';
 import GoalField from '@/components/tools/GoalField';
 import TimeField from '@/components/tools/TimeField';
 import { GOAL_HINT, MARATHON_GOAL } from '@/lib/tools/plan';
