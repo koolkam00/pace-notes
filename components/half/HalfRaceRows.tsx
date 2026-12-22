@@ -1,4 +1,5 @@
-import { SplitTierTag, TagGroup, TierLine, TierTag, TimingClassTag } from '@/components/ui/TierTag';
+import { SplitTierTag, TagGroup, TierTag, TimingClassTag } from '@/components/ui/TierTag';
+import TierLine from '@/components/ui/TierLine';
 import type { HalfRace, HalfRaceDirectory } from '@/lib/half-types';
 
 /**

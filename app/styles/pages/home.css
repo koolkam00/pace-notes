@@ -219,6 +219,12 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
   .home-door-others { flex-direction: column; align-items: flex-start; }
   .home-row-figure b { font-size: 1.25rem; }
 }
+/* The pair's words take two lines: the second label has a third of the plot, and "minute after" ran past the screen. */
+@media (max-width: 299.98px) {
+  .home-finding-plot { --pair: 57px; height: 161px; }
+  .home-finding-pair span { width: min-content; white-space: normal; }
+  .home-finding-pair b { font-size: var(--t-label); letter-spacing: -.02em; }
+}
 @media (max-width: 299.98px) {
   /* The course and goal stack, so a typed 3:45:30 and the longest course name show in full. */
   .home-plan-fields { grid-template-columns: minmax(0, 1fr); }
