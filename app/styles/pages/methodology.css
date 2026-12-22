@@ -55,15 +55,21 @@
 .methods-rule p { margin: 0; }
 .methods-rule p + p { margin-top: var(--s-2); }
 .methods-cite { font-size: var(--t-small); color: var(--ink-3); overflow-wrap: anywhere; }
-.methods-instrument { margin: var(--s-5) 0 var(--s-2); }
+.methods-instrument { margin: var(--s-5) 0 0; }
 .methods-instrument-head { max-width: var(--measure); margin: 0 0 var(--s-3); font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }
 .methods-instrument .values { margin-top: var(--s-3); }
 .methods-axis-note { margin: 4px 0 0; font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); }
-.methods-more { margin-top: var(--s-3); }
+.methods-more { margin-top: var(--s-5); }
 .methods-definition > .methods-more { border-bottom: 0; }
-/* A definition's "More on …" is the same row as every other fold on the page: 56 px, the 17 px title. */
-.methods-definition > .methods-more > summary { min-height: 56px; padding: 12px 0; }
-.methods-definition > .methods-more > summary .fold-title { font-size: 1.0625rem; }
+/* A definition's rows ("More on …", and the finer link confidences above it) are the same row as every other fold on the
+   page: the section's width, 56 px, the 17 px title, 24 px under the words above them (December 22, 2026:
+   the last definition of a list stood on its rule). Two such rows share one rule and stand together. */
+.methods-more > summary, .methods-rows .fold.is-sub.methods-more > summary { min-height: 56px; padding: 12px 0; }
+.methods-rows .fold.is-sub.methods-more > summary > .fold-title { font-size: 1.0625rem; }
+@supports selector(:has(a)) {
+  .methods-instrument:has(> .methods-more:last-child) { margin-bottom: 0; }
+  .methods-instrument:has(> .methods-more:last-child) + .methods-more { margin-top: 0; }
+}
 .methods-definition > .methods-rule:last-child, .methods-definition > .methods-instrument:last-child { padding-bottom: var(--s-5); }
 
 /* The pacing types: each shape's glyph beside its name, two to a row. */
@@ -143,7 +149,7 @@
 .fold-body ol.methods-rules li { scroll-margin-top: calc(var(--header-h) + 16px); }
 .fold-body ol.methods-rules + .fold.is-sub { margin-top: var(--s-4); }
 /* A list of labels that stays open (Link confidence) keeps its last line off the hairline of the fold under it. */
-.methods-badges + .fold.is-sub { margin-top: var(--s-4); }
+.methods-badges + .fold.is-sub { margin-top: var(--s-5); }
 
 /* The page's closing line (components/InfoNext.tsx, as on every info page), a beat below the downloads' note. */
 .methods-flow > .info-next { margin-top: var(--s-7); }

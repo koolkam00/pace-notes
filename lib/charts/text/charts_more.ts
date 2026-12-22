@@ -40,7 +40,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     title: 'Half of editions pace most like their own race',
     // The title while the guard fails (November 14, 2026: it fails on the combined release; the reading and its
     // guard are unchanged and return when the data meet them).
-    neutral: "Pace profiles of a race's editions",
+    neutral: 'How alike a race is paced from year to year',
     takeaway: (v) => ({
       guard: n(v.share) >= 0.5 && n(v.share) < 0.55 && n(v.share) > 3 * n(v.chance) && n(v.men) > 3 * n(v.men_chance) && n(v.women) > 3 * n(v.women_chance) && n(v.gap3) > 3 * n(v.chance),
       headline: `*${pct(n(v.share))}* of editions paced most like another edition of the same race; a random pick would give ${pct(n(v.chance))}.`,
@@ -64,7 +64,8 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     }),
   },
   'in-step-and-close-in-age': {
-    title: 'Step for step, and close in age',
+    // The title says it in plain words (December 22, 2026; it was "Step for step, and close in age", which a list of titles left a reader to decode).
+    title: 'Pairs in step at every mat are closer in age',
     takeaway: (v) => ({
       guard: n(v.ratio) > 2 && n(v.eds_obs_gt_exp) === n(v.eds_100) && n(v.n_pairs) >= 100 && n(v.hump) > 1 && n(v.trough) < 1 && n(v.back) >= 25,
       headline: `Pairs of finishes in step at every mat were within two years in recorded age *${ratio(n(v.ratio), 1)}* as often as pairs level only at the finish.`,
@@ -72,7 +73,8 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     }),
   },
   'in-step-once-in-step-again': {
-    title: 'In step once, often in step again',
+    // The title says it in plain words (December 22, 2026; it was "In step once, often in step again", which a list of titles left a reader to decode).
+    title: 'Pairs in step once are often in step again',
     takeaway: (v) => ({
       guard: n(v.n_later) >= 100 && n(v.again) >= 0.2 && n(v.again4) >= 0.2 && n(v.ctrl_later) >= 100 && n(v.again) > 20 * n(v.ctrl_again) && n(v.ctrl_again) < n(v.under),
       headline: `When two records linked by name ran in step at every mat, they were in step again in *${pct(n(v.again))}* of the later editions both finished.`,

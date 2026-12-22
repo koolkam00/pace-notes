@@ -7,7 +7,7 @@ import type { IndexLine } from '@/lib/index/rows';
 import Arrow from './Arrow';
 import ChapterLink from '@/components/ChapterLink';
 import { DistanceTag } from '@/components/tools/DistanceTag';
-import { CHAPTERS, chapterHref, livePages, partLabel, type Chapter, type ChapterPage, type ChapterReading, type PageKind, type ReadingOf } from '@/lib/chapters';
+import { CHAPTERS, chapterHref, livePages, PARTS, partLabel, type Chapter, type ChapterPage, type ChapterReading, type PageKind, type ReadingOf } from '@/lib/chapters';
 
 /**
  * How a row draws its reading's figure: pages pass components/ui/ReadingFigure (the units pair). It is a prop, not an
@@ -28,12 +28,13 @@ type Readings = { readingOf?: undefined; Figure?: undefined } | { readingOf: Rea
  *   whole row links to the chapter's first page.
  * - full: the home guide. Adds the chapter's reading with its key, when `readingOf` resolves it, and the trailing
  *   arrow every other list of links on the site carries, so each row reads as a way in.
- * - expanded: the contents (/research). Each chapter is an index row (components/ui/IndexRow.tsx: marker, name, its
- *   reading as one line, a glyph of the reading's data), and its other pages are the links under it, by title alone: one
- *   reading per chapter, so no figure shows twice, and the page the row itself opens is not listed again under it
- *   (December 19, 2026: the row and its first link were two targets side by side with one address). Its three parts
- *   keep their labels at every width. Keys are plain text (round 4: a term link in a row's key was a second
- *   tap target). Entries carry their ids (chapter-01 …) for /research#chapter-06. Three columns on a desktop.
+ * - expanded: the contents (/research). Each chapter is an index row (components/ui/IndexRow.tsx: marker, name with an
+ *   arrow, its reading as one line, a glyph of the reading's data), and its other pages are one quiet line under it,
+ *   "Also: …", with no rule of its own, so the row is the one door that looks like one (December 22, 2026: they were
+ *   ruled rows with arrows, a second list inside each chapter). One reading per chapter, so no figure shows twice, and
+ *   the page the row itself opens is not listed again under it. Its three parts are the page's headings. Keys are plain
+ *   text (round 4: a term link in a row's key was a second tap target). Entries carry their ids (chapter-01 …) for
+ *   /research#chapter-06. Two columns on a desktop, so the parts of six, four and two chapters all fill.
  *
  * Every row has one template: the marker, the name (and on the home guide the pages it holds), the reading. No
  * "Chapter 01" kicker: the marker on the course line already says where in the race a chapter is.
@@ -90,12 +91,26 @@ function ExpandedRow({ chapter, readingOf, Figure, glyph, line }: { chapter: Cha
   const half = chapter.lead.startsWith('half.');
   const key = reading ? reading.key ?? chapter.key : undefined;
   return (
-    <ChapterLink href={rowHref(chapter)} match={pagesOf(chapter)} className={indexRowClass({ lead: 'mat', long: true })} {...(reading && half ? { 'data-half-link': 'linked' } : {})}>
-      <IndexRowBody lead={<MarkerBadge marker={chapter.marker} />} title={chapter.title} heading="h2" glyph={reading ? glyph : null}
+    <ChapterLink href={rowHref(chapter)} match={pagesOf(chapter)} className={indexRowClass({ lead: 'mat', wide: true })} {...(reading && half ? { 'data-half-link': 'linked' } : {})}>
+      <IndexRowBody lead={<MarkerBadge marker={chapter.marker} />} title={chapter.title} go={<Arrow className="irow-go" />} heading="h3" glyph={reading ? glyph : null}
         line={reading && line ? line.map((part, i) => (typeof part === 'string' ? <KeyText key={i} text={part} /> : <b key={i} className="irow-figure">{part.b}</b>))
           : reading && Figure ? <><Figure reading={reading} size="s" />{key ? <> <KeyText text={key} /></> : null}</> : chapter.subtitle}
         after={reading && half ? <DistanceTag link={false} className="chapter-distance" /> : null} />
     </ChapterLink>
+  );
+}
+
+/** The third part's heading on the contents: PARTS names it "Your race", which is also its first chapter's title. */
+const PART_THREE = 'For your race';
+
+/** A chapter's other pages, as one quiet line of links. */
+function AlsoIn({ links }: { links: { href: string; label: string }[] }) {
+  if (!links.length) return null;
+  return (
+    <p className="chapter-also">
+      <span>Also:</span>
+      {links.map((link, i) => <span key={link.href} className="chapter-also-item"><ChapterLink href={link.href} match={[link.href]} className="chapter-page-link">{link.label}</ChapterLink>{i < links.length - 1 ? ',' : ''}</span>)}
+    </p>
   );
 }
 
@@ -114,30 +129,16 @@ export default function ChapterList({ variant = 'full', readingOf, Figure, label
     <nav className={`chapter-list is-${variant}${className ? ` ${className}` : ''}`} aria-label={label}>
       {parts.map(({ part, chapters }) => (
         <div className="chapter-part" key={part}>
-          <p className="chapter-part-label t-kicker">{partLabel(part)}</p>
+          {variant === 'expanded' ? <h2 className="index-group-title">{part === 3 ? PART_THREE : PARTS[part]}</h2> : <p className="chapter-part-label t-kicker">{partLabel(part)}</p>}
           <ol className={variant === 'expanded' ? 'irows is-grid chapter-entries' : 'chapter-rows'}>
             {chapters.map((chapter) => variant === 'expanded' ? (
               <li className="chapter-entry" key={chapter.id} id={chapter.id}>
                 <ExpandedRow chapter={chapter} readingOf={readingOf} Figure={Figure} glyph={glyphs?.[chapter.id] ?? null} line={lines?.[chapter.id]} />
-                <ol className="chapter-pages">
-                  {/* The chapter's hub (Every course) closes its list: a page of the chapter, outside its chain. */}
-                  {[...livePages(chapter), ...(chapter.hub ? [chapter.hub] : [])].filter((page) => page.href !== rowHref(chapter)).map((page) => (
-                    <li key={page.href}>
-                      <ChapterLink href={page.href} match={[page.href]} className="chapter-page-link">
-                        <span className="chapter-page-title">{page.title}</span>
-                        <Arrow className="chapter-page-go" />
-                      </ChapterLink>
-                    </li>
-                  ))}
-                  {(extra[chapter.id] ?? []).map((link) => (
-                    <li key={link.href}>
-                      <ChapterLink href={link.href} match={[link.href]} className="chapter-page-link">
-                        <span className="chapter-page-title">{link.label}</span>
-                        <Arrow className="chapter-page-go" />
-                      </ChapterLink>
-                    </li>
-                  ))}
-                </ol>
+                <AlsoIn links={[
+                  // The chapter's hub (Every course) closes its line: a page of the chapter, outside its chain.
+                  ...[...livePages(chapter), ...(chapter.hub ? [chapter.hub] : [])].filter((page) => page.href !== rowHref(chapter)).map((page) => ({ href: page.href, label: page.title })),
+                  ...(extra[chapter.id] ?? []),
+                ]} />
               </li>
             ) : (
               <li className="chapter-row" key={chapter.id}>
@@ -165,7 +166,7 @@ export default function ChapterList({ variant = 'full', readingOf, Figure, label
  * /analyses): each page an index row (components/ui/IndexRow.tsx, as on /research and /tools, since December 19, 2026),
  * its chapter's marker as the lead, its title, and its reading as one line with the figure in ink. No glyph: a page's
  * reading has a drawing only where it leads a chapter, and a list with some rows drawn and some not reads as broken.
- * The whole row is the link; its key is plain text, never a second link. They read down each column.
+ * The whole row is the link; its key is plain text, never a second link. They read across, in race order.
  */
 export function PageList({ kind, prefix, readingOf, Figure, lineOf, label }: Readings & { kind: PageKind | PageKind[]; prefix?: string; label: string;
   /** A reading as a line of its own (lib/index/rows.ts nuggetLine), where its figure is two numbers. */
@@ -174,7 +175,7 @@ export function PageList({ kind, prefix, readingOf, Figure, lineOf, label }: Rea
   const rows = CHAPTERS.flatMap((chapter) => livePages(chapter).filter((p) => kinds.includes(p.kind) && (!prefix || p.href.startsWith(prefix))).map((page) => ({ chapter, page })));
   return (
     <nav className="page-list" aria-label={label}>
-      <ol className="irows is-flow">
+      <ol className="irows is-grid">
         {rows.map(({ chapter, page }) => {
           const reading = readingOf?.(page.nugget);
           const shown = reading?.key && Figure ? reading : null;
