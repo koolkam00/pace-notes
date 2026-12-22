@@ -14,8 +14,22 @@ type Shown = { race: RunnerRace; manifest: Pick<RunnerManifest, 'editions'> };
 
 /** "Berlin 2019": the race's label and year. A marathon and a half marathon can share both, so a list says which it holds. */
 export const raceLabel = (race: RunnerRace, manifest: Pick<RunnerManifest, 'editions'>): string => editionLabel(manifest.editions[race.edition]);
+const PARTICLES = /^(?:a|al|and|da|de|del|della|di|do|du|e|el|et|la|le|of|the|y)$/i;
+/**
+ * A race's name as the page shows it (December 22, 2026; display only, the recorded name stays in "Recorded details"): a
+ * sponsor's "presented by" tail is left out, and a word the organiser typed in capitals reads in title case. A word of
+ * five letters or more is one anywhere; a shorter one only where the whole name is in capitals, and one of three letters
+ * or fewer stays, so an acronym ("EDP", "TCS") keeps its form.
+ */
+export function tidyRace(name: string): string {
+  const cut = name.replace(/[\s,–-]*\b(?:presented|powered|sponsored) by\b.*$/i, '').trim() || name;
+  const shouted = !/\p{Ll}/u.test(cut);
+  return cut.replace(/\p{L}{2,}/gu, (word, at: number) => word !== word.toUpperCase() || word === word.toLowerCase() ? word
+    : shouted && at && PARTICLES.test(word) ? word.toLowerCase()
+      : word.length > 4 || (shouted && word.length > 3) ? word[0] + word.slice(1).toLowerCase() : word);
+}
 /** An edition's race as its rows name it, without the year. */
-export const editionRace = (edition: Pick<RunnerEdition, 'city' | 'distance'>): string => edition.distance === 'marathon' && edition.city === 'New York' ? 'New York City' : edition.city;
+export const editionRace = (edition: Pick<RunnerEdition, 'city' | 'distance'>): string => edition.distance === 'marathon' && edition.city === 'New York' ? 'New York City' : tidyRace(edition.city);
 export const editionLabel = (edition: Pick<RunnerEdition, 'city' | 'year' | 'distance'>): string => `${editionRace(edition)} ${edition.year}`;
 /** The distance in a row's own words. */
 export const distanceWords = (distance: RunnerRace['distance'], count = 1): string => `${distance === 'marathon' ? 'marathon' : 'half marathon'}${count === 1 ? '' : 's'}`;
@@ -24,6 +38,8 @@ export const finishLabel = (race: RunnerRace): string => raceFinish(race) === nu
 
 /** A copy edition (lib/duplicate-editions-shared.ts) repeats another year's marathon field, so its records show recorded times only. */
 export const inCopyEdition = ({ race, manifest }: Shown, copies: readonly CopyEdition[]): boolean => race.distance === 'marathon' && !!copyEditionOf(manifest.editions[race.edition], copies);
+/** Nothing but a finish was recorded: no checkpoint time. */
+export const onlyFinish = (race: RunnerRace): boolean => raceFinish(race) !== null && race.times.slice(0, -1).every(time => time === null);
 /** A race the pacing and comparison views use: a marathon record with its own pacing view, not in a copy edition. */
 export const analysed = (shown: Shown, copies: readonly CopyEdition[]): boolean => shown.race.eligible && !inCopyEdition(shown, copies);
 
@@ -81,9 +97,10 @@ export function RaceLink({ race }: { race: RunnerRace }) {
 export const showsLinkWords = (race: RunnerRace): boolean => race.possible || race.link !== '2';
 
 /**
- * One recorded race as a row: the race and year and its recorded finish, then its edition's labels (every row shows
- * its tier) with a short tag only for the exception, and, where the row is one of several linked results, its link's
- * confidence in words on the same line. A possible match also says the name it was recorded under when the heading does not. The recorded age,
+ * One recorded race as a row: the race and year and its recorded finish, then one quiet line of plain words in one style
+ * (December 22, 2026: a tick, an outlined pill and a dot had stood side by side): its edition's labels (every row shows
+ * its tier), "Full splits" where the race has a pacing view, else what it offers instead, and, where the row is one of
+ * several linked results, its link's confidence. A possible match also says the name it was recorded under when the heading does not. The recorded age,
  * gender, the full reason and the record's key are in its "Recorded details" disclosure (RecordedDetails).
  */
 export function RunnerRecordDetails({ race, manifest, copyEditions = NO_COPIES, linked = false, recordedAs = false }: Shown & {
@@ -98,7 +115,7 @@ export function RunnerRecordDetails({ race, manifest, copyEditions = NO_COPIES, 
   return <>
     <strong>{raceLabel(race, manifest)}</strong>
     <span className="runner-recorded-finish"><span className="sr-only">Recorded finish: </span>{finishLabel(race)}</span>
-    <span className="runner-race-tags"><EditionLabels edition={edition} />{linked ? <span className="runner-race-link"><RaceLink race={race} /></span> : null}<RecordTag {...status} className={status.reason === 'copy_edition' ? 'runner-ineligible runner-copy' : 'runner-ineligible'} /></span>
+    <span className="runner-race-tags tier-plain"><EditionLabels edition={edition} />{race.eligible && !status.reason ? <span>Full splits</span> : null}{linked ? <span className="runner-race-link"><RaceLink race={race} /></span> : null}<RecordTag {...status} className={status.reason === 'copy_edition' ? 'runner-ineligible runner-copy' : 'runner-ineligible'} /></span>
     {recordedAs ? <span className="runner-race-as">Recorded as {displayName(race.name)}</span> : null}
   </>;
 }
@@ -108,7 +125,7 @@ export function RunnerRecordDetails({ race, manifest, copyEditions = NO_COPIES, 
  * lookup's own sentence; a copy edition's line only where `explainCopy`), the checkpoints that were recorded and the
  * record's key. A half marathon is listed as recorded; nothing here promises more.
  */
-export function RecordedDetails({ race, manifest, copyEditions = NO_COPIES, explainCopy = true }: Shown & { copyEditions?: readonly CopyEdition[]; explainCopy?: boolean }) {
+export function RecordedDetails({ race, manifest, copyEditions = NO_COPIES, explainCopy = true, explain = true }: Shown & { copyEditions?: readonly CopyEdition[]; explainCopy?: boolean; /** false where the page has just said why there is no pacing view. */ explain?: boolean }) {
   const edition = manifest.editions[race.edition];
   const copy = inCopyEdition({ race, manifest }, copyEditions) && race.eligible;
   const points = POINTS_KM[race.distance];
@@ -119,7 +136,7 @@ export function RecordedDetails({ race, manifest, copyEditions = NO_COPIES, expl
         : race.counted ? null : `${race.reason ?? ''} This record keeps its own pacing view and is compared with no other finishes.`.trim();
   return <details className="runner-raw values"><summary><span>Recorded details</span><span className="values-glyph" aria-hidden="true" /></summary>
     <p className="runner-note">{race.name} · {edition.race}{race.distance === 'half' ? ' · half marathon' : ''} · {race.age === null ? 'Age not recorded' : `Recorded age ${race.age}${race.age < 18 || race.age > 89 ? ' (outside the usable age range)' : ''}`} · {race.sex ? `Recorded gender ${race.sex}` : 'Gender not recorded'}</p>
-    {why ? <p className="runner-note">{why}</p> : null}
+    {why && explain ? <p className="runner-note">{why}</p> : null}
     {recorded || edition.splits
       ? <div className="runner-table-wrap table-wrap"><table className="table"><caption className="sr-only">Recorded checkpoints for record {race.key}</caption><thead><tr><th scope="col">Checkpoint</th><th scope="col">Recorded elapsed time</th></tr></thead><tbody>{points.map((end, i) => <tr key={end}><th scope="row">{i === points.length - 1 ? 'Finish' : matLabel(end)}</th><td>{i === points.length - 1 && race.times[i] === null ? NO_FINISH : runnerDuration(race.times[i])}</td></tr>)}</tbody></table></div>
       : <p className="runner-note">Recorded finish: {finishLabel(race)}. No checkpoint time was recorded.</p>}

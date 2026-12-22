@@ -623,3 +623,13 @@ In the `half.range` row, the text before this date, word for word: "the readout'
 ## The opening of /half (December 22, 2026)
 
 Review round 2 of the site-ten programme. The page opened on two figures (55% in the H1, the median 1:57 larger under it), "Save image" was the only thing to touch on the first phone screen, and the half's tools closed the page. Now the medians are one line under the H1 (`halfDeks().fieldUnit`: "The typical half took 1:57; recorded women's 2:08, men's 1:52.", figures of `pace-notes-marathon-half-20261113-1113`), shown only while the H1's guard (`half.field`) holds; the histogram ends on the chart frame's action row (`HalfActions`, with the `half-under-2` card as its image); and "For your half" (`components/half/HalfTools.tsx`: the pace chart, the calculator, the predictor) follows it. `scripts/nuggets/half.cjs` recounts the line.
+
+## Plain words on /half (December 22, 2026, review round 3)
+
+The words changed; the numbers, guards and fallbacks did not (figures of `pace-notes-marathon-half-20261113-1113`).
+
+- The line under the H1 is two sentences: "The typical half took 1:57. For women it was 2:08, for men 1:52." ("recorded women's 2:08, men's 1:52" had no noun.)
+- The share's name on the opening histogram ("55% under 2:00") ends 8 px left of the 2:00 edge, just over the tallest filled bar. It stood right of the edge, over the finishes the share leaves out. The pacing histogram's follows the same rule. Where the plot is narrower than the name needs, the name is left out: the H1 gives the share.
+- Beat 2's heading: "The minute before 2:00 held 1.21× as many finishes as expected." Its line says from what: "17,029 finishes came in at 1:59, where the minutes around it suggest about 14,100: the most extra finishes before any round time. Before 1:30 the ratio was higher, 1.24×." The other three marks' median is left to the chart, which prints each. The expected count is the same smooth curve as before, and "smooth curve" is said on /methodology only. It is a comparison with that count, never with the minute after.
+
+`scripts/nuggets/half.cjs` recounts each sentence.

@@ -9,7 +9,7 @@
 // frame (chart 1 of the charts, its ratio and its own bars); and one line on what the site is and is not. The chapter
 // list is on /research, and the page asks no guess. Each row's title ends in the doors' arrow, so the rows read as links (review round 1). Every number comes from lib/home.ts (and the site.totals nugget for
 // the title), never typed here; scripts/verify-home.cjs recounts each one.
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { assertCohortTotals } from '@/components/CohortNote';
 import HomeDoors from '@/components/home/HomeDoors';
@@ -91,12 +91,12 @@ export default function Page() {
   const courses = plannerCourses().map(({ city, slug }) => ({ city, slug }));
   const totals = getNugget('site.totals');
   const title = totals.guard ? totals.headline : totals.fallback;
-  const rows: { href: string; title: string; line: string; figure: string; caption: string }[] = [
+  const rows: { href: string; title: string; line: string; lead?: string; figure: ReactNode; caption: ReactNode }[] = [
     { href: '/tools/plan', title: 'Plan a race', line: 'Splits and a lock-screen pace card for your course and goal',
-      figure: count(figures.courses), caption: figures.courses === 1 ? 'course to plan' : 'courses to plan' },
-    { href: '/runners', title: 'Find a runner', line: 'Search recorded finishes by name, then read the race back', figure: String(figures.earliest), caption: 'earliest race' },
+      figure: <UnitSentence {...figures.pace} />, caption: <UnitSentence mi={`per mile for ${figures.goal}`} km={`per km for ${figures.goal}`} /> },
+    { href: '/runners', title: 'Find a runner', line: 'Search recorded finishes by name, then read the race back', lead: 'since', figure: String(figures.earliest), caption: 'race results' },
     { href: '/tools/compare', title: 'Compare your finish', line: 'See where a time sits among every recorded finish', figure: pct(figures.after), caption: `finish after ${figures.goal}` },
-    { href: '/courses', title: 'Courses', line: 'Hills, weather and pacing, race by race', figure: count(figures.races), caption: figures.races === 1 ? 'race page' : 'race pages' },
+    { href: '/courses', title: 'Courses', line: 'Hills, weather and pacing, race by race', figure: count(figures.races), caption: figures.races === 1 ? 'race' : 'races' },
     { href: '/research', title: 'Research', line: 'The race from start to finish, chart by chart', figure: count(figures.chapters), caption: 'chapters' },
   ];
 
@@ -124,7 +124,7 @@ export default function Page() {
             <li key={row.href}>
               <Link href={row.href} className="home-row">
                 <span className="home-row-text"><span className="home-row-title">{row.title}<Arrow /></span><span className="home-row-line">{whole(row.line)}</span></span>
-                <span className="home-row-figure"><b>{row.figure}</b><span>{row.caption}</span></span>
+                <span className="home-row-figure"><b>{row.lead ? <small>{row.lead} </small> : null}{row.figure}</b><span>{row.caption}</span></span>
               </Link>
             </li>
           ))}

@@ -30,9 +30,9 @@ Module._resolveFilename = function (request, ...args) {
 const C = require('../lib/runner-search.ts');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
-const { SelectedAnalysis, RunnerRecordDetails, RecordedDetails, NoMatchNext } = require('../components/RunnerSearch.tsx');
+const { SelectedAnalysis, RunnerRecordDetails, RecordedDetails } = require('../components/RunnerSearch.tsx');
 const ProfileView = require('../components/runner/ProfileView.tsx').default;
-const { racesLine, countLine, oneName, SearchMore, NarrowForm, MatchRows, alikeRows, matchKey } = require('../components/runner/SearchResults.tsx');
+const { NoMatchNext, racesLine, countLine, oneName, SearchMore, NarrowForm, MatchRows, alikeRows, matchKey, filterRows } = require('../components/runner/SearchResults.tsx');
 const { listSummary } = require('../components/runner/ProfileView.tsx');
 const { statusTag, showsLinkWords } = require('../components/runner/records.tsx');
 const tiers = require('../lib/tiers.ts');
@@ -257,11 +257,11 @@ async function units() {
   assert.equal(racesLine({ ...m, edition: 9 }, labelled.editions), 'Half Marathon · 2024', 'A label of distance words alone is kept whole');
   ok(oneName([m, { ...m, name: 'Jose Smith (ESP)' }]) === 'José Smith' && oneName([m, { ...m, name: 'Jose A Smith' }]) === null, 'The heading names the runner only where every row holds that one name');
   const twoRaces = [{ ...fl(0, 6), position: 7 }, { ...fl(0, 2), position: 8 }, { ...fl(0, 2), position: 9 }];
-  assert.deepEqual([...alikeRows(twoRaces, manifest).entries()], [['1:8:Smith, José', '1 of 2 listed alike'], ['1:9:Smith, José', '2 of 2 listed alike']], 'Rows are told apart by their races first; only rows whose races are the same are numbered');
+  assert.deepEqual([...alikeRows(twoRaces, manifest).entries()], [['1:8:Smith, José', 'first of two results alike'], ['1:9:Smith, José', 'second of two results alike']], 'Rows are told apart by their races first; only rows whose races are the same are numbered');
   // The hint for a long list is for one typed word only: a third word would hide most two-word records.
   // December 19, 2026 (review round 1): the note "Add a first name to narrow them." became a field of that name
   // (NarrowForm), still offered for one typed word only.
-  const searchSource = fs.readFileSync(path.join(ROOT, 'components/RunnerSearch.tsx'), 'utf8');
+  const searchSource = ['components/RunnerSearch.tsx', 'components/runner/SearchResults.tsx'].map(file => fs.readFileSync(path.join(ROOT, file), 'utf8')).join('\n'); // December 22, 2026: what a search lists is a module of its own, loaded with the first search
   ok(/const oneWord = new Set\(normalizeRunnerName\(searched\)\.split\(' '\)\.filter\(Boolean\)\)\.size < 2;/.test(searchSource) && /const narrowing = !!result && !searchLoading && !searchError && \(!!alone \|\| matches\.length > NARROW_ABOVE\) && oneWord;/.test(searchSource) && /\{narrowing && <NarrowForm /.test(searchSource) && occurrences(searchSource, '<NarrowForm ') === 1, 'No "Add a first name" under a name of two or more words');
   const narrowForm = html(h(NarrowForm, { surname: 'smith', focus: false, busy: false, onNarrow: () => {} }));
   assert.match(narrowForm, /<form class="runner-narrow-form ph-no-capture"/, 'The first-name field is never captured'); assert.match(narrowForm, /<label for="runner-first-name"[^>]*>Add a first name<\/label>/);
@@ -280,9 +280,22 @@ async function units() {
   ok(longerRows.indexOf("<strong>London · 2020</strong>") >= 0 && longerRows.indexOf("Longer names") > longerRows.indexOf("ossible matches<") && longerRows.indexOf("<strong>José A Smith</strong>") > longerRows.indexOf('Longer names'), 'The typed name is said in the heading, and only a longer name leads its row');
   assert.equal(occurrences(pileRows, 'ossible matches<'), 1, 'What possible matches are is said once, over them'); ok(pileRows.indexOf('ossible matches<') > pileRows.indexOf('London · 2020') && !/José/.test(pileRows), 'and after the results; a list of one name leads each row with its race');
   const alike = alikeRows(C.sortMatches(rowsOf, manifest, 'jose smith'), manifest);
-  assert.deepEqual([...alike.values()], ['1 of 2 listed alike', '2 of 2 listed alike'], 'Two rows of one shown name and one race are numbered');
+  assert.deepEqual([...alike.values()], ['first of two results alike', 'second of two results alike'], 'Two rows of one shown name and one race are numbered');
   assert.equal(alike.size, 2); ok(!alike.has(matchKey(rowsOf[0])), 'A row unlike every other has no number');
-  assert.match(html(h(MatchRows, { rows: C.sortMatches(rowsOf, manifest, 'jose smith').slice(0, 2), manifest, openKey: null, loadingKey: null, onOpen: () => {}, alike })), /<small>London · 2020 · 1 marathon · 1 of 2 listed alike<\/small>[\s\S]*<small>London · 2020 · 1 marathon · 2 of 2 listed alike<\/small>/);
+  assert.match(html(h(MatchRows, { rows: C.sortMatches(rowsOf, manifest, 'jose smith').slice(0, 2), manifest, openKey: null, loadingKey: null, onOpen: () => {}, alike })), /<small>London · 2020 · 1 marathon · first of two results alike<\/small>[\s\S]*<small>London · 2020 · 1 marathon · second of two results alike<\/small>/);
+  // December 22, 2026 (review round 3, runner-results-no-race-filter): several results lead across every spelling of the
+  // typed name, and a long list is filtered by race and year. A row that holds more races than it names is kept apart,
+  // never dropped; possible matches stay last; the text typed reaches no address, history entry or event.
+  const spelled = [{ ...m, name: 'José Smith', position: 1, edition: 0, marathons: 1, halves: 0, possible: 0 }, { ...m, name: 'José Smith (ESP)', position: 2, edition: null, marathons: 3, halves: 0, possible: 0 }];
+  assert.deepEqual(C.sortMatches(spelled, manifest, 'jose smith').map(r => r.position), [2, 1], 'Three marathons before one, whatever the spelling');
+  const filtered = [{ ...m, position: 1, edition: 0 }, { ...m, position: 2, edition: 1 }, { ...fl(1, 6), position: 3, firstYear: 2020, lastYear: 2023, marathons: 3, halves: 1, possible: 0 }, { ...fl(1, 6), position: 4, firstYear: 2020, lastYear: 2023, marathons: 1, halves: 1, possible: 0 }, { ...fl(0, 0), position: 5, firstYear: 2020, lastYear: 2020, marathons: 0, halves: 0, possible: 2, onlyPossible: true }];
+  const pick = typed => { const got = filterRows(filtered, typed, manifest.editions); return [got.rows.map(r => r.position), [...got.unsure].map(r => r.position), got.sure]; };
+  assert.deepEqual(pick('  '), [[1, 2, 3, 4, 5], [], 5]); assert.deepEqual(pick('lond'), [[1, 3, 5], [3], 2]);
+  assert.deepEqual(pick('london 2020'), [[1, 3, 5], [3], 2]); assert.deepEqual(pick('2023'), [[3, 4], [], 2]); assert.deepEqual(pick('london 2019'), [[], [], 0], 'A year outside a row\'s years settles it');
+  assert.deepEqual(pick('prague half'), [[3, 4], [], 2]);
+  const { tidyRace } = require('../components/runner/records.tsx');
+  assert.deepEqual(['SHOUTED CITY MARATHON', 'MARATONA DI ROMA', 'EDP Lisbon', 'Lakeside presented by Example Bank', 'BMW Berlin', 'New York', '東京'].map(tidyRace), ['Shouted City Marathon', 'Maratona di Roma', 'EDP Lisbon', 'Lakeside', 'BMW Berlin', 'New York', '東京']);
+  ok(!/filter/.test((searchSource.match(/(?:history\.\w+State|trackAnalytics)\([^;]*;/g) || []).join('\n')), 'The race typed is in no history entry and no event');
   // The press states: what the button lists, a refusal past the cap. December 19, 2026 (review round 1): no file size
   // and no "these words" on a button; a common word's count moved to the results' heading with the first-name field
   // under it (RunnerSearch), so SearchMore says neither.
@@ -300,7 +313,7 @@ async function units() {
   assert.match(withPossible, /Includes <a [^>]*href="\/methodology#link-confidence"[^>]*>1 possible match<\/a> you selected\./);
   assert.doesNotMatch(render([linked(race(60, 0)), linked(race(61, 1, 280))]), /possible match/i);
   const halvesOnly = render([race(62, 5), race(63, 6)]);
-  assert.match(halvesOnly, /Half marathons are listed with their recorded finish and labels\./);
+  assert.match(halvesOnly, /<h2[^>]*>2 recorded races<\/h2>\s*<p>None of these races has pacing to show\. Each says why\.<\/p>/);
   assert.doesNotMatch(halvesOnly, /[0-9]:[0-5][0-9]\/(?:mi|km)|rc-multi|runner-context/, 'No figure is computed from a half');
   const mixed = render([base, race(64, 5)]);
   assert.match(mixed, /1 selected half marathon/);
@@ -320,7 +333,7 @@ async function units() {
   // pacing list's heading; the words are the same.
   // December 22, 2026 (review round 2): whether it slowed, then the slowest section and by how much, the report's and the
   // split check's words from one function (lib/report-verdict.ts); one italic whichever way it went.
-  assert.match(render([fading]).replace(/<!-- -->/g, ''), /<p class="rc-hero-sentence"><em>A <a [^>]*>sustained slowdown<\/a><\/em> from 30K\. Slowest from [^<]*: 30\.0% slower than from 5K to 20K\.<\/p>/);
+  assert.match(render([fading]).replace(/<!-- -->/g, ''), /<p class="rc-hero-sentence"><em>A <a [^>]*>sustained slowdown<\/a><\/em> from 30K\. Slowest from [^<]*: 30% slower than from 5K to 20K\.<\/p>/);
   assert.match(render([fading]), /Highlighted: the sustained slowdown\./);
   const mileHtml = render([base, held]);
   assert.match(mileHtml, /<h2 id="[^"]*-title" class="rc-hero-title"><span class="rc-hero-race">London 2020<\/span><span class="sr-only">, <\/span>[\s\S]*?3:30:59[\s\S]*?<\/h2>/, 'A faster held result never replaces the eligible finish'); // December 19, 2026: the heading's markup, same race and finish
@@ -328,7 +341,18 @@ async function units() {
   assert.doesNotMatch(render([base, held], 'mi', { listed: new Set([base.key, held.key]) }), /limited analysis|Casey Partial/i, 'A record the open profile lists is not listed again');
   assert.doesNotMatch(mileHtml, /\d\.\d\d\s*mi\b/); assert.match(render([base], 'km'), /\/km/); assert.doesNotMatch(render([base], 'km'), /\d\/mi\b/);
   const limited = render([held, missing]);
-  assert.match(limited, /Your race records are here/); assert.match(limited, /Not recorded/);
+  // December 22, 2026 (review round 3, runner-times-only-duplicate): "Your race records are here." and its paragraph are
+  // gone. One race is its own panel, with its finish, its label, why there is no pacing and one door; "only the finish"
+  // is said only where no checkpoint was recorded.
+  assert.match(limited, /2 recorded races/); assert.match(limited, /Not recorded/); assert.doesNotMatch(limited, /Your race records are here/);
+  const finishAlone = race(72, 0, 290, { eligible: false, counted: false, status: 6, times: [...Array(8).fill(null), 12180] });
+  const alonePanel = render([finishAlone]).replace(/<!-- -->/g, '');
+  assert.match(alonePanel, /<h2 id="runner-analysis-title"[^>]*>London 2020<\/h2>/); assert.match(alonePanel, /Only the finish was recorded, so there is no pacing to show\./);
+  assert.equal(occurrences(alonePanel, 'data-tier='), 1, 'The panel says the edition\'s tier once'); assert.match(alonePanel, /href="\/tools\/compare\?t=3:23&amp;via=runner"[^>]*><b>Compare this finish<\/b>/, 'One door, with the handoff marker');
+  assert.doesNotMatch(alonePanel, /runner-races|runner-ineligible/, 'The record is not listed again under its panel');
+  const heldPanel = render([held]).replace(/<!-- -->/g, '');
+  assert.doesNotMatch(heldPanel, /Only the finish was recorded/); assert.match(heldPanel, new RegExp(HELD));
+  assert.doesNotMatch(render([race(73, 5)]), /tools\/compare/, 'A half has no marathon door'); assert.match(render([finishAlone, { ...finishAlone, key: 'f74', id: 74 }]), /2 recorded finishes<\/h2>\s*<p>Only the finishes were recorded/);
   assert.doesNotMatch(limited, /Fastest selected eligible finish|Average pace|[0-9]:[0-5][0-9]\/(?:mi|km)|runner-peer|finish-percentile/, 'Records without a pacing view invent no figure');
 
   // Copy editions (lib/duplicate-editions.ts) stay recorded times only and reach no figure (kept from schema 1).

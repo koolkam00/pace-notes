@@ -4,13 +4,11 @@
    and published research carry their badges; calculations from the race's own times carry none. It prints as one page,
    ink on paper. The lap list (components/report/LapList.tsx) is styled here for both pages. */
 
-.report-page { padding-top: var(--page-top); }
+.report-page { padding-top: var(--head-top); }
 /* The report's headings in the redesign's Fraunces (optical size following the size, weight 440), not the legacy
    h1/h2 display cut; inside the runner view too. */
 .report-page h1, .report-page h2, .report-page h3, .report-page h4, .race-report h1, .race-report h2, .race-report h3, .race-report h4 { font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440; }
-/* Inside main.container: the whole column beside the rail, as every page with one (December 22, 2026: 46rem had ended the
-   report short of the header's right edge). */
-/* .report-crumbs keeps the reading crumbs' own spacing, so the H1 lands where every chapter page's does. */
+/* Inside main.container: the site's whole column, from the page's left edge (December 22, 2026: no rail and no chapter line). */
 
 /* ---------- The card ---------- */
 .race-report-root { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); min-width: 0; }
@@ -22,9 +20,10 @@
 /* Each part on one line; on a zoomed-in phone the distance drops under "Race report" rather than breaking. */
 .race-report-kicker { flex-wrap: wrap; column-gap: var(--s-4); row-gap: 0; }
 .race-report-kicker > span { white-space: nowrap; }
-/* The example's longer kicker ("Example · a made-up race") may wrap on a very narrow screen. */
+/* A long kicker (a race with its results label) may wrap on a very narrow screen. */
 .race-report-kicker > span:first-child { white-space: normal; }
 .race-report .race-report-title { margin: var(--s-3) 0 0; font-family: var(--serif); font-weight: 440; font-size: clamp(1.75rem, 6vw + .2rem, 2.75rem); line-height: 1.05; letter-spacing: -.02em; color: var(--ink); text-wrap: balance; }
+.race-report .race-report-title:first-child { margin-top: 0; }
 .race-report-title:focus { outline: none; }
 .race-report-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: var(--r-xs); }
 .race-report-finish { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4); margin: var(--s-3) 0 0; }
@@ -205,7 +204,7 @@ a.race-report-badge:focus-visible { outline: 2px solid var(--focus); outline-off
 
 /* ---------- Without a race in the link ---------- */
 .report-empty h1 { margin: 0; }
-.report-dek { margin: var(--s-4) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+.report-dek { margin: var(--s-3) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
 .report-example { margin-top: var(--s-6); }
 .report-make { max-width: 46rem; margin-top: var(--s-8); }
 .report-make-title { margin: 0; font-family: var(--serif); font-size: var(--t-h2); line-height: 1.15; color: var(--ink); }
@@ -247,7 +246,7 @@ a.race-report-badge:focus-visible { outline: 2px solid var(--focus); outline-off
 /* ---------- Print: the card alone, one page, ink on paper ---------- */
 @media print {
   @page { margin: 11mm 12mm; }
-  [data-print-hide], .site-footer, .skip-link, .site-header, .report-empty, .report-crumbs, .chapter-end, .race-report-actions, .no-print { display: none !important; }
+  [data-print-hide], .site-footer, .skip-link, .site-header, .report-empty, .chapter-end, .race-report-actions, .no-print { display: none !important; }
   [data-print-path] { max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
   html, body { background: none !important; }
   .report-page { padding: 0; max-width: none; }
