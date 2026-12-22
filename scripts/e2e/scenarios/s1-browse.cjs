@@ -377,6 +377,31 @@ async function goalRetype(h) {
     seen.every((r) => r.cleared === '' && r.typed === '3:30' && r.left === '3:30' && r.goal === '3:30'), seen);
 }
 
+// Compare your finish, scrolled to its foot at three desktop widths (review round 3, December 22, 2026): its two columns
+// were sticky inside the grid that also held the badge and share row, and slid down over that row, text on text. With the
+// choices shut and open, everything in the columns ends above the row.
+async function compareFoot(h) {
+  const run = await h.run('compare at the foot', DESKTOP);
+  const page = await run.newPage();
+  const seen = [];
+  for (const width of [1000, 1200, 1440]) for (const open of [false, true]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(SITE + '/tools/compare', { waitUntil: 'load' });
+    await page.waitForTimeout(900);
+    if (open) { await page.locator('.cmp-among button').click(); await page.waitForTimeout(400); }
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(500);
+    seen.push(await page.evaluate(({ width, open }) => {
+      const drawn = [...document.querySelectorAll('.cmp-side *, .cmp-answer *')].filter((el) => el.getClientRects().length && !el.closest('.sr-only'));
+      return { width, open, scrolled: Math.round(scrollY), choices: Boolean(document.querySelector('.cmp-inline:not([hidden]) select')), parts: drawn.length,
+        lowest: Math.round(Math.max(...drawn.map((el) => el.getBoundingClientRect().bottom))), foot: Math.round(document.querySelector('.cmp-foot').getBoundingClientRect().top) };
+    }, { width, open }));
+  }
+  await run.close();
+  h.check('Compare your finish, scrolled to the foot at 1000, 1200 and 1440 px, choices shut and open: both columns end above the badge and share row',
+    seen.every((r) => r.scrolled > 0 && r.parts > 20 && r.choices === r.open && r.lowest <= r.foot), seen);
+}
+
 // Every page whose text changes with the units has the header's working switch (lib/unit-preference.ts; the build stops
 // otherwise). /research, opened directly, takes the units into its address and its links when Kilometers is pressed, and
 // any pace a chapter's reading carries turns from /mi to /km (its opener named the marathon distance until the page was
@@ -633,7 +658,7 @@ async function methodsDeepLink(h) {
 
 module.exports = {
   id: 'S1',
-  title: 'Browsing: home, story, the five main links, an analysis, privacy; the home page\'s first screen and form; the units switch; Back to a course page; every goal tool\'s goal retyped',
+  title: 'Browsing: home, story, the five main links, an analysis, privacy; the home page\'s first screen and form; the units switch; Back to a course page; every goal tool\'s goal retyped; Compare your finish at its foot',
   jobs: ({ quick }) => [
     { name: 'desktop', weight: 34, run: h => browse(h, DESKTOP) },
     ...(quick ? [] : [{ name: 'phone', weight: 34, run: h => browse(h, PHONE) }]),
@@ -647,5 +672,6 @@ module.exports = {
     { name: 'Menu Back', weight: 8, run: menuBack },
     { name: 'methods link two folds deep', weight: 6, run: methodsDeepLink },
     { name: 'goal retype', weight: 8, run: goalRetype },
+    { name: 'compare at the foot', weight: 6, run: compareFoot },
   ],
 };

@@ -5,9 +5,10 @@
  * another host and nothing leaves the browser. CompareFinish loads this module with import() on the first press, so
  * the page does not carry it in its first JavaScript.
  *
- * Every word and number is handed in by the page (the same ones it shows); this file types none.
+ * Every word and number is handed in by the page or comes from the helpers the page uses (the same ones it shows); this
+ * file types none.
  */
-import { clock, columns, type CompareDist, type Drawn } from './compare';
+import { axisTitle, clock, columns, crowdedEnd, gridlines, type CompareDist, type Drawn } from './compare';
 
 export const COMPARE_IMAGE_NAME = 'pace-notes-compare.png';
 
@@ -46,6 +47,19 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): strin
   }
   if (line) lines.push(line);
   return lines;
+}
+
+/** The fewest lines the text takes in `width`, broken where the longest of them is shortest, so no word is left alone (text-wrap: balance). */
+function balanced(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
+  const lines = wrap(ctx, text, width);
+  if (lines.length < 2) return lines;
+  let best = lines;
+  for (let w = width; w > width / 2; w -= 8) {
+    const next = wrap(ctx, text, w);
+    if (next.length > lines.length) break;
+    best = next;
+  }
+  return best;
 }
 
 /** Draws the comparison and resolves with the PNG; rejects when the browser cannot draw or encode it. */
@@ -90,7 +104,7 @@ export async function renderCompareImage(m: CompareImage): Promise<Blob> {
   ctx.font = `440 56px ${SERIF}`;
   ctx.fillStyle = c.ink;
   let y = base + 96;
-  for (const line of wrap(ctx, m.sentence, W - 2 * M).slice(0, 3)) { ctx.fillText(line, M, y); y += 70; }
+  for (const line of balanced(ctx, m.sentence, W - 2 * M).slice(0, 3)) { ctx.fillText(line, M, y); y += 70; }
 
   // The crowd: the faster side quiet, the slower side ink, a needle and an open ring at the time.
   const [from, to] = m.drawn, span = to - from;
@@ -109,6 +123,17 @@ export async function renderCompareImage(m: CompareImage): Promise<Blob> {
     ctx.lineTo(px(b), bottom);
     ctx.closePath();
   };
+  // What the height counts, and the page's gridlines, their labels over the thin end of the crowd.
+  const lines = gridlines(cols.peak), atLeft = (at - from) / span > 0.75 || crowdedEnd(cols.values, lines);
+  ctx.strokeStyle = c.rule;
+  ctx.lineWidth = 2;
+  for (const v of lines) { ctx.beginPath(); ctx.moveTo(left, py(v)); ctx.lineTo(right, py(v)); ctx.stroke(); }
+  ctx.fillStyle = c.ink3;
+  ctx.font = `400 26px ${SANS}`;
+  ctx.fillText(axisTitle(cols.step), left, top - 100);
+  ctx.font = `500 24px ${SANS}`;
+  ctx.textAlign = atLeft ? 'left' : 'right';
+  for (const v of lines) ctx.fillText(v.toLocaleString('en-US'), atLeft ? left : right, py(v) - 10);
   if (at > from) { area(from, at); ctx.fillStyle = c.fill; ctx.fill(); ctx.strokeStyle = c.quiet; ctx.lineWidth = 2; ctx.stroke(); }
   if (to > at) { area(at, to); ctx.fillStyle = c.ink; ctx.fill(); }
   ctx.strokeStyle = c.ink2;
@@ -125,11 +150,22 @@ export async function renderCompareImage(m: CompareImage): Promise<Blob> {
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(nx, ry + ring); ctx.lineTo(nx, bottom); ctx.stroke();
   ctx.beginPath(); ctx.arc(rx, ry, ring, 0, 2 * Math.PI); ctx.fillStyle = c.night; ctx.fill(); ctx.lineWidth = 5; ctx.stroke();
-  // Near an edge the label on that side has no room and is left out, as on the page.
-  const share = (at - from) / span;
-  ctx.font = `400 28px ${SANS}`;
-  if (share >= 0.27) { ctx.textAlign = 'right'; ctx.fillStyle = share > 0.73 ? c.ink : c.ink2; ctx.fillText(m.faster, rx - ring - 14, ry + 10); }
-  if (share <= 0.73) { ctx.textAlign = 'left'; ctx.font = `600 28px ${SANS}`; ctx.fillStyle = c.ink; ctx.fillText(m.slower, rx + ring + 14, ry + 10); }
+  // As on the page: a share each side of the ring, both on its open side near an edge, and one alone when it is pinned there.
+  const share = (at - from) / span, quiet = `400 28px ${SANS}`, strong = `600 28px ${SANS}`;
+  const parts = [
+    ...(m.minute < from ? [] : [{ text: m.faster, font: m.minute > to ? strong : quiet, fill: m.minute > to ? c.ink : c.ink2 }]),
+    ...(m.minute > to ? [] : [{ text: m.slower, font: strong, fill: c.ink }]),
+  ];
+  const say = (list: typeof parts, from0: number, ends: boolean) => {
+    const width = (p: { text: string; font: string }) => { ctx.font = p.font; return ctx.measureText(p.text).width; };
+    const run = list.flatMap((p, i) => (i ? [{ text: ' · ', font: quiet, fill: c.ink2 }, p] : [p]));
+    let tx = ends ? from0 - run.reduce((sum, p) => sum + width(p), 0) : from0;
+    ctx.textAlign = 'left';
+    for (const p of run) { const w = width(p); ctx.fillStyle = p.fill; ctx.fillText(p.text, tx, ry + 10); tx += w; }
+  };
+  if (share < 0.27) say(parts, rx + ring + 14, false);
+  else if (share > 0.73) say(parts, rx - ring - 14, true);
+  else { say(parts.slice(0, 1), rx - ring - 14, true); say(parts.slice(1), rx + ring + 14, false); }
 
   // The address and the reminder.
   ctx.strokeStyle = c.rule;
