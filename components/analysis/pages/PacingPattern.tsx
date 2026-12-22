@@ -31,7 +31,7 @@ export default function PacingPattern() {
   const mi = parts('mi'), km = parts('km');
   return (
     // The dek adds what the chart shows: where the finishes fell behind even pace and where they were slowest.
-    <AnalysisShell path={PATH} numbers={!!(mi && km)} title={n} dek={n.guard ? `They ran slower than even pace from ${MARATHON_SECTION_ENDS[Number(n.values.turn_i) - 1]}K, and slowest at ${sectionLabel(MARATHON_SECTION_ENDS[Number(n.values.slow_i)])}.` : definition.title}
+    <AnalysisShell path={PATH} title={n} dek={n.guard ? `They ran slower than even pace from ${MARATHON_SECTION_ENDS[Number(n.values.turn_i) - 1]}K, and slowest at ${sectionLabel(MARATHON_SECTION_ENDS[Number(n.values.slow_i)])}.` : definition.title}
       answer={mi && km ? (
         // Make it yours sits under the card it redraws (round 6).
         <AnswerCard values={<HeroSwap slot="values" how={HOW}><ByUnits mi={withHow(mi.values, HOW)} km={withHow(km.values, HOW)} /></HeroSwap>}

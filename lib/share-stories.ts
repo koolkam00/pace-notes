@@ -26,7 +26,7 @@ const minutes = (from: number, to: number, step: number) => Array.from({ length:
 
 export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
   'pacing-types': (n) => {
-    const { archetypes } = readInsight<Archetypes>('archetypes');
+    const { archetypes } = readInsight<Archetypes>('archetypes.json');
     const lit = [String(n.values.first), String(n.values.second)];
     const line = (name: string) => archetypes.find((a) => a.name === name)!.profile.map((p, i) => [i, p / 100] as [number, number]);
     return {
@@ -39,12 +39,12 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
         ],
         x: { min: 0, max: 8, fmt: 'int', cats: ['0–5K', '', '', '', '20–25K', '', '', '', 'Finish'], ticks: [0, 4, 8] },
         y: { min: -0.2, max: 0.45, fmt: 'dpct', ticks: [0, 0.2, 0.4] },
-        notes: [{ x: 7, y: 0.415, text: 'the other four', tone: 'quiet', anchor: 'end', dx: -10, dy: 4 }, { x: 0, y: 0.4, text: 'slower than own average', tone: 'quiet', anchor: 'start', dx: 44, dy: -5 }],
+        notes: [{ x: 7, y: 0.415, text: 'the other four', tone: 'quiet', anchor: 'end', dx: -10, dy: 4 }, { x: 0, y: 0.4, text: 'slower', tone: 'quiet', anchor: 'start', dx: 44, dy: -5 }, { x: 8, y: -0.09, text: 'these finishes', tone: 'signal', anchor: 'end', dy: 6 }],
       }),
     };
   },
   'round-numbers': (n) => {
-    const { histogram } = readInsight<FinishTimes>('finish-times');
+    const { histogram } = readInsight<FinishTimes>('finish-times.json');
     const at = v(n, 'minutes'), top = v(n, 'n');
     const bins = histogram.filter((h) => h.minute >= at - 10 && h.minute < at + 10);
     return {
@@ -59,7 +59,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     };
   },
   'race-replay': (n) => {
-    const replay = readInsight<{ editions: { slug: string; finishes: number; moments?: { not_past_20_at_first: number; past_30_at_first: number } }[] }>('replay');
+    const replay = readInsight<{ editions: { slug: string; finishes: number; moments?: { not_past_20_at_first: number; past_30_at_first: number } }[] }>('replay.json');
     const e = replay.editions.find((x) => x.slug === n.values.slug)!, m = e.moments!;
     const rows = [
       { label: 'Not at 20K yet', value: m.not_past_20_at_first / e.finishes, tone: 'signal' as Tone },
@@ -72,7 +72,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     };
   },
   places: (n) => {
-    const { coin_flip } = readInsight<Positions>('positions');
+    const { coin_flip } = readInsight<Positions>('positions.json');
     const step = v(n, 'step_s'), at = v(n, 'gap_lo_s'), cut = 600;
     const points = (mat: '30' | '40') => coin_flip[mat].filter((c) => c.gap_lo_s < cut).map((c) => [c.gap_lo_s + step / 2, c.share] as [number, number]);
     return {
@@ -81,16 +81,16 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
         form: 'lines',
         series: [{ label: 'at 40K', points: points('40'), tone: 'ink', labelAt: 'none' }, { label: 'at 30K', points: points('30'), tone: 'signal', labelAt: 'none' }],
         x: { min: 0, max: cut, fmt: 'mins', ticks: [0, 300, 600], title: 'Behind by' },
-        y: { min: 0, max: 0.5, fmt: 'share', ticks: [0, 0.25, 0.5] },
+        y: { min: 0, max: 0.5, fmt: 'share', ticks: [0, 0.5] },
         notes: [
           { x: at + step / 2, y: v(n, 'at30'), text: `{v}, from 30K`, value: v(n, 'at30'), fmt: 'share', tone: 'signal', anchor: 'start', dx: 9, dy: -3 },
-          { x: at + step / 2, y: v(n, 'at40'), text: `{v}, from 40K`, value: v(n, 'at40'), fmt: 'share', tone: 'ink', anchor: 'start', dx: 9, dy: -1 },
+          { x: at + step / 2, y: v(n, 'at40'), text: `{v}, from 40K`, value: v(n, 'at40'), fmt: 'share', tone: 'ink', anchor: 'start', dx: 9, dy: 8 },
         ],
       }),
     };
   },
   'final-kick': () => {
-    const { cost } = readInsight<Kick>('kick');
+    const { cost } = readInsight<Kick>('kick.json');
     const rows = cost.bands.filter((b) => [180, 210, 240, 270].includes(b.lo_min)).map((b) => ({ label: `${b.label.split('–')[0]} pace`, a: b.other_finish_s, b: b.slowdown_finish_s, tone: 'signal' as Tone }));
     return {
       sentence: 'later at the finish with a sustained slowdown than without one, after the same pace through 20K.',
@@ -101,7 +101,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     };
   },
   'who-holds-pace': (n) => {
-    const { bands } = readInsight<Demographics>('demographics');
+    const { bands } = readInsight<Demographics>('demographics.json');
     const series = (key: 'women_slowdown' | 'men_slowdown') => bands.map((b) => [(b.lo_min + 5) * 60, b[key]] as [number, number]);
     return {
       figure: { big: pct(v(n, 'women')), small: 'women' }, second: { big: pct(v(n, 'men')), small: 'men' },
@@ -121,14 +121,18 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     }),
   }),
   'race-morning': () => {
-    const { pairs } = readInsight<Courses>('courses').weather;
+    const { pairs } = readInsight<Courses>('courses.json').weather;
     const points = pairs.list.map((p) => ({ x: p.hot_temp - p.cool_temp, y: p.hot_slowdown - p.cool_slowdown, tone: (p.hotter_slowed_more ? 'signal' : 'ink') as Tone, r: 3 }));
     return {
       sentence: 'pairs of editions of one course had more sustained slowdowns in the warmer year.',
       art: chart('Each pair of editions: how much warmer one started, and the change in its sustained slowdown share', {
         form: 'scatter', points,
         x: { min: Math.min(...points.map((p) => p.x)), max: Math.max(...points.map((p) => p.x)), fmt: 'dtemp', ticks: [50 / 9, 100 / 9, 150 / 9], title: 'Warmer at the start by' },
-        y: { min: Math.min(...points.map((p) => p.y)), max: Math.max(...points.map((p) => p.y)), fmt: 'dpts', ticks: [0, 0.2, 0.4] },
+        y: { min: Math.min(...points.map((p) => p.y)), max: Math.max(...points.map((p) => p.y)), fmt: 'dpts', ticks: [] }, refs: [{ axis: 'y', value: 0, tone: 'quiet' }],
+        notes: [
+          { x: 150 / 9, y: Math.max(...points.map((p) => p.y)), text: 'more in the warmer year', tone: 'signal', anchor: 'middle', dy: -8 },
+          { x: 150 / 9, y: 0, text: 'fewer', tone: 'ink', anchor: 'middle', dy: 24 },
+        ],
       }),
     };
   },
@@ -158,7 +162,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
           { label: 'recorded', points: rows.map((r) => [r.recorded_attempt, r.share]), tone: 'signal', dots: true, labelAt: 'none' },
         ],
         x: { min: 2, max: 10, fmt: 'int', ticks: [2, 5, 10], title: 'Recorded marathon number' },
-        y: { min: 0, max: 0.6, fmt: 'share', ticks: [0, 0.2, 0.4, 0.6] },
+        y: { min: 0, max: 0.6, fmt: 'share', ticks: [0, 0.6] },
         notes: [
           { x: 7, y: rows.find((r) => r.recorded_attempt === 7)!.shuffled_share, text: 'by order alone', tone: 'ink', anchor: 'start', dx: 2, dy: -14 },
           { x: 5, y: v(n, 'share'), text: '{v}', value: v(n, 'share'), fmt: 'share', tone: 'signal', anchor: 'end', dx: -4, dy: 20 },
@@ -176,7 +180,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
         form: 'lines',
         series: [{ label: 'All ages', points, tone: 'ink', dots: true, labelAt: 'none' }, { label: 'Ages 50 to 54', points: points.filter(([x]) => x === at), tone: 'signal', dots: true, labelAt: 'none' }],
         x: { min: points[0][0] - 1, max: points[points.length - 1][0] + 1, fmt: 'int', ticks: [30, 50, 70], title: 'Age' },
-        y: { min: -0.015, max: 0.03, fmt: 'dpct', ticks: [-0.01, 0, 0.01, 0.02] },
+        y: { min: -0.015, max: 0.03, fmt: 'dpct', ticks: [0, 0.01, 0.02] },
         notes: [{ x: at, y: v(n, 'median_pct') / 100, text: 'ages 50 to 54', tone: 'signal', anchor: 'end', dx: -6, dy: -10 }],
       }),
     };
@@ -188,7 +192,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
       sentence: 'of marathons came in under double the half marathon before them.',
       art: chart('Marathons under double the half before them, and under double plus 10 to 40 minutes', {
         form: 'bars', x: { min: 0, max: 1, fmt: 'share' }, fmt: 'share',
-        rows: steps.map((m) => ({ label: m ? `Under double + ${m} min` : 'Under double', value: under[String(m) as keyof typeof under], tone: (m ? 'ink2' : 'signal') as Tone })),
+        rows: steps.map((m) => ({ label: m ? `+ ${m} min` : 'Under double', value: under[String(m) as keyof typeof under], tone: (m ? 'ink2' : 'signal') as Tone })),
       }),
     };
   },

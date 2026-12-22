@@ -11,7 +11,7 @@ import { readingOf } from '@/lib/nuggets';
 export default function CourseOthers({ page, card = true }: { page: { slug: string }; card?: boolean }) {
   return (
     <section id="other-courses" tabIndex={-1} className="course-foot is-last" data-track-section="related">
-      <ChapterEnd path={`/courses/${page.slug}`} readingOf={readingOf} track={false} how={false} card={card} />
+      <ChapterEnd path={`/courses/${page.slug}`} readingOf={readingOf} track={false} card={card} />
     </section>
   );
 }

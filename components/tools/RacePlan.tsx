@@ -584,14 +584,15 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
         </div>
       </div>
 
-      {/* The page's end (December 19, 2026): one ruled row across the container, the two doors that follow from a plan
-          and "Was this useful?". The planner is a tool, not a chapter read to its end, so it has no finish card and no
+      {/* The page's end: the two doors that follow from a plan, the way back to every tool, then "Was this useful?", the
+          one order every page ends in (December 22, 2026). The planner is a tool, not a chapter read to its end, so it has no finish card and no
           previous chapter. The doors carry the goal and the course, so they sit in a left-out region (rule 18). */}
       <div className="plan-end no-print" data-not-edit="" data-track-section="related">
         <nav className="tool-results plan-doors" aria-label="After your plan">
           <Link href={planned ? `/tools/compare?t=${fmtGoal(goal)}` : '/tools/compare'}>{planned ? `Compare a ${fmtGoal(goal)} finish` : 'Compare your finish'}<Arrow /></Link>
           {course?.page ? <Link href={`/courses/${course.slug}`}>See the {course.city} course<Arrow /></Link> : <Link href="/courses">See the courses<Arrow /></Link>}
         </nav>
+        <p className="chapter-end-links"><Link href="/tools" className="chapter-prev"><Arrow dir="left" /><span>All tools</span></Link></p>
         {feedback}
       </div>
       </div>

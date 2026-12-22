@@ -125,7 +125,9 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
   const sets = {
     charts: {
       name: 'charts', label: 'chart share cards',
-      dirs: [{ dir: 'og/charts', owns: () => true }, { dir: 'charts/cards', owns: (f) => !f.startsWith('half-') }],
+      // public/og/charts also holds the title-only cards of the charts whose share card is withdrawn (scripts/
+      // build-og-images.cjs, which reports any file there that neither script draws): only stamped files are ours.
+      dirs: [{ dir: 'og/charts', owns: (f) => ours(`/og/charts/${f}`) }, { dir: 'charts/cards', owns: (f) => !f.startsWith('half-') }],
       all: () => {
         const { CATALOG } = require('../../lib/charts-server.ts');
         return CATALOG.map((item) => ({ id: String(item.number), slug: item.slug, card: share.chartShareCard(item), files: [share.chartWide(item.number), share.chartTall(item.number)] }));
@@ -198,10 +200,12 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
     const wide = shape === 'wide', words = f.classList.contains('is-words');
     const footTop = foot.getBoundingClientRect().top;
     let size = parseFloat(getComputedStyle(f).fontSize);
+    // Two figures side by side in meaning keep one size.
+    const resize = () => { for (const el of document.querySelectorAll('.sc-f')) el.style.fontSize = `${size}px`; };
     const floor = wide ? 56 : 84;
     const col = () => txt.getBoundingClientRect().width;
     const figureFits = () => (words ? f.getBoundingClientRect().height <= size * 0.98 * 2 + 2 && big.scrollWidth <= col() + 1 : big.getBoundingClientRect().width <= col() + 1);
-    while (!figureFits() && size > floor) { size -= 2; f.style.fontSize = `${size}px`; }
+    while (!figureFits() && size > floor) { size -= 2; resize(); }
     // The smallest sentence is one a link preview still shows readably: 30 px of 1200 (27 until December 19, 2026).
     const steps = wide ? (art ? [40, 36, 33, 30] : [56, 50, 46, 42, 38, 34, 30]) : art ? [62, 56, 50, 46, 42] : [84, 76, 70, 62, 56, 50];
     const gap = wide ? 30 : 56, least = Math.max(400, need);
@@ -224,7 +228,7 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
       else sentence = longer;
     }
     // A long sentence under a large figure: the figure gives way before the sentence goes under its smallest size.
-    while (sentence === null && size > floor) { size = Math.max(floor, size - 10); f.style.fontSize = `${size}px`; sentence = steps.find(fits) ?? null; }
+    while (sentence === null && size > floor) { size = Math.max(floor, size - 10); resize(); sentence = steps.find(fits) ?? null; }
     if (art && !wide) { const top = txt.getBoundingClientRect().bottom + gap; art.style.top = `${top}px`; art.style.height = `${footTop - gap - top}px`; }
     const box = art ? art.getBoundingClientRect() : null;
     const faces = [...new Set([...document.fonts].filter((x) => x.status === 'loaded').map((x) => x.family.replace(/['"]/g, '')))];

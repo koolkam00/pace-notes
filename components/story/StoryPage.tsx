@@ -67,7 +67,7 @@ export function Say({ nugget, term = false }: { nugget: Nugget; term?: boolean }
 }
 
 /**
- * A story page (the redesign spec, section 4.1, under section 00): the reading, at most six beats, one "All numbers"
+ * A story page (the redesign spec, section 4.1, under section 00): the reading, at most six beats, one "Tables"
  * disclosure holding every chart's table (`numbers`, each a `<Values bare …/>`), and the closing stack, with the chapter
  * rail beside them from 1180 px. Every section is a tracked beat: hero, chapter-1 … chapter-n, related.
  */
@@ -77,9 +77,6 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
   halfScope?: 'verified' | 'linked';
   children: ReactNode;
 }) {
-  // The page's methods are the last line of its All numbers (they sit with the figures they explain), so the closing row
-  // is the way back alone; a page with no tables keeps "How we know" in that row (round 6: one methods link per screen).
-  const tables = numbers.some(Boolean);
   // A story ends on the tool that takes the reader's own race (RelatedTool), then its share row (the site-ten spec,
   // section 6), over the chapter's closing stack and its next card; an analysis or an explainer drawn with this shell
   // has no tool row, no card and no share row.
@@ -91,7 +88,7 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
       <article className="story-flow">
         {/* A half story's scope covers its own figures and tables, not the chapter end, whose next card is another page's. */}
         {halfScope ? <div className="story-half-scope" data-half-scope={halfScope}>{body}</div> : body}
-        <ChapterEnd path={path} readingOf={readingOf} how={!tables} />
+        <ChapterEnd path={path} readingOf={readingOf} />
       </article>
     </div>
   );

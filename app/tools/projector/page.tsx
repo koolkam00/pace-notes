@@ -25,7 +25,7 @@ export default function ProjectorPage() {
     <div className="tool-page">
       <ToolHeader slug="projector" />
       <Projector indexSha={sha} />
-      <ToolEnd path="/tools/projector" how="/methodology#tools-projector" />
+      <ToolEnd path="/tools/projector" />
     </div>
   );
 }

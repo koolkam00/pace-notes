@@ -2,12 +2,9 @@
 
 .share-actions { display: grid; gap: 10px; }
 
-/* The share panel at the end of a story, a chart or a course page (the site-ten spec, section 6; components/share):
-   the picture a link to the page shows, the three verbs in one ruled strip, one line about the picture. The picture
-   is an image, which paints over an inset shadow, so its dark-theme edge is an outline. */
-.share { max-width: 680px; margin: var(--s-7) 0 0; }
-.share-kicker { margin: 0 0 var(--s-3); }
-.share-card { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; margin: 0 0 14px; border-radius: var(--r-md); background: var(--night); outline: 1px solid var(--night-edge-colour); outline-offset: -1px; }
+/* The share row of a chart, a story and a course page (the site-ten spec, section 6; components/share): two or three
+   verbs in one ruled strip across the column; one verb alone is a text button at the left edge, with no strip. */
+.share { margin: var(--s-7) 0 0; }
 .share-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); }
 .share-verb {
   display: flex; align-items: center; justify-content: center; min-height: 56px; min-width: 0; padding: 0 var(--s-2);
@@ -22,8 +19,25 @@
 .share-verb[aria-disabled="true"] { color: var(--ink-3); cursor: default; }
 .share-verb:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 @media (hover: hover) { .share-verb:hover { background: var(--paper-raised); } }
-.share-note { margin: 10px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
-/* The row alone (no card): it keeps to a width its two verbs fill, never a strip across a wide page. */
-.share.is-plain { max-width: 440px; }
+.share-row.is-single { display: block; border: 0; }
+.share-row.is-single .share-verb, .tool-copy .share-verb { display: inline-flex; justify-content: flex-start; min-height: 48px; padding: 0; text-align: left; background: none; text-decoration: underline; text-decoration-color: var(--rule-strong); text-decoration-thickness: 1px; text-underline-offset: .3em; }
+.share-row.is-single .share-verb:hover, .tool-copy .share-verb:hover { background: none; text-decoration-color: currentColor; }
+.share-row.is-single .share-verb:focus-visible, .tool-copy .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
+/* Under a chart's plot (components/viz/FrameActions.client.tsx): beside "Table" where there is room, else under it. */
+.frame-acts > .share { margin: 0; }
+.frame-acts > .share .share-row { border-top: 0; }
+@media (max-width: 599.98px) {
+  .frame-acts.has-share { display: grid; gap: 0; }
+  .frame-acts.has-share > .share .share-row { border-top: 1px solid var(--rule); border-bottom-color: var(--rule); }
+  .frame-acts.has-share > .share .share-row.is-single { border: 0; }
+  .frame-acts.has-share > .frame-act { justify-self: start; }
+}
+@media (min-width: 600px) {
+  .frame-acts.has-share { justify-content: space-between; border-bottom: 1px solid var(--rule); }
+  .frame-acts.has-share > .share .share-row { border: 0; }
+  .frame-acts.has-share > .share .share-verb { min-height: 48px; padding: 0 var(--s-4); font-size: .9375rem; font-weight: 600; }
+  .frame-acts.has-share > .share .share-verb:last-of-type { padding-right: 0; }
+  .frame-acts.has-share > .share .share-verb + .share-verb { border-left: 0; }
+}
 @media (max-width: 359.98px) { .share-verb { font-size: .9375rem; } }
 @media (prefers-reduced-motion: reduce) { .share-verb { transition: none; } }

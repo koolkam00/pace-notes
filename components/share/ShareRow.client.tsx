@@ -10,7 +10,8 @@ type Save = 'idle' | 'busy' | 'done' | 'failed';
  * address to the system share sheet and is left out where the browser has none; "Copy link" copies it and says "Link
  * copied" for two seconds; "Save image" saves the page's card (a phone's share sheet puts it in Photos, a desktop
  * downloads it) and says "Saving", then "Saved". A page whose card is withdrawn passes no image and the row offers the
- * first two. What is shared is the address the page already has, without its #fragment: nothing is added to it.
+ * first two; a verb left alone (Copy link, where the browser has no share sheet) is a text button at the left edge, with
+ * no strip around it. What is shared is the address the page already has, without its #fragment: nothing is added to it.
  * Without JavaScript the row is the image link alone (app/layout.tsx NO_SCRIPT_STYLE hides .js-only-act).
  */
 export default function ShareRow({ title, image, imageName }: {
@@ -77,7 +78,7 @@ export default function ShareRow({ title, image, imageName }: {
   const saveWords = save === 'busy' ? 'Saving' : save === 'done' ? 'Saved' : save === 'failed' ? 'Could not save' : 'Save image';
   const said = [copy !== 'idle' ? copyWords : '', save !== 'idle' ? saveWords : ''].filter(Boolean).join('. ');
   return (
-    <div className="share-row" data-share-row>
+    <div className={`share-row${!sheet && !image ? ' is-single' : ''}`} data-share-row>
       {sheet ? <button type="button" className="share-verb js-only-act" onClick={onShare}>Share</button> : null}
       <button type="button" className={`share-verb js-only-act${copy === 'done' ? ' is-done' : ''}`} onClick={onCopy}>{copyWords}</button>
       {image ? <a className={`share-verb${save === 'done' ? ' is-done' : ''}`} href={image} download={imageName} aria-disabled={save === 'busy' || undefined} onClick={onSave}>{saveWords}</a> : null}

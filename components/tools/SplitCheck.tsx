@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import DotGrid from '@/components/viz/DotGrid';
-import { Choice, ReadingFoot } from '@/components/tools/ui';
+import { Choice, CopyLink } from '@/components/tools/ui';
 import BigNumber from '@/components/ui/BigNumber';
 import Values from '@/components/ui/Values';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -634,6 +634,7 @@ type TypeResult = { name: string; arch: Archetype; index: number; all: Archetype
 function ResultCard({ reading, units, isExample, finish }: { reading: SplitReading; units: UnitSystem; isExample: boolean; finish: number }) {
   const verdict = verdictOf(reading, isExample);
   return (
+    <>
     <section className="tool-reading night split-check-headline" aria-labelledby="split-check-title">
       <div className="tool-reading-head">
         {/* Round 6: the race is the card's headline (the page's figure is the lead's share above), and the section that
@@ -646,14 +647,14 @@ function ResultCard({ reading, units, isExample, finish }: { reading: SplitReadi
         <span>{verdict.line}</span>
       </p>
       <SectionBars reading={reading} units={units} example={isExample} />
-      {/* A plain calculation: no badge (the lead above carries the page's one), only the card's Copy link. */}
-      <ReadingFoot />
     </section>
+    <CopyLink />
+    </>
   );
 }
 
 /**
- * Everything after the inputs: one "All numbers" fold (the comparison's course and recorded gender, which change the data
+ * Everything after the inputs: one "Table" fold (the comparison's course and recorded gender, which change the data
  * beat, then every section as a table), the print line and the copy link. The chapter's next card is the one way forward.
  */
 function ResultRest({ times, reading, units, gender, compareOptions, compareOpen, onCompareToggle, isExample, reportCity, fromRunner }: {
@@ -676,7 +677,7 @@ function ResultRest({ times, reading, units, gender, compareOptions, compareOpen
       <details className="values split-check-compare-options" id="split-check-sections" open={compareOpen || undefined}
         onToggle={(e) => onCompareToggle(e.currentTarget.open)}>
         <summary>
-          <span>All numbers<span className="values-count"> 9 rows</span></span>
+          <span>Table<span className="values-count"> 9 rows</span></span>
           <span className="values-glyph" aria-hidden="true" />
         </summary>
         <div className="values-body split-check-numbers">
@@ -691,7 +692,7 @@ function ResultRest({ times, reading, units, gender, compareOptions, compareOpen
         <p>Pace Notes split check{isExample ? ' (example race)' : ''}. Mat times entered: {CHECKPOINTS.map((km, i) => `${matLabel(km)} ${formatDuration(times[i], true)}`).join(' · ')}.</p>
       </div>
 
-      {/* One way forward: the chapter's next card. The race report is this tool's own action (Copy link sits on the card). */}
+      {/* One way forward: the chapter's next card. The race report is this tool's own action (Copy link sits under the card). */}
       {report ? <p className="split-check-report no-print"><Link className="btn btn-primary is-compact" href={report}>Make a race report</Link></p> : null}
     </>
   );

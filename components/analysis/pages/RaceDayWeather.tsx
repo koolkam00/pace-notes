@@ -73,7 +73,7 @@ export default function RaceDayWeather() {
   // The browser tab reads the tab's search title, not its sentence (round 6); the first tab keeps the page's own.
   const documentTitles = Object.fromEntries((['warming', 'wind'] as const).filter((id) => ready(id)).map((id) => [id, `${WEATHER_TAB_TITLES[id]} | Pace Notes`]));
   return (
-    <AnalysisShell path={PATH} numbers={!!columns} title={n} heading={<TabTitle titles={tabs.map(({ id, title }) => ({ id, title }))} documentTitles={documentTitles} />} dek={<TabTitle titles={tabs.map(({ id, dek }) => ({ id, title: dek }))} />}
+    <AnalysisShell path={PATH} title={n} heading={<TabTitle titles={tabs.map(({ id, title }) => ({ id, title }))} documentTitles={documentTitles} />} dek={<TabTitle titles={tabs.map(({ id, dek }) => ({ id, title: dek }))} />}
       answer={<WeatherTabs tabs={tabs.map(({ id, label, panel }) => ({ id, label, panel }))} />} />
   );
 }

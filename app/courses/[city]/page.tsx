@@ -122,7 +122,7 @@ export default function CityPage({ params }: { params: { city: string } }) {
       <CourseGoals page={page} />
       <CourseWeatherByYear page={page} />
       <CourseNumbers page={page} />
-      {/* The course's share row and the picture a link to the page shows (the site-ten spec, section 6). */}
+      {/* The course's share row (the site-ten spec, section 6). */}
       <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" /></div>
       <CourseOthers page={page} />
     </div>

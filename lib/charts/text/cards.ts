@@ -42,7 +42,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   // Pacing
   'same-20k-different-finish': (v) => ({ sentence: `at the finish after a first 5K ${pct(n(v.cut))}+ quicker than the pace to 20K that followed, on the same 20K split.` }),
   'second-20k-rarely-quicker': (v) => ({ sentence: `of finishes ran 20–40K quicker than 0–20K. Of finishes under 3:00, ${pct(n(v.sub3), 1)} did.` }),
-  'two-ways-to-run-359': () => ({ sentence: 'than their own average pace for the first 15K: finishes of 3:59 with a sustained slowdown.' }),
+  'two-ways-to-run-359': () => ({ sentence: 'than their own average pace for the first 15K: finishes of 3:59 with a sustained slowdown.', wide: { yTitle: 'slower' } }),
   'rarely-back-to-early-pace': (v) => ({ sentence: `of sustained slowdowns that began before 35K had a later 5K within ${pct(n(v.thr))} of the early pace.` }),
   'bigger-fade-later-finish': (v) => ({ sentence: `over 35–40K than over 5–20K: the median ${hm(v.slow_lo)}–${hm(n(v.slow_lo) + n(v.band))} finish. For ${hm(v.fast_lo)}–${hm(n(v.fast_lo) + n(v.band))}, ${pct(n(v.fast))}.`, wide: { colTitle: 'against 5–20K pace' } }),
   'where-the-slow-day-happened': () => ({ sentence: 'of the gap between quickest and slowest finish opened after 20K, in records linked by name.', wide: { notes: [] } }),
@@ -91,7 +91,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'women-outnumber-men-mid-20s': (v) => ({ sentence: `of finishes at age ${n(v.peak_age)} were women’s, ${six(v)}. From ${n(v.first_under)} on, under half.` }),
   'older-finishes-draw-level': (v) => ({ sentence: `at 40K, after ${gap(v.g20)} behind at 20K: ages 60–69 against 18–29, in the same finish minute.` }),
   'women-slow-down-less': (v) => ({ figure: big(pct(n(v.m))), sentence: `of men’s finishes had a sustained slowdown, against ${pct(n(v.w))} of women’s in the same finish minute.` }),
-  'sub-3-not-only-for-the-young': (v) => ({ sentence: `of men’s finishes under 3:00 came at age 40 or older, ${six(v)}.` }),
+  'sub-3-not-only-for-the-young': (v) => ({ sentence: `of men’s finishes under 3:00 came at age 40 or older, ${six(v)}.`, wide: { yTitle: '' } }),
   'women-beat-the-median-man': () => ({ sentence: 'of women’s finishes beat the median men’s finish, in the typical edition.' }),
   'new-york-2006-vs-2025': (v) => ({ figure: big(pct(n(v.b53))), sentence: `of New York’s finishes at 53 or older were women’s in 2025, about double the ${pct(n(v.a53))} of 2006.` }),
   'gap-widest-at-the-front': (v) => ({ figure: big(pct(n(v.front), 1), 'slower'), sentence: `than men’s at the 5th percentile: women’s finishes in a typical edition. At the 90th, ${pct(n(v.back), 1)}.` }),

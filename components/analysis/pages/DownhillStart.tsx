@@ -69,7 +69,7 @@ export default function DownhillStart() {
   const fastOpen = rows.find((r) => { const e = edges(r.band); return typeof e.upper === 'number' && e.upper <= -5 && e.lower != null; });
   const clearest = fastOpen ?? rows.reduce<(typeof rows)[number] | undefined>((b, r) => (!b || Math.abs(r.other!.slowdown_pct - r.down!.slowdown_pct) > Math.abs(b.other!.slowdown_pct - b.down!.slowdown_pct) ? r : b), undefined);
   return (
-    <AnalysisShell path={PATH} numbers title={opening} dek={dek} answer={answer}>
+    <AnalysisShell path={PATH} title={opening} dek={dek} answer={answer}>
       <Beat id="by-band" track="chapter-1" label="Band by band" title={bands} term>
         {/* Bare rows: the label and a wide track, so a gap of a point or two reads; the values are in Values. No row is
             the accent: the H2 states the pattern across every band, and a near-null looks null. */}

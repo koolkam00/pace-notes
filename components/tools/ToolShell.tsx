@@ -64,22 +64,20 @@ export function ToolHeader({ slug, title, dek, crumbs, children }: { slug: strin
 }
 
 /**
- * How a tools page ends (the redesign spec, section 2.6): a tool in the race ends on the chapter's closing stack (the next
- * card, or the planner's finish card); a reference tool on one row back to every tool and to how we know, then "Was
- * this useful?". One way forward, one way back. `numbers`: the page's "All numbers" of measured figures ends on its
- * methods link (the goal pages, the planner's mats, the pace band's observed mats, weather match's mornings), so the row
- * is the way back alone, as on a story; a tool whose tables are its own calculations, official standards or none keeps
- * "How we know" in the row (release, October 20; verify-chapters rule 11).
+ * How a tools page ends (the redesign spec, section 2.6; one order on every page since December 22, 2026): the next card
+ * where the tool is in the race, the way back, always to every tool, then "Was this useful?". The page's methods are at
+ * the foot of its measured figures (HowLink) and in the footer, not in this stack a second time.
  */
-export function ToolEnd({ path, how, numbers = false }: { path: string; how: `/methodology#${string}`; numbers?: boolean }) {
-  if (placeOf(path)) return <ChapterEnd path={path} readingOf={settledReadingOf} how={!numbers} />;
+export function ToolEnd({ path }: { path: string }) {
+  if (placeOf(path)) return <ChapterEnd path={path} readingOf={settledReadingOf} back={ALL_TOOLS} />;
   return (
     <div className="chapter-end tool-end">
       <p className="chapter-end-links">
-        <Link href="/tools" className="chapter-prev"><Arrow dir="left" /><span>All tools</span></Link>
-        {numbers ? null : <Link href={how} className="chapter-how">How we know<Arrow /></Link>}
+        <Link href={ALL_TOOLS.href} className="chapter-prev"><Arrow dir="left" /><span>{ALL_TOOLS.label}</span></Link>
       </p>
       <PageFeedback />
     </div>
   );
 }
+
+const ALL_TOOLS = { href: '/tools', label: 'All tools' };

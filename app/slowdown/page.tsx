@@ -87,7 +87,7 @@ export default function Page() {
           first ? <Values key="history" bare id="sd-history" caption="Sustained slowdown by earlier recorded best" columns={[{ key: 'b', label: 'Earlier best', text: true }, { key: 's', label: 'Sustained slowdown' }, { key: 'n', label: 'Finishes' }]}
             rows={bands.map((r) => [bestLabel(String(r.label)), pct(Number(r.value) / 100), count(Number(r.n_value))])} /> : null,
         ]} className="story-numbers" how={howWeKnowOf(PATH) ?? undefined} />
-        <ChapterEnd path={PATH} readingOf={settledReadingOf} how={!first} />
+        <ChapterEnd path={PATH} readingOf={settledReadingOf} />
       </article>
     </div>
     </>

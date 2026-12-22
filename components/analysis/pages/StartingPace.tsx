@@ -51,7 +51,7 @@ export default function StartingPace() {
   ) : null;
   return (
     // The dek is the band's sustained slowdowns against the same race and pace (the term linked here, once, under the H1).
-    <AnalysisShell path={PATH} numbers title={bank} answer={answer}
+    <AnalysisShell path={PATH} title={bank} answer={answer}
       dek={bank.guard && Number(v.slowdown) > Number(v.expected)
         ? <>Of these finishes, {pct(Number(v.slowdown))} had a <Link href={bank.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdown</Link>, against {pct(Number(v.expected))} at the same race and pace.</>
         : definition.title}>

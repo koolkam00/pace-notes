@@ -48,7 +48,8 @@ const { plannedCards, cardStamp, sectionLabel } = require(path.join(ROOT, 'scrip
 const { plannedShareCards, shareKit } = require(path.join(ROOT, 'scripts/share/planned.cjs'));
 // Each chart, story and course page with its share card's model (lib/share-card.ts), or null while the card is withdrawn.
 const SHARE_PAGES = new Map(Object.values(shareKit().sets).flatMap((set) => set.all().map((it) => [`/${set.name}/${it.id}`, it.card])));
-const PLANNED_CARDS = new Set([...plannedCards().map((file) => `/og/${file}`), ...plannedShareCards().filter((file) => file.startsWith('/og/'))]);
+const WORDS_CARDS = new Set(plannedCards().map((file) => `/og/${file}`));
+const PLANNED_CARDS = new Set([...WORDS_CARDS, ...plannedShareCards().filter((file) => file.startsWith('/og/'))]);
 const { SITE_URL, NOINDEX, FORWARD_ONLY, ROBOTS_DISALLOW } = routes;
 const MOVED_PAGES = routes.movedPages();
 const MOVED_TEXT = 'This page has moved';
@@ -534,12 +535,15 @@ for (const page of pages) {
       const [w, h] = card.tall ? [1080, 1350] : [1200, 630];
       if (size.error) fail('share-card', where, `${save} ${size.error}`);
       else if (size.width !== w || size.height !== h) fail('share-card', where, `${save} is ${size.width}x${size.height}, not ${w}x${h}`);
-      if (!page.html.includes(`src="${card.wide}"`)) fail('share-card', where, `does not show its card ${card.wide} over the share row`);
+      // Reversed on December 22, 2026: the page showed its card as a picture over the row, a smaller second copy of the
+      // reading above it. The card is the link's image and what "Save image" hands over, never a picture on the page.
+      if (page.html.includes(`src="${card.wide}"`)) fail('share-card', where, `shows its card ${card.wide} as a picture on the page`);
     } else {
       if (saves.length) fail('share-card', where, `its share card is withdrawn, but "Save image" links ${saves.join(', ')}`);
       if (page.html.includes('class="share-card"')) fail('share-card', where, 'its share card is withdrawn, but the page shows a card over the share row');
-      const [section] = page.path.split('/').filter(Boolean);
-      if (section === 'charts' && used.some((at) => at.startsWith('/og/charts/'))) fail('share-card', where, `its share card is withdrawn, but its image is ${used.join(', ')}`);
+      // A withdrawn chart's image is its own title-only card (December 22, 2026; it was the section's card): one this
+      // repository's words-only script draws, never a share card left behind with the reading.
+      for (const at of used) if (at.startsWith('/og/charts/') && !WORDS_CARDS.has(at)) fail('share-card', where, `its share card is withdrawn, but its image is ${at}`);
     }
   }
   // Every other page under /courses (a course that lists its editions, a results page) has no card and still ends on

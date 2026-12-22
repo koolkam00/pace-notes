@@ -213,7 +213,7 @@ export default function GoalPacePage({ params }: { params: { goal: string } }) {
       <div className="goal-pace-stack">
         <GoalPaceBody goal={minute} observed={observed} bunching={bunching} peers={peers} pileup={pileup?.figure ?? null} pileupTable={pileup?.table ?? null} how="/methodology#tools-goal-pages" halfBefore={halfBefore ? <HalfBefore goal={halfBefore} /> : null} />
       </div>
-      <ToolEnd path={goalPagePath(minute)} how="/methodology#tools-goal-pages" numbers />
+      <ToolEnd path={goalPagePath(minute)} />
     </div></ChainFrame>
   );
 }

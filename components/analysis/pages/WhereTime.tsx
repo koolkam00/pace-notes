@@ -38,7 +38,7 @@ export default function WhereTime() {
     </AnswerCard>
   ) : null;
   return (
-    <AnalysisShell path={PATH} numbers title={n} answer={answer}
+    <AnalysisShell path={PATH} title={n} answer={answer}
       // The share's base: after 20K is a little over half the race, so the H1's share is read against it (the guard holds
       // the share above it). The two groups are the card's kicker and the gap its total bar.
       dek={n.guard ? after : groups} />

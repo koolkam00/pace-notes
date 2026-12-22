@@ -161,7 +161,7 @@ export default function QualifyingRace({ s }: { s: Standard }) {
 
       {/* One way on, the checker (the button beside the table's title: every race is one tap away there) and, in the
           closing row, one way back. */}
-      <ToolEnd path="/tools/qualifying" how="/methodology#tools-qualifying" />
+      <ToolEnd path="/tools/qualifying" />
     </div>
   );
 }

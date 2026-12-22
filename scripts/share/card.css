@@ -96,9 +96,10 @@ p { margin: 0; }
 .is-wide.is-long .sc-art { width: 424px; }
 
 /* A page's own card without a figure (scripts/build-og-images.cjs): the kicker, then the page's name or sentence in the
-   serif with at most one plain line under it, standing in the middle of the room between the kicker and the foot. */
+   serif with at most one plain line under it, from the top left as on every share card (December 22,
+   2026: it stood in the middle), in the site's H1 cut: weight 440, the headline's optical size and tracking. */
 .is-title .sc-txt { bottom: 114px; display: flex; flex-direction: column; }
-.is-title .sc-tt { margin: auto 0; padding-bottom: 12px; }
+.is-title .sc-tt { margin: 32px 0 0; }
 .sc-t { margin: 0; font-family: var(--serif); font-weight: 440; font-optical-sizing: none; font-variation-settings: 'opsz' 40; font-size: 92px; line-height: 1.06; letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
 .is-title.is-bare .sc-t { max-width: 980px; }
 .sc-t em { font-style: italic; color: var(--signal-ink); }
