@@ -57,7 +57,8 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'later-slowdowns-up-front': {
-    title: 'Later slowdowns up front',
+    // The title says it in plain words (December 22, 2026; it was "Later slowdowns up front", which a list of titles left a reader to decode).
+    title: 'Slowdowns start later near the front',
     takeaway: (v) => ({
       guard: n(v.front35) > n(v.s35_2) && n(v.s35_2) > n(v.s35_3) && n(v.s35_3) > n(v.s35_4) && n(v.s35_4) > n(v.back35)
         && n(v.front35) - n(v.back35) > 0.15 && n(v.back20) > n(v.front20) && n(v.slowdowns_min) >= 100

@@ -214,13 +214,13 @@ In six races, 32% of men’s finishes under 3:00 came at a recorded age of 40 or
 
 Chart 37 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/37
 
-## 38. Rare streaks, not random
+## 38. Getting quicker every time is rare
 
 3.6% of records linked by name got quicker every time over their first five finishes: 4.3× a random order.
 
 Chart 38 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/38
 
-## 39. Later slowdowns up front
+## 39. Slowdowns start later near the front
 
 In the front fifth at 20K, 48% of sustained slowdowns began only at 35K; in the back fifth, 26% did.
 
@@ -400,7 +400,7 @@ In the typical edition of 30,000+ finishes, the ten minutes around 4:00 held 3,1
 
 Chart 69 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/69
 
-## 70. Step for step, and close in age
+## 70. Pairs in step at every mat are closer in age
 
 Pairs in step at every mat were within two years in recorded age 3.2× as often as pairs level only at the finish.
 
@@ -424,7 +424,7 @@ Warmer mornings than usual had 6 points more sustained slowdown share; windier o
 
 Chart 73 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/73
 
-## 74. In step once, often in step again
+## 74. Pairs in step once are often in step again
 
 Two records linked by name, once in step at every mat, were in step again in 30% of later editions both finished.
 
@@ -562,7 +562,7 @@ Only 21% of 6:00+ finishes ran the second 5K quicker than the first; among 3:00�
 
 Chart 98 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/98
 
-## 100. Seventeen New Yorks under one name
+## 100. Some names run New York nearly every year
 
 175 records linked by name finished 16+ of 17 New York editions, and 1,384 at least 10.
 

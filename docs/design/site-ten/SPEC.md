@@ -245,6 +245,8 @@ Ten rows: 5K to 40K, Half, Finish. Half shows no pace. With kilometres chosen th
 
 **Copy.** Sections: "Tools / For one race: pick it, plan it, pace it, then read it back."; "Research / The race, start to finish, in twelve chapters."; "Top 100 charts / One hundred findings, one picture each." Tool names are plain: "Plan a race", "Compare your finish", "Course chooser", "Pace band", "Split check". Row lines state a figure from data ("4:00 is faster than **59%** of finishes. And yours?", "**71%** of sustained slowdowns began at 30K or later"). Doors: "All {11} tools", "All twelve chapters", "All {100} charts".
 
+**As built, December 22, 2026 (review round 2).** The dek of /tools is "Choose a race, set your splits, and see how your finish compares." and a tool's line says what the tool does in a reader's words ("Type your 5K splits and see where you slowed", "A wristband to print with every 5K time"); bold is for a finding from the results (59%, 6% to 27%, 46%), never for a count of what a tool offers. Every chart's row has a line with its figure. /charts lists its hundred under six topic headings, and /research runs in two columns with a 144 × 72 picture. The section labels are serif h2s.
+
 **States.** Default; hover (title underlined 1px); active (`--paper-sunk`); focus (outline on the row); visited is not styled.
 
 ---
