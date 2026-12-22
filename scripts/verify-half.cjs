@@ -1073,7 +1073,8 @@ if (opt.html) {
       // A reading link that shows a figure carries the distance label as plain words inside it (a link holds no link);
       // a figure-free pointer carries none.
       const labels = elements(el.html, DIST);
-      const figure = /class="[^"]*\bbig-number\b/.test(el.html);
+      // The index rows (/research, /stories) set their figure in .irow-figure since the shared row (December 22, 2026).
+      const figure = /class="[^"]*\b(?:big-number|irow-figure)\b/.test(el.html);
       eq(labels.length, figure ? 1 : 0, `${route}: a reading repeated as a link carries the distance label exactly when it shows a figure`);
       for (const l of labels) ok(!/^<a\b/.test(l.tag), `${route}: the distance label inside a reading link is not a link`);
       ok(!/half marathon finishes|half finishes|came in under 2:00/i.test(textOf(el.html)), `${route}: a reading link holds no other half figure`);
