@@ -32,7 +32,8 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     // November 5, 2026 (person_id, owner: "Everywhere", "Use them, labelled"): New York 2026 is keyed, so there are 18
     // editions; 81 records finished all 18, under the 100-record floor, so the builder narrows the top to 17 ("at least
     // 17 of the 18": 214). The guard pins 18 editions and a top of 17; "every edition" returns only with 100 records.
-    title: 'Seventeen New Yorks under one name',
+    // The title says it in plain words (December 22, 2026; it was "Seventeen New Yorks under one name", which a list of titles left a reader to decode).
+    title: 'Some names run New York nearly every year',
     // The title while the guard fails (November 14, 2026: it fails on the combined release; the reading and its
     // guard are unchanged and return when the data meet them).
     neutral: 'New York editions under one name',

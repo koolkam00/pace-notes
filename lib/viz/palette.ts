@@ -1,6 +1,7 @@
 /**
  * The pacing-type palette (the redesign spec, section 3.1): the categorical colours, for pacing types only and always
- * with the type's glyph and a direct label. Order matches the published archetypes: Metronome, Gentle fader, Late fader,
+ * with the type's glyph and a direct label. A type's glyph with no mark in its colour beside it (the list on
+ * /methodology, the one type on /report) is drawn in ink instead (December 22, 2026). Order matches the published archetypes: Metronome, Gentle fader, Late fader,
  * Early drifter, Cliff, Fast-start fader. The fast-start fader moved off orange (owner decision 8), so orange only ever
  * means the reading.
  *

@@ -221,13 +221,19 @@ module.exports = function stories({ json, eq, ok, core }) {
     let top = ft.marks[0];
     for (const m of ft.marks) if (m.ratio > top.ratio) top = m;
     eq([n.values.mark, n.values.ratio, n.values.n], [top.mark, top.ratio, top.minute_before], 'round.top: the mark with the largest ratio');
-    eq(n.guard, top.ratio >= 1.5, 'round.top: "far above" needs one and a half times the curve or more');
+    // 2026-12-22: the figure compares the minute before the mark with the minute after it, as chart 1 does (it was the
+    // ratio to the curve, a second claim that also rounds to 1.73), under a guard of its own.
+    const after = ft.histogram.find((h) => h.minute === top.minutes).all, before = ft.histogram.find((h) => h.minute === top.minutes - 1).all, times = before / after;
+    eq([n.values.after, before], [after, top.minute_before], 'round.top: the minutes either side of the mark, from the histogram');
+    eq(n.guard, top.ratio >= 1.5 && after >= 100 && times >= 1.5, 'round.top: one and a half times the curve, and one and a half times a minute after of 100 finishes');
     has(n, `${top.minute_before.toLocaleString('en-US')} finishes landed between ${hm(top.minutes - 1)}:00 and ${hm(top.minutes - 1)}:59`, 'round.top: the count and the minute (the mark less one, never typed)');
     ok(!/curve/.test(shown(n)), 'round.top: the opener never names the smooth curve before the chart draws it');
-    eq(n.key, `as many finishes as expected in the minute before ${top.mark}`, 'round.top: the key');
+    eq(n.key, n.guard ? `as many finishes in the minute before ${top.mark} as in the minute after` : `finishes in the minute before ${top.mark}`, 'round.top: the key');
+    const chart1 = json('public/data/charts/minute-before-the-hour.json').values;
+    if (n.guard && top.mark === '3:00') eq([before, after, times.toFixed(2)], [chart1.before, chart1.after, chart1.ratio.toFixed(2)], 'round.top: the same two counts and ratio as chart 1');
     // 2026-12-19: the figure is two decimals (was one), as every ratio on the site now is (site-ten spec 0.4): the
     // hero said 1.7× where the towers' table and chart 1 said 1.73×.
-    eq(n.figure.value, top.ratio.toFixed(2), 'round.top: the figure, two decimals');
+    eq(n.figure.value, n.guard ? times.toFixed(2) : top.minute_before.toLocaleString('en-US'), 'round.top: the figure, two decimals; the count without its guard');
     ok(!shown(n).includes(top.ratio.toFixed(2)) && !shown(n).includes(`${top.ratio.toFixed(1)}×`), 'round.top: the sentence leaves the ratio to the figure');
   };
   R['round.marks'] = (n) => {
