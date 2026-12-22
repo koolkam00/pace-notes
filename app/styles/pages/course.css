@@ -310,7 +310,12 @@
 #numbers-editions:focus { outline: none; }
 /* The year's verdict for linked runners (components/races/LinkedYear.tsx): quiet words, under one line saying the links are by name. */
 .course-table td.linked-year { min-width: 8.5rem; color: var(--ink-2); white-space: normal; text-wrap: balance; }
-.course-numbers .course-table.is-stack:not(.is-goals) th, .course-numbers .course-table.is-stack:not(.is-goals) td { padding-left: 12px; }
+/* The widest table keeps its thirteen columns 12 px apart; the year stays on the caption's edge, and the last column, words
+   after a time, stands clear of it. A stacked row (under 600 px) has no columns to part. */
+@media (min-width: 600px) {
+  .course-numbers .course-table.is-stack:not(.is-goals) :is(th, td):not(:first-child) { padding-left: 12px; }
+  .course-numbers .course-table.is-stack:not(.is-goals) :is(th, td).is-text:last-child { padding-left: 24px; }
+}
 .linked-year-note { margin: var(--s-2) 0 var(--s-4); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
 /* An edition's labels sit on one line in a table cell (the table scrolls sideways), so each linked label keeps its 44 px
    row clear of the next row's. */

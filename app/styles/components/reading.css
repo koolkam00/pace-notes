@@ -19,6 +19,8 @@
 .big-number-unit.is-sign { margin-left: .04em; }
 .big-number-unit.is-word { margin-left: 8px; font-family: var(--sans); font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
 .big-number-unit.is-word.is-spaced { margin-left: 4px; }
+/* A readout's space is set at its 40 px, so it is the whole 8 px. */
+.readout-value .big-number-unit.is-word.is-spaced { margin-left: 0; }
 .big-number.is-signal { color: var(--signal); }
 .big-number.is-quiet { color: var(--ink-3); }
 .big-number.is-night { color: var(--night-ink); }

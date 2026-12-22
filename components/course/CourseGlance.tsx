@@ -95,14 +95,16 @@ function ShapeChart({ display, curve, typical, at }: { display: string; curve: n
   const span = Math.max(2, ...curve.map((v) => Math.abs(v)), ...typical.map((v) => Math.abs(v)));
   const top = Math.ceil(span + 0.5);
   const gap = curve.reduce((b, v, i) => (Math.abs(v - typical[i]) > Math.abs(curve[b] - typical[b]) ? i : b), 0), over = curve[gap] > typical[gap];
+  // The course's own name goes to the right half, clear of "Average pace" at the left, where it stands furthest over the typical one.
+  const own = curve.reduce((b, v, i) => (i >= 5 && v - typical[i] > curve[b] - typical[b] ? i : b), 5);
   const name = SECTION_BOUNDS[at] ? sectionLabel(...SECTION_BOUNDS[at]) : '';
   return (
     <LineProfile x={curve.map((_, i) => i + 0.5)} xDomain={[0, 9]} yDomain={[-top, top]}
       xTicks={[{ value: 0, label: 'Start' }, { value: 2, label: '10K' }, { value: 4, label: '20K' }, { value: 6, label: '30K' }, { value: 8, label: '40K' }]}
       refs={[{ value: 0, label: 'Average pace' }]} washes={[{ from: at, to: at + 1, fill: true }]}
       layers={[{ id: 'shape', label: display, series: [{ id: 'typical', values: typical, dashed: true }, { id: 'course', values: curve, tone: 'ink' }],
-        // Each line named where the two part most, on its own side (no key; December 22, 2026).
-        labels: [{ x: gap + 0.5, y: curve[gap], text: display, prefer: over ? 'above' as const : 'below' as const }, { x: gap + 0.5, y: typical[gap], text: 'typical course', tone: 'quiet' as const, prefer: over ? 'below' as const : 'above' as const }],
+        // Each line is named on it, on its own side of the other (no key; December 22, 2026).
+        labels: [{ x: own + 0.5, y: curve[own], text: display, prefer: curve[own] > typical[own] ? 'above' as const : 'below' as const }, { x: gap + 0.5, y: typical[gap], text: 'typical course', tone: 'quiet' as const, prefer: over ? 'below' as const : 'above' as const }],
         // The row's sentence names the section, so the chart marks it (the wash and the point) without a second label,
         // which met "Average pace" at 195-320 px.
         points: [{ x: at + 0.5, y: curve[at], kind: 'reading' }] }]}
