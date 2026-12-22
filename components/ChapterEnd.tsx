@@ -38,7 +38,7 @@ export default function ChapterEnd({ path, readingOf, variant = 'story', track =
   const reading = next && readingOf ? readingOf(next.opensChapter ? next.chapter.lead : next.page.nugget) : null;
   const door = !!next && !('page' in place && RESEARCH.includes(place.page.kind));
   return (
-    <div className={`chapter-end${card && door ? ' has-door' : ''}`} {...(track ? { 'data-track-section': 'related' } : {})}>
+    <div className="chapter-end" {...(track ? { 'data-track-section': 'related' } : {})}>
       {card ? (
         <nav className={`chapter-next ${variant}-pagination`} aria-label={next ? 'Next page' : 'Finish'}>
           {next ? (door ? <NextDoor next={next} reading={reading} /> : <NextCard next={next} reading={reading} />) : <FinishCard />}

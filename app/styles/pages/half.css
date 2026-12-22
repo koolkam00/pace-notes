@@ -74,6 +74,7 @@
 /* /half/races: every race, the short list and the on-demand list alike, is a fold: its name and one line of facts, its
    years as a table inside (review round M8, November 20, 2026). The tier and timing labels are the tier module's
    (badge.css); nothing here colours a tier. */
+.half-races-all > .field { max-width: var(--measure); }
 .half-races .half-race-folds { border-bottom: 1px solid var(--rule); }
 .half-races .half-race-fold { margin-top: 0; }
 .half-races .half-race-fold > summary { min-height: 64px; padding: 10px 0; }

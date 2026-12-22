@@ -132,7 +132,7 @@
   .methods-part { padding-top: var(--s-9); }
 }
 @media (min-width: 1180px) {
-  .methods-rail { display: block; }
+  .methods-page > .methods-rail { display: block; margin-top: 0; }
   .methods-page .course-toc { display: none; }
   .methods-page [id] { scroll-margin-top: calc(var(--header-h) + 24px); }
 }

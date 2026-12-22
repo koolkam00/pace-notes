@@ -74,7 +74,7 @@
     .explore-results > .viz-frame.columns:not(:has(.column ~ .column ~ .column ~ .column ~ .column ~ .column ~ .column)) { max-width: 30rem; }
   }
 }
-.slowdown-page #history > .viz, .slowdown-page .all-numbers { max-width: 30rem; }
+.slowdown-page #history > .viz { max-width: 30rem; }
 
 /* Two dot grids side by side inside a beat (the next race). */
 .beat-grids { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-5); max-width: 34rem; }

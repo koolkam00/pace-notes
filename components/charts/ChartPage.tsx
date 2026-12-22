@@ -57,7 +57,7 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
           : <Link href="/charts" className="chart-pager-prev"><Arrow dir="left" /><span>All {CATALOG.length} charts</span></Link>}
         {next ? <Link href={chartHref(next.number)} className="chart-pager-next"><span><span className="chart-pager-n">Chart {next.number}</span>{titleOf(next)}</span><Arrow /></Link> : <Link href="/charts" className="chart-pager-next"><span>All {CATALOG.length} charts</span><Arrow /></Link>}
       </nav>
-      <div className="chapter-end"><EndStrip back={{ href: '/charts', label: `All ${CATALOG.length} charts` }} /></div>
+      <div className="chapter-end">{/* The first and last chart's pager holds that link already. */}<EndStrip back={prev && next ? { href: '/charts', label: `All ${CATALOG.length} charts` } : null} /></div>
     </div>
   );
 }

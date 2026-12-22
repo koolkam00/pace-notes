@@ -43,7 +43,7 @@
 .finish-card-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 
 /* ---------- The ruled row (components/NextDoor.tsx): the index row's shape across the page's column ---------- */
-.chapter-end.has-door { gap: 0; }
+@supports selector(:has(*)) { .chapter-end:has(.next-door) { gap: 0; } }
 .next-door {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title go" "line go"; align-content: center; align-items: center; gap: 4px var(--s-4);
   min-height: 84px; padding: 16px 0; border-top: 1px solid var(--rule); color: var(--ink); text-decoration: none;
@@ -99,10 +99,12 @@
 
 /* From 900 px the reading stands beside the title, so the card is filled from edge to edge and half as tall. */
 @media (min-width: 900px) {
-  .chapter-end .chapter-next .next-card:not(.is-finish) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; column-gap: var(--s-6); align-items: end; }
+  .chapter-end .chapter-next .next-card:not(.is-finish) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; column-gap: var(--s-6); align-items: end; align-items: last baseline; }
   .chapter-end .chapter-next .next-card { padding: var(--s-6); }
   .next-card-kicker { grid-column: 1 / -1; }
   .next-card-title, .next-card-reading { margin-right: 0; }
-  .next-card-reading { flex-wrap: nowrap; margin-top: 0; }
-  .next-card-go { grid-column: 3; position: static; margin-right: calc(-1 * var(--s-2)); }
+  .next-card-reading { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: last baseline; margin-top: 0; }
+  .next-card-key { max-width: 30ch; }
+  .next-card-distance { grid-column: 2; justify-self: start; }
+  .next-card-go { grid-column: 3; align-self: end; position: static; margin-right: calc(-1 * var(--s-2)); }
 }
