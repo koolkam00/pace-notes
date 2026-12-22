@@ -25,13 +25,13 @@ export function generateMetadata() {
 }
 
 /**
- * The hub (the site-ten spec, section 5): the charts under the six topics they belong to (lib/charts/types.ts
- * THEME_NAMES), each topic a heading and a list of its own, in series order (December 22, 2026: they were one undivided
- * list of a hundred). A row: its number, its title, one line with its figure (lib/index/chart-lines.ts) and a glyph of
- * the chart's own marks. A chart whose guard fails shows its neutral title, its fallback sentence and a drawing with no
+ * The hub (the site-ten spec, section 5): the charts in series order, 1 to 100, with the six topics they belong to
+ * (lib/charts/types.ts THEME_NAMES) as chips (December 22, 2026: grouped by topic under All, the numbers read 1, 10, 16,
+ * 22, as if scrambled). A topic's heading shows while its chip is chosen. A row: its number, its title, one line with its figure (lib/index/chart-lines.ts) and a glyph of
+ * the chart's own marks. A chart whose guard fails shows its neutral title, a neutral count and a drawing with no
  * reading marked.
  *
- * The chips show one topic at a time without a script: one radio a topic, and the style sheet hides the sections of
+ * The chips show one topic at a time without a script: one radio a topic, and the style sheet hides the rows of
  * every other (app/styles/components/index-row.css). With one, the address keeps the topic (TopicInUrl).
  */
 export default function ChartsHub() {
@@ -56,22 +56,19 @@ export default function ChartsHub() {
       </fieldset>
       <TopicInUrl name="chart-topic" topics={themes.map((t) => t.theme)} />
       <div className="chart-topics">
-        {themes.map((t) => (
-          <section key={t.theme} className="index-group" data-theme={t.theme} aria-labelledby={`charts-${t.theme}`}>
-            <h2 id={`charts-${t.theme}`} className="index-group-title">{t.name}</h2>
-            <ol className="irows is-grid">
-              {rows.filter((r) => r.theme === t.theme).map((r) => (
-                <li key={r.number}>
-                  <Link href={r.href} className={indexRowClass({ lead: 'no', under: true })} data-index-row={r.number}>
-                    <IndexRowBody lead={r.number} title={joinRanges(r.title).replace(/-(?=\d)/g, '-\u2060')} heading="h3" line={<IndexLineText line={{ mi: r.line }} />} glyph={r.glyph} />
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </section>
-        ))}
+        <h2 className="sr-only">Every chart</h2>
+        {themes.map((t) => <h2 key={t.theme} className="index-group-title chart-topic-title" data-theme={t.theme}>{t.name}</h2>)}
+        <ol className="irows is-grid">
+          {rows.map((r) => (
+            <li key={r.number} data-theme={r.theme}>
+              <Link href={r.href} className={indexRowClass({ lead: 'no', under: true })} data-index-row={r.number}>
+                <IndexRowBody lead={r.number} title={joinRanges(r.title).replace(/-(?=\d)/g, '-\u2060')} heading="h3" line={<IndexLineText line={{ mi: r.line }} />} glyph={r.glyph} />
+              </Link>
+            </li>
+          ))}
+        </ol>
       </div>
-      <Doors doors={[{ href: '/research', label: `All ${countWord(CHAPTERS.length)} chapters` }, { href: '/tools/plan', label: 'Plan a race' }]} />
+      <Doors doors={['research', 'plan']} />
     </div>
   );
 }

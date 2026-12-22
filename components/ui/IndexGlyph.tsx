@@ -24,6 +24,23 @@ const disc = (cx: number, cy: number, rad: number) => `M${r(cx - rad)} ${r(cy)}a
 const scale = (d0: number, d1: number, r0: number, r1: number) => (v: number) => (d1 === d0 ? (r0 + r1) / 2 : r0 + ((v - d0) / (d1 - d0)) * (r1 - r0));
 const line = (points: [number, number][]) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${r(x)} ${r(y)}`).join('');
 
+/**
+ * How far each dot of a row stands from the row's middle so that no two touch (a pixel between them): each takes the
+ * nearest free place above or below, from the left. Null when a dot would leave the row's half height, `room`.
+ */
+function swarm(at: number[], rad: number, room: number): number[] | null {
+  const off: number[] = new Array(at.length).fill(0), placed: number[] = [], apart = rad * 2 + 1;
+  for (const i of at.map((_, k) => k).sort((a, b) => at[a] - at[b])) {
+    const near = placed.filter((k) => Math.abs(at[k] - at[i]) < apart);
+    const free = (o: number) => near.every((k) => Math.hypot(at[k] - at[i], off[k] - o) >= apart - 1e-6);
+    const tries = [0, ...near.flatMap((k) => { const d = Math.sqrt(apart ** 2 - (at[k] - at[i]) ** 2); return [off[k] + d, off[k] - d]; })].sort((a, b) => Math.abs(a) - Math.abs(b));
+    const o = tries.find(free);
+    if (o === undefined || Math.abs(o) + rad > room) return null;
+    off[i] = o; placed.push(i);
+  }
+  return off;
+}
+
 /** Filled marks grouped by tone: one path each, the quiet ones first so the reading is drawn last, on top. */
 function Fills({ marks }: { marks: { tone: GlyphTone; d: string }[] }) {
   return <>{TONES.map((tone) => {
@@ -54,7 +71,8 @@ function draw(g: Glyph): JSX.Element {
       const x = scale(lo, hi, lo < 0 ? 1 : 0, W), gap = n > 8 ? 1.2 : n > 4 ? 2 : 5;
       const each = Math.min((H - 2) / n, BAR + gap), top = (H - each * n) / 2;
       const marks = g.values.map((v, i) => ({ tone: g.tones[i], d: rect(Math.min(x(0), x(v)), top + i * each + gap / 2, Math.max(1, Math.abs(x(v) - x(0))), Math.max(1, each - gap)) }));
-      return <><Fills marks={marks} /><path className="ig-base" d={`M${r(x(0) + (lo < 0 ? 0 : 0.5))} 0V${H}`} /></>;
+      return <><Fills marks={marks} /><path className="ig-base" d={`M${r(x(0) + (lo < 0 ? 0 : 0.5))} 0V${H}`} />
+        {g.ref !== undefined ? <path className="ig-needle" d={`M${r(x(g.ref))} 0V${H}`} /> : null}</>;
     }
     case 'stack': {
       const n = g.rows.length, full = Math.max(...g.rows.map((row) => row.reduce((a, b) => a + b, 0)), 1e-9), gap = n > 3 ? 2 : 4, each = Math.min(BAR + gap, (H - 2) / n), top = (H - each * n) / 2;
@@ -126,19 +144,16 @@ function draw(g: Glyph): JSX.Element {
       </>;
     }
     case 'dots': {
-      const n = g.rows.length, x = scale(g.min, g.max, 4, W - 4), each = (H - 8) / n, y = (i: number) => 4 + each * (i + 0.5);
-      const long = Math.max(...g.rows.map((row) => row.length)), rad = long > 24 ? 1.6 : long > 12 ? 2 : 2.6;
-      // One row of a couple of dozen courses would run together into a line: they stand on the axis and stack where they
-      // meet, as the finishes and the course pages' dots do.
-      const stacks = n === 1 && long > 12 && long <= 24, top: number[] = [], base = H - 9;
-      const lift = new Map(stacks ? [...g.rows[0]].sort((a, b) => a.v - b.v).map((d) => {
-        let k = 0; while (top[k] !== undefined && x(d.v) - top[k] < 2 * rad + 0.6) k += 1;
-        top[k] = x(d.v); return [d, base - rad - 1.5 - k * (2 * rad + 0.6)] as const;
-      }) : []);
+      const n = g.rows.length, x = scale(g.min, g.max, 4, W - 4), each = (H - 4) / n, y = (i: number) => 1 + each * (i + 0.5);
+      // The largest dots that fit without touching: rows share one size.
+      const size = [3.2, 2.6, 2.1, 1.6].find((rad) => g.rows.every((row) => swarm(row.map((d) => x(d.v)), rad, each / 2) !== null)) ?? 1.6;
       return <>
-        <path className="ig-base" d={g.rows.map((_, i) => `M0 ${r(stacks ? base : y(i))}H${W}`).join('')} />
+        <Base />
         {g.ref !== undefined ? <path className="ig-needle is-quiet" d={`M${r(x(g.ref))} 1V${H - 1}`} /> : null}
-        <Fills marks={g.rows.flatMap((row, i) => row.map((d) => ({ tone: d.tone, d: disc(x(d.v), lift.get(d) ?? y(i), rad) })))} />
+        <Fills marks={g.rows.flatMap((row, i) => {
+          const off = swarm(row.map((d) => x(d.v)), size, each / 2) ?? row.map(() => 0);
+          return row.map((d, k) => ({ tone: d.tone, d: disc(x(d.v), y(i) + off[k], size) }));
+        })} />
       </>;
     }
     case 'points': {

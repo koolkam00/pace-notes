@@ -14,7 +14,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     }),
   },
   'boston-packed-front-long-back': {
-    title: "Boston's field: packed in front, long behind",
+    title: 'Boston’s front is bunched, its back strung out',
     takeaway: (v) => ({
       guard: n(v.boston_min) > n(v.next_max) && n(v.ratio) > 1.25 * n(v.typ) && n(v.ratio) > 1.25 * n(v.typ_ed) && n(v.other_eds) >= 20 && n(v.men_ratio) > 1.5 && n(v.women_ratio) > 1.5,
       headline: `In Boston, the 90th percentile finish trails the median *${ratio(n(v.ratio), 1)} as far* as the 10th leads it; elsewhere, ${ratio(n(v.typ_ed), 1)}.`,
@@ -49,7 +49,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
   },
   'late-climber-came-in-first': {
     pageNotes: () => [], // the axis title says it on the page
-    title: 'Level at 40K? Behind at 30K usually ends ahead',
+    title: 'Level at 40K, the one closing in finishes ahead',
     takeaway: (v) => ({
       guard: n(v.share) > 0.6 && n(v.eds_above_half) === n(v.eds) && n(v.eds) >= 100 && n(v.g30_60) > 0.5 && n(v.g10) > n(v.g30_60),
       headline: `In the typical edition, when two finishes were level at 40K, the one behind at 30K finished ahead *${pct(n(v.share))}* of the time.`,
@@ -57,7 +57,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     }),
   },
   'steady-climbers-twice-fallers': {
-    title: 'After 20K, twice as many always gained as lost',
+    title: 'After 20K, more climb at every mat than drop',
     takeaway: (v) => ({
       guard: n(v.ratio) >= 1.8 && n(v.ratio) < 2.5 && n(v.up) >= 1.8 * n(v.down) && n(v.up) < 2.5 * n(v.down) && n(v.gain_med_min) > 0.5 && n(v.eds_up_gt_down) === n(v.eds) && n(v.men_eds_up_gt_down) >= 0.95 * n(v.men_eds) && n(v.women_up) > n(v.women_down),
       headline: `In the typical edition, *${pct(n(v.up))}* of finishes gained places at every mat after 20K; ${pct(n(v.down))} lost places at every mat.`,
@@ -66,7 +66,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
   },
   'in-step-and-close-in-age': {
     // The title says it in plain words (December 22, 2026; it was "Step for step, and close in age", which a list of titles left a reader to decode).
-    title: 'Pairs in step at every mat are closer in age',
+    title: 'Runners in step all race are closer in age',
     takeaway: (v) => ({
       guard: n(v.ratio) > 2 && n(v.eds_obs_gt_exp) === n(v.eds_100) && n(v.n_pairs) >= 100 && n(v.hump) > 1 && n(v.trough) < 1 && n(v.back) >= 25,
       headline: `Pairs in step at every mat were within two years in recorded age *${ratio(n(v.ratio), 1)}* as often as pairs level only at the finish.`,
@@ -78,7 +78,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     title: 'Pairs in step once are often in step again',
     takeaway: (v) => ({
       guard: n(v.n_later) >= 100 && n(v.again) >= 0.2 && n(v.again4) >= 0.2 && n(v.ctrl_later) >= 100 && n(v.again) > 20 * n(v.ctrl_again) && n(v.ctrl_again) < n(v.under),
-      headline: `Two records linked by name, once in step at every mat, were in step again in *${pct(n(v.again))}* of later editions both finished.`,
+      headline: `Two records linked by name ran in step once, within 5 seconds at every mat. In *${pct(n(v.again))}* of the later editions both finished, they did again.`,
       fallback: 'How often two records linked by name that ran in step at every mat were in step again in a later edition.',
     }),
   },
