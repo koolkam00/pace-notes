@@ -135,7 +135,7 @@
   .viz-frame.percentile-dots .pd-phone, .viz-frame.era-shift .es-phone { display: none; }
   .viz-frame.percentile-dots .pd-wide, .viz-frame.era-shift .es-wide { display: inline; }
   .story-beat .viz-frame.dot-strip circle { r: 7px; }
-  /* The pick ring grows with the dots. */
+  /* The pick ring grows with the dots; the strip takes the column's width, as every figure in it does (December 22, 2026). */
   .story-beat .viz-frame.dot-strip .scrub-ring { width: 19px; height: 19px; margin: -9.5px 0 0 -9.5px; }
 }
 

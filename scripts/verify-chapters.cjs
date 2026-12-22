@@ -414,6 +414,32 @@ test('ChapterEnd on a story: related section, one next card, no also rows, the w
   assert.ok(!hrefs(story).some((h) => h.startsWith('/methodology')), 'how={false}: no methods link in the closing stack');
   assert.ok(hrefs(story).includes('/analyses/where-time-is-gained'), 'how={false}: still the way back');
 });
+// December 22, 2026: the night card is the way from one research page to the next; a tool, a course page, the runner
+// search and the race report go on by one ruled row (components/NextDoor.tsx), whose line for a tool is the tool's own
+// on /tools, never a share of finishes repeated from another tool.
+test('ChapterEnd: the night card only between research pages, a ruled row everywhere else', () => {
+  const rows = require(path.join(root, 'lib/index/rows.ts')).toolRows();
+  let doors = 0;
+  for (const c of C.CHAPTERS) for (const page of C.livePages(c)) {
+    const next = C.nextOf(page.href);
+    if (!next) continue;
+    const html = render('components/ChapterEnd.tsx', { path: page.href, readingOf: (id) => ({ value: 'V', sr: `value of ${id}` }) });
+    const research = ['story', 'analysis', 'explainer'].includes(page.kind);
+    assert.equal(/class="next-card night"/.test(html), research, `${page.href}: night card`);
+    assert.equal(/class="next-door"/.test(html), !research, `${page.href}: ruled row`);
+    assert.equal((html.match(/class="end-strip"/g) || []).length, 1, `${page.href}: one end strip`);
+    if (research) continue;
+    doors += 1;
+    const door = /<a\b[^>]*class="next-door"[\s\S]*?<\/a>/.exec(html)[0];
+    assert.equal(hrefs(door)[0], next.page.href, `${page.href}: the row opens the next page`);
+    assert.ok(textOf(door).includes(textOf(next.page.title)), `${page.href}: the row names the next page`);
+    if (next.page.kind === 'tool') {
+      assert.ok(rows.some((r) => r.href === next.page.href), `${next.page.href}: has a line on /tools`);
+      assert.doesNotMatch(door, /value of/, `${page.href}: a tool's line, not a reading`);
+    } else assert.match(door, /value of/, `${page.href}: the next page's reading`);
+  }
+  assert.ok(doors >= 3, `${doors} pages end on a ruled row`);
+});
 test('AllNumbers ends on the page\'s methods link when given one', () => {
   const { AllNumbers } = require(path.join(root, 'components/ui/Values.tsx'));
   const html = renderToStaticMarkup(React.createElement(AllNumbers, { tables: [React.createElement('p', { key: 't' }, 'table')], how: C.howWeKnowOf('/stories/round-numbers') }));

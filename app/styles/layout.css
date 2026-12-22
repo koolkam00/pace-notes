@@ -11,20 +11,28 @@
 :where(body) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 .main-content { flex: 1 0 auto; }
 
-/* The space from the header to a page's first line. Two offsets on a phone and no others (December 19, 2026: a review
-   measured the H1 at seven heights). An H1 with no line over it starts 32 px under the header (--s-6 on its page). A
-   page with a line over its H1 (chapter crumbs, a tool's "Tools" line, a chart's kicker row, a course page's
-   "Courses", the 404's kicker) starts that 44 px row 10 px under the header (--page-top), which puts the line's text
-   24 px under the header, and its H1 begins 12 px under that text (the row's bottom margin is -2 px on a phone). From
-   900 px --page-top is 32 px, the crumb row or the H1 beside the rail, and the row's margin 8 px, as before. The home
-   hero keeps its own offset.
+/* The space from the header to a page's first line. An H1 with no line over it starts --head-top under the header: 32 px
+   on a phone, 64 px from 900 px, on every index, tool, info and research page (December 22, 2026: a review measured the
+   desktop H1 at 96, 128 and 148 px). A page with a line over its H1 (chapter crumbs, a chart's kicker row, a course
+   page's "Courses", the 404's kicker) starts that 44 px row --page-top under the header. From 900 px the row is set in
+   the space over the title (12 + 44 + its 8 px margin = 64), so the H1 does not move; on a phone, where 32 px has no
+   room for a 44 px target, the row starts at 10 px, which puts its text 24 px under the header, and the H1 begins
+   12 px under that text (the row's bottom margin is -2 px). Beside the rail the crumbs are not drawn, so there
+   --page-top is --head-top. The home hero and the course hero keep their own offsets.
    Set here, over the 16 px tokens.css gives --page-top on a phone, because the share cards' stamps hash tokens.css and
    pages/charts.css (scripts/build-chart-cards.cjs): a page's spacing is no input of a card, and an edit there would
    mark every card changed. The chart page's two rules below sit here for the same reason. */
-:root { --page-top: 10px; }
+:root { --head-top: var(--s-6); --page-top: 10px; }
 @media (min-width: 900px) {
-  :root { --page-top: var(--s-6); }
+  :root { --head-top: var(--s-8); --page-top: 12px; }
+  .with-rail { --measure-figure: 100%; }
 }
+@media (min-width: 1180px) {
+  .with-rail { --page-top: var(--head-top); }
+}
+/* An index page's top is here, over the padding in components/index-row.css, because the share cards' stamps hash that
+   file and a page's spacing is no input of a card: an edit there would mark every card changed. */
+.main-content > .index-page { padding: var(--head-top) 0 0; }
 @media (max-width: 899.98px) {
   .main-content > .chart-page { padding-top: var(--page-top); }
   .chart-page h1.cframe-title { margin-top: -2px; }
@@ -48,7 +56,7 @@
 
 @media (min-width: 1180px) {
   .with-rail { --measure-figure: 100%; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; }
-  .with-rail > .rail { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100vh - var(--header-h) - 48px); overflow: auto; }
+  .with-rail > .rail { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100vh - var(--header-h) - 48px); margin-top: var(--head-top); overflow: auto; }
 }
 
 /* The chain's frame for a page without a shell of its own (components/ChainFrame.tsx: the chain's tools and /runners):

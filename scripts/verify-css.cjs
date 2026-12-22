@@ -51,7 +51,11 @@ const SMALL_TEXT_FILES = new Set(['components/chart-frame.css', 'components/scru
 const LOCAL = new Set(['--i', '--zero', '--fill', '--thumb-x', '--thumb-w', '--bg', '--bg-dark']);
 const declared = (css) => new Set([...uncomment(css).matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]));
 let TOKENS = null;
-const tokens = () => (TOKENS ??= declared(fs.existsSync(path.join(STYLES, 'tokens.css')) ? fs.readFileSync(path.join(STYLES, 'tokens.css'), 'utf8') : ''));
+const read = (name) => (fs.existsSync(path.join(STYLES, name)) ? fs.readFileSync(path.join(STYLES, name), 'utf8') : '');
+/** Every property tokens.css declares, and what layout.css declares on :root (December 22, 2026: the page-top offsets,
+ *  --head-top and --page-top, are site-wide but no input of a share card, whose stamp hashes tokens.css). A misspelt name still fails. */
+const tokens = () => (TOKENS ??= new Set([...declared(read('tokens.css')),
+  ...[...uncomment(read('layout.css')).matchAll(/:root\s*\{([^}]*)\}/g)].flatMap((m) => [...declared(m[1])])]));
 /** Every value tokens.css gives a custom property (a name may be declared once per theme): Map(name → [value, …]). */
 let TOKEN_VALUES = null;
 function tokenValues() {
