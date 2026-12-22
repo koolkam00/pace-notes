@@ -99,9 +99,11 @@ function ShapeChart({ display, curve, typical, at, gap }: { display: string; cur
   const span = Math.max(2, ...curve.map((v) => Math.abs(v)), ...typical.map((v) => Math.abs(v)));
   const step = span > 11 ? 10 : 5;
   const top = Math.max(step + 1, Math.ceil(span + 1));
+  // The bracket's figure hangs under its foot: the scale runs on below until it clears the axis (about 32 of 176 px).
+  const foot = Math.min(curve[at], typical[at]), low = gap ? Math.min(-top, (foot - 0.18 * top) / 0.82) : -top;
   const name = SECTION_BOUNDS[at] ? sectionLabel(...SECTION_BOUNDS[at]) : '';
   return (
-    <LineProfile x={curve.map((_, i) => i + 0.5)} xDomain={[-1.1, 9]} yDomain={[-top, top]}
+    <LineProfile x={curve.map((_, i) => i + 0.5)} xDomain={[-1.1, 9]} yDomain={[low, top]}
       xTicks={[{ value: 0, label: 'Start' }, { value: 2, label: '10K' }, { value: 4, label: '20K' }, { value: 6, label: '30K' }, { value: 8, label: '40K' }]}
       title="Slower (+) or quicker (−) than average pace. Dashed: typical course." gridSide="left" gridMax={3} yTicks={[step, 0, -step].map((v) => ({ value: v, label: v ? `${v > 0 ? '+' : '−'}${step}%` : '0' }))} washes={[{ from: at, to: at + 1, fill: true }]}
       layers={[{ id: 'shape', label: display, series: [{ id: 'typical', values: typical, dashed: true }, { id: 'course', values: curve, tone: 'ink' }],

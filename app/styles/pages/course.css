@@ -227,7 +227,7 @@
 .door-shape { display: block; width: 112px; height: 36px; overflow: visible; }
 .door-shape path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .door-shape .is-own { stroke: var(--mark-quiet); stroke-width: 3; }
-@media (max-width: 299.98px) { .course-door { grid-template-columns: minmax(0, 1fr) 72px; } .door-shape { width: 72px; } .door-go { display: none; } }
+@media (max-width: 299.98px) { .course-door { grid-template-columns: minmax(0, 1fr); row-gap: var(--s-1); padding: 10px 0; } .door-go { display: none; } }
 .course-door:hover { color: var(--ink); text-decoration: none; }
 .course-door:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .course-door:hover .door-go { transform: translateX(3px); color: var(--ink); }
@@ -272,6 +272,11 @@
   /* The instrument: its steppers under the readout, no leader to a name, and the two ends alone on the axis. */
   .cinst-readout { flex-wrap: wrap; }
   .cinst-leader { display: none; }
+  /* A pacing type is three lines: its name, its two shares under their columns, its track. */
+  .viz-frame.course-types .dumbbell-label { grid-column: 1 / -1; }
+  .viz-frame.course-types .dumbbell-value { grid-row: 2; grid-column: 2; }
+  .viz-frame.course-types .dumbbell-value.is-else { grid-column: 3; }
+  .viz-frame.course-types .dumbbell-track { grid-row: 3; }
   .cprof-x:not(.is-first, .is-last) { visibility: hidden; }
 }
 
@@ -370,10 +375,10 @@
   .course-table.is-three .is-count { grid-area: 1 / 3; }
   .course-table.is-three .is-count small { display: block; }
   .course-table.is-three td.edition-status { grid-area: 2 / 1; margin-top: 4px; }
-  .course-table.is-three td.is-half { grid-area: 2 / 2; font-size: var(--t-label); color: var(--ink-3); }
+  .course-table.is-three td.is-half { grid-area: 2 / 2; align-self: start; margin-top: 4px; font-size: var(--t-label); color: var(--ink-3); }
   .course-table.is-three td.linked-year { grid-area: 3 / 1 / auto / -1; margin-top: 4px; }
   .course-table.is-three td.linked-year[data-empty] { display: none; }
-  .course-table.is-three td.is-half:not(:has(data)), .course-table.is-three td.edition-status:empty { visibility: hidden; margin: 0; line-height: 0; }
+  .course-table.is-three td.is-half[data-empty], .course-table.is-three td.edition-status:empty { visibility: hidden; margin: 0; line-height: 0; }
   .course-table.is-three td.edition-status .tier-tags { flex-wrap: wrap; width: auto; }
 }
 /* The wrap's sideways-scroll hint goes where its table is stacked (a browser without :has() keeps the hint: harmless). */
@@ -440,7 +445,8 @@
    spot for a phone's box, one for a wide screen's), on a 1 px leader where that is not beside it. */
 /* A name never leaves the column (100cqw here is the instrument's width): the finish's stops at its right edge, the start's
    at its left, whatever the width (the site-ten review, round 3; December 22, 2026). */
-.cinst-name { position: absolute; left: clamp(50% - 50cqw, var(--x) + var(--nx), 50% + 50cqw - var(--nw)); transform: translateY(var(--ny)); font-size: var(--t-tick); line-height: 12px; color: var(--ink-2); white-space: nowrap; pointer-events: none; }
+.cinst-name { position: absolute; left: calc(var(--x) + var(--nx)); transform: translateY(var(--ny)); font-size: var(--t-tick); line-height: 12px; color: var(--ink-2); white-space: nowrap; pointer-events: none; }
+@supports (width: 1cqw) { .cinst-name { left: clamp(50% - 50cqw, var(--x) + var(--nx), 50% + 50cqw - var(--nw)); } }
 .cinst-leader { position: absolute; left: var(--x); width: var(--nl); height: 1px; background: var(--ink-3); transform-origin: 0 50%; transform: rotate(var(--na)) translateX(8px); pointer-events: none; }
 .cinst-readout { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 60px; margin-top: 18px; }
 .cinst-readout-text { display: grid; gap: 2px; min-width: 0; }
@@ -509,7 +515,8 @@
   .course-top .course-hero-figure .big-number { font-size: 8rem; }
   .course-top .course-hero-key { font-size: var(--t-sentence); line-height: 1.2; }
   .course-top .course-hero-standing { font-size: 1.0625rem; }
-  .cinst-name { left: clamp(50% - 50cqw, var(--x) + var(--wx), 50% + 50cqw - var(--nw)); transform: translateY(var(--wy)); }
+  .cinst-name { left: calc(var(--x) + var(--wx)); transform: translateY(var(--wy)); }
+  @supports (width: 1cqw) { .cinst-name { left: clamp(50% - 50cqw, var(--x) + var(--wx), 50% + 50cqw - var(--nw)); } }
   .cinst-leader { width: var(--wl); transform: rotate(var(--wa)) translateX(8px); }
   .cinst, .cinst-route-box.is-tall { --route-h: 190px; --run: 2.5; --end: 10px; }
   .cprof { height: 240px; }

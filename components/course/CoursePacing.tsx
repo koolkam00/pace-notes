@@ -25,7 +25,7 @@ const LOOKS: Record<string, string> = {
   'late-fader': 'Quick to 25K, slower after',
   'early-drifter': 'Slows from 10K on',
   cliff: 'Very slow from 35K',
-  'fast-start-fader': 'Fast start, then slows sharply',
+  'fast-start-fader': 'Fast, then slows sharply',
 };
 /** Two dots closer than this many px on a 300 px track would cover each other. */
 const TOUCH = 12 / 300;

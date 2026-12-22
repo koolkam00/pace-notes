@@ -26,4 +26,6 @@
 /* The line under a runner record's row (components/runner/RaceShare.tsx): what the link and the image carry. */
 .share-note { margin: 10px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
 @media (max-width: 359.98px) { .share-verb { font-size: .9375rem; } }
+/* At 200% zoom the verbs stand one under the other: side by side "Save image" ran past the strip. */
+@media (max-width: 299.98px) { .share-row { grid-auto-flow: row; } .share-verb + .share-verb { border-left: 0; border-top: 1px solid var(--rule-strong); } }
 @media (prefers-reduced-motion: reduce) { .share-verb { transition: none; } }
