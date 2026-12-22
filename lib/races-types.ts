@@ -53,6 +53,7 @@ export const TITLE_MISLEADS = 'title_misleads';
 
 /**
  * How a list or a page names a race: its registry name, or its label where the platform's title misleads, without a
- * separator left hanging at either end ("Mid Mountain Marathon -"). The data keeps the name as recorded.
+ * separator left hanging at either end ("Mid Mountain Marathon -") and with typographic apostrophes ("Rock ’n’ Roll"). Shown text only: the data keeps the
+ * name as recorded, the key a search or a join uses.
  */
-export const raceDisplayName = (race: { label: string; name: string; flags?: string[] }) => ((race.flags ?? []).includes(TITLE_MISLEADS) ? race.label : race.name).replace(/^[\s,:–—-]+|[\s,:–—-]+$/g, '');
+export const raceDisplayName = (race: { label: string; name: string; flags?: string[] }) => ((race.flags ?? []).includes(TITLE_MISLEADS) ? race.label : race.name).replace(/^[\s,:–—-]+|[\s,:–—-]+$/g, '').replace(/'/g, '’');
