@@ -45,7 +45,7 @@ export const CHARTS_COURSES_1_TEXT: Record<string, ChartText> = {
     title: 'More warming after the start, more slowdowns',
     takeaway: (v) => ({
       guard: n(v.gap) > 0.03 && n(v.most) > 0.02 && n(v.least) < -0.02 && n(v.most) === n(v.high) && n(v.least) === n(v.low),
-      headline: `At similar start temperatures, sustained slowdown ran *${points(v.most)} above* the race’s usual share on days that warmed most, ${Math.round(Math.abs(n(v.least)) * 100)} below on those that warmed least.`,
+      headline: `At similar start temperatures, sustained slowdown ran *${points(v.most)} above* the race’s usual share on days warming most, ${Math.round(Math.abs(n(v.least)) * 100)} below on days warming least.`,
       fallback: 'Sustained slowdown share by how much a race warmed after the start, against the race’s usual.',
     }),
   },

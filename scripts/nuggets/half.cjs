@@ -238,7 +238,7 @@ module.exports = function half({ json, eq, ok, core }) {
   // The deks a page prints (lib/nuggets/half.ts halfDeks), recounted.
   const deks = (H) => {
     const d = H.halfDeks();
-    eq(d.fieldUnit, `the median half finish; recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}`, 'half deks: the reading’s unit line');
+    eq(d.fieldLine, `Median finish ${clock(field.quantiles.all.p50)}. Recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}.`, 'half deks: the reading’s unit line');
     // The needle stops on the published marks only, so the dek names their step, never "any time" (review, October 30,
     // 2026: a 1:52 runner could not set 1:52).
     const step = (field.under[1].s - field.under[0].s) / 60;

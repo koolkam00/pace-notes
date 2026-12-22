@@ -82,7 +82,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     title: 'Next time, no jump between 2:59 and 3:00',
     takeaway: (v) => ({
       guard: n(v.step) < 1.5 * n(v.mean_step) && n(v.step) <= n(v.max_step),
-      headline: `In records linked by name, ${pct(n(v.under))} of 2:59 finishes and ${pct(n(v.over))} of 3:00 ones led to a next one under 3:00: *no jump at the mark*.`,
+      headline: `In records linked by name, the next finish was under 3:00 after ${pct(n(v.under))} of 2:59s and ${pct(n(v.over))} of 3:00s: *no jump at the mark*.`,
       fallback: 'The next linked finish under 3:00, by the minute of the earlier finish.',
     }),
   },
