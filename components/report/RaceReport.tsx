@@ -167,8 +167,8 @@ export function ReportCard({ id, model, units, level, gender, dropped, retryComp
       <div className="race-report-screen night">
         {/* The title says what the sheet is: the race where it is known, else "Race report" (December 22, 2026: a report of
             typed times was headed "Marathon", with "26.2 mi" over it). */}
-        {example || model.race || model.tier ? <p className="race-report-kicker"><span>{example ? 'Example · a made-up race' : model.race ? 'Race report' : null}{model.tier ? <> <TierTag tier={model.tier} className="race-report-tier" /></> : null}</span></p> : null}
-        <Title className="race-report-title" id={`${id}-title`} tabIndex={-1}><span className="race-report-race">{model.race ?? 'Race report'}</span></Title>
+        {example || model.race || model.tier ? <p className="race-report-kicker"><span>{example ? 'Example' : model.race ? 'Race report' : null}{model.tier ? <> <TierTag tier={model.tier} className="race-report-tier" /></> : null}</span></p> : null}
+        <Title className="race-report-title" id={`${id}-title`} tabIndex={-1}><span className="race-report-race">{model.race ?? (example ? 'A made-up race' : 'Race report')}</span></Title>
         <p className="race-report-finish">
           <BigNumber value={lines.finish} sr={`Finish ${lines.finish}`} size="l" />
           <span className="race-report-average">{lines.pace}</span>

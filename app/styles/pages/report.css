@@ -20,7 +20,7 @@
 /* Each part on one line; on a zoomed-in phone the distance drops under "Race report" rather than breaking. */
 .race-report-kicker { flex-wrap: wrap; column-gap: var(--s-4); row-gap: 0; }
 .race-report-kicker > span { white-space: nowrap; }
-/* The example's longer kicker ("Example · a made-up race") may wrap on a very narrow screen. */
+/* A long kicker (a race with its results label) may wrap on a very narrow screen. */
 .race-report-kicker > span:first-child { white-space: normal; }
 .race-report .race-report-title { margin: var(--s-3) 0 0; font-family: var(--serif); font-weight: 440; font-size: clamp(1.75rem, 6vw + .2rem, 2.75rem); line-height: 1.05; letter-spacing: -.02em; color: var(--ink); text-wrap: balance; }
 .race-report .race-report-title:first-child { margin-top: 0; }

@@ -336,7 +336,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
   const narrowing = !!result && !searchLoading && !searchError && (!!alone || matches.length > NARROW_ABOVE) && oneWord;
 
   return <>
-    <div className={`runner-split${folded ? ' is-folded' : ''}`} ref={splitRef}>
+    <div className={`runner-split${folded ? ' is-folded' : reading ? ' is-open' : ''}`} ref={splitRef}>
     <div className="runner-side">
     {reading ? <p className="runner-back">{matches.length > 1 ? <button type="button" className="btn btn-tertiary runner-all" onClick={toList}><Arrow dir="left" />All {count(matches.length)} matches</button> : null}<button type="button" className="btn btn-tertiary runner-new" onClick={newSearch}>New search</button></p> : null}
     {narrowing && !formOpen && !reading ? <p className="runner-results-row"><b>{searched}</b><button type="button" className="btn btn-tertiary" onClick={() => { setFormOpen(true); requestAnimationFrame(() => document.getElementById('runner-name')?.focus()); }}>Change</button></p> : null}

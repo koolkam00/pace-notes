@@ -778,12 +778,11 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     return { text, x: spot.x, y: yLine + spot.dy, anchor: spot.anchor };
   };
   const baseLine: Box = { x0: m.l, x1: right, y0: yB - 2, y1: yB + 2 };
-  // On a phone the sections are too narrow for every figure: only the accent bars keep theirs (or, with none, the
-  // slowest 5K after 20K); the Values table under the card has every section.
-  const anyQualify = reading.vsBaseline.some((_, i) => toneOf(reading, i) === 'qualify');
+  // On a phone the sections are too narrow for every figure: only the slowest section after 20K keeps its
+  // own, the figure the card says (December 22, 2026: the last two bars' figures ran together); the Values table under the card has every section.
   let worst = 4;
   for (let i = 5; i < reading.vsBaseline.length; i += 1) if (reading.vsBaseline[i] > reading.vsBaseline[worst]) worst = i;
-  const labelled = (i: number) => !narrow || (anyQualify ? toneOf(reading, i) === 'qualify' : i === worst);
+  const labelled = (i: number) => !narrow || i === worst;
   const labels = reading.vsBaseline.map((v, i) => {
     const [a, b] = SECTION_BOUNDS[i];
     const cx0 = (x(a) + x(b)) / 2;

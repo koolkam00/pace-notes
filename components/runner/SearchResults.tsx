@@ -227,7 +227,7 @@ export default function SearchResults({ result, searched, manifest, focusFirst, 
     {filterable && <div className="runner-filter ph-no-capture">
       <label htmlFor="runner-filter" className="runner-search-label">Which race or year?</label>
       <input id="runner-filter" className="input" type="search" enterKeyHint="done" autoComplete="off" maxLength={60} value={filter} onChange={event => { onFilter(event.target.value); onPage(0); }} placeholder="Boston 2015" />
-      <p className="runner-note" role="status">{filtering ? `${count(shown.sure)} of ${count(matches.length)}${shown.unsure.size ? `, and ${count(shown.unsure.size)} that may hold it` : shown.sure ? '' : '. Try only the race or only the year.'}` : ''}</p>
+      <p className="runner-note" role="status">{filtering ? `${count(shown.sure)} of ${count(matches.length)} matches include it${shown.unsure.size ? `, and ${count(shown.unsure.size)} more might` : shown.sure ? '' : '. Try only the race or only the year.'}` : ''}</p>
     </div>}
     {narrowing && <NarrowForm key={searched} surname={searched} focus={focusFirst} busy={busy} onNarrow={onNarrow} />}
     {alone && matches.length > 0 && <p className="runner-note runner-under">{`${count(matches.length)} ${matches.length === 1 ? 'is' : 'are'} listed with no other name than “${searched}”:`}</p>}
