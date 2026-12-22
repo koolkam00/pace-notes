@@ -51,7 +51,7 @@ export default function ToolsPage() {
           </ul>
         </section>
       ))}
-      <Doors doors={[{ href: '/runners', label: 'Find a runner' }, { href: '/courses', label: 'Courses' }, { href: '/research', label: 'Research' }]} />
+      <Doors doors={['runners', 'courses', 'research']} />
     </div>
   );
 }

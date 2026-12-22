@@ -1,4 +1,5 @@
 import type { ChartText } from '../types';
+import { shareText } from '../share';
 import { count, pct, ratio } from '@/lib/nuggets/format';
 
 const n = (v: number | string) => Number(v);
@@ -51,15 +52,15 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     title: "Under 3:30 in Berlin, women's share tripled",
     takeaway: (v) => ({
       guard: n(v.last) >= 2.9 * n(v.first) && n(v.rose) >= 7,
-      headline: `Women's finishes were ${pct(n(v.first), 1)} of Berlin's finishes under 3:30 in ${v.y0} and *${pct(n(v.last), 1)}* in ${v.y1}.`,
+      headline: `Women's finishes were ${pct(n(v.first), 1)} of Berlin's finishes under 3:30 in ${v.y0} and *${shareText(n(v.last))}* in ${v.y1}.`,
       fallback: "Women's share of finishes under 3:30, year by year.",
     }),
   },
   'new-york-2021-returners': {
-    title: 'In New York 2021, more had a New York past',
+    title: 'New York 2021 drew more returning runners',
     takeaway: (v) => ({
       guard: n(v.r21) > n(v.usual) + 0.05,
-      headline: `*${pct(n(v.r21))}* of New York 2021 finishes were by records linked by name back within five years; in the typical edition, ${pct(n(v.usual))}.`,
+      headline: `*${pct(n(v.r21))}* of New York 2021 finishes were by records linked by name to a New York finish in the five years before; typically, ${pct(n(v.usual))}.`,
       fallback: 'New York finishes linked to a recent New York finish, year by year.',
     }),
   },
@@ -80,15 +81,15 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'just-over-3-then-next': {
-    title: 'Next time, no jump between 2:59 and 3:00',
+    title: 'After 2:59 or 3:00, the next race goes the same',
     takeaway: (v) => ({
       guard: n(v.step) < 1.5 * n(v.mean_step) && n(v.step) <= n(v.max_step),
-      headline: `In records linked by name, the next finish was under 3:00 after ${pct(n(v.under))} of 2:59s and ${pct(n(v.over))} of 3:00s: *no jump at the mark*.`,
+      headline: `After a 2:59, ${pct(n(v.under))} of records linked by name went under 3:00 next time; after a 3:00, ${pct(n(v.over))}: *no jump at the mark*.`,
       fallback: 'The next linked finish under 3:00, by the minute of the earlier finish.',
     }),
   },
   'quicker-second-20k-again': {
-    title: 'Quicker second 20Ks came round again more often',
+    title: 'A quicker second 20K tends to come round again',
     takeaway: (v) => ({
       guard: n(v.after) > 2 * n(v.other) && n(v.ratio) >= 2,
       headline: `After a quicker 20–40K than 0–20K, records linked by name did it again *${ratio(n(v.ratio), 1)}* as often.`,
@@ -96,7 +97,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'same-records-years-later': {
-    title: 'Years on, names first seen older lost more',
+    title: 'Eight years on, older runners lost more time',
     takeaway: (v) => ({
       guard: n(v.gap) > 900 && n(v.gap_early) > 900 && n(v.gap_late) > 900 && n(v.n_young) >= 100 && n(v.n50) >= 100 && n(v.rising) === 1 && n(v.fifties) >= 90 && n(v.young) <= -90,
       headline: `After eight years, records linked by name first seen at 50–59 were *${mins(v.fifties)}* slower; at 18–29, ${mins(v.young)} quicker.`,

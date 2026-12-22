@@ -164,6 +164,17 @@ assert.equal(index.groups, Object.keys(all.groups).length + all.races.reduce((su
   assert.equal(C.groupParts('all', 'all').join(' '), 'All races · everyone · all ages'); assert.equal(C.groupParts('women', '30-39').join(' '), 'All races · women · ages 30 to 39');
   assert.deepEqual([C.whoLine('women', '40-49'), C.whoLine('all', 'all'), C.whoLine('men', '70-89')], ['Women, ages 40 to 49', 'Everyone, all ages', 'Men, ages 70 and over']);
   assert.equal(C.groupFinishes(null, 'all', 'all'), 'marathon finishes');
+  // 2026-12-22 (review round 3): the note under the picture gives both ends as one count.
+  assert.deepEqual([C.undrawnWords({ before: 2, after: 28911 }, C.DRAWN), C.undrawnWords({ before: 0, after: 1200 }, C.DRAWN_WIDE), C.undrawnWords({ before: 0, after: 1 }, C.DRAWN), C.undrawnWords({ before: 3, after: 0 }, C.DRAWN), C.undrawnWords({ before: 0, after: 0 }, C.DRAWN)],
+    ['Also counted: 28,913 finishes outside 2:00 to 7:00.', 'Also counted: 1,200 finishes from 8:00 on.', 'Also counted: 1 finish from 7:00 on.', 'Also counted: 3 finishes before 2:00.', null]);
+  assert.deepEqual([C.axisTitle(1), C.axisTitle(10)], ['Finishes in each minute', 'Finishes in each 10-minute span']);
+  // 2026-12-22 (review round 3): the same time in the wider group, under a comparison narrower than every finish: absent
+  // for every finish, for a group the data does not publish and at an end of the scale.
+  const wide = { groups: { 'all.all': dist, 'women.30-39': dist } };
+  assert.equal(C.widerLine(wide, true, 'women', '30-39', 240), 'Across all races, the same 4:00 is ahead of 50% of finishes by women aged 30 to 39.');
+  assert.equal(C.widerLine(wide, true, 'all', 'all', 240), 'Across all races, the same 4:00 is ahead of 50% of finishes.');
+  assert.equal(C.widerLine(wide, false, 'women', 'all', 240), 'Among everyone, the same 4:00 is ahead of 50% of finishes.');
+  assert.deepEqual([C.widerLine(wide, false, 'all', 'all', 240), C.widerLine(wide, true, 'men', 'all', 240), C.widerLine(wide, true, 'all', 'all', 100)], [null, null, null]);
   assert.equal(C.groupFinishes('Boston Marathon', 'women', '70-89'), 'Boston Marathon finishes by women aged 70 and over');
   assert.equal(C.groupFinishes(null, 'all', '18-29'), 'marathon finishes by runners aged 18 to 29');
   // The course line's guard: two different races whose displayed shares differ, neither at an end of the scale.
@@ -273,12 +284,28 @@ if (!skipRecords) {
     of: `of ${int(N)} recorded marathon finishes.`,
     faster: `${100 - share(example)}% faster`, slower: `${share(example)}% slower`,
     middle: `Middle half, ${quart(25)} to ${quart(75)}`,
-    cap: `The ${before ? `${int(before)} ${before === 1 ? 'finish' : 'finishes'} before 2:00 and the ${int(from7)}` : `${int(from7)} finishes`} from 7:00 on are counted, not drawn.`,
+    // 2026-12-22 (review round 3): one count for both ends, short enough for one line on a phone; it read "The 2 finishes
+    // before 2:00 and the 28,911 from 7:00 on are counted, not drawn.".
+    cap: `Also counted: ${int(before + from7)} finishes ${before ? 'outside 2:00 to 7:00' : 'from 7:00 on'}.`,
     quicker: `5 minutes quicker, ${clock(example - 5)}`, quickerPct: `faster than ${share(example - 5)}%`,
     slowerBy: `5 minutes slower, ${clock(example + 5)}`, slowerPct: `faster than ${share(example + 5)}%`,
     courses: `The same ${clock(example)} is ahead of ${pct(row[1], hiRace.counts[0][0])}% of finishes in ${hiRace.city} and ${pct(row[3], loRace.counts[0][0])}% in ${loRace.city}.`,
     door: `Plan a race at ${clock(example)}`, hint: 'Drag to change the time', among: 'All races · everyone · all ages',
   };
+  // The wider group's line, recounted for every all-races group at every whole five minutes the field takes (review round 3).
+  let wider = 0;
+  C.COMPARE_SEXES.forEach((sex, si) => C.COMPARE_AGES.forEach((age, ai) => {
+    const values = Float64Array.from(allCells[si * 7 + ai]).sort(), n = values.length;
+    for (let minute = FIRST; minute <= LAST + 1; minute += 5) {
+      const slower = slowerFrom(values, minute), p = pct(slower, n), said = C.widerLine(all, true, sex, age, minute);
+      if (p <= 0 || p >= 100) assert.equal(said, null, `${sex}.${age} at ${clock(minute)}: no wider line at an end of the scale`);
+      else { assert.ok(said.startsWith(`Across all races, the same ${clock(minute)} is ahead of ${p}% of finishes`), `${sex}.${age} at ${clock(minute)}: ${said}`); wider++; }
+      const everyoneLine = C.widerLine(all, false, sex, age, minute), q = share(minute);
+      if (sex === 'all' && age === 'all') assert.equal(everyoneLine, null);
+      else assert.equal(everyoneLine, q <= 0 || q >= 100 ? null : `Among everyone, the same ${clock(minute)} is ahead of ${q}% of finishes.`);
+    }
+  }));
+  assert.ok(wider > 0); ok();
   // The helpers give the same words.
   const dist = all.groups['all.all'], s = C.standing(dist, example), mid = C.middleHalf(dist), line = C.courseLine(all, example);
   assert.equal(`${s.pct.value}`, expected.figure); assert.equal(s.pct.bound, null);
@@ -308,6 +335,13 @@ if (!skipRecords) {
     const judged = ALLOWED.concat(['Not a prediction']).reduce((t, allowed) => t.split(allowed).join(' '), region);
     for (const [pattern, what] of BANNED) assert.ok(!pattern.test(judged), `The built page uses ${what}: ${(judged.match(pattern) || [''])[0]}`);
     assert.ok(!RELEASE_LABEL.test(flat), 'The built page prints a release label');
+    // A chosen race's door opens the planner on that course (review round 3): the races it leaves out are exactly those the
+    // built planner has no course for.
+    const planHtml = fs.readFileSync(path.join(root, 'out/tools/plan.html'), 'utf8');
+    const offered = new Set([...planHtml.matchAll(/<option value="([a-z-]+)"/g)].map((m) => m[1]));
+    const unplanned = html.match(/\\"unplanned\\":\[([^\]]*)\]/);
+    assert.ok(unplanned && offered.size > 20, 'The races without a planner course, and the planner’s courses, were found in the export');
+    assert.deepEqual((unplanned[1].match(/[a-z-]+/g) || []).sort(), all.races.map((r) => r.id).filter((id) => !offered.has(id)).sort(), 'The races whose door names no course are those the planner does not offer');
     lines.push('the built page read back');
     ok();
   } else lines.push('no export to read (run after a build to check the page)');
