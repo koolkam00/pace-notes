@@ -224,7 +224,8 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
     // The smallest sentence is one a link preview still shows readably: 30 px of 1200 (27 until December 19, 2026).
     // A portrait card has one sentence size, 60 px, and one step down, 52, for a sentence that would run past four lines
     // (December 22, 2026: the shorter the sentence, the smaller it was set, wherever the drawing asked for more room). The
-    // drawing gives way, down to four fifths of its size, then the figure.
+    // drawing gives way, down to four fifths of its size, then the figure; 52 px is also the last resort for room.
+    const FIGURE_LEAST = 132;
     const steps = wide ? (art ? [40, 36, 33, 30] : [56, 50, 46, 42, 38, 34, 30]) : [60, 52];
     const gap = wide ? 30 : 56, least = Math.max(320, need * 0.81);
     const room = () => footTop - gap - (txt.getBoundingClientRect().bottom + gap);
@@ -246,6 +247,12 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
       if (longer === null || (sentence !== null && longer <= sentence)) { q('.sc').classList.remove('is-long'); if (sentence !== null) s.style.fontSize = `${sentence}px`; }
       else sentence = longer;
     }
+    if (!wide && art && sentence !== 60 && ((s.style.fontSize = '60px'), lines() <= 4)) {
+      const full = size;
+      while (!fits(60) && size > FIGURE_LEAST) { size -= 4; resize(); }
+      sentence = fits(60) ? 60 : null;
+      if (sentence === null) { size = full; resize(); sentence = steps.find(fits) ?? null; }
+    }
     // A long sentence under a large figure: the figure gives way before the sentence goes under its smallest size.
     while (sentence === null && size > floor) { size = Math.max(floor, size - 10); resize(); sentence = steps.find(fits) ?? null; }
     if (art && !wide) { const top = txt.getBoundingClientRect().bottom + gap; art.style.top = `${top}px`; art.style.height = `${footTop - gap - top}px`; }
@@ -258,7 +265,7 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
   /**
    * Runs in the page: the pairs of texts in the drawing whose ink boxes overlap, the texts that leave the card, and the
    * texts that stand on a mark. A text's box is its glyph run (getBBox), shrunk by a pixel so neighbours that only touch
-   * pass. A mark is a dot, a bar's end or a line of data (not a gridline or an axis, which a label's halo parts): its
+   * pass. A mark is a dot or a line of data (not a gridline or an axis, which a label's halo parts): its
    * outline is sampled every 3 px, and a label may touch it by a sliver, never sit on it (December 22, 2026: "3:10" on its
    * dots, "same start" on its lines, "52%" across another line).
    */
@@ -292,7 +299,7 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
     }
     // A row label must end before the mark it names begins: a bar drawn over its label hides the end of it.
     for (const g of art.querySelectorAll('svg g')) {
-      const label = g.querySelector(':scope > text.cx-label'), bar = g.querySelector(':scope > rect');
+      const label = g.querySelector(':scope > text.cx-label'), bar = g.querySelector(':scope > rect:not(.cx-ground)');
       if (!label || !bar) continue;
       const l = label.getBoundingClientRect(), b = bar.getBoundingClientRect();
       if (l.right > b.left + 1 && l.left < b.right - 1 && l.bottom - l.height * 0.15 > b.top && l.top + l.height * 0.15 < b.bottom) out.push(`"${label.textContent}" runs under its bar`);

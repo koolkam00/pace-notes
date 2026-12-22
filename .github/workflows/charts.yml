@@ -34,6 +34,7 @@ on:
       - 'scripts/build-chart-cards.cjs'
       - 'scripts/share/**'
       - 'lib/share-card.ts'
+      - 'lib/share-pages.ts'
       - 'components/share/ShareCard.tsx'
       - 'public/og/charts/**'
       - '.github/workflows/charts.yml'

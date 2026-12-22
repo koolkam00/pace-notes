@@ -39,7 +39,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
         ],
         x: { min: 0, max: 8, fmt: 'int', cats: ['0–5K', '', '', '', '20–25K', '', '', '', 'Finish'], ticks: [0, 4, 8] },
         y: { min: -0.2, max: 0.45, fmt: 'dpct', ticks: [0, 0.2, 0.4] },
-        notes: [{ x: 7, y: 0.415, text: 'the other four', tone: 'quiet', anchor: 'end', dx: -10, dy: 4 }, { x: 0, y: 0.4, text: 'slower', tone: 'quiet', anchor: 'start', dx: 44, dy: -5 }, { x: 8, y: -0.09, text: 'these finishes', tone: 'signal', anchor: 'end', dy: 6 }],
+        notes: [{ x: 7, y: 0.415, text: 'the other four', tone: 'quiet', anchor: 'end', dx: -10, dy: 4 }, { x: 0, y: 0.4, text: 'slower', tone: 'quiet', anchor: 'start', dx: 4, dy: -5 }, { x: 8, y: -0.09, text: 'these finishes', tone: 'signal', anchor: 'end', dy: 6 }],
       }),
     };
   },
@@ -54,7 +54,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
         bins: bins.map((h) => ({ x0: h.minute * 60, x1: (h.minute + 1) * 60, v: h.all, tone: h.minute === at - 1 ? 'signal' as const : 'quiet' as const })),
         x: { min: (at - 10) * 60, max: (at + 10) * 60, fmt: 'hm', ticks: minutes(at - 10, at + 10, 10) },
         y: { min: 0, max: Math.max(...bins.map((h) => h.all)) * 1.12, fmt: 'count', ticks: [] },
-        notes: [{ x: (at - 0.5) * 60, y: top, text: '{v} finishes', value: top, fmt: 'count', tone: 'signal', dy: -10 }, { x: at * 60, y: v(n, 'expected'), text: 'expected {v}', value: v(n, 'expected'), fmt: 'count', tone: 'ink', anchor: 'start', dx: 6, dy: -12 }],
+        notes: [{ x: (at - 0.5) * 60, y: top, text: '{v} finishes', value: top, fmt: 'count', tone: 'signal', dy: -10 }, { x: at * 60, y: v(n, 'expected'), text: 'expected {v}', value: v(n, 'expected'), fmt: 'count', tone: 'ink', anchor: 'start', dx: 6, dy: -34 }],
         // The smooth count the figure is measured against, over every bar.
         overlay: { points: expected_curve.filter((c) => c.minute >= at - 10 && c.minute < at + 10).map((c) => [(c.minute + 0.5) * 60, c.expected]), tone: 'ink', solid: true },
       }),

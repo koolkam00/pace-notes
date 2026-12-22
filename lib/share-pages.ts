@@ -55,7 +55,7 @@ const PAGE_CARD: Record<string, () => PageCard | null> = {
     const median = v(n, 'median_min');
     const bins = crowd(histogram.map((h) => h.all), histogram[0].minute, 120, 420, (m) => median >= m && median < m + 5);
     return {
-      kicker: 'Marathon finish times', figure: nuggetFigure(n.figure), sentence: 'was the median marathon finish: half took longer.',
+      kicker: 'Marathon finish times', figure: nuggetFigure(n.figure), sentence: 'was the median marathon finish: half of finishes took longer.',
       art: chart('Marathon finishes by finish time, the median marked', {
         form: 'histogram', bins, x: { min: 7200, max: 25200, fmt: 'hm', ticks: [10800, 14400, 18000, 21600] }, y: over(bins),
         notes: [{ x: median * 60, y: bins.find((b) => b.tone === 'signal')!.v, text: 'median', tone: 'signal', anchor: 'start', dx: 8, dy: -8 }],
@@ -86,7 +86,7 @@ const PAGE_CARD: Record<string, () => PageCard | null> = {
       art: chart(`Marathon finishes by finish time, with a needle at ${clock(COMPARE_MINUTE)}`, {
         form: 'histogram', bins, x: { min: from * 60, max: to * 60, fmt: 'hm', ticks: [10800, 14400, 18000, 21600] }, y: over(bins),
         refs: [{ axis: 'x', value: COMPARE_MINUTE * 60, label: clock(COMPARE_MINUTE), tone: 'signal' }],
-      }, { xTicks: [10800, 18000, 21600] }),
+      }, { xTicks: [10800, 18000] }),
     };
   },
   '/tools/split-check': () => {
@@ -173,9 +173,8 @@ export function resultsShareCard(slug: string): ShareCardModel | null {
     id: `courses/${slug}`, page: `/courses/${slug}`, kicker: null, name: raceDisplayName(race), figure: { big: at(last.median_s) }, sentence: `was the median finish in ${last.year}.`, chips: [],
     art: lined ? chart(`Median finish by year, ${years[0].year} to ${last.year}`, {
       form: 'lines',
-      series: [{ label: 'Median finish', points: years.map((e) => [e.year, e.median_s]), tone: 'ink2', dots: true, labelAt: 'none' }, { label: String(last.year), points: [[last.year, last.median_s]], tone: 'signal', dots: true, labelAt: 'none' }],
+      series: [{ label: 'Median finish', points: years.map((e) => [e.year, e.median_s]), tone: 'ink2', dots: true, labelAt: 'none' }, { label: at(last.median_s), points: [[last.year, last.median_s]], tone: 'signal', dots: true }],
       x: { min: years[0].year, max: last.year, fmt: 'year', ticks: [years[0].year, last.year] }, y: { min, max, fmt: 'hm', ticks: ticks.length > 3 ? ticks.filter((t) => t % 1800 === 0) : ticks },
-      notes: [{ x: last.year, y: last.median_s, text: at(last.median_s), tone: 'signal', anchor: 'end', dy: -10 }],
     }) : null,
     wide: `/og/courses/${slug}.png`, tall: null,
   };
@@ -201,7 +200,7 @@ export function halfShareCards(): { slug: string; files: string[]; card: ShareCa
       return { slug: given.slug, files, card: { ...base, kicker: 'The half marathon', figure: { big: said.accent }, sentence: 'of half marathon finishes came in under 2:00.',
         art: chart('Half marathon finishes by finish time, those under 2:00 in the signal', {
           form: 'histogram', bins, x: { min: lo * 60, max: bins[bins.length - 1].x1, fmt: 'hm', ticks: [5400, 7200, 9000, 10800] }, y: over(bins),
-          notes: [{ x: 7200, y: bins.find((b) => b.x0 === 7200)!.v, text: 'under 2:00', tone: 'signal', anchor: 'end', dx: -8, dy: -26 }],
+          notes: [{ x: 7200, y: Math.max(...bins.map((b) => b.v)), text: 'under 2:00', tone: 'signal', anchor: 'end', dx: 0, dy: -9 }],
         }, { xTicks: [5400, 7200, 9000, 10800] }) } };
     }
     if (given.slug === 'half-double') {

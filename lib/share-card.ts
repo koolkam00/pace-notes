@@ -334,10 +334,10 @@ export const COURSE_YEARS_MIN = 3;
 export function courseYearsArt(page: CoursePageData): ShareArt | null {
   const share = page.summary?.slowdown, rows = [...page.editions].sort((a, b) => a.year - b.year);
   if (typeof share !== 'number' || rows.length < COURSE_YEARS_MIN) return null;
-  const all = rows.length <= 6, top = Math.max(...rows.map((e) => e.slowdown));
+  const top = Math.max(...rows.map((e) => e.slowdown));
   const spec: ChartSpec = {
-    form: 'columns', cols: rows.map((e) => ({ label: String(e.year), value: e.slowdown, tone: 'ink2' as const })), fmt: 'share', values: all ? 'all' : 'none',
-    y: { min: 0, max: top * 1.12, fmt: 'share', ticks: all ? [] : [0, 0.2, 0.4, 0.6].filter((t) => t <= top * 1.12) },
+    form: 'columns', cols: rows.map((e) => ({ label: String(e.year), value: e.slowdown, tone: 'ink2' as const })), fmt: 'share', values: 'none',
+    y: { min: 0, max: top * 1.12, fmt: 'share', ticks: [0, 0.2, 0.4, 0.6].filter((t) => t <= top * 1.12) },
     ref: { axis: 'y', value: share, tone: 'signal' },
   };
   return { kind: 'chart', spec, label: 'Share of finishes with a sustained slowdown, by year', wide: spec, wideUnits: 260 };
