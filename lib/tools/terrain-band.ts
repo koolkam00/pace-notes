@@ -173,6 +173,33 @@ export function climbsLine(goal: number, terrain: TerrainCourse, units: UnitSyst
     return `${c.n} at ${formatDuration(c.split)}/${units}${f ? ` (${f.short})` : ''}`;
   }).join(', ')}`;
 }
+/** "a", "a and b", "a, b and c": words in a sentence. */
+const listed = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
+/**
+ * The planner's sentence over its splits, the same miles as climbsLine: "The slowest miles are 17 and 18 at 9:28, and 21
+ * at 9:42." Miles next to each other in the list with one pace and no structure to name are said together. Its parts
+ * alternate, text then a phrase the page keeps on one line; joined they are the sentence. The plan's own splits only.
+ */
+export function slowestMiles(goal: number, terrain: TerrainCourse, units: UnitSystem): string[] {
+  const word = units === 'mi' ? 'mile' : 'km';
+  const list = climbs(goal, terrain, units);
+  if (!list.length) return [`No ${word} is more than 2% slower than the ${formatDuration(unitAverage(goal, units))} average.`];
+  const groups: { ns: string[]; pace: string; place: string }[] = [];
+  for (const c of list) {
+    const pace = formatDuration(c.split), place = featureFor(terrain.features, c.fromKm, c.toKm)?.short ?? '';
+    const last = groups[groups.length - 1];
+    if (last && last.pace === pace && !last.place && !place) last.ns.push(String(c.n));
+    else groups.push({ ns: [String(c.n)], pace, place });
+  }
+  // With a merged pair in it, a comma keeps the list's last "and" apart from the pair's own.
+  const pairs = groups.some((g) => g.ns.length > 1);
+  const out = [`The slowest ${list.length === 1 ? word : units === 'mi' ? 'miles' : 'km'} ${list.length === 1 ? 'is' : 'are'} `];
+  groups.forEach((g, i) => {
+    out.push(`${listed(g.ns)} at ${g.pace}${g.place ? ` (${g.place})` : ''}`);
+    out.push(i === groups.length - 1 ? '.' : i === groups.length - 2 ? (pairs ? ', and ' : ' and ') : ', ');
+  });
+  return out;
+}
 /** The line's parts, split between its miles and never inside a name ("Queensboro, 59th St"), so a page keeps each whole. */
 export const climbParts = (line: string) => line.split(/, (?=\d+ at )/);
 
@@ -225,14 +252,17 @@ export function noTerrainLine(city: string): string {
   return `Even pace: no terrain splits for ${city}.`;
 }
 
-/** The printed mat strip's caption on terrain. */
-export const terrainCaption = (place: string) => `Terrain splits · ${place} route · Published research`;
+/** Whose band a strip is, first in every caption: "Boston · 4:00", or the goal alone with no course chosen. */
+const bandName = (goal: number, city: string | null) => (city ? `${city} · ${fmtGoal(goal)}` : fmtGoal(goal));
+/** The printed mat strip's caption: "Boston · 4:00 · Terrain splits · Published research", "4:00 · Even pace". */
+export const matCaption = (terrain: boolean, goal: number, city: string | null) => `${bandName(goal, city)} · ${terrain ? 'Terrain splits · Published research' : 'Even pace'}`;
 /**
- * A printed split strip's caption ("Terrain splits (Published research) 5:15 · each mile · strip 1 of 3"; at even pace
- * "Even pace 5:15 · …"): each strip is cut out and worn on its own, so on terrain each names its source.
+ * A printed split strip's caption ("New York · 5:15 · Terrain splits (Published research) · each mile · strip 1 of 3"; at
+ * even pace "… · Even pace · …"): each strip is cut out and worn on its own, so each names its course and goal, and on
+ * terrain its source.
  */
-export const splitCaption = (terrain: boolean, goal: number, interval: SplitInterval, strip: number, strips: number) =>
-  `${terrain ? 'Terrain splits (Published research)' : 'Even pace'} ${fmtGoal(goal)} · ${interval === 'mi' ? 'each mile' : 'each km'} · strip ${strip} of ${strips}`;
+export const splitCaption = (terrain: boolean, goal: number, interval: SplitInterval, strip: number, strips: number, city: string | null) =>
+  `${bandName(goal, city)} · ${terrain ? 'Terrain splits (Published research)' : 'Even pace'} · ${interval === 'mi' ? 'each mile' : 'each km'} · strip ${strip} of ${strips}`;
 
 /** The term the forewarning links to its definition (the fourth of asRunLine's parts). */
 export const AS_RUN_TERM = 'sustained slowdown';

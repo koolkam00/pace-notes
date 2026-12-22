@@ -12,13 +12,13 @@ Chart 1 of 100 from Pace Notes. Every chart, its numbers and how it was made: sp
 
 ## 2. Women’s finishes slowed down far less often
 
-In the same edition and finish minute, men’s finishes had a sustained slowdown more than twice as often as women’s: 45% against 21%.
+At the same finish time, men’s finishes had a sustained slowdown more than twice as often as women’s.
 
 Chart 2 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/2
 
 ## 3. Few finishes ran the second 20K quicker
 
-Only 8.7% of finishes ran 20–40K quicker than 0–20K; of finishes under 3:00, 18.4% did.
+Only 8.7% of finishes ran 20–40K quicker than 0–20K.
 
 Chart 3 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/3
 
@@ -30,7 +30,7 @@ Chart 4 of 100 from Pace Notes. Every chart, its numbers and how it was made: sp
 
 ## 5. Sustained slowdowns run in streaks
 
-For records linked by name, after three finishes with a sustained slowdown, the fourth had one 67% of the time; after none, 15%.
+In records linked by name, a 4th finish had a sustained slowdown 67% of the time after three with one, 15% after none.
 
 Chart 5 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/5
 
@@ -54,7 +54,7 @@ Chart 8 of 100 from Pace Notes. Every chart, its numbers and how it was made: sp
 
 ## 9. A warmer return: same start, slower end
 
-Back at the same race on a much warmer morning, records linked by name ran the first 5K as quickly as before and 35–40K 6% slower.
+Back at the same race on a much warmer morning, records linked by name started as quickly and ran 35–40K 6% slower.
 
 Chart 9 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/9
 
@@ -72,7 +72,7 @@ Chart 11 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 12. Only at ages 23–27 were most finishes women’s
 
-In New York, Washington, Austin, Los Angeles, Paris and Oklahoma City, women’s share peaked at 54% at 25, under half from 28 to 80.
+In six races, women’s share of finishes peaked at 54% at 25, and was under half from 28 to 80.
 
 Chart 12 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/12
 
@@ -102,7 +102,7 @@ Chart 16 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 17. Climbing starts: first 5K rarely the quickest
 
-On the starts that climb most, no more than 14% of finishes ran their quickest 5K first; on those that fall most, 33% in the typical race.
+On the steepest climbing starts, at most 14% of finishes ran their quickest 5K first; on the steepest downhill ones, 33%.
 
 Chart 17 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/17
 
@@ -114,13 +114,13 @@ Chart 18 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 19. Men’s finish times barely move until 45
 
-In New York, Washington, Austin, Los Angeles, Paris and Oklahoma City, men’s median was 7 minutes slower at 45 than 25, 46 more by 65.
+In six races, the men’s median finish was 7 minutes slower at 45 than at 25, and 46 more by 65.
 
 Chart 19 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/19
 
 ## 20. Same 20K split, very different finishes
 
-Of finishes through 20K in 1:50–1:55, those who ran 0–5K 8%+ quicker than 5–20K pace finished a median 23 minutes later than steady starts.
+Through 20K in 1:50–1:55, finishes that ran the first 5K 8%+ quicker came in a median 23 minutes later than steady starts.
 
 Chart 20 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/20
 
@@ -138,19 +138,19 @@ Chart 22 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 24. Boston’s field: packed in front, long behind
 
-In the typical Boston edition, the 90th percentile finish trails the median 1.8× as far as the 10th leads it; elsewhere, 1.3×.
+In Boston, the 90th percentile finish trails the median 1.8× as far as the 10th leads it; elsewhere, 1.3×.
 
 Chart 24 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/24
 
 ## 25. Men’s 60–64: over a fifth beat the 25–34 median
 
-In New York, Washington, Austin, Los Angeles, Paris and Oklahoma City, 23% of men’s 60–64 finishes came in under the men’s 25–34 median.
+In six races, 23% of men’s 60–64 finishes came in under the men’s 25–34 median.
 
 Chart 25 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/25
 
 ## 26. In the quickest 1%’s time, most were shy of 30K
 
-In the typical edition, only 40% of finishes reached 30K within the time the quickest 1% took to finish (about 2:45).
+Only 40% of finishes had reached 30K in the time the quickest 1% took to finish.
 
 Chart 26 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/26
 
@@ -162,7 +162,7 @@ Chart 27 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 28. In New York 2021, more had a New York past
 
-30% of New York 2021 finishes belonged to records linked by name with a New York finish in the prior five years; the typical edition, 19%.
+30% of New York 2021 finishes were by records linked by name back within five years; in the typical edition, 19%.
 
 Chart 28 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/28
 
@@ -174,19 +174,19 @@ Chart 29 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 30. In the biggest fields, most times are shared
 
-In fields of 35,000+ finishes, 93% of finishes shared their exact recorded second with another; in fields under 5,000, 32%.
+In fields of 35,000+, 93% of finishes shared their exact second with another; in fields under 5,000, 32%.
 
 Chart 30 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/30
 
 ## 31. More warming after the start, more slowdowns
 
-At similar start temperatures, editions warming most averaged 5 points above their race’s usual sustained slowdown share, the least 5 below.
+At similar start temperatures, sustained slowdown ran 5 points above the race’s usual share on days warming most, 5 below on days warming least.
 
 Chart 31 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/31
 
 ## 32. The quickest and slowest fifths mostly repeat
 
-In records linked by name, 69% of quickest-fifth finishes were followed by another in the quickest fifth; in the slowest, 67%.
+In records linked by name, 69% of quickest-fifth finishes were followed by another in the quickest fifth.
 
 Chart 32 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/32
 
@@ -204,19 +204,19 @@ Chart 35 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 36. Most quick pairs in step at 20K split by 25K
 
-Of pairs of finishes in step through 20K on splits for a 2:45–3:15 finish, 69.9% were apart by 25K; 0.8% stayed in step to the finish.
+Of pairs in step through 20K on 2:45–3:15 splits, 69.9% were apart by 25K and 0.8% stayed in step to the finish.
 
 Chart 36 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/36
 
 ## 37. Sub-3:00 finishes are not only for the young
 
-In New York, Washington, Austin, Los Angeles, Paris and Oklahoma City, 32% of men’s finishes under 3:00 came at a recorded age of 40+.
+In six races, 32% of men’s finishes under 3:00 came at a recorded age of 40 or older.
 
 Chart 37 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/37
 
 ## 38. Getting quicker every time is rare
 
-Of records linked by name with five or more finishes, 3.6% got quicker every time over the first five: 4.3× a random order.
+3.6% of records linked by name got quicker every time over their first five finishes: 4.3× a random order.
 
 Chart 38 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/38
 
@@ -228,7 +228,7 @@ Chart 39 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 40. Gaps of 5–10 minutes at 20K still flipped
 
-In the typical edition, 15% of pairs of finishes 5–⁠10 minutes apart at 20K ended in the reverse order; under 1 minute apart, 47%.
+15% of pairs 5–⁠10 minutes apart at 20K finished in the reverse order; under 1 minute apart, 47%.
 
 Chart 40 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/40
 
@@ -240,7 +240,7 @@ Chart 41 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 42. Sub-3:30 doubles: the second more often slower
 
-Under 3:30, records linked by name ran a double’s second finish quicker 36% of the time; a year on, 51%. Slower bands, smaller gaps.
+Under 3:30, records linked by name ran a second marathon within three weeks quicker 36% of the time; a year on, 51%.
 
 Chart 42 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/42
 
@@ -258,31 +258,31 @@ Chart 44 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 45. Even pacing became more common after 2019
 
-In seven of eight big races, a bigger share of finishes kept an even pace in 2022–25 than in 2013–19; in Amsterdam, 18% against 8%.
+In seven of eight big races, even pacing was more common in 2022–25 than in 2013–19: 18% against 8% in Amsterdam.
 
 Chart 45 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/45
 
 ## 46. 1 in 4 women’s finishes beat the men’s median
 
-In the typical edition, 26% of women’s finishes beat that edition’s median men’s finish; it was 20% to 35% in 165 of 174 editions.
+In the typical edition, 26% of women’s finishes beat the median men’s finish.
 
 Chart 46 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/46
 
 ## 47. The 25–30K split ordered the field best
 
-In the typical edition, the 25–30K split alone put 72% of finishes within 5 places per 100 of where they finished; 35–40K alone, 44%.
+The 25–30K split alone put 72% of finishes within 5 places per 100 of where they finished; 35–40K alone, 44%.
 
 Chart 47 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/47
 
 ## 48. Next time, no jump between 2:59 and 3:00
 
-For records linked by name, the next finish was under 3:00 after 44% of 2:59 finishes and 42% of 3:00 ones: no jump at the mark.
+In records linked by name, the next finish was under 3:00 after 44% of 2:59s and 42% of 3:00s: no jump at the mark.
 
 Chart 48 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/48
 
 ## 49. Of six races, New York slowed most by 25K
 
-In the typical edition at the same early pace, New York finishes ran 20–25K 6.8% slower than their 5–20K pace, against 3.8% in Boston.
+At the same early pace, New York finishes ran 20–25K 6.8% slower than 5–20K, against 3.8% in Boston.
 
 Chart 49 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/49
 
@@ -354,13 +354,13 @@ Chart 61 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 62. On cooler mornings, more even pacing
 
-In 12 of 14 races compared, warmer mornings had a smaller share of even-paced finishes than cooler ones; in the other 2, about the same.
+In 12 of 14 races compared, a smaller share of finishes held an even pace on warmer mornings than on cooler ones.
 
 Chart 62 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/62
 
 ## 63. New York’s under-30 and 60+ shares both rose
 
-From 2006 to 2025, New York’s share of finishes with a recorded age under 30 rose from 15% to 24%, and at 60+ from 4% to 7%.
+From 2006 to 2025, the under-30s’ share of New York finishes rose from 15% to 24%, and the over-60s’ from 4% to 7%.
 
 Chart 63 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/63
 
@@ -372,13 +372,13 @@ Chart 64 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 65. Two ways to run 3:59
 
-Finishes of 3:59 with a sustained slowdown ran their first 15K about 10% quicker than their own average pace; the rest stayed within 5%.
+3:59 finishes with a sustained slowdown ran their first 15K about 10% quicker than their own average pace.
 
 Chart 65 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/65
 
 ## 66. Further back, more slowing still gained places
 
-From the back tenth at 20K, finishes with 20–⁠40K up to 18.0% slower than 0–⁠20K still gained places in the median; front tenth, 6.5%.
+From the back tenth at 20K, a second 20K up to 18.0% slower still gained places at the median; from the front tenth, 6.5%.
 
 Chart 66 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/66
 
@@ -390,7 +390,7 @@ Chart 67 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 68. The quicker the finish, the more repeatable
 
-After a finish under 3:00, 32% of next finishes by the same record linked by name came within 2% of it; after 5:00–6:00, 16%.
+In records linked by name, 32% of finishes after one under 3:00 came within 2% of it; after 5:00–6:00, 16%.
 
 Chart 68 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/68
 
@@ -402,7 +402,7 @@ Chart 69 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 70. Pairs in step at every mat are closer in age
 
-Pairs of finishes in step at every mat were within two years in recorded age 3.2× as often as pairs level only at the finish.
+Pairs in step at every mat were within two years in recorded age 3.2× as often as pairs level only at the finish.
 
 Chart 70 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/70
 
@@ -414,7 +414,7 @@ Chart 71 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 72. After 20K, women’s finishes gained on men’s
 
-In the typical edition, women’s finishes were ahead in 31% of woman–man pairs at 20K and 34% at the finish; up in all 179 editions.
+Take any woman and man in a field: the woman was ahead in 31% of pairs at 20K and 34% at the finish.
 
 Chart 72 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/72
 
@@ -426,13 +426,13 @@ Chart 73 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 74. Pairs in step once are often in step again
 
-When two records linked by name ran in step at every mat, they were in step again in 30% of the later editions both finished.
+Two records linked by name, once in step at every mat, were in step again in 30% of later editions both finished.
 
 Chart 74 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/74
 
 ## 75. Men’s quickest finishes skew younger
 
-In New York, Washington, Los Angeles and Paris, men’s quickest 1% of finishes had a median recorded age of 33; all men’s, 40.
+In four races, the quickest 1% of men’s finishes had a median recorded age of 33; all men’s, 40.
 
 Chart 75 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/75
 
@@ -486,7 +486,7 @@ Chart 83 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 85. Climb is a loose guide to late slowing
 
-At the same early pace, hilly Boston’s sustained slowdown share sat 12 points below flat Gold Coast’s: climb tracked slowing only loosely.
+At the same early pace, hilly Boston’s sustained slowdown share sat 12 points below flat Gold Coast’s.
 
 Chart 85 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/85
 
@@ -504,19 +504,19 @@ Chart 87 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 88. Same finish, more women’s finishes even-paced
 
-At the same finish time, 7.2% of women’s finishes were even-paced against 3.7% of men’s; over all finishes, 6.7% against 8.0%.
+At the same finish time, 7.2% of women’s finishes were even-paced against 3.7% of men’s.
 
 Chart 88 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/88
 
 ## 89. New York stands out for a 25–30K speed-up
 
-In the typical New York edition, 41% of finishes ran 25–30K at least 2% quicker than 20–25K, against 7% in the typical race.
+In New York, 41% of finishes ran 25–30K at least 2% quicker than 20–25K, against 7% in the typical race.
 
 Chart 89 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/89
 
 ## 90. Years on, names first seen older lost more
 
-Eight years on, records linked by name first seen at 50–59 were 16 minutes behind their first finish; at 18–29, 10 minutes ahead.
+After eight years, records linked by name first seen at 50–59 were 16 minutes slower; at 18–29, 10 minutes quicker.
 
 Chart 90 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/90
 
@@ -534,7 +534,7 @@ Chart 92 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 93. The field spreads out more late in the race
 
-In the typical edition, the middle 80% of finishes spanned 106 minutes at 40K, 17 minutes more than the first-5K rate would give.
+The middle 80% of finishes spanned 106 minutes at 40K, 17 minutes more than the first-5K rate would give.
 
 Chart 93 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/93
 
@@ -546,13 +546,13 @@ Chart 94 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 95. Five linked finishes, the same slowdown share
 
-In records linked by name with five or more finishes, 27.6% of first linked finishes had a sustained slowdown; at the fifth, 27.6%.
+In records linked by name, 27.6% of first finishes had a sustained slowdown; at the fifth, 27.6%.
 
 Chart 95 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/95
 
 ## 97. Warmest mornings: often more late reordering
 
-In 9 of 14 races compared, more of the order changed after 20K on the warmest morning than the coolest; in 5, about the same.
+In 9 of 14 races compared, more of the order changed after 20K on the warmest morning than on the coolest.
 
 Chart 97 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/97
 

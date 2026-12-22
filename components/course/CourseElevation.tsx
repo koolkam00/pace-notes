@@ -14,7 +14,7 @@ import ByUnits from '@/components/ui/ByUnits.client';
 import { CourseSection, Fact, Said } from './Fact';
 
 /** A section's pace against the same 5K elsewhere in words, from the whole percent its block shows: "4% slower", "2% quicker", "the same". */
-const paceWords = (v: number) => { const r = Math.round(v); return r === 0 ? 'the same' : `${Math.abs(r)}% ${r > 0 ? 'slower' : 'quicker'}`; };
+const paceWords = (v: number) => { const r = Math.round(v); return r === 0 ? 'level' : `${Math.abs(r)}% ${r > 0 ? 'slower' : 'quicker'}`; };
 
 const climbText = (m: number, units: UnitSystem) => (units === 'mi' ? `${Math.round(m / 0.3048).toLocaleString('en-US')} ft` : `${Math.round(m).toLocaleString('en-US')} m`);
 
@@ -78,6 +78,7 @@ export default function CourseElevation({ page }: { page: CoursePageData }) {
   const chart = (units: UnitSystem) => (
     <ElevationPace km={km} metres={g.elevation_m} relief={relief} fit lead="climb" focus={from} focusTo={to} initial={opens}
       readoutKeys={vs ? ['Climbing', `Pace against the same 5K on every course, ${goal} finishes`] : ['Climbing', 'Descent']}
+      against={vs ? 'the same 5K on every course' : undefined}
       blocksTitle={vs ? 'Each 5K against the same 5K on every course: % slower (+) or quicker (−)' : undefined}
       sections={sectionsFor(units)}
       label={`${display}: elevation on the height scale every course shares${vs ? `, with each 5K's pace near ${goal} against the same 5K on every course` : ''}`} height={120} heightMd={190} />

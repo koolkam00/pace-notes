@@ -114,7 +114,7 @@ assert.deepEqual(['941', '0941', '9', '2005', '941 am'].map(time.parseClock), [3
 // ---- the planner's goal, the message and the step
 assert.deepEqual(['345', '400', '4', '34530', '90', '3:45'].map((t) => plan.readPlanGoal(t).seconds), [13500, 14400, 14400, 13530, 5400, 13500]); checks += 1;
 for (const bad of ['abc', '0:04', '9:00', '', '1030']) { const r = plan.readPlanGoal(bad); assert.equal(r.seconds, null); assert.equal(r.problem, 'Enter a time from 1:30 to 8:00.'); checks += 1; }
-assert.deepEqual([plan.MARATHON_GOAL.min, plan.MARATHON_GOAL.max, plan.GOAL_STEP_S], [5400, 28800, 300]); checks += 1;
+assert.deepEqual([plan.MARATHON_GOAL.min, plan.MARATHON_GOAL.max], [5400, 28800]); checks += 1;
 const hm = (s) => time.formatHM(s);
 assert.equal(time.timeProblem({ min: 5400, max: 28800, format: hm, result: 'plan', kept: true }), 'Enter a time from 1:30 to 8:00. Showing your last valid plan.');
 assert.equal(time.timeProblem({ min: 5400, max: 28800, format: hm, kept: false }), 'Enter a time from 1:30 to 8:00.');
@@ -149,18 +149,20 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   const TimeField = require('../components/tools/TimeField.tsx').default;
-  const goal = renderToStaticMarkup(React.createElement(TimeField, { id: 'g', label: 'Goal finish time', value: 14400, onChange() {}, ...plan.MARATHON_GOAL,
-    step: plan.GOAL_STEP_S, stepName: 'Goal', format: time.formatHM, hint: plan.GOAL_HINT, large: true, className: 'plan-goal' }));
-  assert.match(goal, /^<div class="tool-goal plan-goal"><div class="tool-stepper"><button type="button" aria-label="Goal: 5 minutes faster">−<\/button>/, 'the − button leads, named with its step');
-  assert.match(goal, /<button type="button" aria-label="Goal: 5 minutes slower">\+<\/button><\/div><\/div>$/, 'the + button closes');
-  assert.match(goal, /<label for="g">Goal finish time<\/label><input id="g" inputMode="decimal" autoComplete="off" spellCheck="false" enterKeyHint="done" aria-describedby="g-hint" value="4:00"\/>/i, 'a labelled input with a numeric keypad, described by its hint');
+  // 2026-12-22 (review round 2): one goal field on every goal tool (GoalField.tsx, the `big` form), stepping one minute;
+  // the tools' second drawing of it (`.tool-goal`, five-minute steps, "Goal finish time") is gone.
+  const GoalField = require('../components/tools/GoalField.tsx').default;
+  const goal = renderToStaticMarkup(React.createElement(GoalField, { id: 'g', value: 14400, onChange() {}, className: 'plan-goal' }));
+  assert.match(goal, /^<div class="goalfield plan-goal"><div class="goalfield-top"><label for="g">Goal time<\/label><span>hours : minutes<\/span><\/div>/, 'the label leads, with the figure\'s groups');
+  assert.match(goal, /<button type="button" aria-label="One minute quicker"><span aria-hidden="true">−<\/span><\/button><input id="g" inputMode="decimal" autoComplete="off" spellCheck="false" enterKeyHint="done" placeholder="4:00" aria-describedby="g-hint" value="4:00"\/>/i, 'the − button, then a labelled input with a numeric keypad, described by its hint');
+  assert.match(goal, /<button type="button" aria-label="One minute slower"><span aria-hidden="true">\+<\/span><\/button><\/div>/, 'the + button closes the row');
   // 2026-12-19: one hint wording on every goal field ("Type 4, 345 or 3:59:30", the planner's); the range is in the message.
-  assert.match(goal, /<p class="tool-field-hint" id="g-hint">Type 4, 345 or 3:59:30 </, 'the hint says what is taken');
+  assert.match(goal, /<p class="goalfield-hint" id="g-hint">Type 4, 345 or 3:59:30<\/p>/, 'the hint says what is taken');
   assert.match(goal, /<span class="sr-only" role="status"><\/span>/, 'the polite live region is in the page, empty');
   assert.doesNotMatch(goal, /aria-invalid/, 'a value from the parent is never flagged');
   // The ends of the range: the button that would leave it is aria-disabled, never removed.
-  const atMax = renderToStaticMarkup(React.createElement(TimeField, { label: 'Goal', value: 28800, onChange() {}, ...plan.MARATHON_GOAL, step: 300 }));
-  assert.match(atMax, /aria-label="Goal: 5 minutes slower" aria-disabled="true"/); assert.doesNotMatch(atMax, /minutes faster" aria-disabled/);
+  const atMax = renderToStaticMarkup(React.createElement(GoalField, { value: 28800, onChange() {} }));
+  assert.match(atMax, /aria-label="One minute slower" aria-disabled="true"/); assert.doesNotMatch(atMax, /quicker" aria-disabled/);
   // Text from a link that the field cannot use shows in the field, flagged, with the range.
   const linked = renderToStaticMarkup(React.createElement(TimeField, { id: 'r', label: 'Goal', value: null, rejected: '9:00', onChange() {}, ...plan.MARATHON_GOAL, format: time.formatHM, result: 'plan' }));
   assert.match(linked, /aria-invalid="true" aria-describedby="r-hint" value="9:00"/); assert.match(linked, /<p class="tool-field-hint is-error" id="r-hint">Enter a time from 1:30 to 8:00\./);
@@ -190,14 +192,13 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   const home = require('../components/home/PlanFormUnits.tsx');
   assert.equal(home.HOME_GOAL_PROBLEM, plan.GOAL_PROBLEM);
   assert.match(read('components/home/PlanFormUnits.tsx'), new RegExp(`min: ${plan.PLAN_GOAL_MIN_S}, max: ${plan.PLAN_GOAL_MAX_S} `));
-  // Every goal tool takes the shared marathon range and step.
-  // 2026-12-18: the planner takes its goal through the shared large goal field (components/tools/GoalField.tsx), which
-  // holds the marathon range itself and steps one minute (the site-ten spec, section 2); the other goal tools keep the
-  // five-minute step.
+  // Every goal tool takes its goal through the one goal field, which holds the marathon range and steps one minute
+  // (December 22, 2026: until then three tools drew their own, in five-minute steps). The course chooser alone passes its
+  // own range and five-minute step, its data's grid.
   { const planner = read('components/tools/RacePlan.tsx'), field = read('components/tools/GoalField.tsx');
     assert.match(planner, /<GoalField className="plan-goal" value=\{goal\} onChange=\{setGoal\}/, 'RacePlan.tsx'); assert.match(field, /<TimeField big [^>]*\{\.\.\.MARATHON_GOAL\}/, 'GoalField.tsx');
     assert.match(field, /export const GOAL_FIELD_STEP_S = 60;/); assert.match(field, /step=\{GOAL_FIELD_STEP_S\}/); }
-  for (const file of ['PaceBand.tsx', 'WeatherMatch.tsx']) { const source = read(`components/tools/${file}`); assert.match(source, /\{\.\.\.MARATHON_GOAL\}/, file); assert.match(source, /step=\{GOAL_STEP_S\}/, file); }
+  for (const file of ['PaceBand.tsx', 'WeatherMatch.tsx', 'CourseChooser.tsx', 'CompareFinish.tsx']) { const source = read(`components/tools/${file}`); assert.match(source, /<GoalField [^>]*value=/, file); assert.doesNotMatch(source, /tool-goal"|<TimeField big/, file); }
   // Time fields are 16 px or more, so iOS does not zoom the page on focus.
   const css = read('app/styles/pages/tools/tools.css');
   assert.match(css, /\.tool-page \.tool-field input:not\(\[type='checkbox'\]\)[^{]*\{[^}]*font-size: (?:1rem|var\(--t-body\)|16px|1\.\d+rem)/, 'tool inputs are at least 16 px');

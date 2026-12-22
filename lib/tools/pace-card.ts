@@ -5,6 +5,8 @@
  *
  * Every measure below is in image pixels. The content sits between y 540 and y 1700, clear of a lock screen's clock
  * above and its two buttons below. Ten rows: 5K to 40K with halfway, then the finish; halfway has no pace.
+ * At even pace (`model.even`) the average in the head is every row's pace, so the pace column is left out and the clocks
+ * are larger (December 22, 2026, review round 2).
  * The two looks are fixed palettes, the site's night and paper tokens (app/styles/tokens.css; scripts/verify-tools.cjs
  * checks each value is one): the image looks the same whatever theme the page is in.
  */
@@ -26,7 +28,7 @@ const SERIF = '"Fraunces Variable", Georgia, serif';
 const SANS = '"Inter Variable", -apple-system, "Segoe UI", Roboto, sans-serif';
 const FIGURE = `"Bricolage Grotesque Variable", ${SANS}`;
 /** The faces the card sets, for document.fonts.load before drawing: a canvas never waits for a web font. */
-export const CARD_FONTS = [`440 76px ${SERIF}`, `660 82px ${FIGURE}`, `650 50px ${SANS}`, `600 28px ${SANS}`, `500 42px ${SANS}`];
+export const CARD_FONTS = [`440 76px ${SERIF}`, `660 82px ${FIGURE}`, `660 96px ${FIGURE}`, `650 50px ${SANS}`, `600 28px ${SANS}`, `500 42px ${SANS}`];
 
 const LEFT = 72, RIGHT = CARD_W - 72;
 const HEAD_Y = 540, COLS_Y = 708, ROWS_Y = 756, ROW_H = 88, FOOT_Y = 1668;
@@ -36,14 +38,15 @@ type Ctx = CanvasRenderingContext2D;
 
 /**
  * Text with tracking, drawn glyph by glyph so every browser spaces it the same (canvas letter-spacing is not in every
- * Safari). `fixed` gives every digit one advance, the widest digit's: lining figures that hold their columns.
+ * Safari). `fixed` gives every digit one advance, the widest digit's, and any other sign (the colon) its own, narrower
+ * one: lining figures that hold their columns. Set from the left, the first digit's ink starts at `x`, under its heading.
  */
 function tracked(ctx: Ctx, text: string, x: number, y: number, tracking: number, align: 'left' | 'right' = 'left', fixed = false): number {
   const digit = fixed ? Math.max(...'0123456789'.split('').map((d) => ctx.measureText(d).width)) : 0;
   const chars = Array.from(text);
   const widths = chars.map((c) => (fixed && /\d/.test(c) ? digit : ctx.measureText(c).width));
   const total = widths.reduce((a, b) => a + b, 0) + tracking * (chars.length - 1);
-  let at = align === 'right' ? x - total : x;
+  let at = align === 'right' ? x - total : x - (chars.length ? (widths[0] - ctx.measureText(chars[0]).width) / 2 : 0);
   ctx.textAlign = 'left';
   chars.forEach((c, i) => {
     // A digit sits in the middle of its fixed advance.
@@ -88,7 +91,7 @@ export function drawPaceCard(ctx: Ctx, model: PaceCardModel, look: CardLook): vo
   ctx.fillStyle = c.ink3;
   ctx.font = `600 28px ${SANS}`;
   tracked(ctx, 'MAT', NAME_X, COLS_Y + 24, 2.8);
-  tracked(ctx, `PACE /${model.unit.toUpperCase()}`, PACE_X, COLS_Y + 24, 2.8);
+  if (!model.even) tracked(ctx, `PACE /${model.unit.toUpperCase()}`, PACE_X, COLS_Y + 24, 2.8);
   tracked(ctx, 'CLOCK', RIGHT, COLS_Y + 24, 2.8, 'right');
   ctx.fillStyle = c.ink;
   ctx.fillRect(LEFT, ROWS_Y, RIGHT - LEFT, 3);
@@ -127,11 +130,14 @@ export function drawPaceCard(ctx: Ctx, model: PaceCardModel, look: CardLook): vo
     if (row.pace) {
       ctx.fillStyle = c.ink2;
       ctx.font = `500 42px ${SANS}`;
-      tracked(ctx, row.pace, PACE_X, y + 15, 0, 'left', true);
+      tracked(ctx, row.pace, PACE_X, y + 15, -1, 'left', true);
     }
     ctx.fillStyle = row.finish ? c.signal : c.ink;
-    ctx.font = `660 82px ${FIGURE}`;
-    tracked(ctx, row.clock, RIGHT, y + 29, -2.9, 'right');
+    // Every digit on one advance, so the hours, the minutes and the seconds stand in columns down the card. The widest digit's
+    // advance is roomy round a 1 or a 7, so the tracking takes some of it back.
+    const size = model.even ? 96 : 82;
+    ctx.font = `660 ${size}px ${FIGURE}`;
+    tracked(ctx, row.clock, RIGHT, y + (model.even ? 34 : 29), -size * .035, 'right', true);
   });
 
   // Foot: the mark and the address, centred.

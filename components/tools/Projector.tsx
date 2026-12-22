@@ -267,8 +267,8 @@ function ElapsedField({ label, value, onChange, km, placeholder, hint, large = f
   optional?: boolean; rejected?: string;
 }) {
   return <TimeField id={id} label={label} value={value} onChange={onChange} {...elapsedRange(km)} reader={parseElapsed} format={elapsedText} placeholder={placeholder}
-    hint={hint} large={large} inputRef={inputRef} error={error} keypadHint={keypadHint} optional={optional} rejected={rejected} result="projection"
-    {...(large ? { step: km < 15 ? 10 : 60, stepName: 'Time so far' } : {})} />;
+    hint={hint} big={large} inputRef={inputRef} error={error} keypadHint={keypadHint} optional={optional} rejected={rejected} result="projection"
+    {...(large ? { step: km < 15 ? 10 : 60, stepNames: km < 15 ? ['Ten seconds quicker', 'Ten seconds slower'] as [string, string] : ['One minute quicker', 'One minute slower'] as [string, string] } : {})} />;
 }
 
 function MatChips({ mat, units, onChange }: { mat: number; units: UnitSystem; onChange: (km: number) => void }) {
@@ -881,7 +881,7 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
                 onChange={(s) => { if (s !== null) { setExampleTime(false); setQ({ t: elapsedText(s) }); } }} placeholder={mat <= 10 ? '0:49:30' : '2:21:30'}
                 hint={`Chip time as the tracker shows it: ${mat <= 10 ? '49:30 or 4930' : '2:21:30 or 22130'}.`} />
             ) : (
-              <TimeField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} large step={5} stepName="Average pace" value={paceTyped} result="projection"
+              <TimeField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} big step={5} stepNames={['Five seconds quicker', 'Five seconds slower']} value={paceTyped} result="projection"
                 onChange={(s) => { if (s !== null) { setExampleTime(false); setPaceTyped(s); setQ({ t: elapsedText(perKm(s, units) * mat) }); } }}
                 placeholder={units === 'mi' ? '9:06' : '5:39'} hint={E !== null ? `Read as ${formatDuration(E, true)} at ${matName(mat, units)}.` : 'As the tracker shows it.'} />
             )}

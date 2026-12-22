@@ -485,7 +485,7 @@ export default function QualifyingChecker() {
           onChangeCapture={() => setInteracted(true)} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) setInteracted(true); }}>
           <h2>Your marathon</h2>
           <div className="qualifying-time" onFocus={() => setTimeFocused(true)} onBlur={() => setTimeFocused(false)}>
-            <TimeField label="Chip (net) time" large value={seconds} rejected={q.t} {...CHIP_TIME} step={60} stepName="Chip time" stepStart={4 * 3600} placeholder="3:29:00" error={timeError} result="result"
+            <TimeField label="Chip (net) time" big value={seconds} rejected={q.t} {...CHIP_TIME} step={60} stepNames={['One minute quicker', 'One minute slower']} stepStart={4 * 3600} placeholder="3:29:00" error={timeError} result="result"
               format={(s) => formatDuration(s, true)} onChange={(s) => { if (s !== null) { mark('t'); setQ({ t: formatDuration(s, true) }); } }} hint="Type 3:29:00, 3:29 or 329." />
           </div>
           <div className="tool-field">
@@ -529,7 +529,7 @@ export default function QualifyingChecker() {
 
               <div className="qualifying-share">
                 <ShareBar print />
-                <p className="tool-note">The copied link carries your division, time and race date, never your date of birth.</p>
+                <p className="qualifying-share-note">The copied link carries your division, time and race date, never your date of birth.</p>
               </div>
             </>
           ) : null}

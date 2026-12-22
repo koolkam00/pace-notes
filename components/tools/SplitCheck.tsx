@@ -676,7 +676,7 @@ function ResultRest({ times, reading, units, gender, compareOptions, compareOpen
       <details className="values split-check-compare-options" id="split-check-sections" open={compareOpen || undefined}
         onToggle={(e) => onCompareToggle(e.currentTarget.open)}>
         <summary>
-          <span>All numbers<span className="values-count"> 9 rows</span></span>
+          <span>Table<span className="values-count"> 9 rows</span></span>
           <span className="values-glyph" aria-hidden="true" />
         </summary>
         <div className="values-body split-check-numbers">
@@ -746,8 +746,10 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
   const yB = y(B);
   const yT = y(T);
   const gap = narrow ? 2 : 3;
-  // Percentage labels (12 px) beyond the end of each bar, kept clear of every other bar, of the 25% line and of each
-  // other: a label that would touch one steps on, away from the base line, 13 px at a time.
+  // Percentage labels (12 px): inside the foot of its own bar where a slower bar is tall enough to hold one clear of the
+  // 25% line (December 22, 2026: set under the bars, a value ran into the next bar), else beyond the bar's end, kept clear
+  // of every other bar, of the 25% line and of each other: a label that would touch one steps on, away from the base line,
+  // 13 px at a time.
   type Box = { x0: number; x1: number; y0: number; y1: number };
   const hit = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
   const bars: Box[] = reading.paces.map((_, i) => {
@@ -785,9 +787,11 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     const [a, b] = SECTION_BOUNDS[i];
     const cx0 = (x(a) + x(b)) / 2;
     const text = pctSigned(v, 0);
-    if (text === '0%' || !labelled(i)) return { i, cx: cx0, ly: 0, text: '0%', tone: toneOf(reading, i) };
+    if (text === '0%' || !labelled(i)) return { i, cx: cx0, ly: 0, text: '0%', tone: toneOf(reading, i), inside: false };
     const w = text.length * 8.4 + 4; // 12 px semibold figures, measured, with 2 px either side
     const cx = Math.max(w / 2 + 1, Math.min(cx0, width - w / 2 - 1));
+    const foot: Box = { x0: cx0 - w / 2, x1: cx0 + w / 2, y0: bars[i].y1 - 18, y1: bars[i].y1 - 5 };
+    if (v > 0 && bars[i].y1 - bars[i].y0 >= 22 && bars[i].x1 - bars[i].x0 >= w && !hit(foot, rule)) return { i, cx: cx0, ly: bars[i].y1 - 7, text, tone: toneOf(reading, i), inside: true };
     // Slower sections label below their bar, quicker ones above; a label with no room there goes to the other side.
     let below = v >= 0;
     const start = (side: boolean) => (side ? bars[i].y1 + 14 : bars[i].y0 - 5);
@@ -802,7 +806,7 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
       ly += below ? 13 : -13;
     }
     ly = Math.max(12, Math.min(ly, H - m.b + 10));
-    return { i, cx, ly, text, tone: toneOf(reading, i) };
+    return { i, cx, ly, text, tone: toneOf(reading, i), inside: false };
   });
   // The lines' names go where the figures leave room, so a figure always sits right under its own bar.
   const names = [lineName(`${BASE} pace ${fmtPace(reading.baseline, units)}`, yB, m.l, [rule]), lineName('25% slower', yT, x(20), [baseLine], true)];
@@ -834,7 +838,7 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
         {names.map((n) => <text key={n.text} className="split-check-line-name" x={n.x} y={n.y} textAnchor={n.anchor}>{n.text}</text>)}
         {/* An even section (0%) is the base line itself: no label, so the ones that moved stand out. */}
         {labels.filter((l) => l.text !== '0%').map((l) => (
-          <text key={l.i} x={l.cx} y={l.ly} textAnchor="middle" className={`split-check-bar-label is-${l.tone}`}>{l.text}</text>
+          <text key={l.i} x={l.cx} y={l.ly} textAnchor="middle" className={`split-check-bar-label is-${l.tone}${l.inside ? ' is-inside' : ''}`}>{l.text}</text>
         ))}
       </svg>
     </div>

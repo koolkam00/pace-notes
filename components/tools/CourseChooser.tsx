@@ -5,7 +5,7 @@ import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import Arrow from '@/components/ui/Arrow';
 import { DataState, GoalBar, ReadingFoot } from '@/components/tools/ui';
-import TimeField from '@/components/tools/TimeField';
+import GoalField from '@/components/tools/GoalField';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
 import { useQueryState } from '@/components/tools/useQueryState';
 import { loadInsight } from '@/lib/insights';
@@ -250,8 +250,8 @@ export default function CourseChooser({ sha, screened }: {
           <h2>Your goal</h2>
           {/* The goal control every goal tool shares (a typed goal snaps to the published 5-minute grid, and the note
               under it says so); the − / + buttons step a grid goal at a time. */}
-          <TimeField className="course-chooser-goal" id="course-chooser-goal" label="Goal finish time" large value={typed} {...fieldRange}
-            step={step * 60} stepName="Goal" stepStart={DEFAULT_GOAL * 60} result="courses" placeholder="4:00" format={fmtGoal}
+          <GoalField className="course-chooser-goal" id="course-chooser-goal" value={typed} {...fieldRange}
+            step={step * 60} stepNames={[`${step} minutes quicker`, `${step} minutes slower`]} stepStart={DEFAULT_GOAL * 60} result="courses"
             onChange={(sec) => { if (sec !== null) setQ({ goal: fmtGoal(sec) }); }}
             hint={`Type 4 or 345. From ${hm(range[0])} to ${hm(range[1])}, in ${step}-minute steps.`} />
           {note ? <p className="tool-field-hint">{note}</p> : null}

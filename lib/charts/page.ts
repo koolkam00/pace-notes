@@ -24,12 +24,12 @@ export type ChartPageState = {
 };
 
 /**
- * The canvases a chart's page lays its drawing out on (units wide), one for each column: a phone's and the 552 px
- * column from 600 px up. The kit's type is 14 and 15 units, so a 384-unit canvas in a 328 to 366 px plot and a 640-unit
- * canvas in a 552 px one draw ticks at 12 to 13 px and labels at 13 to 14 px; before December 19, 2026 the page scaled
- * the card's 340-unit canvas to its column and the type grew with it (20 px ticks on a desktop).
+ * The canvases a chart's page lays its drawing out on (units wide), one for each column: a phone's and, from 900 px
+ * up, the plot's own column of 688 to 736 px (beside the headline and the readout from 1180 px; December 22, 2026, when
+ * the page stopped being one 552 px column at every width). The kit's type is 14 and 15 units, so a 384-unit canvas in a
+ * 328 to 400 px plot and an 800-unit canvas in a 736 px one draw ticks at 12 to 14 px and labels at 13 to 15 px.
  */
-export const PAGE_CANVAS = [{ name: 'phone', w: 384 }, { name: 'wide', w: 640 }] as const;
+export const PAGE_CANVAS = [{ name: 'phone', w: 384 }, { name: 'wide', w: 800 }] as const;
 
 export const chartCardPath = (number: number) => `/charts/cards/${number}.png`;
 

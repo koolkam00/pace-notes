@@ -221,8 +221,8 @@ function RaceTimeField({ id, label, value, rejected, km, onChange, error, hint, 
   onEditing?: (editing: boolean) => void;
 }) {
   return <TimeField id={id} label={label} value={value} rejected={rejected} onChange={onChange} {...raceRange(km)} reader={(text) => parseRaceTime(text, km)}
-    format={fmtTime} error={error} hint={hint} large={large} optional={optional} inputRef={inputRef} onEditing={onEditing} result="prediction"
-    {...(large ? { step: km !== null && km < 15 ? 10 : 60, stepName: 'Finish time', stepStart: 115 * 60 } : {})}
+    format={fmtTime} error={error} hint={hint} big={large} optional={optional} inputRef={inputRef} onEditing={onEditing} result="prediction"
+    {...(large ? { step: km !== null && km < 15 ? 10 : 60, stepNames: km !== null && km < 15 ? ['Ten seconds quicker', 'Ten seconds slower'] as [string, string] : ['One minute quicker', 'One minute slower'] as [string, string], stepStart: 115 * 60 } : {})}
     placeholder={large ? '1:55:00' : 'h:mm:ss'} />;
 }
 

@@ -19,7 +19,7 @@ export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
     title: 'Same 20K split, very different finishes',
     takeaway: (v) => ({
       guard: n(v.gap) > 600 && n(v.fast_n) >= 100 && n(v.even_n) >= 100,
-      headline: `Of finishes through 20K in ${hm(v.t20_lo)}–${hm(v.t20_hi)}, those who ran 0–5K ${pct(n(v.cut))}+ quicker than 5–20K pace finished a median *${mins(v.gap)} later* than steady starts.`,
+      headline: `Through 20K in ${hm(v.t20_lo)}–${hm(v.t20_hi)}, finishes that ran the first 5K ${pct(n(v.cut))}+ quicker came in a median *${mins(v.gap)} later* than steady starts.`,
       fallback: 'Finish times by first-5K pace, at the same 20K split.',
     }),
   },
@@ -27,16 +27,15 @@ export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
     title: 'Few finishes ran the second 20K quicker',
     takeaway: (v) => ({
       guard: n(v.all) < 0.15 && n(v.sub3) > n(v.all) && n(v.all) > n(v.slow),
-      headline: `Only *${pct(n(v.all), 1)}* of finishes ran 20–40K quicker than 0–20K; of finishes under 3:00, ${pct(n(v.sub3), 1)} did.`,
+      headline: `Only *${pct(n(v.all), 1)}* of finishes ran 20–40K quicker than 0–20K.`,
       fallback: 'Finishes whose 20–40K took less time than 0–20K, by finish time.',
     }),
-    axis: 'Share of finishes that ran 20–40K in less time than 0–20K',
   },
   'two-ways-to-run-359': {
     title: 'Two ways to run 3:59',
     takeaway: (v) => ({
       guard: n(v.early_min) >= 0.08 && n(v.early_max) <= 0.12 && n(v.rest_max) < n(v.tol) && n(v.n_slow) >= 100 && n(v.n_rest) >= 100,
-      headline: `Finishes of 3:59 with a sustained slowdown ran their first 15K about *${pct(n(v.early))} quicker* than their own average pace; the rest stayed within ${pct(n(v.tol))}.`,
+      headline: `3:59 finishes with a sustained slowdown ran their first 15K about *${pct(n(v.early))} quicker* than their own average pace.`,
       fallback: 'Section paces of 3:59 finishes, with and without a sustained slowdown.',
     }),
   },

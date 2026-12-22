@@ -201,7 +201,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
               ) : null}
             </div>
             {/* The solved box holds the third value, and typing in it makes it one of the two. */}
-            <TimeField label={`Time${solve === 'time' ? ' (solved)' : ''}`} large solved={solve === 'time'} {...timeField} step={timeField.context === 'short' ? 10 : 60} stepName="Time" stepStart={4 * 3600}
+            <TimeField label={`Time${solve === 'time' ? ' (solved)' : ''}`} big solved={solve === 'time'} {...timeField} step={timeField.context === 'short' ? 10 : 60} stepNames={timeField.context === 'short' ? ['Ten seconds quicker', 'Ten seconds slower'] : ['One minute quicker', 'One minute slower']} stepStart={4 * 3600}
               value={solve === 'time' ? (ready ? Math.round(seconds!) : null) : timeS} rejected={solve === 'time' ? '' : q.t}
               onChange={(s) => { if (s !== null) edit('time', { t: formatDuration(s, true) }); }}
               format={(s) => formatDuration(s, true)} formatRange={(s) => formatDuration(s, s >= 3600)} result="splits"
