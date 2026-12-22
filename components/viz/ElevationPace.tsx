@@ -60,7 +60,8 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   // A labelled height scale stands on its own lowest line and reaches its highest; without one, the profile's extremes.
   const floor = heights?.length ? heights[0].value : Math.min(...metres);
   const ceiling = heights?.length ? heights[heights.length - 1].value : Math.max(...metres);
-  const top = reliefLabel ? 0.2 : 0.08;
+  // Room over the highest line: its label's 18 px where the heights are labelled.
+  const top = reliefLabel ? 0.2 : heights?.length ? 18 / height : 0.08;
   // The share of the full height this course's relief takes on the shared scale (with the same top margin), so a metre
   // is as many pixels here as on every other course page.
   const share = fit ? Math.max(FIT_MIN, Math.min(heights?.length ? Infinity : 1, top + (1 - top) * ((ceiling - floor) / Math.max(1, relief)))) : 1;
@@ -72,9 +73,10 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   const start = initial ?? focus ?? 0;
   const last = focus !== undefined && focusTo !== undefined && sections[focusTo] && focusTo >= focus ? focusTo : focus ?? 0;
   const labelRight = !!sections[start] && x((sections[start].startKm + sections[start].endKm) / 2) < 0.5;
-  // The scale's labels stand at the end of the plot where the profile meets fewer of them.
+  // The scale's labels stand at the end of the plot where the profile meets fewer of them, never where the needle opens.
   const met = (from: number, to: number) => (heights ?? []).filter((h) => line.some(([px, py]) => px >= from && px <= to && Math.abs(py - (y(h.value) - 9 / (height * share))) * height * share < 11)).length;
-  const heightSide = met(0, 0.1) <= met(0.9, 1) ? 'left' : 'right';
+  const opensAt = sections[start] ? x((sections[start].startKm + sections[last > start ? last : start].endKm) / 2) : 0.5;
+  const heightSide = opensAt < 0.1 ? 'right' : opensAt > 0.9 || met(0, 0.1) <= met(0.9, 1) ? 'left' : 'right';
   const plot = (
     <Plot paths={(
       <>

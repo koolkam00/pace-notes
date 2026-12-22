@@ -301,7 +301,7 @@ function Bracket({ x, y0, y1, label, under }: { x: number; y0: number; y1: numbe
       <rect className="bracket-line" x={at} y={pc(top)} width={7} height={1.5} transform="translate(-7 0)" />
       <rect className="bracket-line" x={at} y={pc(bottom)} width={7} height={1.5} transform="translate(-7 -1.5)" />
       {under
-        ? <text className="viz-label is-signal" x={at} y={pc(bottom)} dy={22} textAnchor="middle">{label}</text>
+        ? <text className="viz-label is-signal" x={at} y={pc(bottom)} dy={22} dx={x > 0.9 ? 8 : undefined} textAnchor={x > 0.9 ? 'end' : 'middle'}>{label}</text>
         : <text className="viz-label is-signal" x={at} y={pc((top + bottom) / 2)} dx={-12} dy={5} textAnchor="end">{label}</text>}
     </g>
   );

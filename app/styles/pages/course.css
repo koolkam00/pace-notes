@@ -290,6 +290,8 @@
    where a course with a route has its instrument, and the one way on. */
 /* The meta line's parts wrap as wholes, 8 px apart; a label on a line of its own starts at the margin. */
 .results-page .hero-dek { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Where the two labels stand on lines of their own, their 44 px targets do too. */
+@media (max-width: 359.98px) { .results-page .hero-dek { row-gap: 20px; } }
 .results-line-title { margin: 0 0 var(--s-4); max-width: 34rem; font-family: var(--sans); font-size: 1.0625rem; font-weight: 550; line-height: 1.4; letter-spacing: 0; color: var(--ink-2); text-wrap: pretty; }
 .results-line-title em { font-style: normal; font-weight: 650; color: var(--ink); }
 .results-line .viz-frame { max-width: none; }
@@ -380,6 +382,13 @@
   .course-table.is-three td.linked-year[data-empty] { display: none; }
   .course-table.is-three td.is-half[data-empty], .course-table.is-three td.edition-status:empty { visibility: hidden; margin: 0; line-height: 0; }
   .course-table.is-three td.edition-status .tier-tags { flex-wrap: wrap; width: auto; }
+}
+/* At 200% zoom the three columns are as wide as their figures, and the labels and the middle half take lines of their own. */
+@media (max-width: 299.98px) {
+  .course-table.is-three tr { grid-template-columns: 2.75rem minmax(0, 1fr) auto; column-gap: var(--s-2); }
+  .course-table.is-three td.edition-status { grid-area: 2 / 1 / auto / -1; }
+  .results-page .course-table.is-three td.is-half { grid-area: 3 / 1 / auto / -1; text-align: left; }
+  .course-table.is-three td.linked-year { grid-area: 4 / 1 / auto / -1; }
 }
 /* The wrap's sideways-scroll hint goes where its table is stacked (a browser without :has() keeps the hint: harmless). */
 @supports selector(:has(*)) {
