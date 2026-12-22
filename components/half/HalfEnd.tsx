@@ -1,6 +1,5 @@
-import Arrow from '@/components/ui/Arrow';
 import ArrowTail from '@/components/ui/ArrowTail';
-import PageFeedback from '@/components/PageFeedback';
+import EndStrip from '@/components/EndStrip';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { CHAPTERS, chapterNumber } from '@/lib/chapters';
 import { settledReadingOf } from '@/lib/nuggets';
@@ -34,10 +33,7 @@ export default function HalfEnd() {
       ) : null}
       {/* The way on to the race list: a pointer with no figure of its own. */}
       <p className="story-way arrow-line">Every half marathon race, year by year: <Link href="/half/races"><ArrowTail text="Half marathon races" /></Link></p>
-      <p className="chapter-end-links">
-        <Link href="/research" className="chapter-prev"><Arrow dir="left" /><span><span className="sr-only">Back: </span>The race, start to finish</span></Link>
-      </p>
-      <PageFeedback />
+      <EndStrip back={{ href: '/research', label: 'The race, start to finish', sr: 'Back:' }} />
     </div>
   );
 }
