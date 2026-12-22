@@ -21,7 +21,7 @@ const fmtDistance = (km: number, units: UnitSystem) => {
 };
 const fmtPace = (secondsPerKm: number, units: UnitSystem) => `${formatDuration(perUnit(secondsPerKm, units))}/${units}`;
 const INTERVALS: { value: SplitInterval; label: string }[] = [
-  { value: '400m', label: '400 m' }, { value: 'quarter', label: '¼ mi' }, { value: 'km', label: 'Every km' }, { value: 'mi', label: 'Every mile' }, { value: '5k', label: '5K mats' },
+  { value: '400m', label: '400 m' }, { value: 'quarter', label: '¼ mi' }, { value: 'km', label: 'Every km' }, { value: 'mi', label: 'Every mile' }, { value: '5k', label: 'Every 5K' },
 ];
 /** The splits offered as buttons; 400 m and ¼ mi rows stay readable from a link that asks for them. */
 const SHOWN_INTERVALS: SplitInterval[] = ['5k', 'mi', 'km'];

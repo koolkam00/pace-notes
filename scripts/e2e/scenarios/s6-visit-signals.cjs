@@ -507,7 +507,7 @@ async function stretchPaces(h) {
   await page.waitForTimeout(600);
   const before = await strips();
   const boxes = await page.locator('.plan-actions input[type="checkbox"]').count();
-  const options = await page.locator('.plan-actions a:has-text("Wristband options")').getAttribute('href');
+  const options = await page.locator('.plan-splits a:has-text("Wristband options")').getAttribute('href');
   await page.goto(SITE + '/tools/plan?course=new-york&goal=5:15&paces=1', { waitUntil: 'load' });
   await page.waitForSelector('.plan-headline.is-terrain', { timeout: 20000 });
   await page.waitForTimeout(600);

@@ -14,8 +14,9 @@
 .cc-pair-item > span { font-size: 1rem; font-weight: 600; line-height: 1.25; color: var(--ink); }
 .cc-pair-line { grid-column: 1 / -1; font-size: 1.0625rem; font-weight: 500; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
 @media (max-width: 299.98px) {
-  .cc-pair-item { padding-right: var(--s-4); }
-  .cc-pair-item + .cc-pair-item { padding-left: var(--s-4); }
+  .cc-pair { grid-template-columns: minmax(0, 1fr); }
+  .cc-pair-item { padding-right: 0; }
+  .cc-pair-item + .cc-pair-item { padding: 0; border-left: 0; }
   .cc-pair-item b { font-size: 2.5rem; }
 }
 .cc-strip { margin: var(--s-2) 0 0; }
