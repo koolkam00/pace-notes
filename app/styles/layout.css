@@ -30,6 +30,9 @@
 @media (min-width: 1180px) {
   .with-rail { --page-top: var(--head-top); }
 }
+/* An index page's top is here, over the padding in components/index-row.css, because the share cards' stamps hash that
+   file and a page's spacing is no input of a card: an edit there would mark every card changed. */
+.main-content > .index-page { padding: var(--head-top) 0 0; }
 @media (max-width: 899.98px) {
   .main-content > .chart-page { padding-top: var(--page-top); }
   .chart-page h1.cframe-title { margin-top: -2px; }

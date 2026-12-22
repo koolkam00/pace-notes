@@ -79,7 +79,7 @@
 .iglyph .a-silhouette { fill: var(--fill-quiet); }
 
 /* ---------- The hubs that use it: a title and a line, then the rows ---------- */
-.index-page { padding: var(--head-top) 0 0; }
+.index-page { padding: var(--s-6) 0 0; }
 .index-hero { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
 .index-hero > h1 { margin: 0; }
 .index-dek { margin: 0; max-width: 30rem; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
@@ -113,6 +113,7 @@
 }
 /* A wide screen: more air. */
 @media (min-width: 900px) {
+  .index-page { padding: var(--s-8) 0 var(--s-6); }
   .index-hero { margin-bottom: var(--s-6); }
   .irows.is-grid, .irows.is-flow { column-gap: 56px; }
 }
