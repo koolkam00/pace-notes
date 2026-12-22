@@ -117,8 +117,8 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       const shares = rows.map((r) => r.under), lo = Math.min(...shares), hi = Math.max(...shares);
       return {
         line: { mi: [{ b: pct(lo) }, ' to ', { b: pct(hi) }, ` of finishes on ${g} pace made ${g}, course by course`] },
-        // Every course an open dot, so the ones that overlap still read as many; the highest share the line names is lit.
-        glyph: { kind: 'dots', rows: [shares.map((v) => ({ v, tone: (v === hi ? 'signal' : 'quiet') as GlyphTone }))], min: 0, max: hi, open: true },
+        // A quiet dot a course (an open ring is the reader's own mark), over a hairline; the highest share the line names is lit.
+        glyph: { kind: 'dots', rows: [shares.map((v) => ({ v, tone: (v === hi ? 'signal' : 'quiet') as GlyphTone }))], min: 0, max: hi },
       };
     }
     case 'pace-band':

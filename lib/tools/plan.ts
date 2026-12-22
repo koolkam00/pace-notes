@@ -147,33 +147,27 @@ export function goalSpread(rows: CourseGoalRow[], listed: Iterable<string>, minu
 
 /** The strip's line on a phone (px) and a label's width per character, for deciding which names clear each other. */
 const STRIP_PX = 320, LABEL_PX = 7;
-/** How near the reading's 14 px dot (a share of the line) a 9 px ring would show only in part. */
-export const STRIP_COVER = 11.5 / STRIP_PX;
+/** How near an axis number's middle (a share of the line) the other courses' leader would run through the number. */
+export const STRIP_STRIKE = 15 / STRIP_PX;
 /**
- * Where the strip names its lowest and its highest course: over the line where the name clears the reading's, else under
- * the axis where it clears "on the other courses", else nowhere (the strip's words name both). The chosen course is the
+ * The names over the strip's line besides the reading's: the lowest and the highest course, each only where its name
+ * clears the reading's (else the strip's words alone name it). Always over the line: under the axis is the other courses'
+ * share (December 22, 2026, review round 3; a name that did not clear had gone under the axis). The chosen course is the
  * reading and is never named twice. Judged at a phone's width, so a choice never changes with the window.
  */
-export function stripPlaces({ spread, chosen, reading }: { spread: GoalSpread; chosen: string | null; reading: number | null }): { city: string; under: number; row: 'over' | 'under' }[] {
-  const { rows, top, others } = spread;
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
+export function stripPlaces({ spread, chosen, reading }: { spread: GoalSpread; chosen: string | null; reading: number | null }): { city: string; under: number }[] {
+  const { rows, top } = spread;
   // A name near an end of the line is held inside it, as GoalStrip anchors it.
-  const box = (v: number, text: string): [number, number] => {
-    const x = Math.min(v, top) / top, w = (text.length * LABEL_PX + 8) / STRIP_PX;
+  const box = (v: number, name: string): [number, number] => {
+    const x = Math.min(v, top) / top, w = (`${name} ${Math.round(v * 100)}%`.length * LABEL_PX + 8) / STRIP_PX;
     return x < 0.2 ? [x, x + w] : x > 0.8 ? [x - w, x] : [x - w / 2, x + w / 2];
   };
-  const taken: Record<'over' | 'under', [number, number][]> = {
-    over: reading === null ? [] : [box(reading, `${chosen ?? 'All courses'} ${pct(reading)}`)],
-    under: chosen !== null && others ? [box(others.under, `${pct(others.under)} on the other courses`)] : [],
-  };
-  const out: { city: string; under: number; row: 'over' | 'under' }[] = [];
-  for (const r of [rows[0], rows[rows.length - 1]]) {
-    if (r.city === chosen) continue;
-    const at = box(r.under, `${r.city} ${pct(r.under)}`);
-    const row = (['over', 'under'] as const).find((k) => taken[k].every(([a, b]) => at[1] <= a || at[0] >= b));
-    if (!row) continue;
-    taken[row].push(at);
-    out.push({ city: r.city, under: r.under, row });
-  }
-  return out;
+  const taken = reading === null ? [] : [box(reading, chosen ?? 'All courses')];
+  return [rows[0], rows[rows.length - 1]].filter((r) => {
+    if (r.city === chosen) return false;
+    const at = box(r.under, r.city);
+    if (!taken.every(([a, z]) => at[1] <= a || at[0] >= z)) return false;
+    taken.push(at);
+    return true;
+  }).map((r) => ({ city: r.city, under: r.under }));
 }

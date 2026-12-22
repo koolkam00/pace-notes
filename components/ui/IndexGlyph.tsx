@@ -127,12 +127,12 @@ function draw(g: Glyph): JSX.Element {
     }
     case 'dots': {
       const n = g.rows.length, x = scale(g.min, g.max, 4, W - 4), each = (H - 8) / n, y = (i: number) => 4 + each * (i + 0.5);
-      const rad = Math.max(...g.rows.map((row) => row.length)) > 24 ? 1.6 : 2.6;
+      // Many dots on one row are small and stand apart; the lit one keeps its size.
+      const long = Math.max(...g.rows.map((row) => row.length)), rad = long > 24 ? 1.6 : long > 12 ? 1.9 : 2.6;
       return <>
         <path className="ig-base" d={g.rows.map((_, i) => `M0 ${r(y(i))}H${W}`).join('')} />
         {g.ref !== undefined ? <path className="ig-needle is-quiet" d={`M${r(x(g.ref))} 1V${H - 1}`} /> : null}
-        {g.open ? <path className="ig-hollow" data-mark="quiet" data-n={g.rows.flat().filter((d) => d.tone === 'quiet').length} d={g.rows.flatMap((row, i) => row.filter((d) => d.tone === 'quiet').map((d) => disc(x(d.v), y(i), 2.5))).join('')} /> : null}
-        <Fills marks={g.rows.flatMap((row, i) => row.filter((d) => !g.open || d.tone !== 'quiet').map((d) => ({ tone: d.tone, d: disc(x(d.v), y(i), g.open ? 3 : rad) })))} />
+        <Fills marks={g.rows.flatMap((row, i) => row.map((d) => ({ tone: d.tone, d: disc(x(d.v), y(i), long > 12 && long <= 24 && d.tone === 'signal' ? 3 : rad) })))} />
       </>;
     }
     case 'points': {

@@ -31,9 +31,9 @@ export type Glyph =
   /** Lines in data coordinates. `zero` draws a rule at that y; `ticks` are x positions marked on the baseline; `dots`
    *  marks each point of a series. */
   | { kind: 'lines'; series: { points: [number, number][]; tone: GlyphTone; area?: boolean; dots?: boolean }[]; x: [number, number]; y: [number, number]; zero?: number; ticks?: number[] }
-  /** Rows of dots along one axis; `ref` is a rule at that value. `open` draws the quiet ones as rings, so many dots that
-   *  overlap still read as many. */
-  | { kind: 'dots'; rows: { v: number; tone: GlyphTone }[][]; min: number; max: number; ref?: number; open?: boolean }
+  /** Rows of dots along one axis; `ref` is a rule at that value. A course is a filled dot, never an open ring (the reader's
+   *  own mark). */
+  | { kind: 'dots'; rows: { v: number; tone: GlyphTone }[][]; min: number; max: number; ref?: number }
   | { kind: 'points'; points: { x: number; y: number; tone: GlyphTone }[]; x: [number, number]; y: [number, number] }
   /** A grid of cells shaded by value over `domain`; `lit` cells ([row, col]) carry the reading. */
   | { kind: 'cells'; cells: (number | null)[][]; domain: [number, number]; lit: [number, number][] }

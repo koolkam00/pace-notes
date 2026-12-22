@@ -176,13 +176,14 @@ export function climbsLine(goal: number, terrain: TerrainCourse, units: UnitSyst
 /** "a", "a and b", "a, b and c": words in a sentence. */
 const listed = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
 /**
- * The planner's sentence over its splits, the same miles as climbsLine: "The slowest miles are 17 and 18 at 9:28, and 21
- * at 9:42." Miles next to each other in the list with one pace and no structure to name are said together. Its parts
- * alternate, text then a phrase the page keeps on one line; joined they are the sentence. The plan's own splits only.
+ * The planner's sentence over its mile list, the same miles as climbsLine, the slowest first: "Mile 21 is the slowest, at
+ * 9:42. Then 17 and 18 at 9:28." (December 22, 2026, review round 3: it opened on mile 17 and reached the answer last).
+ * Miles at one pace with no structure to name are said together. Its parts alternate, text then a phrase the page keeps
+ * on one line; joined they are the sentence. The plan's own splits only.
  */
 export function slowestMiles(goal: number, terrain: TerrainCourse, units: UnitSystem): string[] {
   const word = units === 'mi' ? 'mile' : 'km';
-  const list = climbs(goal, terrain, units);
+  const list = [...climbs(goal, terrain, units)].sort((a, b) => b.split - a.split || a.n - b.n);
   if (!list.length) return [`No ${word} is more than 2% slower than the ${formatDuration(unitAverage(goal, units))} average.`];
   const groups: { ns: string[]; pace: string; place: string }[] = [];
   for (const c of list) {
@@ -191,12 +192,12 @@ export function slowestMiles(goal: number, terrain: TerrainCourse, units: UnitSy
     if (last && last.pace === pace && !last.place && !place) last.ns.push(String(c.n));
     else groups.push({ ns: [String(c.n)], pace, place });
   }
-  // With a merged pair in it, a comma keeps the list's last "and" apart from the pair's own.
-  const pairs = groups.some((g) => g.ns.length > 1);
-  const out = [`The slowest ${list.length === 1 ? word : units === 'mi' ? 'miles' : 'km'} ${list.length === 1 ? 'is' : 'are'} `];
-  groups.forEach((g, i) => {
-    out.push(`${listed(g.ns)} at ${g.pace}${g.place ? ` (${g.place})` : ''}`);
-    out.push(i === groups.length - 1 ? '.' : i === groups.length - 2 ? (pairs ? ', and ' : ' and ') : ', ');
+  const named = (place: string) => (place ? ` (${place})` : '');
+  const [first, ...rest] = groups, many = first.ns.length > 1;
+  const out = ['', `${units === 'mi' ? (many ? 'Miles' : 'Mile') : 'Km'} ${listed(first.ns)}`, ` ${many ? 'are' : 'is'} the slowest, `, `at ${first.pace}${named(first.place)}`, rest.length ? '. Then ' : '.'];
+  rest.forEach((g, i) => {
+    out.push(`${listed(g.ns)} at ${g.pace}${named(g.place)}`);
+    out.push(i === rest.length - 1 ? '.' : i === rest.length - 2 ? ' and ' : ', ');
   });
   return out;
 }

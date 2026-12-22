@@ -487,7 +487,7 @@ export default function QualifyingChecker() {
           <h2>Your marathon</h2>
           <div className="qualifying-time" onFocus={() => setTimeFocused(true)} onBlur={() => setTimeFocused(false)}>
             <TimeField label="Chip (net) time" big value={seconds} rejected={q.t} {...CHIP_TIME} step={60} stepNames={['One minute quicker', 'One minute slower']} stepStart={4 * 3600} placeholder="3:29:00" error={timeError} result="result"
-              format={(s) => formatDuration(s, true)} onChange={(s) => { if (s !== null) { mark('t'); setQ({ t: formatDuration(s, true) }); } }} hint="Type 3:29:00, 3:29 or 329." />
+              format={(s) => formatDuration(s, true)} onChange={(s) => { if (s !== null) { mark('t'); setQ({ t: formatDuration(s, true) }); } }} hint="Type 329, 3:29 or 3:28:30" />
           </div>
           <div className="tool-field">
             {/* Men, Women, Non-binary say what they are: the group's name is for screen readers. */}

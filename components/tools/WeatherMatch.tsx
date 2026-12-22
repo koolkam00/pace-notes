@@ -368,12 +368,12 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
           {by === 'goal' ? (
             // The goal field every goal tool shares.
             <GoalField value={goalS} result="match" onChange={(s) => { if (s !== null) setQ({ goal: fmtGoal(s) }); }}
-              hint={paceKm !== null ? <>Even pace {yourPace} ({paceText(paceKm, units === 'mi' ? 'km' : 'mi', bandSpan)}).</> : GOAL_HINT} />
+              hint={paceKm !== null ? <>Even pace {yourPace} ({paceText(paceKm, units === 'mi' ? 'km' : 'mi', bandSpan)})</> : GOAL_HINT} />
           ) : (
             <TimeField label={`Planned 5–20K pace per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} placeholder={units === 'mi' ? '9:09' : '5:41'}
               value={paceIn !== null ? paceSeconds(perKm(paceIn, pu), units, bandSpan) : null} result="match"
               onChange={(s) => { if (s !== null) setQ({ by: 'pace', pace: formatDuration(s), pu: units }); }}
-              hint={paceKm !== null ? <>Held for the whole race: {formatDuration(Math.round(paceKm * MARATHON_KM), true)}.</> : `Type a pace such as ${units === 'mi' ? '9:09 or 909' : '5:41 or 541'}.`} />
+              hint={paceKm !== null ? <>Held for the whole race: {formatDuration(Math.round(paceKm * MARATHON_KM), true)}</> : `Type ${units === 'mi' ? '909 or 9:09' : '541 or 5:41'}`} />
           )}
 
           {/* The dew point is one optional row (critic round 4: a fold of its own was one of four on the page); it feeds the

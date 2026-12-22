@@ -429,9 +429,9 @@ async function plannerSplits(h) {
   const copied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   await run.close();
   const used = named(run, 'tool_used').map(p => `${p.$pathname}:${p.action}`);
-  h.check('planner: New York 5:15 opens on course terrain (average 12:01, the Verrazzano climb first), and "Use even pace" shows even pace',
-    before.toggle === 'Use even pace' && before.badge && before.figure === '12:01' && /Paces follow New York’s hills\. The finish stays 5:15:00\./.test(before.basis) && before.line.startsWith('The slowest miles are 1 at 12:50 (Verrazzano)') /* 2026-12-22: a sentence over the table (was "Slowest miles: 1 at 12:50/mi (Verrazzano)" under it) */
-      && after.toggle === 'Use course terrain' && !after.badge && after.figure === '12:01' && after.basis === 'Every mile at the same pace.' && after.first === '' && after.clock === '37:20' && before.first === '12:01' && after.line === '12:01 every mile' /* 2026-12-22: at even pace the one pace is said once, over the table, which has no pace column */, { before, after });
+  h.check('planner: New York 5:15 opens on course terrain (average 12:01), and "Use even pace" shows even pace',
+    before.toggle === 'Use even pace' && before.badge && before.figure === '12:01' && /Paces follow New York’s hills\. The finish stays 5:15:00\./.test(before.basis) && before.line === '' /* 2026-12-22 (review round 3): the slowest mile's sentence is over the mile list alone */
+      && after.toggle === 'Use course terrain' && !after.badge && after.figure === '12:01' && after.basis === 'Every mile at the same pace.' && after.first === '12:01' && after.clock === '37:20' && before.first === '12:01' && after.line === '' /* 2026-12-22 (review round 3): the pace column stays at even pace */, { before, after });
   // 2026-12-22: the sentence reads "that were on 5:15 pace through 20K" (was "within 2% of 5:15 pace"; the 2% is on /methodology).
   h.check('planner: the lead keeps the chapter\'s words in either mode (on 5:15 pace through 20K)', /finishes that were on 5:15 pace through 20K went on to make 5:15/.test(before.lead) && after.lead === before.lead && !/even 5:15/.test(after.lead), { before: before.lead, after: after.lead });
   h.check('planner: pressing "Use even pace" leaves the control where it was', Math.abs(after.top - before.top) <= 1, { before: before.top, after: after.top });
@@ -652,9 +652,9 @@ async function terrainFigures(h) {
 
   h.check('terrain: the planner\'s card shows New York 5:15\'s terrain splits before any data file arrives, with its basis sentence, and both buttons work at once',
     early.mats === '5K 37:19 · Half 2:37:11 · 30K 3:43:31 · Finish 5:15:00' && early.line === 'Paces follow New York’s hills. The finish stays 5:15:00.' && early.first === '37:19' && JSON.stringify(early.print) === '[false,false]' && !early.asRun, early);
-  h.check('terrain: Published research on the basis alone (none on the card or the splits), Pace Notes data on the data panel alone; the splits name the mat, the ground, the pace and the clock',
+  h.check('terrain: Published research on the basis alone (none on the card or the splits), Pace Notes data on the data panel alone; the splits name the distance, the ground, the pace and the clock',
     JSON.stringify(plan.basis) === '["evidence-research"]' && plan.card.length === 0 && plan.splits.length === 0 && JSON.stringify(plan.data) === '["evidence-data"]'
-      && JSON.stringify(plan.head) === '["Mat","Ground","Pace /mi","Clock"]' && JSON.stringify(plan.first) === '["12:01","37:19"]', plan);
+      && JSON.stringify(plan.head) === '["Distance","Ground","Pace /mi","Clock"]' && JSON.stringify(plan.first) === '["12:01","37:19"]', plan);
   h.check('terrain: the as-run fold of the data panel, with the forewarning (48%, sustained slowdown linked) and the medians as they ran (5K 32:57)',
     plan.summary.startsWith('How 5:10 to 5:14 finishers ran New York') /* 2026-12-22: the fold names its finishes (was "Table clock times of New York finishes near 5:15") */ && /Of the finishes from 5:10 to 5:14, 48% had a sustained slowdown\./.test(plan.note) && plan.note.includes('Observed, not a plan.')
       && plan.term === '/methodology#sustained-slowdown' && plan.all5k === '32:57', plan); // 32:52 on 1050; New York 2026 joins the cell (November 4, 2026)

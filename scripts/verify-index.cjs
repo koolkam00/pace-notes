@@ -164,10 +164,10 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   ok(shares.length >= 3, 'chooser: courses at 4:00');
   eq(bold(r.line.mi), [pct(Math.min(...shares)), pct(Math.max(...shares))], 'chooser: the lowest and the highest course');
   near(r.glyph.rows[0].map((d) => d.v), shares, 'chooser: one dot a course');
-  // 2026-12-22: open dots, the highest course (the line's larger figure) filled in orange: two ink dots among quiet ones
-  // that overlapped read as one grey smear.
+  // 2026-12-22 (review round 3): small filled quiet dots (an open ring is the reader's own mark), the highest course (the
+  // line's larger figure) in orange.
   eq(r.glyph.rows[0].map((d) => d.tone), shares.map((v) => (v === Math.max(...shares) ? 'signal' : 'quiet')), 'chooser: the highest course is the one lit');
-  eq([r.glyph.open, r.glyph.max], [true, Math.max(...shares)], 'chooser: open dots across the whole width');
+  eq([r.glyph.open, r.glyph.max], [undefined, Math.max(...shares)], 'chooser: filled dots across the whole width');
   eq([r.glyph.rows.length, r.glyph.min], [1, 0], 'chooser: one row from zero');
   ok(Math.min(...shares) < Math.max(...shares), 'chooser: two different figures');
 }

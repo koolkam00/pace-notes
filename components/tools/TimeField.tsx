@@ -73,7 +73,8 @@ export interface TimeFieldProps {
    * Up and Down arrow keys also step (with Shift, five steps) and the text is selected on focus, so typing replaces it.
    */
   big?: boolean;
-  /** Beside the label in the `big` form: what the figure's groups are ("hours : minutes"). */
+  /** Beside the label in the `big` form: what the figure's groups are ("hours : minutes" where a goal is kept to the
+   *  minute); by default the field's own, with its seconds. */
   note?: ReactNode;
   /** The two buttons' whole names in the `big` form ("One minute quicker", "One minute slower"). */
   stepNames?: [string, string];
@@ -199,7 +200,7 @@ export default function TimeField({
     const line = shown ? timeProblem({ what: pace ? 'pace' : 'time', min, max, format: formatRange ?? show, result, kept: false }) : message;
     return (
       <div className={`goalfield${message ? ' is-invalid' : ''}${text.length > 5 ? ' is-long' : ''}${className ? ` ${className}` : ''}`}>
-        <div className="goalfield-top"><label htmlFor={inputId}>{label}</label>{note ? <span>{note}</span> : null}</div>
+        <div className="goalfield-top"><label htmlFor={inputId}>{label}</label><span>{note ?? `${pace || context === 'short' ? '' : 'hours : '}minutes : seconds`}</span></div>
         <div className="goalfield-row">
           {step ? <button type="button" aria-label={stepNames?.[0] ?? 'Quicker'} aria-disabled={atEnd(-1) || undefined} onClick={() => { if (!atEnd(-1)) press(-step); }}><span aria-hidden="true">−</span></button> : <span />}
           {input}

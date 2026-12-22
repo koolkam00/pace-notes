@@ -387,3 +387,14 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *Slowest miles:* a sentence over the table names them.
 - *Data panel:* "9% of 14,799 Boston finishes that were on 4:00 pace through 20K went on to make 4:00." and, under the strip, what a ring is.
 - *Pace card page:* the kicker ("Plan a race · Boston · 4:00") and the caption under the phone are gone, since the picture carries both; the dek is one line, "For your lock screen: find the next mat, read the clock." On desktop it is a centred dialog with both looks whole, not a drawer that cut the card.
+
+**December 22, 2026 (review round 3, sections 2 and 3).** Where a line here and one of round 2's disagree, this is what is built.
+
+- *Table:* one table at every basis and course, so the Pace column is back at even pace and "9:09 every mile" is gone. The words are a runner's: "Every 5K / Every mile", "Distance".
+- *Ground, every mile:* a bar up or down from a centre line on one scale, beside the signed feet. A mile's sliver was all but flat.
+- *Slowest miles:* "Mile 21 is the slowest, at 9:42. Then 17 and 18 at 9:28.", over the every-mile list alone.
+- *Actions:* on a phone, Save pace card, then "Print wristband" and "Copy link" as text on one line; on desktop the two buttons over one line, what the card is for and Copy link. "Wristband options" stands under the table.
+- *Course:* its label is in the box, as on the home form, with one line under "Any course" that counts the courses with hills.
+- *Strip:* what it plots is its title, courses are filled quiet dots (an open ring is the reader's own mark, 0.2), the average's tick runs down to its label, and "Not a prediction." stands alone under it.
+- *Pace card:* clocks in proportional figures, the first column "Distance", and a save button that names the look.
+- *Foot:* the shared one, two ruled rows and the end strip.

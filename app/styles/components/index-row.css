@@ -67,7 +67,6 @@
 .ig-needle { stroke: var(--ink); stroke-width: 1.5px; }
 .ig-needle.is-quiet { stroke: var(--mark-quiet); stroke-width: 1px; }
 .ig-needle.is-signal { stroke: var(--signal); stroke-width: 2px; }
-.ig-hollow { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5px; stroke-opacity: .6; }
 .ig-tick { stroke: var(--ink); stroke-width: 1.25px; }
 .ig-strap { stroke: var(--ink); stroke-width: 1.5px; stroke-dasharray: 3 2.5; }
 .igs-signal { stroke: var(--signal); }

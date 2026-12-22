@@ -100,6 +100,17 @@ export function groundSliver(strip: TerrainStrip, fromKm: number, toKm: number, 
   return { line: d, area: `${d}L${lastX} ${h}L0 ${h}Z` };
 }
 
+/** The height of a mile's ground bar's box, with its zero line at the middle. */
+export const GROUND_BAR_H = 40;
+/**
+ * A mile's (or km's) net climb as a bar in a 44 × 40 box: up from the middle for a climb, down for a drop, its length
+ * the net over the list's largest (`most`, up or down), so the rows compare. A net that prints as 0 has no bar.
+ */
+export function groundBar(net: number, most: number): string {
+  const y = GROUND_BAR_H / 2, h = (Math.abs(net) / Math.max(1e-6, most)) * (y - 1);
+  return h < 0.3 ? '' : `M14 ${y}V${(net > 0 ? y - h : y + h).toFixed(1)}H30V${y}Z`;
+}
+
 /** The pace card's content: everything the image prints, already formatted (lib/tools/pace-card.ts draws it). */
 export interface PaceCardModel {
   /** "Boston · 4:00", or the goal alone on all courses. */

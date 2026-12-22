@@ -7,7 +7,7 @@ import { Choice, CopyLink, ReadingFoot } from '@/components/tools/ui';
 import useSecondary from '@/components/tools/useSecondary';
 import HowLink from '@/components/ui/HowLink';
 import TimeField from '@/components/tools/TimeField';
-import { MARATHON_GOAL } from '@/lib/tools/plan';
+import { GOAL_HINT, MARATHON_GOAL } from '@/lib/tools/plan';
 import { useQueryState } from '@/components/tools/useQueryState';
 import KeypadHint from '@/components/KeypadHint';
 import Arrow from '@/components/ui/Arrow';
@@ -842,7 +842,7 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
                   hint={trend ? `Last 5K at ${paceText(trend.lastPace, units)}: ${trend.r >= 0 ? '+' : '−'}${Math.abs(trend.r * 100).toFixed(1)}% against the average so far.${Math.abs(trend.r) > 0.3 ? ' That is an unusually large change: check both times.' : ''}` : 'Adds the trend of the last 5K.'} />
               ) : null}
               <TimeField label={<>Target finish <span className="projector-optional">optional</span></>} optional value={target} rejected={target === null ? q.target : ''} {...MARATHON_GOAL}
-                format={targetText} onChange={(s) => setQ({ target: s === null ? '' : targetText(Math.round(s)) })} placeholder="4:00" hint="Type 3:59 or 359. From 1:30 to 8:00." result="projection" />
+                format={targetText} onChange={(s) => setQ({ target: s === null ? '' : targetText(Math.round(s)) })} placeholder="4:00" hint={GOAL_HINT} result="projection" />
               <div className="tool-field projector-pref">
                 <label htmlFor="projector-compare">Compare with finishes on</label>
                 <select id="projector-compare" value={pref} onChange={(e) => setQ({ v: e.target.value })} aria-describedby="projector-compare-hint">
@@ -884,11 +884,11 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
             {entry === 'time' ? (
               <ElapsedField id="projector-time" label={`Time at ${matName(mat, units)}`} km={mat} large value={E} inputRef={timeRef}
                 onChange={(s) => { if (s !== null) { setExampleTime(false); setQ({ t: elapsedText(s) }); } }} placeholder={mat <= 10 ? '0:49:30' : '2:21:30'}
-                hint={`Chip time as the tracker shows it: ${mat <= 10 ? '49:30 or 4930' : '2:21:30 or 22130'}.`} />
+                hint={`Type ${mat <= 10 ? '4930 or 49:30' : '22130 or 2:21:30'}, the tracker’s chip time`} />
             ) : (
               <TimeField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} big step={5} stepNames={['Five seconds quicker', 'Five seconds slower']} value={paceTyped} result="projection"
                 onChange={(s) => { if (s !== null) { setExampleTime(false); setPaceTyped(s); setQ({ t: elapsedText(perKm(s, units) * mat) }); } }}
-                placeholder={units === 'mi' ? '9:06' : '5:39'} hint={E !== null ? `Read as ${formatDuration(E, true)} at ${matName(mat, units)}.` : 'As the tracker shows it.'} />
+                placeholder={units === 'mi' ? '9:06' : '5:39'} hint={E !== null ? `Read as ${formatDuration(E, true)} at ${matName(mat, units)}` : `Type ${units === 'mi' ? '906 or 9:06' : '539 or 5:39'}`} />
             )}
             {quick ? <div className={`projector-quick${jump ? ' is-jump' : ''}`}>{quick}</div> : null}
           </div>

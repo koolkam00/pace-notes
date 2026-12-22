@@ -215,7 +215,7 @@ function BostonCutoffs() {
       </p>
       <YearStrip label={`Boston cut-offs from ${first} to ${last}: how far under their standard accepted qualifiers had to be, from ${fmtMargin(lowest.cutoff)} to ${fmtMargin(highest.cutoff)}.`}
         editions={rows.map((c) => ({ year: c.year, value: c.cutoff, display: fmtMargin(c.cutoff), side: [grouped(c.notAccepted)] }))}
-        sideLabels={['Not accepted']} selected={latest.year} extremeLabel={(p) => `${p.year} · ${p.display}`}
+        sideLabels={['Not accepted']} selected={latest.year} signal extremeLabel={(p) => `${p.year} · ${p.display}`}
         values={(
           <Values id="qrace-cutoff-values" caption="Cut-off: how far under their standard accepted qualifiers had to be, with the field and the qualifiers not accepted, as announced by the B.A.A." count={years.length}>
             <table className="table">
