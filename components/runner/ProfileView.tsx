@@ -3,7 +3,7 @@ import type { CopyEdition } from '@/lib/duplicate-editions-shared';
 import { LinkTerm, TierTerm } from '@/components/ui/TierTag';
 import { POSSIBLE_MATCHES, linkQuietWords } from '@/lib/tiers';
 import { displayName, raceFinish, searchWords, runnerDuration, runnerLink, runnerLists, type RunnerList, type RunnerManifest, type RunnerProfile, type RunnerRace } from '@/lib/runner-search';
-import { NO_COPIES, RecordedDetails, RunnerRecordDetails, analysed, raceLabel, showsLinkWords } from './records';
+import { NO_COPIES, RecordedDetails, RunnerRecordDetails, analysed, onlyFinish, raceLabel, showsLinkWords } from './records';
 
 // A runner's profile as /runners lists it (lookup version 2): the name forms on record, then marathons and half
 // marathons in two lists, each with its own count, span and fastest recorded finish; in each list the possible matches
@@ -83,11 +83,14 @@ export default function ProfileView({ profile, manifest, opened, copyEditions = 
     seen.add(key); return true;
   });
   const row = { manifest, copyEditions, selected, onToggle };
+  // With no race that has a pacing view, the line says so instead of asking for ticks that lead nowhere.
+  const paced = profile.races.some(race => analysed({ race, manifest }, copyEditions));
   return <section className="runner-profile" aria-labelledby="runner-profile-title">
     <h2 id="runner-profile-title" className="runner-h" tabIndex={-1} ref={headingRef}>{names.join(' / ')}</h2>
     {/* A name with one race of its own has nothing to choose: its reading opens at once (RunnerSearch), and no line
         tells the visitor to tick it (review round 1, December 19, 2026). */}
-    {one ? null : <p className="runner-note">{own.size ? 'Tick the races you recognize. You can add races from other matches too.' : `${count(profile.races.length)} results that may belong together. Tick only the races you recognize.`}</p>}
+    {one ? null : <p className="runner-note">{!paced ? (profile.races.every(onlyFinish) ? 'Finishes only: no pacing to show for these races.' : 'No pacing to show for these races.')
+      : own.size ? 'Tick the races you recognize. You can add races from other matches too.' : `${count(profile.races.length)} results that may belong together. Tick only the races you recognize.`}</p>}
     {/* The labels' definitions, linked once above both lists (m10, November 20, 2026: it had repeated above each; a row
         is a checkbox label, so its own labels are bare). The row itself shows its race, finish and label, so no line
         describes it (review round 1, December 19, 2026: "Each row: race, finish and its results label." explained the

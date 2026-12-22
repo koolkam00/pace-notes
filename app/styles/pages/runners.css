@@ -9,15 +9,13 @@
 /* Every heading here is set in the redesign's Fraunces: optical size following the size, weight 440. */
 .runner-page h1, .runner-page h2, .runner-page h3, .runner-page h4 { font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440; }
 .runner-head h1 { margin: 0; }
-.runner-dek { margin: var(--s-4) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+.runner-dek { margin: var(--s-3) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
 /* The sustained-slowdown term, linked to its definition where the page first uses it (the dek; the pacing heading). */
 .runner-page .term-link { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-decoration-color: currentColor; text-underline-offset: .18em; }
 .runner-page .term-link:hover { text-decoration-style: solid; }
 .runner-work { margin-top: var(--s-6); }
 .runner-split, .runner-side, .runner-main, .runner-reading { min-width: 0; }
 .runner-page .chapter-end { margin-top: var(--s-8); }
-.runner-side .runner-dek { margin: 0; }
-.runner-dek + .runner-search-form, .runner-dek + .runner-results-row { margin-top: var(--s-6); }
 .runner-search-form[hidden] { display: none; }
 /* On a phone the example of a reading stands between the search and the two ways in without a name; it holds nothing to
    focus, so the order of the controls stays the order on screen. */
@@ -136,10 +134,6 @@ label.runner-race-row { cursor: pointer; }
 .runner-race-body > strong { grid-column: 1; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
 .runner-race-body > .runner-recorded-finish { grid-column: 2; grid-row: 1; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 /* Each row: the race and its finish, then one short tag; the name, age, gender and reason are in its disclosure. */
-.runner-race-body > .runner-ineligible { grid-column: 1 / -1; }
-/* Only the exception is tagged: a copy edition or a limited analysis, with a hollow quiet dot. */
-.runner-ineligible { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
-.runner-ineligible::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--mark-quiet); }
 /* A row's recorded details open from a plus at its right end (December 22, 2026: a line of their own on every row made
    each race 140 px tall); the words are the control's name for a screen reader. A list where any row has them keeps the
    finishes in one column. */
@@ -287,7 +281,29 @@ label.runner-race-row { cursor: pointer; }
 .rc-report-back { margin: 0 0 var(--s-3); padding-inline: 0; }
 .rc-heading + .rc-report { margin-top: var(--s-4); padding-top: 0; border-top: 0; }
 
-/* After a match is opened the results fold to one row (the name searched, its count, Change), and the profile, then
+/* The way back from a match: "All 531 matches" and "New search" on one line, under each other where they do not fit. */
+.runner-back { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-5); margin: 0; border-block: 1px solid var(--rule); }
+.runner-back .btn { min-height: 48px; padding-inline: 0; font-size: var(--t-small); }
+.runner-split.is-folded .runner-back { justify-content: flex-start; }
+.runner-split.is-folded .runner-selection.is-quiet { margin-top: var(--s-4); padding: 0; border: 0; background: none; }
+/* One race with a finish alone: its panel. */
+.runner-record { max-width: 40rem; }
+.runner-record > .runner-h { font-size: var(--t-h2); }
+.runner-record-finish { margin: var(--s-4) 0 0; font-size: 1.25rem; font-weight: 600; color: var(--ink); }
+.runner-record-why { margin: var(--s-4) 0 0; font-size: var(--t-body); line-height: 1.5; color: var(--ink); }
+.runner-record-door { margin-top: var(--s-5); border-block: 1px solid var(--rule); }
+.runner-record > .runner-raw { margin: 0; }
+.runner-record > .runner-raw > summary { position: static; width: auto; justify-content: space-between; }
+.runner-record > .runner-raw > summary > span:first-child { position: static; width: auto; height: auto; clip-path: none; }
+/* The race filter over a long list. */
+.runner-filter { margin-top: var(--s-4); }
+.runner-filter .input { min-height: 48px; }
+.runner-filter .runner-note:empty { display: none; }
+/* An empty search: the field it asks for, and one line under it. */
+.runner-search-form .input[aria-invalid='true'] { border-color: var(--signal-ink); }
+.runner-search-form .runner-name-error { color: var(--signal-ink); font-weight: 600; }
+
+/* After a match is opened the results fold (above), and the profile, then
    the analysis, scroll to the top under the header with room to breathe (round 5). */
 .runner-results-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-4); margin: 0; padding: 6px 0; border-block: 1px solid var(--rule); font-size: var(--t-small); color: var(--ink-2); }
 .runner-results-row b { font-weight: 600; color: var(--ink); }
@@ -309,9 +325,12 @@ label.runner-race-row { cursor: pointer; }
 .runner-list-key { margin: var(--s-2) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
 .runner-list-key + .runner-races { margin-top: var(--s-2); }
 .runner-race-body > .runner-race-tags, .runner-race-body > .runner-race-as { grid-column: 1 / -1; }
-.runner-race-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-2); margin-top: 6px; }
-.runner-race-tags > .runner-ineligible { margin-top: 0; }
-.runner-race-link { font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
+/* A race's labels as one quiet line in one style, a dot between them (December 22, 2026). */
+.runner-race-tags { margin: 4px 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
+.runner-race-tags .tier-tags { display: inline; }
+.runner-race-tags :is(.tier-badge, .tier-chip, .tier-quiet, .runner-ineligible) { display: inline; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; letter-spacing: 0; color: inherit; white-space: normal; }
+.runner-race-tags .tier-badge::before { content: none; }
+.runner-race-tags .tier-tags > * + *::before, .runner-race-tags > * + *::before { content: ' · '; }
 .runner-race-as { margin-top: 2px; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); overflow-wrap: anywhere; }
 .runner-possible-block { margin-top: var(--s-5); }
 .runner-possible-h { margin: 0; font-family: var(--sans); font-size: 1.0625rem; letter-spacing: 0; font-weight: 600; line-height: 1.3; color: var(--ink-2); }
