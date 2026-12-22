@@ -41,7 +41,7 @@
 
 @media (min-width: 1180px) {
   .with-rail { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: clamp(48px, 6.67vw, 96px); }
-  .with-rail:has(> .chapter-rail) { --page-top: var(--title-top); }
+  .with-rail > .chapter-rail ~ * { --page-top: var(--title-top); }
   .with-rail > .rail { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100vh - var(--header-h) - 48px); overflow: auto; }
 }
 

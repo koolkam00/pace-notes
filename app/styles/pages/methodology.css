@@ -87,8 +87,10 @@
 .methods-rows .fold.is-sub.methods-more > summary > .fold-title { font-size: 1.0625rem; }
 .methods-rows .fold.is-sub.methods-more > summary > .fold-glyph { width: 22px; height: 22px; }
 .methods-rows .fold.is-sub.methods-more > summary > .fold-glyph::before, .methods-rows .fold.is-sub.methods-more > summary > .fold-glyph::after { width: 12px; }
-.methods-instrument:has(> .methods-more:last-child) { margin-bottom: 0; }
-.methods-instrument:has(> .methods-more:last-child) + .methods-more { margin-top: 0; }
+@supports selector(:has(a)) {
+  .methods-instrument:has(> .methods-more:last-child) { margin-bottom: 0; }
+  .methods-instrument:has(> .methods-more:last-child) + .methods-more { margin-top: 0; }
+}
 .methods-definition > .methods-rule:last-child, .methods-definition > .methods-instrument:last-child { padding-bottom: var(--s-5); }
 
 /* The pacing types: each shape's glyph beside its name, two to a row. */
