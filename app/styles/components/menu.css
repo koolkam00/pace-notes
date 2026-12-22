@@ -103,8 +103,10 @@
   }
   .main-nav > a:hover { color: var(--ink); }
   .main-nav > a:active { background: transparent; }
-  /* The ring is drawn 10 px inside the full-height link (a 44 px box), so its 10 px corners need 20 px here. */
-  .main-nav > a:focus-visible { outline-offset: -10px; border-radius: 20px; }
+  /* The ring is a box of its own, 44 px tall and as wide as the current page's underline: the word with its 12 px of
+     air at each side (December 22, 2026: an outline drawn 10 px inside the link had left 3 px beside the letters). */
+  .main-nav > a:focus-visible { outline: 0; }
+  .main-nav > a:focus-visible::before { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 22px); box-sizing: border-box; height: 44px; border: 2px solid var(--focus); border-radius: 10px; pointer-events: none; }
   .nav-name { font-family: var(--sans); font-size: .9375rem; font-weight: 500; line-height: 1; letter-spacing: 0; }
   .main-nav > a[aria-current] { color: var(--ink); }
   .main-nav > a[aria-current] .nav-name { text-decoration: none; }

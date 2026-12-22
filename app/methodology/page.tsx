@@ -1,4 +1,5 @@
 import InfoNext from '@/components/InfoNext';
+import CourseToc from '@/components/course/CourseToc';
 import RailBeats from '@/components/RailBeats.client';
 import MethodsAnalyses from '@/components/methods/MethodsAnalyses';
 import MethodsCharts from '@/components/methods/MethodsCharts';
@@ -13,7 +14,6 @@ import MethodsStories from '@/components/methods/MethodsStories';
 import MethodsTools from '@/components/methods/MethodsTools';
 import { Part, Topic, n } from '@/components/methods/shared';
 import { raceFiles } from '@/lib/nuggets/core';
-import { readingAttrs } from '@/lib/chapters';
 import { getInsightsManifest } from '@/lib/insights-server';
 import { STORIES, courseSpan, halfManifest, storyPublished } from '@/lib/stories';
 import { JsonLd, absoluteUrl, pageMetadata } from '@/lib/seo';
@@ -25,11 +25,12 @@ export const metadata = pageMetadata({
   path: '/methodology',
 });
 
-/** The five parts, for the "Jump to" row (phones and tablets; from 1180 px the rail lists them, RailBeats). */
-const PARTS: { id: string; label: string }[] = [
-  { id: 'data', label: 'Data' }, { id: 'definitions', label: 'Definitions' }, { id: 'calculations', label: 'Calculations' },
-  { id: 'limits', label: 'Limits' }, { id: 'downloads', label: 'Downloads' },
-];
+/**
+ * The five parts, for the pinned tabs (phones and tablets; from 1180 px the rail lists them, RailBeats): the course
+ * page's own component, so both pinned rows mark the part in view and keep its tab on screen (December 22, 2026: they
+ * were chips that never said where the reader was). As on a course page, the tabs take the place of a reading bar.
+ */
+const PARTS: [string, string][] = [['data', 'Data'], ['definitions', 'Definitions'], ['calculations', 'Calculations'], ['limits', 'Limits'], ['downloads', 'Downloads']];
 
 /**
  * schema.org Dataset for the aggregate story summaries (Dataset Search only). Every number is read from the
@@ -92,7 +93,7 @@ export default function MethodologyPage() {
   const half = halfManifest();
   // The races of the race list (copies set aside), the number #sources and #data-coverage print too.
   const races = raceFiles().summary.races.total.n;
-  return <div className="methods-page with-rail" {...readingAttrs('/methodology', 'How we know')}>
+  return <div className="methods-page with-rail">
     <aside className="rail methods-rail">
       <nav aria-label="On this page">
         <p className="rail-title">On this page</p>
@@ -113,9 +114,7 @@ export default function MethodologyPage() {
           <li>Every file is public, with no account: <a href="#downloads">the records and the code</a>.</li>
         </ul>
       </section>
-      <nav className="methods-jump" aria-label="Jump to a part">
-        <ol>{PARTS.map((part) => <li key={part.id}><a className="methods-jump-link" href={`#${part.id}`}>{part.label}</a></li>)}</ol>
-      </nav>
+      <CourseToc sections={PARTS} />
 
       <MethodsData />
       <MethodsDefinitions />
