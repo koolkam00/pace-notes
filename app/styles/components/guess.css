@@ -54,7 +54,7 @@
 .guess:not(.is-revealed) .guess-ruler { cursor: grab; }
 
 /* The marks: a ruler, or 100 dots. On the ruler, You labels the top row and the truth the row under it, both
-   directly above their marks; a comparison is a small filled dot named in the key below. */
+   directly above their marks; a comparison is a small filled dot named on the row under the scale's labels, from its own mark. */
 .guess-marks { position: relative; }
 .guess-ruler { position: relative; height: 76px; margin: 0 8px; }
 .guess-ruler-line { position: absolute; left: 0; right: 0; top: 48px; height: 1px; background: var(--rule-strong); }
@@ -67,11 +67,12 @@
 .guess-mark-label { position: absolute; transform: translateX(-50%); font-family: var(--sans); font-size: var(--t-direct); font-weight: 600; line-height: 16px; white-space: nowrap; color: var(--ink); }
 .guess-mark-label.is-you { top: 0; }
 .guess-mark-label.is-truth { top: 18px; color: var(--signal-ink); }
+.guess-mark-label.is-compare { top: 82px; font-weight: 500; color: var(--ink-2); }
+.guess-mark-label.is-compare.is-right { transform: translateX(-5px); }
+.guess-mark-label.is-compare.is-left { transform: translateX(calc(-100% + 5px)); }
+.guess-ruler:has(.is-compare) { height: 100px; }
 .guess-mark-label.at-start { transform: translateX(-6px); }
 .guess-mark-label.at-end { transform: translateX(calc(-100% + 6px)); }
-.guess-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 8px 0; font-size: var(--t-label); font-weight: 500; line-height: 1.3; color: var(--ink-2); }
-.guess-key span { display: inline-flex; align-items: center; gap: 6px; }
-.guess-key i { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); }
 
 /* A comparison's 100 beside the guess's (dots with a compare): two grids side by side where both fit 120 px (from a
    252 px column, so a 320 px phone keeps them on one screen with dots of about 11 px), else one under the other (200%
@@ -125,8 +126,8 @@
 
 /* Asking: the marks show only the guess. Revealed: the truth and the comparison arrive. */
 .guess:not(.is-revealed) .guess-mark.is-truth, .guess:not(.is-revealed) .guess-mark.is-compare { opacity: 0; transform: scale(.6); }
-.guess:not(.is-revealed) .guess-mark-label.is-truth, .guess:not(.is-revealed) .guess-key { opacity: 0; }
-.guess-mark-label, .guess-key { transition: opacity var(--d-reveal) var(--ease-out); }
+.guess:not(.is-revealed) .guess-mark-label.is-truth, .guess:not(.is-revealed) .guess-mark-label.is-compare { opacity: 0; }
+.guess-mark-label { transition: opacity var(--d-reveal) var(--ease-out); }
 .guess.is-revealed.is-skipped .guess-mark.is-you, .guess.is-revealed.is-skipped .guess-mark-label.is-you { display: none; }
 
 .guess-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); }

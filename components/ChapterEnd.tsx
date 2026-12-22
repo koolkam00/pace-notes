@@ -2,7 +2,8 @@ import EndStrip from './EndStrip';
 import NextCard, { FinishCard } from './NextCard';
 import NextDoor from './NextDoor';
 import PageFeedback from './PageFeedback';
-import { nextOf, placeOf, prevOf, type ReadingOf } from '@/lib/chapters';
+import { CHAPTERS, nextOf, placeOf, prevOf, type ReadingOf } from '@/lib/chapters';
+import { countWord } from '@/lib/nuggets/format';
 
 /** The pages read one after another: between them the way on is the night card. Every other page's is a ruled row. */
 const RESEARCH = ['story', 'analysis', 'explainer'];
@@ -36,9 +37,13 @@ export default function ChapterEnd({ path, readingOf, variant = 'story', track =
   const next = nextOf(path);
   // One way forward, one way back: a page whose way back is also its next card (the planner's off-chain tools) keeps the card only.
   const back = prevOf(path);
-  const prev = backTo ?? (back && !(next && back.href === next.page.href) ? { href: back.href, label: back.short } : null);
+  // A research page goes back to the contents, named for what it is on every page ("All twelve chapters", counted from the
+  // registry; December 22, 2026: the page before's short name, "Round numbers", said neither that it was the way back
+  // nor what it led to).
+  const research = 'page' in place && RESEARCH.includes(place.page.kind);
+  const prev = backTo ?? (research ? { href: '/research', label: `All ${countWord(CHAPTERS.length)} chapters` } : back && !(next && back.href === next.page.href) ? { href: back.href, label: back.short } : null);
   const reading = next && readingOf ? readingOf(next.opensChapter ? next.chapter.lead : next.page.nugget) : null;
-  const door = !!next && !('page' in place && RESEARCH.includes(place.page.kind));
+  const door = !!next && !research;
   return (
     <div className="chapter-end" {...(track ? { 'data-track-section': 'related' } : {})}>
       {card ? (
@@ -46,7 +51,7 @@ export default function ChapterEnd({ path, readingOf, variant = 'story', track =
           {next ? (door ? <NextDoor next={next} reading={reading} /> : <NextCard next={next} reading={reading} />) : <FinishCard />}
         </nav>
       ) : null}
-      <EndStrip back={prev ? { href: prev.href, label: prev.label, ...(backTo ? {} : { sr: 'Previous:' }) } : null} chain feedback={feedback} />
+      <EndStrip back={prev ? { href: prev.href, label: prev.label, ...(backTo ? {} : { sr: research ? 'Back:' : 'Previous:' }) } : null} chain feedback={feedback} />
     </div>
   );
 }

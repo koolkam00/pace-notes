@@ -1,9 +1,10 @@
 import Reading from '@/components/ui/Reading';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import Values, { AllNumbers } from '@/components/ui/Values';
-import ShareBar from '@/components/viz/ShareBar';
+import ShareBar, { type ShareSegment } from '@/components/viz/ShareBar';
 import ChapterRail from '@/components/ChapterRail';
 import ChapterEnd from '@/components/ChapterEnd';
+import PageActions from '@/components/share/PageActions';
 import Columns from '@/components/viz/Columns';
 import { Beat, Say } from '@/components/analysis/Shell';
 import { getStudyEvidence } from '@/lib/research-data';
@@ -42,9 +43,9 @@ export default function Page() {
   const rows = study?.timing.charts[0]?.rows ?? [];
   const total = rows.reduce((s, r) => s + Number(r.episodes ?? 0), 0) || 1;
   const late = rows.filter((r) => Number(r.label) >= 30).reduce((s, r) => s + Number(r.episodes ?? 0), 0);
-  const segments = [
-    // Ordinal 2 then 3: ordinal 1 is under 3:1 on paper and on night.
-    ...rows.filter((r) => Number(r.label) < 30).map((r, i) => ({ id: String(r.label), label: sectionLabel(Number(r.label), Number(r.label) + 5), share: Number(r.episodes) / total, display: pct(Number(r.episodes) / total), tone: (i ? 3 : 2) as 2 | 3 })),
+  // The two earlier sections are context, in one quiet tone, each named under its own segment.
+  const segments: ShareSegment[] = [
+    ...rows.filter((r) => Number(r.label) < 30).map((r) => ({ id: String(r.label), label: sectionLabel(Number(r.label), Number(r.label) + 5), share: Number(r.episodes) / total, display: pct(Number(r.episodes) / total), tone: 'quiet' as const })),
     // The big figure states this share, so the orange segment is named in place without it ("30K or later"): the reading
     // is on the bar, not carried across from the figure.
     { id: 'late', label: '30K or later', share: late / total, display: '', tone: 'signal' as const },
@@ -72,13 +73,14 @@ export default function Page() {
             dek={Number.isFinite(rate) ? `${capitalize(approxWords(rate, 'finishes'))} had one.` : 'Where sustained slowdowns began.'}
             figure={onset.figure ? { ...onset.figure } : undefined}
             unitLine={<>of the {count(total)} <Link href={onset.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdowns</Link></>}
-            instrument={<ShareBar segments={segments} inside={false} label={barLabel} />} />
+            instrument={<ShareBar segments={segments} labels="each" title="Where they began, share of all sustained slowdowns" label={barLabel} />} />
+          <PageActions path={PATH} title="Sustained slowdown in the marathon" />
         </section>
         {first ? (
           <Beat id="history" track="chapter-1" label="Earlier best" title={history}>
             {/* The accent is the H2's: the slowest band's share, the end the gradient rises to. */}
-            <Columns items={bands.map((r, i) => ({ id: String(i), label: bestLabel(String(r.label)), value: Number(r.value), display: pct(Number(r.value) / 100), tone: i === bands.length - 1 ? 'signal' : 'ink' }))}
-              max={Math.ceil(Math.max(...bands.map((r) => Number(r.value))) / 10) * 10 + 5}
+            <Columns items={bands.map((r, i) => ({ id: String(i), label: bestLabel(String(r.label)), value: Number(r.value), display: pct(Number(r.value) / 100), tone: i === bands.length - 1 ? 'signal' : 'quiet' }))}
+              axisTitle="Share with a sustained slowdown, by earlier best"
               label={`Sustained slowdown by earlier recorded best: ${bands.map((r) => `${r.label} ${pct(Number(r.value) / 100)}`).join(', ')}`} />
           </Beat>
         ) : null}

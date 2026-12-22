@@ -43,8 +43,8 @@
 }
 
 @media (min-width: 600px) {
-  .linked-row { grid-template-columns: 11rem minmax(0, 1fr) 8.5rem; grid-template-areas: "group group group" "label track words"; }
+  .linked-row { grid-template-columns: 11rem minmax(0, 1fr) var(--words, 10rem); grid-template-areas: "group group group" "label track words"; }
   .linked-row-track { margin-top: 0; }
-  .linked-rows-scale { grid-template-columns: 11rem minmax(0, 1fr) 8.5rem; column-gap: var(--s-3); }
+  .linked-rows-scale { grid-template-columns: 11rem minmax(0, 1fr) var(--words, 10rem); column-gap: var(--s-3); }
   .linked-rows-spacer { display: block; }
 }

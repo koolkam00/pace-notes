@@ -23,4 +23,7 @@
 .dot-grid-key span { display: inline-flex; align-items: center; gap: 8px; }
 .dot-grid-key i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--fill-quiet); box-shadow: inset 0 0 0 1px var(--mark-quiet); }
 .dot-grid-key i.is-ink { background: var(--ink); box-shadow: none; }
+/* The two parts named under the ends they fill: the lit dots from the left, the rest to the last row's end. */
+.dot-grid-ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }
+.dot-grid-ends b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 .dot-grid-key i.is-signal { background: var(--signal); box-shadow: none; }

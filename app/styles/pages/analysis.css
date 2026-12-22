@@ -62,16 +62,12 @@
    band: they give way, and the readout keeps every gap in words. */
 @container (max-width: 239.98px) { #sweet-spot .viz-frame .grid-label { display: none; } }
 
-/* A few columns (six or fewer) on a wide screen: in a beat they run the figure's whole width, as every other figure on
-   the page, with wider columns so they still read as one group (December 22, 2026; until then the figure stopped at
-   480 px, and /slowdown's plot and table ended short of the rules around them). On the answer card the card narrows. */
+/* A few columns (six or fewer) keep to a width they fill (components/viz/Columns.tsx); on the answer card the card itself
+   narrows to the plot, so no night void sits beside them, and its "All numbers" keeps the card's right edge. */
 @supports selector(:has(a)) {
   @media (min-width: 900px) {
-    /* On the answer card the card itself narrows to the plot, so no night void sits beside the columns, and its "All
-       numbers" keeps the card's right edge. */
     .analysis-hero .answer-stack:has(.viz-frame.columns):not(:has(.column ~ .column ~ .column ~ .column ~ .column ~ .column ~ .column)) { max-width: 36rem; }
-    .analysis-beat .viz-frame.columns:not(:has(.column ~ .column ~ .column ~ .column ~ .column ~ .column ~ .column)) .column rect { width: 56px; transform: translateX(-28px); }
-    .analysis-beat .viz-frame.columns:not(:has(.column ~ .column ~ .column ~ .column ~ .column ~ .column ~ .column)) .column .column-foot { transform: translate(-28px, -3px); }
+    .analysis-hero .viz-frame.columns { max-width: none !important; }
   }
 }
 

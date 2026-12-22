@@ -53,7 +53,9 @@ export function Baseline({ y = 1 }: { y?: number }) {
 }
 
 /** A reference line across the plot: solid ink for zero, 1× or an own average; dashed for even pace, expected or typical. */
-export function RefLine({ y, dashed = false, label, side = 'right', at, below = false, inset = 0, labelClass }: {
+export function RefLine({ y, dashed = false, label, side = 'right', at, below = false, inset = 0, labelClass, tone }: {
+  /** The line the sentence is about. */
+  tone?: 'signal';
   y: number; dashed?: boolean; label?: string; side?: 'left' | 'right';
   /** A width class for the label (`w240`): it hides below that plot width; the line stays. */
   labelClass?: string;
@@ -68,8 +70,8 @@ export function RefLine({ y, dashed = false, label, side = 'right', at, below = 
   const right = at === undefined && side !== 'left';
   return (
     <g>
-      <line className={dashed ? 'ref-line is-dashed' : 'ref-line'} x1="0" x2="100%" y1={pc(y)} y2={pc(y)} />
-      {label ? <text className={`viz-label is-quiet is-sm${labelClass ? ` ${labelClass}` : ''}`} x={lx} y={pc(y)} dx={right && inset ? -inset : undefined} dy={below ? 15 : -6} textAnchor={right ? 'end' : 'start'}>{label}</text> : null}
+      <line className={`ref-line${dashed ? ' is-dashed' : ''}${tone ? ' is-signal' : ''}`} x1="0" x2="100%" y1={pc(y)} y2={pc(y)} />
+      {label ? <text className={`viz-label ${tone ? 'is-signal' : 'is-quiet is-sm'}${labelClass ? ` ${labelClass}` : ''}`} x={lx} y={pc(y)} dx={right && inset ? -inset : undefined} dy={below ? 15 : -6} textAnchor={right ? 'end' : 'start'}>{label}</text> : null}
     </g>
   );
 }

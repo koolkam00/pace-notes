@@ -25,7 +25,9 @@ export default function Fingerprints({ x, xDomain, courses, typical, common, com
   const all = [...typical, ...courses.flatMap((c) => c.curve), 0];
   const lo = Math.floor(Math.min(...all)) - 1, hi = Math.ceil(Math.max(...all)) + 1;
   const y = yScale(lo, hi, { top: 0.14, bottom: 0.04 });
-  const peakOf = (curve: number[]) => curve.indexOf(Math.max(...curve));
+  // The last section, 40K to the finish, is no 5K: a course slowest there is read by its slowest 5K (December 22, 2026: a
+  // fourth dot stood there with no name beside the three the sentence leaves out).
+  const peakOf = (curve: number[]) => { const fives = curve.slice(0, -1); return fives.indexOf(Math.max(...fives)); };
   const peaks = courses.map((c) => ({ c, k: peakOf(c.curve) }));
   const dots = peaks.map(({ c, k }) => ({ id: c.id, label: c.label, k, x: sx(x[k]), y: y(c.curve[k]), on: k === common }));
   // The courses whose slowest 5K is the common section are one bracket over that column (round 4: 25 orange dots
@@ -47,6 +49,9 @@ export default function Fingerprints({ x, xDomain, courses, typical, common, com
   const cue = [0.02, 0.06, 0.1].map((cx) => ({ x: cx, y: 8 / height, r: 8 }));
   const avoid = [...off.map((d) => ({ x: d.x, y: d.y, r: 5 })), ...typical.map((v, i) => ({ x: sx(x[i]), y: y(v), r: 3 })), ...cue,
     ...(bracket ? [0, 0.25, 0.5, 0.75, 1].map((f) => ({ x: bracket.x, y: bracket.y0 + f * (bracket.y1 - bracket.y0), r: 6 })) : [])];
+  // The ink line's own name, on its fastest stretch, where the courses run closest together under it.
+  const calm = typical.indexOf(Math.min(...typical));
+  items.push({ id: 'typical', text: 'Typical course', x: sx(x[calm]), y: Math.max(y(typical[calm]), ...courses.map((c) => y(c.curve[calm]))), priority: 3, tone: 'ink', size: 13, prefer: 'below' });
   const placed = placeLabels(items, { height, avoid });
   const pts = (values: number[]) => values.map((v, i) => [sx(x[i]), y(v)] as [number, number]);
   const plot = (
@@ -73,8 +78,7 @@ export default function Fingerprints({ x, xDomain, courses, typical, common, com
   return (
     <ChartFrame className="fingerprints" label={label} height={height} heightMd={heightMd} plot={plot}
       axis={<Axis ticks={xTicks.map((t) => ({ x: sx(t.value), label: t.label }))} />}
-      keys={[{ label: 'Typical course', mark: 'line' }, { label: 'Each course', mark: 'line', tone: 'quiet' },
-        ...(off.length ? [{ label: 'Slowest 5K elsewhere', mark: 'dot' as const }] : [])]}
+      axisTitle="Pace in each section against the course's own average. Each line is a course."
       values={values} />
   );
 }

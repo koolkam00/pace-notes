@@ -37,9 +37,10 @@ export default function KickBody() {
   const gTop = Math.max(10, Math.ceil(Math.max(...gap) / 10) * 10);
   const lowAt = gap.indexOf(Math.min(...gap)), highAt = gap.indexOf(Math.max(...gap));
 
+  const all = Number(twins.values.median_gap_s) / 60;
+
   // The warning sign: the middle section the data reports, by how much slower it ran than early pace.
   const w = data.warning[Math.floor(data.warning.length / 2)];
-  const wTop = Math.ceil(Math.max(...w.rows.map((r) => r.later)) * 10) / 10;
 
   // The last stretch: the share running each section faster than the one before, for finishes with a sustained
   // slowdown (the H2's share): the final section, and the band of every section before it (every section in the table).
@@ -79,12 +80,13 @@ export default function KickBody() {
                 { x: cx[highAt], y: gap[highAt], text: `+${Math.round(gap[highAt])} min`, tone: 'ink', priority: 3, prefer: 'above' },
               ],
               points: [{ x: cx[lowAt], y: gap[lowAt], kind: 'compare' }, { x: cx[highAt], y: gap[highAt], kind: 'compare' }] }]}
-            // The H1's minutes (every pace together, matched on race, recorded gender and pace through 20K) as one ink
-            // line across the bands, so the number the H1 names is drawn where the reader's eye already is.
-            refs={twins.guard ? [{ value: Number(twins.values.median_gap_s) / 60, label: `All paces · +${Math.round(Number(twins.values.median_gap_s) / 60)} min` }] : []}
+            // The H1's minutes (every pace together, matched on race, recorded gender and pace through 20K) as the one
+            // orange line across the bands, so the number the H1 names is the one the eye finds.
+            refs={twins.guard ? [{ value: all, label: `All paces, +${Math.round(all)} min`, tone: 'signal' }] : []}
             xTicks={[180, 240, 300, 360].filter((v) => v > cost[0].lo_min && v < cost[cost.length - 1].lo_min + width).map((v) => ({ value: v, label: `${hm(v)} pace` }))}
-            // No gridline: the labels on the line give its ends, and the area stands on the zero line.
-            yTicks={[]}
+            title="Minutes later at the finish, by pace through 20K"
+            // Every ten minutes; the H1's own line stands in for the gridline beside it.
+            yTicks={Array.from({ length: gTop / 10 }, (_, i) => (i + 1) * 10).filter((v) => !twins.guard || Math.abs(v - all) > 2).map((v) => ({ value: v, label: `${v} min` }))}
             axisTitle={{ start: 'Pace through 20K, as a finish time' }}
             label={`Minutes later at the finish after a sustained slowdown, for each pace through 20K: ${Math.round(Number(bands.values.low_s) / 60)} to ${Math.round(Number(bands.values.high_s) / 60)} minutes, ${Math.round(Number(twins.values.median_gap_s) / 60)} across every pace.`} />
         )}>
@@ -93,7 +95,7 @@ export default function KickBody() {
       </StoryHero>
 
       <Beat id="warning" track="chapter-1" label="The warning sign" title={warning}>
-        <Columns max={wTop} items={w.rows.map((r, i) => ({ id: r.label, label: r.label.replace(/ slower$/, '').replace(/% /, '%'), value: r.later, display: pct(r.later), tone: i === w.rows.length - 1 ? 'signal' : 'ink' }))}
+        <Columns axisTitle="Share that went on to a sustained slowdown" items={w.rows.map((r, i) => ({ id: r.label, label: r.label.replace(/ slower$/, '').replace(/% /, '%'), value: r.later, display: pct(r.later), tone: i === w.rows.length - 1 ? 'signal' : 'quiet' }))}
           label={`How often each pace at ${sectionName(w.after)}, against the 5–20K pace, was followed by a sustained slowdown: from ${pct(w.rows[0].later)} to ${pct(w.rows[w.rows.length - 1].later)}.`}
           caption={`Pace at ${sectionName(w.after)} against the 5–20K pace`} />
       </Beat>
@@ -103,7 +105,7 @@ export default function KickBody() {
         {/* Staying slow is drawn in ink, never the accent (slower is never orange); the H2 gives the share. Ten by ten
             across the column on a phone; one wide band of 25 by 4 from 900 px, so it spans the measure. */}
         <DotGrid lit={s.stay * 100} compare className="is-band" label={`Of 100 finishes at sustained-slowdown pace over ${sectionName(s.source)}, ${Math.round(s.stay * 100)} stayed that slow over ${sectionName(s.target)}.`}
-          caption={<span className="dot-grid-key"><span><i className="is-ink" />Stayed that slow</span><span><i />Did not</span></span>} />
+          caption={<span className="dot-grid-ends"><span><b>{Math.round(s.stay * 100)}</b> stayed that slow</span><span><b>{100 - Math.round(s.stay * 100)}</b> did not</span></span>} />
       </Beat>
 
       {/* A scale, not a second set of columns (round 5: two near-identical bar charts on one page): the last stretch's
@@ -122,11 +124,11 @@ export default function KickBody() {
           runner was seen in another recorded marathon within two years. Only the difference is read. */}
       <Beat id="seen-again" track="chapter-4" label="Seen again" title={seen}
           dek="For records linked by name, at the same race, recorded sex and finish time: another recorded marathon within two years.">
-          <Columns max={Math.ceil(Math.max(back.with_slowdown.share, back.matched_without.share) * 10) / 10 + 0.05}
+          <Columns axisTitle="Share seen in another recorded marathon within two years"
             items={[{ id: 'with', label: 'With a slowdown', value: back.with_slowdown.share, display: pct(back.with_slowdown.share), tone: seen.guard ? 'signal' : 'ink' },
-              { id: 'without', label: 'Without', value: back.matched_without.share, display: pct(back.matched_without.share), tone: 'ink' }]}
+              { id: 'without', label: 'Without', value: back.matched_without.share, display: pct(back.matched_without.share), tone: 'quiet' }]}
             label={`Seen in another recorded marathon within ${back.within_years} years: ${pct(back.with_slowdown.share)} of finishes with a sustained slowdown, against ${pct(back.matched_without.share)} of matched finishes without one.`}
-            caption="Seen in another recorded marathon within two years" height={140} heightMd={170} />
+            height={140} heightMd={170} />
         </Beat>
 
       <Moved id="bank" href="/analyses/starting-pace">Fast starts and what followed are now on Starting pace.</Moved>

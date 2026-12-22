@@ -9,7 +9,18 @@
 .story-hero-beat .reading { padding-top: var(--page-top); }
 .story-hero-beat .reading-rule { margin: var(--s-5) 0; }
 .story-hero-beat .reading-instrument { max-height: none; }
+/* A scale under its figure runs the page's width at every size (December 22, 2026: from 600 to 899 px it stopped at 34rem,
+   544 px of a 706 px column, while the beats under it ran on). */
+.story-hero-beat .reading.is-stacked .reading-instrument { max-width: var(--measure-figure); }
+@media (max-width: 899.98px) { .story-hero-beat .reading-instrument { max-width: none; } }
 .story-hero-beat .reading-instrument > .viz-frame { margin: 0; }
+/* An opener whose instrument is its figure (a readout, a chart): it follows the hairline at the rule's own gap. */
+.story-hero-beat .reading-figure:empty { display: none; }
+.story-hero-beat .reading-figure:empty + .reading-main { margin-top: 0; }
+.story-hero-beat .viz-frame.is-hero .readout-value { font-size: var(--t-figure-l); line-height: .95; }
+.story-hero-beat .viz-frame.is-hero .readout-unit { font-size: 1rem; font-weight: 500; }
+.story-hero-beat .readout-note { margin: 0 0 var(--s-5); max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+@media (min-width: 900px) { .story-hero-beat .readout-note { font-size: var(--t-body); } }
 /* A bare opener (the race replay: the H1, then the replay as its reading) has no hairline: the night band follows the
    H1 after the usual gap between a heading and its figure. */
 .story-hero-beat.is-bare .reading-rule { display: none; }
@@ -101,10 +112,10 @@
 .viz-frame .river-stream { fill: var(--fill-quiet); stroke: var(--mark-quiet); stroke-width: 1; }
 .viz-frame .river-seam { fill: none; stroke: var(--mark-quiet); stroke-width: 1; }
 .viz-frame .river-on { fill: var(--signal); stroke: var(--paper); stroke-width: 1; }
-/* The named stream's share at its wide end sits on a raised tab: ink text, readable on a thin stream or a wide one. */
-.viz-frame .river-tab { fill: var(--paper-raised); }
+/* The named stream's name and share stand on its own orange, in the dark ink in both themes (4.7:1 on it or better). */
+.viz-frame .river-end.is-on { fill: var(--night); }
 .viz-frame .river-end { font-family: var(--sans); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; fill: var(--ink); }
-/* The neighbouring stream's name, inside its own band. */
+/* The other streams' names, inside their own bands where they are widest. */
 .viz-frame .river-other { font-family: var(--sans); font-size: 13px; font-weight: 500; fill: var(--ink); }
 
 /* The waffle sits on the column's left edge like every other figure on a story, not centred in it. */
@@ -263,7 +274,6 @@
   /* A stacked opener's instrument (a scale) runs under its figure across the story's measure, one unit with it, its
      direct labels and ticks a step larger so the scale reads with the figure rather than as fine print (round 6; the
      labels are placed at the phone's narrowest plot, so the wider one leaves them room). */
-  .story-hero-beat .reading.is-stacked .reading-instrument { max-width: var(--measure-figure); }
   .story-hero-beat .reading.is-stacked .viz-frame.ruler .viz-label { font-size: 15px; }
   .story-hero-beat .reading.is-stacked .viz-frame.ruler .tick { font-size: 13px; }
   .type-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
