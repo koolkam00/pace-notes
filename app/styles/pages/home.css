@@ -116,7 +116,7 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
 .home-plan select { appearance: none; -webkit-appearance: none; background-image: none; padding-right: 30px; text-overflow: ellipsis; cursor: pointer; }
 /* The longest names (HomeDoors LONG_CITY) a size smaller, so the visitor's own choice is never cut off; never under the
    16 px that keeps iOS from zooming. */
-.home-plan select:has(option[data-long]:checked) { font-size: 1rem; }
+@supports selector(:has(a)) { .home-plan select:has(option[data-long]:checked) { font-size: 1rem; } }
 /* The select's chevron: two strokes, drawn by the cell. */
 .home-plan-field.is-course::after { content: ''; position: absolute; right: 14px; bottom: 22px; width: 8px; height: 8px; border-right: 2px solid var(--night-ink-2); border-bottom: 2px solid var(--night-ink-2); transform: rotate(45deg); pointer-events: none; }
 .home-plan select option { color: var(--ink); background: var(--paper-raised); }
@@ -183,7 +183,7 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
 .home-finding-bars { margin-top: var(--s-5); }
 .home-finding-axis { margin: 0 0 10px; font-size: var(--t-label); line-height: 17px; color: var(--ink-3); }
 /* The bars, and over them the pair's two labels, which meet where the pair does (--meet, set by the page). */
-.home-finding-plot { --pair: 40px; position: relative; height: 144px; padding-top: var(--pair); }
+.home-finding-plot { --pair: 40px; --meet: 50%; --bar: 0%; --after: 1; position: relative; height: 144px; padding-top: var(--pair); }
 .home-finding-pair { position: absolute; inset: 0 0 auto; height: calc(var(--pair) - 6px); margin: 0; font-size: var(--t-label); line-height: 17px; color: var(--ink-2); }
 .home-finding-pair span { position: absolute; top: 0; white-space: nowrap; }
 .home-finding-pair b { display: block; font-family: var(--figure); font-size: 1rem; font-weight: 660; line-height: 17px; letter-spacing: -.01em; font-variant-numeric: tabular-nums lining-nums; }
