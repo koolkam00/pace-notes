@@ -189,7 +189,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     const { under_double_plus_min: under } = readHalf('linked.json').overall;
     const steps = [0, 10, 20, 30, 40];
     return {
-      sentence: 'of marathons came in under double the half marathon before them.',
+      sentence: 'of marathons came in under double the half marathon before them, in records linked by name.',
       art: chart('Marathons under double the half before them, and under double plus 10 to 40 minutes', {
         form: 'bars', x: { min: 0, max: 1, fmt: 'share' }, fmt: 'share',
         rows: steps.map((m) => ({ label: m ? `+ ${m} min` : 'Under double', value: under[String(m) as keyof typeof under], tone: (m ? 'ink2' : 'signal') as Tone })),
