@@ -517,6 +517,11 @@ for (const page of pages) {
     else if (size.width !== 1200 || size.height !== 630) fail('og-image', where, `${url.pathname} is ${size.width}x${size.height}, not 1200x630`);
   }
   // The share row and the page's own card (the site-ten spec, section 6).
+  // 2026-12-22: the research pages with no card of their own share from the same one row, under the opening figure.
+  if (/^\/(finish-times|slowdown)$/.test(page.path) && !SHARE_PAGES.has(page.path)) {
+    const rows = (page.html.match(/data-share-row/g) || []).length;
+    if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
+  }
   if (SHARE_PAGES.has(page.path) && !page.notFound) {
     const card = SHARE_PAGES.get(page.path);
     const rows = (page.html.match(/data-share-row/g) || []).length;
