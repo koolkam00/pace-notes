@@ -41,6 +41,7 @@
 /* The part of a half histogram its sentence counts, in the signal; its share is written over it, in two lines where the
    plot is under 240 px wide. */
 .half-page .viz-frame .half-words { font-size: 12px; }
+@container (max-width: 239.98px) { .half-histogram .frame-axis-title { margin-bottom: 14px; } }
 .half-page .viz-frame .half-under { fill: var(--signal); }
 /* The same city's half and marathon: each row's two shares ("26% · 45%") need a wider value column than the form's
    4.5rem, and the city names need only their own width ("Amsterdam"), so the track gets the rest (about 170 px on a
