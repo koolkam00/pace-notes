@@ -1,0 +1,29 @@
+/* The pinned section tabs (components/course/CourseToc.tsx), on a course page and, under 1180 px, on How we know: the
+   sections as a row of text tabs on the page ground, 48 px tall, the one in view underlined in ink. It stays under the
+   header, and at the top of the screen while the header is away (under 1000 px it slides off as the reader scrolls
+   down; header.css), moving with it. Neither page has a reading bar, so nothing else takes that place. Moved here from
+   pages/course.css on December 22, 2026, when How we know took the same tabs. */
+.course-toc {
+  position: sticky; top: var(--header-h); z-index: calc(var(--z-header) - 1);
+  background: var(--paper); box-shadow: 0 0 0 100vmax var(--paper), 0 1px 0 100vmax var(--rule); clip-path: inset(0 -100vmax -1px);
+  transition: top calc(1ms + 279ms * var(--motion)) var(--ease-out);
+}
+.site-header[data-hidden] ~ main .course-toc { top: 0; }
+/* While the row has more to its right (CourseTabs sets data-more), its trailing edge fades, so a tab cut at the
+   screen's edge reads as "more this way". */
+.course-toc ul[data-more] { -webkit-mask-image: linear-gradient(to left, transparent, var(--ink) 56px); mask-image: linear-gradient(to left, transparent, var(--ink) 56px); }
+.course-toc ul { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+.course-toc ul {
+  display: flex; gap: 14px; margin-block: 0; padding-block: 0; list-style: none; white-space: nowrap;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.course-toc ul::-webkit-scrollbar { display: none; }
+.course-toc li { flex: none; margin: 0; }
+.course-toc-tab {
+  display: inline-flex; align-items: center; min-height: 48px; min-width: 44px; padding: 0 4px;
+  font-size: .9375rem; font-weight: 550; color: var(--ink-3); text-decoration: none;
+  transition: color var(--d-quick) var(--ease-out);
+}
+.course-toc-tab:hover { color: var(--ink); text-decoration: none; }
+.course-toc-tab[aria-current] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.course-toc-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

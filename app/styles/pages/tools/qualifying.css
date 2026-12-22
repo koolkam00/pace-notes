@@ -102,7 +102,7 @@
 .qualifying-cutoff-chart svg .qualifying-margin-label { font-weight: 600; fill: var(--signal-ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
 
 /* ---------- Every race's own page (the checker and each race page) ---------- */
-.qrace-more { display: grid; gap: var(--s-3); margin: var(--s-7) 0 0; max-width: var(--measure-figure); }
+.qrace-more { display: grid; gap: var(--s-3); margin: var(--s-7) 0 0; }
 .qrace-more > * { margin: 0; }
 .qrace-links { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .qrace-links li { margin: 0; border-bottom: 1px solid var(--rule); }
@@ -121,6 +121,8 @@
   .qualifying-race > summary { grid-template-columns: minmax(0, 38%) minmax(0, 1fr) 7.5rem; }
   .qualifying-races-axis { padding-right: calc(7.5rem + var(--s-3)); }
 }
+/* Six races in two rows of three across the page (December 22, 2026: two columns had stopped at 832 px of 1,200). */
+@media (min-width: 900px) { .qrace-links { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 56px; } }
 @media (max-width: 359.98px) {
   .qualifying-race > summary { grid-template-columns: minmax(0, 1fr) auto; }
   .qualifying-race-track { grid-column: 1 / -1; grid-row: 2; }
