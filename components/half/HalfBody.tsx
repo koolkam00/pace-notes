@@ -90,8 +90,8 @@ export default function HalfBody() {
       <Values key="under" bare id="hf-under" caption="Half finishes under each time: all, recorded women’s and recorded men’s"
         columns={[{ key: 't', label: 'Under' }, { key: 'a', label: 'All' }, { key: 'f', label: 'Women’s' }, { key: 'm', label: 'Men’s' }]}
         rows={marks.map((u) => [hm(u.s / 60), pct(u.all, 1), pct(u.F, 1), pct(u.M, 1)])} reading={markIndex(OPEN_MARK)} />,
-      <Values key="crowd" bare id="hf-crowd" caption="The minute before each round time, against the smooth curve"
-        columns={[{ key: 'k', label: 'Before' }, { key: 'r', label: '× curve' }, { key: 'b', label: 'Minute before' }, { key: 'e', label: 'Curve' }, { key: 'a', label: 'Minute after' }, { key: 'c', label: '95% interval' }]}
+      <Values key="crowd" bare id="hf-crowd" caption="The minute before each round time, against what the minutes around it suggest"
+        columns={[{ key: 'k', label: 'Before' }, { key: 'r', label: 'Ratio' }, { key: 'b', label: 'Minute before' }, { key: 'e', label: 'Suggested' }, { key: 'a', label: 'Minute after' }, { key: 'c', label: '95% interval' }]}
         rows={field.marks.map((m) => [m.mark, ratio(m.ratio, 2), count(m.minute_before), count(m.expected_minute_before), count(m.minute_after), `${ratio(m.ratio_ci95[0], 2)} to ${ratio(m.ratio_ci95[1], 2)}`])}
         reading={field.marks.findIndex((m) => m.minutes === READING_MARK)} />,
       ...(bands ? [
@@ -112,7 +112,7 @@ export default function HalfBody() {
       ...(pacing ? [<HalfPacingTable key="pace" />] : []),
     ]}>
       <StoryHero path={HALF_PATH} crumbs={<HalfCrumbs />} title={sentenceOf(reading)} id="finish-times" label="Finish times" stacked fallback={!reading.guard}
-        dek={reading.guard ? deks.fieldUnit.replace(/’s (?=\d)/g, '’s\u00a0') : undefined}
+        dek={reading.guard ? deks.fieldUnit.replace(/ (?=\d)/g, '\u00a0') : undefined}
         instrument={(
           // One idea: the H1's share is the filled area, and the medians are one plain line under it. Until December 22,
           // 2026 the median stood over the plot as a giant figure, a second number beside the H1's.
@@ -150,7 +150,7 @@ export default function HalfBody() {
 
       <Beat id="crowd" track="chapter-2" label="Round times" title={crowd} dek={deks.crowd ?? undefined}>
         <RatioDots marks={field.marks} signal={READING_MARK}
-          label={`Finishes in the minute before each round time, against the smooth curve: ${field.marks.map((m) => `${m.mark} ${ratio(m.ratio, 2)}`).join(', ')}.`} />
+          label={`Finishes in the minute before each round time, against what the minutes around it suggest: ${field.marks.map((m) => `${m.mark} ${ratio(m.ratio, 2)}`).join(', ')}.`} />
         {/* The way on to the marathon's round times, a pointer with no figure of its own (spec 3.4), as the half story's
             line to this page is (post-merge review, round 3, October 31, 2026: a marathoner asking "is 2:00 like 4:00?"
             had no way there but the menu). */}

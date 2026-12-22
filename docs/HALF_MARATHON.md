@@ -630,6 +630,16 @@ Where an earlier section differs, this one is what is built.
 
 - **Pacing is a beat like the others.** `HalfPacing` stands after "Two distances" and before the tables; its table is one of the four in the page's one Tables fold, under its own scope line and its own chip "Includes unverified half results". The page no longer has a chart under its tables. Its id (`chapter-5`), guards, words and counts are unchanged.
 - **The split histograms** (`Silhouette`, finishes under 2:00 and pacing) set the reading's name to the left of the split line, over the area it counts, and name the other side at the right ("over 2:00", "slower"). Under 240 px of plot the names take two lines. The axis runs past its last label.
-- **`half.crowd`'s dek** says the finishes in the minute and about how many more that is than the smooth curve expects, both from `field.json`; it no longer adds that 1:30 stood taller against its curve, which the dots show.
+- **`half.crowd`'s dek** names 2:00 alone; the other marks' ratios, 1:30's included, stand beside their dots.
 - **Two fallback headings are labels**, not sentences that sound like findings: "Women’s share, marathon and half" (`half.cities`) and "Your half, and the marathon after it" (the pairs' beat). They still state no reading (rule 13).
 - **`/stories/half-to-full` has one "Save image" in its opening row** (the story's own card, the share under double). The second one under "Half by half" is gone: it saved `half-double`, the same finding again, under a chart of something else. The card stays in the build and in `docs/CHARTS_INSTAGRAM.md`; `half-same-half` still follows the guess's answer.
+
+## Plain words on /half (December 22, 2026, review round 3)
+
+The words changed; the numbers, guards and fallbacks did not (figures of `pace-notes-marathon-half-20261113-1113`).
+
+- The line under the H1 is two sentences: "The typical half took 1:57. For women it was 2:08, for men 1:52." ("recorded women's 2:08, men's 1:52" had no noun.)
+- The share's name on the opening histogram ("55% under 2:00") ends 8 px left of the 2:00 edge, just over the filled bars. It stood right of the edge, over the finishes the share leaves out. The pacing histogram's follows the same rule.
+- Beat 2's heading: "The minute before 2:00 held 1.21× as many finishes as expected." Its line says from what: "17,029 finishes came in at 1:59, where the minutes around it suggest about 14,100: the most extra finishes before any round time." The other four marks are left to the chart, which prints each. The expected count is the same smooth curve as before, and "smooth curve" is said on /methodology only. It is a comparison with that count, never with the minute after.
+
+`scripts/nuggets/half.cjs` recounts each sentence.

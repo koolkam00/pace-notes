@@ -1,8 +1,6 @@
-import ChainFrame from '@/components/ChainFrame';
-import ChapterEnd from '@/components/ChapterEnd';
+import EndStrip from '@/components/EndStrip';
 import ReportView from '@/components/report/ReportView';
-import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
-import { readingOf } from '@/lib/nuggets';
+import { parentOf } from '@/lib/chapters';
 import { pageMetadata } from '@/lib/seo';
 import { reportData } from '@/lib/split-check-server';
 
@@ -17,12 +15,11 @@ export const metadata = pageMetadata({
 
 export default function ReportPage() {
   // The race is read from the address in the browser (s, course, g and via); the build supplies only the verified file
-  // hashes, the opening groups, the pacing-type cohort and the course names. The closing stack leads on to chapter 11
-  // and back to /runners; it is not a tracked section here (the page's one section is `report`, docs/ANALYTICS.md).
-  // From 1180 px it sits in the chain's frame beside chapter 10's rail, so the chapter keeps one left edge from the
-  // split check to the report (round 5: the report dropped to the page's own edge).
-  return <ChainFrame path="/report"><div className="report-page">
-    <ReportView data={reportData()} crumbs={<ChapterCrumbs path="/report" />} />
-    <ChapterEnd path="/report" readingOf={readingOf} track={false} />
-  </div></ChainFrame>;
+  // hashes, the opening groups, the pacing-type cohort and the course names. One race's own sheet, not a chapter to read
+  // (December 22, 2026): no chapter line, no rail and no next card, so it starts at the page's left edge and ends on the
+  // way back to the search and "Was this useful?". The page's one tracked section is `report` (docs/ANALYTICS.md).
+  return <div className="report-page">
+    <ReportView data={reportData()} />
+    <div className="chapter-end"><EndStrip back={parentOf('/report')} /></div>
+  </div>;
 }

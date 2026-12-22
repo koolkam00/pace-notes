@@ -20,7 +20,7 @@ import { chunkLoadFailed } from '@/lib/chunk-reload';
 import { isCopyEdition, type CopyEdition } from '@/lib/duplicate-editions-shared';
 import type { ReportData } from '@/lib/report';
 import { linkedYearOf, type LinkedYears } from '@/lib/report-year';
-import { openingPct, pctNum, pctSigned, sectionChange, timesVerdict, toneOf, verdictWords } from '@/lib/report-verdict';
+import { openingPct, pctAbs, pctSigned, sectionChange, timesVerdict, toneOf, verdictWords } from '@/lib/report-verdict';
 import { joinRanges } from '@/components/ui/keepTogether';
 import { readSplits } from '@/lib/tools/split-reading';
 import { loadRaceInsights, runnerAgeBand, runnerGender, type ComparisonKey, type PeerComparison, type RaceInsights, type RunnerTerrain, type RunnerWeather } from '@/lib/runner-context';
@@ -34,13 +34,13 @@ const count = (value: number) => value.toLocaleString('en-US');
 const decimal = (value: number, digits = 1) => value.toLocaleString('en-US', { maximumFractionDigits: digits });
 const titleFor = (race: RunnerRace, manifest: RunnerManifest) => `${manifest.editions[race.edition].city} ${manifest.editions[race.edition].year}`;
 /**
- * A change in pace against the 5–20K pace in one decimal, as the race report beside the view prints it (m3, November
- * 20, 2026: one precision for one quantity on these pages); threshold-safe at 25% (pctNum). Under a twentieth of a
+ * A change in pace against the 5–20K pace in whole percent, as the race report beside the view prints it (one precision
+ * for one quantity on these pages); threshold-safe at 25% (pctNum). Under a twentieth of a
  * percent it is the same pace. `value` is in percent.
  */
-const difference = (value: number) => Number(pctNum(value / 100, 1)) === 0 ? 'the same pace as' : `${pctNum(value / 100, 1)}% ${value > 0 ? 'slower' : 'faster'} than`;
-/** The same change signed, as the report's rows and the side-by-side table say it ("+13.8%"). `value` is in percent. */
-const signed = (value: number) => pctSigned(value / 100, 1);
+const difference = (value: number) => pctAbs(value / 100) === '0%' ? 'the same pace as' : `${pctAbs(value / 100)} ${value > 0 ? 'slower' : 'faster'} than`;
+/** The same change signed, as the report's rows and the side-by-side table say it ("+14%"). `value` is in percent. */
+const signed = (value: number) => pctSigned(value / 100);
 /** A section's time, or a difference, as a stopwatch split: m:ss, or h:mm:ss past the hour ("17:49", never "0:17:49"). */
 const split = (seconds: number) => {
   const s = Math.round(seconds), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = String(s % 60).padStart(2, '0');
@@ -123,7 +123,7 @@ export function PacingReadings({ race, metrics, manifest, units, heading: withHe
     {/* The race's voice, as the report beside it speaks: a name search can find a namesake's record. */}
     {withHeading ? <h3 id={`${id}-title`} className="rc-h">{verdictSentence(metrics)}</h3> : <h3 id={`${id}-title`} className="sr-only">Pace, section by section</h3>}
     {/* The first 5K only where it parted from the early pace by 1% or more: a smaller difference says nothing. In the
-        report's words and precision ("5.3% quicker"), so the two never disagree. */}
+        report's words and precision ("6% quicker"), so the two never disagree. */}
     {Math.abs(opening) >= 0.01 ? <p className="rc-copy">The first 5K was {openingPct(opening)} {opening < 0 ? 'quicker' : 'slower'} than the {joinRanges('5–20K')} pace.</p> : null}
     <LapList by="section" rows={rows} baseline={paceLabel(metrics.baseline, units)} label={`Pace through ${titleFor(race, manifest)}, each mat against the 5–20K pace${verdict?.slowdown ? `; a sustained slowdown from ${verdict.onsetKm}K` : ''}`}
       caption={verdict?.slowdown ? 'Highlighted: the sustained slowdown.' : undefined} />
@@ -163,11 +163,11 @@ export function SectionComparison({ focus, reference, manifest, id }: { focus: M
 
 /**
  * The late pace in plain words, this race's then the group's median, as one named measure: from 30K against its own
- * 5–20K pace, in one decimal as the race report prints it ("From 30K this race ran 13.8% slower than its 5–20K pace;
- * the group’s median ran 8.7% slower."). The Pacing tab's fallback and the side-by-side table name the same measure.
+ * 5–20K pace, in whole percent as the race report prints it ("From 30K this race ran 14% slower than its 5–20K pace;
+ * the group’s median ran 9% slower."). The Pacing tab's fallback and the side-by-side table name the same measure.
  */
 export function lateWords(own: number, median: number): string {
-  const said = (v: number, full: boolean) => (Number(pctNum(v / 100, 1)) === 0 ? 'held its 5–20K pace' : `ran ${pctNum(v / 100, 1)}% ${v > 0 ? 'slower' : 'faster'}${full ? ' than its 5–20K pace' : ''}`);
+  const said = (v: number, full: boolean) => (pctAbs(v / 100) === '0%' ? 'held its 5–20K pace' : `ran ${pctAbs(v / 100)} ${v > 0 ? 'slower' : 'faster'}${full ? ' than its 5–20K pace' : ''}`);
   return `From 30K this race ${said(own, true)}; the group’s median ${said(median, false)}.`;
 }
 

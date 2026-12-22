@@ -161,7 +161,7 @@ export function RatioDots({ marks, signal, label, values }: {
   );
   return (
     <ChartFrame className="half-ratio" label={label} height={190} heightMd={240} plot={plot}
-      axisTitle="Finishes in the minute before each round time, as a multiple of the smooth curve (1×). Lines are 95% intervals."
+      axisTitle="Finishes in the minute before each round time, against what the minutes around it suggest (1×). Lines are 95% intervals."
       axis={<Axis ticks={marks.map((m, i) => ({ x: x(i + 0.5), label: m.mark, priority: tone(m) === 'signal' ? 4 : 2 }))} />}
       values={values} />
   );

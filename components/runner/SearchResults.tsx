@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Arrow from '@/components/ui/Arrow';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { POSSIBLE_MATCHES, possibleMatchCount } from '@/lib/tiers';
-import { displayName, normalizeRunnerName, onlyPossible, type RunnerManifest, type RunnerMatch, type RunnerSearchResult } from '@/lib/runner-search';
+import { RUNNER_PAGE_SIZE, displayName, exactName, matchResults, normalizeRunnerName, onlyPossible, queryTokens, runnerSearchPage, type RunnerManifest, type RunnerMatch, type RunnerSearchResult } from '@/lib/runner-search';
 import { distanceWords, editionRace } from './records';
 
 // What a name search lists on /runners (lookup version 2, split out of components/RunnerSearch.tsx): one row per
@@ -12,7 +12,7 @@ import { distanceWords, editionRace } from './records';
 // words first; names that start with the typed words are listed when nothing matches or on a press; a step past
 // 300 KB waits for a press, and nothing past 1 MB is ever loaded. The press says what it lists in a visitor's words
 // ("Show all names"), never the download's size (review round 1, December 19, 2026: "(460 KB)" and "these words" were
-// the page talking to itself).
+// the page talking to itself). The module is loaded with the first search (components/RunnerSearch.tsx), not with the page.
 
 const count = (value: number) => value.toLocaleString('en-US');
 /** A row's identity on the page: its profile and its spelling. */
@@ -53,10 +53,12 @@ export function countLine(row: RunnerMatch, manifest: Pick<RunnerManifest, 'edit
     row.possible ? possibleMatchCount(row.possible, count) : null].filter(Boolean).join(' · ');
 }
 
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'], NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six'];
 /**
  * Rows a runner could not tell apart: the same shown name, races and count (two runners of one name in one race, say).
  * The index holds nothing more for a row (its finish is in the profile, a file of its own), so each such row is
- * numbered in the list's order, "1 of 4 listed alike", and the visitor knows to open each (M7, November 20, 2026).
+ * numbered in the list's order, "first of four results alike" (results, never "runners": the list does not know how
+ * many people they are), and the visitor knows to open each (M7, November 20, 2026).
  * Keys are matchKey; a row that reads unlike every other has no entry.
  */
 export function alikeRows(rows: readonly RunnerMatch[], manifest: Pick<RunnerManifest, 'editions'>): Map<string, string> {
@@ -67,7 +69,7 @@ export function alikeRows(rows: readonly RunnerMatch[], manifest: Pick<RunnerMan
     if (group) group.push(matchKey(row)); else groups.set(reads, [matchKey(row)]);
   }
   const out = new Map<string, string>();
-  for (const keys of groups.values()) if (keys.length > 1) keys.forEach((key, at) => out.set(key, `${count(at + 1)} of ${count(keys.length)} listed alike`));
+  for (const keys of groups.values()) if (keys.length > 1) keys.forEach((key, at) => out.set(key, `${ORDINALS[at] ?? count(at + 1)} of ${ORDINALS[at] && keys.length <= NUMBERS.length ? NUMBERS[keys.length - 1] : count(keys.length)} results alike`));
   return out;
 }
 
@@ -84,13 +86,15 @@ const NONE_ALIKE: ReadonlyMap<string, string> = new Map();
  * the results' heading says (`named`), else its name, under "Longer names" after the first. The rows of possible matches alone stand after the others under
  * their own small heading, so what they are is said once.
  */
-export function MatchRows({ rows, manifest, openKey, loadingKey, onOpen, alike = NONE_ALIKE, named = null }: { rows: RunnerMatch[]; manifest: Pick<RunnerManifest, 'editions'>; openKey: string | null; loadingKey: string | null; onOpen: (row: RunnerMatch) => void; alike?: ReadonlyMap<string, string>; named?: string | null }) {
+export function MatchRows({ rows, manifest, openKey, loadingKey, onOpen, alike = NONE_ALIKE, named = null, unsure }: { rows: RunnerMatch[]; manifest: Pick<RunnerManifest, 'editions'>; openKey: string | null; loadingKey: string | null; onOpen: (row: RunnerMatch) => void; alike?: ReadonlyMap<string, string>; named?: string | null;
+  /** The rows a race filter cannot settle (filterRows): under a heading that says so. */
+  unsure?: ReadonlySet<RunnerMatch> }) {
   const runs: RunnerMatch[][] = [];
   const said = named ? nameWords(named) : null, same = (row: RunnerMatch) => nameWords(row.name) === said;
-  for (const row of rows) { const last = runs[runs.length - 1]; if (last && onlyPossible(last[0]) === onlyPossible(row) && same(last[0]) === same(row)) last.push(row); else runs.push([row]); }
+  for (const row of rows) { const last = runs[runs.length - 1]; if (last && onlyPossible(last[0]) === onlyPossible(row) && same(last[0]) === same(row) && !unsure?.has(last[0]) === !unsure?.has(row)) last.push(row); else runs.push([row]); }
   const longer = (run: RunnerMatch[]) => said !== null && !same(run[0]);
   return <>{runs.map((run, at) => <div key={matchKey(run[0])} className="runner-match-run">
-    {onlyPossible(run[0]) ? <><h3 className="runner-possible-h">{POSSIBLE_MATCHES}{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">Results that may belong to one person. Open a row to check them.</p></> : (said === null ? at > 0 : longer(run)) ? <h3 className="runner-possible-h">Longer names</h3> : null}
+    {onlyPossible(run[0]) ? <><h3 className="runner-possible-h">{POSSIBLE_MATCHES}{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">Results that may belong to one person. Open a row to check them.</p></> : unsure?.has(run[0]) ? <><h3 className="runner-possible-h">More races than their rows name{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">One of the races may be the one you want. Open a row to check.</p></> : (said === null ? at > 0 : longer(run)) ? <h3 className="runner-possible-h">Longer names</h3> : null}
     <ul className="runner-matches">{run.map(row => {
       const key = matchKey(row), number = alike.get(key), inHeading = same(row), races = racesLine(row, manifest.editions), [, country] = displayName(row.name).split(' · ');
       const under = [inHeading ? country : races, countLine(row, manifest), number].filter(Boolean).join(' · ');
@@ -146,4 +150,90 @@ export function NoMatchNext() {
     <li><Link className="runner-row" href="/courses"><b>The marathons searched</b><span>Every marathon with recorded results, and its years.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/half"><b>Half marathons</b><span>The half marathon results and what they show.</span><Arrow /></Link></li>
   </ul></nav>;
+}
+
+const plain = (value: string) => normalizeRunnerName(value).split(' ').filter(Boolean);
+/** The words a race answers to: its shown and recorded names, its distance and its year. */
+const raceWords = (edition: Editions[number]) => plain(`${placeName(edition)} ${edition.city} ${edition.city === 'New York' ? 'NYC' : ''} ${distanceWords(edition.distance)} ${edition.year}`);
+/**
+ * The rows a typed race or year leaves, and which of them it cannot settle. A row is one when a race it names has every
+ * typed word (each the start of a word of the race's name, its distance or its year). A row that holds more races than
+ * the index names (its first and its latest) is not dropped for the race it does not name: it is `unsure`, unless a typed
+ * year falls outside its years. The order is the list's: rows that hold the race, the unsure ones, then possible matches.
+ */
+export function filterRows(rows: readonly RunnerMatch[], typed: string, editions: Editions): { rows: RunnerMatch[]; unsure: Set<RunnerMatch>; sure: number } {
+  const words = plain(typed), unsure = new Set<RunnerMatch>();
+  if (!words.length) return { rows: [...rows], unsure, sure: rows.length };
+  const years = words.filter(word => /^(?:19|20)\d\d$/.test(word)).map(Number);
+  const known = new Map<number, boolean>();
+  const holds = (at: number | null) => {
+    if (at === null) return false;
+    let is = known.get(at);
+    if (is === undefined) { const race = raceWords(editions[at]); is = words.every(word => race.some(part => part.startsWith(word))); known.set(at, is); }
+    return is;
+  };
+  const kept = rows.filter(row => {
+    if (row.edition !== null) return holds(row.edition);
+    if (holds(row.firstEdition) || holds(row.latestEdition)) return true;
+    if ((matchResults(row) < 3 && row.firstEdition !== null) || years.some(year => year < row.firstYear || year > row.lastYear)) return false;
+    unsure.add(row); return true;
+  });
+  const last = (row: RunnerMatch) => onlyPossible(row) ? 2 : unsure.has(row) ? 1 : 0;
+  return { rows: kept.sort((a, b) => last(a) - last(b)), unsure, sure: kept.length - unsure.size };
+}
+
+/** More matches than one page: the results offer a field for the race or the year. */
+export const FILTER_ABOVE = RUNNER_PAGE_SIZE;
+
+/**
+ * What a search found: how many, the race filter where they fill more than a page, the rows and their pages, and what
+ * could not be listed. The race or year typed filters the rows already on this device as it is typed: it is a typed
+ * value, so it goes in no address, no history entry and no event (AGENTS rule 18). `page` and `filter` are kept by the
+ * page, so the way back from a profile returns to the same rows, with `back` (the row that was opened) in focus.
+ */
+export default function SearchResults({ result, searched, manifest, focusFirst, busy, moreLoading, narrowing, beginnings, page, onPage, filter, onFilter, loadingKey, back, onOpen, onNarrow, onMore }: {
+  result: RunnerSearchResult; searched: string; manifest: RunnerManifest; focusFirst: boolean; busy: boolean; moreLoading: boolean; narrowing: boolean; beginnings: boolean;
+  page: number; onPage: (page: number) => void; filter: string; onFilter: (value: string) => void;
+  loadingKey: string | null; back: string | null; onOpen: (row: RunnerMatch) => void; onNarrow: (first: string) => void; onMore: (step: 'whole' | 'beginnings') => void;
+}) {
+  const matches = result.matches, alone = result.alone;
+  const list = useRef<HTMLDivElement>(null);
+  const alike = useMemo(() => alikeRows(matches, manifest), [matches, manifest]);
+  // The heading says the recorded name once and that name's rows lead with their races: the one name of the list, or the
+  // name typed in full where longer names follow it.
+  const name = useMemo(() => { const typed = queryTokens(searched, 1); return oneName(matches) ?? oneName(matches.filter(row => exactName(row, typed))); }, [matches, searched]);
+  const filterable = matches.length > FILTER_ABOVE && !narrowing;
+  const typed = filterable ? filter : '';
+  const shown = useMemo(() => filterRows(matches, typed, manifest.editions), [matches, typed, manifest]);
+  const rows = runnerSearchPage(shown.rows, page), pages = Math.ceil(shown.rows.length / RUNNER_PAGE_SIZE);
+  // Back from a profile: the row it was opened from takes focus, which brings it into view.
+  useEffect(() => {
+    const at = back === null ? -1 : rows.findIndex(row => matchKey(row) === back);
+    if (at >= 0) list.current?.querySelectorAll<HTMLElement>('.runner-match')[at]?.focus();
+    // Only when the list comes back, never as it is filtered or paged.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const found = `${count(matches.length)} ${matches.length === 1 ? 'match' : 'matches'}`;
+  // Nothing listed and nothing more a press could list: the search's own next steps show.
+  const deadEnd = !matches.length && !result.more;
+  const opening = result.stage === 2 ? (beginnings ? 'Names that start with these words. ' : 'No recorded name has exactly these words, so these are names that start with them. ') : '';
+  const filtering = plain(typed).length > 0;
+  return <div ref={list}>
+    {/* A very common word typed alone leads with how many names hold it and asks for a first name; the few records
+        stored under that one word follow, under their own smaller line (review round 1, December 19, 2026: "3
+        matching names" read as the whole answer for a surname 44,365 names hold). */}
+    <h2 id="runner-results-title" className="runner-h"><span role="status">{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? `${found} for ${name ?? `“${searched}”`}` : result.more ? 'No name listed yet' : 'No matching recorded name'}</span></h2>
+    {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : deadEnd && !result.capped ? 'Try the spelling on the original result, a surname, or fewer name parts.' : `For “${searched}”.`}</p>}
+    {filterable && <div className="runner-filter ph-no-capture">
+      <label htmlFor="runner-filter" className="runner-search-label">Which race or year?</label>
+      <input id="runner-filter" className="input" type="search" enterKeyHint="done" autoComplete="off" maxLength={60} value={filter} onChange={event => { onFilter(event.target.value); onPage(0); }} placeholder="Boston 2015" />
+      <p className="runner-note" role="status">{filtering ? `${count(shown.sure)} of ${count(matches.length)} matches include it${shown.unsure.size ? `, and ${count(shown.unsure.size)} more might` : shown.sure ? '' : '. Try only the race or only the year.'}` : ''}</p>
+    </div>}
+    {narrowing && <NarrowForm key={searched} surname={searched} focus={focusFirst} busy={busy} onNarrow={onNarrow} />}
+    {alone && matches.length > 0 && <p className="runner-note runner-under">{`${count(matches.length)} ${matches.length === 1 ? 'is' : 'are'} listed with no other name than “${searched}”:`}</p>}
+    {rows.length > 0 && <MatchRows rows={rows} manifest={manifest} openKey={null} loadingKey={loadingKey} onOpen={onOpen} alike={alike} named={name} unsure={shown.unsure} />}
+    {pages > 1 && <nav className="runner-pagination" aria-label="Search result pages"><button type="button" className="btn btn-secondary is-compact" disabled={page === 0} onClick={() => onPage(page - 1)}>Previous</button><span>{count(page * RUNNER_PAGE_SIZE + 1)}–{count(Math.min(shown.rows.length, (page + 1) * RUNNER_PAGE_SIZE))} of {count(shown.rows.length)}</span><button type="button" className="btn btn-secondary is-compact" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>Next</button></nav>}
+    <SearchMore result={result} searched={searched} busy={moreLoading} onMore={onMore} />
+    {deadEnd && <NoMatchNext />}
+  </div>;
 }

@@ -62,7 +62,6 @@
 
 
 /* ---------- Published research (folded) ---------- */
-.weather-match-research .tool-panel-title em { font-style: italic; color: var(--ink); }
 .weather-match-warning { margin: 0; padding-left: var(--s-3); border-left: 3px solid var(--signal); font-size: var(--t-small); line-height: 1.55; color: var(--ink); max-width: var(--measure); }
 .weather-match-conditions dd { font-size: 1.25rem; }
 .weather-match-flag dd i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 2px; background: var(--fill-quiet); box-shadow: inset 0 0 0 1px var(--mark-quiet); vertical-align: 1px; }

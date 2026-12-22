@@ -12,6 +12,7 @@ import { useQueryState } from '@/components/tools/useQueryState';
 import KeypadHint from '@/components/KeypadHint';
 import Arrow from '@/components/ui/Arrow';
 import { useWidth } from '@/components/viz/useSize';
+import { AxisTitle } from '@/components/viz/FrameHead';
 import { loadInsight } from '@/lib/insights';
 import { loadShard, shareUnder, type ProjectorCells, type ProjectorIndex, type ProjectorShard } from '@/lib/tools/data';
 import { MARATHON_KM, MATS_KM, perKm, perUnit } from '@/lib/tools/pace';
@@ -385,6 +386,7 @@ function FinishChart({ q, Q, P, target, targetTag }: { q: number[]; Q: number[];
   });
   return (
     <div ref={ref} className="projector-chart">
+      <AxisTitle>Finishes by finish time, taller = more per minute</AxisTitle>
       <svg width={width} height={H} role="img" aria-label={label}>
         {ticks.map((t) => (
           <g key={t} className="projector-grid">
