@@ -71,7 +71,7 @@ Cards outside the hundred, from the half-marathon pages ([half marathons](HALF_M
 - **Drawing:** `node scripts/build-chart-cards.cjs --set half` (`scripts/half/card-images.cjs`) writes `public/charts/cards/half-<…>.png` for each card whose guard holds and removes the image of a withdrawn one. The kicker reads "From the half" and a theme instead of "No. N of 100"; the footer names the page (`splithappens.run/half` or `/stories/half-to-full`), and a linked card prints the chip "Includes unverified half results" over it. The stamp binds the card code, `cards.json`, the family file the card reads, the title and the takeaway; `scripts/half/card-images.cjs` is outside the Top 100's code list, so a change there re-stamps the half cards only.
 - **Checks:** `node scripts/build-chart-cards.cjs --check --set half` (in `npm run verify:data` and the **Half marathon** workflow) works like the Top 100 check and owns every `half-*.png` file; the default check owns every other file in the folder.
 - **Captions:** `--captions` appends a "From the half (not numbered)" section to `docs/CHARTS_INSTAGRAM.md`.
-- The pages link the images with "Save image" (`components/half/HalfCharts.tsx` `HalfActions`, beside "Share", shown only when the image is in the build).
+- The pages link the images with "Save image" (`components/half/HalfCharts.tsx` `HalfActions`, with "Share" beside it under the opening chart of `/half` alone, shown only when the image is in the build).
 
 Adding the card sets changed `scripts/build-chart-cards.cjs`, which is in the Top 100 cards' code stamp, so on October 30, 2026 the hundred cards were re-rendered: their image data (IHDR and IDAT chunks) is byte-identical to the images of October 23, only the stamp chunk changed.
 
