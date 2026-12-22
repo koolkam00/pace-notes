@@ -53,7 +53,8 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq([n.values.p10_change, n.values.p90_change], [s.p10.change, s.p90.change], 'field.front reads the era changes');
     const mins = Math.round(-s.p10.change);
     eq(n.guard, s.p10.ci95[1] < 0 && s.p90.ci95[0] < 0 && s.p90.ci95[1] > 0 && mins >= 1, 'field.front: guard (front interval below zero, back interval straddles it)');
-    if (n.guard) has(n, `*${word(mins)} minutes faster*`, 'field.front names the minutes');
+    // 2026-12-22 (round 3 of the site-ten review): the minutes to one decimal, as the chart's row under the H2 prints them.
+    if (n.guard) has(n, `*${Math.abs(s.p10.change).toFixed(1)} minutes faster*`, 'field.front names the minutes its chart prints');
     eq([n.values.pre_from, n.values.pre_to, n.values.post_from, n.values.post_to], [...e.pre, ...e.post], 'field.front carries the eras (the beat names them under its H2)');
     has({ ...n, guard: false }, `From ${e.pre[0]}–${String(e.pre[1]).slice(2)} to ${e.post[0]}–${String(e.post[1]).slice(2)}`, 'field.front: the fallback names the eras');
   };
@@ -201,11 +202,11 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq(n.values.share, kick.kick.slowdown_share, 'kick.magnet: the sentence counts the slowdown group, not all finishes');
     eq(n.guard, kick.kick.slowdown_final_below_baseline < 0.1 && kick.kick.slowdown_share > 0.5, 'kick.magnet: guard');
     // The group is the beat's dek ("Finishes with a sustained slowdown."); the fallback names it in the sentence.
-    if (n.guard) has(n, `Even so, *${pct(kick.kick.slowdown_share)}* ran the last`, 'kick.magnet: the share');
+    if (n.guard) has(n, `Even so, *${pct(kick.kick.slowdown_share)}* ran from 40K to the finish`, 'kick.magnet: the share');
     has(n, 'faster than 35–40K', 'kick.magnet: the comparator, the 5K before the last stretch');
     has({ ...n, guard: false }, `Of finishes with a sustained slowdown, ${pct(kick.kick.slowdown_share)}`, 'kick.magnet: the fallback names its denominator');
-    has(n, 'last 1.4 mi', 'kick.magnet: the last 2.2 km in one-decimal miles', 'mi');
-    has(n, 'last 2.2 km', 'kick.magnet: the last 2.2 km in kilometres', 'km');
+    // 2026-12-22 (round 3 of the site-ten review): the stretch is named by its mats in both units, not "the last 1.4 mi".
+    for (const u of ['mi', 'km']) has(n, 'ran from 40K to the finish', 'kick.magnet: the last stretch, by its mats', u);
   };
 
   R['finish.busiest'] = (n) => {
@@ -360,7 +361,7 @@ module.exports = function stories({ json, eq, ok, core }) {
       [S.fieldByRaceFrom([{ city: 'A', finishes: 500, editions: 3, median_s: 15000 }]), 'Median finish, course by course.'],
       [S.typesTopFrom([{ name: 'Even', share: 0.3 }, { name: 'Odd', share: 0.15 }]), 'Two ways to run *the same race*.'],
       [S.replayBackFrom({ city: 'A', year: 2020, moments: { back_km_at_first: 30 } }), 'When the first runner finished A 2020, the back of the field had covered 18.6\u00a0mi.'],
-      [S.kickMagnetFrom({ slowdown_share: 0.4, slowdown_final_below_baseline: 0.02 }), 'Of finishes with a sustained slowdown, 40% ran the last 1.4 mi faster than 35–40K; 2.0% got back to their early pace.'],
+      [S.kickMagnetFrom({ slowdown_share: 0.4, slowdown_final_below_baseline: 0.02 }), 'Of finishes with a sustained slowdown, 40% ran from 40K to the finish faster than 35–40K; 2.0% got back to their early pace.'],
       [S.typesRiverFrom({ archetypes: [{ name: 'Even', median_cv: 1 }, { name: 'Odd', median_cv: 9 }], river: [{ label: '2:30–2:45', shares: [0.3, 0.7] }, { label: '6:00–6:15', shares: [0.2, 0.8] }] }), 'Evens: 30% of 2:30–2:45 finishes, 20% of 6:00–6:15.'],
       [S.placesCoinFrom({ 30: [{ gap_lo_s: 60, share: 0.3 }, { gap_lo_s: 300, share: 0.1 }], 40: [{ gap_lo_s: 60, share: 0.2 }] }), 'How often a finish beat the runner ahead to the line, by how far back it was, from 30K and from 40K.'],
       [S.placesBreakevenFrom(null), 'Places gained after 30K, by the pace of 30–40K against a finish’s own 5–20K pace.'],

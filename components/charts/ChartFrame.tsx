@@ -38,14 +38,15 @@ export default function ChartFrame({ number, total, theme, takeaway, body, hub }
   /** The hub's address: the chart's place in the kicker links back to it. */
   hub?: string;
 }) {
-  // Under 480 px the row says "Chart 74 · Over the years", so it keeps to one line beside the badge.
-  const place = <>Chart {number}<span className="frame-of"> of {total}</span></>;
+  // The one place that says of every chart that it is about the marathon (December 22, 2026, round 3: chart 1, a page
+  // people are sent straight to, never did). Under 600 px the theme leaves the row, so it keeps to one line beside the badge.
+  const place = <>Marathon chart {number} of {total}</>;
   // "Courses and weather" is "Courses" where the row is narrow (a phone, and the words' own column from 1180 px).
   const [first, rest] = theme.split(/(?= and )/);
   const topic = rest ? <>{first}<span className="frame-rest">{rest}</span></> : theme;
   return (
     <figure className="viz viz-frame cframe" data-chart={number}>
-      <FrameHead kicker={<>{hub ? <Link href={hub}>{place}</Link> : place} · {topic}</>} />
+      <FrameHead kicker={<>{hub ? <Link href={hub}>{place}</Link> : place}<span className="frame-topic"> · {topic}</span></>} />
       <h1 className="cframe-title">{takeaway}</h1>
       {body}
     </figure>

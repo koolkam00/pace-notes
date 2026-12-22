@@ -60,7 +60,9 @@ type Props = {
   initial?: string;
   lensLabel?: string;
   chips?: boolean;
-  refs?: { value: number; label?: string; dashed?: boolean }[];
+  refs?: { value: number; label?: string; dashed?: boolean; tone?: 'signal';
+    /** The label waits for a plot of 240 px (200% zoom), where the lines would cross it. */
+    wide?: boolean }[];
   /** A stretch of x the sentence is about ("after 20K"): its start drawn as a hairline with its label, washed with `fill`. */
   washes?: { from: number; to: number; label?: string; fill?: boolean }[];
   /**
@@ -77,6 +79,10 @@ type Props = {
   axisTitle?: { start?: string; end?: string };
   /** The value axis's title in words, above the plot (the site-ten spec, section 0.5, step 4). */
   title?: string;
+  /** A line between the readout and the axis title: who the readout's figure is about. */
+  note?: ReactNode;
+  /** The readout is the page's figure (a story's opener): its value at the figure size. */
+  hero?: boolean;
   /** A quiet direction cue at the plot's top left, where a y axis is read ("faster ↑"), for a scale drawn against habit
    * (slower down). */
   yCue?: string;
@@ -87,7 +93,7 @@ type Props = {
   heightMd?: number;
 };
 
-export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = [], gridSide = 'right', gridMax, layers, initial, lensLabel, chips, refs = [], washes = [], scrub, axisTitle, title, yCue, label, keys, values, height = 220, heightMd = 280 }: Props) {
+export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = [], gridSide = 'right', gridMax, layers, initial, lensLabel, chips, refs = [], washes = [], scrub, axisTitle, title, note, hero = false, yCue, label, keys, values, height = 220, heightMd = 280 }: Props) {
   const x = linear(xDomain ?? extent(xs));
   const all = layers.flatMap((l) => [...l.series.flatMap((s) => s.values), ...(l.band ? [...l.band.lo, ...l.band.hi] : [])]).concat(refs.map((r) => r.value));
   const [lo, hi] = yDomain ?? extent(all);
@@ -262,7 +268,7 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
       {refs.map((r) => {
         const spot = refSpot(r), rw = r.label ? textWidth(r.label, 13) + 4 : 0;
         const labelClass = r.label ? clearOfNeedle((pw) => { const x0 = spot.at !== undefined ? spot.at * pw : spot.side === 'left' ? 0 : pw - (spot.inset ?? 0) - rw; return { x0, x1: x0 + rw }; }) : undefined;
-        return <RefLine key={r.value} y={y(r.value)} label={r.label} dashed={r.dashed} labelClass={labelClass} {...spot} />;
+        return <RefLine key={r.value} y={y(r.value)} label={r.label} dashed={r.dashed} tone={r.tone} labelClass={r.wide ? 'w240' : labelClass} {...spot} />;
       })}
       {layers.map(drawLayer)}
       {gridMax ? <Gridlines lines={gridLines} side={gridSide} flipAt={gridFlip} flipTo={flipTo} max={gridMax} part="labels" /> : null}
@@ -277,9 +283,9 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     return { ...sc.points, dot: series.values.map((v) => (Number.isFinite(v) ? y(v) : NaN)) };
   };
   return (
-    <ChartFrame label={label} height={height} heightMd={heightMd} k={lensOn ? current : undefined}
+    <ChartFrame className={hero ? 'is-hero' : undefined} label={label} height={height} heightMd={heightMd} k={lensOn ? current : undefined}
       lens={lensOn ? <Lens label={lensLabel ?? 'Show'} options={layers.map((l) => ({ value: l.id, label: l.label }))} defaultValue={current} chips={chips} /> : undefined}
-      scrub={scrub ? <Scrubber points={followed(scrub)} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis} stepName={scrub.stepName} title={title ? <AxisTitle>{title}</AxisTitle> : undefined}>{plot}</Scrubber> : undefined}
+      scrub={scrub ? <Scrubber points={followed(scrub)} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis} stepName={scrub.stepName} title={title || note ? <>{note ? <p className="readout-note">{note}</p> : null}{title ? <AxisTitle>{title}</AxisTitle> : null}</> : undefined}>{plot}</Scrubber> : undefined}
       plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} axisTitle={scrub ? undefined : title} keys={keys} values={values}
     />
   );
