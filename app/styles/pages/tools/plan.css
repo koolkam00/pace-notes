@@ -173,7 +173,9 @@
   .plan-headline-unit, .plan-headline-unit b { white-space: nowrap; }
   .plan-card-mats { grid-template-columns: repeat(2, auto); }
   .plan-splits-head > .tool-choice.seg { width: 100%; }
-  .plan-view .seg-btn { min-width: 0; padding: 0 6px; }
+  .tool-page .plan-splits-head .plan-view .seg-btn { min-width: 0; padding: 0 2px; font-size: var(--t-label); }
+  .tool-page .plan-basis-toggle { justify-self: start; margin: 0 0 0 -2px; }
+  .plan-actions-row .tool-copy.tool-share { margin: 0 0 0 -6px; }
   .plan-data-lead { flex-wrap: wrap; gap: 4px 14px; }
   .plan-data-lead .tool-lead-line { max-width: none; }
   .plan-asrun { overflow-x: auto; }
