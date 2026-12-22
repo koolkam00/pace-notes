@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, ReadingFoot } from '@/components/tools/ui';
+import { Choice, CopyLink, ReadingFoot } from '@/components/tools/ui';
 import GoalField from '@/components/tools/GoalField';
 import TimeField from '@/components/tools/TimeField';
 import { GOAL_HINT, MARATHON_GOAL } from '@/lib/tools/plan';
@@ -481,7 +481,7 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
                 </section>
               ) : null}
 
-              {/* One "All numbers" for the page (critic round 4: two table folds, a dew-point fold and the research fold
+              {/* One "Table" fold for the page (critic round 4: two table folds, a dew-point fold and the research fold
                   were four): the sections beside the reference, then the races and their mornings. */}
               {centre !== null && (match.kind === 'ok' || match.kind === 'no-row') ? (
                 <AllNumbers id="weather-match-numbers" className="weather-match-numbers" how={how} tables={[
@@ -494,7 +494,7 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
           ) : null}
 
           <ResearchPanel tempC={tempOk ? tempC : null} dewC={dewOk ? dewC : null} need={need} tUnit={tUnit} goal={goalForResearch} by={by} paceLabel={yourPace} />
-          {/* One way forward: the chapter's next card; Copy link sits on the card. */}
+          {/* One way forward: the chapter's next card; Copy link sits under the card. */}
         </div>
       </div>
     </div>
@@ -571,14 +571,17 @@ function ResultCard({ match, units, tUnit, hw, centre, winText, refText, refTone
 
   // The night card holds the answer only; the window's one control is the start temperature's option in the form.
   return (
+    <>
     <section className={`tool-reading night weather-match-headline${match.kind === 'ok' ? '' : ' is-unavailable'}`} aria-labelledby={titleId}>
       <div className="tool-reading-head">
         <p className="tool-reading-kicker">{kicker}</p>
         <h2 className="tool-reading-figure" id={titleId}>{figure}</h2>
       </div>
       {body}
-      {match.kind === 'ok' || match.kind === 'no-row' ? <ReadingFoot badge={<EvidenceTag kind="data" />} copy={match.kind === 'ok'} /> : null}
+      {match.kind === 'ok' || match.kind === 'no-row' ? <ReadingFoot badge={<EvidenceTag kind="data" />} /> : null}
     </section>
+    {match.kind === 'ok' ? <CopyLink /> : null}
+    </>
   );
 }
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { useUnits } from '@/components/UnitsProvider';
-import { Choice, ReadingFoot } from '@/components/tools/ui';
+import { Choice, CopyLink, ReadingFoot } from '@/components/tools/ui';
 import TimeField from '@/components/tools/TimeField';
 import { MARATHON_GOAL } from '@/lib/tools/plan';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -722,6 +722,7 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
       + (nextRow.km < 42 ? ` ${matName(nextRow.km, units)}: ${span(nextRow.lo, nextRow.hi).replace('–', ' to ')}.` : '');
     // The night card is the result, right above the inputs: no link back up to it (critic round 3).
     answer = (
+        <>
         <section className="tool-reading night projector-headline" aria-labelledby="projector-title">
           <div className="tool-reading-head">
             <p className="tool-reading-kicker">{isExample ? 'Example · ' : ''}{scopeName} · at {matName(mat, units)}</p>
@@ -746,6 +747,8 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
             Entered: {formatDuration(E, true)} at {matName(mat, units)}{prev !== null ? `, ${formatDuration(prev, true)} at ${matName(mat - 5, units)}` : ''}{start !== null ? `, start ${formatClock(start)}` : ''}{target !== null ? `, target ${targetText(target)}` : ''}.
           </p>
         </section>
+        <CopyLink />
+        </>
     );
     results = (
       <>

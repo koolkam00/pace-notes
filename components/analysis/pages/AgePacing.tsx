@@ -56,7 +56,7 @@ export default function AgePacing() {
     </AnswerCard>
   ) : null;
   return (
-    <AnalysisShell path={PATH} numbers title={n} answer={answer}
+    <AnalysisShell path={PATH} title={n} answer={answer}
       // The H1 is the finding at the same finish time; the pooled shape is its setup, here.
       dek={n.guard ? `Across all finishes, ${n.values.u_shape ? 'the youngest and oldest' : 'older runners'} slowed more.` : definition.title}>
       <ExploreBeat track="chapter-1">

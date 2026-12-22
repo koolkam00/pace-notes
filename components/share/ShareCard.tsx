@@ -10,8 +10,8 @@ function sentence(text: string): ReactNode {
 }
 
 /**
- * A share card (the site-ten spec, section 6), on the night ground in both themes: the kicker, the figure in the night
- * signal, the serif sentence that completes it, the page's drawing, and a foot with the mark, the name and the page's
+ * A share card (the site-ten spec, section 6), on the night ground in both themes: the kicker (a course card: the race's name), the figure in the night
+ * signal (a second one in ink), the serif sentence that completes it, the page's drawing, and a foot with the mark, the name and the page's
  * address. Only scripts/build-chart-cards.cjs renders it, at the image's own pixels (1200 × 630 wide, 1080 × 1350
  * tall, scripts/share/card.css); pages show the PNG. The drawing is laid out by the script once the words are set, so
  * it takes the room they leave.
@@ -19,10 +19,11 @@ function sentence(text: string): ReactNode {
 export default function ShareCard({ card, shape, art }: { card: ShareCardModel; shape: 'wide' | 'tall'; art?: ReactNode }) {
   const f = card.figure;
   return (
-    <div className={`sc night is-${shape}${card.art ? '' : ' is-bare'}`} data-card={card.id}>
+    <div className={`sc night is-${shape}${card.art ? '' : ' is-bare'}${card.name ? ' is-named' : ''}`} data-card={card.id}>
       <div className="sc-txt">
-        <p className="sc-k">{card.kicker}</p>
-        <p className={`sc-f${f.words ? ' is-words' : ''}`}><span className="sc-f-big">{f.big}</span>{f.small ? <span className="sc-f-small">{f.small}</span> : null}</p>
+        {card.name ? <p className="sc-n">{card.name}</p> : <p className="sc-k">{card.kicker}</p>}
+        <p className={`sc-f${f.words ? ' is-words' : ''}${card.second ? ' is-first' : ''}`}><span className="sc-f-big">{f.big}</span>{f.small ? <span className="sc-f-small">{f.small}</span> : null}</p>
+        {card.second ? <p className="sc-f is-second"><span className="sc-f-big">{card.second.big}</span>{card.second.small ? <span className="sc-f-small">{card.second.small}</span> : null}</p> : null}
         <p className="sc-s">{sentence(card.sentence)}</p>
         {card.chips.length ? <p className="sc-chips">{card.chips.map((c) => <span key={c} className="sc-chip">{c}</span>)}</p> : null}
       </div>

@@ -13,9 +13,9 @@ export function HowLink({ href, door = false }: { href: string; door?: boolean }
 }
 
 /**
- * Values: a chart's table twin, in a disclosure (spec section 3.5). The summary reads "Table" and the row count,
- * the one name every table fold on the site carries, a chart's action row among them (FrameActions; "All numbers" until
- * December 22, 2026; a page's foot gathers several as "Tables" and their number, AllNumbers);
+ * Values: a chart's table twin, in a disclosure (spec section 3.5). The summary reads "Table" and the row count, the one
+ * name every table fold on the site carries, as the button under a chart does (a page's foot gathers its tables as
+ * "Tables 5", AllNumbers; "All numbers" until December 22, 2026);
  * inside, a focusable scroll region labelled by the visible caption holds the table (first column sticky, tabular
  * figures, 44 px rows). When the table is wider than the column, the right edge fades (24 px) and a "Scroll" cue shows.
  * Order the columns key first, then the finding the page's sentence names, then supporting counts, so a narrow screen
@@ -82,8 +82,7 @@ export default function Values({ id, caption, columns, rows, reading, count, ope
   return (
     <details className={`values${className ? ` ${className}` : ''}`} id={id} open={open || undefined}>
       <summary>
-        {/* A real space opens the count, so the name reads "Table 9 rows" (it ran together as "All numbers9 rows";
-            round 5 review). */}
+        {/* A real space opens the count, so the name reads "Table 9 rows" and a narrow line breaks before the count. */}
         <span>{label}{typeof n === 'number' ? <span className="values-count"> {name ? `${name} · ` : ''}{n.toLocaleString('en-US')} {n === 1 ? 'row' : 'rows'}</span> : null}</span>
         <span className="values-glyph" aria-hidden="true" />
       </summary>
@@ -100,7 +99,7 @@ function rowsOf(node: ReactNode): string {
 }
 
 /**
- * "Tables" (the redesign spec, section 00, cut 7, the course pages' pattern): a page's tables in one disclosure at
+ * "Tables 5" (the redesign spec, section 00, cut 7, the course pages' pattern): a page's tables in one disclosure at
  * its foot, each with its caption, instead of a Values row under every chart. Pass the tables as `<Values bare …/>`
  * (or a ByUnits pair of them); empty entries are skipped and nothing renders without a table.
  */
@@ -113,9 +112,7 @@ export function AllNumbers({ tables, id = 'all-numbers', className, how }: { tab
     <>
       <details className={`values all-numbers${className ? ` ${className}` : ''}`} id={id}>
         <summary>
-          {/* A real space opens the count: the name reads "Tables 3", or, for one table, "Table 9 rows" as every
-              single fold does. */}
-          <span>{list.length === 1 ? 'Table' : 'Tables'}<span className="values-count"> {list.length === 1 ? rowsOf(list[0]) : list.length}</span></span>
+          <span>{list.length === 1 ? 'Table' : <>Tables<span className="values-count"> {list.length}</span></>}</span>
           <span className="values-glyph" aria-hidden="true" />
         </summary>
         <div className="values-body all-numbers-body">{list.map((t, i) => <Fragment key={i}>{t}</Fragment>)}</div>

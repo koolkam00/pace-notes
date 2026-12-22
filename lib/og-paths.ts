@@ -4,8 +4,8 @@
  *
  * Most specific first:
  *   /stories/<slug>, /tools/<slug>, /courses/<slug>   their own card, public/og/<section>/<slug>.png
- *   /charts/<n>                                       its own card, public/og/charts/<n>.png, while its takeaway holds
- *                                                     (a withdrawn card leaves the section card)
+ *   /charts/<n>                                       its own card, public/og/charts/<n>.png: its share card, or its
+ *                                                     neutral title while its takeaway is withdrawn
  *   /tools/<slug>/<more>                              its own card, public/og/tools/<slug>/<more>.png (the goal pages
  *                                                     /tools/marathon-pace/<goal>, the race pages /tools/qualifying/<race>),
  *                                                     else the parent tool's card, public/og/tools/<slug>.png

@@ -75,6 +75,6 @@ export default function HillsPacing() {
   ) : null;
   return (
     // The blocks' unit said once (on a phone they drop their % signs): each 5K's pace, in %, against the same 5K elsewhere.
-    <AnalysisShell path={PATH} numbers={!!sections} title={n} dek={`Each 5K’s pace near ${hm(v.goal_min)}, in % against the same 5K on every course combined.`} answer={answer} />
+    <AnalysisShell path={PATH} title={n} dek={`Each 5K’s pace near ${hm(v.goal_min)}, in % against the same 5K on every course combined.`} answer={answer} />
   );
 }

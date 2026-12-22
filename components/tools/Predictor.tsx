@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, DataState, EvidencePanel, ExampleNote, ReadingFoot, Stat } from '@/components/tools/ui';
+import { Choice, CopyLink, DataState, EvidencePanel, ExampleNote, ReadingFoot, Stat } from '@/components/tools/ui';
 import TimeField from '@/components/tools/TimeField';
 import KeypadHint from '@/components/KeypadHint';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -860,7 +860,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
                 : <ObservedPanel indexSha={indexSha} proj={proj} est={est} looks={looks} units={units} />}
               {/* A half outside the half panel's range reads the 20K panel; this line says why the half reading is not there. */}
               {!linked && half && halfSeconds !== null ? <p className="tool-note predictor-half-range">{outOfRangeSentence(half)}</p> : null}
-              {/* One way forward: the chapter's next card (the planner); Copy link sits on the card. */}
+              {/* One way forward: the chapter's next card (the planner); Copy link sits under the card. */}
             </>
           ) : null}
         </div>

@@ -32,7 +32,7 @@ export default function MarathonPaceChartPage() {
         <p className="tool-note">Running a half? The <Link href="/tools/half-marathon-pace-chart">half marathon pace chart</Link> covers {halfRange}.</p>
       </nav>
 
-      <ToolEnd path="/tools/marathon-pace-chart" how="/methodology#tools-pace-charts" />
+      <ToolEnd path="/tools/marathon-pace-chart" />
     </div>
   );
 }

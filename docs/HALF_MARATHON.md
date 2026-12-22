@@ -616,7 +616,7 @@ Replaced on December 18, 2026 (the site-ten chart frame: the scrubber's crown ro
 - The round times are dots with their 95% intervals against the 1× line (`RatioDots`), not columns that began at 1×: a dot's place carries the value, so the scale need not start at zero.
 - The two-distances chart has an axis title and filled marks; an open ring is only the reader's own mark.
 - `/stories/half-to-full` opens on the strip of minutes over double (`OverDouble`): the typical marathon, the bar holding half of them and, over the stretch it counts, the share under double, each named on the line. The band chart names its lines at their right end. The chips and "Not a prediction." are unchanged.
-- "Save image" stands beside "Share" in the chart frame's own row (`HalfActions`).
+- "Save image" stands in the chart frame's own row (`HalfActions`); "Share" stands beside it once, under the opening chart (December 22, 2026: every row sent the same link).
 
 In the `half.range` row, the text before this date, word for word: "the readout's third column keeps its round time in the value under a fixed key, "Round time" over "65% under 4:00" (round 5: keyed per point, the share jumped at each half-hour switch)".
 

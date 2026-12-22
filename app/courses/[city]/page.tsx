@@ -91,7 +91,7 @@ export default function CityPage({ params }: { params: { city: string } }) {
         <JsonLd data={pageCrumbs(`/courses/${params.city}`, list.race, { parents: [['Courses', '/courses']] })} />
         <CourseEditionList course={list} />
         {/* A course that lists its editions has no card: the row offers Share and Copy link (December 19, 2026). */}
-        <div className="course-share"><SharePanel path={`/courses/${list.slug}`} title={`${list.race} | Pace Notes`} label="Share this course" card={false} /></div>
+        <div className="course-share"><SharePanel path={`/courses/${list.slug}`} title={`${list.race} | Pace Notes`} label="Share this course" /></div>
         <CourseOthers />
       </div>
     );
@@ -121,8 +121,8 @@ export default function CityPage({ params }: { params: { city: string } }) {
       <CourseGoals page={page} />
       <CourseWeatherByYear page={page} />
       <CourseNumbers page={page} />
-      {/* The course's share row, one line: its picture repeats the hero, so it is seen when it is saved (December 22, 2026). */}
-      <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" card={false} /></div>
+      {/* The course's share row (the site-ten spec, section 6). */}
+      <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" /></div>
       <CourseOthers display={page.display} alike={page.shapedLike} />
     </div>
   );

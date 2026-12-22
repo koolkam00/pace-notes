@@ -35,7 +35,7 @@ export default function CourseComparison() {
   ) : null;
   return (
     // The term is linked in the dek, under the H1, never in it (a dotted underline in the display face outweighed the accent).
-    <AnalysisShell path={PATH} numbers title={n} answer={answer}
+    <AnalysisShell path={PATH} title={n} answer={answer}
       dek={<>Each course’s share of finishes with a <Link href={n.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdown</Link>, in an average year.</>} />
   );
 }
