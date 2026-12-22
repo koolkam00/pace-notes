@@ -95,6 +95,8 @@
 @media (max-width: 599.98px) {
   .irow.is-wide.has-lead { grid-template-columns: 62px minmax(0, 1fr) 80px; column-gap: 10px; }
   .irow.is-wide .iglyph { width: 80px; height: 40px; }
+  /* A hundred charts: less air a row. */
+  .irow.is-under { padding: 14px 0; }
 }
 @media (max-width: 359.98px) {
   .irow { grid-template-columns: minmax(0, 1fr) 72px; column-gap: var(--s-3); }

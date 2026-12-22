@@ -190,7 +190,7 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
  */
 const chartRow = (key: string, href: string, title: string, chart: typeof MARATHON_CHART): ToolRow => ({
   key, href, title, group: 'reference',
-  line: { mi: [`${chart.goals.length} goals from ${goalLabel(chart.goals[0])} to ${goalLabel(chart.goals[chart.goals.length - 1])}, mat by mat`] },
+  line: { mi: [`Every 5K time for ${chart.goals.length} goals, ${goalLabel(chart.goals[0])} to ${goalLabel(chart.goals[chart.goals.length - 1])}`] },
   glyph: {
     kind: 'lines', series: chart.goals.filter((goal) => goal % 30 === 0).map((goal) => ({ points: [[0, 0], [chart.km, goal]] as [number, number][], tone: 'ink' as GlyphTone })),
     x: [0, chart.km], y: [0, chart.goals[chart.goals.length - 1]], zero: 0,

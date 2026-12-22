@@ -247,7 +247,8 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   const charts = require('../lib/tools/pace-chart.ts');
   for (const [key, chart] of [['marathon-pace-chart', charts.MARATHON_CHART], ['half-marathon-pace-chart', charts.HALF_CHART]]) {
     const r = row(key);
-    eq(text(r.line.mi), `${chart.goals.length} goals from ${hm(chart.goals[0])} to ${hm(chart.goals.at(-1))}, mat by mat`, `${key}: its goals`);
+    // December 22, 2026: "mat by mat" became what the chart gives, a time every 5K; the counts are still recounted.
+    eq(text(r.line.mi), `Every 5K time for ${chart.goals.length} goals, ${hm(chart.goals[0])} to ${hm(chart.goals.at(-1))}`, `${key}: its goals`);
     const lines = chart.goals.filter((goal) => goal % 30 === 0);
     eq(r.glyph.series.map((s) => s.points), lines.map((goal) => [[0, 0], [chart.km, goal]]), `${key}: a line for each half-hour goal`);
     // 2026-12-22: each chart on its own axes (on the marathon's, the half's fan filled a quarter of its box).
