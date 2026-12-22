@@ -39,6 +39,7 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'order-shuffled-faster-after-20k': {
+    pageNotes: () => [], // the sentence says it on the page, and the bar's value stands there
     title: 'The fewest place changes come just before 20K',
     takeaway: (v) => ({
       guard: v.low_section === '15–20K' && n(v.ratio) > 1.2 && n(v.above1) >= 0.9 * n(v.eds),

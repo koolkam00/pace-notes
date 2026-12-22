@@ -8,6 +8,7 @@ import type { Axis, Band, ColumnsSpec, HistogramSpec, LinesSpec, MultiplesSpec, 
 import {
   Notes, T, Txt, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
 } from './kit';
+import { fmt } from '@/lib/charts/fmt';
 import type { Drawn } from './rows';
 import { PRINTED_MAX, mainSeries } from '@/lib/charts/walk';
 
@@ -200,7 +201,10 @@ export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
   const few = !!ctx.page && n <= PRINTED_MAX;
   const show = few ? 'all' : s.values ?? 'toned';
   const size = few ? (n <= 3 ? 34 : isWide(ctx) ? 28 : 21) : T.value;
-  const notes = few ? s.notes?.filter((nt) => !s.cols.some((c) => c.value === nt.value)) : s.notes;
+  // A note standing on a column with words of its own for the value ("under 0.1%", where the value rounds to 0%) is what
+  // that column prints; both together overprinted.
+  const said = (i: number) => (few ? s.notes?.find((nt) => nt.x === i && nt.y === s.cols[i].value && nt.value !== undefined && nt.value !== s.cols[i].value) : undefined);
+  const notes = few ? s.notes?.filter((nt) => !s.cols.some((c, i) => c.value === nt.value || said(i) === nt)) : s.notes;
   const labels = xTickLayout(s.cols.map((_, i) => i), cx, (i) => s.cols[i].label, b.left, b.right);
   const zero = ys(Math.max(s.y.min, 0));
   const node = (
@@ -209,13 +213,14 @@ export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
       {s.cols.map((c, i) => {
         const y = ys(c.value);
         const tone = c.tone ?? 'quiet';
-        const text = valueText(c.value, s.fmt, ctx);
+        const own = said(i);
+        const text = own ? own.text.replace('{v}', fmt(own.value!, own.fmt ?? s.fmt, ctx.units)) : valueText(c.value, s.fmt, ctx);
         // A value prints over its column only when it fits two slots, so it never sits on a neighbour's label.
         const print = (show === 'all' || (show === 'toned' && c.tone && c.tone !== 'quiet')) && (few || tw(text, T.value, 'i600') <= slot * 2 - 4);
         return (
           <g key={`${c.label}-${i}`}>
             <rect className={fillOf(tone)} x={r1(cx(i) - bw / 2)} y={r1(Math.min(y, zero))} width={r1(bw)} height={r1(Math.max(0.8, Math.abs(zero - y)))} rx={bw > 8 ? 1.5 : 0} />
-            {print ? <Txt x={cx(i)} y={c.value >= 0 ? y - (few ? 9 : 6) : y + (few ? size + 2 : 17)} size={few ? size : undefined} cls={few ? `cx-figure ${textTone(tone === 'quiet' ? undefined : tone)}` : `cx-value ${textTone(tone)}`} anchor="middle" halo>{text}</Txt> : null}
+            {print ? <Txt x={cx(i)} y={c.value >= 0 ? y - (few ? 9 : 6) : y + (few ? size + 2 : 17)} size={few ? (own ? Math.min(size, 20) : size) : undefined} cls={few ? `cx-figure ${textTone(tone === 'quiet' ? undefined : tone)}` : `cx-value ${textTone(tone)}`} anchor="middle" halo>{text}</Txt> : null}
           </g>
         );
       })}
@@ -321,7 +326,10 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
   const lo0 = rows[0]?.lo ?? 0;
   const lift = Math.max(0, ...(s.notes ?? []).filter((n) => (n.row ?? 0) === 0 && (n.dy ?? -10) < 0)
     .map((n) => 0.75 * T.note + 2 - (n.dy ?? -10) + lo0 - 4 - head));
-  let y = 4 + head + Math.max(lift, spare / 2);
+  // On the page a named reference line's name stands clear over the first swarm, and a note under a swarm over the axis.
+  const over = ctx.page && !head && s.refs?.some((rf) => rf.label) ? 26 : 0;
+  const below = (i: number, hi: number) => (ctx.page ? Math.max(0, ...(s.notes ?? []).filter((n) => (n.row ?? 0) === i && (n.dy ?? -10) > hi).map((n) => (n.dy ?? 0) - hi - 4)) : 0);
+  let y = 4 + head + Math.max(lift, over, spare / 2);
   // Under a group's name, a note set over a flat swarm (small dots in a short frame, as on a share card) would run
   // into the name, so the swarm drops by what the note lacks.
   const under = (i: number, lo: number) => (many ? Math.max(0, ...(s.notes ?? []).filter((n) => (n.row ?? 0) === i && (n.dy ?? -10) < 0)
@@ -329,7 +337,7 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
   const laid = rows.map((row, i) => {
     const top = y, pad = under(i, row.lo);
     const centre = y + (many ? 20 : 0) + pad - row.lo + 2;
-    y += (many ? 20 : 0) + pad + (row.hi - row.lo) + 12;
+    y += (many ? 20 : 0) + pad + (row.hi - row.lo) + 12 + below(i, row.hi);
     return { ...row, centre, top };
   });
   const bottom = Math.max(y, ctx.fit ? ctx.fit - 28 - titleH : 0);

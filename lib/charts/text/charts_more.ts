@@ -48,6 +48,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     }),
   },
   'late-climber-came-in-first': {
+    pageNotes: () => [], // the axis title says it on the page
     title: 'Level at 40K? Behind at 30K usually ends ahead',
     takeaway: (v) => ({
       guard: n(v.share) > 0.6 && n(v.eds_above_half) === n(v.eds) && n(v.eds) >= 100 && n(v.g30_60) > 0.5 && n(v.g10) > n(v.g30_60),

@@ -11,6 +11,7 @@ import { MARK_CHART, markStates, type MinuteCount } from '@/lib/charts/marks';
 import { chartPageState } from '@/lib/charts/page';
 import { CHART_TEXT, chartWords } from '@/lib/charts/registry';
 import type { ChartSpec } from '@/lib/charts/spec';
+import { unbroken } from '@/lib/charts/typo';
 import { accentOf } from '@/lib/charts/walk';
 import { readInsight } from '@/lib/insights-server';
 import { shareImages } from '@/lib/share-card';
@@ -56,7 +57,7 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
   const images = shareImages(`/charts/${item.number}`);
   const prev = CATALOG.find((c) => c.number === item.number - 1);
   const next = CATALOG.find((c) => c.number === item.number + 1);
-  const titleOf = (c: CatalogItem) => chartWords(c, readChart(c.slug)).title;
+  const titleOf = (c: CatalogItem) => unbroken(chartWords(c, readChart(c.slug)).title);
   const frame = (
     <div className="cframe-wrap">
       <ChartFrame number={item.number} total={CATALOG.length} theme={THEME_NAMES[item.theme]} hub="/charts"

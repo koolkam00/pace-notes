@@ -40,14 +40,14 @@
 
 /* The page hero: the Reading, with room under the header. */
 
-/* The chapter rail (lg): 200 px | 48 px gap | content, in a 1320 px container. A page whose column is one figure measure
-   (a story, an analysis, /half, /methodology) takes the site's 1200 px container instead, the header's own, so at 1440 px
-   its rail stands under the wordmark at 120 px and its column runs from 416 to 1248 px (December 22, 2026). */
+/* The chapter rail (lg): 200 px | 48 px gap | content, inside the page's own 1200 px container, so the rail starts under
+   the logo and the article ends under the header's right edge (December 22, 2026: a 1320 px container inside the
+   1200 px one had set both 48 px in). The article's figures, rules, folds and closing stack take the column's width
+   (--measure-figure); its prose keeps the text measure. */
 .with-rail { display: block; }
 
 @media (min-width: 1180px) {
-  .with-rail { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; width: min(calc(100% - 2 * var(--gutter)), var(--container-rail)); margin-inline: auto; }
-  .story-page.with-rail, .analysis-page.with-rail, .methods-page.with-rail { grid-template-columns: 200px minmax(0, var(--measure-figure)); gap: clamp(48px, 6.67vw, 96px); width: min(calc(100% - 2 * var(--gutter)), var(--container)); }
+  .with-rail { --measure-figure: 100%; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; }
   .with-rail > .rail { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100vh - var(--header-h) - 48px); overflow: auto; }
 }
 

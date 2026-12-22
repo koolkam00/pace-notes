@@ -206,7 +206,8 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
       <line className="cx-axis" x1={lw + 8} x2={W - gw - 8} y1={top + plotH} y2={top + plotH} />
       <XTicks a={s.x} ticks={ticks} at={x} y={top + plotH} left={lw} right={W - gw} ctx={ctx} />
       {s.x.title ? <Txt x={(lw + 8 + W - gw - 8) / 2} y={height - 4} cls="cx-tick is-quiet" anchor="middle">{s.x.title}</Txt> : null}
-      <Notes notes={clearOfRing(s.notes, ctx)} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
+      {/* On the page the readout says a row's two values, and one set over the first row would meet the column names. */}
+      <Notes notes={clearOfRing(ctx.page ? s.notes?.filter((nt) => nt.row !== 0 || (nt.anchor ?? 'middle') !== 'middle') : s.notes, ctx)} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
     </g>
   );
   return { height, node, marks: s.rows.map((r, i) => ({ x: x(r.b), y: top + i * rh + rh / 2, around: true })) };

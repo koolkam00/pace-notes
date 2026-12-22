@@ -323,6 +323,7 @@
    site-ten spec, sections 0.5 and 4). Shared by every chart that takes the full frame. ---------- */
 .frame-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-3); min-height: 44px; }
 .frame-kicker { flex: 1 1 9em; min-width: 0; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.cframe .frame-kicker { letter-spacing: .03em; }
 .frame-kicker a { display: inline-block; padding-block: 15px; margin-block: -15px; color: inherit; text-decoration: none; }
 @media (max-width: 599.98px) { .frame-of { display: none; } }
 .frame-kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
@@ -371,7 +372,8 @@
 .viz-frame .cframe-readout { display: flex; justify-content: space-between; gap: var(--s-3); min-height: 0; margin-top: var(--s-5); margin-bottom: 14px; align-items: flex-start; }
 .viz-frame .cframe-readout .readout-steps { margin-top: 20px; }
 .cframe-fig.is-still { margin-top: var(--s-5); }
-.cframe-layer { position: relative; }
+.cframe-layer { position: relative; isolation: isolate; }
+.cframe-layer > .cx { position: relative; z-index: 1; }
 .cframe-layer.is-wide { display: none; }
 @media (min-width: 900px) {
   .cframe-layer.is-phone { display: none; }
@@ -405,7 +407,8 @@
   transition: left calc(180ms * var(--motion, 1)) var(--ease-out), top calc(180ms * var(--motion, 1)) var(--ease-out);
 }
 .cframe-ring.is-around { width: 22px; height: 22px; margin: -11px 0 0 -11px; background: none; }
-.cframe-needle { position: absolute; z-index: 1; width: 1px; margin-left: -.5px; background: repeating-linear-gradient(to bottom, var(--ink) 0 2px, transparent 2px 5px); pointer-events: none; }
+/* Under the drawing, so a label's halo knocks the needle out where the two meet. */
+.cframe-needle { position: absolute; z-index: 0; width: 1px; margin-left: -.5px; background: repeating-linear-gradient(to bottom, var(--ink) 0 2px, transparent 2px 5px); pointer-events: none; }
 .is-dragging .cframe-ring { transition: none; }
 @media (prefers-reduced-motion: reduce) { .cframe-ring { transition: none; } }
 :root[data-motion-off] .cframe-ring { transition: none; }

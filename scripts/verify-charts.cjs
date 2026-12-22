@@ -240,7 +240,7 @@ for (const c of scope(catalog)) {
   // number is printed once over the readout. Exactly one H1, and it is the takeaway (the fallback sentence when the guard fails).
   ok((html.match(/<h1[\s>]/g) || []).length === 1 && textOf(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)[1]).trim() === words.plain, `${c.slug}: the page's one H1 is the takeaway sentence`);
   // 2026-12-22: one axis title over the plot, in the chart's page words.
-  ok((html.match(/class="frame-axis-title"/g) || []).length === 1 && textOf(/class="frame-axis-title"[^>]*>([\s\S]*?)<\/p>/.exec(html)[1]).trim() === words.page.axis, `${c.slug}: the plot stands under its one axis title`);
+  ok((html.match(/class="frame-axis-title"/g) || []).length === 1 && textOf(/class="frame-axis-title"[^>]*>([\s\S]*?)<\/p>/.exec(html)[1]).replace(/\u2060/g, '').trim() === words.page.axis, `${c.slug}: the plot stands under its one axis title`);
   if (state.plot.form === 'heatmap') heatmapReads(c.slug, state.plot);
   ok(!/class="cframe-take"/.test(html), `${c.slug}: the frame repeats the takeaway as a dek under its headline`);
   // The page's direct labels are words: the sentence and the readout carry the figure, so a label never repeats a number.

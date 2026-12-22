@@ -5,6 +5,9 @@
  */
 export const typo = (text: string) => text.replace(/'/g, '’');
 
+/** A range of numbers never breaks at its dash ("5–20K"): a word joiner on each side. For text set on the page only. */
+export const unbroken = (text: string) => text.replace(/(\d\S*)–(?=\S*\d)/g, '$1\u2060–\u2060');
+
 /** Every string inside a chart spec (labels, notes, keys, titles), with the series typography. */
 export function typeset<T>(value: T): T {
   if (typeof value === 'string') return typo(value) as T;

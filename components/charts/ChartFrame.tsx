@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { ChartSpec } from '@/lib/charts/spec';
 import { walkOf } from '@/lib/charts/walk';
 import type { PageWords } from '@/lib/charts/page-words';
+import { unbroken } from '@/lib/charts/typo';
 import type { UnitSystem } from '@/lib/units';
 import FrameHead, { AxisTitle } from '@/components/viz/FrameHead';
 import { UnitLink as Link } from '@/components/UnitsProvider';
@@ -70,7 +71,7 @@ export function ChartBody({ spec, drawing = spec, label, units = 'mi', plain = f
   reading?: string;
 }) {
   const walk = walkOf(spec, units, words, { plain, reading });
-  const title = <AxisTitle>{words.axis}</AxisTitle>;
+  const title = <AxisTitle>{unbroken(words.axis)}</AxisTitle>;
   const layers = PAGE_CANVAS.map((c) => ({ name: c.name, node: <ChartSvg spec={drawing} label={label} units={units} bare hidden={!!walk} w={c.w} page /> }));
   if (!walk) {
     return (
