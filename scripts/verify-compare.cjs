@@ -299,7 +299,9 @@ if (!skipRecords) {
     }
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'One H1'); assert.match(html, /<h1[^>]*>Compare your finish<\/h1>/);
     assert.ok(flat.includes('Pace Notes data') && flat.includes('Not a prediction'), 'The badge and the disclaimer');
-    assert.match(html, /href="\/methodology#evidence"/); assert.match(html, /href="\/methodology#tools-compare"/);
+    // The way to the methods is the badge's and the footer's link: since December 22, 2026 no page's closing strip has a
+    // "How we know" of its own (it linked #tools-compare here), so every page ends the same way (verify-chapters rule 11).
+    assert.match(html, /href="\/methodology#evidence"/); assert.match(html.slice(html.lastIndexOf('<footer')), /href="\/methodology"[^>]*>How we know</);
     // The page's own region (the workspace, between the header and the closing stack) against the site's word rules.
     const region = html.slice(html.indexOf('class="cmp-root'), html.indexOf('chapter-end')).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     assert.ok(region.includes(expected.kicker) && region.includes('Copy link'), 'The page region was found in the export');
