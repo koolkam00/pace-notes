@@ -370,7 +370,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
 
       <div className="cmp-foot">
         <div className="cmp-evidence"><EvidenceTag kind="data" /><span>{NOT_A_PREDICTION}</span></div>
-        {/* The share row of every page (share.css), drawn here because its image is the answer on show. .share-bar: no edit. */}
+        {/* The share row of every page (share.css), drawn here: its image is the answer on show. .share-bar: no edit. */}
         <div className="share-row share-bar no-print" data-share-row>
           {canShare ? <button type="button" className="share-verb" onClick={share}>Share</button> : null}
           <button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
