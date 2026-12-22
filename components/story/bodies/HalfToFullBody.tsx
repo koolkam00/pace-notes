@@ -15,7 +15,8 @@ import Dumbbell from '@/components/viz/Dumbbell';
 import GuessFirst from '@/components/ui/GuessFirst.client';
 import Values from '@/components/ui/Values';
 import PredictorLink from '@/components/half/PredictorLink.client';
-import { HalfActions, OverDouble } from '@/components/half/HalfCharts';
+import { HalfActions } from '@/components/half/HalfActions';
+import { OverDouble } from '@/components/half/HalfCharts';
 import { HalfWay } from '@/components/half/HalfWays';
 import { Beat, Say, SayText, StoryHero, StoryPage, rich } from '../StoryPage';
 

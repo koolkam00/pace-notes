@@ -11,7 +11,8 @@ import { UnitLink as Link } from '@/components/UnitsProvider';
 import { STORIES, storyHref, storyPublished } from '@/lib/stories';
 import HalfPage, { HALF_NAME, HALF_PATH, HalfCrumbs } from './HalfPage';
 import HalfPacing from './HalfPacing';
-import { FieldHistogram, HalfActions, RatioDots, ShareColumns } from './HalfCharts';
+import { HalfActions } from './HalfActions';
+import { FieldHistogram, RatioDots, ShareColumns } from './HalfCharts';
 import HalfTools from './HalfTools';
 
 /** The round time the reading names (2:00) and the one beat 1's readout opens on (1:45), in minutes. */
