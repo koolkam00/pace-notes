@@ -55,6 +55,6 @@ export function markStates(file: ChartFile, own: ChartPageState, histogram: Minu
       const plain = neutralSpec(plot) as HistogramSpec;
       return { mark: label, guard, headline: `Finishes minute by minute around ${label}.`, plot: plain, drawing: plain };
     }
-    return { mark: label, guard, headline: `The minute before ${label} holds *${ratio.toFixed(2)}×* the finishes of the minute after it.`, plot, drawing: { ...plot, notes: notes(plot, file.values) } };
+    return { mark: label, guard, headline: `The minute before ${label} has *${ratio.toFixed(2)}×* as many finishes as the minute after.`, plot, drawing: { ...plot, notes: notes(plot, file.values) } };
   });
 }
