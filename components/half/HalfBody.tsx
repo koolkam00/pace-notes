@@ -9,9 +9,9 @@ import Values from '@/components/ui/Values';
 import ArrowTail from '@/components/ui/ArrowTail';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { STORIES, storyHref, storyPublished } from '@/lib/stories';
-import HalfPage, { HALF_PATH, HalfCrumbs } from './HalfPage';
+import HalfPage, { HALF_NAME, HALF_PATH, HalfCrumbs } from './HalfPage';
 import HalfPacing from './HalfPacing';
-import { FieldHistogram, RatioColumns, SaveImage, ShareColumns } from './HalfCharts';
+import { FieldHistogram, HalfActions, RatioDots, ShareColumns } from './HalfCharts';
 
 /** The round time the reading names (2:00) and the one beat 1's readout opens on (1:45), in minutes. */
 const READING_MARK = 120;
@@ -24,7 +24,7 @@ const DETENTS = [90, 105, 120, 135, 150];
  * split of the finishes under 2:00, of which women's were 22% (post-merge review, round 3, October 31, 2026; the card
  * and the pace chart's panel name them the same way).
  */
-const W = 'Of recorded women’s', M = 'Of recorded men’s';
+const W = ' of recorded women’s,', M = ' of recorded men’s.';
 /** A readout share in whole percent, but never "0%" or "100%" for a share that is neither (the site's "<1%" rule). */
 const readPct = (share: number) => (share > 0 && share < 0.005 ? '<1%' : share < 1 && share >= 0.995 ? '>99%' : pct(share));
 /** A share for a spoken label: one decimal within a point of one half (2:00's 49.6% is not "50%" beside "most from 2:15"). */
@@ -42,7 +42,7 @@ const gapPoints = (half: number, marathon: number) => { const d = tenths(half) -
  * and every figure is a half nugget or a dek built with them (lib/nuggets/half.ts); the charts draw the same files. The
  * page types no number.
  *
- * The reading (just over half under 2:00, the median 1:57, every minute as a histogram), then four beats: where any time
+ * The reading (the share under 2:00, drawn as the filled part of a histogram of every minute, the medians one line under it), then four beats: where any time
  * sits (the share under it, scrubbable), the crowd in the minute before 2:00, women the majority of finishes from 2:15,
  * and the same city's half and marathon. One All numbers fold at the foot holds every chart's table. After it, on a
  * surface of its own with its own scope and chip, how halves are paced (HalfPacing; every usable result).
@@ -59,7 +59,6 @@ export default function HalfBody() {
   const roundStory = STORIES.find((st) => st.slug === 'round-numbers');
   const roundNumbers = roundStory && storyPublished(roundStory) ? roundStory : null;
   const womenN = getNugget('half.women'), cities = getNugget('half.cities');
-  const figure = reading.figure;
   const at = (s: number) => field.under.find((u) => u.s === s)!;
   const total = field.cohort.finishes;
 
@@ -105,13 +104,14 @@ export default function HalfBody() {
         rows={[...sc.pairs].sort((a, b) => a.city.localeCompare(b.city) || a.year - b.year).map((p) => [p.city, String(p.year), pct(womenShare(p.marathon), 1), pct(womenShare(p.half), 1),
           gapPoints(womenShare(p.half), womenShare(p.marathon))])} />,
     ]}>
-      <StoryHero path={HALF_PATH} crumbs={<HalfCrumbs />} title={sentenceOf(reading)} stacked fallback={!reading.guard}
-        figure={figure ? { value: figure.value, unit: figure.unit, sr: figure.sr } : undefined}
-        unitLine={figure ? deks.fieldUnit : undefined}
+      <StoryHero path={HALF_PATH} crumbs={<HalfCrumbs />} title={sentenceOf(reading)} id="finish-times" label="Finish times" stacked fallback={!reading.guard}
         instrument={(
+          // One idea: the H1's share is the filled area, and the medians are one plain line under it. Until December 22,
+          // 2026 the median stood over the plot as a giant figure, a second number beside the H1's.
           <>
-            <FieldHistogram field={field} mark={READING_MARK} label={histLabel} />
-            <SaveImage slug="half-under-2" />
+            <FieldHistogram field={field} mark={READING_MARK} share={reading.guard ? pct(at(READING_MARK * 60).all) : null} label={histLabel} />
+            <p className="half-medians">{deks.fieldLine}</p>
+            <HalfActions slug="half-under-2" title={HALF_NAME} />
           </>
         )} />
 
@@ -130,7 +130,8 @@ export default function HalfBody() {
               dot: marks.map((u) => 1 - u.all * 0.94),
               keys: marks.map((u) => `Under ${hm(u.s / 60)}`),
               values: marks.map((u) => readPct(u.all)),
-              side: [{ label: W, values: marks.map((u) => readPct(u.F)) }, { label: M, values: marks.map((u) => readPct(u.M)) }],
+              unit: 'of half finishes',
+              side: [{ label: 'Women’s', values: marks.map((u) => readPct(u.F)), after: W }, { label: 'Men’s', values: marks.map((u) => readPct(u.M)), after: M }],
               spoken: marks.map((u) => `Under ${hm(u.s / 60)}: ${readPct(u.all)} of half finishes, ${readPct(u.F)} of recorded women’s, ${readPct(u.M)} of recorded men’s`),
             },
             initial: markIndex(OPEN_MARK), detents: DETENTS.map(markIndex).filter((i) => i >= 0),
@@ -139,7 +140,7 @@ export default function HalfBody() {
       </Beat>
 
       <Beat id="crowd" track="chapter-2" label="Round times" title={crowd} dek={deks.crowd ?? undefined}>
-        <RatioColumns marks={field.marks} signal={READING_MARK} ink={deks.crowdNamed}
+        <RatioDots marks={field.marks} signal={READING_MARK} ink={deks.crowdNamed}
           label={`Finishes in the minute before each round time, against the smooth curve: ${field.marks.map((m) => `${m.mark} ${ratio(m.ratio, 2)}`).join(', ')}.`} />
         {/* The way on to the marathon's round times, a pointer with no figure of its own (spec 3.4), as the half story's
             line to this page is (post-merge review, round 3, October 31, 2026: a marathoner asking "is 2:00 like 4:00?"
@@ -172,10 +173,10 @@ export default function HalfBody() {
             ...(cities.guard ? [{ id: 'typical', label: 'Typical', a: sc.summary.marathon_median, b: sc.summary.half_median, display: `${pct(sc.summary.marathon_median)} · ${pct(sc.summary.half_median)}`, aText: pct(sc.summary.marathon_median), bText: pct(sc.summary.half_median), highlight: true }] : []),
             ...sc.cities.map((c) => ({ id: c.city, label: c.city, a: c.marathon, b: c.half, display: `${pct(c.marathon)} · ${pct(c.half)}`, aText: pct(c.marathon), bText: pct(c.half) })),
           ]}
-            direct domain={[0, 0.6]} ticks={[0, 0.2, 0.4, 0.6].map((v) => ({ value: v, label: pct(v) }))} keyLabels={{ a: 'marathon', b: 'half' }}
+            axisTitle="Women’s share of finishes" direct domain={[0, 0.6]} ticks={[0, 0.2, 0.4, 0.6].map((v) => ({ value: v, label: pct(v) }))} keyLabels={{ a: 'marathon', b: 'half' }}
             label={`Women’s share of recorded finishes in the same city and year, marathon then half: ${cities.guard ? `typically ${pct(sc.summary.marathon_median)} and ${pct(sc.summary.half_median)}; ` : ''}${sc.cities.map((c) => `${c.city} ${pct(c.marathon)} and ${pct(c.half)}`).join('; ')}.`} />
         </div>
-        <SaveImage slug="half-more-women" />
+        <HalfActions slug="half-more-women" title={HALF_NAME} />
       </Beat>
     </HalfPage>
   );

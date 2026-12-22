@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import ChartFrame, { type KeyItem } from './ChartFrame';
+import { AxisTitle } from './FrameHead';
 import Axis from './Axis';
 import Plot, { Baseline, Gridlines, RefLine } from './Plot';
 import Lens from './Lens.client';
@@ -74,6 +75,8 @@ type Props = {
      *  review, October 31, 2026). */
     flipGrid?: boolean | 'needle' };
   axisTitle?: { start?: string; end?: string };
+  /** The value axis's title in words, above the plot (the site-ten spec, section 0.5, step 4). */
+  title?: string;
   /** A quiet direction cue at the plot's top left, where a y axis is read ("faster ↑"), for a scale drawn against habit
    * (slower down). */
   yCue?: string;
@@ -84,7 +87,7 @@ type Props = {
   heightMd?: number;
 };
 
-export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = [], gridSide = 'right', gridMax, layers, initial, lensLabel, chips, refs = [], washes = [], scrub, axisTitle, yCue, label, keys, values, height = 220, heightMd = 280 }: Props) {
+export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = [], gridSide = 'right', gridMax, layers, initial, lensLabel, chips, refs = [], washes = [], scrub, axisTitle, title, yCue, label, keys, values, height = 220, heightMd = 280 }: Props) {
   const x = linear(xDomain ?? extent(xs));
   const all = layers.flatMap((l) => [...l.series.flatMap((s) => s.values), ...(l.band ? [...l.band.lo, ...l.band.hi] : [])]).concat(refs.map((r) => r.value));
   const [lo, hi] = yDomain ?? extent(all);
@@ -276,8 +279,8 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
   return (
     <ChartFrame label={label} height={height} heightMd={heightMd} k={lensOn ? current : undefined}
       lens={lensOn ? <Lens label={lensLabel ?? 'Show'} options={layers.map((l) => ({ value: l.id, label: l.label }))} defaultValue={current} chips={chips} /> : undefined}
-      scrub={scrub ? <Scrubber points={followed(scrub)} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis} stepName={scrub.stepName}>{plot}</Scrubber> : undefined}
-      plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} keys={keys} values={values}
+      scrub={scrub ? <Scrubber points={followed(scrub)} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis} stepName={scrub.stepName} title={title ? <AxisTitle>{title}</AxisTitle> : undefined}>{plot}</Scrubber> : undefined}
+      plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} axisTitle={scrub ? undefined : title} keys={keys} values={values}
     />
   );
 }

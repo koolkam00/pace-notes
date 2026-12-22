@@ -121,8 +121,6 @@
 /* The blocks are the frame's ink tints (chart-frame.css). None prints a "%": the line above them names the unit (a block
    too narrow for it had dropped it alone, "+2" beside "+4%"), and the readout says it in words. */
 .course-page #elevation .viz-frame .pace-pct { display: none; }
-/* The readout's second key is a phrase: it wraps beside the steppers, never under them. */
-.course-page #elevation .viz-frame .readout-side dt { white-space: normal; text-wrap: pretty; }
 .course-page #elevation .pace-blocks-title { margin: 12px 0 0; font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
 /* The climb the heading names is washed in ink, its blocks outlined in ink: slower is never orange (spec 1.3), and a
    signal-tinted wash over the ramp's slower blocks read close to orange (round 6). */

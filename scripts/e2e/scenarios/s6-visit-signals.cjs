@@ -568,7 +568,7 @@ async function stretchPaces(h) {
   h.check('stretch paces: the copied link gains paces=1 beside the course, goal and units', link && link.pathname === '/tools/plan' && JSON.stringify([...link.searchParams].sort()) === JSON.stringify([['course', 'new-york'], ['goal', '5:15'], ['paces', '1'], ['units', 'mi']]), copied);
   h.check('stretch paces: on the pace band a link with paces=1 opens the print options, the box ticked, and the paces show',
     band.open && band.ticked === true && band.label === 'Add each stretch’s pace (per mile)' && band.at5k === '12:01/mi' && band.mile1 === '12:50/mi' && band.count === 9 + 26 && band.paces === '1'
-      && band.note === NOTE && band.summary === 'All numbers each 5K and mile · 36 rows', band);
+      && band.note === NOTE && band.summary === 'Table each 5K and mile · 36 rows' /* 2026-12-22: every table fold is "Table" (was "All numbers") */, band);
   h.check('stretch paces: paces=yes leaves the address, with no paces and the print options closed', junk.paces === null && junk.count === 0 && !junk.open, junk);
 }
 

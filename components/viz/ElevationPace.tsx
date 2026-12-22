@@ -26,7 +26,7 @@ export type PaceSection = { label: string; startKm: number; endKm: number; pct: 
  * keeps a 44 px touch target. */
 const FIT_MIN = 0.4;
 
-export default function ElevationPace({ km, metres, relief, reliefLabel, sections, focus, focusTo, initial, label, readoutKeys, lead = 'pace', values, height = 150, heightMd = 190, fit = false, blocksTitle }: {
+export default function ElevationPace({ km, metres, relief, reliefLabel, sections, focus, focusTo, initial, label, readoutKeys, lead = 'pace', values, height = 150, heightMd = 190, fit = false, blocksTitle, against }: {
   km: number[]; metres: number[]; relief: number; sections: PaceSection[]; focus?: number;
   /** The last section of a washed stretch that starts at `focus` (two neighbouring climbs named as one). */
   focusTo?: number;
@@ -40,6 +40,8 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   /** What the readout leads with: the section's pace (`display`, the analyses) or its climb (the course pages, whose
    * heading names the climb); the other is the side value. */
   lead?: 'pace' | 'climb';
+  /** What a section's pace is measured against, in the readout's sentence ("the same 5K on every course"). */
+  against?: string;
   values?: ReactNode; height?: number; heightMd?: number;
   /** Size the plot to this course's relief on the shared scale (the course pages). */
   fit?: boolean;
@@ -104,7 +106,9 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
     x: sections.map((s) => x((s.startKm + s.endKm) / 2)),
     keys: sections.map((s) => `${s.label}, ${readoutKeys[lead === 'climb' ? 0 : 1].toLowerCase()}`),
     values: sections.map((s) => (lead === 'climb' ? s.climb : s.said ?? s.display)),
-    side: [{ label: readoutKeys[lead === 'climb' ? 1 : 0], values: sections.map((s) => (lead === 'climb' ? s.said ?? s.display : s.climb)) }],
+    // "4% slower than the same 5K on every course" where the page says what the pace is against.
+    side: [{ label: readoutKeys[lead === 'climb' ? 1 : 0], values: sections.map((s) => (lead === 'climb' ? s.said ?? s.display : s.climb)),
+      ...(against && lead === 'climb' ? { after: sections.map((s) => ` ${s.said === 'level' ? 'with' : 'than'} ${against}`) } : {}) }],
   };
   return (
     <ChartFrame className="elevation-pace" label={label} height={Math.round(height * share)} heightMd={Math.round(heightMd * share)}

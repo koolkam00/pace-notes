@@ -24,8 +24,8 @@ export type ChartPageState = {
 };
 
 /**
- * The canvases a chart's page lays its drawing out on (units wide), one for each column: a phone's and, from 720 px
- * up, the plot's own column of 688 to 736 px (beside the headline and the readout from 1200 px; December 22, 2026, when
+ * The canvases a chart's page lays its drawing out on (units wide), one for each column: a phone's and, from 900 px
+ * up, the plot's own column of 688 to 736 px (beside the headline and the readout from 1180 px; December 22, 2026, when
  * the page stopped being one 552 px column at every width). The kit's type is 14 and 15 units, so a 384-unit canvas in a
  * 328 to 400 px plot and an 800-unit canvas in a 736 px one draw ticks at 12 to 14 px and labels at 13 to 15 px.
  */

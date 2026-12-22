@@ -28,7 +28,7 @@ export function CardFoot({ number }: { number: number }) {
  * hub and the evidence badge, the takeaway sentence (the page's H1; it links the sustained-slowdown term once), the
  * readout where the chart has more marks than it prints, the plot under its axis title, then one row of actions (the
  * table twin with the one link to /methodology, the image to save, Share), and the way to the charts on either side.
- * From 1200 px the words stand at the left and the plot takes the rest of the window (app/styles/pages/charts.css).
+ * From 1180 px the words stand at the left and the plot takes the rest of the window (app/styles/pages/charts.css).
  * While the takeaway's guard does not hold, every slot falls back (AGENTS rule 13): the neutral title and sentence, the
  * chart and its table without the reading's marks, a readout with no comparison line, and no image to save, since the
  * share card is withdrawn. The state comes from chartPageState (lib/charts/page.ts), which scripts/verify-charts.cjs

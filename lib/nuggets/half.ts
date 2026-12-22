@@ -389,8 +389,8 @@ export const paceBandLabel = (lo_s: number, band_s: number) => `${clock(lo_s)} t
 // ---------- The deks with numbers (pages print these, never their own figures) ----------
 
 export type HalfDeks = {
-  /** /half reading's unit line: "the median half finish; recorded women’s 2:08, men’s 1:52". */
-  fieldUnit: string;
+  /** The one line under /half's opening histogram: "Median finish 1:57. Recorded women’s 2:08, men’s 1:52." */
+  fieldLine: string;
   /**
    * /half beat 1's dek, how to use the needle: "Slide from 1:15 to 3:00, 5 minutes at a time." The needle stops on the
    * published marks only, so the dek names their step ("Slide to any time" promised a 1:52 the needle cannot reach;
@@ -522,7 +522,7 @@ export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLin
   const rangeLead = w && halfRangeFrom(linked).guard ? `The typical one took ${clock(w.q[9])}.` : null;
   const faster = halfPaceFasterFrom(pacing), pb = halfPaceBands(pacing);
   return {
-    fieldUnit: `the median half finish; recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}`,
+    fieldLine: `Median finish ${clock(field.quantiles.all.p50)}. Recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}.`,
     slide: fieldSlide,
     under: `Recorded women’s: ${pct(u.F)}. Men’s: ${pct(u.M)}. ${fieldSlide}`,
     crowd: two ? `${count(two.minute_before)} finishes came in at ${clock(two.minutes * 60 - 60)}, where the smooth curve expects about ${count(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.${crowdOk

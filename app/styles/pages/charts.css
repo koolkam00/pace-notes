@@ -70,7 +70,7 @@
 /* A value on a strong fill takes the surface's own colour; on the signal, night in both themes (components/charts/grid.tsx cellInk). */
 .cx-inside.is-dark { fill: var(--paper); }
 .cx-inside.is-mid { fill: var(--cell-mid); }
-.cx-inside.is-on-signal { fill: #0E1116; }
+.cx-inside.is-on-signal { fill: var(--night); }
 .cx-figure { font-family: var(--bib); font-size: 26px; font-weight: 660; fill: var(--ink); letter-spacing: -.01em; }
 .cx-big { font-family: var(--bib); font-weight: 660; fill: var(--signal-ink); letter-spacing: -.03em; }
 .cx .is-strong { fill: var(--ink); font-weight: 600; }
@@ -143,12 +143,13 @@
 
 /* ---------- A chart's page ---------- */
 /* The chart frame on the page's own ground (components/charts/ChartFrame.tsx; the frame's rules, and its two columns from
-   1200 px, are in components/chart-frame.css). One column of 440 px at most on a phone, of 720 px from there, and the
+   1180 px, are in components/chart-frame.css). One column of 440 px at most on a phone, of 560 px from 600 px and of 720 px from 900 px, and the
    window's 1200 px on a desktop. The drawing is laid out twice (lib/charts/page.ts PAGE_CANVAS), so its ticks read at 12
    to 14 px at every width. */
 .chart-page { max-width: 440px; margin: 0 auto; padding: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-4); }
-@media (min-width: 720px) { .chart-page { max-width: 720px; } }
-@media (min-width: 1200px) { .chart-page { max-width: 1200px; } }
+@media (min-width: 600px) { .chart-page { max-width: 560px; } }
+@media (min-width: 900px) { .chart-page { max-width: 720px; } }
+@media (min-width: 1180px) { .chart-page { max-width: 1200px; } }
 .cframe-wrap { min-width: 0; }
 /* On the narrowest phones the canvas keeps 328 px (its ticks 12 px) and scrolls sideways inside its plot under that. */
 @media (max-width: 359.98px) {
