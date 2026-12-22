@@ -58,7 +58,7 @@ export default function ResearchPage() {
       { href: '/stories', label: 'All stories' },
       { href: '/analyses', label: 'All analyses' },
       { href: '/charts', label: `Top ${CATALOG.length} charts` },
-      ...(halfLive() ? [{ href: '/half', label: 'The half marathon' }] : []),
+      ...(halfLive() ? [{ href: '/half', label: 'Half marathon' }] : []),
     ]} />
   </div>;
 }

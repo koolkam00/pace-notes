@@ -174,11 +174,11 @@ export default function MethodsTiers() {
     <Definition id="link-confidence" term="Link confidence"
       rule={<p>Results from different races are joined into one runner by the producer’s person links, which compare the recorded name, sex and age. Each link carries a confidence: how much stands behind it. Every linked result shows its confidence.</p>}
       instrument={<><dl className="methods-badges">
-        <div><dt><LinkMark confidence="low" link={false} /></dt><dd>A link too weak to stand as the same runner: one of low confidence, one that joins two forms of a name, or one whose results disagree with each other. These results are listed apart from a runner’s other races and enter no figure. On Find a runner you can tick one into your own selection, as you can any race you recognize.</dd></div>
-        {/* Each confidence as a page shows it: its quiet words, and the pill before them where the link joins no runner.
+        {/* From the strongest to the weakest. Each confidence as a page shows it: its words, and the pill before them where the link joins no runner.
             The confidences that join a runner stay open; the finer ones a page shows as a possible match fold below
             (decision D56, November 20, 2026), and a link to #link-confidence lands on this list either way. */}
         {linkRows(true)}
+        <div><dt><LinkMark confidence="low" link={false} /></dt><dd>A link too weak to stand as the same runner: one of low confidence, one that joins two forms of a name, or one whose results disagree with each other. These results are listed apart from a runner’s other races and enter no figure. On Find a runner you can tick one into your own selection, as you can any race you recognize.</dd></div>
       </dl>
       <details className="fold is-sub methods-more"><summary><span className="fold-title">The confidences shown as a {possible}</span><Glyph /></summary>
         <div className="fold-body"><dl className="methods-badges">{linkRows(false)}</dl></div>

@@ -4,6 +4,7 @@ import SiteNav, { SiteNavMore } from './SiteNav';
 import { UnitChoice } from './UnitsProvider';
 import { useDialog } from './ui/dialog';
 import type { MenuHints } from '@/lib/menu';
+import type { MenuLink } from '@/lib/menu-places';
 
 /** From this width the five links sit in the header and there is no menu. */
 export const WIDE = '(min-width: 1000px)';
@@ -29,7 +30,8 @@ function inertOutside(el: HTMLElement) {
 /**
  * The site menu (the site-ten spec, section 9). Under 1000 px a bottom sheet over a scrim: the grab bar, "Menu" and
  * Close, the five places as rows with a hint each (nav#site-menu), the units in words, six smaller links in two columns
- * and the one line that says whose site this is. From 600 px the sheet keeps to 560 px, centred.
+ * and the one line that says whose site this is. From 600 px the same rows hang from the header at the right gutter, under
+ * the Menu button, with Close in the button's place and nothing to drag (menu.css).
  *
  * From 1000 px the same markup serves the header (menu.css): the sheet and its panel flatten (display: contents), so
  * nav#site-menu is the header's row of five words and everything else here is not drawn. One copy of every link.
@@ -41,7 +43,7 @@ function inertOutside(el: HTMLElement) {
  * `onClose` closes it and steps back over the menu's history entry (components/SiteHeader.tsx); `onFollow` closes it
  * when a followed link will take that entry's place.
  */
-export default function MenuSheet({ open, onClose, onFollow, hints }: { open: boolean; onClose: () => void; onFollow: () => void; hints: MenuHints }) {
+export default function MenuSheet({ open, onClose, onFollow, hints, more }: { open: boolean; onClose: () => void; onFollow: () => void; hints: MenuHints; more: readonly MenuLink[] }) {
   const sheet = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null), handOff = useRef(false);
   const drag = useRef<{ id: number; from: number; by: number } | null>(null);
@@ -135,7 +137,7 @@ export default function MenuSheet({ open, onClose, onFollow, hints }: { open: bo
         <div ref={body} className="menu-body" onClickCapture={aim} onClick={followed}>
           <SiteNav id="site-menu" hints={hints} replace={open} />
           <UnitChoice />
-          <SiteNavMore replace={open} />
+          <SiteNavMore links={more} replace={open} />
           <p className="menu-by">Pace Notes, by Andrew Kam. Free, nothing to sign up for.</p>
         </div>
       </div>
