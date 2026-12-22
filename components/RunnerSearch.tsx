@@ -82,7 +82,7 @@ function RecordsOnly({ races, marathons, halves, manifest, copyEditions, include
     return <section className="runner-analysis runner-record" aria-labelledby="runner-analysis-title">
       <h2 id="runner-analysis-title" className="runner-h">{raceLabel(race, manifest)}</h2>
       <p className="runner-record-finish">{finish === null ? finishLabel(race) : <BigNumber value={finishLabel(race)} sr={`Finish ${finishLabel(race)}`} size="l" />}</p>
-      <p className="runner-race-tags"><EditionLabels edition={manifest.editions[race.edition]} />{race.distance === 'half' ? <span>Half marathon</span> : null}</p>
+      <p className="runner-race-tags tier-plain"><EditionLabels edition={manifest.editions[race.edition]} />{race.distance === 'half' ? <span>Half marathon</span> : null}</p>
       <p className="runner-record-why">{whyNoPacing(race, { manifest }, copyEditions)}</p>{includes}
       {race.distance === 'marathon' && finish !== null ? <Link className="runner-start runner-record-door" href={compareLink(finish)}><b>Compare this finish</b><span>See where it sits among recorded marathons.</span><Arrow /></Link> : null}
       <RecordedDetails race={race} manifest={manifest} copyEditions={copyEditions} explain={false} />

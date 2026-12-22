@@ -115,7 +115,7 @@ export function RunnerRecordDetails({ race, manifest, copyEditions = NO_COPIES, 
   return <>
     <strong>{raceLabel(race, manifest)}</strong>
     <span className="runner-recorded-finish"><span className="sr-only">Recorded finish: </span>{finishLabel(race)}</span>
-    <span className="runner-race-tags"><EditionLabels edition={edition} />{race.eligible && !status.reason ? <span>Full splits</span> : null}{linked ? <span className="runner-race-link"><RaceLink race={race} /></span> : null}<RecordTag {...status} className={status.reason === 'copy_edition' ? 'runner-ineligible runner-copy' : 'runner-ineligible'} /></span>
+    <span className="runner-race-tags tier-plain"><EditionLabels edition={edition} />{race.eligible && !status.reason ? <span>Full splits</span> : null}{linked ? <span className="runner-race-link"><RaceLink race={race} /></span> : null}<RecordTag {...status} className={status.reason === 'copy_edition' ? 'runner-ineligible runner-copy' : 'runner-ineligible'} /></span>
     {recordedAs ? <span className="runner-race-as">Recorded as {displayName(race.name)}</span> : null}
   </>;
 }
