@@ -124,8 +124,9 @@ if (fs.existsSync(OUT)) {
   const mainOf = (file) => { const html = fs.readFileSync(path.join(OUT, file), 'utf8'); return html.slice(html.indexOf('<main'), html.indexOf('</main>')); };
   const courseLinks = new Set([...mainOf('courses.html').matchAll(/href="\/courses\/([a-z0-9-]+)"/g)].map((m) => m[1]));
   check(courseLinks.size === races, `/courses links to ${courseLinks.size} race pages; the menu says ${races}`);
-  // December 21, 2026: the count moved from a heading over a shorter list ("63 have a page of their own") to the page's dek.
-  check(text(mainOf('courses.html')).includes(`${count(races)} races with a page of their own`), `/courses does not say "${count(races)} races with a page of their own"`);
+  // December 22, 2026: the dek says what a race page shows; the two lists' headings carry the counts, and they add up to the menu's.
+  const lists = [...mainOf('courses.html').matchAll(/<h2[^>]*class="courses-h2"[^>]*>(?:Full course pages|Results by year) (?:<!-- -->)?<span class="courses-n">(\d+)<\/span>/g)].map((m) => Number(m[1]));
+  check(lists.length === 2 && lists[0] + lists[1] === races, `/courses heads its two lists of race pages ${lists.join(' and ')}; the menu says ${races}`);
   // None of the five places opens on a chapter's number, in its rail or over its H1 (December 21, 2026).
   for (const [, href] of MAIN) {
     const top = mainOf(`${href.slice(1)}.html`).split('</h1>')[0].replace(/<script.*?<\/script>/gs, ''); // what is on the screen, not the structured data

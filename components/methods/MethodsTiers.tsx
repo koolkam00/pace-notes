@@ -180,7 +180,7 @@ export default function MethodsTiers() {
             (decision D56, November 20, 2026), and a link to #link-confidence lands on this list either way. */}
         {linkRows(true)}
       </dl>
-      <details className="fold is-sub methods-finer"><summary><span className="fold-title">The confidences shown as a {possible}</span><Glyph /></summary>
+      <details className="fold is-sub methods-more"><summary><span className="fold-title">The confidences shown as a {possible}</span><Glyph /></summary>
         <div className="fold-body"><dl className="methods-badges">{linkRows(false)}</dl></div>
       </details></>}>
       <p><strong>What joins a runner.</strong> A link of high or medium confidence joins its result to a runner, and the runner’s results are read together. The exception is a runner whose joined results disagree: recorded sexes that differ, recorded ages too far apart, or two results in the same edition. Every result of such a runner is shown as a {possible}, with the reason after its confidence.</p>

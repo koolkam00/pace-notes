@@ -33,6 +33,13 @@ export function Temperature({ c, digits = 0 }: { c: number; digits?: number }) {
   return <>{units === 'mi' ? `${(c * 1.8 + 32).toFixed(digits)}°F` : `${c.toFixed(digits)}°C`}</>;
 }
 
+/** A range of temperatures with its unit once: "37–68°F". */
+export function TemperatureRange({ from, to }: { from: number; to: number }) {
+  const { units } = useUnits();
+  const at = (c: number) => (units === 'mi' ? c * 1.8 + 32 : c).toFixed(0).replace('-', '−');
+  return <>{at(from)}–{at(to)}{units === 'mi' ? '°F' : '°C'}</>;
+}
+
 /** A temperature difference, e.g. 5 °C → "9°F". */
 export function TemperatureStep({ c, digits = 0 }: { c: number; digits?: number }) {
   const { units } = useUnits();
