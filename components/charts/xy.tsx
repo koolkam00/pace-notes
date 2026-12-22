@@ -6,10 +6,11 @@
 import type { ReactNode } from 'react';
 import type { Axis, Band, ColumnsSpec, HistogramSpec, LinesSpec, MultiplesSpec, Ref, RidgelineSpec, ScatterSpec, StripSpec } from '@/lib/charts/spec';
 import {
-  Notes, T, Txt, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
+  Notes, T, Txt, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
 } from './kit';
+import { fmt } from '@/lib/charts/fmt';
 import type { Drawn } from './rows';
-import { mainSeries } from '@/lib/charts/walk';
+import { PRINTED_MAX, mainSeries } from '@/lib/charts/walk';
 
 const path = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${r1(x)} ${r1(y)}`).join('');
 
@@ -83,13 +84,18 @@ function Refs({ refs, xs, ys, b, ctx }: { refs?: Ref[]; xs: (v: number) => numbe
 
 export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx);
-  const height = ctx.fit ?? s.height ?? 300;
+  const height = plotHeight(ctx, s.height ?? 300);
   const ends = s.series.filter((se) => (se.labelAt ?? 'end') === 'end');
   const gutter = ends.length ? Math.min(130, Math.max(...ends.map((se) => tw(se.label, T.label, 'i600'))) + 10) : 6;
   const b = box(W, height, s.x, gutter);
   const xs = scale(s.x.min, s.x.max, b.left + 2, b.right);
-  const ys = s.y.invert ? scale(s.y.min, s.y.max, b.top + 8, b.bottom) : scale(s.y.min, s.y.max, b.bottom, b.top + 8);
   const yt = axisTicks(s.y, ctx, 4), xt = axisTicks(s.x, ctx, 5);
+  // On the page the plot starts at its top gridline or its highest point, whichever is higher, as a histogram's does:
+  // the drawing's own room over the lines read as an empty band under the axis title (chart 9, December 22, 2026).
+  const peak = Math.max(...yt, ...s.series.flatMap((se) => se.points.map((q) => q[1])), ...(s.refs ?? []).filter((rf) => rf.axis === 'y').map((rf) => rf.value));
+  const yMax = ctx.page && !s.y.invert ? Math.min(s.y.max, peak) : s.y.max;
+  if (ctx.page && !s.y.invert) b.top = pageTop(b.top, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8));
+  const ys = s.y.invert ? scale(s.y.min, s.y.max, b.top + 8, b.bottom) : scale(s.y.min, yMax, b.bottom, b.top + 8);
   const order = [...s.series].sort((a, c) => rank(a.tone) - rank(c.tone));
   const endY = relax(ends.map((se) => ys(se.points[se.points.length - 1][1])), 17, b.top, b.bottom);
   const node = (
@@ -142,7 +148,7 @@ const rank = (t: string) => (t === 'signal' ? 3 : t === 'ink' ? 2 : t === 'ink2'
 
 export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx);
-  const height = ctx.fit ?? s.height ?? 280;
+  const height = plotHeight(ctx, s.height ?? 280);
   const tallest = Math.max(...s.bins.map((bin) => bin.v));
   const full = Math.max(s.y.max, tallest);
   const yt = axisTicks({ ...s.y, max: full }, ctx, 3), xt = axisTicks(s.x, ctx, 5);
@@ -154,7 +160,9 @@ export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
   if (ctx.page) b.top = pageTop(s.refs?.some((rf) => rf.axis === 'x' && rf.label) ? 22 : 4, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8));
   const xs = scale(s.x.min, s.x.max, b.left, b.right);
   const ys = scale(s.y.min, yMax, b.bottom, b.top + 8);
-  const gap = (xs(s.bins[0].x1) - xs(s.bins[0].x0)) > 5 ? 0.8 : 0;
+  // Two units between bars on the page, where a bar has the width for it; the card keeps its hairline.
+  const slot = xs(s.bins[0].x1) - xs(s.bins[0].x0);
+  const gap = ctx.page && slot >= 8 ? 2 : slot > 5 ? 0.8 : 0;
   const node = (
     <g>
       <Bands bands={s.bands} xs={xs} ys={ys} b={b} />
@@ -176,7 +184,7 @@ export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
 
 export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx);
-  const height = ctx.fit ?? s.height ?? 280;
+  const height = plotHeight(ctx, s.height ?? 280);
   const n = s.cols.length;
   const tallest = Math.max(...s.cols.map((c) => c.value));
   const [y0, full] = [Math.min(s.y.min, ...s.cols.map((c) => c.value)), Math.max(s.y.max, tallest)];
@@ -184,12 +192,19 @@ export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
   // On the page the plot starts at its top gridline, as a histogram's does.
   const y1 = ctx.page && yt.length && tallest <= yt[yt.length - 1] ? yt[yt.length - 1] : full;
   const gut = gutterFor(s.y, yt, ctx);
-  const b = { top: ctx.page && !s.ref?.label ? 12 : 22, bottom: height - 26, left: gut, right: W };
+  const b = { top: ctx.page && n <= PRINTED_MAX ? 34 : ctx.page && !s.ref?.label ? 12 : 22, bottom: height - 26, left: gut, right: W };
   const slot = (b.right - b.left) / n;
   const bw = Math.max(2, slot * (n > 24 ? 0.78 : 0.66));
   const cx = (i: number) => b.left + slot * (i + 0.5);
   const ys = scale(y0, y1, b.bottom, b.top + 10);
-  const show = s.values ?? 'toned';
+  // Six columns or fewer on the page print every value, large: there is no readout to say them (lib/charts/walk.ts).
+  const few = !!ctx.page && n <= PRINTED_MAX;
+  const show = few ? 'all' : s.values ?? 'toned';
+  const size = few ? (n <= 3 ? 34 : isWide(ctx) ? 28 : 21) : T.value;
+  // A note standing on a column with words of its own for the value ("under 0.1%", where the value rounds to 0%) is what
+  // that column prints; both together overprinted.
+  const said = (i: number) => (few ? s.notes?.find((nt) => nt.x === i && nt.y === s.cols[i].value && nt.value !== undefined && nt.value !== s.cols[i].value) : undefined);
+  const notes = few ? s.notes?.filter((nt) => !s.cols.some((c, i) => c.value === nt.value || said(i) === nt)) : s.notes;
   const labels = xTickLayout(s.cols.map((_, i) => i), cx, (i) => s.cols[i].label, b.left, b.right);
   const zero = ys(Math.max(s.y.min, 0));
   const node = (
@@ -198,13 +213,14 @@ export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
       {s.cols.map((c, i) => {
         const y = ys(c.value);
         const tone = c.tone ?? 'quiet';
-        const text = valueText(c.value, s.fmt, ctx);
+        const own = said(i);
+        const text = own ? own.text.replace('{v}', fmt(own.value!, own.fmt ?? s.fmt, ctx.units)) : valueText(c.value, s.fmt, ctx);
         // A value prints over its column only when it fits two slots, so it never sits on a neighbour's label.
-        const print = (show === 'all' || (show === 'toned' && c.tone && c.tone !== 'quiet')) && tw(text, T.value, 'i600') <= slot * 2 - 4;
+        const print = (show === 'all' || (show === 'toned' && c.tone && c.tone !== 'quiet')) && (few || tw(text, T.value, 'i600') <= slot * 2 - 4);
         return (
           <g key={`${c.label}-${i}`}>
             <rect className={fillOf(tone)} x={r1(cx(i) - bw / 2)} y={r1(Math.min(y, zero))} width={r1(bw)} height={r1(Math.max(0.8, Math.abs(zero - y)))} rx={bw > 8 ? 1.5 : 0} />
-            {print ? <Txt x={cx(i)} y={c.value >= 0 ? y - 6 : y + 17} cls={`cx-value ${textTone(tone)}`} anchor="middle" halo>{text}</Txt> : null}
+            {print ? <Txt x={cx(i)} y={c.value >= 0 ? y - (few ? 9 : 6) : y + (few ? size + 2 : 17)} size={few ? (own ? Math.min(size, 20) : size) : undefined} cls={few ? `cx-figure ${textTone(tone === 'quiet' ? undefined : tone)}` : `cx-value ${textTone(tone)}`} anchor="middle" halo>{text}</Txt> : null}
           </g>
         );
       })}
@@ -213,7 +229,7 @@ export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
       <g className="cx-xticks">
         {labels.map((t) => <Txt key={t.v} x={t.tx} y={b.bottom + 20} cls={`cx-tick ${s.cols[t.v].tone === 'signal' ? 'is-signal' : ''}`} anchor={t.anchor}>{t.t}</Txt>)}
       </g>
-      <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.x === undefined || nt.y === undefined ? null : [cx(nt.x), ys(nt.y)])} />
+      <Notes notes={notes} ctx={ctx} px={(nt) => (nt.x === undefined || nt.y === undefined ? null : [cx(nt.x), ys(nt.y)])} />
     </g>
   );
   return { height, node, marks: s.cols.map((_, i) => ({ x: cx(i), y: b.bottom })) };
@@ -224,7 +240,7 @@ const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.
 
 export function Scatter(s: ScatterSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx);
-  const height = ctx.fit ?? s.height ?? 320;
+  const height = plotHeight(ctx, s.height ?? 320);
   const b = box(W, height, s.x);
   const xs = scale(s.x.min, s.x.max, b.left + 4, b.right - 4);
   const ys = scale(s.y.min, s.y.max, b.bottom - 4, b.top + 10);
@@ -291,8 +307,8 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
   const labelRows = many ? 0 : labelled.length;
   const head = labelRows * 18 + (labelRows ? 6 : 0);
   // The dot radius shrinks (to 2.5) until every swarm fits the frame.
-  const avail = (ctx.fit ?? s.height ?? 300) - 28 - titleH - head - 8;
-  let r = s.r ?? 4.5, rows: { g: StripSpec['groups'][number]; offs: number[]; lo: number; hi: number }[] = [];
+  const avail = plotHeight(ctx, s.height ?? 300) - 28 - titleH - head - 8;
+  let r = (s.r ?? 4.5) * (isWide(ctx) ? 1.5 : 1), rows: { g: StripSpec['groups'][number]; offs: number[]; lo: number; hi: number }[] = [];
   // A mean marked at its place on the axis (a note with `mark`) is named under its row.
   const footOf = (i: number) => (s.notes?.some((n) => n.mark && (n.row ?? 0) === i) ? 20 : 0);
   const layout = () => {
@@ -314,7 +330,10 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
   const lo0 = rows[0]?.lo ?? 0;
   const lift = Math.max(0, ...(s.notes ?? []).filter((n) => !n.mark && (n.row ?? 0) === 0 && (n.dy ?? -10) < 0)
     .map((n) => 0.75 * T.note + 2 - (n.dy ?? -10) + lo0 - 4 - head));
-  let y = 4 + head + Math.max(lift, spare / 2);
+  // On the page a named reference line's name stands clear over the first swarm, and a note under a swarm over the axis.
+  const over = ctx.page && !head && s.refs?.some((rf) => rf.label) ? 26 : 0;
+  const below = (i: number, hi: number) => (ctx.page ? Math.max(0, ...(s.notes ?? []).filter((n) => (n.row ?? 0) === i && (n.dy ?? -10) > hi).map((n) => (n.dy ?? 0) - hi - 4)) : 0);
+  let y = 4 + head + Math.max(lift, over, spare / 2);
   // Under a group's name, a note set over a flat swarm (small dots in a short frame, as on a share card) would run
   // into the name, so the swarm drops by what the note lacks.
   const under = (i: number, lo: number) => (many ? Math.max(0, ...(s.notes ?? []).filter((n) => !n.mark && (n.row ?? 0) === i && (n.dy ?? -10) < 0)
@@ -322,7 +341,7 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
   const laid = rows.map((row, i) => {
     const top = y, pad = under(i, row.lo);
     const centre = y + between / 2 + (many ? 20 : 0) + pad - row.lo + 2;
-    y += between + (many ? 20 : 0) + pad + (row.hi - row.lo) + 12 + footOf(i);
+    y += between + (many ? 20 : 0) + pad + (row.hi - row.lo) + 12 + footOf(i) + below(i, row.hi);
     return { ...row, centre, top: top + between / 2 };
   });
   const bottom = Math.max(y, ctx.fit ? ctx.fit - 28 - titleH : 0);

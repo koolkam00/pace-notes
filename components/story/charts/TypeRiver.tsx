@@ -1,21 +1,20 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import ChartFrame from '@/components/viz/ChartFrame';
 import Axis from '@/components/viz/Axis';
 import Plot, { Baseline } from '@/components/viz/Plot';
 import { areaPath, linear, linePath, pc } from '@/components/viz/scale';
 import { textWidth } from '@/components/viz/labels';
-import { typeStyle } from '@/lib/viz/palette';
 
 /**
  * The pacing types by finish time (the redesign spec, section 3.6, stacked river, calmed under section 00): every
- * finish band split into the six types, fastest bands on the left. The streams are quiet; the type the H2 names takes
- * its colour, its name and its share at both ends. There is no control: the headline is about one type, so the chart
- * shows that one (the other types' shares are in Values). Type colours are data: the type always sits next to its name.
+ * finish band split into the six types, fastest bands on the left. The streams are the quiet fill with hairline seams; the type the H2 names is
+ * the signal, with its name and its share at both ends (until December 22, 2026 it took a type colour of its own). There is no control: the headline is about one type, so the chart
+ * shows that one (the other types' shares are in Values).
  */
 export type RiverBand = { x: number; shares: number[] };
 
 export default function TypeRiver({ bands, types, subject, ticks, label, values }: {
-  bands: RiverBand[]; types: { id: string; name: string; index: number }[]; subject: number; ticks: { value: number; label: string }[]; label: string; values?: ReactNode;
+  bands: RiverBand[]; types: { id: string; name: string }[]; subject: number; ticks: { value: number; label: string }[]; label: string; values?: ReactNode;
 }) {
   const x = linear([bands[0].x, bands[bands.length - 1].x]);
   // Each stream's lower and upper edge in every band, as fractions from the top (shares stack from the bottom).
@@ -31,7 +30,7 @@ export default function TypeRiver({ bands, types, subject, ticks, label, values 
   const t = types[subject];
   const first = edges[subject][0], last = edges[subject][edges[subject].length - 1];
   const a = bands[0].shares[subject], b = bands[bands.length - 1].shares[subject];
-  // The left end's share on a tab of the stream's own colour, where the stream is widest, naming the type too; the right
+  // The left end's share on a raised tab edged in the signal, where the stream is widest, naming the type too; the right
   // end's share, where the stream is thin, sits just above its top edge with no box, so nothing crosses the plot's foot.
   const tab = (share: string, end: boolean, at: number, name?: string) => {
     const text = name ? `${name} ${share}` : share;
@@ -60,9 +59,9 @@ export default function TypeRiver({ bands, types, subject, ticks, label, values 
         {types.map((s, j) => <path key={s.id} className="river-stream" d={areaPath(pts(j, 'hi'), pts(j, 'lo'))} />)}
         {/* The seams between streams, drawn once each; the river's outer edge is the plot's own, so nothing frames it. */}
         {types.slice(0, -1).map((s, j) => <path key={`seam-${s.id}`} className="river-seam" d={linePath(pts(j, 'hi'))} />)}
-        <path className="river-on" style={typeStyle(t.index) as CSSProperties} d={areaPath(pts(subject, 'hi'), pts(subject, 'lo'))} />
+        <path className="river-on" d={areaPath(pts(subject, 'hi'), pts(subject, 'lo'))} />
       </svg>
-      <g style={typeStyle(t.index) as CSSProperties}>
+      <g>
         {tab(pct(a), false, mid(first), t.name)}
         <text className="river-end is-plain" x="100%" y={pc(1 - last.hi)} dx={-4} dy={-7} textAnchor="end">{pct(b)}</text>
       </g>
@@ -75,6 +74,6 @@ export default function TypeRiver({ bands, types, subject, ticks, label, values 
   return (
     <ChartFrame className="type-river" label={label} height={240} heightMd={300}
       plot={plot} axis={<Axis ticks={ticks.map((tk) => ({ x: x(tk.value), label: tk.label }))} title={{ start: 'Quicker finishes', end: 'Slower finishes' }} />}
-      values={values} />
+      axisTitle="Share of finishes at each finish time, by pacing type" values={values} />
   );
 }

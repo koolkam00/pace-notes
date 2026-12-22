@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import Readout from './Readout';
+import Readout, { type ReadoutSide } from './Readout';
 import Steppers from './Steppers';
 
 /**
@@ -45,7 +45,9 @@ export type ScrubPoints = {
   values: string[];
   /** Up to two side values, each under one key. A key that changed from point to point ("Under 4:00", "Under 4:30") read
    *  as the same measure jumping (round 5 review), so a value that needs its own words carries them ("67% under 4:00"). */
-  side?: { label: string; values: string[] }[];
+  side?: (Omit<ReadoutSide, 'value' | 'after'> & { values: string[]; /** The words after the figure, one for all points or one each. */ after?: string | string[] })[];
+  /** What each value counts, beside it ("finishes", "of half finishes"). */
+  unit?: string;
   /** The slider's words at each point (its aria-valuetext and live line), where the readout's keys and values run
    *  together would not say what each value is a share of ("Under 2:00: 55% of half finishes, 33% of recorded women’s,
    *  67% of recorded men’s"). Without it, "key: value, side label side value". */
@@ -99,8 +101,8 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
 
   const text = useCallback((i: number) => {
     if (points.spoken?.[i]) return points.spoken[i];
-    const side = points.side?.map((s) => `${s.label} ${s.values[i]}`).join(', ');
-    return `${points.keys[i]}: ${points.values[i]}${side ? `, ${side}` : ''}`;
+    const side = points.side?.map((s) => `${s.after === undefined ? `${s.label} ` : s.before ?? ''}${s.values[i]}${(Array.isArray(s.after) ? s.after[i] : s.after ?? '').replace(/,$/, '')}`).join(', ');
+    return `${points.keys[i]}: ${points.values[i]}${points.unit ? ` ${points.unit}` : ''}${side ? `, ${side}` : ''}`;
   }, [points]);
 
   // The live line settles 150 ms after the last change, so a screen reader hears one value, not every frame; it says
@@ -258,7 +260,7 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
   return (
     <div ref={root} className={`scrub is-${mode}${dragging ? ' is-dragging' : ''}${touched ? ' is-touched' : ''}${index !== clamp(home ?? initial) ? ' is-away' : ''}`}>
       {waiting ? <Readout hidden keyText={prompt} value="" steps={steps} />
-        : <Readout hidden keyText={points.keys[index]} value={points.values[index]} tone={tone} side={points.side?.map((s) => ({ label: s.label, value: s.values[index] }))} steps={steps} />}
+        : <Readout hidden keyText={points.keys[index]} value={points.values[index]} tone={tone} unit={points.unit} side={points.side?.map(({ values: v, ...s }) => ({ ...s, value: v[index], after: Array.isArray(s.after) ? s.after[index] : s.after }))} steps={steps} />}
       <p className="sr-only" aria-live="polite">{settled}</p>
       {title}
       <div className="scrub-area" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(e) => end(e, false)} onPointerCancel={(e) => end(e, true)} onPointerLeave={onPointerLeave}>

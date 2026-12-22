@@ -23,21 +23,7 @@
 .share-row.is-single .share-verb, .tool-copy .share-verb { display: inline-flex; justify-content: flex-start; min-height: 48px; padding: 0; text-align: left; background: none; text-decoration: underline; text-decoration-color: var(--rule-strong); text-decoration-thickness: 1px; text-underline-offset: .3em; }
 .share-row.is-single .share-verb:hover, .tool-copy .share-verb:hover { background: none; text-decoration-color: currentColor; }
 .share-row.is-single .share-verb:focus-visible, .tool-copy .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
-/* Under a chart's plot (components/viz/FrameActions.client.tsx): beside "Table" where there is room, else under it. */
-.frame-acts > .share { margin: 0; }
-.frame-acts > .share .share-row { border-top: 0; }
-@media (max-width: 599.98px) {
-  .frame-acts.has-share { display: grid; gap: 0; }
-  .frame-acts.has-share > .share .share-row { border-top: 1px solid var(--rule); border-bottom-color: var(--rule); }
-  .frame-acts.has-share > .share .share-row.is-single { border: 0; }
-  .frame-acts.has-share > .frame-act { justify-self: start; }
-}
-@media (min-width: 600px) {
-  .frame-acts.has-share { justify-content: space-between; border-bottom: 1px solid var(--rule); }
-  .frame-acts.has-share > .share .share-row { border: 0; }
-  .frame-acts.has-share > .share .share-verb { min-height: 48px; padding: 0 var(--s-4); font-size: .9375rem; font-weight: 600; }
-  .frame-acts.has-share > .share .share-verb:last-of-type { padding-right: 0; }
-  .frame-acts.has-share > .share .share-verb + .share-verb { border-left: 0; }
-}
+/* The line under a runner record's row (components/runner/RaceShare.tsx): what the link and the image carry. */
+.share-note { margin: 10px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
 @media (max-width: 359.98px) { .share-verb { font-size: .9375rem; } }
 @media (prefers-reduced-motion: reduce) { .share-verb { transition: none; } }

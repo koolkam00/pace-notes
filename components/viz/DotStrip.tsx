@@ -37,7 +37,7 @@ const RING = 12;
 /** Where `named` labels are placed: a plot this wide (they hide on narrower ones, and below a 900 px screen). */
 const WIDE = 720;
 
-export default function DotStrip({ items, domain, ticks, label, readoutKey, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, keepEnds = false, lesser = 'hollow' }: {
+export default function DotStrip({ items, domain, ticks, label, readoutKey, readoutUnit, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, keepEnds = false, lesser = 'hollow' }: {
   items: StripItem[]; domain?: [number, number]; ticks: { value: number; label: string }[]; label: string;
   /** The value axis's title in words, above the plot. */
   axisTitle?: ReactNode;
@@ -70,8 +70,8 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
   keyLabels?: { filled?: string; hollow: string };
   /** The readout's words until a dot is picked ("Choose a dot to see its course"); the key then names the subject. */
   prompt?: string;
-  /** The readout's side label for each item's detail ("Finishes"). */
-  readoutKey?: string; values?: ReactNode; labelExtremes?: boolean;
+  /** What each item's detail counts ("Finishes": "41,200 finishes"), and what its value is ("median finish"). */
+  readoutKey?: string; readoutUnit?: string; values?: ReactNode; labelExtremes?: boolean;
 }) {
   const sorted = [...items].sort((a, b) => a.value - b.value);
   const x = linear(domain ?? extent(sorted.map((s) => s.value)));
@@ -193,8 +193,8 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
     x: sorted.map((s) => x(s.value)),
     y: sorted.map((_, i) => yOf(levels[i])),
     keys: sorted.map((s) => s.label),
-    values: sorted.map((s) => s.display),
-    side: readoutKey ? [{ label: readoutKey, values: sorted.map((s) => s.detail ?? '') }] : undefined,
+    values: sorted.map((s) => s.display), unit: readoutUnit,
+    side: readoutKey ? [{ label: readoutKey, values: sorted.map((s) => s.detail ?? ''), after: ` ${readoutKey.toLowerCase()}` }] : undefined,
   };
   const axis = <Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} />;
   return (

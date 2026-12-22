@@ -41,7 +41,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
 
   // Pacing
   'same-20k-different-finish': (v) => ({ sentence: `at the finish after a first 5K ${pct(n(v.cut))}+ quicker than the pace to 20K that followed, on the same 20K split.` }),
-  'second-20k-rarely-quicker': (v) => ({ sentence: `of finishes ran 20–40K quicker than 0–20K. Of finishes under 3:00, ${pct(n(v.sub3), 1)} did.` }),
+  'second-20k-rarely-quicker': () => ({ sentence: 'of finishes ran 20–40K quicker than 0–20K.' }),
   'two-ways-to-run-359': () => ({ sentence: 'than their own average pace for the first 15K: finishes of 3:59 with a sustained slowdown.', wide: { yTitle: 'slower', yTicks: [0.1], notes: [] } }),
   'rarely-back-to-early-pace': (v) => ({ sentence: `of sustained slowdowns that began before 35K had a later 5K within ${pct(n(v.thr))} of the early pace.` }),
   'bigger-fade-later-finish': (v) => ({ sentence: `over 35–40K than over 5–20K: the median ${hm(v.slow_lo)}–${hm(n(v.slow_lo) + n(v.band))} finish. For ${hm(v.fast_lo)}–${hm(n(v.fast_lo) + n(v.band))}, ${pct(n(v.fast))}.`, wide: { colTitle: 'against 5–20K pace' } }),
@@ -69,7 +69,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'mornings-vary-by-year': () => ({ sentence: 'had start temperatures that varied more from year to year than the races differ from each other.' }),
 
   // Racing
-  'when-the-front-1-percent-finish': (v) => ({ sentence: `of finishes reached 30K in the time the quickest 1% took to finish, about ${hm(v.t1)}.` }),
+  'when-the-front-1-percent-finish': () => ({ sentence: 'of finishes had reached 30K in the time the quickest 1% took to finish.' }),
   'women-move-up-after-20k': (v) => ({ sentence: `of woman–man pairs had the woman’s finish ahead at the line, up from ${pct(n(v.s20))} at 20K.` }),
   'pairs-in-step-split-up': () => ({ sentence: 'of pairs in step through 20K, on splits for a 2:45–3:15 finish, were apart by 25K.' }),
   'leads-overturned': () => ({ sentence: 'of pairs 5–\u206010 minutes apart at 20K finished in the reverse order, in the typical edition.' }),

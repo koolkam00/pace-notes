@@ -33,7 +33,7 @@ export function Choice<T extends string | number>({ label, options, value, onCha
 /**
  * The goal bar (phones, goal-driven tools; the redesign spec, section 3.5): once the inputs have scrolled out of view, a
  * slim night stepper sticks to the bottom of the results, "− 4:00 · 9:09/mi +", so the goal can be nudged while reading
- * what it does (the goal tools pass the field's own 5-minute step, lib/tools/plan.ts GOAL_STEP_S). It is the results' last child, inside the left-out results region, and hidden from 900 px, where the
+ * what it does (the goal tools pass the field's own step, GoalField GOAL_FIELD_STEP_S). It is the results' last child, inside the left-out results region, and hidden from 900 px, where the
  * inputs stay in view beside the results.
  */
 export function GoalBar({ label, onStep, step = 60, labels, disabled, children }: {

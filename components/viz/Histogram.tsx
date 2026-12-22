@@ -35,7 +35,9 @@ type Props = {
   /** false: both layers are drawn but no control is (a scrolly's steps turn the lens, ScrollyLens). */
   lensControl?: boolean;
   scrub?: { points: ScrubPoints; initial: number; detents: number[]; label: string; home?: number; stepName?: string };
-  labels?: { x: number; text: string; tone?: 'ink' | 'signal' }[];
+  /** `lines`: the name broken in two and set over the bin, ending at its right edge (starting at the plot's left edge on a
+   *  phone), for a bin near the left end whose name would cross the taller bars at its right. */
+  labels?: { x: number; text: string; tone?: 'ink' | 'signal'; lines?: [string, string] }[];
   values?: ReactNode;
   height?: number;
   heightMd?: number;
@@ -127,19 +129,37 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
     );
   }
 
-  const items: LabelItem[] = labels.map((l, i) => ({ id: `l${i}`, text: l.text, x: x(l.x + 0.5), y: y(at.get(l.x) ?? 0), priority: l.tone === 'signal' ? 3 : 1, tone: l.tone, gap: 6 }));
+  const broken = labels.filter((l) => l.lines), whole = labels.filter((l) => !l.lines);
+  const items: LabelItem[] = whole.map((l, i) => ({ id: `l${i}`, text: l.text, x: x(l.x + 0.5), y: y(at.get(l.x) ?? 0), priority: l.tone === 'signal' ? 3 : 1, tone: l.tone, gap: 6 }));
   // The curve's name stands on the curve, above it, where the caller says the towers leave it room.
   const curveAt = curveLabel && curve ? curve.reduce((a, c) => (Math.abs(c.x - curveLabel.x) < Math.abs(a.x - curveLabel.x) ? c : a)) : null;
-  if (curveLabel && curveAt) items.push({ id: 'curve', text: curveLabel.text, x: x(curveAt.x + 0.5), y: y(Math.max(curveAt.v, at.get(curveAt.x) ?? 0)), priority: 2, size: 13, gap: 8, prefer: 'above' });
+  // It stands over every bar under its own width at the narrowest phone, on a short leader down to the curve.
+  const reach = curveLabel ? (textWidth(curveLabel.text, 13) / 2 + 4) / REF_WIDTH : 0;
+  const over = curveAt ? Math.max(curveAt.v, ...bins.filter((b) => x(b.x + 1) > x(curveAt.x + 0.5) - reach && x(b.x) < x(curveAt.x + 0.5) + reach).map((b) => b.n)) : 0;
+  if (curveLabel && curveAt) items.push({ id: 'curve', text: curveLabel.text, x: x(curveAt.x + 0.5), y: y(over), priority: 2, size: 13, gap: 10, prefer: 'above' });
+  const twoLines = (yOf: (m: number) => number) => broken.map((l) => {
+    const cls = `viz-label${l.tone === 'signal' ? ' is-signal' : ''}`, top = pc(yOf(l.x));
+    const lines = (px: string) => l.lines!.map((t, k) => <tspan key={k} x={px} dy={k ? 16 : -23}>{t}</tspan>);
+    return (
+      <g key={`b${l.x}`}>
+        <text className={`${cls} sm-only`} x="0" y={top}>{lines('0')}</text>
+        <text className={`${cls} md-only`} x={pc(x(l.x + 1))} y={top} textAnchor="end">{lines(pc(x(l.x + 1)))}</text>
+      </g>
+    );
+  });
   const placed = placeLabels(items, { height });
   // The same names under the ratio lens, at each bin's ratio (the curve is the 1× line there and is named by `ratioBase`).
-  const placedRatio = ratioTop ? placeLabels(labels.map((l, i) => ({ id: `r${i}`, text: l.text, x: x(l.x + 0.5), y: ratioTop!(l.x), priority: 3, tone: l.tone, gap: 6 })), { height }) : [];
+  const placedRatio = ratioTop ? placeLabels(whole.map((l, i) => ({ id: `r${i}`, text: l.text, x: x(l.x + 0.5), y: ratioTop!(l.x), priority: 3, tone: l.tone, gap: 6 })), { height }) : [];
   const plot = (
     <Plot>
       {count}
       {ratioLayer}
-      <g data-layer={lens ? 'count' : undefined}><Annotation labels={placed} /></g>
-      {placedRatio.length ? <g data-layer="ratio" className="is-off"><Annotation labels={placedRatio} /></g> : null}
+      <g data-layer={lens ? 'count' : undefined}>
+        {curveAt && y(curveAt.v) > y(over) ? <rect className="leader" x={pc(x(curveAt.x + 0.5))} y={pc(y(over))} width={1} height={pc(y(curveAt.v) - y(over))} transform="translate(-0.5 -5)" /> : null}
+        <Annotation labels={placed} />
+        {twoLines((m) => y(at.get(m) ?? 0))}
+      </g>
+      {ratioTop ? <g data-layer="ratio" className="is-off"><Annotation labels={placedRatio} />{twoLines(ratioTop)}</g> : null}
       <Baseline />
     </Plot>
   );

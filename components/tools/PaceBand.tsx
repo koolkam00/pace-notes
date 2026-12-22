@@ -9,7 +9,7 @@ import PaceBandStrip, { type RouteProfile } from '@/components/tools/PaceBandStr
 import StretchTables from '@/components/tools/StretchTables';
 import MatLines, { aheadText } from '@/components/tools/MatLines';
 import { Choice, GoalBar, ShareBar } from '@/components/tools/ui';
-import TimeField from '@/components/tools/TimeField';
+import GoalField, { GOAL_FIELD_STEP_S } from '@/components/tools/GoalField';
 import { useQueryState } from '@/components/tools/useQueryState';
 import Values from '@/components/ui/Values';
 import { loadInsight } from '@/lib/insights';
@@ -20,7 +20,7 @@ import { CHECKPOINTS, PACE_BAND_INDEX, cellOf, fmtGoal, fmtPace, paceBandShardPa
 import type { NoTerrainWhy, TerrainCourse, TerrainFeature } from '@/lib/tools/terrain-data';
 import { PACES_LABEL, pacesNote, pacesUnit, stretchCount, stretchesName, stretchesTitle, stripPaces, tidyPaces, type StripPaces } from '@/lib/tools/stretch-paces';
 import { formatDuration, formatHM, readTime, stepTime } from '@/lib/tools/time';
-import { GOAL_HINT, GOAL_PROBLEM, GOAL_STEP_S, MARATHON_GOAL } from '@/lib/tools/plan';
+import { GOAL_PROBLEM, MARATHON_GOAL } from '@/lib/tools/plan';
 import { DEFAULT_UNITS, KM_PER_MILE, matLabel, type UnitSystem } from '@/lib/units';
 import { unitHref } from '@/lib/unit-preference';
 import { count } from '@/lib/viz/format';
@@ -296,14 +296,14 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
             gender, then the band. From 900 px they are the left column beside it, as before. */}
         <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Pace band inputs">
           <h2>Your race</h2>
-          <TimeField className="pace-band-goal" label="Goal finish time" large value={goal} onChange={setGoal} {...MARATHON_GOAL}
-            step={GOAL_STEP_S} stepName="Goal" stepStart={4 * 3600} result="band" placeholder="4:00" format={fmtGoal} hint={GOAL_HINT}
+          <GoalField className="pace-band-goal" value={goal} onChange={setGoal} result="band"
             error={goal === null ? GOAL_PROBLEM : undefined} onProblem={setFieldProblem}
             onEditing={(on) => { if (on) setChanged((c) => (c.any ? c : { ...c, any: true })); }} />
           <div className="tool-field">
             <label htmlFor="pace-band-course">Course</label>
             <select id="pace-band-course" value={course} onChange={(e) => setQ({ course: e.target.value })}>
-              <option value="all">All courses</option>
+              {/* A choice not made, as on the planner (December 22, 2026); the observed columns still say "All courses", every course pooled. */}
+              <option value="all">Any course</option>
               {index ? (
                 <>
                   {!scope && course !== 'all' ? <option value={course} disabled>{known ? `${known.city} · not published` : 'Unknown course'}</option> : null}
@@ -334,7 +334,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
               ) : null}
               {/* The answer is the band itself (critic round 3): the wristband to print opens the page, its one Print
                   button under it and the print options folded below, never a second card repeating the planner's pace. */}
-              <PrintPanel goal={goal} pKm={pKm} units={units} rows={rows} interval={interval} overrun={overrun} place={place} genderWord={genderWord}
+              <PrintPanel goal={goal} pKm={pKm} units={units} rows={rows} interval={interval} overrun={overrun} place={place} city={city} genderWord={genderWord}
                 kicker={bandKicker({ goal, place, terrain: banded, units, overrun, example: isExample })} busy={busy}
                 line={banded ? <TerrainLine goal={goal} city={banded.city} climbs={climbText} /> : null}
                 choice={<BandChoice id="pace-band-choice" state={bandState} mode={mode} onChange={(m) => setQ({ pace: bandChoice(m) })} line={noTerrain} className="no-print" />}
@@ -424,7 +424,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
 
               {/* No next-step row: the chapter's next card follows, the page's one way forward (section 00, cut 4). */}
 
-              <GoalBar label="Goal" step={GOAL_STEP_S} onStep={step}>
+              <GoalBar label="Goal" step={GOAL_FIELD_STEP_S} onStep={step}>
                 <b>{fmtGoal(goal)}</b><span>{goalPace(pKm, units, Boolean(banded))}</span>
               </GoalBar>
             </>
@@ -485,10 +485,10 @@ export function Wristband({ rows, goal, pKm, units, overrun, even = null, featur
  * folded under it: rows, a watch that reads long, the back strip, the full page and the band as a table. The full page
  * prints that table (`table`) in place of the strips.
  */
-function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, genderWord, kicker, line, choice, busy, profile, showBack, onBack, onPrint, waiting, controls, values, optionsOpen = false, mats, terrain, table, paces, pacesOn, paceUnits, onPaces, stretches, cardHref }: {
+function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, city, genderWord, kicker, line, choice, busy, profile, showBack, onBack, onPrint, waiting, controls, values, optionsOpen = false, mats, terrain, table, paces, pacesOn, paceUnits, onPaces, stretches, cardHref }: {
   /** The planner with this goal, course and basis: its pace card is the same splits as an image for a lock screen. */
   cardHref: string;
-  goal: number; pKm: number; units: UnitSystem; rows: ReturnType<typeof splitTable>; interval: SplitInterval; overrun: number; place: string; genderWord: string;
+  goal: number; pKm: number; units: UnitSystem; rows: ReturnType<typeof splitTable>; interval: SplitInterval; overrun: number; place: string; city: string | null; genderWord: string;
   kicker: string; line: ReactNode; choice: ReactNode; busy: boolean;
   profile: RouteProfile | null; showBack: boolean; onBack: (v: boolean) => void; onPrint: (mode: 'strip' | 'page') => void;
   /** The goal field holds text that is not a goal: printing waits until it is fixed. */
@@ -513,7 +513,7 @@ function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, genderWo
       {terrain ? <EvidenceTag kind="research" className="no-print" /> : null}
       <p className="tool-reading-kicker pace-band-kicker" id="pace-band-print-title"><KickerText text={kicker} /></p>
       {line}
-      <PaceBandStrip goal={goal} pKm={pKm} units={units} rows={rows} interval={interval} overrun={overrun} place={place} genderWord={genderWord}
+      <PaceBandStrip goal={goal} pKm={pKm} units={units} rows={rows} interval={interval} overrun={overrun} place={place} city={city} genderWord={genderWord}
         profile={profile} showBack={showBack} waiting={waiting} mats={mats} terrain={terrain} paces={paces} />
       <p className="tool-note no-print pace-band-swipe">Swipe the band sideways to read every time.</p>
       <ShareBar extra={<button type="button" className="btn btn-primary" data-not-edit disabled={waiting} aria-describedby={waiting ? 'pace-band-print-held' : undefined} onClick={() => onPrint('strip')}>Print wristband</button>} />

@@ -24,6 +24,10 @@ export const tw = (text: string, size: number = T.label, face: Face = 'i500') =>
  * instead of growing with the column. `page`: the drawing sits under the page's readout and axis title, so a value
  * plot starts at its top gridline and a big figure is left to the readout. */
 export type Ctx = { units: UnitSystem; fit?: number; bare?: boolean; w?: number; page?: boolean };
+/** Whether a drawing is on the page's wide canvas (lib/charts/page.ts): its plots stand taller and its rows further apart. */
+export const isWide = (ctx: Ctx) => !!ctx.page && widthOf(ctx) > 500;
+/** The height of a value plot: the frame's, else the chart's own (`own`), taller on the page's wide canvas. */
+export const plotHeight = (ctx: Ctx, own: number) => ctx.fit ?? (isWide(ctx) ? Math.max(440, Math.round(own * 1.4)) : own);
 /** The canvas width a drawing is laid out on. */
 export const widthOf = (ctx: Ctx) => ctx.w ?? W;
 
@@ -147,8 +151,10 @@ export function Notes({ notes, px, ctx, avoid }: {
         const cls = `cx-note${n.tone === 'signal' ? ' is-signal' : n.tone === 'quiet' ? ' is-quiet' : n.tone === 'ink' && ctx.page ? ' is-strong' : ''}`;
         return (
           <g key={i}>
-            {n.leader ? <line className={`cx-leader${n.tone === 'signal' ? ' is-signal' : ''}`} x1={r1(x)} y1={r1(y)} x2={r1(tx)} y2={r1(ty + (n.dy !== undefined && n.dy > 0 ? -T.note + 2 : 4))} /> : null}
-            <text className={`${cls} has-halo`} x={r1(tx)} y={r1(ty)} textAnchor={anchor === 'start' ? undefined : anchor}>
+            {n.leader && n.to !== undefined
+              ? <line className={`cx-leader${n.tone === 'signal' ? ' is-signal' : ' is-ink'}`} x1={r1(x)} x2={r1(x)} y1={r1(ty + (lines.length - 1) * 17 + 5)} y2={r1((px({ ...n, y: n.to })?.[1] ?? y) - 3)} />
+              : n.leader ? <line className={`cx-leader${n.tone === 'signal' ? ' is-signal' : ''}`} x1={r1(x)} y1={r1(y)} x2={r1(tx)} y2={r1(ty + (n.dy !== undefined && n.dy > 0 ? -T.note + 2 : 4))} /> : null}
+            <text className={`${cls}${n.to === undefined ? ' has-halo' : ''}`} x={r1(tx)} y={r1(ty)} textAnchor={anchor === 'start' ? undefined : anchor}>
               {lines.map((l, k) => <tspan key={k} x={r1(tx)} dy={k ? 17 : 0}>{l}</tspan>)}
             </text>
           </g>
@@ -226,6 +232,36 @@ export function XTicks({ a, ticks, at, y, left, right, ctx, marks = true }: { a:
     </g>
   );
 }
+
+/**
+ * Names side by side on one line, each centred over its mark; where two would touch they keep their order and stand
+ * `gap` apart, as near their marks as the canvas allows. Returns each name's centre, in the order given.
+ */
+export function namesInRow(items: { text: string; x: number }[], width: number, gap = 10): number[] {
+  const order = items.map((it, i) => ({ i, w: tw(it.text, T.tick, 'i600'), x: it.x })).sort((a, b) => a.x - b.x);
+  const left = order.map((o) => clamp(o.x - o.w / 2, 0, Math.max(0, width - o.w)));
+  for (let pass = 0; pass < 60; pass++) {
+    for (let k = 1; k < left.length; k++) {
+      const over = left[k - 1] + order[k - 1].w + gap - left[k];
+      if (over > 0) { left[k - 1] -= over / 2; left[k] += over / 2; }
+    }
+    for (let k = 0; k < left.length; k++) left[k] = clamp(left[k], 0, Math.max(0, width - order[k].w));
+  }
+  const out = new Array<number>(items.length);
+  order.forEach((o, k) => { out[o.i] = left[k] + o.w / 2; });
+  return out;
+}
+
+/**
+ * On a page the reader's ring sits round the dot of the selected row (11 units), so a value written beside a dot starts
+ * clear of it, and one written over a dot sits above it.
+ */
+export const clearOfRing = (notes: Note[] | undefined, ctx: Ctx): Note[] | undefined => (!ctx.page ? notes : notes?.map((n) => {
+  if (n.row === undefined || n.value === undefined) return n;
+  if (n.anchor === 'start' && (n.dx ?? 0) >= 0) return { ...n, dx: Math.max(18, n.dx ?? 0) };
+  if (n.anchor === 'end' && (n.dx ?? 0) <= 0) return { ...n, dx: Math.min(-18, n.dx ?? 0) };
+  return (n.dy ?? -10) < 0 ? { ...n, dy: Math.min(-17, n.dy ?? -10) } : n;
+}));
 
 /** Wrap text to a width; returns the lines. */
 export function wrap(text: string, width: number, size: number = T.label, face: Face = 'i500'): string[] {

@@ -224,6 +224,13 @@ Ten rows: 5K to 40K, Half, Finish. Half shows no pace. With kilometres chosen th
 
 **States.** Stepper at an end: disabled. Picker: closed, open, focus. Plot: loading (axes and gridlines, no marks), empty (under a floor the chart and its beat are omitted; the frame is never shown empty), fallback (when the guard fails the headline is a neutral count, no italic phrase, no orange mark). Table open: the frame grows downward; "Table" becomes "Hide table".
 
+**Built differently (review round 2, December 22, 2026).** Where 0.2, 0.5, this section and the list differ, the list is what is built.
+- *Readout.* The comparison line is a phrase after the number ("7.3% at the 90th percentile"), and its number is `--signal-ink` only where it is the reading the headline states: an orange 18.4% beside the orange 8.7% bar told two readings. A chart with six bars or fewer, each with its name and value drawn on it, has no readout and no steppers: they repeated what was printed.
+- *Actions.* Share and Save image stand once, in the frame's own row under the plot; the panel with a second, smaller copy of the chart is gone from chart pages.
+- *Marks.* The open ring is only a selection. A comparison mark is a filled quiet dot, bars that are not the reading are quiet, and the pacing types are ink shapes, not six hues.
+- *Desktop.* From 1180px the frame uses the window: headline and readout left, plot and actions right. Between 600 and 1180px it is one column.
+- *Picker.* Chart 1's five marks (3:00, 3:30, 4:00, 4:30, 5:00) each have their own guard and their own neutral sentence.
+
 ---
 
 ## 5. Index rows (`s5-index.html`)
@@ -366,3 +373,16 @@ Unchanged: tokens, the three families and their weights, dark mode, evidence bad
 ## 12. Counts the build must supply
 
 The mockups type these strings; the build must read them from data: "12 chapters" / "twelve chapters", "11 tools" / "11 calculators", "Chart 1 of 100" / "100 charts", the chapter positions in index rows, and "Hopkinton" as Boston's start name. The pace card's safe area (y 540 to 1700) is an estimate from common lock-screen layouts and has not been tried on a device. The home replay in the mockup is a still frame.
+
+## 13. Departures
+
+Dated notes of where the built page differs from the sections above, which stay as written.
+
+**December 22, 2026 (review round 2, sections 2 and 3).** Each was found by reviewers reading the built page as a first-time visitor.
+
+- *Course select:* no route outline at its left. At 40 × 24 px it read as a scribble.
+- *Actions:* directly under the card and its basis at every width, not after the table on a phone, so the pace card is found before ten rows of splits. "An image for your lock screen" sits under its button; "Wristband options" and "Copy link" share one row.
+- *Table at even pace:* no Pace column. Ten equal paces said nothing; "9:09 every mile" stands over the table. The pace card's image does the same, with larger clocks.
+- *Slowest miles:* a sentence over the table names them.
+- *Data panel:* "9% of 14,799 Boston finishes that were on 4:00 pace through 20K went on to make 4:00." and, under the strip, what a ring is.
+- *Pace card page:* the kicker ("Plan a race · Boston · 4:00") and the caption under the phone are gone, since the picture carries both; the dek is one line, "For your lock screen: find the next mat, read the clock." On desktop it is a centred dialog with both looks whole, not a drawer that cut the card.

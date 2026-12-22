@@ -14,7 +14,16 @@
 .weather-match-num { position: relative; min-width: 0; }
 .tool-page .weather-match-num input { width: 100%; min-height: 52px; padding: 0 3rem 0 14px; border: 1px solid var(--rule-strong); border-radius: var(--r-sm); background: var(--paper-raised); color: var(--ink);
   box-shadow: none; font-family: var(--sans); font-size: 1.0625rem; font-weight: 500; font-variant-numeric: tabular-nums; }
-.tool-page .weather-match-num.is-large input { min-height: 60px; padding: 0 2.6rem; text-align: center; font-size: 1.75rem; font-weight: 600; letter-spacing: -.01em; }
+/* The start temperature is the goal field's drawing (goal-field.css): the figure on an ink underline between two 52 px
+   round buttons, its unit at the line's end (December 22, 2026: a box between 44 px buttons, beside the goal's). */
+.tool-page .weather-match-num.is-large input { min-height: 84px; padding: 0 2.25rem; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: none; text-align: center; font-family: var(--figure); font-size: 4.5rem; font-weight: 660; line-height: 1; letter-spacing: -.035em; }
+.tool-page .weather-match-num.is-large input:focus { outline: none; border-bottom-color: var(--focus); box-shadow: 0 2px 0 var(--focus); }
+.tool-page .weather-match-num.is-large input[aria-invalid='true'] { color: var(--ink); border-bottom-color: var(--signal-ink); box-shadow: none; }
+.tool-page .weather-match-num.is-large input[aria-invalid='true']:focus { box-shadow: 0 2px 0 var(--signal-ink); }
+.weather-match-num.is-large > span { right: 4px; font-size: 1.0625rem; }
+.tool-page .tool-stepper.weather-match-temp { grid-template-columns: 52px minmax(0, 1fr) 52px; gap: var(--s-3); }
+.tool-page .tool-stepper.weather-match-temp > button { width: 52px; height: 52px; min-height: 52px; border: 0; background: var(--paper-raised); box-shadow: inset 0 0 0 1.5px var(--rule-strong); font-size: 1.5rem; font-weight: 400; }
+.tool-page .tool-stepper.weather-match-temp > button:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .tool-page .weather-match-num input:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tool-page .weather-match-num input[aria-invalid='true'] { color: var(--signal-ink); box-shadow: inset 0 -2px 0 var(--signal); }
 .weather-match-num > span { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); font-size: .9375rem; font-weight: 600; color: var(--ink-3); pointer-events: none; }
@@ -73,6 +82,17 @@
 .weather-match-ely th:first-child, .weather-match-ely td:first-child { padding-left: 0; text-align: left; }
 .weather-match-ely tr.is-current td { color: var(--ink); font-weight: 600; }
 
+@media (max-width: 299.98px) {
+  .tool-page .tool-stepper.weather-match-temp { grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; }
+  .tool-page .tool-stepper.weather-match-temp > button { width: 44px; height: 44px; min-height: 44px; }
+  .tool-page .weather-match-num.is-large input { padding: 0; font-size: 2.5rem; }
+}
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .weather-match-inputs > .tool-field { max-width: 420px; }
+}
+@media (min-width: 900px) {
+  .tool-page .weather-match-num.is-large input { min-height: 100px; font-size: 5.5rem; }
+}
 @media (min-width: 600px) {
   .weather-match-conditions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -88,3 +108,5 @@
 .weather-match-by { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
 .weather-match-by > [role='group'] { flex: 0 1 auto; min-width: 0; }
 .weather-match-by .tool-choice.seg { width: auto; grid-auto-columns: auto; }
+/* The text button starts on the field's own edge. */
+.tool-page .weather-match-widen { padding-inline: 0; }

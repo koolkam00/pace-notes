@@ -502,6 +502,7 @@ eq(chartRows.map((r) => r.number), catalog.map((c) => c.number), 'one row a char
 eq(chartRows.length, 100, 'one hundred charts: the count the page says in words');
 let fallen = 0, withGlyph = 0;
 const { neutralSpec } = require('../lib/charts/neutral.ts');
+const { tableOf } = require('../lib/charts/table.ts');
 const { CHART_LINE_MAX } = require('../lib/index/chart-lines.ts');
 /** Every number in a sentence, whole ("1:59", "4.5", "18,450"), and the number words. */
 const NUMBER_WORDS = 'two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|third|quarter|double|twice'.split('|');
@@ -521,14 +522,17 @@ catalog.forEach((item, i) => {
   const spec = !words.guard && page.form === 'big' && !page.compare?.length ? neutralSpec(file.plot) : page;
   eq([r.href, r.title, r.guard], [`/charts/${item.number}`, words.title, words.guard], `${where}: its address, title and guard`);
   // 2026-12-22: the row's line is a short one with one figure in ink (lib/index/chart-lines.ts), built from the chart's
-  // values; every number in it is one the chart's own takeaway or title states (scripts/verify-charts.cjs recounts those).
+  // values; every number in it is one the chart's own takeaway or title states, or one its page prints in the chart's own
+  // table (2026-12-22: the takeaways were cut to one reading, so the comparison's number stands in the readout and the
+  // table, not the sentence). scripts/verify-charts.cjs recounts both.
   ok(r.title.length <= 47, `${where}: a title of 47 characters at most`);
   if (words.guard) {
     ok(text(r.line).length <= CHART_LINE_MAX, `${where}: a line of ${CHART_LINE_MAX} characters at most (${text(r.line).length})`);
     eq(bold(r.line).length, 1, `${where}: one figure in ink`);
     ok(numbersIn(bold(r.line)[0]).length > 0, `${where}: and it is a number`);
-    const said = new Set(numbersIn(`${words.plain} ${words.title}`));
-    for (const n of numbersIn(text(r.line))) ok(said.has(n), `${where}: "${n}" in its line is a number of its takeaway ("${text(r.line)}" / "${words.plain}")`);
+    const table = tableOf(page, 'mi', words.page);
+    const said = new Set(numbersIn([words.plain, words.title, ...table.rows.flat()].join(' ')));
+    for (const n of numbersIn(text(r.line))) ok(said.has(n), `${where}: "${n}" in its line is a number of its takeaway or its table ("${text(r.line)}" / "${words.plain}")`);
     ok(norm(text(r.line)) !== norm(r.title), `${where}: the line is not the title again`);
   }
   if (!words.guard) {

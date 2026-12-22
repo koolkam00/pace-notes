@@ -9,8 +9,8 @@ import { linear, pc } from '@/components/viz/scale';
 /**
  * The field as 99 finishes (the redesign spec, section 7.3, #field): one dot for each percentile finish time, from the
  * 1st to the 99th, binned into columns and stacked, so the field's shape builds itself out of finishes. The run the H2
- * names (the middle half) is ink and named in the key, the figure's one emphasis; the H2 gives its ends, so no time is
- * printed on the dots. The median, inside it, is named in ink by a label with a short leader, on top of its column
+ * names (the middle half) is ink, and a signal bracket under the axis marks its ends and names it, on every width (until
+ * December 22, 2026 a key named it a second time); the H2 gives its times, so none is printed on the dots. The median, inside it, is named in ink by a label with a short leader, on top of its column
  * (round 5: an orange median here was the third orange median in two screens). The rest are quiet.
  *
  * Two sizes of the same picture, binned alike: 8 px dots for phones, and 16 px dots from 900 px, so the figure spans the
@@ -18,7 +18,7 @@ import { linear, pc } from '@/components/viz/scale';
  */
 export type DotLayer = {
   minutes: number[];
-  /** The run of dots the H2 names (the middle half), drawn ink and named in the key. */
+  /** The run of dots the H2 names (the middle half), drawn ink, bracketed and named under the axis. */
   band: [number, number];
   bandLabel: string;
   /** The named dot (the median) and its label, in ink; `at` is its true value, where its tick stands (a dot sits at its
@@ -76,16 +76,10 @@ export default function PercentileDots({ layer, domain, ticks, label, values, ax
     // Above the tallest column within the label's reach, so a crowded neighbour never covers it.
     const reach = textWidth(layer.mark.text, 14) / 2 + r + 2;
     const near = d.filter((p) => Math.abs(p.x - mx) * width < reach).map((p) => p.level);
-    // The band's name is a direct label too (the site-ten spec, section 0.5: no legend): it ends over the band's first
-    // column, above the shorter columns to its left. Where it finds no room it is left out and the key names the band.
-    const b0 = d[layer.band[0]];
-    const bandTop = Math.max(...d.filter((p) => Math.abs(p.x - b0.x) * width < textWidth(layer.bandLabel, 13) + r).filter((p) => p.x <= b0.x + 1e-9).map((p) => p.level));
     const placed = placeLabels([
       { id: 'mark', text: layer.mark.text, x: mx, y: yOf(Math.max(topUnder, ...near)), priority: 3, size: 14, tone: 'ink', gap: r + 14, prefer: 'above' },
-      { id: 'band', text: layer.bandLabel, x: b0.x, y: yOf(bandTop), priority: 2, size: 13, tone: 'ink', gap: r + 6, prefer: 'above-left' },
     ], { height, width, avoid: d.map((p) => ({ x: p.x, y: yOf(p.level), r })) });
     const lab = placed.find((l) => l.id === 'mark')!;
-    banded[size] = placed.some((l) => l.id === 'band' && l.minWidth === 0);
     // The leader: from under the label to the top of the dots under the value (px, from the label's anchor point). The
     // label stands 14 px over the dots, so a 7 px tick always shows where the value is, on both widths (round 6).
     const from = lab.dy + 4, to = (yOf(topUnder) - lab.y) * height - r - 3;
@@ -102,7 +96,8 @@ export default function PercentileDots({ layer, domain, ticks, label, values, ax
       </g>
     );
   };
-  const banded: Record<string, boolean> = {};
+  // The bracket's ends stand at the band's own times, not at its dots' columns.
+  const b0 = x(layer.minutes[layer.band[0]]), b1 = x(layer.minutes[layer.band[1]]);
   const plot = (
     <Plot>
       <Baseline />
@@ -112,8 +107,8 @@ export default function PercentileDots({ layer, domain, ticks, label, values, ax
   );
   return (
     <ChartFrame className="percentile-dots" label={label} height={heightOf('phone')} heightMd={heightOf('wide')}
-      plot={plot} axis={<Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} />} axisTitle={axisTitle}
-      keys={[...(banded.phone && banded.wide ? [] : [{ label: layer.bandLabel, mark: 'dot' as const, tone: 'ink' as const }]), ...(layer.each ? [{ label: layer.each, mark: 'none' as const }] : [])]}
+      plot={plot} axis={<><Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} /><div className="pd-bracket" style={{ marginLeft: pc(b0), width: pc(b1 - b0) }} aria-hidden="true">{layer.bandLabel}</div></>} axisTitle={axisTitle}
+      keys={layer.each ? [{ label: layer.each, mark: 'none' }] : undefined}
       values={values} />
   );
 }

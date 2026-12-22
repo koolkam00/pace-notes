@@ -4,8 +4,9 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { Choice, CopyLink, ReadingFoot } from '@/components/tools/ui';
+import GoalField from '@/components/tools/GoalField';
 import TimeField from '@/components/tools/TimeField';
-import { GOAL_HINT, GOAL_STEP_S, MARATHON_GOAL } from '@/lib/tools/plan';
+import { GOAL_HINT, MARATHON_GOAL } from '@/lib/tools/plan';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
 import Values, { AllNumbers } from '@/components/ui/Values';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -417,9 +418,8 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
             </div>
           </div>
           {by === 'goal' ? (
-            // The goal control every goal tool shares: − / + five minutes round the field, "Goal finish time", shown as h:mm.
-            <TimeField label="Goal finish time" large value={goalS} {...MARATHON_GOAL} step={GOAL_STEP_S} stepName="Goal" stepStart={4 * 3600}
-              result="match" placeholder="4:00" format={fmtGoal} onChange={(s) => { if (s !== null) setQ({ goal: fmtGoal(s) }); }}
+            // The goal field every goal tool shares.
+            <GoalField value={goalS} result="match" onChange={(s) => { if (s !== null) setQ({ goal: fmtGoal(s) }); }}
               hint={paceKm !== null ? <>Even pace {yourPace} ({paceText(paceKm, units === 'mi' ? 'km' : 'mi', bandSpan)}).</> : GOAL_HINT} />
           ) : (
             <TimeField label={`Planned 5–20K pace per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} large placeholder={units === 'mi' ? '9:09' : '5:41'}

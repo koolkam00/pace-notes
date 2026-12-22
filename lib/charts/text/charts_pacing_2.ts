@@ -22,7 +22,6 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
       headline: `*${cap(approxWords(n(v.slow), 'finishes'))}* ran their slowest 5K at 35–40K, and ${approxWords(n(v.quick))} their quickest before 15K.`,
       fallback: 'Which 5K was each finish’s quickest and which its slowest.',
     }),
-    axis: 'Share of finishes whose quickest, or slowest, 5K was the one named',
   },
   'where-the-slow-day-happened': {
     title: 'Quickest vs slowest finish: most lost after 20K',
@@ -73,7 +72,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     takeaway: (v) => ({
       guard: [n(v.s0), n(v.s5), n(v.s10), n(v.s15), n(v.s20), n(v.s30), n(v.s35), n(v.s40)].every((x) => x < n(v.s25))
         && n(v.s25) - n(v.s35) > 0.2 && n(v.mid_beats_late) === n(v.editions) && n(v.editions) >= 100 && n(v.n_min) >= 1000,
-      headline: `In the typical edition, the 25–30K split alone put *${pct(n(v.s25))}* of finishes within 5 places per 100 of where they finished; 35–40K alone, ${pct(n(v.s35))}.`,
+      headline: `The 25–30K split alone put *${pct(n(v.s25))}* of finishes within 5 places per 100 of where they finished; 35–40K alone, ${pct(n(v.s35))}.`,
       fallback: 'How closely each section’s split on its own matched the finish order.',
     }),
   },

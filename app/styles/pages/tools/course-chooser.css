@@ -26,7 +26,7 @@
 
 /* ---------- Every course: the controls, then one row each ---------- */
 .course-chooser-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
-.course-chooser-toolbar > .tool-field { max-width: 22rem; }
+@media (min-width: 600px) { .course-chooser-toolbar > .tool-field { max-width: 22rem; } }
 .course-chooser-filters > summary { font-size: var(--t-small); }
 .course-chooser-filter-count { font-weight: 500; color: var(--ink-2); }
 .course-chooser-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--s-3); padding-bottom: var(--s-3); }

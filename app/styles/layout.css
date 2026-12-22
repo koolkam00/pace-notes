@@ -55,7 +55,7 @@
 .with-rail { display: block; }
 
 @media (min-width: 1180px) {
-  .with-rail { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; }
+  .with-rail { --measure-figure: 100%; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; }
   .with-rail > .rail { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100vh - var(--header-h) - 48px); margin-top: var(--head-top); overflow: auto; }
 }
 

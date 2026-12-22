@@ -6,7 +6,7 @@ import { UnitLink as Link } from '@/components/UnitsProvider';
 /**
  * The page's one deep link to its methods, at the foot of its numbers (round 6: a "How we know" in the closing row and the
  * footer's were two paths to /methodology on one phone screen): the method sits with the figures it explains. Under a
- * page's "All numbers" it is a line of its own outside the fold (`door`), seen without opening the tables.
+ * page's tables it is a line of its own outside the fold (`door`), seen without opening the tables.
  */
 export function HowLink({ href, door = false }: { href: string; door?: boolean }) {
   return <p className={`values-how${door ? ' is-door' : ''}`}><Link href={href} className="values-how-link">How these were measured<Arrow /></Link></p>;
@@ -34,7 +34,7 @@ type Props = {
   reading?: number;
   count?: number;
   open?: boolean;
-  /** One table of a page's "All numbers" (AllNumbers): its caption and table without a disclosure of its own. */
+  /** One table of a page's tables (AllNumbers): its caption and table without a disclosure of its own. */
   bare?: boolean;
   /** The page's /methodology anchor, linked at the foot of the open fold ("How these were measured"). */
   how?: string;
@@ -91,6 +91,13 @@ export default function Values({ id, caption, columns, rows, reading, count, ope
   );
 }
 
+/** "9 rows" from a Values element, or nothing where the table is built elsewhere. */
+function rowsOf(node: ReactNode): string {
+  const p = isValidElement(node) ? (node.props as Props) : null;
+  const n = p?.count ?? p?.rows?.length;
+  return typeof n === 'number' ? `${n.toLocaleString('en-US')} ${n === 1 ? 'row' : 'rows'}` : '';
+}
+
 /**
  * "Tables 5" (the redesign spec, section 00, cut 7, the course pages' pattern): a page's tables in one disclosure at
  * its foot, each with its caption, instead of a Values row under every chart. Pass the tables as `<Values bare …/>`
@@ -117,7 +124,7 @@ export function AllNumbers({ tables, id = 'all-numbers', className, how }: { tab
 
 /**
  * A Values element with the page's methods link at the foot of its fold (`how`); anything else is returned as it is. For
- * a table built elsewhere (an explorer's parts, a chart's frame) that becomes the page's "All numbers": every page with
+ * a table built elsewhere (an explorer's parts, a chart's frame) that becomes the page's table fold: every page with
  * one carries its methods there, and its closing row is the way back alone (release, October 20, 2026).
  */
 export function withHow(node: ReactNode, how: string | null | undefined): ReactNode {

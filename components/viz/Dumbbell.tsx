@@ -1,18 +1,22 @@
 import type { ReactNode } from 'react';
 import Axis from './Axis';
+import { AxisTitle } from './FrameHead';
 import { extent, linear, pc } from './scale';
 
 /**
- * A dumbbell list (the redesign spec, section 3.6): one 44 px row per group, the label on the left, a hollow mark for
- * the typical or other value and a filled one for the observed or subject value, joined by a line; the gap is signal
+ * A dumbbell list (the redesign spec, section 3.6): one 44 px row per group, the label on the left, a quiet dot for
+ * the typical or other value and an ink one for the observed or subject value, joined by a line (both filled since
+ * December 22, 2026: an open ring is only the reader's own mark; the site-ten spec, section 0.2); the gap is signal
  * only on the row the sentence is about. Each row shows its values, so nothing hides behind a tap.
  */
 /** `aText` and `bText`: each mark's own value, printed beside it in a `direct` list. */
 export type DumbbellRow = { id: string; label: string; a: number; b: number; display: string; highlight?: boolean; aText?: string; bText?: string };
 
-export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values, bare = false, keyFirst = false, direct = false }: {
+export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values, bare = false, keyFirst = false, direct = false, axisTitle }: {
   rows: DumbbellRow[]; domain?: [number, number]; ticks: { value: number; label: string }[]; label: string;
-  /** What the hollow and the filled marks are ("Typical", "Observed"). */
+  /** The value axis's title in words, over the rows. */
+  axisTitle?: ReactNode;
+  /** What the quiet and the ink marks are ("Typical", "Observed"). */
   keyLabels: { a: string; b: string }; values?: ReactNode;
   /** No value column: the label takes its own width and the track the rest, for small gaps (Values holds the numbers). */
   bare?: boolean;
@@ -29,12 +33,13 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
   const x = linear(domain ?? extent(rows.flatMap((r) => [r.a, r.b])));
   const key = (
     <ul className={`viz-key${keyFirst ? ' is-first' : ''}`} aria-hidden="true">
-      <li><i className="viz-key-mark is-hollow" />{keyLabels.a}</li>
+      <li><i className="viz-key-mark is-rest" />{keyLabels.a}</li>
       <li><i className="viz-key-mark" />{keyLabels.b}</li>
     </ul>
   );
   return (
     <figure className={`viz viz-frame dumbbell${bare || direct ? ' is-bare' : ''}${direct ? ' is-direct' : ''}`}>
+      {axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : null}
       {keyFirst && !direct ? key : null}
       <ul className="dumbbell-rows" role="img" aria-label={label}>
         {rows.map((r, i) => {
@@ -47,7 +52,7 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
               <svg className="dumbbell-track" width="100%" height="44" aria-hidden="true">
                 <rect className="grid-line" x="0" y="22" width="100%" height="1" transform="translate(0 -0.5)" />
                 <rect className={r.highlight ? 'dumbbell-gap is-signal' : 'dumbbell-gap'} x={pc(Math.min(xa, xb))} y="21" width={pc(Math.abs(xb - xa))} height="2" />
-                <circle className="m-hollow" cx={pc(xa)} cy="22" r="5" />
+                <circle className="m-context" cx={pc(xa)} cy="22" r="5.5" />
                 <circle className={r.highlight ? 'm-signal' : 'm-ink'} cx={pc(xb)} cy="22" r="5.5" />
                 {direct ? (
                   <>
