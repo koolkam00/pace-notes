@@ -692,13 +692,14 @@ const markup = (page) => page.replace(/<script\b[\s\S]*?<\/script>/gi, '').repla
 const textOf = (fragment) => decode(fragment.replace(/<[^>]+>/g, ' ')).replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
 const innerText = (fragment) => decode(fragment.replace(/<[^>]+>/g, '')).trim();
 const attr = (tag, name) => { const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag); return m ? decode(m[1]) : null; };
-/** The markup of `<section id="…">` up to the next section or the feedback row. Sections never nest. */
+/** The markup of `<section id="…">` up to the next section or the feedback row. Sections never nest, but for the
+ *  share row's own (SharePanel), which stands inside the foot since December 22, 2026. */
 const sectionStart = (body, id) => body.search(new RegExp(`<section\\b[^>]*\\sid="${id}"`));
 function sectionOf(body, id) {
   const start = sectionStart(body, id);
   if (start < 0) return null;
   const rest = body.slice(start + 1);
-  const ends = [rest.search(/<section\b/), rest.search(/<aside class="page-feedback/)].filter((i) => i >= 0);
+  const ends = [rest.search(/<section\b(?![^>]*\bclass="share")/), rest.search(/<aside class="page-feedback/)].filter((i) => i >= 0);
   return body.slice(start, ends.length ? start + 1 + Math.min(...ends) : undefined);
 }
 const exported = (pathname) => pathname === '/' ? fs.existsSync(path.join(OUT, 'index.html')) : [`${pathname.slice(1)}.html`, `${pathname.slice(1)}/index.html`].some((f) => fs.existsSync(path.join(OUT, f)));

@@ -337,7 +337,7 @@
 .frame-axis-title { margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
 /* The table's row: its own rule over it, the share row's rule under it; the plus sign at the right end. */
 .frame-act {
-  display: flex; align-items: center; width: 100%; min-height: 52px; margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--rule); background: none; text-align: left; cursor: pointer;
+  display: flex; align-items: center; width: 100%; min-height: 52px; margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; text-align: left; cursor: pointer;
   font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1.2; color: var(--ink); white-space: nowrap; text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }

@@ -160,6 +160,9 @@ div.cmp-state p { margin: 0; }
   /* The field stays beside the answer while the answer scrolls, and the answer beside the choices while they are open. */
   .cmp-side { grid-area: side; display: block; align-self: start; position: sticky; top: var(--header-h); padding-top: 14px; }
   .cmp-answer.tool-results { grid-area: answer; align-self: start; position: sticky; top: var(--header-h); margin-top: 0; padding-top: 17px; }
+  /* A sticky column stops at the end of the whole grid, not of its row, so it slid over the foot: its margin holds the
+     foot's place (32 px of air and the foot's 56), and the foot moves up into it. */
+  .cmp-side, .cmp-answer.tool-results { margin-bottom: 88px; }
   .cmp-else.is-side { display: block; margin-top: 32px; }
   .cmp-else.is-flow, .cmp-near.is-flow { display: none; }
   .cmp-fig { font-size: 9.5rem; }
@@ -179,7 +182,7 @@ div.cmp-state p { margin: 0; }
   .cmp-near.is-side dd { margin: 0; }
   .cmp-else.is-side .cmp-door { margin-top: 12px; }
   /* Under both columns: the badge and the disclaimer at the left, the share row from the answer column's left edge. */
-  .cmp-foot { grid-area: foot; display: grid; grid-template-columns: subgrid; align-items: center; margin-top: 32px; }
+  .cmp-foot { grid-area: foot; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--cmp-gap); align-items: center; margin-top: -56px; }
   .cmp-evidence { justify-content: flex-start; gap: 0 var(--s-5); border-top: 0; }
   /* The choices, open in the column under the row they change. */
   .cmp-inline { padding: var(--s-4) 0 var(--s-2); border-bottom: 1px solid var(--rule); }
