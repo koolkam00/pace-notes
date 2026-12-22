@@ -604,6 +604,7 @@ const pauseSource = read('lib/analytics.ts').match(/export function pauseRecordi
 assert.ok(pauseSource && !/startSessionRecording/.test(pauseSource) && /recordingBlocked\(value, basePath\(\)\) \|\| continuesRunnerHandoff\(value\)/.test(pauseSource), 'pauseRecordingBefore stops recording for a blocked or continued-handoff page, and never starts it itself (only syncRecording, which checks the page)');
 assert.ok(/replayPolicy\?\.pauseReplay\(\)/.test(pauseSource) && /leavingFrom === null && recordingAllowed\(\)/.test(read('lib/analytics.ts')), 'The pause drops what the stopped recorder still hands over, and keeps a recorder not yet started off while the blocked page is pending');
 // A split check opened from a runner's record keeps the marker in its race report link (reportLink drops g with it).
+// December 22, 2026 (review round 3): the link is built once, beside the result card, from the times shown; same four arguments.
 assert.match(read('components/tools/SplitCheck.tsx'), /reportLink\(shownTimes, q\.course !== 'all' \? scope\?\.city \?\? null : null, gender, fromRunner\)/, 'The split check passes the runner handoff on to its race report link');
 assert.match(read('components/tools/SplitCheck.tsx'), /setFromRunner\(runnerHandoff\(window\.location\.href\)\)/, 'The split check reads the handoff marker from its own address');
 for (const file of [...sourceFiles('components'), ...sourceFiles('app'), ...sourceFiles('lib')]) {
