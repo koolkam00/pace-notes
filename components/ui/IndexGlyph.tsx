@@ -7,10 +7,15 @@ import type { Glyph, GlyphTone } from '@/lib/index/glyph';
  *
  * Classes (app/styles/components/index-row.css): ig-signal / ig-ink / ig-quiet fill a mark, igs-* stroke one,
  * ig-base is the baseline, ig-ring the open ink ring (a selection, never the reading).
+ *
+ * A bar or a column is a bar at any count (December 22, 2026): at most BAR thick, however few there are, so two or three
+ * values never fill the box as blocks of colour; the baseline runs the width of the box under them.
  */
 export const GLYPH_W = 96;
 export const GLYPH_H = 48;
 const W = GLYPH_W, H = GLYPH_H;
+/** The most a bar or a column is thick. */
+export const BAR = 12;
 const TONES: GlyphTone[] = ['quiet', 'ink', 'signal'];
 
 const r = (n: number) => String(Math.round(n * 10) / 10);
@@ -32,25 +37,27 @@ const Ring = ({ cx, cy }: { cx: number; cy: number }) => <circle className="ig-r
 function draw(g: Glyph): JSX.Element {
   switch (g.kind) {
     case 'cols': {
-      const n = g.values.length, lo = Math.min(0, ...g.values), hi = Math.max(0, ...g.values);
-      const top = g.ring !== undefined ? 9 : 2, y = scale(lo, hi, H - 1, top), bw = W / n, gap = n > 40 ? 0.3 : n > 12 ? 0.8 : 2;
-      const marks = g.values.map((v, i) => ({ tone: g.tones[i], d: rect(i * bw + gap / 2, Math.min(y(0), y(v)), Math.max(0.6, bw - gap), Math.max(1, Math.abs(y(v) - y(0)))) }));
+      const n = g.values.length, lo = Math.min(0, ...g.values), hi = g.max ?? Math.max(0, ...g.values);
+      const top = g.ring !== undefined ? 9 : 2, y = scale(lo, hi, H - 1, top), gap = n > 40 ? 0.3 : n > 12 ? 0.8 : 3;
+      // Few columns stand together, with room between them; many divide the width.
+      const slot = Math.min(W / n, BAR * 2), wide = Math.min(BAR, Math.max(0.6, slot - gap)), left = (W - slot * n) / 2, least = n > 12 ? 1 : 2;
+      const marks = g.values.map((v, i) => ({ tone: g.tones[i], d: rect(left + i * slot + (slot - wide) / 2, v < 0 ? y(0) : y(0) - Math.max(least, y(0) - y(v)), wide, Math.max(least, Math.abs(y(v) - y(0)))) }));
       return <>
         <Fills marks={marks} />
         <Base y={y(0) + (lo < 0 ? 0 : 0.5)} />
-        {g.needle !== undefined ? <path className="ig-needle" d={`M${r(g.needle * W)} 0V${H}`} /> : null}
+        {g.needle !== undefined ? <path className={`ig-needle${g.needleTone === 'signal' ? ' is-signal' : g.needleTone === 'quiet' ? ' is-quiet' : ''}`} {...(g.needleTone === 'signal' ? { 'data-mark': 'signal' } : {})} d={`M${r(g.needle * W)} 0V${H}`} /> : null}
         {g.ring !== undefined ? <><path className="ig-needle" d={`M${r(g.ring * W)} 8V${H}`} /><Ring cx={g.ring * W} cy={4.5} /></> : null}
       </>;
     }
     case 'bars': {
       const n = g.values.length, lo = Math.min(0, ...g.values), hi = Math.max(0, ...g.values);
-      const x = scale(lo, hi, lo < 0 ? 1 : 0, W), gap = n > 8 ? 1.2 : n > 4 ? 2 : 4, pad = n < 3 ? 6 : 0;
-      const each = (H - 2 - pad * 2) / n;
-      const marks = g.values.map((v, i) => ({ tone: g.tones[i], d: rect(Math.min(x(0), x(v)), 1 + pad + i * each + gap / 2, Math.max(1, Math.abs(x(v) - x(0))), Math.max(1, each - gap)) }));
+      const x = scale(lo, hi, lo < 0 ? 1 : 0, W), gap = n > 8 ? 1.2 : n > 4 ? 2 : 5;
+      const each = Math.min((H - 2) / n, BAR + gap), top = (H - each * n) / 2;
+      const marks = g.values.map((v, i) => ({ tone: g.tones[i], d: rect(Math.min(x(0), x(v)), top + i * each + gap / 2, Math.max(1, Math.abs(x(v) - x(0))), Math.max(1, each - gap)) }));
       return <><Fills marks={marks} /><path className="ig-base" d={`M${r(x(0) + (lo < 0 ? 0 : 0.5))} 0V${H}`} /></>;
     }
     case 'stack': {
-      const n = g.rows.length, full = Math.max(...g.rows.map((row) => row.reduce((a, b) => a + b, 0)), 1e-9), each = Math.min(16, (H - 2) / n), top = (H - each * n) / 2, gap = n > 3 ? 2 : 4;
+      const n = g.rows.length, full = Math.max(...g.rows.map((row) => row.reduce((a, b) => a + b, 0)), 1e-9), gap = n > 3 ? 2 : 4, each = Math.min(BAR + gap, (H - 2) / n), top = (H - each * n) / 2;
       const marks = g.rows.flatMap((row, i) => {
         let at = 0;
         return row.map((v, k) => { const x0 = (at / full) * W; at += v; const w = (v / full) * W; return { tone: g.tones[k], d: w > 0.4 ? rect(x0 + 0.5, top + i * each + gap / 2, Math.max(0.5, w - 1), each - gap) : '' }; });
@@ -68,13 +75,16 @@ function draw(g: Glyph): JSX.Element {
       </>;
     }
     case 'dumbbell': {
-      const n = g.rows.length, x = scale(g.min, g.max, 5, W - 5), each = (H - 4) / n, rad = n > 5 ? 2.2 : n > 2 ? 3 : 4.5;
+      const n = g.rows.length, x = scale(g.min, g.max, g.base ? 1 : 5, W - (g.base ? 1 : 5)), each = (H - 4) / n, rad = n > 5 ? 2.2 : n > 2 ? 3 : 4.5;
       const y = (i: number) => 2 + each * (i + 0.5);
+      // A drawing with no reading is quiet throughout; beside one, the filled ends of the other rows are ink.
+      const plain = g.rows.every((row) => row.tone === 'quiet');
       return <>
+        {g.base ? <path className="ig-base" d={`M0 ${H - 0.5}H${W}M0.5 ${H - 6}V${H}M${W - 0.5} ${H - 6}V${H}`} /> : null}
         <path className="ig-link" d={g.rows.map((row, i) => `M${r(x(row.a))} ${r(y(i))}H${r(x(row.b))}`).join('')} />
         {/* a is the open end, b the filled one; the lit row's b is the reading. */}
         <path className="ig-open" data-mark="open" data-n={n} d={g.rows.map((row, i) => disc(x(row.a), y(i), rad - 0.5)).join('')} />
-        <Fills marks={g.rows.map((row, i) => ({ tone: row.tone === 'quiet' ? 'ink' as GlyphTone : row.tone, d: disc(x(row.b), y(i), rad) }))} />
+        <Fills marks={g.rows.map((row, i) => ({ tone: row.tone === 'quiet' && !plain ? 'ink' as GlyphTone : row.tone, d: disc(x(row.b), y(i), rad) }))} />
       </>;
     }
     case 'range': {
@@ -99,7 +109,7 @@ function draw(g: Glyph): JSX.Element {
       </>;
     }
     case 'lines': {
-      const x = scale(g.x[0], g.x[1], 1.5, W - 1.5), y = scale(g.y[0], g.y[1], H - 2, 3);
+      const marked = g.series.some((s) => s.dots || s.points.length === 1), x = scale(g.x[0], g.x[1], marked ? 3 : 1.5, W - (marked ? 3 : 1.5)), y = scale(g.y[0], g.y[1], H - 2, 3);
       const order = [...g.series].sort((a, b) => TONES.indexOf(a.tone) - TONES.indexOf(b.tone));
       return <>
         {g.zero !== undefined ? <Base y={y(g.zero)} /> : null}
@@ -109,6 +119,7 @@ function draw(g: Glyph): JSX.Element {
           return <g key={i}>
             {s.area ? <path className="a-silhouette" d={`${line(pts)}L${r(pts[pts.length - 1][0])} ${H}L${r(pts[0][0])} ${H}Z`} /> : null}
             <path className={`igs-${s.tone} ig-line`} data-mark={s.tone} data-n={pts.length} d={line(pts)} />
+            {s.dots ? <path className={`ig-${s.tone}`} data-mark="dot" data-n={pts.length} d={pts.map(([cx, cy]) => disc(cx, cy, 2.6)).join('')} /> : null}
           </g>;
         })}
         {g.ticks ? <><path className="ig-tick" data-mark="tick" data-n={g.ticks.length} d={g.ticks.map((t) => `M${r(x(t))} ${H - 7}V${H}`).join('')} /><Base /></> : null}
@@ -120,7 +131,8 @@ function draw(g: Glyph): JSX.Element {
       return <>
         <path className="ig-base" d={g.rows.map((_, i) => `M0 ${r(y(i))}H${W}`).join('')} />
         {g.ref !== undefined ? <path className="ig-needle is-quiet" d={`M${r(x(g.ref))} 1V${H - 1}`} /> : null}
-        <Fills marks={g.rows.flatMap((row, i) => row.map((d) => ({ tone: d.tone, d: disc(x(d.v), y(i), rad) })))} />
+        {g.open ? <path className="ig-hollow" data-mark="quiet" data-n={g.rows.flat().filter((d) => d.tone === 'quiet').length} d={g.rows.flatMap((row, i) => row.filter((d) => d.tone === 'quiet').map((d) => disc(x(d.v), y(i), 2.5))).join('')} /> : null}
+        <Fills marks={g.rows.flatMap((row, i) => row.filter((d) => !g.open || d.tone !== 'quiet').map((d) => ({ tone: d.tone, d: disc(x(d.v), y(i), g.open ? 3 : rad) })))} />
       </>;
     }
     case 'points': {

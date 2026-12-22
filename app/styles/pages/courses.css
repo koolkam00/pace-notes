@@ -1,25 +1,24 @@
 /* /courses (app/courses/page.tsx; an index page: its head, foot and doors are app/styles/components/index-row.css): the
-   search of every marathon, then every course as one row the chips sort. Each row: the route as its face, the name, and
-   the figure the order is by, at the right under its column header (the sorted figures are the ranking; no bar repeats
-   them); under any order but the share and A–Z, the share moves to the small line. The courses with fewer than three
-   editions follow under their own label in the share's order, their share quieter. One column on phones, two from
-   600 px, three from 1180 px, read down each column (December 19, 2026: read across, A–Z ran Amsterdam, Auckland,
-   Austin on one line and left one course alone on a last line). */
+   search of every marathon, then every course as one row the chips sort. Each row: the route as its face, the name as a
+   row's title, and the figure the order is by, at the right under the label at the head of its column (the sorted
+   figures are the ranking; no bar repeats them); under any order but the share, A–Z and the start temperature, the share
+   moves to the small line. The courses with fewer than three editions follow under their own label in the share's order,
+   their share quieter. One column on phones, two from 600 px, three from 1180 px, read down each column, the rows on one
+   line as tall as each other. */
 
 .courses-page .term-link { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .2em; }
-.courses-page .index-dek b, .courses-h2 b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .courses-find { margin-bottom: var(--s-6); }
 .courses-list { margin-top: 0; }
 /* "Sort by", then the chips on one line (they scroll sideways on a phone). */
 .course-sort-bar { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
 .course-sort-bar .chips { flex: 1 1 auto; min-width: 0; }
 .course-sort-label { flex: none; font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
-/* The column header: the figure's name, over the figures, at the right of the list. */
-.course-index-head { display: flex; justify-content: flex-end; margin: var(--s-2) 0 0; font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.3; letter-spacing: var(--kicker-track); text-transform: uppercase; color: var(--ink-3); }
-.course-index-head a { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; color: inherit; }
-.course-index-head > span { display: inline-flex; align-items: center; min-height: 32px; }
-/* The note under a list: what its figure is. */
-.course-index-key { margin: var(--s-3) 0 0; max-width: var(--measure); font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }
+/* The label at the head of each column: the figure's name, over the figures, on the list's own columns. */
+.course-index-head { display: grid; grid-template-columns: minmax(0, 1fr); margin: var(--s-3) 0 6px; font-family: var(--sans); font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
+.course-index-head > span { text-align: right; }
+.course-index-head > span + span { display: none; }
+/* The line over a list: what its figure is. */
+.course-index-key { margin: var(--s-3) 0 0; max-width: 54rem; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
 /* A link inside a note is a 44 px target: it takes the room above and below its line. */
 .course-index-key a { display: inline-block; padding-block: 13px; margin-block: -13px; color: var(--ink-2); }
 
@@ -27,7 +26,7 @@
 .course-index li { margin: 0; break-inside: avoid; border-bottom: 1px solid var(--rule); }
 .course-index-row {
   position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "face name share" "face meta share";
-  column-gap: var(--s-3); row-gap: 2px; align-items: center; min-height: 64px; padding: 10px 0; color: var(--ink); text-decoration: none;
+  column-gap: var(--s-3); row-gap: 2px; align-items: center; align-content: center; min-height: 72px; padding: 12px 0; color: var(--ink); text-decoration: none;
 }
 .course-index-row:hover { text-decoration: none; }
 .course-index-row:hover .course-index-name { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
@@ -37,15 +36,19 @@
    clots into a scribble, without the hero's start and finish marks. */
 .course-index-face .route-face-line { stroke-width: 1.4px; }
 .course-index-face .route-face-mark { display: none; }
-.course-index-name { grid-area: name; min-width: 0; font-size: 1rem; font-weight: 600; line-height: 1.25; }
-.course-index-meta { grid-area: meta; min-width: 0; font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); }
-.course-index-share { grid-area: share; justify-self: end; font-size: 1.0625rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
-/* The order picks the figure, the bar and the small line (the share and A–Z orders, and the server's first paint, show
+/* No route on file: the city's initials. */
+.course-index-initials { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; font-family: var(--serif); font-size: 1.125rem; font-weight: 440; line-height: 1; letter-spacing: .02em; color: var(--ink-3); }
+.course-index-name { grid-area: name; min-width: 0; font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.375rem; font-weight: 440; line-height: 1.2; letter-spacing: -.01em; }
+.course-index-meta { grid-area: meta; min-width: 0; font-size: .9375rem; line-height: 1.35; color: var(--ink-2); }
+.course-index-share { grid-area: share; justify-self: end; font-family: var(--figure); font-size: 1.25rem; font-weight: 660; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; line-height: 1.2; white-space: nowrap; }
+/* Nothing to print: said in small words, not a dash as heavy as a figure. */
+.course-index-none { font-family: var(--sans); font-size: var(--t-label); font-weight: 400; letter-spacing: 0; color: var(--ink-3); }
+/* The order picks the figure and the small line (the share and A–Z orders, and the server's first paint, show
    the share). */
 .course-index-meta > span, .course-index-share > span { display: none; }
 .course-index[data-sort="slowdown"] .m-default, .course-index[data-sort="az"] .m-default, .course-index:not([data-sort]) .m-default,
 .course-index[data-sort="slowdown"] .f-slowdown, .course-index[data-sort="az"] .f-slowdown, .course-index:not([data-sort]) .f-slowdown,
-.course-index[data-sort="climb"] .m-other, .course-index[data-sort="finishes"] .m-other, .course-index[data-sort="temp"] .m-other,
+.course-index[data-sort="climb"] .m-other, .course-index[data-sort="finishes"] .m-other, .course-index[data-sort="temp"] .m-temp,
 .course-index[data-sort="climb"] .f-climb,
 .course-index[data-sort="finishes"] .f-finishes,
 .course-index[data-sort="temp"] .f-temp { display: inline; }
@@ -54,33 +57,41 @@
 .course-index-foot { margin: var(--s-6) 0 var(--s-2); font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
 .course-index li.is-few .f-slowdown { color: var(--ink-3); }
 
-/* Columns read down, so an order runs top to bottom, then to the next column. Every row is ruled above and below; a
-   rule two rows share is drawn once (the -1 px margin), and a column's first row keeps its own (a margin at a column
-   break is cut). */
+/* Columns read down, so an order runs top to bottom, then to the next column, and the rows on one line share a height
+   (December 22, 2026: CSS columns let each column drift, so no two rules met). How many rows a column holds comes with
+   the list (components/course/CourseColumns.tsx). A rule two rows share is drawn once. */
 .course-index { border-top: 0; }
 .course-index li { border-top: 1px solid var(--rule); margin-top: -1px; }
-.course-index li:first-child { margin-top: 0; }
 @media (min-width: 600px) {
-  .course-index { columns: 2; column-gap: var(--s-7); }
+  .course-index { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows-2, 1), auto); column-gap: var(--s-7); }
+  .course-index li { display: grid; }
+  .course-index-head { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
+  .course-index-head > span:nth-child(2) { display: inline; }
 }
-@media (min-width: 900px) { .course-index { column-gap: 56px; } }
+@media (min-width: 900px) { .course-index, .course-index-head { column-gap: 56px; } }
 @media (min-width: 1180px) {
-  .course-index { columns: 3; }
+  .course-index { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows-3, 1), auto); }
+  .course-index-head { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .course-index-head > span:nth-child(3) { display: inline; }
+  .course-index-name { font-size: 1.25rem; }
 }
 @media (max-width: 299.98px) {
   .course-index-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name share" "meta share"; }
   .course-index-face { display: none; }
 }
-/* Each list under its own heading, which counts it: the two counts add up to the dek's (December 19, 2026). */
-.courses-h2 { margin: 0 0 var(--s-3); max-width: var(--measure); font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.375rem; font-weight: 440; line-height: 1.2; letter-spacing: -.01em; color: var(--ink); }
-.courses-h2 b { font-family: var(--sans); font-size: 1.25rem; letter-spacing: 0; }
+/* Each list under its own heading, its count beside it in small. */
+.courses-h2 { margin: 0 0 var(--s-3); max-width: var(--measure); font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.625rem; font-weight: 440; line-height: 1.2; letter-spacing: -.012em; color: var(--ink); }
+.courses-n { margin-left: 4px; font-family: var(--sans); font-size: .9375rem; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums lining-nums; color: var(--ink-3); }
 /* The second list folds on a phone: its heading is the fold's line, under the one rule that closes the list above. */
 .courses-by-year { margin-top: var(--s-7); }
 .courses-results.values { margin-top: 0; }
 .courses-results > summary .courses-h2 { margin: 0; }
-.courses-results .course-index-head { margin-top: 0; }
-/* A results page's row: no route to draw, so no face; its figure is the race's reading, or a dash. */
-.course-index.is-results .course-index-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name share" "meta share"; }
+.courses-results .course-index-key { margin-top: 0; }
+/* A results page's row, compact: no route to draw, so no face; its figure is the race's reading, or that it has none. */
+.course-index.is-results .course-index-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name share" "meta share"; min-height: 60px; padding: 10px 0; }
+.is-results .course-index-name { font-family: var(--sans); font-size: 1rem; font-weight: 600; line-height: 1.25; letter-spacing: 0; }
+.is-results .course-index-meta { font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); }
+.is-results .course-index-share { font-family: var(--sans); font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; }
 .course-index[data-sort="reading"] .m-default, .course-index[data-sort="reading"] .f-reading { display: inline; }
 
 /* Every marathon (components/races/RaceFinder.client.tsx): the filter, the count, then one plain row a race. */
@@ -88,6 +99,15 @@
 .courses-every .course-index-key { margin: 0 0 var(--s-3); }
 .race-finder-field { max-width: 26rem; margin: var(--s-3) 0 0; }
 .race-finder-field .input { width: 100%; }
+/* The browser's own small clear mark goes: "Clear" is a 44 px button in the field, in the site's words. */
+.race-finder-box { position: relative; }
+.race-finder-box .input::-webkit-search-cancel-button, .race-finder-box .input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.race-finder-box .input { padding-right: 76px; }
+.race-finder-clear { position: absolute; right: 4px; top: 50%; min-width: 60px; height: 44px; margin-top: -22px; padding: 0 10px; border: 0; border-radius: var(--r-xs); background: none; color: var(--ink); font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1; cursor: pointer; }
+.race-finder-clear:hover { text-decoration: underline; text-underline-offset: .2em; }
+.race-finder-clear:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* While the box holds text, the page is its results: the lists and the doors step aside. */
+.courses-page[data-searching] :is(.courses-list, .courses-by-year, .courses-every, .doors) { display: none; }
 .race-finder-found { margin-top: var(--s-3); }
 .race-finder-count { margin: 0 0 var(--s-3); }
 .race-rows { margin: 0; padding: 0; list-style: none; }
@@ -100,7 +120,7 @@
 a.race-row-name { justify-self: start; display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; margin: -12px 0; font-weight: 600; color: var(--ink); text-decoration: none; }
 a.race-row-name:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .race-row-go { flex: none; color: var(--ink-3); }
-.race-row-meta, .race-row .race-row-tiers { font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); overflow-wrap: anywhere; }
+.race-row-meta { font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); overflow-wrap: anywhere; }
 .race-finder-more { margin-top: var(--s-4); }
 @media (min-width: 900px) {
   .race-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: stretch; }

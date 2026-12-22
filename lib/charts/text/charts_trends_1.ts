@@ -46,7 +46,8 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'quicker-every-time': {
-    title: 'Rare streaks, not random',
+    // The title says it in plain words (December 22, 2026; it was "Rare streaks, not random", which a list of titles left a reader to decode).
+    title: 'Getting quicker every time is rare',
     takeaway: (v) => ({
       guard: n(v.dec) < 0.05 && n(v.vs_random) > 2 && n(v.records) >= 100,
       headline: `Of records linked by name with five or more finishes, ${pct(n(v.dec), 1)} got quicker every time over the first five: *${ratio(n(v.vs_random), 1)}* a random order.`,

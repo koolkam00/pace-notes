@@ -12,24 +12,28 @@ import type { ChartSpec, Tone } from '@/lib/charts/spec';
 export type GlyphTone = 'signal' | 'ink' | 'quiet';
 
 export type Glyph =
-  /** Columns from a baseline (a histogram, a few columns). `needle` and `ring` are positions along the columns, 0 to 1. */
-  | { kind: 'cols'; values: number[]; tones: GlyphTone[]; needle?: number; ring?: number }
+  /** Columns from a baseline (a histogram, a few columns), to a scale that ends at `max` (the chart's own axis) when it
+   *  is given. `needle` and `ring` are positions along the columns, 0 to 1; a needle is ink unless it has a tone. */
+  | { kind: 'cols'; values: number[]; tones: GlyphTone[]; max?: number; needle?: number; needleTone?: GlyphTone; ring?: number }
   /** Rows of bars from the left edge; with a negative value they grow either way from a zero line. */
   | { kind: 'bars'; values: number[]; tones: GlyphTone[] }
   /** Rows of parts laid end to end, each row to the same scale (1 = the full width). */
   | { kind: 'stack'; rows: number[][]; tones: GlyphTone[] }
   /** `total` squares, the first parts lit in order, the rest unlit. */
   | { kind: 'units'; total: number; cols: number; parts: { n: number; tone: GlyphTone }[] }
-  | { kind: 'dumbbell'; rows: { a: number; b: number; tone: GlyphTone }[]; min: number; max: number }
+  /** Two ends a row. `base` draws the axis under the rows, with a mark at each of its ends. */
+  | { kind: 'dumbbell'; rows: { a: number; b: number; tone: GlyphTone }[]; min: number; max: number; base?: boolean }
   /** `caps` closes each span with an end mark (a bracket: a range from a low to a high). */
   | { kind: 'range'; rows: { lo: number; mid: number; hi: number; tone: GlyphTone }[]; min: number; max: number; caps?: boolean }
   /** A fan that opens from one point (`from`, a fraction of the width, at the value `at`) to a span at the right edge:
    *  `lo` to `hi`, with `mid` between them. The span at the edge is the one toned mark. */
   | { kind: 'fan'; from: number; at: number; lo: number; mid: number; hi: number; y: [number, number]; tone: GlyphTone }
-  /** Lines in data coordinates. `zero` draws a rule at that y; `ticks` are x positions marked on the baseline. */
-  | { kind: 'lines'; series: { points: [number, number][]; tone: GlyphTone; area?: boolean }[]; x: [number, number]; y: [number, number]; zero?: number; ticks?: number[] }
-  /** Rows of dots along one axis; `ref` is a rule at that value. */
-  | { kind: 'dots'; rows: { v: number; tone: GlyphTone }[][]; min: number; max: number; ref?: number }
+  /** Lines in data coordinates. `zero` draws a rule at that y; `ticks` are x positions marked on the baseline; `dots`
+   *  marks each point of a series. */
+  | { kind: 'lines'; series: { points: [number, number][]; tone: GlyphTone; area?: boolean; dots?: boolean }[]; x: [number, number]; y: [number, number]; zero?: number; ticks?: number[] }
+  /** Rows of dots along one axis; `ref` is a rule at that value. `open` draws the quiet ones as rings, so many dots that
+   *  overlap still read as many. */
+  | { kind: 'dots'; rows: { v: number; tone: GlyphTone }[][]; min: number; max: number; ref?: number; open?: boolean }
   | { kind: 'points'; points: { x: number; y: number; tone: GlyphTone }[]; x: [number, number]; y: [number, number] }
   /** A grid of cells shaded by value over `domain`; `lit` cells ([row, col]) carry the reading. */
   | { kind: 'cells'; cells: (number | null)[][]; domain: [number, number]; lit: [number, number][] }
@@ -43,25 +47,73 @@ export const glyphTone = (tone: Tone | undefined): GlyphTone => (tone === 'signa
 
 const span = (axis: { min: number; max: number; invert?: boolean }): [number, number] => (axis.invert ? [axis.max, axis.min] : [axis.min, axis.max]);
 
+/** The marks of a chart that has two or more readings in one drawing (chart 7: each round birthday), which keep them all. */
+const SEVERAL_READINGS = new Set(['big-birthday-bulge']);
+
+/** Where a line's axis runs: the extent of its points, in the direction the chart draws it. */
+const extent = (series: { points: [number, number][] }[], invert?: boolean): [number, number] => {
+  const xs = series.flatMap((s) => s.points.map((p) => p[0])), lo = Math.min(...xs), hi = Math.max(...xs);
+  return invert ? [hi, lo] : [lo, hi];
+};
+
 /**
  * A Top 100 chart's glyph: the marks of the spec its page draws (lib/charts/page.ts: the chart's own while its guard
- * holds, the neutral one otherwise, which has no signal tone), with nothing added and nothing left out but the words.
- * Never null today (a figure alone is one quiet bar); the type keeps null for a form with nothing to draw.
+ * holds, the neutral one otherwise), with nothing added and nothing left out but the words. The tones are the chart's
+ * own, set for a picture this small (December 22, 2026):
+ *
+ * - One orange mark, or one group of marks side by side. A chart that tones every row (81: each of eight races) lights
+ *   the first; a chart whose reading is drawn in ink with no orange (53) lights that mark. Chart 7 keeps its four ages.
+ * - Without its guard a chart is quiet throughout: no orange and no ink, except where ink only tells the parts of a
+ *   whole apart.
+ *
+ * Null for a form with nothing to compare (a figure alone): a block of colour is not a picture.
  */
-export function chartGlyph(spec: ChartSpec): Glyph | null {
+export function chartGlyph(spec: ChartSpec, { held = true, slug = '' }: { held?: boolean; slug?: string } = {}): Glyph | null {
+  const glyph = drawnFrom(spec);
+  if (!glyph) return null;
+  if (!held) return quieted(glyph);
+  return SEVERAL_READINGS.has(slug) ? glyph : oneReading(glyph);
+}
+
+const quiet = <T extends { tone: GlyphTone }>(marks: T[]): T[] => marks.map((m) => ({ ...m, tone: 'quiet' as GlyphTone }));
+function quieted(g: Glyph): Glyph {
+  switch (g.kind) {
+    case 'cols': case 'bars': return { ...g, tones: g.tones.map(() => 'quiet' as GlyphTone), ...(g.kind === 'cols' && g.needle !== undefined ? { needleTone: 'quiet' as GlyphTone } : {}) };
+    case 'dumbbell': return { ...g, rows: quiet(g.rows) };
+    case 'range': return { ...g, rows: quiet(g.rows) };
+    case 'lines': return { ...g, series: quiet(g.series) };
+    case 'dots': return { ...g, rows: g.rows.map((row) => quiet(row)) };
+    case 'points': return { ...g, points: quiet(g.points) };
+    case 'pyramid': return { ...g, rows: g.rows.map((r) => ({ ...r, toneLeft: 'quiet' as GlyphTone, toneRight: 'quiet' as GlyphTone })) };
+    case 'cells': return { ...g, lit: [] };
+    // The parts of a whole keep the tones that tell them apart; the neutral spec already has no orange one.
+    default: return g;
+  }
+}
+function oneReading(g: Glyph): Glyph {
+  if (g.kind !== 'bars' && g.kind !== 'cols') return g;
+  if (g.tones.length > 1 && g.tones.every((t) => t === 'signal')) return { ...g, tones: g.tones.map((_, i) => (i ? 'quiet' : 'signal') as GlyphTone) };
+  const ink = g.tones.filter((t) => t === 'ink').length;
+  if (signalMarks(g) === 0 && ink === 1) return { ...g, tones: g.tones.map((t) => (t === 'ink' ? 'signal' : t)) };
+  return g;
+}
+
+function drawnFrom(spec: ChartSpec): Glyph | null {
   switch (spec.form) {
     case 'bars':
       return { kind: 'bars', values: spec.rows.map((r) => r.value), tones: spec.rows.map((r) => glyphTone(r.tone)) };
     case 'big':
-      // The glyph is the comparison under the figure. A figure alone (a count, in the fallback state) is one quiet bar
-      // the length of the box, so its row keeps the shape of every other row: no reading is marked (December 19, 2026:
-      // the one row of a hundred without a glyph left a hole in the list).
-      if (!spec.compare?.length) return { kind: 'bars', values: [spec.value], tones: ['quiet'] };
-      return { kind: 'bars', values: (spec.compare ?? []).map((c) => c.value), tones: (spec.compare ?? []).map((c) => glyphTone(c.tone)) };
+      // The glyph is the comparison under the figure.
+      if (!spec.compare?.length) return null;
+      return { kind: 'bars', values: spec.compare.map((c) => c.value), tones: spec.compare.map((c) => glyphTone(c.tone)) };
     case 'columns':
-      return { kind: 'cols', values: spec.cols.map((c) => c.value), tones: spec.cols.map((c) => glyphTone(c.tone)) };
-    case 'histogram':
-      return { kind: 'cols', values: spec.bins.map((b) => b.v), tones: spec.bins.map((b) => glyphTone(b.tone)) };
+      return { kind: 'cols', values: spec.cols.map((c) => c.value), tones: spec.cols.map((c) => glyphTone(c.tone)), max: spec.y.max };
+    case 'histogram': {
+      // A value the chart marks along its axis (a median, a mark on the clock) is the needle.
+      const ref = spec.refs?.find((r) => r.axis === 'x'), from = spec.bins[0]?.x0, to = spec.bins[spec.bins.length - 1]?.x1;
+      return { kind: 'cols', values: spec.bins.map((b) => b.v), tones: spec.bins.map((b) => glyphTone(b.tone)),
+        ...(ref && to > from ? { needle: (ref.value - from) / (to - from), needleTone: glyphTone(ref.tone) } : {}) };
+    }
     case 'stacked':
       return { kind: 'stack', rows: spec.rows.map((r) => r.parts), tones: spec.parts.map((p) => glyphTone(p.tone)) };
     case 'waffle':
@@ -74,14 +126,18 @@ export function chartGlyph(spec: ChartSpec): Glyph | null {
     case 'range':
       return { kind: 'range', rows: spec.rows.map((r) => ({ lo: r.lo, mid: r.mid, hi: r.hi, tone: glyphTone(r.tone) })), min: spec.x.min, max: spec.x.max };
     case 'lines': {
-      const zero = spec.refs?.find((r) => r.axis === 'y');
-      return { kind: 'lines', series: spec.series.map((s) => ({ points: s.points, tone: glyphTone(s.tone), ...(s.area ? { area: true } : {}) })), x: span(spec.x), y: span(spec.y),
-        ...(zero ? { zero: zero.value } : {}) };
+      // From the first point to the last (the chart's axis leaves room for its labels, which a glyph has none of), over
+      // the chart's reference line, or its zero; a short series the chart draws with a point at each value keeps them.
+      const ref = spec.refs?.find((r) => r.axis === 'y'), zero = ref ? ref.value : spec.y.min === 0 && !spec.y.invert ? 0 : undefined;
+      return { kind: 'lines', series: spec.series.map((s) => ({ points: s.points, tone: glyphTone(s.tone), ...(s.area ? { area: true } : {}), ...(s.dots && s.points.length > 1 && s.points.length <= 6 ? { dots: true } : {}) })),
+        x: extent(spec.series, spec.x.invert), y: span(spec.y), ...(zero !== undefined ? { zero } : {}) };
     }
-    case 'multiples':
-      return { kind: 'lines', series: spec.panels.flatMap((p) => p.series.map((s) => ({ points: s.points, tone: glyphTone(s.tone) }))), x: span(spec.x), y: span(spec.y) };
+    case 'multiples': {
+      const series = spec.panels.flatMap((p) => p.series.map((s) => ({ points: s.points, tone: glyphTone(s.tone) })));
+      return { kind: 'lines', series, x: extent(series, spec.x.invert), y: span(spec.y) };
+    }
     case 'ridgeline':
-      return { kind: 'lines', series: spec.rows.map((r) => ({ points: r.points, tone: glyphTone(r.tone) })), x: span(spec.x),
+      return { kind: 'lines', series: spec.rows.map((r) => ({ points: r.points, tone: glyphTone(r.tone) })), x: extent(spec.rows, spec.x.invert),
         y: [0, Math.max(...spec.rows.flatMap((r) => r.points.map((p) => p[1])))] };
     case 'scatter':
       return { kind: 'points', points: spec.points.map((p) => ({ x: p.x, y: p.y, tone: glyphTone(p.tone) })), x: span(spec.x), y: span(spec.y) };
@@ -102,7 +158,8 @@ export function chartGlyph(spec: ChartSpec): Glyph | null {
 export function signalMarks(glyph: Glyph): number {
   const n = (tones: GlyphTone[]) => tones.filter((t) => t === 'signal').length;
   switch (glyph.kind) {
-    case 'cols': case 'bars': return n(glyph.tones);
+    case 'cols': return n(glyph.tones) + (glyph.needleTone === 'signal' ? 1 : 0);
+    case 'bars': return n(glyph.tones);
     case 'stack': return glyph.rows.reduce((a, row) => a + row.filter((v, i) => v > 0 && glyph.tones[i] === 'signal').length, 0);
     case 'units': return glyph.parts.filter((p) => p.tone === 'signal' && p.n > 0).length;
     case 'dumbbell': case 'range': return n(glyph.rows.map((r) => r.tone));
