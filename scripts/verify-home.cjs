@@ -64,20 +64,21 @@ ok(figures.after > 0 && figures.after < 1, 'a share');
 
 // ---------- Races, the planner's courses, the earliest race and chapters ----------
 // 2026-12-19 (review round 1): the Courses row counts the races with a page, the count and the noun of the menu's
-// Courses row ("63 race pages") and of /courses ("63 have a page of their own"); it was the marathons with eligible finishes ("28 courses"), which
-// disagreed with the menu on the same page.
+// Courses row and of /courses; it was the marathons with eligible finishes ("28 courses"), which
+// disagreed with the menu on the same page. 2026-12-22 (review round 3): the noun is "races" in both ("race pages" is
+// a site builder's word).
 const racePagesFile = json('public/data/races/pages.json').pages;
 eq(figures.races, racePagesFile.length, 'races: the races with a page of their own');
 eq(new Set(racePagesFile.map((p) => p.slug)).size, racePagesFile.length, 'each race page once');
-ok(/courses: some\(racePages\(\)\.length, 'race page', 'race pages'\)/.test(read('lib/menu.ts')), 'the menu\'s Courses row counts the same races, with the same noun');
-// 2026-12-22 (review round 2): the Plan a race row counts the courses the planner offers. It counted the 10 with terrain
-// splits, under a form that offers 28, so the page gave three course counts and the planner seemed to cover 10 races.
-// The list is recounted here from its files: the cities of the course-goal file, those of its screened editions and
-// the pace band's.
+ok(/courses: some\(racePages\(\)\.length, 'race', 'races'\)/.test(read('lib/menu.ts')), 'the menu\'s Courses row counts the same races, with the same noun');
+// 2026-12-22 (review round 3): the Plan a race row gives the example goal's pace, recounted above, and no course count:
+// "28 courses to plan" stood three rows over "63 race pages" and nothing said why they differ. The planner's courses are
+// still recounted, for the form's list (--build): the cities of the course-goal file, those of its screened editions
+// and the pace band's.
 const goalFile = json('public/data/insights/tools/course-goal.json'), bandFile = json('public/data/insights/tools/pace-band.json');
 const offered = new Set([...goalFile.courses, ...goalFile.screens.start_offset, ...goalFile.screens.grid, ...bandFile.scopes].map((row) => row.city).filter(Boolean));
-eq(figures.courses, offered.size, 'the courses to plan: each course the planner\'s files name, once');
-// 2026-12-22 (review round 2): the Find a runner row gives the year of the earliest race in the name search; it repeated
+ok(!('courses' in figures), 'the rows give one count of races, not two');
+// 2026-12-22 (review rounds 2 and 3: "since 1972", so the year does not read as a count): the Find a runner row gives the year of the earliest race in the name search; it repeated
 // the dek's count of finishes, the third time on one page.
 const lookup = JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(ROOT, 'public/data/runners/editions.json.gz'))));
 eq(figures.earliest, [...lookup.y].sort((a, b) => a - b)[0], 'the earliest race of the name search\'s editions');
@@ -141,6 +142,32 @@ ok(ordered.filter((s) => s > runEnds).length <= 0.1 * ordered.length, 'with no m
 // The orange mark is named "Finishes first" until it reaches the finish and "First finisher" from then; the still is the latter.
 ok(/const FIRST_WORDS = \{ ahead: 'Finishes first', home: 'First finisher' \} as const;/.test(replaySource) && /lead >= MARATHON \? FIRST_WORDS\.home : FIRST_WORDS\.ahead/.test(replaySource), 'the orange mark is the first finisher only once it has finished');
 
+// 2026-12-22 (review round 3): the ring's name is one line in every state; it never switches forms while the clock runs.
+ok(!/is-back-wrap/.test(replaySource) && !/is-back-wrap/.test(read('app/styles/pages/home.css')), 'the back of the field\'s name has one form');
+// Ring and name show together, once the dots have left the name's place at the plot's left edge. Recounted on the
+// sample, second by second of the run, at the phone's plots: no dot stands in the 74 px by 17 px of the name. The still's moment is among them at every width, so the
+// name never goes out as the clock starts from it.
+{
+  const room = Number((replaySource.match(/const BACK_ROOM = (\d+);/) || [])[1]);
+  const rows = json(`public/data/insights/${least.file}`).rows.slice().sort((a, b) => a[8] - b[8]), KM = [0, 5, 10, 15, 20, 25, 30, 35, 40, 42.195];
+  const place = (row, t) => { if (t >= row[8]) return 42.195; const j = row.findIndex((s) => s > t), from = j ? row[j - 1] : 0; return KM[j] + ((t - from) / Math.max(1, row[j] - from)) * (KM[j + 1] - KM[j]); };
+  for (const [width, height] of [[288, 132], [288, 220], [328, 132], [328, 220], [358, 153], [358, 220], [398, 220], [500, 414], [736, 360]]) {
+    let shown = 0, worst = 0, atStill = false;
+    for (const t of [...Array.from({ length: Math.floor(runEnds / 60) }, (_, i) => i * 60), still.first_s]) {
+      const at = rows.map((row, i) => ({ x: (place(row, t) / 42.195) * (width - 10), y: (i / (rows.length - 1)) * (height - 62), home: t >= row[8] }));
+      const ring = at.slice(1).filter((p) => !p.home).reduce((a, b) => (b.x <= a.x ? b : a));
+      if (ring.x < room) continue;
+      shown++;
+      if (t === still.first_s) atStill = true;
+      const right = Math.max(80, ring.x - 10);
+      worst = Math.max(worst, at.filter((p) => p.x < right && p.y > ring.y - 30 && p.y < ring.y - 13).length);
+    }
+    ok(shown > 180, `${width} x ${height}: the ring and its name show for most of the run (${shown} of its minutes)`);
+    ok(atStill, `${width} x ${height}: ring and name are on the plot as the clock leaves the first finish`);
+    ok(worst <= 2, `${width} x ${height}: the name does not stand on the field (at most ${worst} of ${rows.length} dots)`);
+  }
+}
+
 // ---------- The page's source types no figure ----------
 const strip = (source) => source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
 for (const [file, from] of [['app/(home)/page.tsx', 'return <><div className="home">'], ['components/home/HomeDoors.tsx', 'return (']]) {
@@ -165,13 +192,13 @@ if (process.argv.includes('--build')) {
   const want = [
     `recorded splits of ${thousands(figures.finishes)} marathon finishes`,
     `Plan this race · ${figures.pace.mi} /mi`,
-    `${figures.courses} courses to plan`,
-    `${figures.earliest} earliest race`,
+    `${figures.pace.mi} per mile for ${figures.goal}`,
+    `since ${figures.earliest} race results`,
     `${pctText} finish after ${figures.goal}`,
-    `${figures.races} race pages`,
+    `Hills, weather and pacing, race by race ${figures.races} races`,
     `${figures.chapters} chapters`,
     `${still.race} · race clock`,
-    'First finisher', 'Back of the field', 'since the gun', 'Each dot is a runner, first to finish at the top.', 'Finishes in each minute',
+    'First finisher', 'At the back', 'since the gun', 'Each dot is a runner, first to finish at the top.', 'Finishes in each minute',
     'Free, nothing to sign up for, and the code and data are public. Not a training plan or a promise of a result.',
   ];
   if (figures.finding) want.push(`Chart ${figures.finding.number} of ${figures.finding.total}`, `${figures.finding.ratio} × as many finishes in the minute before ${figures.finding.mark} as in the minute after.`);
@@ -180,15 +207,15 @@ if (process.argv.includes('--build')) {
   if (figures.finding) ok(whole.includes(`${thousands(figures.finding.before)} minute before ${thousands(figures.finding.after)} minute after`), 'the two bars carry their counts');
   eq(whole.split(thousands(figures.finishes)).length - 1, 1, 'the count of finishes is printed once');
   ok(main.includes(`has passed ${still.back.mi}.`) && !/mile \d+\.\d/.test(main), 'the replay\'s text alternative names a whole mile, and no decimal mile is on the page');
-  // The number the row gives is the number of named courses in the form over it.
-  eq((main.slice(main.indexOf('<select'), main.indexOf('</select>')).match(/<option\b/g) || []).length - 1, figures.courses, 'the form offers as many named courses as the row counts');
+  // The form offers each course the planner's files name, once (the row that gave the number is gone, 2026-12-22).
+  eq((main.slice(main.indexOf('<select'), main.indexOf('</select>')).match(/<option\b/g) || []).length - 1, offered.size, 'the form offers each of the planner\'s courses');
   const h = (s) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   ok(whole.includes(h(still.first_s)), `the clock opens on the first finish (${h(still.first_s)})`);
   eq((main.match(/<h1\b/g) || []).length, 1, 'one h1');
   eq((main.match(/class="home-row"/g) || []).length, 5, 'five rows');
   // The same count and noun as the menu's Courses row on the same page (review round 1).
   const menuCourses = (html.match(/<a[^>]*href="\/courses\/?"[^>]*><span class="nav-name">Courses<\/span><span class="nav-hint">([^<]*)<\/span>/) || [])[1];
-  eq(menuCourses, `${figures.races} race pages`, 'the menu\'s Courses row says what the home row says');
+  eq(menuCourses, `${figures.races} races`, 'the menu\'s Courses row says what the home row says');
   // One heading before the rows' own: no hidden "ways to start" (review round 1).
   eq([...main.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/g)].map((m) => `${m[1]} ${text(m[2]).trim()}`).slice(1, 3), ['2 What do you want to do?', '2 One finding from the charts'].slice(0, figures.finding ? 2 : 1), 'the headings after the title');
   ok(/<form[^>]*class="home-door home-plan"[^>]*aria-label="Plan a race"/.test(main), 'the form is named by its label');
@@ -201,4 +228,4 @@ if (process.argv.includes('--build')) {
   if (figures.finding) eq((main.match(/<rect\b/g) || []).length, figures.finding.bins.length, 'one bar for each of the chart\'s minutes');
 }
 
-console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.races} race pages, ${figures.courses} courses to plan, races from ${figures.earliest}, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);
+console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.races} races, ${offered.size} courses in the form, races from ${figures.earliest}, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);

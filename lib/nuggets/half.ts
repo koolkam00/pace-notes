@@ -67,7 +67,7 @@ export function halfUnderFrom(field: HalfField): Nugget {
   };
 }
 
-/** /half beat 2: the minute before 2:00 held 1.21× the finishes a smooth curve expects (two decimals, as its column and its table print it; one decimal until December 19, 2026). */
+/** /half beat 2: the minute before 2:00 held 1.21× as many finishes as expected; the dek says from what, the minutes around it, which is the smooth curve fitted to them (named that way on /methodology alone since December 22, 2026; two decimals, as its column and its table print it; one decimal until December 19, 2026). */
 export function halfCrowdFrom(field: HalfField): Nugget {
   const m = field.marks.find((x) => x.minutes === 120);
   const guard = !!m && m.ratio >= 1.15 && m.ratio_ci95[0] > 1 && m.minute_before >= MIN_CELL;
@@ -76,7 +76,7 @@ export function halfCrowdFrom(field: HalfField): Nugget {
     values: { ratio: m?.ratio ?? NaN, ratio_lo: m?.ratio_ci95[0] ?? NaN, ratio_hi: m?.ratio_ci95[1] ?? NaN,
       minute_before: m?.minute_before ?? NaN, expected_minute_before: m?.expected_minute_before ?? NaN },
     guard,
-    headline: m ? `The minute before 2:00 held *${ratio(m.ratio, 2)}* the finishes a smooth curve expects.` : '',
+    headline: m ? `The minute before 2:00 held *${ratio(m.ratio, 2)}* as many finishes as expected.` : '',
     fallback: 'Finishes in the minute before each round time.',
     figure: null,
   };
@@ -389,7 +389,7 @@ export const paceBandLabel = (lo_s: number, band_s: number) => `${clock(lo_s)} t
 // ---------- The deks with numbers (pages print these, never their own figures) ----------
 
 export type HalfDeks = {
-  /** /half's line under its H1, the three medians: "The typical half took 1:57; recorded women’s 2:08, men’s 1:52." */
+  /** /half's line under its H1, the three medians: "The typical half took 1:57. For women it was 2:08, for men 1:52." */
   fieldUnit: string;
   /**
    * /half beat 1's dek, how to use the needle: "Step from 1:15 to 3:00, 5 minutes at a time." The needle stops on the
@@ -400,13 +400,11 @@ export type HalfDeks = {
   /** /half beat 1 with the shares: "Recorded women’s: 9%. Men’s: 35%. Step from 1:15 to 3:00, 5 minutes at a time." */
   under: string;
   /**
-   * /half beat 2: the minute before 2:00 in finishes against the curve, and, while it holds the most finishes over the
-   * curve of the five, that it does, so the beat says why 2:00 is its subject ("16,949 finishes came in at 1:59, where
-   * the smooth curve expects about 14,000: the most extra finishes before any round time."); then, while its
-   * guard holds, the other marks. Where 1:30's column stands taller than 2:00's the dek says so with both decimals, as
-   * the columns print them ("The minute before 1:30 stood a little taller against its curve, 1.24×; …"), else "held
-   * 1.2× too" (review, October 30, 2026: since the stamp correction 1:30 is the taller column, unexplained). Null
-   * without a 2:00 mark.
+   * /half beat 2: the minute before 2:00 in finishes against what the minutes around it suggest, and, while it holds
+   * the most finishes over that of the five, that it does, so the beat says why 2:00 is its subject ("17,029 finishes
+   * came in at 1:59, where the minutes around it suggest about 14,100: the most extra finishes before any round
+   * time."); then, while its guard holds, 1:30's ratio as the chart prints it, and that it is the higher where it is
+   * ("Before 1:30 the ratio was higher, 1.24×."). The chart prints the other three. Null without a 2:00 mark.
    */
   crowd: string | null;
   /** The marks beat 2's dek names besides 2:00, in minutes ([90] while its guard holds): the chart draws them a step up. */
@@ -522,13 +520,13 @@ export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLin
   const rangeLead = w && halfRangeFrom(linked).guard ? `The typical one took ${clock(w.q[9])}.` : null;
   const faster = halfPaceFasterFrom(pacing), pb = halfPaceBands(pacing);
   return {
-    fieldUnit: `The typical half took ${clock(field.quantiles.all.p50)}; recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}.`,
+    fieldUnit: `The typical half took ${clock(field.quantiles.all.p50)}. For women it was ${clock(field.quantiles.F.p50)}, for men ${clock(field.quantiles.M.p50)}.`,
     slide: fieldSlide,
     under: `Recorded women’s: ${pct(u.F)}. Men’s: ${pct(u.M)}. ${fieldSlide}`,
-    crowd: two ? `${count(two.minute_before)} finishes came in at ${clock(two.minutes * 60 - 60)}, where the smooth curve expects about ${count(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.${crowdOk
+    crowd: two ? `${count(two.minute_before)} finishes came in at ${clock(two.minutes * 60 - 60)}, where the minutes around it suggest about ${count(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.${crowdOk
       ? (taller
-        ? ` The minute before 1:30 stood a little taller against its curve, ${ratio(marks[90].ratio, 2)}; before 1:45, 2:15 and 2:30, about ${ratio(median(others), 2)}.`
-        : ` The minute before 1:30 held ${ratio(marks[90].ratio, 2)} too; before 1:45, 2:15 and 2:30, about ${ratio(median(others), 2)}.`)
+        ? ` Before 1:30 the ratio was higher, ${ratio(marks[90].ratio, 2)}.`
+        : ` Before 1:30 the ratio was ${ratio(marks[90].ratio, 2)}.`)
       : ''}` : null,
     crowdNamed: crowdOk ? [90] : [],
     crowdKey: two && most ? `${two.mark}: the most extra finishes` : null,

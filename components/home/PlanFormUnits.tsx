@@ -7,8 +7,6 @@ import { KM_PER_MILE, MARATHON_KM } from '@/lib/units';
 
 /** The planner's goals, 1:30 to 8:00 (lib/tools/plan.ts PLAN_GOAL_MIN_S and PLAN_GOAL_MAX_S; verify-tools holds the two together). */
 const GOAL = { context: 'marathon', min: 5400, max: 28800 } as const;
-/** The words of lib/tools/plan.ts GOAL_PROBLEM, written here so the home page does not load the planner's library for them. */
-export const HOME_GOAL_PROBLEM = 'Enter a time from 1:30 to 8:00.';
 
 /**
  * The home page's course-and-goal form is a plain GET form to /tools/plan, so it works before (and without) the page's
@@ -22,7 +20,9 @@ export const HOME_GOAL_PROBLEM = 'Enter a time from 1:30 to 8:00.';
  * The goal is read before it is sent (December 18, 2026), by the tools' one reader (lib/tools/time.ts readTime, loaded when
  * the field takes focus, so the page does not carry it): "345" goes as goal=3:45, and a goal the planner cannot use
  * (9:00, abc) is not sent at all: the form stays, the field is marked (aria-invalid, described by the message) and the
- * message under it names the range. Without JavaScript the text goes as typed and the planner reads it the same way.
+ * message (`problemWords`, lib/home.ts HOME_GOAL_PROBLEM) shows what can be typed and the range. It takes the place of
+ * the two doors under the button until the goal is typed again, so the button never moves (December 22, 2026, review
+ * round 3: a line put in over the button pushed it and the page below it down 30 px). Without JavaScript the text goes as typed and the planner reads it the same way.
  * Nothing is read or sent anywhere else.
  *
  * Since December 19, 2026 (the site-ten spec, section 1) it also draws the form's button, "Plan this race · 9:09 /mi":
@@ -32,7 +32,7 @@ export const HOME_GOAL_PROBLEM = 'Enter a time from 1:30 to 8:00.';
  * When the field is left, a goal that can be read is rewritten as the clock time it was read as ("345" becomes "3:45"),
  * so the field and the button's pace visibly agree; one that cannot be read stays as typed (review round 1).
  */
-export default function PlanFormUnits({ goalSeconds }: { goalSeconds: number }) {
+export default function PlanFormUnits({ goalSeconds, problemWords }: { goalSeconds: number; problemWords: string }) {
   const { units, resolved } = useUnits();
   const field = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState(false);
@@ -57,6 +57,7 @@ export default function PlanFormUnits({ goalSeconds }: { goalSeconds: number }) 
     const load = () => import('@/lib/tools/time').then((m) => { reader = m; return m; });
     const mark = (bad: boolean) => {
       setProblem(bad);
+      form.toggleAttribute('data-problem', bad);
       if (bad) { goal.setAttribute('aria-invalid', 'true'); goal.setAttribute('aria-describedby', 'home-plan-goal-problem'); }
       else { goal.removeAttribute('aria-invalid'); goal.removeAttribute('aria-describedby'); }
     };
@@ -112,8 +113,8 @@ export default function PlanFormUnits({ goalSeconds }: { goalSeconds: number }) 
   return (
     <>
       <input ref={field} type="hidden" name="units" value="km" disabled={!(resolved && units === 'km')} />
-      {/* Always in the page, so the words are announced the moment they show; empty, it takes no room (home.css). */}
-      <p className="home-plan-problem" id="home-plan-goal-problem" role="status">{problem ? HOME_GOAL_PROBLEM : ''}</p>
+      {/* Always in the page, so the words are announced the moment they show; it stands in the doors' place (home.css). */}
+      <p className="home-plan-problem" id="home-plan-goal-problem" role="status">{problem ? problemWords : ''}</p>
       <button type="submit" className="btn btn-primary is-block home-plan-button">
         {/* One run of text, so the space either side of the dot is the same (a second flex item took the button's gap too). */}
         <span className="home-plan-label">Plan this race{pace ? <span className="home-plan-pace"> ·{' '}{pace} /{units}</span> : null}</span>

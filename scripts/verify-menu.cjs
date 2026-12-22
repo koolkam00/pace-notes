@@ -6,7 +6,7 @@
 //      manifest (analysis_n), the races from the race directory's pages.json, the chapters from the ids chapter-NN in
 //      lib/chapters.ts, the charts from the catalog (and one data file per chart) and the tools from the registry (and
 //      one folder under app/tools per tool). menuHints() must give exactly those words. A hint counts what its page
-//      lists, in the page's noun (December 19, 2026): "race pages" for the races /courses links to, and "tools" for the
+//      lists, in a runner's noun (December 22, 2026; "race pages" until then): "races" for the races /courses links to, and "tools" for the
 //      rows of /tools (the registered tools whose data file is in the verified manifest, plus "Compare your finish",
 //      the two pace charts and the goal pages, which have a page under app/tools but no registry entry).
 //   2. The five places and the six smaller links, in order, with the words the spec gives; none is a primary (orange)
@@ -16,7 +16,7 @@
 //      three the menu leads with under 1000 px, and footer.css marks the current page as the menu does.
 //   3. With the export (out/, or --out <folder>; --html requires it): every built page carries that menu once, with the
 //      recounted hints, the Menu button and the credit worded as the site words it; and each count is the one its
-//      page shows: /courses links to that many race pages (and says so), /tools lists that many rows, and the home
+//      page shows: /courses links to that many races (and says so), /tools lists that many rows, and the home
 //      page's Courses row gives the same figure and noun. None of the five places opens on a chapter's number.
 //
 // Usage: node scripts/verify-menu.cjs [--html] [--out <folder>]
@@ -74,7 +74,7 @@ const toolRows = TOOLS.filter((t) => !t.file || manifestFiles[t.file]).length + 
 const EXPECTED = {
   plan: 'Splits and a pace card',
   runners: `${count(finishes)} finishes`,
-  courses: `${count(races)} race pages`,
+  courses: `${count(races)} races`,
   research: `${count(chapters)} chapters, ${count(charts)} charts`,
   tools: `${count(toolRows)} tools`,
 };
