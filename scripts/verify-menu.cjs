@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Checks the site menu's words and counts (lib/menu.ts, components/SiteNav.tsx; the site-ten spec, section 9).
+// Checks the site menu's words and counts (lib/menu.ts, lib/menu-places.ts, components/SiteNav.tsx; the site-ten spec, section 9).
 //
 //   1. Each figure in a menu hint is recounted here from the files, without lib/menu.ts: the finishes from the insights
 //      manifest (analysis_n), the races from the race directory's pages.json, the chapters from the ids chapter-NN in
@@ -90,7 +90,7 @@ const FOOT = [...MORE, ['/request-analysis', 'Request an analysis']];
 const HIDDEN_NARROW = ['/tools/compare', '/half', '/methodology#downloads'];
 const nav = fs.readFileSync(path.join(root, 'components/SiteNav.tsx'), 'utf8');
 const places = [...fs.readFileSync(path.join(root, 'lib/menu-places.ts'), 'utf8').matchAll(/\{ place: '([a-z]+)', href: '([^']+)', label: '([^']+)' \}/g)].map((m) => [m[1], m[2], m[3]]);
-const more = [...nav.matchAll(/^\s*\{ href: '([^']+)', label: '([^']+)' \},$/gm)].map((m) => [m[1], m[2]]);
+const more = [...fs.readFileSync(path.join(root, 'lib/menu-places.ts'), 'utf8').matchAll(/^\s*\{ href: '([^']+)', label: '([^']+)' \},$/gm)].map((m) => [m[1], m[2]]);
 check(JSON.stringify(places) === JSON.stringify(MAIN), `the five places are ${JSON.stringify(places)}`);
 check(JSON.stringify(more) === JSON.stringify(MORE), `the smaller links are ${JSON.stringify(more)}`);
 check(!/nav-primary|btn-primary/.test(nav + fs.readFileSync(path.join(root, 'components/SiteHeader.tsx'), 'utf8') + fs.readFileSync(path.join(root, 'components/MenuSheet.tsx'), 'utf8')), 'the header or the menu holds a primary (orange) control');

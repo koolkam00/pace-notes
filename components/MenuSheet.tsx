@@ -4,6 +4,7 @@ import SiteNav, { SiteNavMore } from './SiteNav';
 import { UnitChoice } from './UnitsProvider';
 import { useDialog } from './ui/dialog';
 import type { MenuHints } from '@/lib/menu';
+import type { MenuLink } from '@/lib/menu-places';
 
 /** From this width the five links sit in the header and there is no menu. */
 export const WIDE = '(min-width: 1000px)';
@@ -42,7 +43,7 @@ function inertOutside(el: HTMLElement) {
  * `onClose` closes it and steps back over the menu's history entry (components/SiteHeader.tsx); `onFollow` closes it
  * when a followed link will take that entry's place.
  */
-export default function MenuSheet({ open, onClose, onFollow, hints }: { open: boolean; onClose: () => void; onFollow: () => void; hints: MenuHints }) {
+export default function MenuSheet({ open, onClose, onFollow, hints, more }: { open: boolean; onClose: () => void; onFollow: () => void; hints: MenuHints; more: readonly MenuLink[] }) {
   const sheet = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null), handOff = useRef(false);
   const drag = useRef<{ id: number; from: number; by: number } | null>(null);
@@ -136,7 +137,7 @@ export default function MenuSheet({ open, onClose, onFollow, hints }: { open: bo
         <div ref={body} className="menu-body" onClickCapture={aim} onClick={followed}>
           <SiteNav id="site-menu" hints={hints} replace={open} />
           <UnitChoice />
-          <SiteNavMore replace={open} />
+          <SiteNavMore links={more} replace={open} />
           <p className="menu-by">Pace Notes, by Andrew Kam. Free, nothing to sign up for.</p>
         </div>
       </div>

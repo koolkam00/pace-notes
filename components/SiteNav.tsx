@@ -2,7 +2,7 @@
 import { UnitLink as Link } from './UnitsProvider';
 import { usePathname } from 'next/navigation';
 import type { MenuHints } from '@/lib/menu';
-import { PLACES, type MenuPlace } from '@/lib/menu-places';
+import { PLACES, type MenuLink, type MenuPlace } from '@/lib/menu-places';
 
 /**
  * The five places, in the order of a runner's jobs (the site-ten spec, section 9): plan a race, find a runner, then the
@@ -17,16 +17,6 @@ import { PLACES, type MenuPlace } from '@/lib/menu-places';
  */
 /** The pages that belong to Research: the chapters' own pages. */
 const RESEARCH = ['/research', '/stories', '/analyses', '/charts', '/packs', '/slowdown', '/finish-times', '/half'];
-
-/** The smaller links under the five: in the phone menu, and in the footer (from 1000 px, where there is no menu, all of them). */
-export const MORE: readonly { href: string; label: string }[] = [
-  { href: '/tools/compare', label: 'Compare your finish' },
-  { href: '/half', label: 'Half marathon' },
-  { href: '/about', label: 'About' },
-  { href: '/methodology', label: 'How we know' },
-  { href: '/methodology#downloads', label: 'Open data' },
-  { href: '/privacy', label: 'Privacy' },
-];
 
 const within = (path: string, route: string) => path === route || path.startsWith(route + '/');
 const here = (on: boolean) => (on ? 'page' as const : undefined);
@@ -49,13 +39,13 @@ export default function SiteNav({ id, hints, replace = false }: { id?: string; h
   </nav>;
 }
 
-/** The footer's own last link, after the menu's six. */
-const FOOT = [...MORE, { href: '/request-analysis', label: 'Request an analysis' }];
-
-/** The six smaller links, two columns in the phone menu; with `foot`, the footer's row (components/SiteFooter.tsx). */
-export function SiteNavMore({ replace = false, foot }: { replace?: boolean; foot?: boolean }) {
+/**
+ * The smaller links (lib/menu-places.ts MORE and FOOT, passed as words by the server so the lists cost no JavaScript): the
+ * phone menu's six, two columns, and the footer's row (components/SiteFooter.tsx). The current page is marked in both.
+ */
+export function SiteNavMore({ links, replace = false, label = 'More', className = 'nav-more' }: { links: readonly MenuLink[]; replace?: boolean; label?: string; className?: string }) {
   const path = (usePathname() || '').replace(/(.)\/+$/, '$1');
-  return <nav aria-label={foot ? 'About Pace Notes' : 'More'} className={foot ? 'site-footer-links' : 'nav-more'}>
-    {(foot ? FOOT : MORE).map(({ href, label }) => <Link key={href} href={href} replace={replace} aria-current={here(!href.includes('#') && path === href)}>{label}</Link>)}
+  return <nav aria-label={label} className={className}>
+    {links.map(({ href, label }) => <Link key={href} href={href} replace={replace} aria-current={here(path === href)}>{label}</Link>)}
   </nav>;
 }

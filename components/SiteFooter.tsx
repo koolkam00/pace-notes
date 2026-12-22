@@ -1,11 +1,12 @@
 import MotionToggle from './MotionToggle';
 import { SiteNavMore } from './SiteNav';
 import { UnitLink as Link } from './UnitsProvider';
+import { FOOT } from '@/lib/menu-places';
 
 /**
  * The footer (the redesign spec, sections 2.8 and 00): the brand line, one row of links to the pages outside the race
  * (the five main links are in the header on every page) and the Animations switch, in under half a phone screen. The
- * links are the menu's own six, in its order and words, then "Request an analysis" (components/SiteNav.tsx SiteNavMore):
+ * links are the menu's own six, in its order and words, then "Request an analysis" (lib/menu-places.ts FOOT):
  * from 1000 px, where there is no menu, all seven; under it the four the menu does not lead with, two columns on a phone
  * (menu.css hides Compare your finish, Half marathon and Open data, a tap away under Menu). The current page is
  * underlined in ink, as in the menu (December 22, 2026: the wide footer had named four links, and nothing on a wide
@@ -17,7 +18,7 @@ export default function SiteFooter() {
     <footer className="site-footer">
       <div className="container site-footer-inner">
         <p className="site-footer-brand"><Link href="/" className="site-footer-home">Pace Notes</Link><span>by Andrew Kam</span></p>
-        <SiteNavMore foot />
+        <SiteNavMore links={FOOT} label="About Pace Notes" className="site-footer-links" />
         <MotionToggle />
       </div>
     </footer>
