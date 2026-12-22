@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
-import { GUN_TIMES, LINK_ANCHOR, TIER_ANCHOR, isGunTiming, linkQuietWords, linkWords, recordWords, splitTierWords, tierHasBadge, tierLine, tierWords, timingWords } from '@/lib/tiers';
+import { GUN_TIMES, LINK_ANCHOR, TIER_ANCHOR, isGunTiming, linkQuietWords, linkWords, recordWords, splitTierWords, tierHasBadge, tierWords, timingWords } from '@/lib/tiers';
 
 // The tier and link labels (lead decision D16, November 14, 2026) are drawn here and nowhere else. Their words, and the
 // release's codes they answer to, are lib/tiers.ts; their look is app/styles/components/badge.css. A module of its own,
@@ -118,16 +118,6 @@ export function EditionTags({ tier, weakerSource, splitTier, timingBasis, link =
 export function RecordTag({ offer, reason, notCompared, className }: { offer: string; reason?: string | null; notCompared?: boolean; className?: string }) {
   const words = recordWords(offer, { reason, notCompared });
   return words ? <span className={className} data-record={reason ? `${offer}:${reason}` : offer}>{words}</span> : null;
-}
-
-/**
- * A race's tier line for a list row, as plain words from its editions' counts by tier: "6 verified, weaker source ·
- * 10 held for review"; one tier for all reads "16 verified"; partial editions read "3 with partial results". It is the
- * row's text, not a badge, so it carries the counts and no link: the list's key line links the words to their
- * definition once (TierTerm).
- */
-export function TierLine({ counts, format, className }: { counts: Readonly<Record<string, number | undefined>>; format?: (n: number) => string; className?: string }) {
-  return <span className={className ? `tier-line ${className}` : 'tier-line'}>{tierLine(counts, format)}</span>;
 }
 
 /** Words in running copy linked to the tier definitions, as SlowdownTerm links "sustained slowdown" (a list's key line). */
