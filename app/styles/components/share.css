@@ -4,7 +4,8 @@
 
 /* The share row of a chart, a story and a course page (the site-ten spec, section 6; components/share): two or three
    verbs in one ruled strip across the column on a phone, and from 900 px in cells of at most 180 px from the column's
-   left edge, one form on every page; one verb alone is a text button at the left edge, with no strip. */
+   left edge, one form on every page; a verb
+   alone (Copy link, on a page with no card in a browser with no share sheet) keeps the strip, one cell wide. */
 .share { margin: var(--s-7) 0 0; }
 .share-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); }
 .share-verb {
@@ -20,20 +21,16 @@
 .share-verb[aria-disabled="true"] { color: var(--ink-3); cursor: default; }
 .share-verb:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 @media (hover: hover) { .share-verb:hover { background: var(--paper-raised); } }
-.share-row.is-single { display: block; border: 0; }
-.share-row.is-single .share-verb, .tool-copy .share-verb { display: inline-flex; justify-content: flex-start; min-height: 48px; padding: 0; text-align: left; background: none; text-decoration: underline; text-decoration-color: var(--rule-strong); text-decoration-thickness: 1px; text-underline-offset: .3em; }
-.share-row.is-single .share-verb:hover, .tool-copy .share-verb:hover { background: none; text-decoration-color: currentColor; }
-.share-row.is-single .share-verb:focus-visible, .tool-copy .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
+.tool-copy .share-verb { display: inline-flex; justify-content: flex-start; min-height: 48px; padding: 0; text-align: left; background: none; text-decoration: underline; text-decoration-color: var(--rule-strong); text-decoration-thickness: 1px; text-underline-offset: .3em; }
+.tool-copy .share-verb:hover { background: none; text-decoration-color: currentColor; }
+.tool-copy .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
 /* The line under a runner record's row (components/runner/RaceShare.tsx): what the link and the image carry. */
 .share-note { margin: 10px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
 @media (min-width: 900px) {
-  .share-row:not(.is-single) { width: fit-content; max-width: 100%; grid-auto-columns: minmax(0, 180px); }
+  .share-row { width: fit-content; max-width: 100%; grid-auto-columns: minmax(0, 180px); }
   .share-verb { min-height: 52px; }
 }
 @media (max-width: 359.98px) { .share-verb { font-size: .9375rem; } }
-/* At 200% zoom the verbs stand one under another rather than push the page sideways. */
-@media (max-width: 299.98px) {
-  .share-row:not(.is-single) { grid-auto-flow: row; }
-  .share-verb + .share-verb { border-left: 0; border-top: 1px solid var(--rule-strong); }
-}
+/* At 200% zoom the verbs stand one under the other: side by side "Save image" ran past the strip. */
+@media (max-width: 299.98px) { .share-row { grid-auto-flow: row; } .share-verb + .share-verb { border-left: 0; border-top: 1px solid var(--rule-strong); } }
 @media (prefers-reduced-motion: reduce) { .share-verb { transition: none; } }

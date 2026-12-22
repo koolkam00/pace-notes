@@ -54,14 +54,14 @@ export function CourseSection({ id, track, beat, title, className = '', children
 
 /**
  * A course table in its sideways-scrolling wrapper: a named region that takes keyboard focus, so it can be scrolled
- * without a mouse, labelled by the table's own caption (a small heading, or for a table that is its section's chart,
+ * without a mouse, labelled by the table's own caption (a serif heading, or for a table that is its section's chart,
  * spoken only).
  */
 export function CourseTable({ id, caption, captionHidden = false, className = '', children }: { id: string; caption: ReactNode; captionHidden?: boolean; className?: string; children: ReactNode }) {
   return (
     <div className="tool-table-wrap course-table-wrap" role="region" aria-labelledby={id} tabIndex={0}>
       <table className={`tool-table course-table ${className}`.trim()}>
-        <caption id={id} className={captionHidden ? 'sr-only' : undefined}>{caption}</caption>
+        <caption id={id} className={captionHidden ? 'sr-only' : undefined}>{captionHidden ? caption : <h3 className="course-table-title">{caption}</h3>}</caption>
         {children}
       </table>
     </div>

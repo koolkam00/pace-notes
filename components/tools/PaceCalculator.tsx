@@ -8,7 +8,7 @@ import TimeField from '@/components/tools/TimeField';
 import Values from '@/components/ui/Values';
 import { MarathonHandoffs, ToolHandoffs } from '@/components/tools/Handoffs';
 import { useQueryState } from '@/components/tools/useQueryState';
-import { DISTANCES, MARATHON_KM, SPLIT_KM, kmh, mph, paceChart, paceFrom, perKm, perUnit, splitTable, unitKm, type SplitInterval } from '@/lib/tools/pace';
+import { DISTANCES, HALF_KM, MARATHON_KM, SPLIT_KM, kmh, mph, paceChart, paceFrom, perKm, perUnit, splitTable, unitKm, type SplitInterval } from '@/lib/tools/pace';
 import { formatDuration, formatHM, readTime, roundRange, type TimeRange } from '@/lib/tools/time';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
 
@@ -21,7 +21,7 @@ const fmtDistance = (km: number, units: UnitSystem) => {
 };
 const fmtPace = (secondsPerKm: number, units: UnitSystem) => `${formatDuration(perUnit(secondsPerKm, units))}/${units}`;
 const INTERVALS: { value: SplitInterval; label: string }[] = [
-  { value: '400m', label: '400 m' }, { value: 'quarter', label: '¼ mi' }, { value: 'km', label: 'Every km' }, { value: 'mi', label: 'Every mile' }, { value: '5k', label: '5K mats' },
+  { value: '400m', label: '400 m' }, { value: 'quarter', label: '¼ mi' }, { value: 'km', label: 'Every km' }, { value: 'mi', label: 'Every mile' }, { value: '5k', label: 'Every 5K' },
 ];
 /** The splits offered as buttons; 400 m and ¼ mi rows stay readable from a link that asks for them. */
 const SHOWN_INTERVALS: SplitInterval[] = ['5k', 'mi', 'km'];
@@ -159,7 +159,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
             <TimeField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometre'}${solve === 'pace' ? ' (solved)' : ''}`} solved={solve === 'pace'} {...paceField}
               value={solve === 'pace' ? (ready ? Math.round(perUnit(paceKm!, units)) : null) : paceUnitS} rejected={solve === 'pace' ? '' : q.p}
               onChange={(s) => { if (s !== null) edit('pace', { p: formatDuration(s) }); }} result="splits"
-              hint={units === 'mi' ? 'Type 8:45 or 845.' : 'Type 5:30 or 530.'} placeholder={units === 'mi' ? '8:00' : '5:00'} />
+              hint={units === 'mi' ? 'Type 8:45 or 845' : 'Type 5:30 or 530'} placeholder={units === 'mi' ? '8:00' : '5:00'} />
             {/* The card above gives the pace in the other unit and the treadmill speed. */}
             {ready ? null : <p className="tool-empty">{solvedOutOfRange ? solvedMessage(km!, units) : 'Enter two of distance, time and pace to see splits.'}</p>}
   </>, 'Or start from a pace');
@@ -180,7 +180,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
                 {DISTANCES.map((d) => (
                   <button key={d.key} type="button" aria-pressed={q.d === d.key} onClick={() => pickDistance({ d: d.key, km: '' })}>{d.label}</button>
                 ))}
-                <button type="button" aria-pressed={!preset} onClick={() => pickDistance({ d: 'custom', km: q.km || String(Math.round((km ?? 10) * 1e6) / 1e6) })}>Custom</button>
+                <button type="button" aria-pressed={!preset} onClick={() => pickDistance({ d: 'custom', km: q.km || String(Math.round((km ?? 10) * 1e6) / 1e6) })}>Other</button>
               </div>
               {!preset ? (
                 <>
@@ -206,7 +206,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
               value={solve === 'time' ? (ready ? Math.round(seconds!) : null) : timeS} rejected={solve === 'time' ? '' : q.t}
               onChange={(s) => { if (s !== null) edit('time', { t: formatDuration(s, true) }); }}
               format={(s) => formatDuration(s, true)} formatRange={(s) => formatDuration(s, s >= 3600)} result="splits"
-              hint={timeField.context === 'short' ? 'Type 22:30 or 2230.' : 'Type 3:45:00 or 345.'} placeholder="4:00:00" />
+              hint={timeField.context === 'short' ? 'Type 2230 or 22:30' : 'Type 345 or 3:59:30'} placeholder="4:00:00" />
             {more.inside}
           </form>
 
@@ -252,7 +252,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
                       const pace = Math.abs(r.split / len - paceKm!) > 0.5 / (units === 'mi' ? KM_PER_MILE : 1) ? fmtPace(r.split / len, units) : null;
                       return (
                         <li key={r.km} className={r.finish ? 'is-finish' : undefined}>
-                          <span>{r.finish ? 'Finish' : r.halfway ? 'Halfway' : r.mat ? `${r.km}K` : fmtDistance(r.km, units)}{units === 'mi' && (r.mat || ((r.halfway || r.finish) && rows.some((x) => x.mat))) ? <small>{(r.km / KM_PER_MILE).toFixed(1)} mi</small> : null}</span>
+                          <span>{r.finish ? 'Finish' : r.halfway && r.km === HALF_KM ? 'Half' : r.mat ? `${r.km}K` : fmtDistance(r.km, units)}{units === 'mi' && (r.mat || ((r.halfway || r.finish) && rows.some((x) => x.mat))) ? <small>{(r.km / KM_PER_MILE).toFixed(1)} mi</small> : null}</span>
                           <b>{formatDuration(r.elapsed, r.elapsed >= 3599.5)}</b>
                           {pace ? <small className="pace-calculator-split">{pace}</small> : null}
                         </li>

@@ -413,3 +413,14 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *Footer:* the menu's six small links and "Request an analysis", all seven from 1000 px (there is no menu there); four under it. The current page is underlined.
 - *Way back:* always the page's parent, never the page before it in the chain. A place the menu names has none, except the planner, which is also a row of Tools.
 - *Information pages* end on their last section, with no "Read the research" under a rule. `/about` uses both columns on desktop.
+
+**December 22, 2026 (review round 3, sections 2 and 3).** Where a line here and one of round 2's disagree, this is what is built.
+
+- *Table:* one table at every basis and course, so the Pace column is back at even pace and "9:09 every mile" is gone. The words are a runner's: "Every 5K / Every mile", "Distance".
+- *Ground, every mile:* a bar up or down from a centre line on one scale, beside the signed feet. A mile's sliver was all but flat.
+- *Slowest miles:* "Mile 21 is the slowest, at 9:42. Then 17 and 18 at 9:28.", over the every-mile list alone.
+- *Actions:* on a phone, Save pace card, then "Print wristband" and "Copy link" as text on one line; on desktop the two buttons over one line, what the card is for and Copy link. "Wristband options" stands under the table.
+- *Course:* its label is in the box, as on the home form, with one line under "Any course" that counts the courses with hills.
+- *Strip:* what it plots is its title, courses are filled quiet dots (an open ring is the reader's own mark, 0.2), the average's tick runs down to its label, and "Not a prediction." stands alone under it.
+- *Pace card:* clocks in proportional figures, the first column "Distance", and a save button that names the look.
+- *Foot:* the shared one, two ruled rows and the end strip.

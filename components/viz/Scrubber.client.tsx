@@ -264,8 +264,9 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
       {waiting ? <Readout hidden keyText={prompt} value="" steps={steps} />
         : <Readout hidden keyText={points.keys[index]} value={points.values[index]} tone={tone} unit={points.units?.[index] ?? points.unit} side={points.side?.map(({ values: v, ...s }) => ({ ...s, value: v[index], after: Array.isArray(s.after) ? s.after[index] : s.after }))} steps={steps} />}
       <p className="sr-only" aria-live="polite">{settled}</p>
-      {title}
       <div className="scrub-area" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(e) => end(e, false)} onPointerCancel={(e) => end(e, true)} onPointerLeave={onPointerLeave}>
+        {/* The axis title belongs to the instrument: one focus outline takes in both (scrubber.css). */}
+        {title}
         {/* A focus stop only once the island runs (the frame measured): the static page's slider ignored every key
             (round 5 review). */}
         <div ref={plot} className="viz-plot scrub-plot" role="slider" tabIndex={width ? 0 : -1} aria-label={label}

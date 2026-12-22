@@ -25,7 +25,7 @@ export default function AsRunTable({ cells, units, short = false }: {
     <table className="table pace-band-table as-run-table">
       <thead>
         <tr>
-          <th scope="col">Mat</th>
+          <th scope="col">Distance</th>
           <th scope="col">All</th>
           {held ? <th scope="col">{short ? 'Held' : 'No sustained slowdown'}</th> : null}
           {slow ? <th scope="col">{short ? 'Slowed' : 'Sustained slowdown'}</th> : null}

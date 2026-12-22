@@ -80,7 +80,7 @@ interface Preset { key: string; label: string; name: string; km: number }
 const RACES: Preset[] = [
   { key: '5k', label: '5K', name: '5K', km: 5 },
   { key: '10k', label: '10K', name: '10K', km: 10 },
-  { key: '10mi', label: '10 mi', name: '10-mile race', km: 10 * KM_PER_MILE },
+  { key: '10mi', label: '10 miles', name: '10-mile race', km: 10 * KM_PER_MILE },
   { key: 'half', label: 'Half', name: 'half marathon', km: HALF_KM },
 ];
 const TARGETS: Preset[] = [
@@ -668,7 +668,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
   };
 
   const pace1 = race1.ok ? race1.seconds / race1.km : null;
-  const timeHint = converted ?? (race1.ok && t1 !== null ? `Read as ${spoken(t1)} · ${fmtPace(pace1!, units)}.` : 'Type 1:55:00 or 15500; for short races 22:30 or 2230.');
+  const timeHint = converted ?? (race1.ok && t1 !== null ? `Read as ${spoken(t1)} · ${fmtPace(pace1!, units)}` : dist1.km !== null && dist1.km < 15 ? 'Type 2230 or 22:30' : 'Type 155 or 1:55:00');
   const race1Error = !race1.ok ? race1.message : null;
   const snapHint = (d: Distance) => (d.key === 'custom' && d.preset ? `Treated as ${withArticle(d.preset.name)} (${fmtKm(d.preset.km, units)}).` : undefined);
 
@@ -775,7 +775,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
               ) : null}
               <RaceTimeField id={`${uid}-t2`} label="Finish time" optional value={race2?.ok ? t2 : null} rejected={race2?.ok ? '' : q.t2} km={dist2.km} inputRef={race2Ref}
                 error={race2 && !race2.ok ? race2.message : est?.personal && 'error' in est.personal ? est.personal.error : null}
-                hint={race2?.ok && t2 !== null ? `Read as ${spoken(t2)} · ${fmtPace(race2.seconds / race2.km, units)}.` : undefined}
+                hint={race2?.ok && t2 !== null ? `Read as ${spoken(t2)} · ${fmtPace(race2.seconds / race2.km, units)}` : undefined}
                 onChange={(s) => setQ({ t2: s === null ? '' : fmtTime(s), d2: q.d2 || dist2.key })} />
               <AgoSelect id={`${uid}-ago2`} value={q.ago2} onChange={(v) => setQ({ ago2: v })} />
               <AgoSelect id={`${uid}-ago1`} label="When you ran your recent race" value={q.ago} onChange={(v) => setQ({ ago: v })} />

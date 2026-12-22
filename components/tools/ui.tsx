@@ -153,7 +153,7 @@ export function ShareBar({ print = false, extra }: { print?: boolean; extra?: Re
 }
 
 /**
- * Copy link under the answer it shares: the share row's lone verb (components/share/ShareRow.client.tsx, `is-single`), a
+ * Copy link under the answer it shares: the share verb (components/share/ShareRow.client.tsx) as a
  * 48 px text button at the left edge, the same on every tool (December 22, 2026; before it sat inside four tools' night
  * cards, at the right, and as a smaller link elsewhere). `.share-bar` keeps it out of the count of edits.
  */

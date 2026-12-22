@@ -5,7 +5,7 @@ import Axis from './Axis';
 import Plot, { Baseline, Gridlines, RefLine } from './Plot';
 import Scrubber from './Scrubber.client';
 import Annotation from './Annotation';
-import { fitClass, placedBox, placeLabels, REF_WIDTH, textWidth, widthClass, type LabelItem, type PlacedLabel } from './labels';
+import { placedBox, placeLabels, REF_WIDTH, textWidth, widthClass, type LabelItem, type PlacedLabel } from './labels';
 import { extent, linear, pc, yScale } from './scale';
 
 /**
@@ -145,8 +145,8 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
   gaps?: string;
   /** Years with results and no value (an edition that is not counted): a hollow mark at the foot, named in the readout by `display`. */
   hollow?: HollowYear[];
-  /** No key at all: the average is named on its line at the narrowest width that has room for it, and the first dash of a
-   *  year not counted carries `hollowKey` over it where a stretch without stems has room (its readout names it in any case). */
+  /** No key at all: the page says in words what the dashed line and the dashes at the foot are (the course pages, in the
+   *  axis title and under the plot). */
   direct?: boolean;
   /** Name those years in the key ("Not counted"): they are then drawn as a quiet dash at the foot, not a hollow dot, so
    *  an open ring stays the reader's own mark (the site-ten spec, section 0.2; December 19, 2026). */
@@ -182,31 +182,10 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
       if (sorted.some((e) => x(e.year) > x0 - 5 / REF_WIDTH && x(e.year) < x1 + 5 / REF_WIDTH && y(e.value) - 5 / height < y1)) return false;
       return !boxes.some((b) => b.x0 < x1 && x0 < b.x1 && b.y0 < y1 && y0 < b.y1);
     };
-    // With a value scale the left end is the gridlines' labels' (the line starts past them too).
-    const left = direct && grid?.length ? GRID_GUTTER / plotW : 0;
-    for (const x0 of [1 - w, left, ...Array.from({ length: 24 }, (_, k) => 1 - w - ((k + 1) * (1 - w - left)) / 25)]) if (x0 >= left && clear(x0)) return { x0, right: x0 === 1 - w, cls: '', knockout: false };
+    for (const x0 of [1 - w, 0, ...Array.from({ length: 24 }, (_, k) => 1 - w - ((k + 1) * (1 - w)) / 25)]) if (x0 >= 0 && clear(x0)) return { x0, right: x0 === 1 - w };
     return null;
   };
-  const avgSpot = (() => {
-    const narrow = spotAt(160);
-    if (narrow || !direct || average === undefined || !averageOnLine) return narrow;
-    // The narrowest plot it fits, and hidden below that; where stems stand in the way at every width, the right end of
-    // the line on a halo of the page, from a phone's plot up.
-    for (const w of [240, 288, 320]) { const s = spotAt(w); if (s) return { ...s, cls: fitClass(w) }; }
-    return { x0: 1, right: true, cls: fitClass(288), knockout: true };
-  })();
-  // The first dash whose neighbours leave room over it carries the words for all of them.
-  const hollowSpot = (() => {
-    if (!direct || !hollowKey || !open.length) return null;
-    const px = textWidth(hollowKey, 12, 500) + 6;
-    for (const W of [200, 288, 320, 480, 600]) for (const h of open) for (const anchor of ['middle', 'start', 'end'] as const) {
-      const at = x(h.year), w = px / W, x0 = anchor === 'middle' ? at - w / 2 : anchor === 'start' ? at - 5 / W : at - w + 5 / W, x1 = x0 + w;
-      if (x0 < 0 || x1 > 1) continue;
-      if (sorted.some((e) => x(e.year) > x0 - 4 / W && x(e.year) < x1 + 4 / W)) continue;
-      return { x: at, anchor, cls: W === 200 ? '' : fitClass(W) };
-    }
-    return null;
-  })();
+  const avgSpot = spotAt(160);
   const plot = (
     <Plot>
       {grid?.length ? <Gridlines max={grid.length} lines={grid.map((t) => ({ y: y(t.value), label: t.label }))} /> : null}
@@ -215,7 +194,6 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
       {open.map((h) => (hollowKey
         ? <rect key={`h${h.year}`} className="m-stub" x={pc(x(h.year))} width={9} height={2} rx={1} transform="translate(-4.5 -1)" y={pc(1 - 7 / height)} />
         : <circle key={`h${h.year}`} className="m-hollow" cx={pc(x(h.year))} cy={pc(1 - 6 / height)} r={4} />))}
-      {hollowSpot ? <text className={`tick strip-foot-label${hollowSpot.cls ? ` ${hollowSpot.cls}` : ''}`} x={pc(hollowSpot.x)} y={pc(1 - 14 / height)} dx={hollowSpot.anchor === 'start' ? -5 : hollowSpot.anchor === 'end' ? 5 : 0} textAnchor={hollowSpot.anchor}>{hollowKey}</text> : null}
       {sorted.map((e, i) => {
         const top = y(e.value);
         const mark = signal && i === sel ? 'm-signal is-reading' : 'm-context';
@@ -234,7 +212,7 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
           ? <rect key={`ld-${l.id}`} className={['leader', l.under ? 'is-under' : '', widthClass(l.minWidth)].filter(Boolean).join(' ')} data-scrub-i={l.at} x={pc(l.x)} width={1} transform="translate(-0.5 0)" y={pc(from)} height={pc(dotTop - from)} /> : null;
       })}
       <Annotation labels={placed} />
-      {avgSpot ? <text className={['viz-label is-quiet is-sm', avgSpot.knockout ? 'is-knockout' : '', avgSpot.cls].filter(Boolean).join(' ')} x={pc(avgSpot.right ? 1 : avgSpot.x0)} y={pc(y(average!))} dy={-6} textAnchor={avgSpot.right ? 'end' : 'start'}>{averageLabel}</text> : null}
+      {avgSpot ? <text className="viz-label is-quiet is-sm" x={pc(avgSpot.right ? 1 : avgSpot.x0)} y={pc(y(average!))} dy={-6} textAnchor={avgSpot.right ? 'end' : 'start'}>{averageLabel}</text> : null}
       <Baseline />
     </Plot>
   );

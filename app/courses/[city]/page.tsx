@@ -121,7 +121,7 @@ export default function CityPage({ params }: { params: { city: string } }) {
       <CourseWeatherByYear page={page} />
       <CourseNumbers page={page} />
       {/* The course's share row (the site-ten spec, section 6) closes its foot, after the courses paced most like it. */}
-      <CourseOthers display={page.display} alike={page.shapedLike}><SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" /></CourseOthers>
+      <CourseOthers display={page.display} curve={page.summary.curve} alike={page.shapedLike}><SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" /></CourseOthers>
     </div>
   );
 }
