@@ -17,10 +17,8 @@ import type { Glyph } from '@/lib/index/glyph';
 export const indexRowClass = ({ lead, under, wide, plain, className }: { lead?: 'mat' | 'no'; under?: boolean; wide?: boolean; plain?: boolean; className?: string } = {}) =>
   `irow${lead ? ` has-lead is-${lead}` : ''}${under ? ' is-under' : ''}${wide ? ' is-wide' : ''}${plain ? ' is-plain' : ''}${className ? ` ${className}` : ''}`;
 
-export function IndexRowBody({ lead, title, go, heading: Heading = 'span', line, after, glyph }: {
+export function IndexRowBody({ lead, title, heading: Heading = 'span', line, after, glyph }: {
   lead?: ReactNode; title: ReactNode;
-  /** After the title, inside it: the arrow of a row that has other links beside it. */
-  go?: ReactNode;
   /** The title's element: a heading where the list is a page's outline (chapters, tools), a span in a list with no outline of its own. */
   heading?: 'h2' | 'h3' | 'span';
   /** The row's one line. */
@@ -32,7 +30,7 @@ export function IndexRowBody({ lead, title, go, heading: Heading = 'span', line,
   return (
     <>
       {lead ? <span className="irow-lead">{lead}</span> : null}
-      <Heading className="irow-title">{title}{go}</Heading>
+      <Heading className="irow-title">{title}</Heading>
       {line || after ? (
         <span className="irow-line">
           {line}

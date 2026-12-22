@@ -62,6 +62,8 @@ export default function AboutPage() {
           {ways().map((w) => <li key={w.href}><Link href={w.href} className="info-way"><span className="info-way-text"><b>{w.name}</b><span>{w.line}</span></span><Arrow /></Link></li>)}
         </ul>
       </section>
+    </div>
+    <div className="info-prose">
       <section className="info-section" aria-labelledby="about-why">
         <h2 id="about-why" className="info-h2">Why it exists</h2>
         <p>Runners choose a pace, a goal and a course with little to go on. A finish time says how a race ended, not how it unfolded. Pace Notes shows what happened, mat by mat, so you can make your own plan.</p>
@@ -73,7 +75,7 @@ export default function AboutPage() {
         <p>The detail is on How we know: <Link href="/methodology#sources">where the data comes from</Link>, <Link href="/methodology#release">how new data is checked before it reaches the pages</Link> and <Link href="/methodology#limits">what the numbers cannot show</Link>.</p>
         <p>Have a race question the data could answer? Send Andrew the idea: <Link href="/request-analysis">Request an analysis</Link>.</p>
       </section>
-      <InfoNext />
     </div>
+    <InfoNext />
   </article>;
 }

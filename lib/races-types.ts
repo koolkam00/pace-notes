@@ -51,5 +51,8 @@ export type RaceFile = {
 /** The flag under which a list prints the label and the place, never the platform's title (docs/RACES.md rule 6). */
 export const TITLE_MISLEADS = 'title_misleads';
 
-/** How a list or a page names a race: its registry name, or its label where the platform's title misleads. */
-export const raceDisplayName = (race: { label: string; name: string; flags?: string[] }) => ((race.flags ?? []).includes(TITLE_MISLEADS) ? race.label : race.name);
+/**
+ * How a list or a page names a race: its registry name, or its label where the platform's title misleads, without a
+ * separator left hanging at either end ("Mid Mountain Marathon -"). The data keeps the name as recorded.
+ */
+export const raceDisplayName = (race: { label: string; name: string; flags?: string[] }) => ((race.flags ?? []).includes(TITLE_MISLEADS) ? race.label : race.name).replace(/^[\s,:–—-]+|[\s,:–—-]+$/g, '');

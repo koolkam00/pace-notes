@@ -54,11 +54,6 @@ export default function ResearchPage() {
     </section>
     {/* The other ways through the same pages, as doors at the foot (December 19, 2026: they were a paragraph of inline
         links between the dek and the first chapter). */}
-    <Doors doors={[
-      { href: '/stories', label: 'All stories' },
-      { href: '/analyses', label: 'All analyses' },
-      { href: '/charts', label: `Top ${CATALOG.length} charts` },
-      ...(halfLive() ? [{ href: '/half', label: 'The half marathon' }] : []),
-    ]} />
+    <Doors doors={['charts', ...(halfLive() ? ['half' as const] : []), 'stories', 'analyses']} />
   </div>;
 }

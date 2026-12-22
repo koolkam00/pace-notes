@@ -1,0 +1,12 @@
+{
+ "document": "Places the site prints for races whose release key states no city (docs/RACES.md, places). The registry and the directory keep the key's own place; this reviewed table is read by the site's pages only. A place taken from the release names the published half race that states it; any other cites the page read.",
+ "schema_version": 1,
+ "reviewed_on": "2026-12-22",
+ "places": [
+  {"label": "Colfax", "place": "Denver, CO", "evidence": "The race started and finished in City Park, Denver, from 2008 (the release holds 2013 to 2016).", "source": "https://en.wikipedia.org/wiki/Colfax_Marathon"},
+  {"label": "Kentucky Derby Festival", "place": "Louisville, KY", "evidence": "The release's half marathon key of the same festival states Louisville, KY.", "half_race": "Kentucky Derby Festival Race Weekend"},
+  {"label": "Manitoba", "place": "Winnipeg, MB", "evidence": "The race is run in Winnipeg; the release's key states the province alone (MB).", "source": "https://manitobamarathon.mb.ca/participate/race-day-info/"},
+  {"label": "Philadelphia", "place": "Philadelphia, PA", "evidence": "The race's name is the city's; the release writes that city Philadelphia, PA in a half marathon key.", "half_race": "Forbidden Run Fest"},
+  {"label": "St. George", "place": "St. George, UT", "evidence": "The race's name is the city's; the release writes that city St. George, UT in a half marathon key.", "half_race": "Chilly Willy 5K/10K/Half Marathon - St. George"}
+ ]
+}

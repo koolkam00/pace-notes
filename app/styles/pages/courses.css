@@ -1,8 +1,7 @@
 /* /courses (app/courses/page.tsx; an index page: its head, foot and doors are app/styles/components/index-row.css): the
    search of every marathon, then every course as one row the chips sort. Each row: the route as its face, the name as a
    row's title, and the figure the order is by, at the right under the label at the head of its column (the sorted
-   figures are the ranking; no bar repeats them); under any order but the share, A–Z and the start temperature, the share
-   moves to the small line. The courses with fewer than three editions follow under their own label in the share's order,
+   figures are the ranking; no bar repeats them): the median finish under A–Z. The courses with fewer than three editions follow under their own label in the share's order,
    their share quieter. One column on phones, two from 600 px, three from 1180 px, read down each column, the rows on one
    line as tall as each other. */
 
@@ -36,24 +35,21 @@
    clots into a scribble, without the hero's start and finish marks. */
 .course-index-face .route-face-line { stroke-width: 1.4px; }
 .course-index-face .route-face-mark { display: none; }
-/* No route on file: the city's initials. */
-.course-index-initials { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; font-family: var(--serif); font-size: 1.125rem; font-weight: 440; line-height: 1; letter-spacing: .02em; color: var(--ink-3); }
 .course-index-name { grid-area: name; min-width: 0; font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.375rem; font-weight: 440; line-height: 1.2; letter-spacing: -.01em; }
 .course-index-meta { grid-area: meta; min-width: 0; font-size: .9375rem; line-height: 1.35; color: var(--ink-2); }
 .course-index-share { grid-area: share; justify-self: end; font-family: var(--figure); font-size: 1.25rem; font-weight: 660; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; line-height: 1.2; white-space: nowrap; }
 /* Nothing to print: said in small words, not a dash as heavy as a figure. */
 .course-index-none { font-family: var(--sans); font-size: var(--t-label); font-weight: 400; letter-spacing: 0; color: var(--ink-3); }
-/* The order picks the figure and the small line (the share and A–Z orders, and the server's first paint, show
-   the share). */
+/* The order picks the figure and the small line (A–Z, and so the server's first paint, shows the median finish). */
 .course-index-meta > span, .course-index-share > span { display: none; }
-.course-index[data-sort="slowdown"] .m-default, .course-index[data-sort="az"] .m-default, .course-index:not([data-sort]) .m-default,
-.course-index[data-sort="slowdown"] .f-slowdown, .course-index[data-sort="az"] .f-slowdown, .course-index:not([data-sort]) .f-slowdown,
-.course-index[data-sort="climb"] .m-other, .course-index[data-sort="finishes"] .m-other, .course-index[data-sort="temp"] .m-temp,
+.course-index[data-sort="slowdown"] .m-default, .course-index[data-sort="az"] .m-default, .course-index[data-sort="finishes"] .m-default,
+.course-index[data-sort="slowdown"] .f-slowdown, .course-index[data-sort="az"] .f-median,
+.course-index[data-sort="climb"] .m-other, .course-index[data-sort="temp"] .m-temp,
 .course-index[data-sort="climb"] .f-climb,
 .course-index[data-sort="finishes"] .f-finishes,
 .course-index[data-sort="temp"] .f-temp { display: inline; }
 /* Fewer than three editions: the share quieter (a climb or a finish count is not less sure), under their own label in the
-   share's order (the range above leaves them out), in their sorted place under any other. */
+   share's order, in their sorted place under any other. */
 .course-index-foot { margin: var(--s-6) 0 var(--s-2); font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
 .course-index li.is-few .f-slowdown { color: var(--ink-3); }
 
@@ -68,7 +64,12 @@
   .course-index-head { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
   .course-index-head > span:nth-child(2) { display: inline; }
 }
-@media (min-width: 900px) { .course-index, .course-index-head { column-gap: 56px; } }
+@media (min-width: 900px) {
+  .course-index, .course-index-head { column-gap: 56px; }
+  /* One step between the sort, the line on it and the label at the head of the columns; 48 px from the search to the list. */
+  .course-index-head, .courses-list .course-index-key { margin-top: var(--s-5); }
+  .courses-find { margin-bottom: var(--s-7); }
+}
 @media (min-width: 1180px) {
   .course-index { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows-3, 1), auto); }
   .course-index-head { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -86,7 +87,10 @@
 .courses-by-year { margin-top: var(--s-7); }
 .courses-results.values { margin-top: 0; }
 .courses-results > summary .courses-h2 { margin: 0; }
-.courses-results .course-index-key { margin-top: 0; }
+.courses-results > summary { padding: var(--s-3) 0; }
+.courses-results-head { display: block; min-width: 0; }
+.courses-list.courses-by-year .courses-results-head .course-index-key { display: block; margin-top: 4px; font-weight: 400; }
+.courses-results[open] > summary { padding-bottom: 0; }
 /* A results page's row, compact: no route to draw, so no face; its figure is the race's reading, or that it has none. */
 .course-index.is-results .course-index-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name share" "meta share"; min-height: 60px; padding: 10px 0; }
 .is-results .course-index-name { font-family: var(--sans); font-size: 1rem; font-weight: 600; line-height: 1.25; letter-spacing: 0; }
@@ -109,6 +113,8 @@
 /* While the box holds text, the page is its results: the lists and the doors step aside. */
 .courses-page[data-searching] :is(.courses-list, .courses-by-year, .courses-every, .doors) { display: none; }
 .race-finder-found { margin-top: var(--s-3); }
+/* A search keeps a course's own row, first (the lists' rule closes it), then the plain rows. */
+.race-finder-found .course-index { grid-auto-flow: row; grid-template-rows: none; margin-bottom: var(--s-5); padding-top: 1px; }
 .race-finder-count { margin: 0 0 var(--s-3); }
 .race-rows { margin: 0; padding: 0; list-style: none; }
 /* Ruled above and below, a shared rule drawn once, as the course lists are. Each row lays out from its top, so two
