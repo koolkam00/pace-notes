@@ -1,6 +1,6 @@
 import BigNumber from '@/components/ui/BigNumber';
 import Button from '@/components/ui/Button';
-import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
+import Arrow from '@/components/ui/Arrow';
 import { SplitTierTag } from '@/components/ui/TierTag';
 import { EditionKey, editionKey, RowTags } from '@/components/course/EditionKey';
 import { HowLink } from '@/components/ui/Values';
@@ -10,7 +10,7 @@ import SharePanel from '@/components/share/SharePanel';
 import { hasLinkedYears, LinkedYearCell, LinkedYearHead, LinkedYearNote } from './LinkedYear';
 import EditionLine from '@/components/course/EditionLine';
 import { CourseSection, CourseTable, Fact, Said } from '@/components/course/Fact';
-import { howWeKnowOf, readingAttrs } from '@/lib/chapters';
+import { howWeKnowOf } from '@/lib/chapters';
 import { clock, count, finishMinute } from '@/lib/course-page';
 import { getNugget } from '@/lib/nuggets';
 import { JsonLd, pageCrumbs } from '@/lib/seo';
@@ -24,12 +24,18 @@ export const RESULTS_LINE_MIN = 3;
 /**
  * A results page (/courses/<slug>, page type `results`: plan decision D15; docs/RACES.md rule 8): a race with three or
  * more verified years of 100 results and no pacing figures. It names the race and its place ("Finish times only" under
- * the H1 where no edition has checkpoint times), states its reading (the race file's median finish in a typical verified
+ * its meta line where no edition has checkpoint times), states its reading (the race file's median finish in a typical verified
  * year) only under race.reading's guard, else a neutral count, draws the median finish by year as one line (the race
  * file's edition medians, the editions of the finish-time universe with 100 finishes), lists every edition with its
  * labels (newest year first since November 20, 2026, lead decision D54), and offers the runner search and the planner with no course preset. No pacing word: the race has no pacing
  * figure. Every sentence is a nugget (lib/nuggets/courses.ts); every figure a checked <data> (scripts/verify-courses.cjs).
  * A race whose platform title misleads is named by its label (docs/RACES.md rule 6).
+ *
+ * Since December 22, 2026 (the site-ten review, round 2) its top is the course page's own (.course-top): the way back, the
+ * H1, one meta line, the figure with its words beside it and one action, with the median finish by year where a course with
+ * a route has its instrument (#finish-times, which was the next section under a half-empty hero). It has no chapter kicker
+ * and no reading bar, as no course page has. The action is "Plan your race": the planner has no courses preset for these
+ * races, so it does not promise this one.
  */
 /** A cell with no figure (a dash): stacked on a phone, it is left out rather than printed as a label and a dash. */
 const gap = (has: boolean) => (has ? {} : { 'data-empty': '' });
@@ -44,6 +50,7 @@ export default function ResultsPage({ page }: { page: RacePage }) {
   const shown = race.editions.filter((e) => e.review !== 'copy');
   const medians = shown.filter((e): e is typeof e & { median_s: number; finishes: number } => typeof e.median_s === 'number' && typeof e.finishes === 'number');
   const latest = medians[medians.length - 1];
+  const lined = medians.length >= RESULTS_LINE_MIN;
   const finishTimesOnly = page.with_checkpoint_times === 0;
   const how = howWeKnowOf(`/courses/${page.slug}`);
   // The year's verdict for linked runners, a column only where some year has one.
@@ -56,28 +63,31 @@ export default function ResultsPage({ page }: { page: RacePage }) {
   const rows = listed.map((e) => ({ year: e.year, tier: e.tier, splitTier: e.split_tier, timing: e.timing }));
   const key = editionKey(rows);
   return (
-    <div className="course-page results-page" {...readingAttrs(`/courses/${page.slug}`, name)} data-race-page="results">
+    <div className="course-page results-page" data-race-page="results">
       <JsonLd data={pageCrumbs(`/courses/${page.slug}`, name, { parents: [['Courses', '/courses']] })} />
-      <section className="night course-hero is-routeless is-stripless" data-track-section="hero">
-        <div className="course-hero-head">
-          <div className="reading-crumbs t-kicker course-crumbs"><ChapterCrumbs path={`/courses/${page.slug}`} place={<Link href="/courses" className="crumb-courses">Courses</Link>} /></div>
-          <h1 className="course-title t-title">{name}</h1>
-          {finishTimesOnly ? <p className="results-tags"><SplitTierTag splitTier={SPLIT_TIERS[1]} /></p> : null}
-          <p className="hero-dek">{race.place ? <>{race.place}{' · '}</> : null}<Said nugget={dek} /></p>
-        </div>
-        {reading.guard && reading.figure ? (
-          <div className="course-hero-figure">
-            <BigNumber value={reading.figure.value} sr={reading.figure.sr} size="xl" tone="night" />
-            <p className="course-hero-key">{reading.key}</p>
+      <section className={`night course-top${lined ? '' : ' is-plain'}`} data-track-section="hero">
+        <p className="course-back-row"><Link href="/courses" className="course-back"><Arrow dir="left" />Courses</Link></p>
+        <div className="course-top-grid">
+          <div className="course-top-head">
+            <h1 className="course-title t-title">{name}</h1>
+            <p className="hero-dek">{race.place ? <>{race.place}{' · '}</> : null}<Said nugget={dek} />{finishTimesOnly ? <span className="results-tags"><SplitTierTag splitTier={SPLIT_TIERS[1]} /></span> : null}</p>
           </div>
-        ) : null}
+          {reading.guard && reading.figure ? (
+            <div className="course-hero-figure">
+              <BigNumber value={reading.figure.value} sr={reading.figure.sr} size="l" tone="night" />
+              <p className="course-hero-key">{reading.key}</p>
+            </div>
+          ) : null}
+          {lined && latest ? (
+            <div id="finish-times" tabIndex={-1} className="course-top-inst results-line" data-track-section="chapter-2">
+              <h2 className="results-line-title"><Said nugget={range} /></h2>
+              <EditionLine points={medians.map((e) => ({ year: e.year, seconds: e.median_s, display: finishMinute(e.median_s), side: count(e.finishes) }))}
+                selected={latest.year} sideLabel="finishes" label={`Median finish in ${name}, edition by edition, ${medians[0].year} to ${latest.year}`} height={150} heightMd={250} />
+            </div>
+          ) : null}
+          <div className="course-top-actions"><Button href="/tools/plan" block>Plan your race</Button></div>
+        </div>
       </section>
-      {medians.length >= RESULTS_LINE_MIN && latest ? (
-        <CourseSection id="finish-times" track="chapter-2" beat="Finish times" title={<Said nugget={range} />}>
-          <EditionLine points={medians.map((e) => ({ year: e.year, seconds: e.median_s, display: finishMinute(e.median_s), side: count(e.finishes) }))}
-            selected={latest.year} sideLabel="Finishes" label={`Median finish in ${name}, edition by edition, ${medians[0].year} to ${latest.year}`} height={140} heightMd={200} />
-        </CourseSection>
-      ) : null}
       <CourseSection id="editions" beat="Editions" title={`${name}, edition by edition`}>
         <EditionKey model={key} />
         {/* On a phone each edition stacks (review M4): its year and labels, then its median finish and finishes, then the
@@ -109,12 +119,11 @@ export default function ResultsPage({ page }: { page: RacePage }) {
         <h2 id="find-title" className="course-h2">Look up a result</h2>
         <div className="course-beat-body results-ways-body">
           <Button href="/runners" variant="secondary" arrow="right">Find a runner’s results</Button>
-          <Button href="/tools/plan" variant="tertiary">Plan a marathon</Button>
         </div>
       </section>
       {/* A results page has no card: the row offers Share and Copy link (December 19, 2026). */}
-      <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${name} | Pace Notes`} label="Share this race" /></div>
-      <CourseOthers page={page} />
+      <div className="course-share"><SharePanel path={`/courses/${page.slug}`} title={`${name} | Pace Notes`} label="Share this race" card={false} /></div>
+      <CourseOthers />
     </div>
   );
 }

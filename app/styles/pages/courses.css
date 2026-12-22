@@ -1,23 +1,19 @@
 /* /courses (app/courses/page.tsx; an index page: its head, foot and doors are app/styles/components/index-row.css): the
    search of every marathon, then every course as one row the chips sort. Each row: the route as its face, the name, and
-   the figure the order is by, at the right under its column header (the sorted figures are the ranking; no bar repeats
+   the figure the order is by with its word, at the right (the sorted figures are the ranking; no bar repeats
    them); under any order but the share and A–Z, the share moves to the small line. The courses with fewer than three
    editions follow under their own label in the share's order, their share quieter. One column on phones, two from
    600 px, three from 1180 px, read down each column (December 19, 2026: read across, A–Z ran Amsterdam, Auckland,
    Austin on one line and left one course alone on a last line). */
 
 .courses-page .term-link { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .2em; }
-.courses-page .index-dek b, .courses-h2 b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.courses-page .index-dek b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .courses-find { margin-bottom: var(--s-6); }
 .courses-list { margin-top: 0; }
 /* "Sort by", then the chips on one line (they scroll sideways on a phone). */
-.course-sort-bar { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.course-sort-bar { margin-bottom: var(--s-3); display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
 .course-sort-bar .chips { flex: 1 1 auto; min-width: 0; }
 .course-sort-label { flex: none; font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
-/* The column header: the figure's name, over the figures, at the right of the list. */
-.course-index-head { display: flex; justify-content: flex-end; margin: var(--s-2) 0 0; font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.3; letter-spacing: var(--kicker-track); text-transform: uppercase; color: var(--ink-3); }
-.course-index-head a { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; color: inherit; }
-.course-index-head > span { display: inline-flex; align-items: center; min-height: 32px; }
 /* The note under a list: what its figure is. */
 .course-index-key { margin: var(--s-3) 0 0; max-width: var(--measure); font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }
 /* A link inside a note is a 44 px target: it takes the room above and below its line. */
@@ -40,6 +36,8 @@
 .course-index-name { grid-area: name; min-width: 0; font-size: 1rem; font-weight: 600; line-height: 1.25; }
 .course-index-meta { grid-area: meta; min-width: 0; font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); }
 .course-index-share { grid-area: share; justify-self: end; font-size: 1.0625rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
+/* The figure's word, beside it in every row and column. */
+.course-index-share small { font-size: var(--t-label); font-weight: 400; color: var(--ink-3); }
 /* The order picks the figure, the bar and the small line (the share and A–Z orders, and the server's first paint, show
    the share). */
 .course-index-meta > span, .course-index-share > span { display: none; }
@@ -73,12 +71,11 @@
 }
 /* Each list under its own heading, which counts it: the two counts add up to the dek's (December 19, 2026). */
 .courses-h2 { margin: 0 0 var(--s-3); max-width: var(--measure); font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.375rem; font-weight: 440; line-height: 1.2; letter-spacing: -.01em; color: var(--ink); }
-.courses-h2 b { font-family: var(--sans); font-size: 1.25rem; letter-spacing: 0; }
+.courses-h2 b { font-weight: inherit; }
 /* The second list folds on a phone: its heading is the fold's line, under the one rule that closes the list above. */
 .courses-by-year { margin-top: var(--s-7); }
 .courses-results.values { margin-top: 0; }
 .courses-results > summary .courses-h2 { margin: 0; }
-.courses-results .course-index-head { margin-top: 0; }
 /* A results page's row: no route to draw, so no face; its figure is the race's reading, or a dash. */
 .course-index.is-results .course-index-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name share" "meta share"; }
 .course-index[data-sort="reading"] .m-default, .course-index[data-sort="reading"] .f-reading { display: inline; }

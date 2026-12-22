@@ -12,14 +12,17 @@
 .big-number.is-l { font-size: var(--t-figure-l); line-height: .9; letter-spacing: -.03em; }
 .big-number.is-m { font-size: var(--t-figure-m); line-height: .95; letter-spacing: -.025em; }
 .big-number.is-s { font-size: var(--t-figure-s); line-height: 1; letter-spacing: -.02em; }
-/* A suffix never drops under 12 px, so "1.73×" or "20 min" in a small figure still reads as one. */
-.big-number-unit { font-family: var(--sans); font-size: max(.36em, 12px); font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
-.big-number-unit.is-words { font-family: var(--figure); font-size: max(.5em, 12px); font-weight: inherit; letter-spacing: -.02em; color: inherit; }
-.big-number.is-night .big-number-unit.is-words { color: inherit; }
+/* One rule for a figure's unit, on every page and in every readout (December 22, 2026: the site had five sizes and two
+   greys for "%"). A sign (%, ×, °F) is part of the figure: half its size, its own face, weight and ink. A word (ft, min,
+   "slower") is Inter 500 at 1 rem in the second ink, 8 px on. Neither goes under 16 px. */
+.big-number-unit { font-size: max(.5em, 1rem); font-weight: inherit; letter-spacing: -.02em; color: inherit; }
+.big-number-unit.is-sign { margin-left: .04em; }
+.big-number-unit.is-word { margin-left: 8px; font-family: var(--sans); font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
+.big-number-unit.is-word.is-spaced { margin-left: 4px; }
 .big-number.is-signal { color: var(--signal); }
 .big-number.is-quiet { color: var(--ink-3); }
 .big-number.is-night { color: var(--night-ink); }
-.big-number.is-night .big-number-unit { color: var(--night-ink-3); }
+.big-number.is-night .big-number-unit.is-word { color: var(--night-ink-2); }
 
 /* ---------- The Reading ---------- */
 .reading { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: var(--s-5); }

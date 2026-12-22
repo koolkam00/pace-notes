@@ -10,7 +10,7 @@ import CourseYears from './CourseYears';
 /**
  * "#slowdown": every course on one strip by its share of finishes with a sustained slowdown (the same courses.json
  * share each course page leads with), this one in signal and named on its dot; courses with fewer than three editions
- * smaller (the key names both kinds), the extremes among the rest labelled. The H2 says this course's share and where it
+ * smaller (one of them says so on the dot, no key: review round 2, December 22, 2026), the extremes among the rest labelled. The H2 says this course's share and where it
  * sits among the other courses with three or more editions (course.among); the readout opens on this course and a tap
  * reads out another (until December 19, 2026 it opened on "Choose a dot to read its course", an instruction where every
  * other chart's readout holds a value, and the fewer-edition courses were open rings; the site-ten review, round 1).
@@ -29,7 +29,7 @@ export default function CourseSlowdown({ page }: { page: CoursePageData }) {
   return (
     <CourseSection id="slowdown" track="chapter-5" beat="Slowdowns" title={<Said nugget={n} />}>
       <DotStrip items={field.map((c) => ({ id: c.slug, label: c.display, value: c.slowdown, display: pct(c.slowdown), hollow: c.editions < MIN_EDITIONS, subject: c.city === city }))}
-        domain={[0.1, top]} ticks={ticks.filter((t) => t.value >= 0.1)} keyLabels={{ filled: 'Three or more counted editions', hollow: 'Fewer counted editions' }} lesser="small"
+        domain={[0.1, top]} ticks={ticks.filter((t) => t.value >= 0.1)} lesser="small" lesserLabel="fewer than three years"
         labelSubject axisTitle="Share of finishes with a sustained slowdown, each course"
         label={`Sustained slowdown on every course, ${display} among them`} />
       <CourseYears page={page} />

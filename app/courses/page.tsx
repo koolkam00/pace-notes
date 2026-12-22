@@ -17,7 +17,6 @@ import { readInsight } from '@/lib/insights-server';
 import { getNugget } from '@/lib/nuggets';
 import { count } from '@/lib/nuggets/format';
 import { FINISHES_ALL_SPLITS, MIN_EDITIONS, profileUnderWater } from '@/lib/nuggets/courses';
-import { TIER_LINE_SEPARATOR, tierLine } from '@/lib/tiers';
 import { JsonLd, absoluteUrl, pageCrumbs, pageMetadata } from '@/lib/seo';
 import '@/app/styles/pages/courses.css';
 
@@ -44,7 +43,8 @@ export function generateMetadata() {
  * The first list is the courses with pacing figures, one row each, which the chips sort, A–Z first (the share's order
  * is course comparison's finding; critic round 4), reading down each column. A row: its route as its face in a fine
  * ink-2 line (an empty face where no route was supplied, as the hero leaves the route out), its name, and the figure
- * the order is by, at the right, under a column header that names it; the sorted figures are the ranking, so no bar
+ * the order is by, at the right, with its word beside it ("29% slowed"; one header over the last of three columns named
+ * the others' figures for nobody, December 22, 2026); the sorted figures are the ranking, so no bar
  * repeats them. Under any order but A–Z and the share, the share of sustained slowdowns moves to the row's small line.
  * A route whose profile reads the water under a bridge prints no climb (as on its page). A course with fewer than
  * three editions has its share drawn quieter (the note under the list says so): under the share's order it follows
@@ -107,22 +107,17 @@ export default function CoursesPage() {
           </span>
           {/* The figure the order is by; the share first, the one the course page leads with. */}
           <span className="course-index-share">
-            <span className="f-slowdown"><Fact k="slowdown.r" v={share}>{Math.round(share * 100)}%</Fact></span>
-            <span className="f-climb">{climb ? <><Elevation metres={climb.gain_m} /><span className="sr-only"> of climbing</span></> : '—'}</span>
-            <span className="f-finishes">{count(p.summary.finishes)}<span className="sr-only"> finishes</span></span>
-            <span className="f-temp">{t.length ? <>{t.length > 1 ? <><Temperature c={Math.min(...t)} />–</> : null}<Temperature c={Math.max(...t)} /><span className="sr-only"> at the start</span></> : '—'}</span>
+            <span className="f-slowdown"><Fact k="slowdown.r" v={share}>{Math.round(share * 100)}%</Fact><small aria-hidden="true"> slowed</small></span>
+            <span className="f-climb">{climb ? <><Elevation metres={climb.gain_m} /><small> climb</small></> : '—'}</span>
+            <span className="f-finishes">{count(p.summary.finishes)}<small> finishes</small></span>
+            <span className="f-temp">{t.length ? <>{t.length > 1 ? <><Temperature c={Math.min(...t)} />–</> : null}<Temperature c={Math.max(...t)} /><small> at the start</small></> : '—'}</span>
           </span>
         </Link>
       ),
     };
   });
   // Each order's key, in place of the figure's guesswork: what the number at the row's end is, and in what order.
-  const share = <>Each course’s share of finishes with a sustained slowdown, in an average year</>;
-  // The column header over the figure: its name, in the words of the chip that orders by it.
-  const heads: Record<SortKey, React.ReactNode> = {
-    az: <SlowdownTerm>Sustained slowdown</SlowdownTerm>, slowdown: <SlowdownTerm>Sustained slowdown</SlowdownTerm>,
-    climb: 'Climb', finishes: 'Finishes', temp: 'Start temperature',
-  };
+  const share = <>Each course’s share of finishes with a <SlowdownTerm />, in an average year</>;
   const keys: Record<SortKey, React.ReactNode> = {
     // A–Z draws the fewer-edition shares quieter: the key says why (critic round 5), as the share's order says by its title.
     az: few.length ? <>{share}; in grey, from fewer than three counted editions.</> : <>{share}.</>,
@@ -140,12 +135,13 @@ export default function CoursesPage() {
     <li key={r.slug}>
       <Link href={`/courses/${r.slug}`} className="course-index-row" data-course-results="">
         <span className="course-index-name">{name}</span>
-        {/* The years the median rests on, in the tier module's words, so a weaker-source stamp says so (review m1). */}
-        <span className="course-index-meta"><span className="m-default">{r.place ? <>{r.place}{'\u00a0· '}</> : null}{count(r.editions)} {r.editions === 1 ? 'edition' : 'editions'}{reading.guard ? <>{TIER_LINE_SEPARATOR}{tierLine({ stamped: Number(reading.values.verified), stamped_weaker_source: Number(reading.values.weaker) }, count)}</> : null}</span></span>
+        {/* One line. How the median's years were checked is on the race's own page (December 22, 2026: the tiers here ran
+            the line to two or three, broken anywhere). */}
+        <span className="course-index-meta"><span className="m-default">{r.place ? <>{r.place}{'\u00a0· '}</> : null}<span className="nowrap">{count(r.editions)} {r.editions === 1 ? 'edition' : 'editions'}</span></span></span>
         <span className="course-index-share">
           {/* No route, so no climb: the dash keeps the cell every row of the list has (verify-seo reads it). */}
           <span className="f-climb">—</span>
-          <span className="f-reading">{reading.guard && reading.figure ? <><Fact k={`reading@${r.slug}`} v={Number(reading.values.median_s)}>{reading.figure.value}</Fact><span className="sr-only"> median finish</span></> : '—'}</span>
+          <span className="f-reading">{reading.guard && reading.figure ? <><Fact k={`reading@${r.slug}`} v={Number(reading.values.median_s)}>{reading.figure.value}</Fact><small aria-hidden="true"> median</small><span className="sr-only"> median finish</span></> : '—'}</span>
         </span>
       </Link>
     </li>
@@ -158,7 +154,7 @@ export default function CoursesPage() {
         <Link href={`/courses/${l.slug}`} className="course-index-row" data-course-list="">
           <span className="course-index-name">{l.display}</span>
           <span className="course-index-meta"><span className="m-default">No pacing figures</span></span>
-          <span className="course-index-share" aria-hidden="true"><span className="f-climb">—</span></span>
+          <span className="course-index-share" aria-hidden="true"><span className="f-climb">—</span><span className="f-reading">—</span></span>
         </Link>
       </li>
     ),
@@ -187,8 +183,8 @@ export default function CoursesPage() {
         <RaceFinder mode="search" sha={directorySha()} total={count(total)} series={seriesNames()} />
       </section>
       <section className="courses-list" id="pages" aria-labelledby="pages-title">
-        <h2 id="pages-title" className="courses-h2"><b>{count(pages.length)}</b> with pacing, course and weather</h2>
-        <CourseSort initial="az" orders={orders} rows={rows} keys={keys} heads={heads} foot={few} footTitle="Fewer than three counted editions"
+        <h2 id="pages-title" className="courses-h2"><b>{count(pages.length)}</b> races with pacing, course and weather</h2>
+        <CourseSort initial="az" orders={orders} rows={rows} keys={keys} foot={few} footTitle="Fewer than three counted editions"
           options={[{ value: 'az', label: 'A–Z' }, { value: 'slowdown', label: 'Sustained slowdown' }, { value: 'climb', label: 'Climb' }, { value: 'finishes', label: 'Finishes' }, { value: 'temp', label: 'Start temperature' }]} />
       </section>
       {/* The races with results by year, folded on a phone (review m8, November 20, 2026: /courses ran to 6.9 phone
@@ -196,13 +192,12 @@ export default function CoursesPage() {
       <section className="courses-list courses-by-year" aria-label="Races with results by year">
         <details className="values courses-results" id="finish-times-by-year">
           <summary>
-            <h2 className="courses-h2"><b>{count(byYear.length)}</b> with results by year</h2>
+            <h2 className="courses-h2"><b>{count(byYear.length)}</b> races with results by year</h2>
             <span className="values-glyph" aria-hidden="true" />
           </summary>
           <div className="values-body">
-            <p className="course-index-head" aria-hidden="true"><span>Median finish</span></p>
             <ol className="course-index is-results" data-sort="reading">{byYear.map((r) => r.node)}</ol>
-            <p className="course-index-key">Each race’s median finish in a typical year; its row counts the years that median is taken from.</p>
+            <p className="course-index-key">Each race’s median finish in a typical year.</p>
           </div>
         </details>
         <OpenWide id="finish-times-by-year" />

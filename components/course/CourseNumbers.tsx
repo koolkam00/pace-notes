@@ -45,7 +45,7 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
         <span className="values-glyph" aria-hidden="true" />
       </summary>
       <div className="values-body course-numbers-body">
-        <CourseTable id="numbers-course-caption" caption={`${display}, the whole course`}>
+        <CourseTable id="numbers-course-caption" caption={`${display}, the whole course`} className="is-pairs">
           <tbody>
             <tr><th scope="row">{FINISHES_ALL_SPLITS}</th><td><Fact k="finishes" v={s.finishes}>{count(s.finishes)}</Fact></td></tr>
             <tr><th scope="row">Counted editions</th><td><Fact k="counted.editions" v={counted.editions}>{count(counted.editions)}</Fact></td></tr>

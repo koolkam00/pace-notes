@@ -154,9 +154,6 @@
 .tool-goal .tool-field.is-large .tool-field-hint > .keypad-hint.is-on::before { content: '\00b7\00a0'; }
 .tool-page .tool-goal .tool-stepper > button[aria-disabled='true'] { opacity: .4; cursor: not-allowed; }
 
-/* The percent sign is part of the figure: the figure's face, weight and ink at half its size, tucked against the digit. */
-.tool-page .big-number:not(.is-night) .big-number-unit:not(.is-words) { margin-left: -.02em; font-family: var(--figure); font-size: .5em; font-weight: 660; letter-spacing: -.02em; color: var(--ink); }
-
 /* ---------- The result: one night card ---------- */
 .tool-reading { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin: 0; padding: 20px; border-radius: var(--r-md); background: var(--paper); color: var(--ink); min-width: 0; box-shadow: var(--night-edge); }
 .tool-reading > * { margin: 0; min-width: 0; }

@@ -7,6 +7,7 @@
  * readout carries two 48 px steppers at its right, previous and next mark.
  */
 import type { ReactNode } from 'react';
+import { splitUnit, unitClass } from '@/components/ui/BigNumber';
 
 export type ReadoutProps = {
   keyText: string;
@@ -21,11 +22,13 @@ export type ReadoutProps = {
 export default function Readout({ keyText, value, side, tone = 'ink', hidden, steps }: ReadoutProps) {
   // A value too long for the 2.5 rem figure beside the steppers ("+1.2 min per °F") steps down a size.
   const long = value.length > 8;
+  // Its unit follows the one rule for a figure's unit (BigNumber.tsx).
+  const parts = splitUnit(value);
   const text = (
     <>
       <div className="readout-main">
         <span className="readout-key">{keyText}</span>
-        <span className={`readout-value${tone === 'signal' ? ' is-signal' : ''}${long ? ' is-long' : ''}`}>{value}</span>
+        <span className={`readout-value${tone === 'signal' ? ' is-signal' : ''}${long ? ' is-long' : ''}`}>{parts ? <>{parts.number}{parts.space}<span className={`big-number-unit ${unitClass(parts.unit)}`}>{parts.unit}</span></> : value}</span>
       </div>
       {side?.length ? (
         <dl className="readout-side">

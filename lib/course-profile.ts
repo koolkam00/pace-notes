@@ -50,40 +50,43 @@ export function gradeWords(grade: number): string {
   return Math.abs(grade) < LEVEL_PCT ? 'level' : `${grade > 0 ? 'climbing' : 'dropping'} ${Math.abs(grade).toFixed(1)}%`;
 }
 
+/** How far over the course's median height, in feet, its highest late mile must stand for the instrument to open there. */
+export const OPEN_RISE_FT = 50;
+/** The whole miles that count as "late": past halfway and more than two miles from the finish. */
+const OPEN_MILES: [number, number] = [14, 24];
+
 /**
- * The place the instrument opens on, in km along the marathon distance, on the profile's own samples: the route's
- * highest point in its second half (the first of equals; the site-ten spec, section 7). On a profile with grades
- * (`graded`) whose second half has a mile that climbs (0.5% or more, so the readout says "climbing"), it opens on the
- * top of the steepest such mile instead (the sample at or past halfway whose mile behind it rises most; the first of
- * equals), so the first readout shows the course's late climb as a climb. A departure from the spec's "highest late
- * point", made on December 19, 2026 (the site-ten review, round 1): a crest can follow a flat stretch and read "level".
+ * The place the instrument opens on, a whole mile: the highest mile mark from 14 to 24 (the first of equals) where it
+ * stands 50 ft or more over the course's median height, else mile 13. Until December 22, 2026 it opened on the top of the
+ * steepest late mile, or the highest late sample, whatever its height, so a flat course (Chicago at 26.1, Paris at 25.5)
+ * opened with its marker on the finish and nothing to see there (the site-ten review, round 2).
  */
-export function openingKm(p: CourseProfile, graded = false): number {
-  let best = -Infinity, at = MARATHON_KM / 2, steep = 0, steepAt: number | null = null;
-  for (let i = 0; i < p.m.length; i += 1) {
-    const km = Math.min(MARATHON_KM, (i * p.step * MARATHON_KM) / p.len);
-    if (km < MARATHON_KM / 2) continue;
-    if (p.m[i] > best) { best = p.m[i]; at = km; }
-    const rise = elevationAt(p, km) - elevationAt(p, km - KM_PER_MILE);
-    if (rise > steep + 1e-9) { steep = rise; steepAt = km; }
-  }
-  if (!graded || steepAt === null) return at;
-  // The place is shown to a tenth of a mile: the grade the page will print there decides.
-  const shown = (Math.min(262, Math.round((steepAt / KM_PER_MILE) * 10)) / 10) * KM_PER_MILE;
-  const g = gradeBehind(p, Math.min(MARATHON_KM, shown), KM_PER_MILE);
-  return g !== null && g >= LEVEL_PCT ? steepAt : at;
+export function openingKm(p: CourseProfile): number {
+  const at = (mile: number) => elevationAt(p, mile * KM_PER_MILE);
+  const sorted = [...p.m].sort((a, b) => a - b), median = sorted[sorted.length >> 1];
+  let best = OPEN_MILES[0];
+  for (let mile = OPEN_MILES[0] + 1; mile <= OPEN_MILES[1]; mile += 1) if (at(mile) > at(best) + 1e-9) best = mile;
+  return (at(best) - median >= OPEN_RISE_FT * M_PER_FT ? best : 13) * KM_PER_MILE;
 }
 
-/** The instrument's places, in tenths of the reader's unit: 0 … 262 (26.2 miles) or 0 … 422 (42.2 km), the last the finish. */
-export const lastPlace = (units: UnitSystem) => (units === 'mi' ? 262 : 422);
-/** A place (tenths of a mile or of a km) as km along the marathon distance; the last place is the finish itself. */
+/**
+ * The instrument's places in the reader's unit: the start (0), every whole mile (1 to 26) or kilometre (1 to 42), and the
+ * finish, one past the last whole one. Whole marks only, as a course is signed: until December 22, 2026 a place was a tenth
+ * ("Mile 20.8"), which no runner has seen on a road (the site-ten review, round 2).
+ */
+export const lastPlace = (units: UnitSystem) => (units === 'mi' ? 27 : 43);
+/** A place as km along the marathon distance; the last place is the finish itself. */
 export function placeKm(place: number, units: UnitSystem): number {
-  return place >= lastPlace(units) ? MARATHON_KM : (place / 10) * (units === 'mi' ? KM_PER_MILE : 1);
+  return place >= lastPlace(units) ? MARATHON_KM : place * (units === 'mi' ? KM_PER_MILE : 1);
 }
-/** The nearest place to a distance in km. */
+/** The nearest place to a distance in km: the finish from halfway between the last whole mark and it. */
 export function placeAt(km: number, units: UnitSystem): number {
-  return clamp(Math.round((km / (units === 'mi' ? KM_PER_MILE : 1)) * 10), 0, lastPlace(units));
+  const last = lastPlace(units);
+  if (km > (placeKm(last - 1, units) + MARATHON_KM) / 2) return last;
+  return clamp(Math.round(km / (units === 'mi' ? KM_PER_MILE : 1)), 0, last - 1);
 }
+/** A place's distance as a slider's value: 21, or 26.2 (42.2) at the finish. */
+export const placeValue = (place: number, units: UnitSystem) => (place >= lastPlace(units) ? (units === 'mi' ? 26.2 : 42.2) : place);
 
 /** A height in whole feet or metres with a true minus sign: "1,281", "−13". */
 export function heightText(metres: number, units: UnitSystem): string {
@@ -92,16 +95,16 @@ export function heightText(metres: number, units: UnitSystem): string {
 }
 
 /**
- * What the readout says of one place: its name, its height, the unit and, on a profile with grades, the grade over the
- * mile (kilometre) behind it in words, with the stretch named ("climbing 1.3% over this mile": the mile that ends at the place; "from the start"
- * where the place is nearer the start than that).
+ * What the readout says of one place: its name ("Mile 21", "Km 33"), its height, the unit and, on a profile with grades,
+ * the grade over the mile (kilometre) that ends there, in words. None at the start, and none at the finish, whose last
+ * stretch is not a whole mile.
  */
 export function placeReading(p: CourseProfile, place: number, units: UnitSystem, graded: boolean): { label: string; value: string; unit: string; grade: string | null; spoken: string } {
-  const km = placeKm(place, units);
-  const label = place <= 0 ? 'Start' : place >= lastPlace(units) ? 'Finish' : units === 'mi' ? `Mile ${(place / 10).toFixed(1)}` : `${(place / 10).toFixed(1)} km`;
+  const km = placeKm(place, units), finish = place >= lastPlace(units);
+  const label = place <= 0 ? 'Start' : finish ? 'Finish' : `${units === 'mi' ? 'Mile' : 'Km'} ${place}`;
   const value = heightText(elevationAt(p, km), units);
-  const g = graded ? gradeBehind(p, km, units === 'mi' ? KM_PER_MILE : 1) : null;
-  const grade = g === null ? null : `${gradeWords(g)} ${place < 10 ? 'from the start' : units === 'mi' ? 'over this mile' : 'over this km'}`;
+  const g = graded && !finish ? gradeBehind(p, km, units === 'mi' ? KM_PER_MILE : 1) : null;
+  const grade = g === null ? null : gradeWords(g);
   return { label, value, unit: units === 'mi' ? 'ft' : 'm', grade, spoken: `${label}, ${value} ${units === 'mi' ? 'feet' : 'metres'}${grade ? `, ${grade}` : ''}` };
 }
 
