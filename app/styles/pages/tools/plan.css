@@ -5,7 +5,7 @@
 
 /* ---------- The page: the title, then the inputs, with nothing between ---------- */
 /* The H1 is the page title's own size (--t-title), as on every tool (December 19, 2026: it was 2rem and 3.25rem here). */
-.plan-page .tool-header { gap: var(--s-2); padding: var(--s-6) 0 var(--s-3); }
+.plan-page .tool-header { gap: var(--s-2); padding-bottom: var(--s-3); }
 .plan-root.tool-workspace { display: block; }
 .plan-cols { display: grid; grid-template-columns: minmax(0, 1fr); }
 .plan-col { min-width: 0; }
@@ -128,7 +128,7 @@
 .plan-asrun .table-wrap { padding-right: 1px; }
 
 /* ---------- The page's end: the two doors that follow from a plan, and "Was this useful?", on one ruled row ---------- */
-.plan-end { display: grid; gap: var(--s-7); margin-top: var(--s-7); border-top: 1px solid var(--rule); }
+.plan-end { display: grid; gap: var(--s-4); margin-top: var(--s-7); border-top: 1px solid var(--rule); }
 .plan-root .plan-doors { display: grid; gap: 0; }
 .plan-doors a { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; border-bottom: 1px solid var(--rule); color: var(--ink); font-size: 1.0625rem; font-weight: 600; line-height: 1.3; text-decoration: none; font-variant-numeric: tabular-nums; }
 .plan-doors a:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .2em; }
@@ -211,7 +211,7 @@
   /* Beside a wide table the choice is its own size at the right, never a long pill across the column. */
   .plan-splits-head > .tool-choice.seg { flex: 0 0 auto; width: auto; }
   /* The end row: the doors side by side at the left, "Was this useful?" at the right, across the container. */
-  .plan-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-6); padding-top: var(--s-2); }
+  .plan-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-6); padding-top: var(--s-3); }
   .plan-root .plan-doors { display: flex; flex-wrap: wrap; gap: 0 var(--s-6); }
   .plan-doors a { justify-content: flex-start; gap: var(--s-2); min-height: 52px; border-bottom: 0; font-size: 1rem; }
 }
@@ -223,7 +223,7 @@
   .plan-ground svg { width: 44px; }
 } }
 @media (min-width: 900px) {
-  .plan-page .tool-header { padding: var(--s-6) 0 var(--s-5); }
+  .plan-page .tool-header { padding-bottom: var(--s-5); }
   .plan-cols { --plan-gap: clamp(40px, 6vw, 88px); }
   .plan-answer-slot { margin-top: 20px; }
   /* The two buttons share a row, the first one's line under it. */
