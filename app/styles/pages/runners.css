@@ -16,12 +16,42 @@
 .runner-work { margin-top: var(--s-6); }
 .runner-split, .runner-side, .runner-main, .runner-reading { min-width: 0; }
 .runner-page .chapter-end { margin-top: var(--s-8); }
-/* The heading, the search, the two ways in and what the search finds, the selected races' analysis and the closing
-   stack share both edges of the page's column, beside the rail from 1180 px (December 22, 2026: a 46rem column had
-   ended 170 px short of the header and the footer). */
-@media (min-width: 900px) {
-  .runner-work { margin-top: var(--s-7); }
+.runner-side .runner-dek { margin: 0; }
+.runner-dek + .runner-search-form, .runner-dek + .runner-results-row { margin-top: var(--s-6); }
+.runner-search-form[hidden] { display: none; }
+/* On a phone the example of a reading stands between the search and the two ways in without a name; it holds nothing to
+   focus, so the order of the controls stays the order on screen. */
+@media (max-width: 899.98px) {
+  .runner-split { display: flex; flex-direction: column; }
+  .runner-side { display: contents; }
+  .runner-side > .runner-starts { order: 2; }
+  .runner-main { order: 1; }
 }
+/* From 900 px the page is the tools' two columns, 5 to 7, in the site's full width: the search at the left, staying in
+   view, and what it finds at the right; then the race's answer at the left and its sections at the right. */
+@media (min-width: 900px) {
+  .runner-work { margin-top: var(--s-6); }
+  .runner-split:not(.is-folded), .runner-context { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: start; }
+  .runner-side, .runner-context > .rc-heading { position: sticky; top: calc(var(--header-h) + var(--s-5)); }
+  .runner-main > *:first-child, .runner-steps > *:first-child, .runner-main .runner-results { margin-top: 0; }
+  .runner-context > .rc-focus { grid-column: 1 / -1; }
+  .rc-body > .rc-tabs { margin-top: 0; }
+}
+
+/* ---------- What a search opens: a made-up race, drawn until a name is typed ---------- */
+.runner-example { margin: var(--s-6) 0 0; padding: 20px; border-radius: var(--r-md); background: var(--paper-raised); border: 1px solid var(--rule); }
+.runner-example .runner-example-kicker { margin: 0; font-size: var(--t-small); font-weight: 600; line-height: 1.3; color: var(--ink); }
+.runner-example-kicker span { font-weight: 500; color: var(--ink-3); }
+.runner-example-finish { margin: var(--s-3) 0 0; font-family: var(--bib); font-size: 2.5rem; font-weight: 660; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
+.runner-example-sentence { margin: var(--s-3) 0 0; max-width: 30rem; font-family: var(--serif); font-weight: 440; font-size: 1.125rem; line-height: 1.35; color: var(--ink); text-wrap: pretty; }
+.runner-example-sentence em { color: var(--signal-ink); }
+.runner-example-rows { margin: var(--s-4) 0 0; padding: 0; list-style: none; }
+.runner-example-rows li { display: grid; grid-template-columns: 5rem 3rem minmax(0, 1fr); align-items: center; column-gap: var(--s-2); height: 24px; margin: 0; font-size: var(--t-label); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
+.runner-example-rows li > span:first-child { font-weight: 600; color: var(--ink-2); }
+.runner-example-rows i { position: relative; height: 12px; }
+.runner-example-rows b { position: absolute; top: 0; height: 12px; border-radius: 3px; background: var(--mark-quiet); }
+.runner-example-rows .is-lit b { background: var(--signal); }
+.runner-example-axis { margin: var(--s-2) 0 0; font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
 
 /* Small text shared by the page: help lines and notes under a heading. */
 .runner-note { margin: var(--s-2) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
@@ -36,7 +66,13 @@
 .runner-search-form { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .runner-search-label { display: block; margin-bottom: 6px; font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
 .runner-search-fields { display: flex; gap: var(--s-2); }
-.runner-search-fields .input { flex: 1 1 auto; min-width: 0; min-height: 56px; font-size: 1.125rem; }
+/* The hint reads before the button: between the two on a phone, under the field from 600 px. */
+.runner-search-form .runner-search-fields { flex-wrap: wrap; }
+.runner-search-form .runner-search-fields .runner-note { margin: 0; }
+/* On a phone the field and the button take a row each. */
+@media (max-width: 599.98px) { .runner-search-form .runner-search-fields > .input, .runner-search-form .runner-search-fields > .btn { flex: 1 0 100%; } }
+@media (min-width: 600px) { .runner-search-form .runner-search-fields .runner-note { order: 1; flex: 1 0 100%; } }
+.runner-search-fields .input { flex: 1 1 12rem; width: auto; min-width: 0; min-height: 56px; font-size: 1.125rem; }
 .runner-search-go { flex: none; min-height: 56px; }
 /* On a phone the button gives the field the room its placeholder needs. */
 @media (max-width: 599.98px) {
@@ -44,7 +80,8 @@
   .runner-search-go { padding-inline: 18px; }
   /* The page's one name field takes the whole line, so a full name shows as it is typed, with its filled button under it
      (review round 1). The first-name field under a common surname keeps its button beside it. */
-  .runner-search-form .runner-search-fields { flex-direction: column; }
+  .runner-search-form .runner-search-fields { flex-flow: column nowrap; }
+  .runner-search-form .runner-search-go { margin-top: var(--s-1); }
   .runner-search-form .runner-search-go { width: 100%; }
 }
 @media (max-width: 359.98px) {
@@ -64,30 +101,17 @@ a.runner-start .arrow-icon, a.runner-row .arrow-icon { grid-area: arrow; width: 
 a.runner-start:hover b, a.runner-row:hover b { text-decoration: underline; text-underline-offset: .2em; }
 a.runner-start:hover .arrow-icon, a.runner-row:hover .arrow-icon { transform: translateX(3px); }
 a.runner-start:focus-visible, a.runner-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-/* The finish-time row: its question, then the field and a go button. */
-.runner-start-time { display: block; padding-bottom: var(--s-3); }
-.runner-start-time label { display: grid; gap: 2px; color: var(--ink); }
-.runner-start-time label b { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
-.runner-start-time label span { font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
-/* The field and its labelled button share a row; on a very narrow screen the button wraps under the field. */
-.runner-start-fields { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
-.runner-start-fields .input { flex: 1 1 8rem; min-width: 0; max-width: 14rem; }
-/* The finish time's submit is the same labelled outline pill as the name search's "Find races" (round 5: a bare arrow
-   circle one beat below a labelled pill read as two families). */
-.runner-start-go { flex: none; padding-inline: 18px; }
-.runner-start-time .keypad-hint.is-block { margin-top: 6px; }
-.runner-start-error { color: var(--signal-ink); font-weight: 600; }
-
 /* ---------- Matches ---------- */
 .runner-results { margin-top: var(--s-6); }
+.runner-match-run + .runner-match-run { margin-top: var(--s-6); }
 .runner-matches { margin: var(--s-4) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .runner-matches li { margin: 0; border-bottom: 1px solid var(--rule); }
 .runner-match {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); width: 100%; min-height: 56px;
   padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--ink); text-align: left; cursor: pointer;
 }
-.runner-match strong { display: block; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.runner-match small { display: block; margin-top: 2px; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
+.runner-match strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.runner-match small { display: block; font-weight: 400; margin-top: 2px; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
 .runner-match-action { display: inline-flex; flex: none; align-items: center; gap: 6px; font-size: var(--t-small); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .runner-match-action .arrow-icon { width: 16px; height: 16px; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
 .runner-match:hover .arrow-icon, .runner-match[aria-expanded='true'] .arrow-icon { color: var(--ink); }
@@ -99,11 +123,7 @@ a.runner-start:focus-visible, a.runner-row:focus-visible { outline: 2px solid va
 .runner-pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-4); }
 .runner-pagination span { font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); text-align: center; font-variant-numeric: tabular-nums; }
 @media (max-width: 359.98px) { .runner-pagination { flex-wrap: wrap; justify-content: center; } }
-.runner-nomatch { display: grid; gap: var(--s-5); margin-top: var(--s-5); }
-.runner-covered > summary > span:first-child { font-weight: 600; }
-.runner-covered ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0 var(--s-5); margin: 0 0 var(--s-4); padding: 0; list-style: none; }
-.runner-covered li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin: 0; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: var(--t-small); }
-.runner-covered small { font-size: var(--t-label); color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.runner-nomatch { margin-top: var(--s-5); }
 
 /* ---------- A profile's races ---------- */
 .runner-profile { margin-top: var(--s-7); scroll-margin-top: calc(var(--header-h) + var(--s-5)); }
@@ -120,9 +140,17 @@ label.runner-race-row { cursor: pointer; }
 /* Only the exception is tagged: a copy edition or a limited analysis, with a hollow quiet dot. */
 .runner-ineligible { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
 .runner-ineligible::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--mark-quiet); }
-.runner-raw { margin: 0 0 var(--s-2) 36px; border-top: 0; }
+/* A row's recorded details open from a plus at its right end (December 22, 2026: a line of their own on every row made
+   each race 140 px tall); the words are the control's name for a screen reader. A list where any row has them keeps the
+   finishes in one column. */
+.runner-race { position: relative; }
+.runner-race-row { padding-right: 44px; }
+.runner-raw { margin: 0 0 0 36px; border-top: 0; }
+.runner-raw[open] { margin-bottom: var(--s-3); }
 .runner-limited-records .runner-raw { margin-left: 0; }
-.runner-raw > summary { min-height: 44px; font-size: var(--t-small); }
+.runner-raw > summary { position: absolute; top: 6px; right: -8px; width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.runner-raw > summary > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@supports selector(:has(*)) { .runner-races:not(:has(.runner-raw)) .runner-race-row { padding-right: 0; } }
 .runner-raw .runner-note { margin-bottom: var(--s-3); }
 .runner-limited { margin-top: var(--s-7); padding-top: var(--s-6); border-top: 1px solid var(--rule); }
 .runner-limited h3 { margin: 0; }
@@ -153,7 +181,7 @@ label.runner-race-row { cursor: pointer; }
 .runner-chips button:hover { color: var(--ink); }
 .runner-chips button:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
 /* Once viewed, the bar is one quiet row: the count, then Edit (which opens the chips again, with Done and Clear). */
-.runner-selection.is-quiet { display: block; padding: 2px 4px 2px 14px; box-shadow: none; }
+.runner-selection.is-quiet { position: static; display: block; margin-top: 0; padding: 2px 4px 2px 14px; box-shadow: none; }
 .runner-selection-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin: 0; font-size: var(--t-small); font-weight: 600; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .runner-edit, .runner-done { flex: none; padding-inline: var(--s-3); font-size: var(--t-small); }
 .runner-chip-x { position: relative; width: 10px; height: 10px; }
@@ -167,13 +195,13 @@ label.runner-race-row { cursor: pointer; }
 /* ---------- The selected races ---------- */
 /* A recorded country code after a name: quiet, not part of the name. */
 .runner-country { font-weight: 400; color: var(--ink-3); }
-.runner-analysis { margin-top: var(--s-7); scroll-margin-top: calc(var(--header-h) + var(--s-4)); }
+.runner-analysis { margin-top: var(--s-4); scroll-margin-top: calc(var(--header-h) + var(--s-4)); }
 .runner-analysis-head h2 { margin: 0; font-size: var(--t-h2); }
 .runner-analysis-head p { margin: var(--s-3) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); }
 .runner-table-wrap .table caption { padding-bottom: var(--s-2); }
 
 /* ---------- The race in context ---------- */
-.runner-context { margin-top: var(--s-7); padding-top: var(--s-6); border-top: 1px solid var(--rule); }
+.runner-context { margin-top: var(--s-7); }
 /* A closed values row right above: the context's rule closes it, so no empty band sits between two hairlines. */
 /* One race: the race view opens the analysis, its heading the race. */
 .runner-analysis > .runner-context:first-child { margin-top: 0; }
@@ -264,7 +292,7 @@ label.runner-race-row { cursor: pointer; }
 .runner-results-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-4); margin: 0; padding: 6px 0; border-block: 1px solid var(--rule); font-size: var(--t-small); color: var(--ink-2); }
 .runner-results-row b { font-weight: 600; color: var(--ink); }
 .runner-results-row .btn { padding-inline: 0; }
-#runner-profile-title, .runner-reading { scroll-margin-top: calc(var(--header-h) + 16px); }
+#runner-profile-title, .runner-split { scroll-margin-top: calc(var(--header-h) + 16px); }
 /* The report's way back, and the analysis it returns to, land under the header; the section takes focus without a ring. */
 .rc-report-back, .runner-context { scroll-margin-top: calc(var(--header-h) + 16px); }
 .runner-context:focus { outline: none; }
@@ -280,13 +308,13 @@ label.runner-race-row { cursor: pointer; }
 /* The key: one line that says what each row holds, and the link confidence the rows leave unsaid. */
 .runner-list-key { margin: var(--s-2) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
 .runner-list-key + .runner-races { margin-top: var(--s-2); }
-.runner-race-body > .runner-race-tags, .runner-race-body > .runner-race-link, .runner-race-body > .runner-race-as { grid-column: 1 / -1; }
+.runner-race-body > .runner-race-tags, .runner-race-body > .runner-race-as { grid-column: 1 / -1; }
 .runner-race-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-2); margin-top: 6px; }
 .runner-race-tags > .runner-ineligible { margin-top: 0; }
-.runner-race-link { margin-top: 4px; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
+.runner-race-link { font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
 .runner-race-as { margin-top: 2px; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); overflow-wrap: anywhere; }
-.runner-possible-block { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px dashed var(--rule); }
-.runner-possible-h { margin: 0; font-size: var(--t-small); font-weight: 600; line-height: 1.3; color: var(--ink-2); }
+.runner-possible-block { margin-top: var(--s-5); }
+.runner-possible-h { margin: 0; font-family: var(--sans); font-size: 1.0625rem; letter-spacing: 0; font-weight: 600; line-height: 1.3; color: var(--ink-2); }
 .runner-possible .runner-race-body > strong { font-weight: 500; }
 .runner-includes { margin-top: var(--s-2); }
 .runner-records-h { margin-top: var(--s-6); font-size: var(--t-body); }
@@ -314,7 +342,6 @@ label.runner-race-row { cursor: pointer; }
 .rc-hero-average { font-family: var(--sans); font-size: var(--t-small); font-weight: 500; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .rc-hero-sentence { margin: 0; max-width: 34rem; font-family: var(--serif); font-weight: 440; font-size: 1.25rem; line-height: 1.3; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
 .rc-hero-sentence em { font-style: italic; color: var(--signal-ink); }
-.rc-hero-sentence.is-quiet em { color: inherit; }
 .rc-hero .rc-labels, .rc-hero .rc-own { margin-top: 0; }
 @media (min-width: 600px) { .rc-hero { padding: var(--s-6); } .rc-hero-sentence { font-size: 1.5rem; } }
 /* Why a comparison group is not offered: one quiet line under the picker. */

@@ -62,25 +62,29 @@ export const sectionChange = (frac: number, index: number): string => (index ===
 
 export type Tone = 'quick' | 'even' | 'slow' | 'qualify';
 /**
- * One race's verdict from its nine times alone, in the split check's own rules: the race report's night card says it
- * when the race has no record (a shared link), and the runner view's pacing heading says it for a record. With a
- * sustained slowdown, where it began and how far off the 5–20 km pace its slowest qualifying section ran; without one,
- * the slowest section after 20 km and how far off that pace it ran (null when every one held the pace or better).
- * Percentages take one decimal, as the lap list's rows beside them (m3, November 20, 2026), and are threshold-safe
- * (pctNum), so the words never round across 25%; a stretch is "off" the pace from the first tenth of a percent.
+ * One race's verdict from its nine times alone: whether it had a sustained slowdown and where that began, and the slowest
+ * section after 20 km, the last 2.195 km among them, against the 5–20 km pace (null when none was slower). The split
+ * check's card, the race report's night card and the runner view all state this one reading in the same words
+ * (verdictWords; December 22, 2026: the split check had named the slowest full 5K and the report the slowest section, so
+ * one race read "+9%" on one page and "11.6%" on the next). Percentages take one decimal, as the lap list's rows beside
+ * them (m3, November 20, 2026), and are threshold-safe (pctNum), so the words never round across 25%.
  */
-export type TimesVerdict =
-  | { slowdown: true; onsetKm: number; off: string }
-  | { slowdown: false; worst: { index: number; off: string } | null };
+export type TimesVerdict = { slowdown: boolean; onsetKm: number | null; worst: { index: number; frac: number; off: string } | null };
 export function timesVerdict(r: SplitReading): TimesVerdict {
-  if (r.slowdown && r.onsetKm !== null) {
-    const from = 4 + (r.onsetKm - 20) / 5;
-    const off = Math.max(...r.vsBaseline.slice(from).filter((_, k) => toneOf(r, from + k) === 'qualify'));
-    return { slowdown: true, onsetKm: r.onsetKm, off: `${pctNum(off, 1)}%` };
-  }
   const late = r.vsBaseline.slice(4);
-  const worst = Math.max(...late);
-  return { slowdown: false, worst: worst >= 0.0005 ? { index: 4 + late.indexOf(worst), off: `${pctNum(worst, 1)}%` } : null };
+  const frac = Math.max(...late);
+  return { slowdown: r.slowdown, onsetKm: r.onsetKm, worst: frac >= 0.0005 ? { index: 4 + late.indexOf(frac), frac, off: `${pctNum(frac, 1)}%` } : null };
+}
+/** A section after 20 km as a sentence names it: "from 35K to 40K", "from 40K to the finish". */
+export const sectionSpan = (index: number): string => `from ${index * 5}K to ${index === 8 ? 'the finish' : `${index * 5 + 5}K`}`;
+/**
+ * The verdict in words, one wording for the three surfaces: "No sustained slowdown." or "A sustained slowdown from
+ * 30K.", then the slowest section ("Slowest from 35K to 40K: 6.3% slower than from 5K to 20K."). `lead` comes before the
+ * linked term, `from` after it.
+ */
+export function verdictWords(v: TimesVerdict): { lead: 'A' | 'No'; from: string; rest: string } {
+  return { lead: v.slowdown ? 'A' : 'No', from: v.slowdown ? ` from ${v.onsetKm}K.` : '.',
+    rest: v.worst ? `Slowest ${sectionSpan(v.worst.index)}: ${v.worst.off} slower than from 5K to 20K.` : 'After 20K, every section was as fast as from 5K to 20K, or faster.' };
 }
 
 /** Bar category: a qualifying section is a 5 km section after 20 km at least 25% slower, or the final 2.195 km extending one. */

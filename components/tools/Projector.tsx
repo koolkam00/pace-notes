@@ -4,6 +4,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { useUnits } from '@/components/UnitsProvider';
 import { Choice, CopyLink, ReadingFoot } from '@/components/tools/ui';
+import useSecondary from '@/components/tools/useSecondary';
+import HowLink from '@/components/ui/HowLink';
 import TimeField from '@/components/tools/TimeField';
 import { MARATHON_GOAL } from '@/lib/tools/plan';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -267,7 +269,8 @@ function ElapsedField({ label, value, onChange, km, placeholder, hint, large = f
   optional?: boolean; rejected?: string;
 }) {
   return <TimeField id={id} label={label} value={value} onChange={onChange} {...elapsedRange(km)} reader={parseElapsed} format={elapsedText} placeholder={placeholder}
-    hint={hint} large={large} inputRef={inputRef} error={error} keypadHint={keypadHint} optional={optional} rejected={rejected} result="projection" />;
+    hint={hint} big={large} inputRef={inputRef} error={error} keypadHint={keypadHint} optional={optional} rejected={rejected} result="projection"
+    {...(large ? { step: km < 15 ? 10 : 60, stepNames: km < 15 ? ['Ten seconds quicker', 'Ten seconds slower'] as [string, string] : ['One minute quicker', 'One minute slower'] as [string, string] } : {})} />;
 }
 
 function MatChips({ mat, units, onChange }: { mat: number; units: UnitSystem; onChange: (km: number) => void }) {
@@ -819,6 +822,39 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
   }
   const settledStatus = useSettled(status, 500);
 
+  const more = useSecondary(<>
+          <details className="tool-more projector-more" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
+            <summary>Course, earlier mat, target, splits</summary>
+            <div className="tool-more-body">
+              <div className="tool-field">
+                <label htmlFor="projector-course">Course</label>
+                <select id="projector-course" value={scope} onChange={(e) => { setCourseNotice(false); setQ({ course: e.target.value }); }} disabled={!index}
+                  aria-describedby={courseNotice ? 'projector-course-hint' : undefined}>
+                  {index ? index.scopes.map((s) => (
+                    <option key={s.slug} value={s.slug}>{s.city ?? 'All courses'}</option>
+                  )) : <option value={scope}>All courses</option>}
+                </select>
+                {courseNotice ? <p className="tool-field-hint" id="projector-course-hint">The linked course is not in the projector data, so All courses is shown.</p> : null}
+              </div>
+              {mat > 5 ? (
+                <ElapsedField id="projector-prev" label={<>Time at {matName(mat - 5, units)} <span className="projector-optional">optional</span></>} km={mat - 5} optional value={prevRaw}
+                  onChange={(s) => setQ({ prev: s === null ? '' : elapsedText(s) })} placeholder="h:mm:ss" error={prevError}
+                  hint={trend ? `Last 5K at ${paceText(trend.lastPace, units)}: ${trend.r >= 0 ? '+' : '−'}${Math.abs(trend.r * 100).toFixed(1)}% against the average so far.${Math.abs(trend.r) > 0.3 ? ' That is an unusually large change: check both times.' : ''}` : 'Adds the trend of the last 5K.'} />
+              ) : null}
+              <TimeField label={<>Target finish <span className="projector-optional">optional</span></>} optional value={target} rejected={target === null ? q.target : ''} {...MARATHON_GOAL}
+                format={targetText} onChange={(s) => setQ({ target: s === null ? '' : targetText(Math.round(s)) })} placeholder="4:00" hint="Type 3:59 or 359. From 1:30 to 8:00." result="projection" />
+              <div className="tool-field projector-pref">
+                <label htmlFor="projector-compare">Compare with finishes on</label>
+                <select id="projector-compare" value={pref} onChange={(e) => setQ({ v: e.target.value })} aria-describedby="projector-compare-hint">
+                  {prefOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+                <p className="tool-field-hint" id="projector-compare-hint">{compareHint}</p>
+              </div>
+              <PasteBox onRead={onPaste} units={units} />
+            </div>
+          </details>
+  </>, 'More about the race', 'projector-inputs');
+
   return (
     <div className="projector" ref={workspaceRef}>
       {cards.length && index ? (
@@ -836,8 +872,7 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
           </ul>
         </section>
       ) : null}
-      <div className="tool-workspace">
-        <div className="tool-results tool-answer" id="projector-result">{answer}</div>
+      <div className={`tool-workspace${more.under ? ' has-more' : ''}`}>
         <form className="tool-inputs projector-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Projector inputs">
           <h2>From the tracker</h2>
           <MatChips mat={mat} units={units} onChange={chooseMat} />
@@ -851,47 +886,23 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
                 onChange={(s) => { if (s !== null) { setExampleTime(false); setQ({ t: elapsedText(s) }); } }} placeholder={mat <= 10 ? '0:49:30' : '2:21:30'}
                 hint={`Chip time as the tracker shows it: ${mat <= 10 ? '49:30 or 4930' : '2:21:30 or 22130'}.`} />
             ) : (
-              <TimeField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} large value={paceTyped} result="projection"
+              <TimeField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} big step={5} stepNames={['Five seconds quicker', 'Five seconds slower']} value={paceTyped} result="projection"
                 onChange={(s) => { if (s !== null) { setExampleTime(false); setPaceTyped(s); setQ({ t: elapsedText(perKm(s, units) * mat) }); } }}
                 placeholder={units === 'mi' ? '9:06' : '5:39'} hint={E !== null ? `Read as ${formatDuration(E, true)} at ${matName(mat, units)}.` : 'As the tracker shows it.'} />
             )}
             {quick ? <div className={`projector-quick${jump ? ' is-jump' : ''}`}>{quick}</div> : null}
           </div>
-          <details className="tool-more projector-more" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
-            <summary>Course, earlier mat, target, splits</summary>
-            <div className="tool-more-body">
-              <div className="tool-field">
-                <label htmlFor="projector-course">Course</label>
-                <select id="projector-course" value={scope} onChange={(e) => { setCourseNotice(false); setQ({ course: e.target.value }); }} disabled={!index}
-                  aria-describedby={courseNotice ? 'projector-course-hint' : undefined}>
-                  {index ? index.scopes.map((s) => (
-                    <option key={s.slug} value={s.slug}>{s.city ?? 'All courses'}</option>
-                  )) : <option value={scope}>All courses</option>}
-                </select>
-                {courseNotice ? <p className="tool-field-hint" id="projector-course-hint">The linked course is not in the projector data, so All courses is shown.</p> : null}
-              </div>
-              {mat > 5 ? (
-                <ElapsedField id="projector-prev" label={<>Time at {matName(mat - 5, units)} <span className="projector-optional">optional</span></>} km={mat - 5} large optional value={prevRaw}
-                  onChange={(s) => setQ({ prev: s === null ? '' : elapsedText(s) })} placeholder="h:mm:ss" error={prevError}
-                  hint={trend ? `Last 5K at ${paceText(trend.lastPace, units)}: ${trend.r >= 0 ? '+' : '−'}${Math.abs(trend.r * 100).toFixed(1)}% against the average so far.${Math.abs(trend.r) > 0.3 ? ' That is an unusually large change: check both times.' : ''}` : 'Adds the trend of the last 5K.'} />
-              ) : null}
-              <TimeField label={<>Target finish <span className="projector-optional">optional</span></>} large optional value={target} rejected={target === null ? q.target : ''} {...MARATHON_GOAL}
-                format={targetText} onChange={(s) => setQ({ target: s === null ? '' : targetText(Math.round(s)) })} placeholder="4:00" hint="Type 3:59 or 359. From 1:30 to 8:00." result="projection" />
-              <div className="tool-field projector-pref">
-                <label htmlFor="projector-compare">Compare with finishes on</label>
-                <select id="projector-compare" value={pref} onChange={(e) => setQ({ v: e.target.value })} aria-describedby="projector-compare-hint">
-                  {prefOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-                <p className="tool-field-hint" id="projector-compare-hint">{compareHint}</p>
-              </div>
-              <PasteBox onRead={onPaste} units={units} />
-            </div>
-          </details>
+          {more.inside}
         </form>
+
+        <div className="tool-results tool-answer" id="projector-result">{answer}</div>
+
+        {more.under}
 
         <div className="tool-results">
           <p className="sr-only" role="status">{settledStatus}</p>
           {results}
+          <HowLink href="/methodology#tools-projector" door />
         </div>
       </div>
     </div>

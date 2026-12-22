@@ -8,8 +8,8 @@
 /* The report's headings in the redesign's Fraunces (optical size following the size, weight 440), not the legacy
    h1/h2 display cut; inside the runner view too. */
 .report-page h1, .report-page h2, .report-page h3, .report-page h4, .race-report h1, .race-report h2, .race-report h3, .race-report h4 { font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440; }
-/* Inside main.container, so the site's gutter and left edge: only a reading width of its own. */
-.report-page { max-width: 46rem; }
+/* Inside main.container: the whole column beside the rail, as every page with one (December 22, 2026: 46rem had ended the
+   report short of the header's right edge). */
 /* .report-crumbs keeps the reading crumbs' own spacing, so the H1 lands where every chapter page's does. */
 
 /* ---------- The card ---------- */
@@ -32,8 +32,6 @@
 .race-report-average { font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .race-report-sentence { margin: var(--s-4) 0 0; max-width: 32rem; font-family: var(--serif); font-weight: 440; font-size: 1.25rem; line-height: 1.3; letter-spacing: -.01em; color: var(--ink); text-wrap: pretty; }
 .race-report-sentence em { font-style: italic; color: var(--signal-ink); }
-/* One orange thing per card: with a sustained slowdown its rows carry it, so the sentence keeps its italic in ink. */
-.race-report-sentence.is-quiet em { color: inherit; }
 
 /* The lap list: mat, split, pace and a bar from the race's own 5–20K pace (the zero line, --zero). */
 .lap-list { margin: var(--s-5) 0 0; min-width: 0; }
@@ -94,6 +92,8 @@
 .race-report-stat.is-type > small { padding-right: var(--s-2); }
 .race-report-stat .race-report-more { grid-column: 1 / -1; justify-self: start; }
 .race-report-stat .type-glyph { width: 32px; height: 15px; }
+/* The shape in ink: one accent on the page (a type's own hue needs the pacing types' key; spec section 0.2). */
+.race-report .race-report-stats .race-report-stat .type-glyph path { stroke: var(--ink); }
 .race-report-more { display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0 -10px; font-size: var(--t-small); font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .2em; }
 .race-report-more:hover { text-decoration-color: var(--ink); }
 /* Under 360 px (a small phone, or zoom) each tile stacks: the label, the value (the type's glyph before its name), then
@@ -124,7 +124,7 @@
 .race-report-block .tool-state.is-error p { margin: 0; color: inherit; font-size: inherit; }
 .race-report-table { margin-top: var(--s-4); }
 /* This race at 20K against each group's median: each row a one-line label over its track and value, at every width
-   (round 4: side-by-side labels wrapped to four lines in the card's column); the hollow ring is the median. */
+   (round 4: side-by-side labels wrapped to four lines in the card's column); the open ring is this race, the grey dot the median. */
 .at20 { margin: 0; }
 .at20-rows, .at20-axis { display: grid; grid-template-columns: minmax(0, 1fr) 6rem; column-gap: var(--s-3); }
 .at20-rows { margin: 0; padding: 0; list-style: none; }
@@ -138,16 +138,16 @@
 .at20-track i { position: absolute; top: calc(50% - 1px); height: 2px; background: var(--rule-strong); }
 .at20-rows li.is-lit .at20-track i { background: var(--ink-2); }
 .at20-track b { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; }
-.at20-median { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--mark-quiet); }
-.at20-race { background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+.at20-median { background: var(--mark-quiet); }
+.at20-track .at20-race { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--paper); box-shadow: inset 0 0 0 2.5px var(--ink); }
+/* The marks named on the first row: this race over its ring, the group under its dot, so the two never meet. */
+.at20-rows li:first-child .at20-track { height: 60px; }
+.at20-name { --at: 50%; position: absolute; left: clamp(2.75rem, var(--at), calc(100% - 2.75rem)); transform: translateX(-50%); font-size: .75rem; line-height: 1; white-space: nowrap; }
+.at20-name.is-race { top: 6px; font-weight: 600; color: var(--ink); }
+.at20-name.is-median { bottom: 6px; color: var(--ink-3); }
 .at20-value { align-self: center; font-size: var(--t-small); font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--ink); }
 .at20-ends { display: flex; justify-content: space-between; font-size: .75rem; line-height: 1; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .at20-finish { margin: var(--s-3) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
-.at20-key { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); margin: var(--s-3) 0 0; padding: 0; list-style: none; font-size: var(--t-label); color: var(--ink-2); }
-.at20-key li { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
-.at20-key i { flex: none; width: 11px; height: 11px; border-radius: 50%; }
-.at20-key-median { box-shadow: inset 0 0 0 1.5px var(--mark-quiet); }
-.at20-key-race { background: var(--ink); }
 .race-report .term-link { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .race-report .term-link:hover { text-decoration-style: solid; }
 /* The record's edition lines print with the report; on screen the runner view's tabs above already say them. */
@@ -281,10 +281,10 @@ a.race-report-badge:focus-visible { outline: 2px solid var(--focus); outline-off
   .race-report-block p, .race-report-record dd { margin-top: 1pt; font-size: 8pt; line-height: 1.35; }
   .race-report-table { margin-top: 3pt; }
   .at20-track { height: 18pt; }
+  .at20-rows li:first-child .at20-track { height: 34pt; }
+  .at20-name { font-size: 7pt; }
   .at20-label, .at20-value { font-size: 8pt; }
   .at20-ends { font-size: 7pt; }
-  .at20-key { margin-top: 3pt; font-size: 7pt; }
-  .at20-key i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .at20-track, .at20-track i, .at20-track b { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .race-report-record { display: block; }
   .race-report-record dl { margin-top: 2pt; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8pt; border-top: 0; }

@@ -20,7 +20,7 @@ import { chunkLoadFailed } from '@/lib/chunk-reload';
 import { isCopyEdition, type CopyEdition } from '@/lib/duplicate-editions-shared';
 import type { ReportData } from '@/lib/report';
 import { linkedYearOf, type LinkedYears } from '@/lib/report-year';
-import { openingPct, pctNum, pctSigned, sectionChange, timesVerdict, toneOf } from '@/lib/report-verdict';
+import { openingPct, pctNum, pctSigned, sectionChange, timesVerdict, toneOf, verdictWords } from '@/lib/report-verdict';
 import { joinRanges } from '@/components/ui/keepTogether';
 import { readSplits } from '@/lib/tools/split-reading';
 import { loadRaceInsights, runnerAgeBand, runnerGender, type ComparisonKey, type PeerComparison, type RaceInsights, type RunnerTerrain, type RunnerWeather } from '@/lib/runner-context';
@@ -100,11 +100,9 @@ function pacingOf(metrics: RunnerMetrics) {
 function verdictSentence(metrics: RunnerMetrics, lead: (phrase: ReactNode) => ReactNode = phrase => phrase) {
   const { verdict } = pacingOf(metrics);
   const term = <UnitLink className="term-link" href="/methodology#sustained-slowdown">sustained slowdown</UnitLink>;
-  // Ranges never break at their dash ("5–20K", "30–35K"): joinRanges puts a word joiner after each.
-  return !verdict ? <>{joinRanges(`From 30K, the pace was ${difference(metrics.lateChange)} the 5–20K pace.`)}</>
-    : verdict.slowdown ? <>{lead(<>A {term}</>)} {joinRanges(`from ${matLabel(verdict.onsetKm)}, ${verdict.off} off the 5–20K pace.`)}</>
-      : verdict.worst ? <>{lead(<>No {term}</>)}: {joinRanges(`the slowest stretch after 20K, ${sectionLabel(metrics.sections[verdict.worst.index].start, metrics.sections[verdict.worst.index].end)}, ran ${verdict.worst.off} off the 5–20K pace.`)}</>
-        : <>{lead(<>No {term}</>)}: {joinRanges('every stretch after 20K held the 5–20K pace or better.')}</>;
+  if (!verdict) return <>{joinRanges(`From 30K, the pace was ${difference(metrics.lateChange)} the 5–20K pace.`)}</>;
+  const words = verdictWords(verdict);
+  return <>{lead(<>{words.lead} {term}</>)}{words.from} {words.rest}</>;
 }
 
 export function PacingReadings({ race, metrics, manifest, units, heading: withHeading = true }: MeasuredRace & { manifest: RunnerManifest; units: UnitSystem;
@@ -127,7 +125,7 @@ export function PacingReadings({ race, metrics, manifest, units, heading: withHe
     {/* The first 5K only where it parted from the early pace by 1% or more: a smaller difference says nothing. In the
         report's words and precision ("5.3% quicker"), so the two never disagree. */}
     {Math.abs(opening) >= 0.01 ? <p className="rc-copy">The first 5K was {openingPct(opening)} {opening < 0 ? 'quicker' : 'slower'} than the {joinRanges('5–20K')} pace.</p> : null}
-    <LapList by="section" rows={rows} baseline={paceLabel(metrics.baseline, units)} label={`Pace through ${titleFor(race, manifest)}, each mat against the 5–20K pace${verdict?.slowdown ? `; a sustained slowdown from ${matLabel(verdict.onsetKm)}` : ''}`}
+    <LapList by="section" rows={rows} baseline={paceLabel(metrics.baseline, units)} label={`Pace through ${titleFor(race, manifest)}, each mat against the 5–20K pace${verdict?.slowdown ? `; a sustained slowdown from ${verdict.onsetKm}K` : ''}`}
       caption={verdict?.slowdown ? 'Highlighted: the sustained slowdown.' : undefined} />
     <details className="values rc-details"><summary><span>Checkpoint readings</span><span className="values-glyph" aria-hidden="true" /></summary>
       <div className="rc-table-wrap table-wrap" role="region" aria-label="Recorded checkpoints" tabIndex={0}><table className="table"><caption className="sr-only">Elapsed times and section paces</caption><thead><tr><th scope="col">Checkpoint</th><th scope="col">Elapsed</th><th scope="col">Section time</th><th scope="col">Section pace</th></tr></thead><tbody>{metrics.sections.map(section => <tr key={section.end}><th scope="row">{matLabel(section.end)}</th><td>{runnerDuration(section.cumulative)}</td><td>{runnerDuration(section.elapsed)}</td><td>{paceLabel(section.pace, units)}</td></tr>)}</tbody></table></div>
@@ -359,14 +357,15 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
     {/* The answer, as the race report opens (review round 1, December 19, 2026: the finish sat inside a serif heading of
         the weight of everything under it, and the two surfaces read as two products): on night, the race as the kicker,
         the finish as the figure, one serif sentence with the verdict, then the edition's labels. One heading: the race
-        in view and its finish. The sentence's italic is orange only where no row under it is (a sustained slowdown lights
-        its rows), as on the report. */}
+        in view and its finish. The sentence's italic is orange whichever way the verdict went, as on the report. From 900 px
+        the panel stays at the left while its tabs and sections read at the right. */}
     <header className="rc-heading rc-hero night">
       <h2 id={`${id}-title`} className="rc-hero-title"><span className="rc-hero-race">{titleFor(focus.race, manifest)}</span><span className="sr-only">, </span><BigNumber value={runnerDuration(focus.metrics.finish)} sr={runnerDuration(focus.metrics.finish)} size="l" /><span className="rc-hero-average"><span className="sr-only">, </span>average {paceLabel(focus.metrics.pace, units)}</span></h2>
-      <p className={`rc-hero-sentence${pacingOf(focus.metrics).verdict?.slowdown ? ' is-quiet' : ''}`}>{verdictSentence(focus.metrics, phrase => <em>{phrase}</em>)}</p>
+      <p className="rc-hero-sentence">{verdictSentence(focus.metrics, phrase => <em>{phrase}</em>)}</p>
       {/* Every race in view shows its edition's tier (D16); a race of an edition that is not counted keeps its own pacing and is compared with no one (R4). */}
       <p className="rc-labels"><EditionLabels edition={edition} link /></p>
       {focus.race.counted ? null : <p className="rc-copy rc-own">{RECORD_OFFER_WORDS.own_pacing}: this race is compared with no other finishes.</p>}</header>
+    <div className="rc-body">
     {/* With the race report open it takes the view's place (round 5: appended under the view, it repeated the Pacing
         tab's lap list a screen higher): the tabs and the comparison step aside behind one way back. */}
     {showReport ? null : <>
@@ -397,5 +396,6 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
         : <><button type="button" className="btn btn-secondary" onClick={() => { setShareAsked(false); setReportPressed(true); setReportFor(focus.race.key); }}>Make a race report</button>
           <RaceShare link={recordLink} onImage={() => { setShareAsked(true); setReportPressed(true); setReportFor(focus.race.key); }} /></>}
     </section>}
+    </div>
   </section>;
 }

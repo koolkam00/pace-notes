@@ -326,11 +326,13 @@ async function keypad(h) {
   // colon alone on a line; before the focus no hint shows (no first screen carries it).
   await page.setViewportSize({ width: 195, height: 800 });
   // 2026-12-22: read on the half-to-full predictor; the pace band's goal is the large goal field now, whose hint has no key line.
-  await page.goto(SITE + '/tools/predictor', { waitUntil: 'load' });
+  await page.goto(SITE + '/tools/predictor?d=half&t=1:45:00&d2=10k&t2=47:00', { waitUntil: 'load' });
   await page.waitForTimeout(1200);
   const idle = await page.evaluate(() => [...document.querySelectorAll('.keypad-hint')].filter(el => getComputedStyle(el).display !== 'none').length);
   h.check('phone: no keypad hint shows before a time field has focus', idle === 0, idle);
-  await page.locator('.tool-field-hint').first().evaluate((el) => el.closest('.tool-field, .field')?.querySelector('input')?.focus());
+  // 2026-12-22: the predictor's own race time is the large field too, so the inline hint is read on its second race, a boxed field in a fold.
+  await page.locator('details.predictor-more').first().evaluate((el) => { el.open = true; });
+  await page.locator('details.predictor-more .tool-field-hint:has(.keypad-hint)').first().evaluate((el) => el.closest('.tool-field, .field')?.querySelector('input')?.focus());
   await page.waitForTimeout(200);
   const narrow = await page.evaluate(() => [...document.querySelectorAll('.tool-field-hint .keypad-hint')].filter(el => getComputedStyle(el).display !== 'none').map(el => new Set([...el.getClientRects()].map(r => Math.round(r.top))).size));
   h.check('phone at 195 px: the race time\'s inline "Tap . for :" sits on one line', narrow.length === 1 && narrow[0] === 1, narrow);

@@ -64,7 +64,14 @@
 .half-races-all > .field { max-width: var(--measure); }
 .half-races .half-race-folds { border-bottom: 1px solid var(--rule); }
 .half-races .half-race-fold { margin-top: 0; }
-.half-races .half-race-fold > summary { min-height: 64px; padding: 10px 0; }
+.half-races .half-race-fold > summary { min-height: 64px; padding: 14px 0; }
+/* From 900 px the races stand in two columns in the site's full width (December 22, 2026: one 832 px column of rows with
+   half of each empty), and an open race keeps to its own column, its neighbour where it was. */
+@media (min-width: 900px) {
+  .half-races { --measure-figure: 100%; }
+  .half-races .half-race-folds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); align-items: start; border-bottom: 0; }
+}
+.half-races .beat { padding-top: var(--s-7); }
 .half-races .half-race-editions td.is-text { text-align: left; }
 .half-races .half-race-mark { font-size: var(--t-small); color: var(--ink-2); }
 .half-races .half-races-all { display: grid; gap: var(--s-3); }

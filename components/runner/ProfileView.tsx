@@ -1,8 +1,8 @@
 import type { Ref } from 'react';
 import type { CopyEdition } from '@/lib/duplicate-editions-shared';
 import { LinkTerm, TierTerm } from '@/components/ui/TierTag';
-import { POSSIBLE_MATCHES } from '@/lib/tiers';
-import { displayName, raceFinish, searchWords, runnerDuration, runnerLists, type RunnerList, type RunnerManifest, type RunnerProfile, type RunnerRace } from '@/lib/runner-search';
+import { POSSIBLE_MATCHES, linkQuietWords } from '@/lib/tiers';
+import { displayName, raceFinish, searchWords, runnerDuration, runnerLink, runnerLists, type RunnerList, type RunnerManifest, type RunnerProfile, type RunnerRace } from '@/lib/runner-search';
 import { NO_COPIES, RecordedDetails, RunnerRecordDetails, analysed, raceLabel, showsLinkWords } from './records';
 
 // A runner's profile as /runners lists it (lookup version 2): the name forms on record, then marathons and half
@@ -35,6 +35,12 @@ function linkKey(own: readonly RunnerRace[]): string {
   if (high === 0) return ' is shown on each row.';
   if (high < own.length) return ': High unless the row says otherwise.';
   return own.length === 1 ? ': High.' : ': High for every race.';
+}
+
+/** The link's words every possible match of a list shares ("Low"), or null where they differ: said once, not on each row. */
+function sharedLink(races: readonly RunnerRace[]): string | null {
+  const words = new Set(races.map(race => { const { confidence, screened } = runnerLink(race.link); return linkQuietWords(confidence, { keyed: false, reason: screened ? race.screen : null }); }));
+  return races.length > 1 && words.size === 1 ? [...words][0] : null;
 }
 
 type RowProps = { manifest: RunnerManifest; copyEditions: readonly CopyEdition[]; selected: ReadonlySet<string>; onToggle: (race: RunnerRace) => void };
@@ -97,8 +103,8 @@ export default function ProfileView({ profile, manifest, opened, copyEditions = 
         {list.own.length > 0 && <Rows races={list.own} linked={several} names={names} {...row} />}
         {list.possible.length > 0 && <div className="runner-possible-block">
           <h4 id={`${id}-possible`} className="runner-possible-h">{POSSIBLE_MATCHES}</h4>
-          <p className="runner-note">{list.own.length ? 'Not joined to the results above. ' : ''}Tick one only if you recognize it. Each shows its <TierTerm>results</TierTerm> label and its <LinkTerm>link confidence</LinkTerm>.</p>
-          <Rows races={list.possible} linked possible names={names} {...row} />
+          <p className="runner-note">{list.own.length ? 'Not joined to the results above. ' : ''}Tick one only if you recognize it. {sharedLink(list.possible) ? <><LinkTerm>Link confidence</LinkTerm>: {sharedLink(list.possible)} for all. Each shows its <TierTerm>results</TierTerm> label.</> : <>Each shows its <TierTerm>results</TierTerm> label and its <LinkTerm>link confidence</LinkTerm>.</>}</p>
+          <Rows races={list.possible} linked={!sharedLink(list.possible)} possible names={names} {...row} />
         </div>}
       </section>;
     })}

@@ -37,9 +37,9 @@
    does not change the line box), so "Sustained slowdown" sits level with its neighbour's label. */
 .tool-stat-label .term-link, .tool-ledger dt .term-link, .tool-cells dt .term-link { display: inline; padding-block: 14px; }
 
-/* ---------- The workspace: the answer, the inputs, then the rest of the result ---------- */
-/* The analyses' grammar (answer, then Make it yours): the night card for the example comes first, the inputs that make it
-   the visitor's own follow it, then everything else the result holds. Both result parts are .tool-results, left out of
+/* ---------- The workspace: the inputs, the answer, then the rest of the result ---------- */
+/* A tool opens on its main field (the site-ten spec, section 10, item 4; December 22, 2026: on six tools the example's card
+   had come first and the field sat up to 794 px down), then the night card, the secondary fields, and everything else. Both result parts are .tool-results, left out of
    session replays. From 900 px the inputs are the sticky left column and the card heads the right one, as before. */
 .tool-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); align-items: start; }
 .tool-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); min-width: 0; }
@@ -50,6 +50,8 @@
 .tool-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-content: start; margin: 0; padding: var(--s-4) 0 0; border-top: 1px solid var(--rule); min-width: 0; }
 .tool-inputs > * { grid-column: 1 / -1; margin: 0; min-width: 0; }
 .tool-inputs > .is-half { grid-column: auto; }
+/* The secondary fields under the result card (ui.tsx useSecondary): no rule of their own over the first. */
+.tool-inputs.is-more { padding-top: 0; border-top: 0; }
 .tool-inputs > h2 { font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
 
 /* ---------- Fields ---------- */
@@ -185,6 +187,7 @@
 .tool-panel-head .evidence-badge { justify-self: start; }
 .tool-panel-title { margin: 0; max-width: 30ch; font-family: var(--serif); font-optical-sizing: auto; font-size: var(--t-sentence); font-weight: 440; line-height: 1.22; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
 .tool-panel-title em { font-style: italic; color: var(--signal-ink); }
+.tool-panel-kicker { margin: 0; font-family: var(--sans); font-size: var(--t-small); font-weight: 600; line-height: 1.4; color: var(--ink); }
 .tool-panel-meta { margin: 0; max-width: var(--measure); font-size: var(--t-small); line-height: 1.5; color: var(--ink-3); }
 .tool-note { margin: 0; max-width: var(--measure); font-size: var(--t-small); line-height: 1.5; color: var(--ink-3); }
 .tool-note strong { color: var(--ink-2); font-weight: 600; }
@@ -268,12 +271,31 @@
 
 /* ---------- Disclosures inside a tool (Values-style) ---------- */
 .tool-more { border-top: 1px solid var(--rule); }
-.tool-more > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 48px; padding: 0; list-style: none; cursor: pointer; font-size: .9375rem; font-weight: 600; color: var(--ink); }
+.tool-more > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 56px; padding: 0; list-style: none; cursor: pointer; font-size: .9375rem; font-weight: 600; color: var(--ink); }
 .tool-more > summary::-webkit-details-marker { display: none; }
 .tool-more > summary::marker { content: ''; }
 .tool-more > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .tool-more-body { display: grid; gap: var(--s-4); padding-bottom: var(--s-5); }
 .tool-more-body > * { margin: 0; }
+/* A closed fold is one row under one rule: the next fold, or the rule of what follows, closes it with no gap; on a night
+   card the badge line stands 16 px under it. */
+.tool-inputs > .predictor-more + .predictor-more { margin-top: calc(-1 * var(--s-4)); }
+.tool-reading > .tool-more:not([open]) + .tool-reading-foot { margin-top: calc(-1 * var(--s-3)); }
+@supports selector(:has(a)) {
+  .tool-results:has(> .pace-band-print-panel > .pace-band-options:not([open])) > .pace-band-print-panel { margin-bottom: calc(-1 * var(--s-7)); }
+  @media (max-width: 899.98px) { .tool-results:has(> .pace-band-print-panel > .pace-band-options:not([open])) > .pace-band-print-panel { margin-bottom: calc(-1 * var(--s-6)); } }
+  @media (max-width: 599.98px) { .tool-results:has(> .pace-band-print-panel > .pace-band-options:not([open])) > .pace-band-print-panel { margin-bottom: calc(-1 * var(--s-5)); } }
+  @media (max-width: 899.98px) { .tool-workspace > .is-more:has(> details:last-child:not([open])) { margin-bottom: calc(-1 * var(--s-6)); } }
+  @media (max-width: 599.98px) { .tool-workspace > .is-more:has(> details:last-child:not([open])) { margin-bottom: calc(-1 * var(--s-5)); } }
+}
+/* Copy link belongs to the card above it: one small step under it, not a section's gap. */
+.tool-answer > .tool-copy { margin-top: calc(-1 * var(--s-5)); }
+@media (min-width: 900px) { .tool-answer > .tool-copy { margin-top: calc(-1 * var(--s-6)); } }
+/* The closed "How these were measured" row before the end strip: the strip's own rule closes it. */
+.tool-page .values-how.is-door { border-bottom: 0; }
+/* A closed table fold directly over it is one row under one rule, as any two folds are. */
+.tool-results > .values:not([open]) + .values-how.is-door { margin-top: calc(-1 * var(--s-6)); }
+@media (min-width: 900px) { .tool-results > .values:not([open]) + .values-how.is-door { margin-top: calc(-1 * var(--s-7)); } }
 
 /* ---------- The goal bar (phones) ---------- */
 .tool-goalbar { display: none; }
@@ -344,6 +366,13 @@
      of the result stay one gap apart. A workspace without an answer slot places its results in the first free cell. */
   .tool-workspace { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: var(--s-7); }
   .tool-workspace > .tool-inputs { grid-column: 1; grid-row: 1 / span 2; }
+  /* Before the page's script moves the secondary fields into the column they are set in it: the row between takes what the
+     card is taller than the main fields, so they stand where they will stay. */
+  .tool-workspace.has-more { grid-template-rows: auto 1fr auto; row-gap: 0; }
+  .tool-workspace.has-more > .tool-inputs { position: static; grid-row: 1; max-height: none; background: none; }
+  .tool-workspace > .tool-inputs.is-more { grid-row: 2 / span 2; margin-top: var(--s-2); }
+  .tool-workspace.has-more > .tool-answer { grid-row: 1 / span 2; }
+  .tool-workspace.has-more > .tool-answer ~ .tool-results { grid-row: 3; margin-top: var(--s-7); }
   .tool-workspace > .tool-answer { grid-column: 2; grid-row: 1; }
   .tool-workspace > .tool-answer ~ .tool-results { grid-column: 2; grid-row: 2; }
   /* Sticky beside the results; never taller than the window, so keyboard focus can always be scrolled into view. */

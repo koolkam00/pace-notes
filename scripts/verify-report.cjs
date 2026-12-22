@@ -42,6 +42,8 @@ const links = require('../lib/tools/links.ts');
 const splits = require('../lib/tools/splits.ts');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
+const { ResultCard: SplitResult } = require('../components/tools/SplitCheck.tsx');
+let sameVerdict = 0;
 const { ReportCard, EVIDENCE_HREF, SLOWDOWN_HREF } = require('../components/report/RaceReport.tsx');
 /** Method copy the card no longer carries (October 16, 2026: it is on /methodology). */
 const METHOD_COPY = /doi:|Published slowdown method|by the published definition|Calculated from|Source:|Higher means|ties count halfway|the starting-pace analysis|nearest of six|an observed share|Editions are pooled|chosen by how their races ended|modell?ed weather|personal exposure|supplied|historical validity|not an adjustment|25% slower|dashed line/i;
@@ -186,6 +188,13 @@ for (const scope of index.scopes) {
           const html = renderToStaticMarkup(React.createElement(ReportCard, { id: 'r', model, units, level: 1, gender, dropped: null, retryComparison: () => {}, retryType: () => {} }));
           const text = html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&#39;/g, '\'').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
           assert.ok(text.includes(`${c.n.toLocaleString('en-US')} ${c.label}`), 'the comparison names its finishes and its group');
+          // December 22, 2026 (review round 2, split-check-report-disagree): one race has one verdict. The split check named
+          // the slowest of the 5K sections alone while the report counted 40K to the finish, so the two pages named two
+          // sections for one race. Both now say lib/report-verdict.ts timesVerdict: same section, same percentage.
+          const check = renderToStaticMarkup(React.createElement(SplitResult, { reading, units, isExample: false, finish: times[8] })).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+          const section = text.match(/Slowest (from (?:\d+K to \d+K|40K to the finish)): ([\d.]+)% slower than/);
+          if (section) { assert.ok(check.includes(`Slowest ${section[1]}`) && check.includes(`+${section[2]}%`), `the split check names another section or change than the report (${section[0]})`); sameVerdict += 1; }
+          else assert.doesNotMatch(check, /Slowest from/, 'the split check names a slowest section the report does not');
           for (const g of c.groups) assert.ok(text.includes(`${g.name} · ${g.n.toLocaleString('en-US')} finishes`), `${g.name}: its finishes, on one line`);
           // One name for the group without a sustained slowdown, the measure's own words, as the goal pages and the pace
           // band say it (round 5): never "held pace", which a finish without one may not have done.
@@ -338,4 +347,5 @@ assert.equal(report.REPORT_IMAGE_NAME, 'pace-notes-race-report.png'); ok();
   ok(5);
 }
 
+assert.ok(sameVerdict >= 20, 'too few races compared between the split check and the report');
 console.log(`Race report checks passed (${checks}, ${((Date.now() - started) / 1000).toFixed(1)} s): link forms (typed with its comparison group, from a record with s, course and via only), the same window, groups, pacing type and opening group as the split check on ${compared} published windows across every course and recorded gender (${unpublished} unpublished ones say so), every data block with its finishes and cohort, no group under 100 finishes, no "you", rank, percentile or record in the card or the image, no definition, citation or method line (the term and the badges link to /methodology), and the units shown.`);

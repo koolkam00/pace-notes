@@ -69,7 +69,7 @@
   .course-chooser .tool-results { display: contents; }
   .course-chooser .tool-workspace > .tool-inputs { position: static; grid-column: 1; grid-row: 1; max-height: none; overflow: visible; }
   .course-chooser .tool-results > * { grid-column: 2; }
-  .course-chooser .tool-results > .course-chooser-list, .course-chooser .tool-results > .tool-share { grid-column: 1 / -1; }
+  .course-chooser .tool-results > .course-chooser-list, .course-chooser .tool-results > .values-how { grid-column: 1 / -1; }
   .cc-row { grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr) 3.5rem 14px; grid-template-areas: 'name bar share plan' 'sub sub sub .'; }
 }
 @media (min-width: 1180px) {

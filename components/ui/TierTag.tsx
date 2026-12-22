@@ -74,10 +74,12 @@ export function LinkMark({ confidence, keyed, link = true, className }: { confid
  * the identity file left without a runner key, pass its `not_keyed_reason` and the text says why ("High · recorded ages
  * differ"). Nothing for a result with no link.
  */
-export function LinkTier({ confidence, keyed, reason, className }: { confidence: string | null; keyed?: boolean; reason?: string | null; className?: string }) {
+export function LinkTier({ confidence, keyed, reason, labelled = false, className }: { confidence: string | null; keyed?: boolean; reason?: string | null; className?: string;
+  /** Show "Link confidence:" before the words, where no column or line beside them says what they describe. */
+  labelled?: boolean }) {
   const words = linkQuietWords(confidence, { keyed, reason });
   // "High" alone does not say what is high: a screen reader hears what the words describe.
-  return words && confidence ? <span className={className ? `tier-quiet ${className}` : 'tier-quiet'} data-link-tier={confidence}><span className="sr-only">Link confidence: </span>{words}</span> : null;
+  return words && confidence ? <span className={className ? `tier-quiet ${className}` : 'tier-quiet'} data-link-tier={confidence}><span className={labelled ? undefined : 'sr-only'}>Link confidence: </span>{words}</span> : null;
 }
 
 /**

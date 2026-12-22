@@ -4,6 +4,8 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type R
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { Choice, CopyLink, DataState, EvidencePanel, ExampleNote, ReadingFoot, Stat } from '@/components/tools/ui';
+import useSecondary from '@/components/tools/useSecondary';
+import HowLink from '@/components/ui/HowLink';
 import TimeField from '@/components/tools/TimeField';
 import KeypadHint from '@/components/KeypadHint';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -221,7 +223,8 @@ function RaceTimeField({ id, label, value, rejected, km, onChange, error, hint, 
   onEditing?: (editing: boolean) => void;
 }) {
   return <TimeField id={id} label={label} value={value} rejected={rejected} onChange={onChange} {...raceRange(km)} reader={(text) => parseRaceTime(text, km)}
-    format={fmtTime} error={error} hint={hint} large={large} optional={optional} inputRef={inputRef} onEditing={onEditing} result="prediction"
+    format={fmtTime} error={error} hint={hint} big={large} optional={optional} inputRef={inputRef} onEditing={onEditing} result="prediction"
+    {...(large ? { step: km !== null && km < 15 ? 10 : 60, stepNames: km !== null && km < 15 ? ['Ten seconds quicker', 'Ten seconds slower'] as [string, string] : ['One minute quicker', 'One minute slower'] as [string, string], stepStart: 115 * 60 } : {})}
     placeholder={large ? '1:55:00' : 'h:mm:ss'} />;
 }
 
@@ -562,6 +565,7 @@ function ObservedPanel({ indexSha, proj, est, looks, units: _units }: {
             <>
               {/* What the estimate means for finishes that ran it: how few got under it, and where half of them had
                   finished. The chart's orange is that share (its bars left of the dashed line); the median is ink. */}
+              <p className="tool-panel-kicker">What runners actually ran</p>
               <p className="tool-nugget-text" id="predictor-data-title">
                 On {fmtShort(T)} pace at 20K, <em>{shareText}</em> got under {fmtShort(T)}; their median was {fmtShort(q[i50])}.
               </p>
@@ -691,7 +695,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
       const r = est.range;
       rows.push({
         // The card above gives the range; its row names the median, the tick on the bar.
-        key: 'range', label: 'The typical range', detail: 'recreational runners',
+        key: 'range', label: 'The published range', detail: 'recreational runners',
         value: `median ${fmtTime(r.median)}`, kind: 'range', lo: r.low, mid: r.median, hi: r.high, tone: 'violet',
         tip: [`${fmtTime(r.low)} to ${fmtTime(r.high)}`, `Median estimate ${fmtTime(r.median)} · ${pace(r.median)}`],
       });
@@ -749,39 +753,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
     return () => window.clearTimeout(id);
   }, [summary, ready]);
 
-  return (
-    <div className="predictor">
-      <div className="tool-workspace">
-        {/* The answer first (the analyses' grammar): the range for the example race, then the race that makes it yours. */}
-        <div className={`tool-results tool-answer${held ? ' predictor-held' : ''}`} aria-busy={held ? true : undefined}>
-          {!est ? (
-            <p className="tool-empty">{emptyText}</p>
-          ) : (
-            /* Every estimate's figure sits inside the research card (one source, one badge at its foot), so no unbadged
-               published-research block stands between it and the Pace Notes data panel. */
-            /* The card is published research only and ends on its one badge (critic round 4: a Pace Notes data line on it
-               combined two kinds of evidence and put two answers on the first screen); the data beat below has its own. */
-            <Headline est={est} dist={dist1} units={units} example={isExample}>
-              {/* Every estimate folds away: the range is the answer, the formulas behind it are a tap below. */}
-              <details className="tool-more predictor-methods" id="predictor-methods">
-                <summary>Every estimate, side by side</summary>
-                <div className="tool-more-body">
-                  <MethodChart rows={rows} fuzzy={!!est.range && est.range.extrapolation === 'shorter'} label={chartLabel} />
-                </div>
-              </details>
-            </Headline>
-          )}
-        </div>
-
-        <form className="tool-inputs predictor-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Finish-time predictor inputs">
-          <h2>Your recent race</h2>
-          <DistanceChips labelId={`${uid}-d1`} label="Distance" quiet value={dist1.key} onPick={pickDistance} />
-          {dist1.key === 'custom' ? (
-            <DistanceField id={`${uid}-km1`} label="Race distance" km={dist1.typedKm} units={units} suffix={units} hint={snapHint(dist1)}
-              onChange={(km) => setQ({ d: 'custom', km: km === null ? '' : String(km) })} />
-          ) : null}
-          <RaceTimeField id={`${uid}-t1`} label="Finish time" large value={race1.ok ? t1 : null} rejected={race1.ok ? '' : q.t} km={dist1.km} error={race1Error} onEditing={setTyping}
-            onChange={(s) => { if (s !== null) { setConverted(null); setQ({ t: fmtTime(s) }); } }} hint={timeHint} />
+  const more = useSecondary(<>
           <div className="tool-field predictor-target">
             <span className="tool-label" aria-hidden="true">Predict</span>
             {/* The recent race's own distance is not a prediction, so it is not offered (a greyed option read as broken). */}
@@ -801,7 +773,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
                 <DistanceField id={`${uid}-km2`} label="Race distance" km={dist2.typedKm} units={units} suffix={units} hint={snapHint(dist2)}
                   onChange={(km) => setQ({ d2: 'custom', km2: km === null ? '' : String(km) })} />
               ) : null}
-              <RaceTimeField id={`${uid}-t2`} label="Finish time" large optional value={race2?.ok ? t2 : null} rejected={race2?.ok ? '' : q.t2} km={dist2.km} inputRef={race2Ref}
+              <RaceTimeField id={`${uid}-t2`} label="Finish time" optional value={race2?.ok ? t2 : null} rejected={race2?.ok ? '' : q.t2} km={dist2.km} inputRef={race2Ref}
                 error={race2 && !race2.ok ? race2.message : est?.personal && 'error' in est.personal ? est.personal.error : null}
                 hint={race2?.ok && t2 !== null ? `Read as ${spoken(t2)} · ${fmtPace(race2.seconds / race2.km, units)}.` : undefined}
                 onChange={(s) => setQ({ t2: s === null ? '' : fmtTime(s), d2: q.d2 || dist2.key })} />
@@ -844,7 +816,49 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
               ) : null}
             </div>
           </details>
+  </>, 'More about the prediction', 'predictor-inputs');
+
+  return (
+    <div className="predictor">
+      <div className={`tool-workspace${more.under ? ' has-more' : ''}`}>
+        <form className="tool-inputs predictor-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Finish-time predictor inputs">
+          <h2>Your recent race</h2>
+          <DistanceChips labelId={`${uid}-d1`} label="Distance" quiet value={dist1.key} onPick={pickDistance} />
+          {dist1.key === 'custom' ? (
+            <DistanceField id={`${uid}-km1`} label="Race distance" km={dist1.typedKm} units={units} suffix={units} hint={snapHint(dist1)}
+              onChange={(km) => setQ({ d: 'custom', km: km === null ? '' : String(km) })} />
+          ) : null}
+          <RaceTimeField id={`${uid}-t1`} label="Finish time" large value={race1.ok ? t1 : null} rejected={race1.ok ? '' : q.t} km={dist1.km} error={race1Error} onEditing={setTyping}
+            onChange={(s) => { if (s !== null) { setConverted(null); setQ({ t: fmtTime(s) }); } }} hint={timeHint} />
+          {more.inside}
         </form>
+
+        {/* The race first (the site-ten spec, section 10, item 4), then its range; what to predict and the optional second
+            race and training follow the card on a phone and the race in the left column from 900 px. */}
+        <div className={`tool-results tool-answer${held ? ' predictor-held' : ''}`} aria-busy={held ? true : undefined}>
+          {!est ? (
+            <p className="tool-empty">{emptyText}</p>
+          ) : (
+            /* Every estimate's figure sits inside the research card (one source, one badge at its foot), so no unbadged
+               published-research block stands between it and the Pace Notes data panel. */
+            /* The card is published research only and ends on its one badge (critic round 4: a Pace Notes data line on it
+               combined two kinds of evidence and put two answers on the first screen); the data beat below has its own. */
+            <>
+            <Headline est={est} dist={dist1} units={units} example={isExample}>
+              {/* Every estimate folds away: the range is the answer, the formulas behind it are a tap below. */}
+              <details className="tool-more predictor-methods" id="predictor-methods">
+                <summary>Every estimate, side by side</summary>
+                <div className="tool-more-body">
+                  <MethodChart rows={rows} fuzzy={!!est.range && est.range.extrapolation === 'shorter'} label={chartLabel} />
+                </div>
+              </details>
+            </Headline>
+            <CopyLink />
+            </>
+          )}
+        </div>
+
+        {more.under}
 
         <div className={`tool-results${held ? ' predictor-held' : ''}`} aria-busy={held ? true : undefined}>
           <p className="sr-only" role="status">{announce}</p>
@@ -860,6 +874,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
                 : <ObservedPanel indexSha={indexSha} proj={proj} est={est} looks={looks} units={units} />}
               {/* A half outside the half panel's range reads the 20K panel; this line says why the half reading is not there. */}
               {!linked && half && halfSeconds !== null ? <p className="tool-note predictor-half-range">{outOfRangeSentence(half)}</p> : null}
+              <HowLink href="/methodology#tools-predictor" door />
               {/* One way forward: the chapter's next card (the planner); Copy link sits under the card. */}
             </>
           ) : null}
@@ -873,7 +888,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
 function summaryText(est: Estimates): string {
   if (est.range) {
     const r = est.range;
-    return `Marathon: typical range ${fmtTime(r.low)} to ${fmtTime(r.high)}, median estimate ${fmtTime(r.median)}, classic formula ${fmtTime(est.riegel)}.`;
+    return `Marathon: published range ${fmtTime(r.low)} to ${fmtTime(r.high)}, median estimate ${fmtTime(r.median)}, classic formula ${fmtTime(est.riegel)}.`;
   }
   const name = est.target.key === 'half' ? 'Half marathon' : est.target.label;
   if (est.daniels === null) return `${name}: ${fmtTime(est.riegel)}.`;
@@ -907,8 +922,8 @@ function Headline({ est, dist, units, example, children }: { est: Estimates; dis
       <section className="tool-reading night predictor-headline" aria-label="Your estimate">
         {/* The range's median is named here, in the whole minute the data beat below reads (4:11:41 is 4:11), so the beat's
             "On 4:11 pace at 20K" points back to a number on this card. */}
-        {head(<><span className="sr-only">Typical recreational range: </span>{a}<span className="predictor-to">–</span>{b}</>,
-          `The typical recreational range${r.extrapolation === 'shorter' ? ', less certain from a shorter race' : ''}, median ${fmtShort(goalMinute(r.median))} (${pace(r.median)}).`)}
+        {head(<><span className="sr-only">Published range: </span>{a}<span className="predictor-to">–</span>{b}</>,
+          `Published formula: the range for recreational runners${r.extrapolation === 'shorter' ? ', less certain from a shorter race' : ''}, median ${fmtShort(goalMinute(r.median))} (${pace(r.median)}).`)}
         {children}
         {/* Copy link on the result it shares, in the card's foot (round 6: it sat alone on a row under the data). */}
         <ReadingFoot badge={<EvidenceTag kind="research" />} />
@@ -918,7 +933,7 @@ function Headline({ est, dist, units, example, children }: { est: Estimates; dis
   if (est.daniels === null) {
     return (
       <section className="tool-reading night predictor-headline" aria-label="Your estimate">
-        {head(fmtTime(est.riegel), 'One classic formula only: the fitness equations are not applied at walking speed.')}
+        {head(fmtTime(est.riegel), 'One published formula only: the fitness equations are not applied at walking speed.')}
         {children}
         {/* Copy link on the result it shares, in the card's foot (round 6: it sat alone on a row under the data). */}
         <ReadingFoot badge={<EvidenceTag kind="research" />} />
@@ -930,7 +945,7 @@ function Headline({ est, dist, units, example, children }: { est: Estimates; dis
   const [a, b] = rangeText(lo, hi);
   return (
     <section className="tool-reading night predictor-headline" aria-label="Your estimate">
-      {head(a === b ? a : <>{a}<span className="predictor-to">–</span>{b}</>, 'Both classic formulas hold up well for races up to the half marathon.')}
+      {head(a === b ? a : <>{a}<span className="predictor-to">–</span>{b}</>, 'Two published formulas; both hold up well for races up to the half marathon.')}
       {children}
       <ReadingFoot badge={<EvidenceTag kind="research" />} />
     </section>

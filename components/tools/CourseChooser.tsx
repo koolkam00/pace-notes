@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import Arrow from '@/components/ui/Arrow';
+import HowLink from '@/components/ui/HowLink';
 import { CopyLink, DataState, GoalBar, ReadingFoot } from '@/components/tools/ui';
 import GoalField from '@/components/tools/GoalField';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
@@ -246,7 +247,18 @@ export default function CourseChooser({ sha, screened }: {
     <div className="course-chooser">
       <p className="sr-only" role="status">{srStatus}</p>
       <div className="tool-workspace">
-        {/* The answer first (the analyses' grammar): the spread for the example goal, then the goal that makes it yours. */}
+        <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Course chooser goal">
+          <h2>Your goal</h2>
+          {/* The goal control every goal tool shares (a typed goal snaps to the published 5-minute grid, and the note
+              under it says so); the − / + buttons step a grid goal at a time. */}
+          <GoalField className="course-chooser-goal" id="course-chooser-goal" value={typed} {...fieldRange}
+            step={step * 60} stepNames={[`${step} minutes quicker`, `${step} minutes slower`]} stepStart={DEFAULT_GOAL * 60} result="courses"
+            onChange={(sec) => { if (sec !== null) setQ({ goal: fmtGoal(sec) }); }}
+            hint={`Type 4 or 345. From ${hm(range[0])} to ${hm(range[1])}, in ${step}-minute steps.`} />
+          {note ? <p className="tool-field-hint">{note}</p> : null}
+        </form>
+
+        {/* The goal first (the site-ten spec, section 10, item 4), then the spread of the courses at it. */}
         <div className="tool-results tool-answer">
           <DataState error={error} loading={!data && !error}>
             {data && noGoal ? <p className="tool-empty">Choose a goal from {hm(range[0])} to {hm(range[1])} to see how finishes at that pace held up on each course.</p>
@@ -278,17 +290,6 @@ export default function CourseChooser({ sha, screened }: {
           </DataState>
           {error && retry ? <button type="button" className="btn btn-secondary is-compact course-chooser-retry" onClick={retryLoad}>Try again</button> : null}
         </div>
-
-        <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Course chooser goal">
-          <h2>Your goal</h2>
-          {/* The goal control every goal tool shares (a typed goal snaps to the published 5-minute grid, and the note
-              under it says so); the − / + buttons step a grid goal at a time. */}
-          <GoalField className="course-chooser-goal" id="course-chooser-goal" value={typed} {...fieldRange}
-            step={step * 60} stepNames={[`${step} minutes quicker`, `${step} minutes slower`]} stepStart={DEFAULT_GOAL * 60} result="courses"
-            onChange={(sec) => { if (sec !== null) setQ({ goal: fmtGoal(sec) }); }}
-            hint={`Type 4 or 345. From ${hm(range[0])} to ${hm(range[1])}, in ${step}-minute steps.`} />
-          {note ? <p className="tool-field-hint">{note}</p> : null}
-        </form>
 
         <div className="tool-results">
           {data && !noGoal ? (
@@ -368,6 +369,7 @@ export default function CourseChooser({ sha, screened }: {
               {unpublished.length ? <p className="tool-note">Not published at {goalText}: {unpublished.map(displayCity).join(', ')}.</p> : null}
             </section>
           </div>
+          <HowLink href="/methodology#tools-course-chooser" door />
             </>
           ) : null}
           {data && !noGoal ? (

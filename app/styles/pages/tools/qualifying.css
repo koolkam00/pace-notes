@@ -19,8 +19,9 @@
 /* The privacy note is "Remember"'s second line, under its words (past the 24 px box and its 10 px gap). */
 .qualifying-dates > .qualifying-birth-note { margin-top: calc(var(--s-2) * -1 - 10px); padding-left: 34px; }
 @media (max-width: 299.98px) { .qualifying-dates { grid-template-columns: minmax(0, 1fr); } }
-.qualifying-more { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.qualifying-more > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-2); min-height: 48px; padding: 0 28px 0 0; position: relative; list-style: none; cursor: pointer;
+.qualifying-secondary { display: grid; gap: var(--s-4); min-width: 0; }
+.qualifying-more { border-top: 1px solid var(--rule); }
+.qualifying-more > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-2); min-height: 56px; padding: 0 28px 0 0; position: relative; list-style: none; cursor: pointer;
   font-size: .9375rem; font-weight: 600; color: var(--ink); }
 .qualifying-more > summary::-webkit-details-marker { display: none; }
 .qualifying-more > summary::marker { content: ''; }
@@ -103,9 +104,9 @@
 /* ---------- Every race's own page (the checker and each race page) ---------- */
 .qrace-more { display: grid; gap: var(--s-3); margin: var(--s-7) 0 0; }
 .qrace-more > * { margin: 0; }
-/* What the copied link holds, small, beside the button it is about. */
-.qualifying-share { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); }
-.qualifying-share-note { flex: 1 1 16rem; margin: 0; font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }
+/* What the copied link holds, small, under the button it is about. */
+.qualifying-share { display: grid; gap: var(--s-2); }
+.qualifying-share-note { margin: 0; font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }
 @media print { .qualifying-share-note { display: none; } }
 .qrace-links { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .qrace-links li { margin: 0; border-bottom: 1px solid var(--rule); }

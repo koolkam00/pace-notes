@@ -17,7 +17,7 @@ import { PACE_BAND_INDEX } from '@/lib/tools/pace-band-data';
 import { formatDuration } from '@/lib/tools/time';
 import { MARATHON_KM, distance, type UnitSystem } from '@/lib/units';
 import { approxWords } from '@/lib/nuggets/format';
-import { timesVerdict } from '@/lib/report-shared';
+import { timesVerdict, verdictWords } from '@/lib/report-shared';
 import type { LinkedYear } from '@/lib/report-year';
 import { readSplits } from '@/lib/tools/splits';
 import { sectionLabel } from '@/lib/units';
@@ -155,10 +155,10 @@ export function ReportCard({ id, model, units, level, gender, dropped, retryComp
   const lit = model.sections.map((s) => s.tone === 'qualify');
   const sr = (s: (typeof lines.sections)[number]) => `${s.label}: ${s.split}, ${s.pace}, ${s.change} against the 5–20K pace`;
   const placement = record?.state === 'ok' ? record.placement : null;
-  // One orange thing per card: the sustained-slowdown rows when the race has one (the report's verdict), else the
-  // sentence's accent. Without a record (a typed or shared link) the sentence is the verdict from the times alone.
-  const verdict = timesVerdict(readSplits(model.times));
-  const sentenceClass = `race-report-sentence${slowdown.yes ? ' is-quiet' : ''}`;
+  // The sentence's italic phrase is in signal whichever way the verdict went (December 22, 2026: "No sustained slowdown"
+  // was orange and a slowdown plain, so the race where nothing happened looked like the alarming one); a slowdown's rows
+  // carry the same reading. Without a record (a typed or shared link) the sentence is the verdict from the times alone.
+  const said = verdictWords(timesVerdict(readSplits(model.times)));
   // The first 5K in the one decimal of the lap list's 0–5K row (openingPct, m3, November 20, 2026): level only where
   // that reads 0.0%, so the card and the row never disagree.
   const even = Number(openingPct(opening.fraction).slice(0, -1)) === 0;
@@ -172,23 +172,19 @@ export function ReportCard({ id, model, units, level, gender, dropped, retryComp
           <span className="race-report-average">{lines.pace}</span>
         </p>
         {placement ? (
-          <p className={sentenceClass}>
+          <p className="race-report-sentence">
             {'unavailable' in placement ? placement.unavailable
               : <>Ahead of <em>{count(Math.floor(placement.percentile))} in every 100</em> other {placement.label}.</>}
           </p>
         ) : record ? null : (
-          <p className={sentenceClass}>
-            {verdict.slowdown
-              ? <><em>A sustained slowdown</em> {joinRanges(`from ${kmText(verdict.onsetKm)}, ${verdict.off} off the 5–20K pace.`)}</>
-              : verdict.worst
-                ? <><em>No sustained slowdown</em>: {joinRanges(`the slowest stretch after 20K, ${sectionLabel(model.sections[verdict.worst.index].startKm, model.sections[verdict.worst.index].endKm)}, ran ${verdict.worst.off} off the 5–20K pace.`)}</>
-                : <><em>No sustained slowdown</em>: {joinRanges('every stretch after 20K held the 5–20K pace or better.')}</>}
+          <p className="race-report-sentence">
+            <em>{said.lead} sustained slowdown</em>{said.from} {said.rest}
           </p>
         )}
-        {/* The last mat is named by its distance, 42.2K, not "Finish": beside its 2.2 km split, "Finish 10:40" read as a
-            finish time under the card's own (round 4), and the finish row no longer stands on a total's rule. */}
-        <LapList rows={lines.sections.map((s, i) => ({ mat: i === lines.sections.length - 1 ? `${MARATHON_KM.toFixed(1)}K` : s.mat, split: s.split, pace: s.pace, vs: s.vs, lit: lit[i], sr: sr(s) }))}
-          baseline={paceText(model.baseline, units)} label={`Each mat's split and pace against this race's 5–20K pace${slowdown.yes && slowdown.onsetKm !== null ? `; a sustained slowdown from ${kmText(slowdown.onsetKm)}` : ''}`}
+        {/* Each row names its section ("35–40K", "40K–finish"), the same row names as the runner view's list of the same race
+            (December 22, 2026: the last row read "42.2K", in miles too, and nearly touched its split). */}
+        <LapList by="section" rows={lines.sections.map((s, i) => ({ mat: s.label, split: s.split, pace: s.pace, vs: s.vs, lit: lit[i], sr: sr(s) }))}
+          baseline={paceText(model.baseline, units)} label={`Each section's split and pace against this race's 5–20K pace${slowdown.yes && slowdown.onsetKm !== null ? `; a sustained slowdown from ${kmText(slowdown.onsetKm)}` : ''}`}
           caption={slowdown.yes ? 'Highlighted: the sustained slowdown.' : undefined} />
       </div>
 
@@ -271,7 +267,8 @@ const hmFloor = (seconds: number) => { const m = Math.floor(seconds / 60); retur
 
 /**
  * This race at 20K against each group's median there (a dumbbell list, drawn in HTML so the page carries no chart
- * code): the hollow ring is the group's median, the ink dot this race, the same mark in every row; the first row's gap,
+ * code): the open ring is this race (the site's mark for the reader's own, spec section 0.2), the grey dot the group's
+ * median, the same marks in every row, each named on the first (no key); the first row's gap,
  * the one the heading names, is drawn in ink-2 (the card's one orange is its verdict). Each row is one line of name and
  * count over its track (round 4: four-line labels cramped the rows), and the groups' median finishes are said once
  * under them: groups at the same finish time finish together, which is the point (one was well ahead at 20K). The scale
@@ -296,6 +293,7 @@ function At20({ race, groups, lit, finishSaid = false }: { race: number; groups:
               <i style={{ left: at(Math.min(race, g.at20)), width: at(lo + Math.abs(race - g.at20)) }} />
               <b className="at20-median" style={{ left: at(g.at20) }} />
               <b className="at20-race" style={{ left: at(race) }} />
+              {i === 0 ? <><span className="at20-name is-race" style={{ ['--at' as string]: at(race) }}>This race</span><span className="at20-name is-median" style={{ ['--at' as string]: at(g.at20) }}>Group median</span></> : null}
             </span>
             <span className="at20-value">{ahead(race - g.at20)}</span>
           </li>
@@ -304,7 +302,6 @@ function At20({ race, groups, lit, finishSaid = false }: { race: number; groups:
       <div className="at20-axis" aria-hidden="true"><span className="at20-ends"><span>{hm(lo)}</span><span>{hm(hi)}</span></span><span /></div>
       {/* The groups' finish is said once: in the heading when it leads with it, else here. */}
       {finishSaid ? null : <p className="at20-finish">{finishLine}</p>}
-      <ul className="viz-key at20-key" aria-hidden="true"><li><i className="at20-key-median" />Group median at 20K</li><li><i className="at20-key-race" />This race at 20K</li></ul>
     </figure>
   );
 }

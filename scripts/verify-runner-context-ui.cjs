@@ -82,7 +82,8 @@ for (const units of ['mi', 'km']) {
   // The view leads with the race report's verdict (an even race: no sustained slowdown), the term linked.
   // November 20, 2026 (review m3): the verdict takes the one decimal of the lap list's rows, so the fixture's last
   // stretch, a second slower than the 5–20K pace over 2.195 km, reads as the 0.1% its row says (it read "held").
-  assert.match(html, /No <a [^>]*href="\/methodology#sustained-slowdown"[^>]*>sustained slowdown<\/a>: the slowest stretch after 20K, 40K–finish, ran 0\.1% off the 5–\u2060?20K pace\./);
+  // December 22, 2026 (review round 2): two short sentences, "slower than" in place of "off the pace".
+  assert.match(html.replace(/<!-- -->/g, ''), /No <a [^>]*href="\/methodology#sustained-slowdown"[^>]*>sustained slowdown<\/a>(?:<\/em>)?\. Slowest from 40K to the finish: 0\.1% slower than from 5K to 20K\./);
   assert.match(html, /<span class="sr-only">40K–finish: [^<]*, \+0\.1% against the 5–20K pace<\/span>/, 'the row the verdict names says the same 0.1%');
 }
 const comparison = {
