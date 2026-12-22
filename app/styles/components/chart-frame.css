@@ -182,7 +182,10 @@
 @media (max-width: 899.98px) { .viz-frame .md-only { display: none; } }
 @container (max-width: 599.98px) { .viz-frame .w600 { display: none; } }
 /* A line under the strip in place of a label the plot has room for from 600 px (DotStrip's `lesserLabel`). */
-@container (min-width: 600px) { .viz-frame .viz-caption:has(> .to-600:only-child) { display: none; } }
+@container (min-width: 600px) { .viz-frame .to-600 { display: none; } }
+@supports selector(:has(a)) {
+  @container (min-width: 600px) { .viz-frame .viz-caption:has(> .to-600:only-child) { display: none; } }
+}
 @container (max-width: 479.98px) { .viz-frame .w480 { display: none; } }
 @container (max-width: 419.98px) { .viz-frame .w420 { display: none; } }
 @container (max-width: 359.98px) { .viz-frame .w360 { display: none; } }

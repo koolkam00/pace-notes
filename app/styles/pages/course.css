@@ -3,7 +3,7 @@
    one chart, divided by hairlines, never boxed. Every long table sits in one "All numbers" disclosure. Mobile first; from
    900 px the hero and each beat take two columns (the finding beside its chart). */
 
-.course-page { --course-gap: 24px; padding-bottom: var(--s-6); }
+.course-page { --course-gap: 24px; }
 .course-page .term-link { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .course-page .term-link:hover { text-decoration-style: solid; }
 
@@ -15,31 +15,7 @@
    row of outlined 44 px chips). The section in view is underlined in ink. The row stays on screen: under the header,
    and at the top of the screen while the header is away (under 1000 px it slides off as the reader scrolls down;
    header.css), moving with it. A course page has no reading bar, so nothing else takes that place. ---------- */
-.course-toc {
-  position: sticky; top: var(--header-h); z-index: calc(var(--z-header) - 1);
-  background: var(--paper); box-shadow: 0 0 0 100vmax var(--paper), 0 1px 0 100vmax var(--rule); clip-path: inset(0 -100vmax -1px);
-  transition: top calc(1ms + 279ms * var(--motion)) var(--ease-out);
-}
-.site-header[data-hidden] ~ main .course-toc { top: 0; }
-/* While the row has more to its right (CourseTabs sets data-more), its trailing edge fades, so a tab cut at the
-   screen's edge reads as "more this way". */
-.course-toc ul[data-more] { -webkit-mask-image: linear-gradient(to left, transparent, var(--ink) 56px); mask-image: linear-gradient(to left, transparent, var(--ink) 56px); }
-/* The first tab's words start on the page's left edge: the row steps back by a tab's own 4 px of padding. */
-.course-toc ul { margin-inline: calc(-1 * var(--gutter)); padding-inline: calc(var(--gutter) - 4px) var(--gutter); }
-.course-toc ul {
-  display: flex; gap: 14px; margin-block: 0; padding-block: 0; list-style: none; white-space: nowrap;
-  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-}
-.course-toc ul::-webkit-scrollbar { display: none; }
-.course-toc li { flex: none; margin: 0; }
-.course-toc-tab {
-  display: inline-flex; align-items: center; min-height: 48px; min-width: 44px; padding: 0 4px;
-  font-size: .9375rem; font-weight: 550; color: var(--ink-3); text-decoration: none;
-  transition: color var(--d-quick) var(--ease-out);
-}
-.course-toc-tab:hover { color: var(--ink); text-decoration: none; }
-.course-toc-tab[aria-current] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
-.course-toc-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* The row's own look is components/section-tabs.css. */
 
 /* ---------- Beats: a finding and one chart, a hairline between ---------- */
 .course-beat { padding-top: var(--course-gap); }
@@ -254,7 +230,7 @@
 /* ---------- The foot: the courses paced most like this one, then every course (CourseOthers) ---------- */
 .course-foot { margin-top: var(--s-6); scroll-margin-top: 48px; }
 .course-foot[tabindex="-1"]:focus { outline: none; }
-.course-doors { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--rule); }
+.course-doors { margin: 0; padding: 0; list-style: none; }
 .course-h2 + .course-doors { margin-top: var(--s-4); }
 .course-doors li { margin: 0; border-top: 1px solid var(--rule); }
 .course-door { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; column-gap: var(--s-3); min-height: 52px; padding: 6px 0; color: var(--ink); text-decoration: none; }
@@ -266,12 +242,11 @@
 .course-door:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .course-door:hover .door-go { transform: translateX(3px); color: var(--ink); }
 .course-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.course-foot .page-feedback { margin-top: var(--s-6); }
 @media (min-width: 900px) {
   .course-foot[aria-labelledby] { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: start; }
   .course-foot > .course-h2 { max-width: none; font-size: var(--t-sentence); line-height: 1.22; letter-spacing: -.012em; }
   .course-h2 + .course-doors { margin-top: 0; }
-  .course-foot .page-feedback { grid-column: 1 / -1; }
+  .course-foot .end-strip { grid-column: 1 / -1; }
 }
 
 #plan[tabindex="-1"]:focus { outline: none; }

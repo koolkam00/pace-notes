@@ -1,14 +1,13 @@
 /* /runners (WP6, the redesign spec section 7.12): the chapter line, the H1 and its dek, then the name search as one
    instrument cell, two ways in without a name as 64 px rows, the matches as 56 px rows, a profile's races to tick, a
    selection bar that sticks to the bottom while races are chosen (a quiet row once they are viewed), and the selected
-   races' analysis: the answer on night, then the race in context in three views. From 900 px it is one centred column
-   at one measure. The race report's styles are in pages/report.css. */
+   races' analysis: the answer on night, then the race in context in three views. It is one column at the page's
+   width. The race report's styles are in pages/report.css. */
 
 /* No line over the H1 (one of the menu's five places), so it starts at the plain title's offset. */
-.runner-page { padding-top: var(--s-6); }
+.runner-page { padding-top: var(--head-top); }
 /* Every heading here is set in the redesign's Fraunces: optical size following the size, weight 440. */
 .runner-page h1, .runner-page h2, .runner-page h3, .runner-page h4 { font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440; }
-.runner-head { max-width: 46rem; }
 .runner-head h1 { margin: 0; }
 .runner-dek { margin: var(--s-4) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
 /* The sustained-slowdown term, linked to its definition where the page first uses it (the dek; the pacing heading). */
@@ -17,11 +16,10 @@
 .runner-work { margin-top: var(--s-6); }
 .runner-split, .runner-side, .runner-main, .runner-reading { min-width: 0; }
 .runner-page .chapter-end { margin-top: var(--s-8); }
-/* From 900 px the page is one centred column at one measure (46rem, the race report's): the heading, the search, the
-   two ways in and what the search finds, the selected races' analysis and the closing stack share both edges, so the
-   left edge never jumps between sections. */
+/* The heading, the search, the two ways in and what the search finds, the selected races' analysis and the closing
+   stack share both edges of the page's column, beside the rail from 1180 px (December 22, 2026: a 46rem column had
+   ended 170 px short of the header and the footer). */
 @media (min-width: 900px) {
-  .runner-head, .runner-split, .runner-reading > .runner-analysis, .runner-page .chapter-end { max-width: 46rem; margin-inline: auto; }
   .runner-work { margin-top: var(--s-7); }
 }
 
@@ -256,12 +254,6 @@ label.runner-race-row { cursor: pointer; }
 .rc-multi > h2 { margin: 0; font-family: var(--serif); font-weight: 440; font-size: var(--t-sentence); line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; }
 .rc-multi > .values { margin-top: var(--s-5); }
 .rc-multi > .rc-focus { margin-top: var(--s-4); }
-
-/* From 1180 px /runners sits in the chain's frame beside the chapter rail (components/ChainFrame.tsx): its column keeps
-   its measure but starts at the content column's edge, where every story and analysis starts. */
-@media (min-width: 1180px) {
-  .chain-frame .runner-head, .chain-frame .runner-split, .chain-frame .runner-reading > .runner-analysis, .chain-frame .runner-page .chapter-end { margin-inline: 0; }
-}
 
 /* The report in the view's place: one quiet way back above its card. */
 .rc-report-back { margin: 0 0 var(--s-3); padding-inline: 0; }

@@ -5,24 +5,23 @@
    divide the parts, never boxes: the night card is the one filled surface. No per-tool hue anywhere. */
 
 /* ---------- The page ---------- */
-.tool-page { min-width: 0; padding-bottom: var(--s-7); }
+.tool-page { min-width: 0; }
 .tool-page h1, .tool-page h2, .tool-page h3 { font-variation-settings: normal; }
 .tool-page ul, .tool-page ol { padding-left: 0; }
 .tool-page li + li { margin-top: 0; }
 .tool-page p + p { margin-top: 0; }
 
-.tool-header { display: grid; gap: var(--s-3); max-width: 44rem; padding: var(--page-top) 0 var(--s-6); }
-/* The row keeps the crumbs' 3 px of room for a focus ring, taken back by the margin, so "Tools" starts on the H1's left
-   edge (December 19, 2026: with no margin it sat 3 px to its right). */
+.tool-header { display: grid; gap: var(--s-3); max-width: 44rem; padding: var(--head-top) 0 var(--s-6); }
+.tool-header.has-crumbs { padding-top: var(--page-top); }
+/* A page under another (a race's standards, one goal's pace) names its parent over the title; no other tool has a line
+   (December 22, 2026). The row keeps the crumbs' 3 px of room for a focus ring, taken back by the margin, so the words
+   start on the H1's left edge. */
 .tool-crumbs { margin: 0 -3px; flex-wrap: wrap; color: var(--ink-3); }
-/* The crumb row sits where a Reading's does (its gap to the H1 less the header's own 12 px grid gap), so the tools' H1
-   lands where every chapter template's does (round 5 merge). A hidden crumb row takes its margin with it. A tool the
-   menu names has no crumb row (Plan a race, Compare your finish): its H1 starts 32 px under the header (plan.css, compare.css). */
+/* The crumb row sits where a Reading's does (its gap to the H1 less the header's own 12 px grid gap), so the H1 lands
+   where every template's does (layout.css). A hidden crumb row takes its margin with it. */
 .tool-header > .tool-crumbs { margin-bottom: calc(var(--s-2) - var(--s-3)); }
 @media (max-width: 899.98px) { .tool-header > .tool-crumbs { margin-bottom: calc(-2px - var(--s-3)); } }
 .tool-crumbs .crumb-chapter { min-height: 44px; }
-/* "Tools · Reference · …": the dots at a word space, as inside a chapter crumb. */
-.tool-crumbs.is-plain { gap: 0 .3em; }
 .tool-title { margin: 0; font-family: var(--serif); font-optical-sizing: auto; font-weight: 440; color: var(--ink); max-width: 18ch; }
 .tool-dek { margin: 0; max-width: 34rem; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
 
@@ -332,7 +331,7 @@
   .tool-page svg[viewBox] { max-width: 100%; height: auto; }
   .tool-panel, .tool-reading { break-inside: avoid; }
   .tool-reading { --paper: var(--card); --ink: var(--night); --ink-2: var(--night); --ink-3: var(--night-3); --rule: var(--line); --signal: var(--night); box-shadow: inset 0 0 0 1px var(--night); }
-  .tool-header { padding: 0 0 .6rem; }
+  .tool-header, .tool-header.has-crumbs { padding: 0 0 .6rem; }
   .tool-title { font-size: 1.8rem; }
   .tool-dek, .tool-crumbs { display: none; }
 }
@@ -365,7 +364,7 @@
   .tool-reading { padding: 24px; }
 }
 @media (min-width: 900px) {
-  .tool-header { padding: var(--page-top) 0 var(--s-7); }
+  .tool-header { padding-bottom: var(--s-7); }
   /* The second row takes whatever height the inputs need beyond the card (a flexible track), so the card and the rest
      of the result stay one gap apart. A workspace without an answer slot places its results in the first free cell. */
   .tool-workspace { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: var(--s-7); }
@@ -377,17 +376,7 @@
     /* A scroll cue: a soft edge at the bottom while more of the panel is below, covered once it is scrolled to the end. */
     background: linear-gradient(transparent, var(--paper) 70%) center bottom / 100% 32px no-repeat local, linear-gradient(transparent, var(--rule-strong)) center bottom / 100% 10px no-repeat scroll; }
   .tool-results { gap: var(--s-7); }
-  /* The closing stack starts at the inputs' left edge and spans the workspace, 64 px under it: the next card across
-     both columns, the way back and "How we know" at its two ends, then the feedback row (review round 1, December 19,
-     2026: it sat under the results column alone, so once the inputs ended the left half of the page was empty down to
-     the footer). */
   .tool-page > .chapter-end { margin-top: var(--s-8); }
-  @supports selector(:has(a)) {
-    .tool-page:has(.tool-workspace) > .chapter-end { max-width: none; margin-left: 0; }
-    /* Where the content above the closing stack is one reading column (the course chooser's list, the qualifying
-       checker's race list), the stack keeps that column's measure. */
-    .tool-page:has(.course-chooser) > .chapter-end, .tool-page:has(.qrace-more) > .chapter-end { max-width: var(--measure-figure); margin-left: 0; }
-  }
 }
 
 /* ---------- /tools: index rows (app/styles/components/index-row.css), then the goal pages ---------- */
