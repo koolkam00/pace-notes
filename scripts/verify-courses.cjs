@@ -920,7 +920,8 @@ if (html) {
       const wantDoors = [...near.map((c) => [`/courses/${slugOf(c.city)}`, `${c.city === 'New York' ? 'New York City' : c.city} ${F.pct0(c.slowdown)} had a sustained slowdown`])];
       check(JSON.stringify(doors) === JSON.stringify(wantDoors), where, `the foot's doors ${JSON.stringify(doors)} are not ${JSON.stringify(wantDoors)}`);
       check(/<a\b[^>]*href="\/courses"[^>]*class="chapter-prev"|<a\b[^>]*class="chapter-prev"[^>]*href="\/courses"/.test(foot), where, 'the foot has no way back to every course');
-      check((foot.match(/<h2\b/g) ?? []).length === (near.length ? 1 : 0) && !/class="chapter-(?:end|next)/.test(main), where, 'the foot has a heading over no course, or a chapter card');
+      // The strip's own way back is a `chapter-end-links` line (EndStrip, December 22, 2026); the stack and its card are the whole class names.
+      check((foot.match(/<h2\b/g) ?? []).length === (near.length ? 1 : 0) && !/class="chapter-(?:end|next)[" ]/.test(main), where, 'the foot has a heading over no course, or a chapter card');
     }
     {
     }
@@ -1314,7 +1315,7 @@ if (html) {
     // 2026-12-22 (the site-ten review, round 2): the course page's own top. The place only where the race's name does not say it, and the
     // "Finish times only" label at the end of the same line.
     check(norm(dek) === norm(`${race.place && !name.includes(race.place) ? `${race.place} · ` : ''}${said('race.editions', city)}${rp.with_checkpoint_times === 0 ? ` ${T.FINISH_TIMES_ONLY}` : ''}`), where, `the dek "${dek}"`);
-    check(/^<section class="night course-top/.test(hero) && /<a class="course-back" href="\/courses">/.test(hero) && !/reading-crumbs/.test(body) && !/data-reading/.test(body) && !/class="chapter-(?:end|next)/.test(main), where, 'the top is not the course page\'s, or a chapter kicker, card or reading bar is on the page');
+    check(/^<section class="night course-top/.test(hero) && /<a class="course-back" href="\/courses">/.test(hero) && !/reading-crumbs/.test(body) && !/data-reading/.test(body) && !/class="chapter-(?:end|next)[" ]/.test(main), where, 'the top is not the course page\'s, or a chapter kicker, card or reading bar is on the page');
     check((hero.match(/class="btn btn-primary/g) ?? []).length === 1 && /<a\b[^>]*href="\/tools\/plan"[^>]*>(?:<[^>]+>)*Plan your race</.test(hero), where, 'the hero has not its one action');
     check(/id="finish-times"/.test(hero) === live.filter((e) => typeof e.median_s === 'number').length >= 3, where, 'the median by year is not in the hero');
     const reading = N.getNugget('race.reading', { city });
