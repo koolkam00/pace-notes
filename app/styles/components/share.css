@@ -3,7 +3,8 @@
 .share-actions { display: grid; gap: 10px; }
 
 /* The share row of a chart, a story and a course page (the site-ten spec, section 6; components/share): two or three
-   verbs in one ruled strip across the column; one verb alone is a text button at the left edge, with no strip. */
+   verbs in one ruled strip across the column on a phone, and from 900 px in cells of at most 180 px from the column's
+   left edge, one form on every page; one verb alone is a text button at the left edge, with no strip. */
 .share { margin: var(--s-7) 0 0; }
 .share-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); }
 .share-verb {
@@ -25,5 +26,9 @@
 .share-row.is-single .share-verb:focus-visible, .tool-copy .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
 /* The line under a runner record's row (components/runner/RaceShare.tsx): what the link and the image carry. */
 .share-note { margin: 10px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
+@media (min-width: 900px) {
+  .share-row:not(.is-single) { width: fit-content; max-width: 100%; grid-auto-columns: minmax(0, 180px); }
+  .share-verb { min-height: 52px; }
+}
 @media (max-width: 359.98px) { .share-verb { font-size: .9375rem; } }
 @media (prefers-reduced-motion: reduce) { .share-verb { transition: none; } }

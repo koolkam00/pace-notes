@@ -98,22 +98,11 @@ div.cmp-state p { margin: 0; }
 .cmp-door .arrow-icon { transition: transform var(--d-release) var(--spring); }
 .cmp-door:hover .arrow-icon { transform: translateX(3px); }
 
-/* ---------- The foot: the badge, the disclaimer, and the ruled row of verbs ---------- */
+/* ---------- The foot: the badge, the disclaimer, and the share row (share.css) ---------- */
 .cmp-foot { margin-top: 20px; }
 .cmp-evidence { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-3); min-height: 56px; border-top: 1px solid var(--rule); }
 .cmp-evidence > span { font-size: var(--t-small); color: var(--ink-3); }
 .cmp-evidence a.evidence-badge { display: inline-flex; align-items: center; min-height: 44px; }
-.cmp-verbs.tool-share { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.cmp-page .cmp-verbs button {
-  min-height: 56px; padding: 0 var(--s-2); margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink);
-  font-family: var(--sans); font-size: 1rem; font-weight: 600; cursor: pointer;
-}
-.cmp-page .cmp-verbs button + button { border-left: 1px solid var(--rule); }
-.cmp-page .cmp-verbs button:hover { background: var(--paper-sunk); }
-.cmp-page .cmp-verbs button:active { background: var(--signal-wash); }
-.cmp-page .cmp-verbs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.cmp-page .cmp-verbs button.is-done, .cmp-page .cmp-verbs button.is-done:hover { background: none; color: var(--signal-ink); }
-.cmp-page .cmp-verbs button[aria-disabled='true'] { color: var(--ink-3); cursor: default; }
 
 /* ---------- The sheet: race, sex and age; a group under 100 finishes cannot be chosen ---------- */
 .cmp-filters { display: grid; gap: var(--s-5); padding-top: var(--s-2); }
@@ -150,8 +139,6 @@ div.cmp-state p { margin: 0; }
   .cmp-middle-label { left: 0; width: 100%; margin-left: 0; }
   .cmp-axis span:nth-child(even) { visibility: hidden; } .cmp-axis span:nth-child(even)::before { visibility: visible; }
   .cmp-evidence { padding: 6px 0 10px; }
-  .cmp-verbs.tool-share { grid-auto-flow: row; }
-  .cmp-page .cmp-verbs button + button { border-left: 0; border-top: 1px solid var(--rule); }
 }
 
 /* ---------- From 600 px: the sentence stands beside the figure ---------- */
@@ -162,7 +149,7 @@ div.cmp-state p { margin: 0; }
 }
 
 /* ---------- Desktop: the title over both columns, one ink rule under it, the inputs at the left, the answer at the right,
-   and the badge and verbs in one ruled row under both ---------- */
+   and the badge and the share row under them ---------- */
 @media (min-width: 900px) {
   .cmp-page .tool-header { padding-bottom: var(--s-5); }
   .cmp-page { --cmp-gap: clamp(40px, 6vw, 88px); }
@@ -191,12 +178,9 @@ div.cmp-state p { margin: 0; }
   .cmp-near.is-side > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
   .cmp-near.is-side dd { margin: 0; }
   .cmp-else.is-side .cmp-door { margin-top: 12px; }
-  /* One row under both columns: the badge and the disclaimer at the left, the verbs at the right. */
-  .cmp-foot { grid-area: foot; display: flex; align-items: center; justify-content: space-between; margin-top: 32px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  /* Under both columns: the badge and the disclaimer at the left, the share row from the answer column's left edge. */
+  .cmp-foot { grid-area: foot; display: grid; grid-template-columns: subgrid; align-items: center; margin-top: 32px; }
   .cmp-evidence { justify-content: flex-start; gap: 0 var(--s-5); border-top: 0; }
-  .cmp-verbs.tool-share { grid-auto-columns: auto; margin: 0; border: 0; }
-  .cmp-page .cmp-verbs button { padding: 0 var(--s-5); }
-  .cmp-page .cmp-verbs button:last-of-type { padding-right: 0; }
   /* The choices, open in the column under the row they change. */
   .cmp-inline { padding: var(--s-4) 0 var(--s-2); border-bottom: 1px solid var(--rule); }
   .cmp-inline .cmp-filters { gap: var(--s-4); padding-top: 0; }

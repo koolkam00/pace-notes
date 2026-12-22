@@ -6,5 +6,5 @@ import { useFirstMark } from './Marks.client';
 /** A chart page's action row. The card is drawn for the chart's own mark, so another picked mark (chart 1) has no image to save. */
 export default function ChartActions({ share, ...rest }: ComponentProps<typeof FrameActions>) {
   const first = useFirstMark();
-  return <FrameActions {...rest} share={share && !first ? { ...share, image: null } : share} />;
+  return <FrameActions {...rest} share={first ? share : { ...share, image: null }} />;
 }

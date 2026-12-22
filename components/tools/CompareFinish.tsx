@@ -370,10 +370,11 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
 
       <div className="cmp-foot">
         <div className="cmp-evidence"><EvidenceTag kind="data" /><span>{NOT_A_PREDICTION}</span></div>
-        <div className="cmp-verbs tool-share share-bar no-print">
-          {canShare ? <button type="button" onClick={share}>Share</button> : null}
-          <button type="button" className={copied ? 'is-done' : undefined} onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
-          <button type="button" className={save === 'done' ? 'is-done' : undefined} aria-disabled={save === 'busy' || !s || undefined} onClick={saveImage}>{saveWords}</button>
+        {/* The share row of every page (share.css), drawn here because its image is the answer on show. .share-bar: no edit. */}
+        <div className="share-row share-bar no-print" data-share-row>
+          {canShare ? <button type="button" className="share-verb" onClick={share}>Share</button> : null}
+          <button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
+          <button type="button" className={`share-verb${save === 'done' ? ' is-done' : ''}`} aria-disabled={save === 'busy' || !s || undefined} onClick={saveImage}>{saveWords}</button>
           <span className="sr-only" role="status">{copied ? 'Link copied to the clipboard' : save === 'idle' ? '' : saveWords}</span>
         </div>
       </div>

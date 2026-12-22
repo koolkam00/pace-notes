@@ -68,7 +68,7 @@ const CHECKS = {
   'moved-links': 'No page links a moved address: every link goes straight to where the page moved',
   'social-tags': 'Indexable pages have og:title, og:description, og:image, twitter:card, and og:url equal to the canonical',
   'og-image': 'Every og:image and twitter:image is a file in the export, on the production host, 1200x630',
-  'share-card': 'Every chart, story and page under /courses ends on the share row; while its reading holds, its og:image and twitter:image are its own share card (1200x630) and "Save image" links the card it saves (the 1080x1350 portrait where it has one), both in the export; a page whose card is withdrawn links no image to save and uses no share card',
+  'share-card': 'Every chart, story and page under /courses ends on the share row, and /half has one under its opening figure; while its reading holds, its og:image and twitter:image are its own share card (1200x630) and "Save image" links the card it saves (the 1080x1350 portrait where it has one), both in the export; a page whose card is withdrawn links no image to save and uses no share card',
   duplicates: 'Indexable pages have unique titles and descriptions',
   sitemap: 'sitemap.xml parses, lists exactly the indexable self-canonical pages (sitemapEntries()), with honest lastmod dates',
   'robots-txt': 'robots.txt names the sitemap and blocks only the runner-name folders, in every group (a crawler obeys only the group that names it)',
@@ -521,10 +521,9 @@ for (const page of pages) {
     const card = SHARE_PAGES.get(page.path);
     const rows = (page.html.match(/data-share-row/g) || []).length;
     if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
-    // 2026-12-22: a chart page shares from the row under its plot (components/viz/FrameActions.client.tsx), where
-    // "Save image" is a frame-act, and shows no second copy of the chart; a story and a course keep the panel.
-    const inFrame = /^\/charts\/\d+$/.test(page.path);
-    const saves = [...page.html.matchAll(inFrame ? /<a class="frame-act"[^>]*download[^>]*>/g : /<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '');
+    // 2026-12-22, review round 3: one share row everywhere, so a chart's "Save image" is the same share-verb as a story's
+    // and a course's (for a few hours of the day it was a frame-act in the table's row, in another order and form).
+    const saves = [...page.html.matchAll(/<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '');
     const used = images.map((image) => { try { return new URL(image).pathname; } catch { return image; } });
     if (card) {
       for (const key of ['og:image', 'twitter:image']) {
@@ -555,6 +554,14 @@ for (const page of pages) {
     const rows = (page.html.match(/data-share-row/g) || []).length;
     if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
     if (/<a class="share-verb/.test(page.html) || page.html.includes('class="share-card"')) fail('share-card', where, 'has no share card, but its share row shows or saves an image');
+  }
+  // /half shares from its opening figure, once, and saves that figure's own card while it is drawn (2026-12-22, round 3).
+  else if (page.path === '/half' && !page.notFound) {
+    const rows = (page.html.match(/data-share-row/g) || []).length;
+    if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
+    const want = fs.existsSync(path.join(OUT, 'charts/cards/half-under-2.png')) ? '/charts/cards/half-under-2.png' : '';
+    const saves = [...page.html.matchAll(/<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '').join(', ');
+    if (saves !== want) fail('share-card', where, `"Save image" links ${saves || 'nothing'}, not ${want || 'nothing'}`);
   }
   for (const [key, want] of [['og:image:width', '1200'], ['og:image:height', '630']]) {
     for (const value of page.social[key] || []) if (value !== want) fail('og-image', where, `${key} is ${value}, not ${want}`);
