@@ -1,5 +1,5 @@
 import { UnitLink as Link } from '@/components/UnitsProvider';
-import Arrow from '@/components/ui/Arrow';
+import EndStrip from '@/components/EndStrip';
 import { StoryHero } from '@/components/story/StoryPage';
 import { TierTag, TierTerm } from '@/components/ui/TierTag';
 import { getHalfRaceManifest, readHalfRaces } from '@/lib/half-server';
@@ -47,12 +47,10 @@ export default function HalfRaces() {
             <h2 id="listed-title" className="t-h2 story-beat-title">Listed in full</h2>
             <p className="story-beat-dek">Races with {directory.full_list.min_verified_editions === 3 ? 'three' : directory.full_list.min_verified_editions} or more years labelled <TierTag tier="stamped" link={false} />. Open a race for its years.</p>
           </div>
-          {full.map((race) => <RaceFold key={race.label} race={race} codes={directory.codes} />)}
+          <div className="half-race-folds">{full.map((race) => <RaceFold key={race.label} race={race} codes={directory.codes} />)}</div>
         </section>
 
-        <p className="chapter-end-links">
-          <Link href={HALF_PATH} className="chapter-prev"><Arrow dir="left" /><span><span className="sr-only">Back: </span>{HALF_NAME}</span></Link>
-        </p>
+        <div className="chapter-end"><EndStrip back={{ href: HALF_PATH, label: HALF_NAME, sr: 'Back:' }} /></div>
       </article>
     </div>
   );

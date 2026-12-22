@@ -3,7 +3,7 @@ import FrameActions from '@/components/viz/FrameActions.client';
 import ByUnits from '@/components/ui/ByUnits.client';
 import Values, { HowLink } from '@/components/ui/Values';
 import Arrow from '@/components/ui/Arrow';
-import PageFeedback from '@/components/PageFeedback';
+import EndStrip from '@/components/EndStrip';
 import SharePanel from '@/components/share/SharePanel';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { rich } from '@/components/story/StoryPage';
@@ -57,7 +57,7 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
           : <Link href="/charts" className="chart-pager-prev"><Arrow dir="left" /><span>All {CATALOG.length} charts</span></Link>}
         {next ? <Link href={chartHref(next.number)} className="chart-pager-next"><span><span className="chart-pager-n">Chart {next.number}</span>{titleOf(next)}</span><Arrow /></Link> : <Link href="/charts" className="chart-pager-next"><span>All {CATALOG.length} charts</span><Arrow /></Link>}
       </nav>
-      <PageFeedback />
+      <div className="chapter-end">{/* The first and last chart's pager holds that link already. */}<EndStrip back={prev && next ? { href: '/charts', label: `All ${CATALOG.length} charts` } : null} /></div>
     </div>
   );
 }

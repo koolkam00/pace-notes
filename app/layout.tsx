@@ -40,7 +40,7 @@ export const viewport = {
   ],
 };
 
-// Without JavaScript the header's Menu button, the footer's Motion switch and a guess's Lock it in and Skip
+// Without JavaScript the header's Menu button, the footer's Animations switch and a guess's Lock it in and Skip
 // cannot work, so they are hidden: a plain link to the contents stands in for Menu on a phone (components/SiteHeader.tsx,
 // .nav-fallback; under 300 px, 200% zoom, without its side padding, so it ends at the gutter instead of 3 px past the
 // screen), and a guess shows itself as Skip would (components/ui/GuessFirst.client.tsx): its answer from a <noscript>,

@@ -136,9 +136,8 @@
   .viz-frame.percentile-dots .pd-phone, .viz-frame.era-shift .es-phone { display: none; }
   .viz-frame.percentile-dots .pd-wide, .viz-frame.era-shift .es-wide { display: inline; }
   .story-beat .viz-frame.dot-strip circle { r: 7px; }
-  /* The pick ring grows with the dots, and the strip keeps to the chart frame's 760 px so its steppers sit by its readout. */
+  /* The pick ring grows with the dots; the strip takes the column's width, as every figure in it does (December 22, 2026). */
   .story-beat .viz-frame.dot-strip .scrub-ring { width: 19px; height: 19px; margin: -9.5px 0 0 -9.5px; }
-  .story-beat .viz-frame.dot-strip { max-width: 760px; }
 }
 
 /* Two pairs of bars on one scale: each named, its gap drawn under it; the gap the sentence is about in signal. */
