@@ -142,6 +142,8 @@
 .fold-body ol.methods-rules li + li { margin-top: var(--s-2); }
 .fold-body ol.methods-rules li { scroll-margin-top: calc(var(--header-h) + 16px); }
 .fold-body ol.methods-rules + .fold.is-sub { margin-top: var(--s-4); }
+/* A list of labels that stays open (Link confidence) keeps its last line off the hairline of the fold under it. */
+.methods-badges + .fold.is-sub { margin-top: var(--s-4); }
 
 /* The page's closing line (components/InfoNext.tsx, as on every info page), a beat below the downloads' note. */
 .methods-flow > .info-next { margin-top: var(--s-7); }
