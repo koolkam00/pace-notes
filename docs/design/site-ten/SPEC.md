@@ -134,6 +134,8 @@ Second screen, paper ground: H2 "What do you want to do?" (`--t-h2`), then five 
 
 **Built differently (review round 1, December 19, 2026).** The replay runs the clock to the moment 90% of the sample has finished, not to the last finish, and holds on the first-finish still; a key line over the plot reads "Each dot is one finish, the first to finish at the top."; the orange mark reads "Finishes first" until it reaches the finish. The "Plan a race" row's figure is the count of courses with terrain splits ("{10} courses, hill by hill") and the Courses row reads "{63} race pages", the menu's count and noun (the header round made the noun "race pages" in both, so it says what is counted beside /courses's 804 marathons). Row titles end in an arrow. The title is capped at 3rem on one column and is 3rem to 3.75rem on two. `docs/DESIGN_SYSTEM.md` has the detail.
 
+**Built differently (review round 2, December 22, 2026).** The key line reads "Each dot is a runner, first to finish at the top."; the ring's label carries no distance, and the ring waits whenever its name has no room. "Plan a race" gives the number of courses the form offers ("{28} courses to plan"), "Find a runner" the year of the earliest race in the name search ("{1972} earliest race"), so no row repeats a count the page has given and the planner does not seem to cover 10 races. The finding's bars have the axis title "Finishes in each minute" and the two minutes' counts over the pair; from 900px the finding is as tall as the rows.
+
 **Accessibility.** Order: H1, replay control, course, goal, button, doors. Replay SVG `role="img"` with a label stating the still's reading; its animation is not announced. Row links are whole-row targets.
 
 ---

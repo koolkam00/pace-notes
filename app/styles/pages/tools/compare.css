@@ -13,7 +13,11 @@
 .cmp-among { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; margin-top: 14px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .cmp-among p { margin: 0; min-width: 0; padding: 6px 0; }
 .cmp-among span { display: block; font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
-.cmp-among b { display: block; font-size: 1rem; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.cmp-among b { display: block; font-size: 1rem; font-weight: 600; line-height: 1.35; color: var(--ink); text-wrap: balance; }
+/* A part of the group's line never breaks inside: "ages 30 to 39" goes to the next line whole, its dot with it. */
+.cmp-among b i { font-style: normal; white-space: nowrap; }
+/* A chosen race takes the first line; who is counted stands under it. */
+.cmp-among small { display: block; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); }
 .cmp-page .cmp-among button {
   flex: none; min-width: 48px; min-height: 48px; padding: 0; margin: 0; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink);
   font-family: var(--sans); font-size: .9375rem; font-weight: 600; text-align: right; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer;
@@ -31,7 +35,7 @@
   font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap;
 }
 .cmp-fig small { margin-left: .03em; font-size: .42em; letter-spacing: 0; }
-/* At an end of the scale: "fewer than" or "more than" on the figure's baseline, from the gutter, 8 px before the numeral. */
+/* At an end of the scale: "over" or "under" on the figure's baseline, from the gutter, 8 px before the numeral. */
 .cmp-fig.has-bound { display: flex; align-items: baseline; gap: 8px; margin-left: 0; }
 .cmp-fig-bound { font-family: var(--serif); font-size: var(--t-sentence); font-weight: 440; line-height: 1; letter-spacing: -.01em; color: var(--ink); }
 .cmp-of { margin: 0; max-width: 17em; color: var(--ink); font-variant-numeric: lining-nums; }
@@ -42,8 +46,11 @@ div.cmp-state p { margin: 0; }
 
 /* ---------- The crowd: finishes in each minute from 2:00 to 7:00; quiet is faster, ink is slower, the ring is the time ---------- */
 .cmp-crowd { margin: 22px 0 0; }
-.cmp-axis-title { margin: 0; font-size: var(--t-label); line-height: 1.4; color: var(--ink-2); }
-.cmp-chart { --cmp-plot: clamp(142px, 30vw, 270px); padding-top: 34px; }
+.cmp-axis-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s-2); margin: 0; font-size: var(--t-label); line-height: 1.4; color: var(--ink-2); }
+/* The hint keeps its place when it has gone, so nothing under it moves. */
+.cmp-hint { color: var(--ink-3); transition: opacity calc(1ms + 179ms * var(--motion)) var(--ease-out); }
+.cmp-hint.is-done { opacity: 0; visibility: hidden; }
+.cmp-chart { --cmp-plot: clamp(142px, 30vw, 270px); padding-top: 42px; }
 .cmp-plot { position: relative; height: var(--cmp-plot); border-bottom: 1px solid var(--rule-strong); touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
 .cmp-plot:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--r-xs); }
 .cmp-plot svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
@@ -52,12 +59,13 @@ div.cmp-state p { margin: 0; }
 .cmp-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--rule); }
 .cmp-grid i { position: absolute; right: 0; bottom: 4px; font-style: normal; font-size: .75rem; line-height: 1; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cmp-grid.is-left i { right: auto; left: 0; }
-.cmp-needle { position: absolute; top: -12px; bottom: 0; width: 0; border-left: 1.5px solid var(--ink); margin-left: -.75px; transition: left calc(1ms + 179ms * var(--motion)) var(--ease-out); pointer-events: none; }
-.cmp-you { --x: 50%; position: absolute; top: -12px; left: clamp(7px, var(--x), calc(100% - 7px)); width: 0; height: 0; transition: left calc(1ms + 179ms * var(--motion)) var(--ease-out); pointer-events: none; }
-.cmp-ring { position: absolute; left: 0; top: -12px; width: 14px; height: 14px; margin-left: -7px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--paper); box-sizing: border-box; }
-.cmp-you b { position: absolute; top: -13px; font-size: .8125rem; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cmp-you-faster { right: 13px; font-weight: 400; color: var(--ink-3); }
-.cmp-you-slower { left: 12px; font-weight: 650; color: var(--ink); }
+.cmp-needle { position: absolute; top: -14px; bottom: 0; width: 0; border-left: 1.5px solid var(--ink); margin-left: -.75px; transition: left calc(1ms + 179ms * var(--motion)) var(--ease-out); pointer-events: none; }
+.cmp-you { --x: 50%; position: absolute; top: -14px; left: clamp(10px, var(--x), calc(100% - 10px)); width: 0; height: 0; transition: left calc(1ms + 179ms * var(--motion)) var(--ease-out); pointer-events: none; }
+.cmp-ring { position: absolute; left: 0; top: -20px; width: 20px; height: 20px; margin-left: -10px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--paper); box-sizing: border-box; }
+@media (hover: hover) { .cmp-plot:hover .cmp-ring { background: var(--paper-raised); box-shadow: 0 0 0 3px var(--rule); } }
+.cmp-you b { position: absolute; top: -18px; font-size: .8125rem; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cmp-you-faster { right: 16px; font-weight: 400; color: var(--ink-3); }
+.cmp-you-slower { left: 16px; font-weight: 650; color: var(--ink); }
 /* Near an edge the label on that side has no room and is left out; the figure above and the picture's text say both. */
 .cmp-you.is-near-left .cmp-you-faster, .cmp-you.is-near-right .cmp-you-slower { display: none; }
 .cmp-you.is-near-right .cmp-you-faster { font-weight: 650; color: var(--ink); }
@@ -73,8 +81,9 @@ div.cmp-state p { margin: 0; }
 .cmp-middle-label { position: absolute; top: 12px; left: clamp(5.75rem, var(--mid), calc(100% - 5.75rem)); width: 11.5rem; margin-left: -5.75rem; text-align: center; font-size: .75rem; line-height: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cmp-cap { margin: 6px 0 0; font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
-/* ---------- The neighbours: five minutes each way, a ruled pair ---------- */
+/* ---------- The neighbours: five minutes each way, a ruled pair (two ruled rows in the left column from 900 px) ---------- */
 .cmp-near { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 18px 0 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.cmp-near.is-side { display: none; }
 .cmp-near > div { padding: 14px 0; min-width: 0; }
 .cmp-near > div + div { padding-left: var(--s-4); border-left: 1px solid var(--rule); }
 .cmp-near dt { font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -91,7 +100,7 @@ div.cmp-state p { margin: 0; }
 
 /* ---------- The foot: the badge, the disclaimer, and the ruled row of verbs ---------- */
 .cmp-foot { margin-top: 20px; }
-.cmp-evidence { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; border-top: 1px solid var(--rule); }
+.cmp-evidence { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-3); min-height: 56px; border-top: 1px solid var(--rule); }
 .cmp-evidence > span { font-size: var(--t-small); color: var(--ink-3); }
 .cmp-evidence a.evidence-badge { display: inline-flex; align-items: center; min-height: 44px; }
 .cmp-verbs.tool-share { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
@@ -129,32 +138,65 @@ div.cmp-state p { margin: 0; }
 @media (max-width: 359.98px) {
   .cmp-near dd { font-size: 1rem; }
 }
-
-/* ---------- From 600 px: the field keeps a hand's width and the title grows with the figure ---------- */
-@media (min-width: 600px) and (max-width: 899.98px) {
-  .cmp-form { max-width: 36rem; }
+/* A phone at 200% zoom: every second hour is named (every hour keeps its tick), the two shares stand at the picture's
+   edges above the ring, and the verbs are one column. */
+@media (max-width: 299.98px) {
+  .cmp-chart { padding-top: 60px; }
+  .cmp-you { position: static; }
+  .cmp-ring { left: clamp(10px, var(--x), calc(100% - 10px)); top: -34px; }
+  .cmp-you b { top: -58px; font-size: .75rem; }
+  .cmp-you.is-near-left .cmp-you-faster, .cmp-you.is-near-right .cmp-you-slower { display: block; }
+  .cmp-you-faster { left: 0; right: auto; } .cmp-you-slower { left: auto; right: 0; }
+  .cmp-middle-label { left: 0; width: 100%; margin-left: 0; }
+  .cmp-axis span:nth-child(even) { visibility: hidden; } .cmp-axis span:nth-child(even)::before { visibility: visible; }
+  .cmp-evidence { padding: 6px 0 10px; }
+  .cmp-verbs.tool-share { grid-auto-flow: row; }
+  .cmp-page .cmp-verbs button + button { border-left: 0; border-top: 1px solid var(--rule); }
 }
 
-/* ---------- Desktop: the inputs and the door at the left, the answer at the right under an ink rule ---------- */
+/* ---------- From 600 px: the sentence stands beside the figure ---------- */
+@media (min-width: 600px) {
+  .cmp-lead-row { display: flex; align-items: flex-end; gap: var(--s-5); }
+  .cmp-fig { margin-bottom: 0; }
+  .cmp-of { padding-bottom: 10px; }
+}
+
+/* ---------- Desktop: the title over both columns, one ink rule under it, the inputs at the left, the answer at the right,
+   and the badge and verbs in one ruled row under both ---------- */
 @media (min-width: 900px) {
-  .cmp-page .tool-header { padding-bottom: var(--s-6); }
+  .cmp-page .tool-header { padding-bottom: var(--s-5); }
   .cmp-page { --cmp-gap: clamp(40px, 6vw, 88px); }
   .cmp-root.tool-workspace {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto; column-gap: var(--cmp-gap);
-    grid-template-areas: 'side answer' 'side foot';
+    grid-template-areas: 'side answer' 'foot foot'; border-top: 1.5px solid var(--ink);
   }
-  /* The field stays beside the answer while the answer scrolls. */
-  .cmp-side { grid-area: side; display: block; align-self: start; position: sticky; top: calc(var(--header-h) + 24px); }
-  .cmp-answer.tool-results { grid-area: answer; margin-top: 0; padding-top: 14px; border-top: 1.5px solid var(--ink); }
-  .cmp-else.is-side { display: block; margin-top: 40px; }
-  .cmp-else.is-flow { display: none; }
-  .cmp-foot { grid-area: foot; }
-  .cmp-lead-row { display: flex; align-items: flex-end; gap: var(--s-5); }
-  .cmp-fig { margin-bottom: 0; font-size: 9.5rem; }
-  .cmp-of { padding-bottom: 10px; }
+  /* The field stays beside the answer while the answer scrolls, and the answer beside the choices while they are open. */
+  .cmp-side { grid-area: side; display: block; align-self: start; position: sticky; top: var(--header-h); padding-top: 14px; }
+  .cmp-answer.tool-results { grid-area: answer; align-self: start; position: sticky; top: var(--header-h); margin-top: 0; padding-top: 17px; }
+  .cmp-else.is-side { display: block; margin-top: 32px; }
+  .cmp-else.is-flow, .cmp-near.is-flow { display: none; }
+  .cmp-fig { font-size: 9.5rem; }
   .cmp-chart { --cmp-plot: 240px; }
   .cmp-crowd { margin-top: 28px; }
-  .cmp-near { margin-top: 24px; }
+  .cmp-courses { margin-bottom: 0; }
+  .cmp-near.is-side { display: block; margin: 0; }
+  .cmp-courses + .cmp-near.is-side { margin-top: 24px; }
+  /* With no course sentence the pair follows the group's row, whose own rule serves both, unless the notice stands between. */
+  @supports selector(:has(a)) {
+    .cmp-else.is-side:has(> .cmp-near:first-child) { margin-top: 0; }
+    .cmp-else.is-side:has(> .cmp-near:first-child) > .cmp-near { border-top: 0; }
+    .cmp-form:has(.cmp-notice:not(:empty)) + .cmp-else.is-side:has(> .cmp-near:first-child) > .cmp-near { margin-top: 14px; border-top: 1px solid var(--rule); }
+  }
+  .cmp-near.is-side > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s-4); padding: 13px 0; }
+  .cmp-near.is-side > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+  .cmp-near.is-side dd { margin: 0; }
+  .cmp-else.is-side .cmp-door { margin-top: 12px; }
+  /* One row under both columns: the badge and the disclaimer at the left, the verbs at the right. */
+  .cmp-foot { grid-area: foot; display: flex; align-items: center; justify-content: space-between; margin-top: 32px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .cmp-evidence { justify-content: flex-start; gap: 0 var(--s-5); border-top: 0; }
+  .cmp-verbs.tool-share { grid-auto-columns: auto; margin: 0; border: 0; }
+  .cmp-page .cmp-verbs button { padding: 0 var(--s-5); }
+  .cmp-page .cmp-verbs button:last-of-type { padding-right: 0; }
   /* The choices, open in the column under the row they change. */
   .cmp-inline { padding: var(--s-4) 0 var(--s-2); border-bottom: 1px solid var(--rule); }
   .cmp-inline .cmp-filters { gap: var(--s-4); padding-top: 0; }

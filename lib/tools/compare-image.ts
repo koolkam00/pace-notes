@@ -13,7 +13,7 @@ export const COMPARE_IMAGE_NAME = 'pace-notes-compare.png';
 
 export interface CompareImage {
   title: string; kicker: string;
-  /** "fewer than" or "more than" before the figure, or null. */
+  /** "over" or "under" before the figure, or null. */
   bound: string | null; value: number;
   sentence: string; faster: string; slower: string; note: string;
   dist: CompareDist; drawn: Drawn; minute: number;
