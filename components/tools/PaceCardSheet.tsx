@@ -6,10 +6,7 @@ import Sheet from '@/components/ui/Sheet.client';
 import { paceCardFile, renderPaceCard, savePaceCard, type CardLook } from '@/lib/tools/pace-card';
 import { paceCardAlt, type PaceCardModel } from '@/lib/tools/plan-splits';
 
-const LOOKS: { value: CardLook; label: string; caption: string }[] = [
-  { value: 'night', label: 'Night', caption: 'Night, on a lock screen' },
-  { value: 'paper', label: 'Paper', caption: 'Paper, for bright sun' },
-];
+const LOOKS: { value: CardLook; label: string }[] = [{ value: 'night', label: 'Night' }, { value: 'paper', label: 'Paper' }];
 /** The width from which the panel is a dialog with both looks side by side (plan.css). */
 const WIDE = '(min-width: 900px)';
 
@@ -150,7 +147,7 @@ export default function PaceCardSheet({ open, onClose, model }: { open: boolean;
               // The picture is a second way to press its name, for the pointer: the name under it is the control.
               <figure key={l.value} className={`pace-card-figure${look === l.value ? ' is-chosen' : ''}`} onClick={() => choose(l.value)}>
                 {phone(l.value)}
-                <figcaption>{radio(l, 'pace-card-pick', l.caption)}</figcaption>
+                <figcaption>{radio(l, 'pace-card-pick', l.label)}</figcaption>
               </figure>
             ))}
           </div>

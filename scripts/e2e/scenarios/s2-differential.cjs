@@ -36,7 +36,7 @@ const CASES = {
   'pace-calculator': { path: '/tools/pace-calculator', async drive(page, v, log) { await step(log, 'time', () => type(page, label(page, 'Time'), v.marathon)); } },
   'pace-calculator-url': { path: v => `/tools/pace-calculator?t=${v.marathon}&split=5k` },
   'pace-band': { path: '/tools/pace-band', async drive(page, v, log) {
-    await step(log, 'goal', () => type(page, label(page, 'Goal finish time'), v.hm));
+    await step(log, 'goal', () => type(page, label(page, 'Goal time'), v.hm));
     await step(log, 'gender', () => page.locator('[aria-labelledby="pace-band-gender"] button').nth(v.genderIdx).click());
   } },
   'pace-band-url': { path: v => `/tools/pace-band?goal=${v.hm}&g=${v.genderIdx === 1 ? 'women' : 'men'}&course=boston` },
@@ -44,12 +44,12 @@ const CASES = {
   // courses are ones the page never names by itself (the method note names screened and duplicated editions' courses).
   'plan': { path: '/tools/plan', needles: { A: ['Berlin'], B: ['Rotterdam'] }, async drive(page, v, log) {
     await step(log, 'course', () => page.selectOption('#plan-course', v === V.A ? 'berlin' : 'rotterdam'));
-    // 2026-12-18: the rebuilt planner's large goal field is labelled "Goal time" (the site-ten spec, section 2).
+    // 2026-12-22 (review round 2): one goal field, labelled "Goal time", on every goal tool.
     await step(log, 'goal', () => type(page, label(page, 'Goal time'), v.hm));
   } },
   'plan-url': { path: v => `/tools/plan?course=${v === V.A ? 'berlin' : 'rotterdam'}&goal=${v.hm}`, needles: { A: ['Berlin'], B: ['Rotterdam'] } },
   'course-chooser': { path: '/tools/course-chooser', async drive(page, v, log) {
-    await step(log, 'goal', () => type(page, label(page, 'Goal finish time'), v.hm));
+    await step(log, 'goal', () => type(page, label(page, 'Goal time'), v.hm));
     await step(log, 'sort', () => page.selectOption('#course-chooser-sort', { index: 1 }));
   } },
   'course-chooser-url': { path: v => `/tools/course-chooser?goal=${v.hm}` },
@@ -122,7 +122,7 @@ const CASES = {
     // The dew point waits in the disclosure with the race (it feeds the published-research estimates only).
     await step(log, 'more', () => open(page, 'details.weather-match-more'));
     await step(log, 'dew', () => type(page, '#weather-match-hum', v.dew));
-    await step(log, 'goal', () => type(page, label(page, 'Goal finish time'), v.marathon));
+    await step(log, 'goal', () => type(page, label(page, 'Goal time'), v.marathon));
   } },
   'weather-match-url': { path: v => `/tools/weather-match?temp=${v.temp}&dew=${v.dew}&goal=${v.marathon}` },
   'qualifying': { path: '/tools/qualifying', reload: true, async drive(page, v, log) {

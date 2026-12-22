@@ -108,3 +108,5 @@
 .weather-match-by { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
 .weather-match-by > [role='group'] { flex: 0 1 auto; min-width: 0; }
 .weather-match-by .tool-choice.seg { width: auto; grid-auto-columns: auto; }
+/* The text button starts on the field's own edge. */
+.tool-page .weather-match-widen { padding-inline: 0; }

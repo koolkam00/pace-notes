@@ -102,13 +102,13 @@
 
 /* ---------- The two things to take away, and the link ---------- */
 /* Save pace card with its one line under it, then Print wristband; the two quiet links close the block on its two edges. */
-.plan-actions { display: grid; margin-top: var(--s-4); }
+.plan-actions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: var(--s-4); }
 .plan-actions-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
 .plan-actions-main .btn { width: 100%; }
 .plan-actions-main p { margin: 0 0 var(--s-2); font-size: var(--t-small); line-height: 1.4; text-align: center; color: var(--ink-2); }
 .plan-actions-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-1); }
 /* A row of its own, so Copy link takes no pull into a card's padding (tools.css .tool-copy) but the underline's own. */
-.plan-actions-row .tool-copy { margin: 0 -6px 0 0; }
+.plan-actions-row .tool-copy.tool-share { margin: 0 -6px 0 0; }
 .plan-actions-row .tool-copy-button { font-size: var(--t-small); color: var(--ink); }
 .plan-wristband-more { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-small); font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 4px; white-space: nowrap; }
 .plan-wristband-more:hover { text-decoration-color: currentColor; }
@@ -184,6 +184,8 @@
   .plan-splits-table tbody th, .plan-splits-table td.is-pace { width: auto; }
   .plan-splits-table td.is-clock { width: auto; font-size: 1.0625rem; }
   .plan-strip-names > span, .plan-strip-others > .is-course { display: none; }
+  .plan-actions-row { flex-wrap: wrap; }
+  .plan-splits-lead .nowrap { white-space: normal; }
   .plan-splits-table tr.is-finish td.is-clock { font-size: 1.125rem; }
   .plan-splits-table td.is-pace { padding-right: 6px; font-size: 1rem; }
   .plan-headline-top p:first-child { max-width: 100%; }
@@ -273,8 +275,8 @@
 .pace-card-steps { counter-reset: step; display: grid; gap: var(--s-2); margin: var(--s-5) 0 0; padding: 18px 0 0; border-top: 1px solid var(--rule); list-style: none; }
 .pace-card-steps li { counter-increment: step; display: grid; grid-template-columns: 28px minmax(0, 1fr); margin: 0; font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
 .pace-card-steps li::before { content: counter(step); font-family: var(--figure); font-weight: 660; color: var(--ink); }
-.pace-card-desk { margin: var(--s-4) 0 0; font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
-.pace-card-copy { display: inline; min-height: 0; margin: 0; padding: 12px 0; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; white-space: nowrap; cursor: pointer; }
+.pace-card-sheet .pace-card-desk { margin: var(--s-4) 0 0; font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
+.pace-card-copy { display: block; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; white-space: nowrap; cursor: pointer; }
 .pace-card-copy:hover { text-decoration-color: currentColor; }
 .pace-card-copy:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pace-card-save { position: sticky; bottom: 0; z-index: 2; flex: none; margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); background: var(--paper-raised); }
@@ -297,7 +299,7 @@
   .pace-card-words { grid-column: 1; grid-row: 1; }
   .pace-card-dek { margin: 0; font-size: 1.125rem; }
   .pace-card-looks { grid-column: 2; grid-row: 1 / span 3; display: grid; grid-template-columns: repeat(2, auto); gap: var(--s-6); align-self: center; }
-  .pace-card-save { position: static; grid-column: 1; grid-row: 2; margin: var(--s-6) 0 0; padding: 0; border-top: 0; background: none; }
+  .pace-card-save { position: static; grid-column: 1; grid-row: 2; margin: var(--s-5) 0 0; padding: 0; border-top: 0; background: none; }
   .pace-card-phone { --card-h: clamp(360px, calc(100dvh - 236px), 540px); width: calc(var(--card-h) * 9 / 16); }
   .pace-card-figure { cursor: pointer; }
   .pace-card-figure.is-chosen .pace-card-phone { outline: 3px solid var(--ink); outline-offset: 13px; }

@@ -151,7 +151,7 @@
    card's padding, so the row keeps the badge's height. */
 .tool-reading-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); min-width: 0; }
 .tool-reading-foot.is-copy-only { justify-content: flex-end; }
-.tool-copy { flex: none; margin: -12px -6px -12px 0; }
+.tool-copy.tool-share { flex: none; margin: -12px -6px -12px 0; }
 .tool-page .tool-copy-button { min-height: 44px; padding: 0 6px; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ink-2);
   font-family: var(--sans); font-size: var(--t-label); font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer;
   text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 4px; }

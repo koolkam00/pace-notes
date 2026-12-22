@@ -133,11 +133,11 @@ export function drawPaceCard(ctx: Ctx, model: PaceCardModel, look: CardLook): vo
       tracked(ctx, row.pace, PACE_X, y + 15, -1, 'left', true);
     }
     ctx.fillStyle = row.finish ? c.signal : c.ink;
-    // Every digit on one advance, so the hours, the minutes and the seconds stand in columns down the card; tracking no
-    // tighter than a hundredth of the size.
+    // Every digit on one advance, so the hours, the minutes and the seconds stand in columns down the card. The widest digit's
+    // advance is roomy round a 1 or a 7, so the tracking takes some of it back.
     const size = model.even ? 96 : 82;
     ctx.font = `660 ${size}px ${FIGURE}`;
-    tracked(ctx, row.clock, RIGHT, y + (model.even ? 34 : 29), -size / 100, 'right', true);
+    tracked(ctx, row.clock, RIGHT, y + (model.even ? 34 : 29), -size * .035, 'right', true);
   });
 
   // Foot: the mark and the address, centred.
