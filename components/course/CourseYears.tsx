@@ -57,7 +57,7 @@ export default function CourseYears({ page }: { page: CoursePageData }) {
             extremeLabel={extremeLabel} labelled={labelled}
             grid={grid} axisTitle={`Share of finishes with a sustained slowdown, each edition. Dashed: average year, ${pct(s.slowdown)}.`}
             label={`Sustained slowdown in ${display}, edition by edition, ${span}`} height={132} heightMd={176} signal={reading.guard} />
-          {hollow.length ? <p className="strip-note">Dash: {hollow.length > 1 ? 'years' : 'year'} not counted</p> : null}
+          {hollow.length ? <p className="strip-note">{hollow.length > 1 ? 'Dashes: years' : 'Dash: year'} not counted</p> : null}
         </div>
       ) : null}
     </div>

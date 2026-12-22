@@ -90,7 +90,8 @@ function SignatureViz({ curve, typical, at }: { curve: number[]; typical: number
 /**
  * One row alone is the section's finding (its sentence is the H2), so it gets a chart a runner can read (critic round 5:
  * a 96 × 40 sparkline beside its caption was the smallest mark on the page): the course's pace 5K by 5K against its own
- * average (slower up), the typical course dashed, each line named at its own end, on labelled lines at the average and 5%
+ * average (slower up), the typical course dashed and named in the
+ * axis title (the two lines run too close for a name beside either: at both ends it lay on the other line), on labelled lines at the average and 5%
  * (10%) either side; the section the sentence names washed, its point in signal and, where the sentence gives the gap to
  * the typical course, that gap bracketed with its figure (December 22, 2026, review round 3).
  */
@@ -98,17 +99,15 @@ function ShapeChart({ display, curve, typical, at, gap }: { display: string; cur
   const span = Math.max(2, ...curve.map((v) => Math.abs(v)), ...typical.map((v) => Math.abs(v)));
   const step = span > 11 ? 10 : 5;
   const top = Math.max(step + 1, Math.ceil(span + 1));
-  const courseUp = curve[8] >= typical[8];
   const name = SECTION_BOUNDS[at] ? sectionLabel(...SECTION_BOUNDS[at]) : '';
   return (
     <LineProfile x={curve.map((_, i) => i + 0.5)} xDomain={[-1.1, 9]} yDomain={[-top, top]}
       xTicks={[{ value: 0, label: 'Start' }, { value: 2, label: '10K' }, { value: 4, label: '20K' }, { value: 6, label: '30K' }, { value: 8, label: '40K' }]}
-      title="Slower (+) or quicker (−) than average pace" gridSide="left" gridMax={3} yTicks={[step, 0, -step].map((v) => ({ value: v, label: v ? `${v > 0 ? '+' : '−'}${step}%` : '0' }))} washes={[{ from: at, to: at + 1, fill: true }]}
+      title="Slower (+) or quicker (−) than average pace. Dashed: typical course." gridSide="left" gridMax={3} yTicks={[step, 0, -step].map((v) => ({ value: v, label: v ? `${v > 0 ? '+' : '−'}${step}%` : '0' }))} washes={[{ from: at, to: at + 1, fill: true }]}
       layers={[{ id: 'shape', label: display, series: [{ id: 'typical', values: typical, dashed: true }, { id: 'course', values: curve, tone: 'ink' }],
-        labels: [{ x: 8.5, y: curve[8], text: display, tone: 'ink', prefer: courseUp ? 'above' : 'below' }, { x: 8.5, y: typical[8], text: 'Typical course', tone: 'quiet', prefer: courseUp ? 'below' : 'above' }],
-        ...(gap ? { bracket: { x: at + 0.5, y0: typical[at], y1: curve[at], label: gap } } : {}),
+        ...(gap ? { bracket: { x: at + 0.5, y0: typical[at], y1: curve[at], label: gap, under: true } } : {}),
         points: [{ x: at + 0.5, y: curve[at], kind: 'reading' }] }]}
-      label={`${display}’s pace 5K by 5K against its own average, the typical course beside it; ${name} marked`} height={132} heightMd={176} />
+      label={`${display}’s pace 5K by 5K against its own average, the typical course beside it; ${name} marked`} height={176} heightMd={208} />
   );
 }
 

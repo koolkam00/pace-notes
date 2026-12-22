@@ -187,7 +187,7 @@ function raceRange(ctx?: NuggetContext): Nugget {
     id: 'race.range', page: `/courses/${found?.page.slug ?? ''}#finish-times`, denominator: 'none',
     values: { lowest_s: r?.lowest_s ?? NaN, highest_s: r?.highest_s ?? NaN, editions: r?.editions ?? 0 },
     guard,
-    headline: r ? `Across ${r.editions === found?.page.editions ? `its ${count(r.editions)}` : `${count(r.editions)} of its ${count(found?.page.editions ?? 0)}`} years, the median finish ran from *${finishMinute(r.lowest_s)}* to ${finishMinute(r.highest_s)}.` : '',
+    headline: r ? `Across ${r.editions === found?.page.editions ? `its ${count(r.editions)}` : `${count(r.editions)} of its ${count(found?.page.editions ?? 0)}`} years, the median finish ran from *${finishMinute(r.lowest_s)} to ${finishMinute(r.highest_s)}*.` : '',
     fallback: 'Median finish by year.',
     figure: null,
   };

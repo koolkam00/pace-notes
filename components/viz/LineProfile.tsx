@@ -33,8 +33,9 @@ export type ProfileLayer = {
    * readout keeps its exact values). A chart that draws one keys it (KeyItem mark 'wash-thin').
    */
   band?: { lo: number[]; hi: number[]; edge?: boolean; faint?: boolean[] };
-  /** The span the sentence names, as a signal bracket at `x` from `y0` to `y1`, its label on the inside (left). */
-  bracket?: { x: number; y0: number; y1: number; label: string };
+  /** The span the sentence names, as a signal bracket at `x` from `y0` to `y1`, its label on the inside (left),
+   *  or `under` it, where a short span on a steep line leaves no room beside it. */
+  bracket?: { x: number; y0: number; y1: number; label: string; under?: boolean };
   labels?: { x: number; y: number; text: string; tone?: 'ink' | 'signal' | 'quiet'; priority?: number; prefer?: LabelItem['prefer']; gap?: number }[];
   points?: { x: number; y: number; kind: 'best' | 'reading' | 'compare' }[];
   /** A level two points share ("as often as"): a 1 px dashed --ink-3 connector at `y` from `x0` to `x1`. */
@@ -145,7 +146,8 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     const avoid = [...(layer.points ?? []).map((p) => ({ x: x(p.x), y: y(p.y), r: 7 })), ...layer.series.flatMap((sr) => along(sr.values))];
     // …and of a bracket's label (to the bracket's left, at its middle).
     if (layer.bracket) {
-      const bx = x(layer.bracket.x), by = (y(layer.bracket.y0) + y(layer.bracket.y1)) / 2, bw = (textWidth(layer.bracket.label, 14) + 14) / REF_WIDTH;
+      const b = layer.bracket, bw = (textWidth(b.label, 14) + (b.under ? 0 : 14)) / REF_WIDTH;
+      const bx = x(b.x) + (b.under ? bw / 2 : 0), by = b.under ? Math.max(y(b.y0), y(b.y1)) + 17 / height : (y(b.y0) + y(b.y1)) / 2;
       for (let t = 0; t <= 6; t++) avoid.push({ x: bx - (bw * t) / 6, y: by, r: 10 });
     }
     // …and of a level connector between two points.
@@ -154,9 +156,9 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     // Below the reference width the bracket's label keeps its place by the plot's edge while the others move with the
     // plot, so a label that would meet it there hides at that width (200% zoom; the Values table keeps it).
     if (layer.bracket) {
-      const b = layer.bracket, bw = textWidth(b.label, 14), base = ((y(b.y0) + y(b.y1)) / 2) * height + 5;
+      const b = layer.bracket, bw = textWidth(b.label, 14), base = b.under ? Math.max(y(b.y0), y(b.y1)) * height + 22 : ((y(b.y0) + y(b.y1)) / 2) * height + 5;
       // The bracket's text box is taken at its full glyph height (ascenders and descenders), measured in Chromium.
-      keepClearOf(placed, (w) => { const x1 = Math.min(1, Math.max(0, x(b.x))) * w - 12; return { x0: x1 - bw, x1, y0: base - 14 * 0.95, y1: base + 14 * 0.3 }; }, height);
+      keepClearOf(placed, (w) => { const x1 = Math.min(1, Math.max(0, x(b.x))) * w + (b.under ? bw / 2 : -12); return { x0: x1 - bw, x1, y0: base - 14 * 0.95, y1: base + 14 * 0.3 }; }, height);
     }
     // …and a label the resting needle would run through below the reference width hides there.
     if (needleX !== null) keepClearOf(placed, needleAt, height);
@@ -288,9 +290,9 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
 /**
  * A bracket on the plot: a 1.5 px signal line from y0 to y1 (fractions from the top) at x, with 6 px caps turned
  * inward (left), and its label inside it, level with its middle (the sentence's span: "49 min"). At the plot's right
- * edge it is held just inside, so the stroke never clips.
+ * edge it is held just inside, so the stroke never clips. `under` hangs the label from the bracket's foot instead.
  */
-function Bracket({ x, y0, y1, label }: { x: number; y0: number; y1: number; label: string }) {
+function Bracket({ x, y0, y1, label, under }: { x: number; y0: number; y1: number; label: string; under?: boolean }) {
   const top = Math.min(y0, y1), bottom = Math.max(y0, y1);
   const at = pc(Math.min(1, Math.max(0, x)));
   return (
@@ -298,7 +300,9 @@ function Bracket({ x, y0, y1, label }: { x: number; y0: number; y1: number; labe
       <rect className="bracket-line" x={at} y={pc(top)} width={1.5} height={pc(bottom - top)} transform="translate(-1.5 0)" />
       <rect className="bracket-line" x={at} y={pc(top)} width={7} height={1.5} transform="translate(-7 0)" />
       <rect className="bracket-line" x={at} y={pc(bottom)} width={7} height={1.5} transform="translate(-7 -1.5)" />
-      <text className="viz-label is-signal" x={at} y={pc((top + bottom) / 2)} dx={-12} dy={5} textAnchor="end">{label}</text>
+      {under
+        ? <text className="viz-label is-signal" x={at} y={pc(bottom)} dy={22} textAnchor="middle">{label}</text>
+        : <text className="viz-label is-signal" x={at} y={pc((top + bottom) / 2)} dx={-12} dy={5} textAnchor="end">{label}</text>}
     </g>
   );
 }

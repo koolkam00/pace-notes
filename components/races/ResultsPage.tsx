@@ -110,7 +110,7 @@ export default function ResultsPage({ page }: { page: RacePage }) {
                 <td className="is-median">{typeof e.median_s === 'number' ? <Fact k={`rm@${e.year}`} v={e.median_s}>{clock(e.median_s)}</Fact> : '—'}</td>
                 <td className="is-half">{typeof e.p25_s === 'number' && typeof e.p75_s === 'number'
                   ? <span className="nowrap"><Fact k={`rq1@${e.year}`} v={e.p25_s}>{clock(e.p25_s)}</Fact>–<Fact k={`rq3@${e.year}`} v={e.p75_s}>{clock(e.p75_s)}</Fact></span> : '—'}</td>
-                <td className="is-count">{typeof e.finishes === 'number' ? <Fact k={`rf@${e.year}`} v={e.finishes}>{count(e.finishes)}</Fact> : <><Fact k={`rr@${e.year}`} v={e.results}>{count(e.results)}</Fact> recorded</>}</td>
+                <td className="is-count">{typeof e.finishes === 'number' ? <Fact k={`rf@${e.year}`} v={e.finishes}>{count(e.finishes)}</Fact> : <><Fact k={`rr@${e.year}`} v={e.results}>{count(e.results)}</Fact> <small>recorded</small></>}</td>
                 {linked ? <LinkedYearCell label={city} year={e.year} /> : null}
               </tr>
             ))}
