@@ -4,8 +4,8 @@
  *
  * The hints' figures are counted here from the files the pages themselves read, never typed: the finishes behind every
  * analysis, the races with a page, the chapters, the charts and the tools. Each hint counts what its page lists, with
- * the page's own noun (December 19, 2026): "race pages" is the number of races /courses links to (the home row for
- * Courses gives the same figure), and "tools" is the number of rows on /tools (lib/index/rows.ts toolRows: the
+ * a runner's noun: "races" is the number of races /courses links to (the home row for Courses gives the same figure and
+ * noun; both said "race pages" until December 22, 2026, which is how a site's maker counts them), and "tools" is the number of rows on /tools (lib/index/rows.ts toolRows: the
  * registered tools shown, "Compare your finish", the two pace charts and the goal pages), not the registry's length.
  * Server only (menuHints reads public/data); the root layout passes the hints to the header as words. scripts/verify-menu.cjs recounts each figure from the files
  * and reads it back from the built pages.
@@ -22,7 +22,7 @@ import type { MenuPlace } from './menu-places';
 export type { MenuPlace };
 export type MenuHints = Record<MenuPlace, string>;
 
-/** One thing or several: "1 race page", "63 race pages". */
+/** One thing or several: "1 race", "63 races". */
 const some = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
 
 let hints: MenuHints | null = null;
@@ -32,7 +32,7 @@ export function menuHints(): MenuHints {
   return hints ??= {
     plan: 'Splits and a pace card',
     runners: some(getInsightsManifest().analysis_n, 'finish', 'finishes'),
-    courses: some(racePages().length, 'race page', 'race pages'),
+    courses: some(racePages().length, 'race', 'races'),
     research: `${some(CHAPTERS.length, 'chapter', 'chapters')}, ${some(CATALOG.length, 'chart', 'charts')}`,
     tools: some(toolRows().length, 'tool', 'tools'),
   };

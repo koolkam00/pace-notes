@@ -32,8 +32,12 @@ import { byFinish, MARATHON, positionAt, raceClock } from '@/components/viz/repl
  * While it runs, the ring follows the sampled runner furthest back. Its name carries no distance in any state (December
  * 22, 2026: "mile 5.6" showed on the still alone, so the name dropped a line the moment the clock started, and the ticks
  * already say where the ring is); the plot's text alternative gives the still's distance as whole miles or kilometres.
- * The name sits to the left of the ring, where no dot can be (the ring is the runner furthest back): on two lines where
- * one does not fit, and where two do not, the ring waits with its name, so no unnamed circle is ever on the plot.
+ * The name is one line in every state and at every width (December 22, 2026, review round 3: it was set on two lines
+ * until there was room for one, and jumped from two to one while everything round it glided), and short enough to clear
+ * the field on the narrowest phone ("At the back"; "Back of the field" until then, which hid there for half an hour of
+ * the race right after the still). It starts at the plot's left edge,
+ * over the ring, and follows once the ring has passed the name's width. Until the ring is BACK_ROOM along, the field
+ * still stands where the name goes, so ring and name wait together and no unnamed circle is ever on the plot.
  * The hairlines are drawn under the dots, the two marks over them.
  */
 type Props = {
@@ -47,8 +51,8 @@ const RUN_S = 40;
 const HOLD_S = 2;
 /** The run ends when this share of the sample has finished. */
 const END_SHARE = 0.9;
-/** The room the ring's name needs to the left of the ring, px: on one line, and on two. */
-const BACK_ROOM = { line: 126, wrap: 74 } as const;
+/** How far along the ring is, px, when the last dot has left the name's place at the plot's left edge (scripts/verify-home.cjs measures it on the sample at plots of 288 to 736 px). */
+const BACK_ROOM = 64;
 const FIRST_WORDS = { ahead: 'Finishes first', home: 'First finisher' } as const;
 const BUNCHED_KM = 12;
 /** The plot's inset in the box, px: room above for the first finisher's label, below for the tick labels. */
@@ -136,10 +140,8 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
       frame.style.setProperty('--back-y', (still || n < 2 ? 1 : backI / (n - 1)).toFixed(4));
       // Until the leader is past BUNCHED_KM the field is one knot at the start: the two names wait (home.css).
       frame.classList.toggle('is-bunched', !still && lead < BUNCHED_KM);
-      // The ring's name stands to the left of the ring, on one line or two; without room for two, ring and name both wait (never on the still).
-      const room = ((still ? backKm : backK) / MARATHON) * pw;
-      frame.classList.toggle('is-back-wrap', room < BACK_ROOM.line);
-      frame.classList.toggle('is-back-off', !still && room < BACK_ROOM.wrap);
+      // Until the dots have left the name's place, ring and name both wait (never on the still).
+      frame.classList.toggle('is-back-off', !still && (backK / MARATHON) * pw < BACK_ROOM);
       const words = lead >= MARATHON ? FIRST_WORDS.home : FIRST_WORDS.ahead;
       if (firstName.current && firstName.current.textContent !== words) firstName.current.textContent = words;
       if (clock.current) clock.current.textContent = raceClock(t);
@@ -211,7 +213,7 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
         <canvas ref={canvas} className="home-replay-dots" aria-hidden="true" />
         <div className="home-replay-plot" aria-hidden="true">
           <span className="home-replay-first"><b ref={firstName}>{FIRST_WORDS.home}</b><s /></span>
-          <span className="home-replay-back"><b>Back of the field</b><s /></span>
+          <span className="home-replay-back"><b><span>At the back</span></b><s /></span>
         </div>
         <div className="home-replay-ticks" aria-hidden="true">
           {TICKS.map(([km, label]) => <span key={km} style={at(km)}>{label}</span>)}
