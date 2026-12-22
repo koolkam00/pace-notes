@@ -1,6 +1,5 @@
-import Arrow from '@/components/ui/Arrow';
 import ArrowTail from '@/components/ui/ArrowTail';
-import PageFeedback from '@/components/PageFeedback';
+import EndStrip from '@/components/EndStrip';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { ToolHandoffs } from '@/components/tools/Handoffs';
 import { CHAPTERS, chapterNumber } from '@/lib/chapters';
@@ -55,10 +54,7 @@ export default function HalfEnd() {
             reading={reading ? { ...reading, key: reading.key ?? chapter?.key } : null} />
         </nav>
       ) : null}
-      <p className="chapter-end-links">
-        <Link href="/research" className="chapter-prev"><Arrow dir="left" /><span><span className="sr-only">Back: </span>The race, start to finish</span></Link>
-      </p>
-      <PageFeedback />
+      <EndStrip back={{ href: '/research', label: 'The race, start to finish', sr: 'Back:' }} />
     </div>
   );
 }

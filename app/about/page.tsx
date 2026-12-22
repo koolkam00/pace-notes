@@ -15,27 +15,28 @@ export const metadata = pageMetadata({
   path: '/about',
 });
 
-type Way = { href: string; goal: string; name: string };
+type Way = { href: string; name: string; line: string };
 
 /**
- * The ways in, by what a visitor came to do: the goal in their words, then the page's own name. The tools' names come
+ * The ways in as index rows (December 22, 2026: the goal had been the bold line and the page it opens small grey print):
+ * the page's own name, then what a visitor came to do. The tools' names come
  * from lib/tools/registry.ts and the runner search's from lib/chapters.ts ("Find a runner", the menu's name); a tool whose data file is not in the verified
- * manifest drops out, as on /tools. "Research" and "Downloads" are the header's and How we know's own names.
+ * manifest drops out, as on /tools. "Research" and "Open data" are the menu's names.
  */
 function ways(): Way[] {
   const files = getInsightsManifest().files;
-  const tool = (slug: string, goal: string): Way | null => {
+  const tool = (slug: string, line: string): Way | null => {
     const t = toolBySlug(slug);
-    return t && (!t.file || files[t.file]) ? { href: toolHref(t), goal, name: t.title } : null;
+    return t && (!t.file || files[t.file]) ? { href: toolHref(t), name: t.title, line } : null;
   };
   const runners = CHAPTERS.flatMap((c) => c.pages).find((p) => p.href === '/runners');
   return [
     tool('plan', 'Planning your next marathon'),
     tool('course-chooser', 'Choosing which marathon to run'),
-    runners ? { href: runners.href, goal: 'Looking back at a race you ran', name: runners.title } : null,
-    { href: '/research', goal: 'Seeing how marathons unfold', name: `Research: the race in ${countWord(CHAPTERS.length)} chapters` },
-    halfLive() ? { href: '/half', goal: 'Running a half marathon', name: 'The half marathon' } : null,
-    { href: '/methodology#downloads', goal: 'Using the data yourself', name: 'Downloads, on How we know' },
+    runners ? { href: runners.href, name: runners.title, line: 'Looking back at a race you ran' } : null,
+    { href: '/research', name: 'Research', line: `Seeing how marathons unfold, in ${countWord(CHAPTERS.length)} chapters` },
+    halfLive() ? { href: '/half', name: 'The half marathon', line: 'Running a half marathon' } : null,
+    { href: '/methodology#downloads', name: 'Open data', line: 'Using the data yourself' },
   ].filter((w): w is Way => !!w);
 }
 
@@ -50,17 +51,15 @@ function ways(): Way[] {
  */
 export default function AboutPage() {
   return <article className="info-page">
-    <header className="info-hero about-hero">
-      {/* Two sentences: the break falls after "number.", never mid-thought. In the side column (from 900 px) the title is
-          sized to the column so the second sentence is one line (info.css). */}
-      <h1 className="t-title"><span className="title-line">A finish time is one number.</span> <span className="title-line">The race is the rest.</span></h1>
+    <header className="info-hero">
+      <h1 className="t-title">About Pace Notes</h1>
       <p className="info-dek">Pace Notes reads the recorded splits of {finishesM()} million marathon finishes, so you can see how races like yours went. It is free, and there is nothing to sign up for.</p>
     </header>
     <div className="info-body">
       <section className="info-section" aria-labelledby="about-start" data-track-section="steps">
         <h2 id="about-start" className="info-h2">Where to start</h2>
         <ul className="info-ways">
-          {ways().map((w) => <li key={w.href}><Link href={w.href} className="info-way"><span className="info-way-text"><b>{w.goal}</b><span>{w.name}</span></span><Arrow /></Link></li>)}
+          {ways().map((w) => <li key={w.href}><Link href={w.href} className="info-way"><span className="info-way-text"><b>{w.name}</b><span>{w.line}</span></span><Arrow /></Link></li>)}
         </ul>
       </section>
       <section className="info-section" aria-labelledby="about-why">

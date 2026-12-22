@@ -1,8 +1,10 @@
 /* The closing stack (components/ChapterEnd.tsx) and the next card (components/NextCard.tsx; the redesign spec, section
-   2.6). In one phone screen: the night next card (one link: kicker, title, the reading, the arrow), "← previous"
-   and "How we know", then "Was this useful?". Whitespace and hairlines between, never boxes. */
+   2.6). In one phone screen: the way on (the night next card between research pages, a ruled row elsewhere: NextDoor),
+   then the end strip (components/EndStrip.tsx): the way back and "Was this useful?". Hairlines
+   between, never boxes. It takes the page's column on every page, and the page adds no padding under it: the footer's
+   own margin is the one gap (December 22, 2026). */
 
-.chapter-end { display: grid; gap: var(--s-5); max-width: var(--measure-figure); margin-top: var(--beat-gap); }
+.chapter-end { display: grid; gap: var(--s-5); margin-top: var(--beat-gap); }
 .chapter-end .chapter-next { display: block; margin: 0; }
 
 /* The card. */
@@ -40,14 +42,43 @@
 .finish-card-link { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; color: var(--ink); font-family: var(--sans); font-size: 1rem; font-weight: 600; text-decoration: none; }
 .finish-card-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 
-/* The way back, at the left, the same row on every page (December 22, 2026: "How we know" shared it on some pages). */
-.chapter-end-links { margin: calc(var(--s-2) * -1) 0 0; }
+/* ---------- The ruled row (components/NextDoor.tsx): the index row's shape across the page's column ---------- */
+@supports selector(:has(*)) { .chapter-end:has(.next-door) { gap: 0; } }
+.next-door {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title go" "line go"; align-content: center; align-items: center; gap: 4px var(--s-4);
+  min-height: 84px; padding: 16px 0; border-top: 1px solid var(--rule); color: var(--ink); text-decoration: none;
+}
+.next-door:hover { color: var(--ink); text-decoration: none; }
+.next-door:hover .next-door-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .16em; }
+.next-door:active { background-color: var(--paper-sunk); }
+.next-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.next-door-title { grid-area: title; font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.375rem; font-weight: 440; line-height: 1.15; letter-spacing: -.01em; text-wrap: pretty; }
+.next-door-line { grid-area: line; min-width: 0; font-family: var(--sans); font-size: .9375rem; line-height: 1.38; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; text-wrap: pretty; }
+.next-door-line b { font-weight: 600; color: var(--ink); }
+/* A half reading's label as plain small words (the row is a link already), as in an index row. */
+.next-door-line .next-door-distance { display: block; width: auto; margin-top: 4px; padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); white-space: normal; }
+.next-door > .arrow-icon { grid-area: go; width: 18px; height: 18px; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
+.next-door:hover > .arrow-icon { transform: translateX(3px); color: var(--ink); }
+
+/* ---------- The end strip: a rule, the page's doors at the left, "Was this useful?" at the right ---------- */
+.end-strip { display: grid; gap: var(--s-1); padding-top: var(--s-3); border-top: 1px solid var(--rule); }
+.chapter-end .end-strip > .page-feedback { margin: 0; }
+/* A chart page's previous and next are its own ruled pair, whose lower rule is the strip's. */
+.chart-pager + .chapter-end { margin-top: calc(-1 * var(--s-4)); }
+.chart-pager + .chapter-end > .end-strip { border-top: 0; }
+.chapter-end-links { margin: 0; }
+@media (min-width: 900px) {
+  .end-strip { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-6); padding-top: var(--s-4); }
+  .chapter-end-links { flex: none; }
+  /* The question ends at the column's right edge; the four reasons after "No" wrap inside the strip's own right part. */
+  .end-strip > .page-feedback { flex: 1 1 0; min-width: 0; display: grid; justify-items: end; text-align: right; }
+  .end-strip .page-feedback-row, .end-strip .page-feedback-options { justify-content: flex-end; }
+}
 .chapter-prev { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; color: var(--ink-2); font-family: var(--sans); font-size: .9375rem; font-weight: 500; text-decoration: none; }
 .chapter-prev:hover { color: var(--ink); text-decoration: none; }
 .chapter-prev .arrow-icon { flex: none; color: var(--ink-3); }
 .chapter-prev:hover .arrow-icon { transform: translateX(-3px); }
 .chapter-prev .arrow-icon { transition: transform var(--d-quick) var(--ease-out); }
-.chapter-end .page-feedback { margin-top: var(--s-2); }
 
 /* Under 360 px (200% zoom) the reading needs the card's full width, so the go button joins the flow, last, at the right. */
 @media (max-width: 359.98px) {
@@ -61,8 +92,14 @@
   .next-card-title { font-size: 1.375rem; overflow-wrap: anywhere; hyphens: auto; }
 }
 
+/* From 900 px the reading stands beside the title, so the card is filled from edge to edge and half as tall. */
 @media (min-width: 900px) {
+  .chapter-end .chapter-next .next-card:not(.is-finish) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; column-gap: var(--s-6); align-items: end; align-items: last baseline; }
   .chapter-end .chapter-next .next-card { padding: var(--s-6); }
-  .next-card-title, .next-card-reading { margin-right: 80px; }
-  .next-card-go { right: var(--s-6); bottom: var(--s-6); width: 56px; height: 56px; }
+  .next-card-kicker { grid-column: 1 / -1; }
+  .next-card-title, .next-card-reading { margin-right: 0; }
+  .next-card-reading { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: last baseline; margin-top: 0; }
+  .next-card-key { max-width: 30ch; }
+  .next-card-distance { grid-column: 2; justify-self: start; }
+  .next-card-go { grid-column: 3; align-self: end; position: static; margin-right: calc(-1 * var(--s-2)); }
 }

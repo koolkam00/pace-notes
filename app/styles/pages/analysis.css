@@ -5,7 +5,7 @@
 
 /* ---------- The page ---------- */
 /* One column measure for everything on the page (hero, answer, beats, explorer, chapter end), so their edges line up. */
-.analysis-flow { min-width: 0; max-width: var(--measure-figure); padding-bottom: var(--s-7); }
+.analysis-flow { min-width: 0; max-width: var(--measure-figure); }
 /* Inter's tabular figures widen the hyphen ("early - race", "non - binary"): words on charts and in table headers take
    proportional figures; readouts and table cells keep tabular ones. */
 .analysis-page .viz-frame :is(.viz-label, .tick), .analysis-page .table thead th { font-variant-numeric: normal; }
@@ -74,7 +74,7 @@
     .explore-results > .viz-frame.columns:not(:has(.column ~ .column ~ .column ~ .column ~ .column ~ .column ~ .column)) { max-width: 30rem; }
   }
 }
-.slowdown-page #history > .viz, .slowdown-page .all-numbers { max-width: 30rem; }
+.slowdown-page #history > .viz { max-width: 30rem; }
 
 /* Two dot grids side by side inside a beat (the next race). */
 .beat-grids { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-5); max-width: 34rem; }

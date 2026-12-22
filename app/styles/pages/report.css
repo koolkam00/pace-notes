@@ -242,7 +242,6 @@ a.race-report-badge:focus-visible { outline: 2px solid var(--focus); outline-off
      closing stack spans both, so its card ends on the report's own right edge (round 5: at its own width it lined up
      with nothing above it). */
   .report-page .race-report-actions { max-width: none; margin-left: calc((100% - var(--s-7)) * 7 / 12 + var(--s-7)); }
-  .report-page .chapter-end { max-width: none; }
 }
 
 /* ---------- Print: the card alone, one page, ink on paper ---------- */

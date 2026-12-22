@@ -13,10 +13,12 @@ export const metadata = { title: 'Page Not Found | Pace Notes', description: 'Th
 export default function NotFound() {
   const hints = menuHints();
   return (
-    <section className="info-stop" aria-labelledby="not-found-title">
-      <p className="t-kicker">404 · Off course</p>
-      <h1 id="not-found-title" className="t-title">This page isn’t on the route.</h1>
-      <p className="info-dek">The link may be old, or the page may have moved.</p>
+    <section className="info-stop has-places" aria-labelledby="not-found-title">
+      <div className="stop-head">
+        <p className="t-kicker">404</p>
+        <h1 id="not-found-title" className="t-title">This page isn’t on the route.</h1>
+        <p className="info-dek">The link may be old, or the page may have moved.</p>
+      </div>
       <nav className="stop-places" aria-label="Places to go">
         {PLACES.map(({ place, href, label }) => (
           <Link key={place} href={href} className="stop-place"><span className="stop-place-name">{label}</span><span className="stop-place-hint">{hints[place]}</span></Link>

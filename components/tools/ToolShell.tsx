@@ -1,9 +1,8 @@
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
-import Arrow from '@/components/ui/Arrow';
 import ChapterEnd from '@/components/ChapterEnd';
-import PageFeedback from '@/components/PageFeedback';
+import EndStrip from '@/components/EndStrip';
 import { placeOf } from '@/lib/chapters';
 import { settledReadingOf } from '@/lib/nuggets';
 import { toolBySlug, type ToolEvidence } from '@/lib/tools/registry';
@@ -18,29 +17,26 @@ export function EvidenceBadge({ kind, compact = false }: { kind: ToolEvidence; c
 const unbroken = (title: string) => title.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? <span key={i} className="nowrap">{part}</span> : part));
 
 /**
- * The opener of every /tools page (the site-ten spec, sections 0.3 and 5): one plain crumb line ("Tools", the same
- * word on every tool since December 19, 2026, and a parent page for a page under one; none on the two pages the menu
- * names itself, Plan a race and Compare your finish), the H1 in the words the menu uses and one line of purpose. A tool does
+ * The opener of every /tools page (the site-ten spec, sections 0.3 and 5): the H1 in the words the menu uses and one line of purpose. A tool does
  * not dress as a chapter: no marker plate and no chapter number over its name, though a tool in the race still ends on
- * its chapter's next card (ToolEnd). The breadcrumb is also JSON-LD. No hue, no rule, no icon, and no row of badges:
+ * its chapter's next page (ToolEnd). No "Tools" line over the H1 (December 22, 2026: the header already marks Tools, and
+ * the line pushed some tools' titles 52 px under the others'), so every tool's title starts where an index page's does
+ * (layout.css --head-top); a page under another page of the section (a race's standards, one goal's pace) keeps one
+ * line with its parent, set in the space over the title. The breadcrumb is also JSON-LD. No hue, no rule, no icon, and no row of badges:
  * each badge sits on the panel its evidence feeds.
  */
-export function ToolPageHeader({ path, title, dek, trail, crumbs = true, children }: {
+export function ToolPageHeader({ path, title, dek, trail, children }: {
   path: string; title: ReactNode; dek?: ReactNode;
-  /** False on a page the menu names itself ("Plan a race", "Compare your finish"): no visible crumb line, so it opens on its H1, as the spec draws it; the JSON-LD stays. */
-  crumbs?: boolean;
-  /** The breadcrumb below "Tools": [label, href?] pairs, the page's own name last. */
+  /** The breadcrumb below "Tools" (JSON-LD): [label, href?] pairs, the page's own name last. */
   trail: [string, string?][]; children?: ReactNode;
 }) {
   const parent = trail.slice(0, -1);
+  const line = parent.filter(([, href]) => href);
   return (
-    <header className="tool-header" data-tool-path={path}>
-      {crumbs ? (
-        <div className="reading-crumbs t-kicker tool-crumbs is-plain">
-          <Link href="/tools" className="crumb-chapter">Tools</Link>
-          {parent.map(([label, href]) => (
-            <Fragment key={label}><span aria-hidden="true">·</span>{href ? <Link href={href} className="crumb-chapter">{label}</Link> : <span>{label}</span>}</Fragment>
-          ))}
+    <header className={`tool-header${line.length ? ' has-crumbs' : ''}`} data-tool-path={path}>
+      {line.length ? (
+        <div className="reading-crumbs t-kicker tool-crumbs">
+          {line.map(([label, href]) => <Link key={label} href={href!} className="crumb-chapter">{label}</Link>)}
         </div>
       ) : null}
       <h1 className="tool-title t-title">{typeof title === 'string' ? unbroken(title) : title}</h1>
@@ -53,10 +49,10 @@ export function ToolPageHeader({ path, title, dek, trail, crumbs = true, childre
 
 /** The opener of a registered tool: its name and purpose from lib/tools/registry.ts (one name: the H1 is the title). */
 /** `dek={null}` leaves the registry's line out (the planner, whose inputs are the first thing on the screen). */
-export function ToolHeader({ slug, title, dek, crumbs, children }: { slug: string; title?: ReactNode; dek?: ReactNode | null; crumbs?: boolean; children?: ReactNode }) {
+export function ToolHeader({ slug, title, dek, children }: { slug: string; title?: ReactNode; dek?: ReactNode | null; children?: ReactNode }) {
   const tool = toolBySlug(slug)!;
   return (
-    <ToolPageHeader path={`/tools/${slug}`} title={title ?? tool.title} dek={dek === undefined ? tool.dek : dek} crumbs={crumbs}
+    <ToolPageHeader path={`/tools/${slug}`} title={title ?? tool.title} dek={dek === undefined ? tool.dek : dek}
       trail={[[tool.title]]}>
       {children}
     </ToolPageHeader>
@@ -64,18 +60,16 @@ export function ToolHeader({ slug, title, dek, crumbs, children }: { slug: strin
 }
 
 /**
- * How a tools page ends (the redesign spec, section 2.6; one order on every page since December 22, 2026): the next card
- * where the tool is in the race, the way back, always to every tool, then "Was this useful?". The page's methods are at
- * the foot of its measured figures (HowLink) and in the footer, not in this stack a second time.
+ * How a tools page ends (the redesign spec, section 2.6; one order on every page since December 22, 2026): the next page
+ * as a ruled row where the tool is in the race, then the strip (EndStrip): the way back, always to every tool, and "Was
+ * this useful?". The page's methods are at the foot of its measured figures (HowLink) and in the footer, not in this
+ * stack a second time.
  */
 export function ToolEnd({ path }: { path: string }) {
   if (placeOf(path)) return <ChapterEnd path={path} readingOf={settledReadingOf} back={ALL_TOOLS} />;
   return (
     <div className="chapter-end tool-end">
-      <p className="chapter-end-links">
-        <Link href={ALL_TOOLS.href} className="chapter-prev"><Arrow dir="left" /><span>{ALL_TOOLS.label}</span></Link>
-      </p>
-      <PageFeedback />
+      <EndStrip back={ALL_TOOLS} />
     </div>
   );
 }

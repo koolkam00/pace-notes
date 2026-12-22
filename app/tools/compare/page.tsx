@@ -20,7 +20,7 @@ export default function ComparePage() {
   const minute = EXAMPLE_PROFILE.goal;
   return (
     <div className="tool-page cmp-page">
-      <ToolPageHeader path={PATH} title={TITLE} trail={[[TITLE]]} crumbs={false} />
+      <ToolPageHeader path={PATH} title={TITLE} trail={[[TITLE]]} />
       <CompareFinish initial={{ sha: index.files[COMPARE_ALL].sha256, dist: all.groups[groupKey('all', 'all')], example: { minute, line: courseLine(all, minute) } }} />
       <ToolEnd path={PATH} />
     </div>

@@ -46,7 +46,7 @@ export default function PlanPage() {
 
   return (
     <div className="tool-page plan-page">
-      <ToolHeader slug="plan" dek={null} crumbs={false} />
+      <ToolHeader slug="plan" dek={null} />
       <RacePlan courseGoalSha={courseGoalSha} paceBandSha={paceBandSha} courses={courses} strips={strips} outlines={outlines} example={courseGoalSha ? planExample(goal) : null} how="/methodology#tools-plan" feedback={<PageFeedback />} />
       {/* No closing stack (December 19, 2026): the planner ends on its own row of doors and "Was this useful?" (RacePlan). */}
     </div>
