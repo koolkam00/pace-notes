@@ -9,24 +9,30 @@
 /* The beats sit straight under the name, not indented under a page row as a chapter's are. */
 .half-rail .half-rail-beats .rail-beats .rail-link { padding-left: 22px; }
 
-/* ---------- The closing stack ---------- */
+/* ---------- The opening: the share, the medians in a line, then the histogram and its share row ---------- */
+/* No figure stands between the line and the chart, so the rule that would part them goes too. */
+.half-page .story-hero-beat .reading-rule { display: none; }
+.half-page .story-hero-beat .reading.is-stacked .reading-main { margin-top: var(--s-6); }
+.half-page .reading-instrument > .share-row { margin-top: var(--s-4); }
+
+/* ---------- The half's tools, under the opening chart ---------- */
 /* The half's tools as plain rows (the tool pages' handoff rows, components/tools/Handoffs.tsx, whose sheet is the tools
    section's): a kicker, then one 52 px row per tool, hairlines between, the arrow at the right. */
-.half-end .tool-handoffs { display: grid; gap: var(--s-2); margin: 0; }
-.half-end .tool-handoffs-label { margin: 0; font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
-.half-end .tool-handoffs ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
-.half-end .tool-handoffs li { margin: 0; border-bottom: 1px solid var(--rule); }
-.half-end .tool-handoffs li > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); min-height: 52px; padding: 12px 0; color: var(--ink); text-decoration: none; }
-.half-end .tool-handoffs li > a:hover { text-decoration: none; }
-.half-end .tool-handoffs li > a:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .2em; }
-.half-end .tool-handoffs li > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.half-end .tool-handoff-text { display: grid; gap: 2px; min-width: 0; }
-.half-end .tool-handoffs b { font-size: 1rem; font-weight: 600; line-height: 1.3; }
-.half-end .tool-handoff-text > span { font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
-.half-end .tool-handoffs .arrow-icon { width: 18px; height: 18px; color: var(--ink); transition: transform var(--d-release) var(--spring); }
-.half-end .tool-handoffs li > a:hover .arrow-icon { transform: translateX(3px); }
+.half-page .tool-handoffs { display: grid; gap: var(--s-2); max-width: var(--measure-figure); margin: var(--s-7) 0 0; }
+.half-page .tool-handoffs-label { margin: 0; font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.half-page .tool-handoffs ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.half-page .tool-handoffs li { margin: 0; border-bottom: 1px solid var(--rule); }
+.half-page .tool-handoffs li > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); min-height: 52px; padding: 12px 0; color: var(--ink); text-decoration: none; }
+.half-page .tool-handoffs li > a:hover { text-decoration: none; }
+.half-page .tool-handoffs li > a:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .2em; }
+.half-page .tool-handoffs li > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.half-page .tool-handoff-text { display: grid; gap: 2px; min-width: 0; }
+.half-page .tool-handoffs b { font-size: 1rem; font-weight: 600; line-height: 1.3; }
+.half-page .tool-handoff-text > span { font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
+.half-page .tool-handoffs .arrow-icon { width: 18px; height: 18px; color: var(--ink); transition: transform var(--d-release) var(--spring); }
+.half-page .tool-handoffs li > a:hover .arrow-icon { transform: translateX(3px); }
 @media (prefers-reduced-motion: reduce) {
-  .half-end .tool-handoffs .arrow-icon { transition: none; }
+  .half-page .tool-handoffs .arrow-icon { transition: none; }
 }
 
 /* ---------- The figures (components/half/HalfCharts.tsx) ---------- */
@@ -34,7 +40,6 @@
 .half-page .viz-frame .half-interval { stroke: none; opacity: .55; }
 /* The part of a half histogram its sentence counts, in the signal; its share is written over it. */
 .half-page .viz-frame .half-under { fill: var(--signal); }
-.half-medians { margin: var(--s-4) 0 0; font-size: var(--t-body); line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 /* The same city's half and marathon: each row's two shares ("26% · 45%") need a wider value column than the form's
    4.5rem, and the city names need only their own width ("Amsterdam"), so the track gets the rest (about 170 px on a
    390 px phone). In a figure under 300 px (a 320 px phone, 200% zoom), where the form

@@ -238,12 +238,14 @@ module.exports = function half({ json, eq, ok, core }) {
   // The deks a page prints (lib/nuggets/half.ts halfDeks), recounted.
   const deks = (H) => {
     const d = H.halfDeks();
-    eq(d.fieldLine, `Median finish ${clock(field.quantiles.all.p50)}. Recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}.`, 'half deks: the reading’s unit line');
+    // 2026-12-22: the medians are one sentence under the H1, no longer the unit line of a second, larger figure.
+    eq(d.fieldUnit, `The typical half took ${clock(field.quantiles.all.p50)}; recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}.`, 'half deks: the line under the reading');
     // The needle stops on the published marks only, so the dek names their step, never "any time" (review, October 30,
     // 2026: a 1:52 runner could not set 1:52).
     const step = (field.under[1].s - field.under[0].s) / 60;
     ok(field.under.every((u, i) => !i || u.s - field.under[i - 1].s === step * 60), 'half deks: the published marks are evenly spaced');
-    const fieldSlide = `Slide from ${clock(field.under[0].s)} to ${clock(field.under[field.under.length - 1].s)}, ${step} minutes at a time.`;
+    // 2026-12-22: "Step", since the control shows as two step buttons (it said "Slide").
+    const fieldSlide = `Step from ${clock(field.under[0].s)} to ${clock(field.under[field.under.length - 1].s)}, ${step} minutes at a time.`;
     eq(d.slide, fieldSlide, 'half deks: beat 1, how to use the needle (the range the shares are published for: 1:15 to 3:00 since the stamp correction)');
     eq(d.under, `Recorded women’s: ${pct(underSex('F', 6300))}. Men’s: ${pct(underSex('M', 6300))}. ${fieldSlide}`, 'half deks: beat 1 with the shares');
     ok(!/\bany (?:time|half)\b/.test(`${d.slide} ${d.range}`), 'half deks: no needle promises any time');
@@ -261,7 +263,7 @@ module.exports = function half({ json, eq, ok, core }) {
     // Beat 1's dek is the spec's: the typical marathon after the flagship's half, then the needle's range (round 2);
     // under the plain heading "the typical one" names no half, so the dek is the needle's range alone.
     const stops = all.filter((x) => x.h % 300 === 0);
-    const slide = `Slide from a ${clock(stops[0].h)} half to a ${clock(stops[stops.length - 1].h)} half, 5 minutes at a time.`;
+    const slide = `Step from a ${clock(stops[0].h)} half to a ${clock(stops[stops.length - 1].h)} half, 5 minutes at a time.`;
     eq(d.range, H.halfRangeFrom(linked).guard ? `The typical one took ${clock(w.q[9])}. ${slide}` : slide, 'half deks: story beat 1');
     // The page sets the dek's two parts apart, the needle's how-to said only with JavaScript (round 5 review).
     eq(d.rangeLead, H.halfRangeFrom(linked).guard ? `The typical one took ${clock(w.q[9])}.` : null, 'half deks: story beat 1, the reading part');

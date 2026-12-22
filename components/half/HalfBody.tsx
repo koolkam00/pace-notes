@@ -12,6 +12,7 @@ import { STORIES, storyHref, storyPublished } from '@/lib/stories';
 import HalfPage, { HALF_NAME, HALF_PATH, HalfCrumbs } from './HalfPage';
 import HalfPacing from './HalfPacing';
 import { FieldHistogram, HalfActions, RatioDots, ShareColumns } from './HalfCharts';
+import HalfTools from './HalfTools';
 
 /** The round time the reading names (2:00) and the one beat 1's readout opens on (1:45), in minutes. */
 const READING_MARK = 120;
@@ -41,8 +42,11 @@ const gapPoints = (half: number, marathon: number) => { const d = tenths(half) -
  * women.json; no scope chip). Off the chapter chain like the Top 100 charts: no rail and no reading bar. Every sentence
  * and every figure is a half nugget or a dek built with them (lib/nuggets/half.ts); the charts draw the same files. The
  * page types no number.
+ * The medians were a figure larger than the headline's own share until December 22, 2026: two answers on one screen, and
+ * neither said which was the page's (review round 2 of the site-ten programme).
  *
- * The reading (the share under 2:00, drawn as the filled part of a histogram of every minute, the medians one line under it), then four beats: where any time
+ * The reading (the share under 2:00, drawn as the filled part of a histogram of every minute, the medians one line under
+ * the H1, the action row), the half's tools, then four beats: where any time
  * sits (the share under it, scrubbable), the crowd in the minute before 2:00, women the majority of finishes from 2:15,
  * and the same city's half and marathon. One All numbers fold at the foot holds every chart's table. After it, on a
  * surface of its own with its own scope and chip, how halves are paced (HalfPacing; every usable result).
@@ -105,15 +109,17 @@ export default function HalfBody() {
           gapPoints(womenShare(p.half), womenShare(p.marathon))])} />,
     ]}>
       <StoryHero path={HALF_PATH} crumbs={<HalfCrumbs />} title={sentenceOf(reading)} id="finish-times" label="Finish times" stacked fallback={!reading.guard}
+        dek={reading.guard ? deks.fieldUnit.replace(/’s (?=\d)/g, '’s\u00a0') : undefined}
         instrument={(
           // One idea: the H1's share is the filled area, and the medians are one plain line under it. Until December 22,
           // 2026 the median stood over the plot as a giant figure, a second number beside the H1's.
           <>
             <FieldHistogram field={field} mark={READING_MARK} share={reading.guard ? pct(at(READING_MARK * 60).all) : null} label={histLabel} />
-            <p className="half-medians">{deks.fieldLine}</p>
             <HalfActions slug="half-under-2" title={HALF_NAME} />
           </>
         )} />
+
+      <HalfTools />
 
       {/* The dek says how to use the chart, step included (the needle stops on the published marks only), and only with
           JavaScript (Beat how; round 5 review): the recorded women's and men's shares are the readout's own side rows,

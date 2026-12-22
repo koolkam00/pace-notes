@@ -8,14 +8,15 @@ import { byFinish, MARATHON, positionAt, raceClock } from '@/components/viz/repl
 
 /**
  * The home hero's race replay (the site-ten spec, section 1): one edition's sampled finishes on one race clock. Each dot
- * is a finish, placed across by the distance covered and down by finish order (first at the top), over hairlines at the
- * start, 10K, 20K, 30K and the finish. One line over the plot says what a dot is and what up and down mean (the across
+ * is a runner, placed across by the distance covered and down by finish order (first at the top), over hairlines at the
+ * start, 10K, 20K, 30K and the finish. One line over the plot says what a dot is and what up and down mean ("Each dot is a runner, first to finish at the top.": until
+ * December 22, 2026 it called a dot a finish, which nobody on the course has made yet) (the across
  * axis is named by its ticks). Two marks are named on the plot itself, so nothing needs a legend: the first finisher
  * (the one orange mark, named "Finishes first" until it reaches the finish: nobody has finished before then, and the
  * sample cannot say who led the whole field) and the back of the field (an open ring).
  *
  * The server draws the still: the moment the first runner finished, with the clock at that time and both labels where
- * they belong, the back of the field at the distance the whole field's last runner had covered (the replay.back
+ * they belong, the back of the field's ring at the distance the whole field's last runner had covered (the replay.back
  * nugget). The dots arrive with the sample (about 80 KB, fetched when the plot is near the screen) and are drawn on a
  * canvas; the labels and the clock are moved by writing two custom properties and one text node a frame, so React
  * renders nothing while it runs.
@@ -28,9 +29,12 @@ import { byFinish, MARATHON, positionAt, raceClock } from '@/components/viz/repl
  * The run stops short of the last finish (December 19, 2026, review round 1): the field's last finish is hours after
  * most of it is home, so a clock run to it left the plot nearly empty for over half of every loop. The clock itself
  * is never bent: it runs at one speed and stops at a real moment of the race.
- * While it runs, the ring follows the sampled runner furthest back and carries no distance: the distance is the whole field's
- * at the first finish, so it shows only on that frame. The ring's name sits to the left of the ring, where no dot can
- * be (the ring is the runner furthest back): on two lines where one does not fit, and not at all where two do not.
+ * While it runs, the ring follows the sampled runner furthest back. Its name carries no distance in any state (December
+ * 22, 2026: "mile 5.6" showed on the still alone, so the name dropped a line the moment the clock started, and the ticks
+ * already say where the ring is); the plot's text alternative gives the still's distance as whole miles or kilometres.
+ * The name sits to the left of the ring, where no dot can be (the ring is the runner furthest back): on two lines where
+ * one does not fit, and where two do not, the ring waits with its name, so no unnamed circle is ever on the plot.
+ * The hairlines are drawn under the dots, the two marks over them.
  */
 type Props = {
   race: string; file: string; version: string;
@@ -132,7 +136,7 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
       frame.style.setProperty('--back-y', (still || n < 2 ? 1 : backI / (n - 1)).toFixed(4));
       // Until the leader is past BUNCHED_KM the field is one knot at the start: the two names wait (home.css).
       frame.classList.toggle('is-bunched', !still && lead < BUNCHED_KM);
-      // The ring's name stands to the left of the ring: one line, two, or none, by the room there (on the still it is never dropped).
+      // The ring's name stands to the left of the ring, on one line or two; without room for two, ring and name both wait (never on the still).
       const room = ((still ? backKm : backK) / MARATHON) * pw;
       frame.classList.toggle('is-back-wrap', room < BACK_ROOM.line);
       frame.classList.toggle('is-back-off', !still && room < BACK_ROOM.wrap);
@@ -172,7 +176,7 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
         if (time.current === first) setAtStill(false);
         time.current = Math.min(end.current, time.current + dt * speed);
         draw.current(time.current, false);
-        // The run is over: the still (the first finish, with both names and the distance) holds before the next one.
+        // The run is over: the still (the first finish, with both names) holds before the next one.
         if (time.current >= end.current) { hold = HOLD_S; time.current = first; setAtStill(true); draw.current(first, true); }
       }
       raf = requestAnimationFrame(loop);
@@ -183,7 +187,7 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
 
   if (state === 'failed') return null;
   const backWords = units === 'km' ? back.km : back.mi;
-  const still = `${race}, ${raceClock(first)} after the start: the first runner has finished and the back of the field has reached ${backWords}.`;
+  const still = `${race}, ${raceClock(first)} after the start: the first runner has finished and the back of the field has passed ${backWords}.`;
   const at = (km: number) => ({ left: `${((km / MARATHON) * 100).toFixed(3)}%` }) as CSSProperties;
   return (
     <figure ref={figure} className={`home-replay is-${state}${atStill ? ' is-still' : ''}${running ? ' is-playing' : ''}`}>
@@ -198,14 +202,16 @@ export default function HomeReplay({ race, file, version, first, last, backKm, b
           </svg>
         </button>
       </div>
-      <p className="home-replay-key">Each dot is one finish, the first to finish at the top.</p>
+      <p className="home-replay-key">Each dot is a runner, first to finish at the top.</p>
       <div ref={box} className="home-replay-box" role="img" aria-label={still}
         style={{ '--first': '1', '--back': (backKm / MARATHON).toFixed(4), '--back-y': '1' } as CSSProperties}>
+        <div className="home-replay-plot is-grid" aria-hidden="true">
+          {TICKS.map(([km]) => <i key={km} className={km === MARATHON ? 'is-finish' : undefined} style={at(km)} />)}
+        </div>
         <canvas ref={canvas} className="home-replay-dots" aria-hidden="true" />
         <div className="home-replay-plot" aria-hidden="true">
-          {TICKS.map(([km]) => <i key={km} className={km === MARATHON ? 'is-finish' : undefined} style={at(km)} />)}
           <span className="home-replay-first"><b ref={firstName}>{FIRST_WORDS.home}</b><s /></span>
-          <span className="home-replay-back"><b>Back of the field</b><em>{backWords}</em><s /></span>
+          <span className="home-replay-back"><b>Back of the field</b><s /></span>
         </div>
         <div className="home-replay-ticks" aria-hidden="true">
           {TICKS.map(([km, label]) => <span key={km} style={at(km)}>{label}</span>)}

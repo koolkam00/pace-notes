@@ -389,15 +389,15 @@ export const paceBandLabel = (lo_s: number, band_s: number) => `${clock(lo_s)} t
 // ---------- The deks with numbers (pages print these, never their own figures) ----------
 
 export type HalfDeks = {
-  /** The one line under /half's opening histogram: "Median finish 1:57. Recorded women’s 2:08, men’s 1:52." */
-  fieldLine: string;
+  /** /half's line under its H1, the three medians: "The typical half took 1:57; recorded women’s 2:08, men’s 1:52." */
+  fieldUnit: string;
   /**
-   * /half beat 1's dek, how to use the needle: "Slide from 1:15 to 3:00, 5 minutes at a time." The needle stops on the
+   * /half beat 1's dek, how to use the needle: "Step from 1:15 to 3:00, 5 minutes at a time." The needle stops on the
    * published marks only, so the dek names their step ("Slide to any time" promised a 1:52 the needle cannot reach;
    * review, October 30, 2026).
    */
   slide: string;
-  /** /half beat 1 with the shares: "Recorded women’s: 9%. Men’s: 35%. Slide from 1:15 to 3:00, 5 minutes at a time." */
+  /** /half beat 1 with the shares: "Recorded women’s: 9%. Men’s: 35%. Step from 1:15 to 3:00, 5 minutes at a time." */
   under: string;
   /**
    * /half beat 2: the minute before 2:00 in finishes against the curve, and, while it holds the most finishes over the
@@ -433,14 +433,14 @@ export type HalfDeks = {
   cities: string | null;
   /**
    * Story beat 1, the spec's dek: the typical marathon after the flagship's half, then how to use the needle ("The
-   * typical one took 3:54. Slide from a 1:10 half to a 2:45 half, 5 minutes at a time."): the sentence a runner of that
+   * typical one took 3:54. Step from a 1:10 half to a 2:45 half, 5 minutes at a time."): the sentence a runner of that
    * half wants first. Under the plain heading (half.range fails) "the typical one" names no half, so the dek is how to
    * use the needle alone. The needle stops on the 5-minute windows only, so the dek names the step.
    */
   range: string | null;
   /**
    * Story beat 1's dek in its two parts, as the page sets them: the reading's line while half.range holds ("The typical
-   * one took 3:54.", else null) and how to use the needle ("Slide from a 1:10 half …"), which the page says only with
+   * one took 3:54.", else null) and how to use the needle ("Step from a 1:10 half …"), which the page says only with
    * JavaScript, since a static page's needle cannot move (round 5 review, October 31, 2026). `range` is the two joined.
    */
   rangeLead: string | null;
@@ -509,9 +509,9 @@ export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLin
   const level = !!qb && after.length >= 3 && after.every((x) => Math.abs(x - minutesOver(qb)) <= 4) && !!qa && minutesOver(qa) < spanLo;
   // The needle's stops: the story's 5-minute windows (the scrubber's points), /half's published marks.
   const stops = all.filter((x) => x.h % 300 === 0);
-  const slide = stops.length ? `Slide from a ${clock(stops[0].h)} half to a ${clock(stops[stops.length - 1].h)} half, 5 minutes at a time.` : '';
+  const slide = stops.length ? `Step from a ${clock(stops[0].h)} half to a ${clock(stops[stops.length - 1].h)} half, 5 minutes at a time.` : '';
   const step = field.under.length > 1 ? (field.under[1].s - field.under[0].s) / 60 : NaN;
-  const fieldSlide = `Slide from ${clock(first)} to ${clock(last)}, ${step} minutes at a time.`;
+  const fieldSlide = `Step from ${clock(first)} to ${clock(last)}, ${step} minutes at a time.`;
   const pairs = side.map((h) => [at('F', h), at('M', h)] as const);
   const lower = pairs.length === 2 && pairs.every(([pf, pm]) => !!pf && !!pm && pf.sus < pm.sus);
   // Beat 2: whether 2:00 holds the most finishes over the curve of the five marks, and whether 1:30's column, as the
@@ -522,7 +522,7 @@ export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLin
   const rangeLead = w && halfRangeFrom(linked).guard ? `The typical one took ${clock(w.q[9])}.` : null;
   const faster = halfPaceFasterFrom(pacing), pb = halfPaceBands(pacing);
   return {
-    fieldLine: `Median finish ${clock(field.quantiles.all.p50)}. Recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}.`,
+    fieldUnit: `The typical half took ${clock(field.quantiles.all.p50)}; recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}.`,
     slide: fieldSlide,
     under: `Recorded women’s: ${pct(u.F)}. Men’s: ${pct(u.M)}. ${fieldSlide}`,
     crowd: two ? `${count(two.minute_before)} finishes came in at ${clock(two.minutes * 60 - 60)}, where the smooth curve expects about ${count(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.${crowdOk

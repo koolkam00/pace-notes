@@ -9,6 +9,7 @@
 // frame (chart 1 of the charts, its ratio and its own bars); and one line on what the site is and is not. The chapter
 // list is on /research, and the page asks no guess. Each row's title ends in the doors' arrow, so the rows read as links (review round 1). Every number comes from lib/home.ts (and the site.totals nugget for
 // the title), never typed here; scripts/verify-home.cjs recounts each one.
+import type { CSSProperties } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { assertCohortTotals } from '@/components/CohortNote';
 import HomeDoors from '@/components/home/HomeDoors';
@@ -16,7 +17,6 @@ import HomeReplay from '@/components/home/HomeReplay.client';
 import UnitSentence from '@/components/home/UnitSentence.client';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import Arrow from '@/components/ui/Arrow';
-import ByUnits from '@/components/ui/ByUnits.client';
 import { plannerCourses } from '@/lib/tools/plan-courses';
 import { getPersonalSummary } from '@/lib/personalized-data';
 import { getStudyEvidence } from '@/lib/research-data';
@@ -38,27 +38,44 @@ export function generateMetadata() {
   return pageMetadata({ title: `Pace Notes: Marathon Pacing from ${finishesM()} Million Finishes`, description: homeDescription(), path: '/' });
 }
 
-/** Chart 1's own bars, from zero: the minute the sentence names in the signal colour, the minute after it in ink. */
+/**
+ * Chart 1's own bars, from zero: the minute the sentence names in the signal colour, the minute after it in ink. The axis
+ * title says what a bar is, and the two bars carry their own counts, whose ratio is the figure (December 22, 2026, review
+ * round 2: the bars had no axis title and no labels). The two labels meet over the time between the bars; a hairline
+ * joins the second to its shorter bar. From 900 px the bars take the height the rows beside them leave.
+ */
 function FindingBars({ finding }: { finding: HomeFinding }) {
   const { bins, ticks } = finding;
   const W = 300, H = 100, step = W / bins.length, top = Math.max(...bins.map((b) => b.v));
   const first = bins[0].x0, span = bins[bins.length - 1].x1 - first;
+  const pair = bins.findIndex((b, i) => b.v === finding.before && b.x1 === bins[i + 1]?.x0 && bins[i + 1].v === finding.after);
+  const meet = `${(((pair + 1) / bins.length) * 100).toFixed(2)}%`;
   return (
     <div className="home-finding-bars">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img"
-        aria-label={`Finishes in each minute from ${ticks[0].label} to ${ticks[ticks.length - 1].label}: ${count(finding.before)} in the minute before ${finding.mark}, ${count(finding.after)} in the minute after.`}>
-        {bins.map((b, i) => {
-          const h = (b.v / top) * H;
-          return <rect key={b.x0} className={b.v === finding.before && b.x1 === bins[i + 1]?.x0 && bins[i + 1].v === finding.after ? 'is-reading' : i > 0 && bins[i - 1].v === finding.before && b.v === finding.after ? 'is-after' : undefined}
-            x={(i * step + 0.5).toFixed(2)} y={(H - h).toFixed(2)} width={(step - 1).toFixed(2)} height={h.toFixed(2)} />;
-        })}
-      </svg>
+      <p className="home-finding-axis">Finishes in each minute</p>
+      <div className="home-finding-plot" style={{ '--meet': meet, '--bar': `${(100 / bins.length).toFixed(3)}%`, '--after': (finding.after / top).toFixed(4) } as CSSProperties}>
+        <p className="home-finding-pair" aria-hidden="true">
+          <span className="is-before"><b>{count(finding.before)}</b> minute before</span>
+          <span className="is-after"><b>{count(finding.after)}</b> minute after</span>
+        </p>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img"
+          aria-label={`Finishes in each minute from ${ticks[0].label} to ${ticks[ticks.length - 1].label}: ${count(finding.before)} in the minute before ${finding.mark}, ${count(finding.after)} in the minute after.`}>
+          {bins.map((b, i) => {
+            const h = (b.v / top) * H;
+            return <rect key={b.x0} className={i === pair ? 'is-reading' : i === pair + 1 ? 'is-after' : undefined}
+              x={(i * step + 0.5).toFixed(2)} y={(H - h).toFixed(2)} width={(step - 1).toFixed(2)} height={h.toFixed(2)} />;
+          })}
+        </svg>
+      </div>
       <div className="home-finding-ticks" aria-hidden="true">
         {ticks.map((t, i) => <span key={t.at} className={i === 0 ? 'is-first' : i === ticks.length - 1 ? 'is-last' : undefined} style={{ left: `${(((t.at - first) / span) * 100).toFixed(2)}%` }}>{t.label}</span>)}
       </div>
     </div>
   );
 }
+
+/** "race by race" and "chart by chart" never break inside the phrase. */
+const whole = (line: string) => line.replace(/(\w+) by \1/g, (phrase) => phrase.replace(/ /g, '\u00a0'));
 
 export default function Page() {
   const study = getStudyEvidence();
@@ -74,12 +91,10 @@ export default function Page() {
   const courses = plannerCourses().map(({ city, slug }) => ({ city, slug }));
   const totals = getNugget('site.totals');
   const title = totals.guard ? totals.headline : totals.fallback;
-  const rows: { href: string; title: string; line: string; figure: React.ReactNode; caption: React.ReactNode }[] = [
+  const rows: { href: string; title: string; line: string; figure: string; caption: string }[] = [
     { href: '/tools/plan', title: 'Plan a race', line: 'Splits and a lock-screen pace card for your course and goal',
-      ...(figures.terrain > 1
-        ? { figure: count(figures.terrain), caption: 'courses, hill by hill' }
-        : { figure: <ByUnits mi={figures.pace.mi} km={figures.pace.km} />, caption: <ByUnits mi={`per mile for ${figures.goal}`} km={`per km for ${figures.goal}`} /> }) },
-    { href: '/runners', title: 'Find a runner', line: 'Search recorded finishes by name, then read the race back', figure: count(figures.finishes), caption: 'finishes' },
+      figure: count(figures.courses), caption: figures.courses === 1 ? 'course to plan' : 'courses to plan' },
+    { href: '/runners', title: 'Find a runner', line: 'Search recorded finishes by name, then read the race back', figure: String(figures.earliest), caption: 'earliest race' },
     { href: '/tools/compare', title: 'Compare your finish', line: 'See where a time sits among every recorded finish', figure: pct(figures.after), caption: `finish after ${figures.goal}` },
     { href: '/courses', title: 'Courses', line: 'Hills, weather and pacing, race by race', figure: count(figures.races), caption: figures.races === 1 ? 'race page' : 'race pages' },
     { href: '/research', title: 'Research', line: 'The race from start to finish, chart by chart', figure: count(figures.chapters), caption: 'chapters' },
@@ -108,7 +123,7 @@ export default function Page() {
           {rows.map((row) => (
             <li key={row.href}>
               <Link href={row.href} className="home-row">
-                <span className="home-row-text"><span className="home-row-title">{row.title}<Arrow /></span><span className="home-row-line">{row.line}</span></span>
+                <span className="home-row-text"><span className="home-row-title">{row.title}<Arrow /></span><span className="home-row-line">{whole(row.line)}</span></span>
                 <span className="home-row-figure"><b>{row.figure}</b><span>{row.caption}</span></span>
               </Link>
             </li>
@@ -129,7 +144,7 @@ export default function Page() {
         </section>
       ) : null}
 
-      <p className="home-trust" data-track-section="cta">Free, nothing to sign up for, and the code and data are public. Not a training plan or a promise of a result.</p>
+      <p className="home-trust" data-track-section="cta"><span>Free, nothing to sign up for, and the code and data are public.</span> <span>Not a training plan or a promise of a result.</span></p>
     </div>
   </div><JsonLd data={website} /></>;
 }
