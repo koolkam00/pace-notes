@@ -14,6 +14,7 @@ import { RELOAD_ON_FAILED_FILE } from '@/lib/chunk-reload';
 import { listedAnalyses } from '@/lib/chapters';
 import { countWord } from '@/lib/nuggets/format';
 import { menuHints } from '@/lib/menu';
+import { MORE } from '@/lib/menu-places';
 
 // Site-wide defaults only. Pages set their own title, description, canonical and full openGraph through
 // pageMetadata() in lib/seo.tsx. Never put a canonical, openGraph.url or title.template here (docs/SEO.md).
@@ -74,7 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="site-title"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span><span>Pace Notes</span></Link>
             <span className="header-credit">by Andrew Kam</span>
           </div>}
-          hints={menuHints()}
+          hints={menuHints()} more={MORE}
         />
         <main id="main" className="container main-content">{children}</main>
         <SiteFooter />

@@ -733,7 +733,7 @@ if (process.argv.includes('--build')) {
     const { listedAnalyses } = require('../lib/chapters.ts');
     const D = {
       charts: ['/charts', `Top ${chartRows.length} charts`, `One picture each, in ${countWord(new Set(catalog.map((c) => c.theme)).size)} topics`],
-      half: ['/half', 'The half marathon', 'Finish times, who runs it and at what pace'],
+      half: ['/half', 'Half marathon', 'Finish times, who runs it and at what pace'],
       stories: ['/stories', 'All stories', `${word(rowsOf(out('stories.html')).length)} data stories, in race order`],
       analyses: ['/analyses', 'All analyses', `${word(listedAnalyses().length)} to set to your course and time`],
       research: ['/research', 'Research', `The race, start to finish, in ${countWord(CHAPTERS.length)} chapters`],
