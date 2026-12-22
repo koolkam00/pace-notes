@@ -2,11 +2,13 @@
  * The home page's figures (server only; the site-ten spec, section 1). Every number the page prints is computed here
  * from a data file, and scripts/verify-home.cjs recounts each one from the raw files with its own code:
  *
- * - the count in the dek and the "Find a runner" row: the eligible finishes of the site.totals nugget;
+ * - the count in the dek: the eligible finishes of the site.totals nugget;
  * - the pace in the button: an even pace for the example goal over the marathon distance;
- * - the "Plan a race" row: the courses whose splits follow the hills (tools/course-terrain.json, rule 7), a figure the
- *   button does not already show (December 19, 2026, review round 1: the row repeated the button's pace, and kept
- *   saying it for 4:00 after another goal was typed);
+ * - the "Plan a race" row: the courses the planner offers, the form's own list (lib/tools/plan-courses.ts
+ *   plannerCourses; December 22, 2026, review round 2: the row counted the 10 courses with terrain splits, under a form
+ *   that offers 28, and read as if the planner covered 10 races);
+ * - the "Find a runner" row: the year of the earliest race the name search holds (runners/editions.json.gz; December 22,
+ *   2026: the row repeated the count of the title and the dek);
  * - "finish after 4:00": one minus the finishes in the minutes before that goal (finish-times.json, one-minute bins),
  *   over every eligible finish;
  * - the race pages (the races with a page of their own, public/data/races/pages.json: the count and the noun the
@@ -17,16 +19,20 @@
  * - the replay's still: the edition and the moment of the replay.back nugget (the first finish, and how far the back of
  *   the whole field had come).
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { CHAPTERS } from '@/lib/chapters';
 import { CATALOG, readChart } from '@/lib/charts-server';
 import { chartWords } from '@/lib/charts/registry';
 import { THEME_NAMES } from '@/lib/charts/types';
 import { displayCity } from '@/lib/course-page';
-import { getInsightsManifest, insightFileVersion, readInsight } from '@/lib/insights-server';
+import { insightFileVersion, readInsight } from '@/lib/insights-server';
 import type { ReplayIndex } from '@/lib/insights';
 import { getNugget } from '@/lib/nuggets';
 import { racePages } from '@/lib/races-server';
-import { TERRAIN_FILE, type TerrainIndex } from '@/lib/tools/terrain-data';
+import { decodeEditions, type EditionsFile } from '@/lib/runner-search';
+import { plannerCourses } from '@/lib/tools/plan-courses';
 import { KM_PER_MILE, MARATHON_KM, type UnitSystem } from '@/lib/units';
 
 /** The example goal the page opens on, in seconds: the planner's own example (4:00). */
@@ -56,7 +62,7 @@ export type HomeFinding = {
 
 export type HomeReplayStill = {
   slug: string; file: string; version: string; race: string; first_s: number; last_s: number;
-  /** How far the back of the whole field had come at the first finish, km, with its words in both units. */
+  /** How far the back of the whole field had come at the first finish, km, and the last whole mile or kilometre it had passed. */
   back_km: number; back: { mi: string; km: string };
 };
 
@@ -66,8 +72,10 @@ export type HomeFigures = {
   pace: { mi: string; km: string };
   /** The share of eligible finishes after the example goal, 0–1. */
   after: number;
-  /** The courses with terrain splits; 0 when this build has no terrain file (the row then shows the example pace). */
-  terrain: number;
+  /** The courses the planner offers by name. */
+  courses: number;
+  /** The year of the earliest race in the name search. */
+  earliest: number;
   /** The races with a page of their own. */
   races: number;
   chapters: number;
@@ -104,8 +112,15 @@ function replayStill(): HomeReplayStill | null {
   const first = edition.moments?.first_finish_s ?? edition.first_finish_s;
   return {
     slug: edition.slug, file: edition.file, version: insightFileVersion(edition.file), race: `${displayCity(edition.city)} ${edition.year}`, first_s: first, last_s: edition.last_finish_s,
-    back_km: km, back: { mi: `mile ${(km / KM_PER_MILE).toFixed(1)}`, km: `${km.toFixed(1)} km` },
+    back_km: km, back: { mi: `mile ${Math.floor(km / KM_PER_MILE)}`, km: `${Math.floor(km)} km` },
   };
+}
+
+/** The year of the earliest race the name search lists. */
+function earliestRace(): number {
+  const file = path.join(process.cwd(), 'public/data/runners/editions.json.gz');
+  const years = decodeEditions(JSON.parse(gunzipSync(fs.readFileSync(file)).toString('utf8')) as EditionsFile).map((e) => e.year);
+  return years.reduce((a, b) => Math.min(a, b));
 }
 
 export function homeFigures(): HomeFigures {
@@ -119,7 +134,8 @@ export function homeFigures(): HomeFigures {
     goal: goalLabel(HOME_GOAL_S),
     pace: { mi: evenPace(HOME_GOAL_S, 'mi'), km: evenPace(HOME_GOAL_S, 'km') },
     after: 1 - sooner / finishes,
-    terrain: getInsightsManifest().files[TERRAIN_FILE] ? readInsight<TerrainIndex>(TERRAIN_FILE).courses.length : 0,
+    courses: plannerCourses().length,
+    earliest: earliestRace(),
     races: racePages().length,
     chapters: CHAPTERS.length,
     finding: finding(),

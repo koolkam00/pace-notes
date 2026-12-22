@@ -5,6 +5,9 @@ import Arrow from '@/components/ui/Arrow';
 
 export type HomeCourse = { slug: string; city: string };
 
+/** A course name longer than this many letters is set a size smaller in the field, so it shows whole at 360 px (home.css). */
+const LONG_CITY = 13;
+
 /**
  * The home hero's ways to start, in one section (styles in app/styles/pages/home.css; the site-ten spec, section 1).
  * The first, planning a race, is a plain GET form to /tools/plan with the planner's own parameters
@@ -34,7 +37,7 @@ export default function HomeDoors({ courses, goal, goalSeconds }: { courses: Hom
             <label htmlFor="home-plan-course">Course</label>
             <select id="home-plan-course" name="course" defaultValue="all">
               <option value="all">Any course</option>
-              {courses.map((c) => <option key={c.slug} value={c.slug}>{c.city}</option>)}
+              {courses.map((c) => <option key={c.slug} value={c.slug} data-long={c.city.length > LONG_CITY || undefined}>{c.city}</option>)}
             </select>
           </div>
           <div className="home-plan-field is-goal">

@@ -34,7 +34,7 @@ const figures = home.homeFigures();
 
 // ---------- The count: the eligible finishes of the insights manifest ----------
 const manifest = json('public/data/insights/manifest.json');
-eq(figures.finishes, manifest.analysis_n, 'the count in the dek and the "Find a runner" row is the eligible finishes');
+eq(figures.finishes, manifest.analysis_n, 'the count in the dek is the eligible finishes');
 
 // ---------- The pace of the example goal: 4:00 over 42.195 km, in miles of 1,609.344 m ----------
 eq(home.HOME_GOAL_S, 14400, 'the example goal is 4:00, the planner\'s example');
@@ -62,20 +62,26 @@ ok(times.histogram.every((b, i) => i === 0 || b.minute === times.histogram[i - 1
 ok(Math.abs(figures.after - (times.analysis_n - before) / times.analysis_n) < 1e-12, `the share after 4:00 recounts (${figures.after})`);
 ok(figures.after > 0 && figures.after < 1, 'a share');
 
-// ---------- Races, terrain courses and chapters ----------
+// ---------- Races, the planner's courses, the earliest race and chapters ----------
 // 2026-12-19 (review round 1): the Courses row counts the races with a page, the count and the noun of the menu's
 // Courses row ("63 race pages") and of /courses ("63 have a page of their own"); it was the marathons with eligible finishes ("28 courses"), which
-// disagreed with the menu on the same page. The Plan a race row counts the courses with terrain splits; it was the
-// example goal's pace, which the button one scroll above already shows.
+// disagreed with the menu on the same page.
 const racePagesFile = json('public/data/races/pages.json').pages;
 eq(figures.races, racePagesFile.length, 'races: the races with a page of their own');
 eq(new Set(racePagesFile.map((p) => p.slug)).size, racePagesFile.length, 'each race page once');
 ok(/courses: some\(racePages\(\)\.length, 'race page', 'race pages'\)/.test(read('lib/menu.ts')), 'the menu\'s Courses row counts the same races, with the same noun');
-const terrainFile = json('public/data/insights/tools/course-terrain.json');
-eq(figures.terrain, terrainFile.courses.length, 'the courses with terrain splits');
-ok(figures.terrain > 1 && new Set(terrainFile.courses.map((c) => c.slug)).size === figures.terrain, 'several, each once');
-const plannerSlugs = new Set(require('../lib/tools/plan-courses.ts').plannerCourses().map((c) => c.slug));
-ok(terrainFile.courses.every((c) => plannerSlugs.has(c.slug)), 'each terrain course is one the home form offers');
+// 2026-12-22 (review round 2): the Plan a race row counts the courses the planner offers. It counted the 10 with terrain
+// splits, under a form that offers 28, so the page gave three course counts and the planner seemed to cover 10 races.
+// The list is recounted here from its files: the cities of the course-goal file, those of its screened editions and
+// the pace band's.
+const goalFile = json('public/data/insights/tools/course-goal.json'), bandFile = json('public/data/insights/tools/pace-band.json');
+const offered = new Set([...goalFile.courses, ...goalFile.screens.start_offset, ...goalFile.screens.grid, ...bandFile.scopes].map((row) => row.city).filter(Boolean));
+eq(figures.courses, offered.size, 'the courses to plan: each course the planner\'s files name, once');
+// 2026-12-22 (review round 2): the Find a runner row gives the year of the earliest race in the name search; it repeated
+// the dek's count of finishes, the third time on one page.
+const lookup = JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(ROOT, 'public/data/runners/editions.json.gz'))));
+eq(figures.earliest, [...lookup.y].sort((a, b) => a - b)[0], 'the earliest race of the name search\'s editions');
+ok(lookup.y.length === lookup.sr.length && Number.isInteger(figures.earliest) && figures.earliest > 1896 && figures.earliest < 2027, 'a year');
 const chapters = require('../lib/chapters.ts').CHAPTERS;
 eq(figures.chapters, chapters.length, 'chapters: lib/chapters.ts');
 eq(chapters.map((c) => c.n), chapters.map((_, i) => i + 1), 'the chapters are numbered 1 to their count');
@@ -121,7 +127,8 @@ const replaySource = read('components/home/HomeReplay.client.tsx');
 ok(/const END_SHARE = 0\.9;/.test(replaySource) && /sorted\[Math\.round\(END_SHARE \* \(n - 1\)\)\]\[8\]/.test(replaySource), 'the run ends when 90% of the sample has finished');
 ok(/const speed = end\.current \/ RUN_S;/.test(replaySource), 'one clock speed: the run\'s end over its seconds');
 eq([still.slug, still.file, still.first_s, still.last_s, still.back_km], [least.slug, least.file, least.moments.first_finish_s, least.last_finish_s, least.moments.back_km_at_first], 'the edition, its first and last finish and its back');
-eq(still.back, { mi: `mile ${(least.moments.back_km_at_first / 1.609344).toFixed(1)}`, km: `${least.moments.back_km_at_first.toFixed(1)} km` }, 'the back of the field in both units');
+// 2026-12-22: whole miles and kilometres passed, for the plot's text alternative only (the ring's name carries no distance).
+eq(still.back, { mi: `mile ${Math.floor(least.moments.back_km_at_first / 1.609344)}`, km: `${Math.floor(least.moments.back_km_at_first)} km` }, 'the back of the field in both units');
 ok(still.race.endsWith(` ${least.year}`), 'the race is named with its year');
 eq(still.version, manifest.files[least.file].sha256, 'the sample is fetched by its digest');
 // The sample holds the field's first and last finisher, so the orange mark and the ring are finishes it draws.
@@ -158,17 +165,23 @@ if (process.argv.includes('--build')) {
   const want = [
     `recorded splits of ${thousands(figures.finishes)} marathon finishes`,
     `Plan this race · ${figures.pace.mi} /mi`,
-    `${figures.terrain} courses, hill by hill`,
-    `${thousands(figures.finishes)} finishes`,
+    `${figures.courses} courses to plan`,
+    `${figures.earliest} earliest race`,
     `${pctText} finish after ${figures.goal}`,
     `${figures.races} race pages`,
     `${figures.chapters} chapters`,
     `${still.race} · race clock`,
-    'First finisher', 'Back of the field', still.back.mi, 'since the gun', 'Each dot is one finish, the first to finish at the top.',
+    'First finisher', 'Back of the field', 'since the gun', 'Each dot is a runner, first to finish at the top.', 'Finishes in each minute',
     'Free, nothing to sign up for, and the code and data are public. Not a training plan or a promise of a result.',
   ];
   if (figures.finding) want.push(`Chart ${figures.finding.number} of ${figures.finding.total}`, `${figures.finding.ratio} × as many finishes in the minute before ${figures.finding.mark} as in the minute after.`);
   for (const phrase of want) ok(whole.replace(/\s+/g, ' ').includes(phrase), `the built page says "${phrase}"`);
+  // The bars' own counts, whose ratio is the figure over them, and the count of finishes said in the title's line alone.
+  if (figures.finding) ok(whole.includes(`${thousands(figures.finding.before)} minute before ${thousands(figures.finding.after)} minute after`), 'the two bars carry their counts');
+  eq(whole.split(thousands(figures.finishes)).length - 1, 1, 'the count of finishes is printed once');
+  ok(main.includes(`has passed ${still.back.mi}.`) && !/mile \d+\.\d/.test(main), 'the replay\'s text alternative names a whole mile, and no decimal mile is on the page');
+  // The number the row gives is the number of named courses in the form over it.
+  eq((main.slice(main.indexOf('<select'), main.indexOf('</select>')).match(/<option\b/g) || []).length - 1, figures.courses, 'the form offers as many named courses as the row counts');
   const h = (s) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   ok(whole.includes(h(still.first_s)), `the clock opens on the first finish (${h(still.first_s)})`);
   eq((main.match(/<h1\b/g) || []).length, 1, 'one h1');
@@ -188,4 +201,4 @@ if (process.argv.includes('--build')) {
   if (figures.finding) eq((main.match(/<rect\b/g) || []).length, figures.finding.bins.length, 'one bar for each of the chart\'s minutes');
 }
 
-console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.races} race pages, ${figures.terrain} terrain courses, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);
+console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.races} race pages, ${figures.courses} courses to plan, races from ${figures.earliest}, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);
