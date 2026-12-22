@@ -97,6 +97,10 @@
   .split-check-dots .dot-grid-dots { grid-template-columns: repeat(20, 9px); gap: 3px; }
   .split-check-dots .dot-grid-dots li { width: 9px; height: 9px; }
 }
+/* A phone at 200% zoom: ten to a row, as every other dot grid (December 22, 2026: twenty scrolled the page sideways). */
+@media (max-width: 299.98px) {
+  .split-check-dots .dot-grid-dots { grid-template-columns: repeat(10, 9px); }
+}
 
 /* From 900 px the nine times are the sticky left column, as every tool's inputs are (they are three rows of tiles and
    the workspace's own rule keeps the panel inside the window), and the right column reads in the phone's order: the
