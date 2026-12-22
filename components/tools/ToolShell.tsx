@@ -66,7 +66,7 @@ export function ToolHeader({ slug, title, dek, children }: { slug: string; title
  * stack a second time.
  */
 export function ToolEnd({ path }: { path: string }) {
-  if (placeOf(path)) return <ChapterEnd path={path} readingOf={settledReadingOf} back={ALL_TOOLS} />;
+  if (placeOf(path)) return <ChapterEnd path={path} readingOf={settledReadingOf} />;
   return (
     <div className="chapter-end tool-end">
       <EndStrip back={ALL_TOOLS} />

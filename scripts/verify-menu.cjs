@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Checks the site menu's words and counts (lib/menu.ts, components/SiteNav.tsx; the site-ten spec, section 9).
+// Checks the site menu's words and counts (lib/menu.ts, lib/menu-places.ts, components/SiteNav.tsx; the site-ten spec, section 9).
 //
 //   1. Each figure in a menu hint is recounted here from the files, without lib/menu.ts: the finishes from the insights
 //      manifest (analysis_n), the races from the race directory's pages.json, the chapters from the ids chapter-NN in
@@ -11,6 +11,9 @@
 //      the two pace charts and the goal pages, which have a page under app/tools but no registry entry).
 //   2. The five places and the six smaller links, in order, with the words the spec gives; none is a primary (orange)
 //      link, and every href is a page the site builds (with the export).
+//      The footer is the same six and "Request an analysis", in one list (December 22, 2026: it had four links of its own,
+//      and a wide screen, which has no menu, named neither the half, the comparison nor the data). menu.css hides the
+//      three the menu leads with under 1000 px, and footer.css marks the current page as the menu does.
 //   3. With the export (out/, or --out <folder>; --html requires it): every built page carries that menu once, with the
 //      recounted hints, the Menu button and the credit worded as the site words it; and each count is the one its
 //      page shows: /courses links to that many race pages (and says so), /tools lists that many rows, and the home
@@ -83,12 +86,20 @@ const MAIN = [['plan', '/tools/plan', 'Plan a race'], ['runners', '/runners', 'F
 // December 19, 2026: "Compare your finish" opens its own page (/tools/compare, the site-ten spec, section 8); until it was built the link went to /finish-times.
 // December 19, 2026: the methods page has one name, "How we know" (its H1, the footer, the tool doors and /about); the menu said "Methods & sources".
 const MORE = [['/tools/compare', 'Compare your finish'], ['/half', 'Half marathon'], ['/about', 'About'], ['/methodology', 'How we know'], ['/methodology#downloads', 'Open data'], ['/privacy', 'Privacy']];
+const FOOT = [...MORE, ['/request-analysis', 'Request an analysis']];
+const HIDDEN_NARROW = ['/tools/compare', '/half', '/methodology#downloads'];
 const nav = fs.readFileSync(path.join(root, 'components/SiteNav.tsx'), 'utf8');
 const places = [...fs.readFileSync(path.join(root, 'lib/menu-places.ts'), 'utf8').matchAll(/\{ place: '([a-z]+)', href: '([^']+)', label: '([^']+)' \}/g)].map((m) => [m[1], m[2], m[3]]);
-const more = [...nav.matchAll(/^\s*\{ href: '([^']+)', label: '([^']+)' \},$/gm)].map((m) => [m[1], m[2]]);
+const more = [...fs.readFileSync(path.join(root, 'lib/menu-places.ts'), 'utf8').matchAll(/^\s*\{ href: '([^']+)', label: '([^']+)' \},$/gm)].map((m) => [m[1], m[2]]);
 check(JSON.stringify(places) === JSON.stringify(MAIN), `the five places are ${JSON.stringify(places)}`);
 check(JSON.stringify(more) === JSON.stringify(MORE), `the smaller links are ${JSON.stringify(more)}`);
 check(!/nav-primary|btn-primary/.test(nav + fs.readFileSync(path.join(root, 'components/SiteHeader.tsx'), 'utf8') + fs.readFileSync(path.join(root, 'components/MenuSheet.tsx'), 'utf8')), 'the header or the menu holds a primary (orange) control');
+
+const footerCss = fs.readFileSync(path.join(root, 'app/styles/components/footer.css'), 'utf8');
+const narrow = /@media \(max-width: 999\.98px\) \{ \.site-footer-links a:is\(([^)]*)\) \{ display: none; \} \}/.exec(fs.readFileSync(path.join(root, 'app/styles/components/menu.css'), 'utf8'));
+const hidden = narrow ? FOOT.filter(([href]) => narrow[1].split(', ').some((sel) => { const m = /^\[href([\^*])="([^"]+)"\]$/.exec(sel); return m && (m[1] === '^' ? href.startsWith(m[2]) : href.includes(m[2])); })).map(([href]) => href) : [];
+check(JSON.stringify(hidden) === JSON.stringify(HIDDEN_NARROW), `under 1000 px the footer hides ${JSON.stringify(hidden)}, not the three links the menu carries`);
+check(/\.site-footer-links a\[aria-current\] \{[^}]*text-decoration: underline/.test(footerCss), 'the footer does not mark the current page');
 
 // ---------- 3. The built pages ----------
 const text = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#x27;/g, '\'');
@@ -115,6 +126,12 @@ if (fs.existsSync(OUT)) {
     const moreNav = (html.match(/<nav aria-label="More" class="nav-more">.*?<\/nav>/s) ?? [''])[0];
     const gotMore = [...moreNav.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g)].map((m) => `${m[1]}|${text(m[2])}`).join('\n');
     if (gotMore !== wantMore) check(false, `${rel}: the menu's smaller links read\n${gotMore}`);
+    const foot = (html.match(/<nav aria-label="About Pace Notes" class="site-footer-links">.*?<\/nav>/s) ?? [''])[0];
+    const gotFoot = [...foot.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g)].map((m) => `${m[1]}|${text(m[2])}`).join('\n');
+    if (gotFoot !== FOOT.map((l) => l.join('|')).join('\n')) check(false, `${rel}: the footer's links read\n${gotFoot}`);
+    const current = [...foot.matchAll(/<a [^>]*aria-current="page"[^>]*>(.*?)<\/a>/g)].map((m) => text(m[1])).join(', ');
+    const own = FOOT.find(([href]) => `${href.slice(1)}.html` === rel.replace(/\\/g, '/'));
+    if (current !== (own ? own[1] : '')) check(false, `${rel}: the footer marks "${current}" as the current page, not "${own ? own[1] : ''}"`);
     if (!/<button type="button" class="nav-toggle"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"[^>]*>/.test(html)) check(false, `${rel}: no Menu button`);
     if (!html.includes('<span class="header-credit">by Andrew Kam</span>') || !html.includes('<p class="menu-by">Pace Notes, by Andrew Kam. Free, nothing to sign up for.</p>')) check(false, `${rel}: the credit is not worded as the site words it`);
     if (/chapters-toggle|site-chapters|nav-primary/.test(html)) check(false, `${rel}: the Chapters drawer or the orange header link is back`);
@@ -143,4 +160,4 @@ if (failures.length) {
   for (const f of failures.slice(0, 8)) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`verify-menu: the menu's hints match a recount from the files (${EXPECTED.runners}; ${EXPECTED.courses}; ${EXPECTED.research}; ${EXPECTED.tools}); five places and six smaller links in order${pages ? `; ${count(pages)} built pages carry that menu once` : '; no export to read (run after a build to check the pages)'}`);
+console.log(`verify-menu: the menu's hints match a recount from the files (${EXPECTED.runners}; ${EXPECTED.courses}; ${EXPECTED.research}; ${EXPECTED.tools}); five places, six smaller links and the footer's seven in order${pages ? `; ${count(pages)} built pages carry that menu once` : '; no export to read (run after a build to check the pages)'}`);
