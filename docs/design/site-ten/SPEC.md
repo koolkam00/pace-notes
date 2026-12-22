@@ -232,6 +232,11 @@ Ten rows: 5K to 40K, Half, Finish. Half shows no pace. With kilometres chosen th
 - *Desktop.* From 1180px the frame uses the window: headline and readout left, plot and actions right. Between 600 and 1180px it is one column.
 - *Picker.* Chart 1's five marks (3:00, 3:30, 4:00, 4:30, 5:00) each have their own guard and their own neutral sentence.
 
+**Built differently (review round 3, December 22, 2026).** The reviewers read the built pages as first-time visitors; where the list and this section differ, the list is what is built.
+- *Chart 1's words.* "The minute before 4:00 has *{ratio}×* as many finishes as the minute after." is one line shape for every mark, so the readout stands still when the mark changes. The comparison line reads "{10,679} in the next minute", the count itself, not a second ratio. The kicker says "Marathon chart 1 of 100": nothing on the page said which race the times were for.
+- *Widths.* A chart is drawn at 384, 600 or 800 px, so its type is its size on a phone, on a tablet and on a desktop. The words and the plot stand side by side from 960px, not 1180px; there the kicker leaves the topic out.
+- *Save image.* Every mark of chart 1 has its own picture, so the verb is there whichever mark is open.
+
 ---
 
 ## 5. Index rows (`s5-index.html`)
@@ -278,6 +283,8 @@ A card whose takeaway fails its guard is withdrawn (rule 13): the row then offer
 - The course card opens on the race's name in the serif (54 px; 80 px on the portrait card), not on a kicker: in a message a reader must know which race before the figure means anything. The profile's ends read "Start" and "Finish, 26.2 mi" on every course.
 - The wide card's plot is cut to what reads at a phone's width; the portrait card keeps the full axes.
 - A withdrawn chart's link shows a title-only card (theme, number, neutral title) in place of the section's card.
+
+**Built differently (review round 3, December 22, 2026).** The row under the opening figure is the page's one share row on every research page (the stories, /finish-times, /slowdown, /half and the analyses): "Table", "Save image", and "Copy link" (or "Share") at the right end. It had stood after the last beat on some and nowhere on others. "Table" opens the tables at the foot. An analysis page has no "Table" there: its table is under its own chart.
 
 ---
 

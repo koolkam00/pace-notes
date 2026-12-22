@@ -13,7 +13,7 @@ import type { Archetypes, Courses, Demographics, FinishTimes, Kick, Positions, R
 import { getStudyEvidence, table } from '@/lib/research-data';
 import { MARATHON_KM, type UnitSystem } from '@/lib/units';
 import { displayCity } from '@/lib/course-page';
-import { approxWords, count, countWord, distance, hm, inWords, matLabel, ms, pct, perDegree, sectionLabel, spokenPct, spokenTime, temp, tempGap } from './format';
+import { approxWords, count, countWord, hm, inWords, matLabel, ms, pct, perDegree, sectionLabel, spokenPct, spokenTime, temp, tempGap } from './format';
 import { capitalize, shareFigure, type Builder } from './build';
 import { HOME_NUGGETS } from './home';
 import type { Nugget, UnitsAware } from './types';
