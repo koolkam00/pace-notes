@@ -794,6 +794,8 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     let ly = start(below);
     if (below && ly > H - 2) { below = false; ly = start(false); }
     if (!below && ly < 12) { below = true; ly = start(true); }
+    // A figure never stands on the 25% line: it moves to just under it.
+    if (below && i >= 4 && ly - 11 < yT && ly + 2 > yT) ly = yT + 15;
     for (let k = 0; k < 10; k += 1) {
       const box = { x0: cx - w / 2, x1: cx + w / 2, y0: ly - 11, y1: ly + 2 };
       if (!bars.some((p, j) => j !== i && hit(box, p))) { placed.push(box); break; }
