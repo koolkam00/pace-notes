@@ -224,3 +224,6 @@
 
 /* Where time is gained: the stretch after 20K as a hairline bracket over its bars (components/viz/Waterfall.tsx). */
 .viz-frame .waterfall-span rect { fill: var(--signal); }
+
+/* /slowdown's bar names each part under it, on lines of their own at 200% zoom: past the 120 px of a small instrument. */
+.slowdown-page .reading-instrument { max-height: none; }

@@ -255,8 +255,9 @@
   .pair-bar-gaprow { grid-column: 1; }
 }
 @media (max-width: 299.98px) {
-  /* A long word in an H1 ("Metronomes") breaks with a hyphen at 200% zoom rather than widening the page. */
-  .story-hero-beat .reading-title { font-size: 2rem; overflow-wrap: break-word; hyphens: auto; }
+  /* A long word in an H1 ("Metronomes") breaks with a hyphen at 200% zoom rather than widening the page; balanced
+     lines would hyphenate words that fit ("in un-der 2:00"). */
+  .story-hero-beat .reading-title { overflow-wrap: break-word; hyphens: auto; text-wrap: wrap; }
   .which-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* The pack's scale gives way at 200% zoom: the band's width at the finish is the label that matters. */
   .rr-packs .viz-frame .grid-label { display: none; }

@@ -447,10 +447,10 @@
 .is-dragging .cframe-ring { transition: none; }
 @media (prefers-reduced-motion: reduce) { .cframe-ring { transition: none; } }
 :root[data-motion-off] .cframe-ring { transition: none; }
-/* From 900 px (1180 px until December 22, 2026, round 3) the words stand in a column of 300 to 400 px at the left and the plot, its axis title over it and its actions
+/* From 900 px (1180 px until December 22, 2026, round 3) the words stand in a column of 320 to 400 px at the left and the plot, its axis title over it and its actions
    under it, takes the rest of the window. The frame's own boxes step aside so the page's grid places their parts. */
 @media (min-width: 900px) {
-  .cframe-wrap { display: grid; grid-template-columns: clamp(300px, 30vw, 400px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
+  .cframe-wrap { display: grid; grid-template-columns: clamp(320px, 30vw, 400px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
   .viz-frame.cframe, .cframe-walk { display: contents; }
   .cframe-wrap > * > .frame-head, .cframe-title, .viz-frame .cframe-readout { grid-column: 1; }
   .cframe-title { font-size: 2rem; line-height: 1.14; }

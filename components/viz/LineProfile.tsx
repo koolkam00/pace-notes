@@ -60,7 +60,9 @@ type Props = {
   initial?: string;
   lensLabel?: string;
   chips?: boolean;
-  refs?: { value: number; label?: string; dashed?: boolean; tone?: 'signal' }[];
+  refs?: { value: number; label?: string; dashed?: boolean; tone?: 'signal';
+    /** The label waits for a plot of 240 px (200% zoom), where the lines would cross it. */
+    wide?: boolean }[];
   /** A stretch of x the sentence is about ("after 20K"): its start drawn as a hairline with its label, washed with `fill`. */
   washes?: { from: number; to: number; label?: string; fill?: boolean }[];
   /**
@@ -266,7 +268,7 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
       {refs.map((r) => {
         const spot = refSpot(r), rw = r.label ? textWidth(r.label, 13) + 4 : 0;
         const labelClass = r.label ? clearOfNeedle((pw) => { const x0 = spot.at !== undefined ? spot.at * pw : spot.side === 'left' ? 0 : pw - (spot.inset ?? 0) - rw; return { x0, x1: x0 + rw }; }) : undefined;
-        return <RefLine key={r.value} y={y(r.value)} label={r.label} dashed={r.dashed} tone={r.tone} labelClass={labelClass} {...spot} />;
+        return <RefLine key={r.value} y={y(r.value)} label={r.label} dashed={r.dashed} tone={r.tone} labelClass={r.wide ? 'w240' : labelClass} {...spot} />;
       })}
       {layers.map(drawLayer)}
       {gridMax ? <Gridlines lines={gridLines} side={gridSide} flipAt={gridFlip} flipTo={flipTo} max={gridMax} part="labels" /> : null}

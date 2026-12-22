@@ -155,7 +155,8 @@
 @media (max-width: 359.98px) {
   /* The plot keeps 320 px and scrolls; where the browser can, it opens on the selected mark, not on its left edge. */
   .cframe-plot { overflow-x: auto; }
-  .cframe-ring { scroll-initial-target: nearest; }
+  /* Centred a little to the left, so the name at the left of its bar ("minute before") is whole. */
+  .cframe-ring { scroll-initial-target: nearest; scroll-margin-left: 46px; }
   /* The layer, not the drawing in it: the ring and the needle are placed on the layer. */
   .cframe-plot .cframe-layer { min-width: 320px; }
 }

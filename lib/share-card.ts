@@ -153,11 +153,13 @@ export function cardSpec(plot: ChartSpec, figure?: ShareFigure): ChartSpec | nul
     const restates = note.tone === 'signal' && note.value !== undefined && note.fmt && note.text !== '{v}' && fmt(note.value, note.fmt, 'mi') === figure.big;
     if (!bin || !restates) return plot;
     const span = plot.y.max - plot.y.min;
+    // Where the next bar's value would stand level with this one's, this one's ends at its bar and runs to the left.
+    const level = plot.bins.some((b) => b.tone === 'ink' && b.x0 === bin.x1 && bin.v - b.v < span * 0.16);
     return {
       ...plot,
       y: { ...plot.y, ticks: plot.y.ticks?.filter((t) => !(t > bin.v && t - bin.v < span * 0.14)) },
       notes: [
-        { x: (bin.x0 + bin.x1) / 2, y: bin.v, text: plot.y.title ? `{v} ${plot.y.title}` : '{v}', value: bin.v, fmt: 'count', tone: 'signal', dy: -12 },
+        { x: level ? bin.x1 : (bin.x0 + bin.x1) / 2, y: bin.v, text: plot.y.title ? `{v} ${plot.y.title}` : '{v}', value: bin.v, fmt: 'count', tone: 'signal', dy: -12, ...(level ? { anchor: 'end' as const, dx: -4 } : {}) },
         ...plot.bins.filter((b) => b.tone === 'ink').map((b) => ({ x: b.x0, y: b.v, text: '{v}', value: b.v, fmt: 'count' as const, tone: 'ink' as const, anchor: 'start' as const, dy: -19 })),
       ],
     };
