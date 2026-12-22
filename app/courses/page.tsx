@@ -1,6 +1,7 @@
 import { Elevation, Temperature, TemperatureRange } from '@/components/story/Units';
 import { UnitLink as Link } from '@/components/UnitsProvider';
-import CourseSort, { ColumnHeads, columnRows, type SortKey } from '@/components/course/CourseSort.client';
+import { ColumnHeads, columnRows } from '@/components/course/CourseColumns';
+import CourseSort, { type SortKey } from '@/components/course/CourseSort.client';
 import { Fact } from '@/components/course/Fact';
 import { SlowdownTerm } from '@/components/tools/EvidenceTag';
 import RouteFace from '@/components/course/RouteFace';
@@ -135,7 +136,7 @@ export default function CoursesPage() {
   };
   // The results pages (the second template, November 19, 2026): finish times by year, no pacing figure, so no place in
   // the sorted list above (each of its orders is a pacing or route figure). One row each, A–Z, drawn as the course rows
-  // are, with the race's reading where race.reading's guard holds and a dash where it does not.
+  // are, with the race's reading where race.reading's guard holds and "No median" where it does not.
   const results = [...resultsPages().values()].map((r) => ({ page: r, name: raceDisplayName(r), reading: getNugget('race.reading', { city: r.label }) }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const resultsRows = results.map(({ page: r, name, reading }) => (
@@ -147,7 +148,7 @@ export default function CoursesPage() {
         <span className="course-index-share">
           {/* No route, so no climb: the dash keeps the cell every row of the list has (verify-seo reads it). */}
           <span className="f-climb">—</span>
-          <span className="f-reading">{reading.guard && reading.figure ? <><Fact k={`reading@${r.slug}`} v={Number(reading.values.median_s)}>{reading.figure.value}</Fact><span className="sr-only"> median finish</span></> : '—'}</span>
+          <span className="f-reading">{reading.guard && reading.figure ? <><Fact k={`reading@${r.slug}`} v={Number(reading.values.median_s)}>{reading.figure.value}</Fact><span className="sr-only"> median finish</span></> : <small className="course-index-none">No median</small>}</span>
         </span>
       </Link>
     </li>

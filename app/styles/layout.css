@@ -11,19 +11,19 @@
 :where(body) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 .main-content { flex: 1 0 auto; }
 
-/* The space from the header to a page's first line. Two offsets on a phone and no others (December 19, 2026: a review
-   measured the H1 at seven heights). An H1 with no line over it starts 32 px under the header (--s-6 on its page). A
-   page with a line over its H1 (chapter crumbs, a tool's "Tools" line, a chart's kicker row, a course page's
-   "Courses", the 404's kicker) starts that 44 px row 10 px under the header (--page-top), which puts the line's text
-   24 px under the header, and its H1 begins 12 px under that text (the row's bottom margin is -2 px on a phone). From
-   900 px --page-top is 32 px, the crumb row or the H1 beside the rail, and the row's margin 8 px, as before. The home
-   hero keeps its own offset.
-   Set here, over the 16 px tokens.css gives --page-top on a phone, because the share cards' stamps hash tokens.css and
+/* The space from the header to a page's first line. Every H1 starts at one height, 52 px under the header on a phone (108
+   px from the top) and 64 px from 900 px (128 px), whatever stands over it (December 22, 2026: a review measured five
+   heights on one screen size). A page whose H1 opens it takes --title-top. A page with a line over its H1 (chapter
+   crumbs, a tool's "Tools" line, a course page's "Courses", the 404's kicker) starts that 44 px row at --page-top: 10 px
+   on a phone, where the row's bottom margin is -2 px, and 12 px from 900 px, where it is 8 px. From 1180 px a page with
+   the chapter rail has no crumb row, so it takes --title-top too. The home hero, a course's opening and a chart's frame
+   keep their own offset.
+   Set here, over the values tokens.css gives --page-top, because the share cards' stamps hash tokens.css and
    pages/charts.css (scripts/build-chart-cards.cjs): a page's spacing is no input of a card, and an edit there would
    mark every card changed. The chart page's two rules below sit here for the same reason. */
-:root { --page-top: 10px; }
+:root { --page-top: 10px; --title-top: 52px; }
 @media (min-width: 900px) {
-  :root { --page-top: var(--s-6); }
+  :root { --page-top: 12px; --title-top: var(--s-8); }
 }
 @media (max-width: 899.98px) {
   .main-content > .chart-page { padding-top: var(--page-top); }
@@ -40,11 +40,13 @@
 
 /* The page hero: the Reading, with room under the header. */
 
-/* The chapter rail (lg): 200 px | 48 px gap | content, in a 1320 px container. */
+/* The chapter rail (lg): in the page's own 1200 px container, so the rail starts on the edge every page starts on (120 px at
+   1440), then one gap, so the content of every page with a rail starts on one edge too (416 px). */
 .with-rail { display: block; }
 
 @media (min-width: 1180px) {
-  .with-rail { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; width: min(calc(100% - 2 * var(--gutter)), var(--container-rail)); margin-inline: auto; }
+  .with-rail { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: clamp(48px, 6.67vw, 96px); width: min(calc(100% - 2 * var(--gutter)), var(--container)); margin-inline: auto; }
+  .with-rail:has(> .chapter-rail) { --page-top: var(--title-top); }
   .with-rail > .rail { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100vh - var(--header-h) - 48px); overflow: auto; }
 }
 

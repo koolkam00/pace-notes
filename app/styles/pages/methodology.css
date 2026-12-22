@@ -3,7 +3,7 @@
    show their rule (and, where one helps, a small instrument) and open for the rest. A "Jump to" row sticks under the
    header on phones; from 1180 px a rail lists the parts, the one in view marked. */
 
-.methods-page { padding: var(--s-6) 0 0; }
+.methods-page { padding: var(--title-top) 0 0; }
 .methods-flow { min-width: 0; max-width: var(--measure-figure); }
 .methods-page [id] { scroll-margin-top: 136px; }
 
@@ -154,7 +154,7 @@
   .methods-types { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 900px) {
-  .methods-page { padding: var(--s-8) 0 var(--s-9); }
+  .methods-page { padding-bottom: var(--s-9); }
   .methods-part { padding-top: var(--s-9); }
 }
 @media (min-width: 1180px) {

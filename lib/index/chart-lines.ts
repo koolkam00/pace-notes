@@ -96,7 +96,7 @@ export const CHART_LINES: Record<string, (v: V) => string> = {
   'front-of-the-field-is-younger': (v) => `The quickest 1% had a median recorded age of *${n(v.top1)}*; all men’s, ${n(v.all)}`,
   'seconds-before-the-mark': (v) => `The last ten seconds held *${pct(n(v.drop))} fewer* than the first ten of 2:59`,
   'steady-before-20k': (v) => `*${pct(n(v.drift))}* when it was 6%+ slower than 5–10K, ${pct(n(v.steady))} when within 2%`,
-  'new-york-2006-vs-2025': (v) => `At 53 or older it *doubled*, from ${pct(n(v.a53))} to ${pct(n(v.b53))}`,
+  'new-york-2006-vs-2025': (v) => `At 53 or older it doubled, *from ${pct(n(v.a53))} to ${pct(n(v.b53))}*`,
   'steady-climbers-twice-fallers': (v) => `*${pct(n(v.up))}* gained places at every mat; ${pct(n(v.down))} lost places at every mat`,
   'same-race-different-year': (v) => `${v.race}’s share ran *from ${pct(n(v.lo))} to ${pct(n(v.hi))}* across editions`,
   'mornings-vary-by-year': (v) => `Start temperatures, in *${n(v.wider) === n(v.races) ? `each of ${count(n(v.races))}` : `${count(n(v.wider))} of ${count(n(v.races))}`} races*`,

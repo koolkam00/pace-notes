@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ColumnHeads, columnRows } from './CourseColumns';
 import Chips from '@/components/ui/Chips.client';
 
 /**
@@ -13,14 +14,6 @@ import Chips from '@/components/ui/Chips.client';
  * place, their share drawn quieter. Data sorts only: nothing here ranks a course.
  */
 export type SortKey = 'slowdown' | 'climb' | 'finishes' | 'temp' | 'az';
-
-/** How many rows a list of `n` has in two and in three columns: it reads down them, and rows on one line share a height. */
-export const columnRows = (n: number) => ({ '--rows-2': Math.ceil(n / 2), '--rows-3': Math.ceil(n / 3) }) as CSSProperties;
-
-/** The figure's name at the head of each column the screen has (one, two or three); read out once. */
-export function ColumnHeads({ label }: { label: string }) {
-  return <p className="course-index-head"><span>{label}</span><span aria-hidden="true">{label}</span><span aria-hidden="true">{label}</span></p>;
-}
 
 export default function CourseSort({ options, orders, rows, keys, heads, initial = 'az', foot = [], footTitle, footSort = 'slowdown' }: {
   options: { value: SortKey; label: string }[];

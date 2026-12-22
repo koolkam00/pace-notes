@@ -59,7 +59,7 @@
 
 /* Columns read down, so an order runs top to bottom, then to the next column, and the rows on one line share a height
    (December 22, 2026: CSS columns let each column drift, so no two rules met). How many rows a column holds comes with
-   the list (components/course/CourseSort.client.tsx `columnRows`). A rule two rows share is drawn once. */
+   the list (components/course/CourseColumns.tsx). A rule two rows share is drawn once. */
 .course-index { border-top: 0; }
 .course-index li { border-top: 1px solid var(--rule); margin-top: -1px; }
 @media (min-width: 600px) {

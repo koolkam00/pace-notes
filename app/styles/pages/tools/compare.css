@@ -2,7 +2,7 @@
    share, then the crowd it stands in. Every class here is prefixed cmp-. Imported by app/tools/compare/layout.tsx. */
 
 /* ---------- The page: the title, then the field, with nothing between ---------- */
-.cmp-page .tool-header { gap: var(--s-2); padding: var(--s-6) 0 var(--s-3); }
+.cmp-page .tool-header { gap: var(--s-2); padding: var(--title-top) 0 var(--s-3); }
 .cmp-page .tool-title { font-size: 2rem; }
 .cmp-root.tool-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .cmp-root > *, .cmp-side > * { min-width: 0; }
@@ -141,7 +141,7 @@ div.cmp-state p { margin: 0; }
 
 /* ---------- Desktop: the inputs and the door at the left, the answer at the right under an ink rule ---------- */
 @media (min-width: 900px) {
-  .cmp-page .tool-header { padding: var(--s-6) 0 var(--s-5); }
+  .cmp-page .tool-header { padding: var(--title-top) 0 var(--s-5); }
   .cmp-page .tool-title { font-size: 3.25rem; }
   .cmp-page { --cmp-gap: clamp(40px, 6vw, 88px); }
   .cmp-root.tool-workspace {
