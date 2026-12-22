@@ -48,15 +48,17 @@ type Props = {
   /** The count axis in words, above the plot ("Finishes in each minute, 2:20 to 6:19"); with it the plot draws three
    *  labelled gridlines on its right, where the towers are short. */
   axisTitle?: string;
+  /** …and the ratio lens's own ("Finishes in each minute, against the curve (1× = as expected)"): one title at a time. */
+  ratioTitle?: string;
   /** The curve's name, written on the curve at this x (a direct label in place of a key row). */
   curveLabel?: { x: number; text: string };
   /** A still chart's readout above the plot (the finding's figures), when it has no scrub. */
   readout?: ReadoutProps;
-  /** The ratio lens's 1× line named ("1×", beside the gridline's "1.5× the curve"), where it crosses no tower. */
+  /** The ratio lens's 1× line named ("1×", beside the gridline's "1.5× the curve"), at its right end. */
   ratioBase?: string;
 };
 
-export default function Histogram({ bins, curve, marks = [], reading, ticks, label, lens, lensControl = true, scrub, labels = [], values, height = 220, heightMd = 300, keyLabels, ratioAt = {}, readout, ratioBase, axisTitle, curveLabel }: Props) {
+export default function Histogram({ bins, curve, marks = [], reading, ticks, label, lens, lensControl = true, scrub, labels = [], values, height = 220, heightMd = 300, keyLabels, ratioAt = {}, readout, ratioBase, axisTitle, ratioTitle, curveLabel }: Props) {
   const x0 = bins[0].x, x1 = bins[bins.length - 1].x + 1;
   const x = linear([x0, x1]);
   const w = 1 / (x1 - x0);
@@ -92,23 +94,6 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
     const ry = yScale(lo, hi, { top: 0.16, bottom: 0.04 });
     const ratioOf = new Map(ratios.map((r) => [r.x, r.r]));
     ratioTop = (m: number) => Math.min(ry(ratioOf.get(m) ?? 1), ry(1));
-    // The base's name goes where it crosses no tower (checklist 1): along the stretch, one label wide at the reference
-    // width, where the towers rise least over the line or dip least under it. Over the line its text stands 6 to 16 px
-    // above it; under it, 5 to 18 px below; ties go to the right, where the towers are short.
-    let base = { at: 1, below: true };
-    if (ratioBase) {
-      const span = Math.min(1, (textWidth(ratioBase, 13, 500) + 8) / REF_WIDTH);
-      const rise = (r: number) => (ry(1) - ry(r)) * height;
-      let cost = Infinity;
-      for (const start of ratios) {
-        const from = x(start.x);
-        if (from + span > 1 + 1e-9) break;
-        const inside = ratios.filter((r) => x(r.x) + w > from && x(r.x) < from + span).map((r) => rise(r.r));
-        const over = Math.max(0, Math.max(0, ...inside) - 5), under = Math.max(0, Math.max(0, ...inside.map((v) => -v)) - 4);
-        if (over <= cost) { cost = over; base = { at: from, below: false }; }
-        if (under <= cost) { cost = under; base = { at: from, below: true }; }
-      }
-    }
     const col = (m: number, cls: string) => {
       const top = ry(ratioOf.get(m) ?? 1), one = ry(1);
       return <rect key={`r${cls}${m}`} className={`${cls} histo-tower`} x={pc(x(m))} width={pc(w)} y={pc(Math.min(top, one))} height={pc(Math.abs(one - top))} />;
@@ -124,7 +109,9 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
         </svg>
         {marks.filter((m) => m !== reading).map((m) => col(m, 'm-ink'))}
         {reading !== undefined ? col(reading, 'm-signal is-reading') : null}
-        <RefLine y={ry(1)} label={ratioBase} at={base.at} below={base.below} />
+        {/* The base's name at the right end of its line, over the last few, short bars (December 22, 2026: placed by
+            its clearance of the towers it stood among them). */}
+        <RefLine y={ry(1)} label={ratioBase} side="right" />
       </g>
     );
   }
@@ -164,6 +151,7 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
     </Plot>
   );
   const axis = <Axis ticks={ticks.map((t) => ({ x: x(t.x), label: t.label }))} />;
+  const title = lens && ratioTitle ? <span className="title-layers"><span data-layer="count">{axisTitle}</span><span data-layer="ratio" className="is-off">{ratioTitle}</span></span> : axisTitle;
   // The needle stops above the bin under each scrub point: its count tower, and its column against the curve.
   const binAt = (px: number) => bins[Math.max(0, Math.min(bins.length - 1, Math.floor(px * (x1 - x0))))];
   const needleTops = scrub?.points.x.map((px) => y(binAt(px).n));
@@ -171,8 +159,8 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
   return (
     <ChartFrame label={label} height={height} heightMd={heightMd} k={lens ? 'count' : undefined}
       lens={lens && lensControl ? <Lens label={lens.label} options={[{ value: 'count', label: lens.count }, { value: 'ratio', label: lens.ratio }]} defaultValue="count" /> : undefined}
-      scrub={scrub ? <Scrubber points={{ ...scrub.points, y: scrub.points.y ?? needleTops, yAlt: scrub.points.yAlt ?? needleTopsAlt }} initial={scrub.initial} home={scrub.home} detents={scrub.detents} label={scrub.label} stepName={scrub.stepName} axis={axis} title={axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : undefined}>{plot}</Scrubber> : undefined}
-      plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} readout={scrub ? undefined : readout} axisTitle={scrub ? undefined : axisTitle}
+      scrub={scrub ? <Scrubber points={{ ...scrub.points, y: scrub.points.y ?? needleTops, yAlt: scrub.points.yAlt ?? needleTopsAlt }} initial={scrub.initial} home={scrub.home} detents={scrub.detents} label={scrub.label} stepName={scrub.stepName} axis={axis} title={title ? <AxisTitle>{title}</AxisTitle> : undefined}>{plot}</Scrubber> : undefined}
+      plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} readout={scrub ? undefined : readout} axisTitle={scrub ? undefined : title}
       keys={keyLabels ? [{ label: keyLabels.bin, mark: 'square', tone: 'quiet' }, ...(marks.length && keyLabels.mark ? [{ label: keyLabels.mark, mark: 'square' as const }] : []), ...(curve && keyLabels.curve ? [{ label: keyLabels.curve, mark: 'line' as const }] : [])] : undefined}
       values={values}
     />

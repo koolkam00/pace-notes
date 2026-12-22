@@ -16,6 +16,9 @@
   color: var(--ink);
 }
 
+/* A few columns keep to a width they fill (components/viz/Columns.tsx sets it). */
+.viz-frame.columns { max-width: var(--columns-w, var(--measure-figure)); }
+
 /* ---------- Lens, readout ---------- */
 .viz-frame .viz-lens { margin-bottom: var(--s-4); }
 /* A lens wider than a zoomed-in screen scrolls sideways rather than widening the page. */
@@ -152,6 +155,9 @@
 /* ---------- Layers a lens switches: the chosen one shows, the rest fade ---------- */
 .viz-frame [data-layer] { transition: opacity var(--d-toggle) var(--ease-out); }
 .viz-frame [data-layer].is-off { opacity: 0; pointer-events: none; }
+/* A title for each lens, in one place. */
+.viz-frame .title-layers { display: grid; }
+.viz-frame .title-layers > * { grid-area: 1 / 1; }
 .viz-frame .readout[data-layer], .viz-frame .viz-key[data-layer] { transition: none; }
 .viz-frame .readout[data-layer].is-off, .viz-frame .viz-key[data-layer].is-off { display: none; }
 
@@ -181,6 +187,8 @@
 /* A tick centred at the reference width turns at the plot's edge below it rather than hiding (Tick `turn`, labels.ts). */
 @container (max-width: 287.98px) { .viz-frame .tick.turn-start { text-anchor: start; } .viz-frame .tick.turn-end { text-anchor: end; } }
 @container (max-width: 239.98px) { .viz-frame .w240 { display: none; } }
+/* What stands in for a w240 label where that one does not fit. */
+@container (min-width: 240px) { .viz-frame .to-240 { display: none; } }
 @container (max-width: 199.98px) { .viz-frame .w200 { display: none; } }
 @container (max-width: 159.98px) { .viz-frame .w160 { display: none; } }
 
@@ -248,6 +256,19 @@
 .viz-frame.share-bar.is-under .is-quiet { background: var(--mark-quiet); box-shadow: none; }
 /* The reader's own share in ink (a ring or ink is you; orange is a reading): the rest is the quiet fill. */
 .viz-frame.share-bar .is-ink { background: var(--ink); color: var(--paper); }
+.viz-frame.share-bar.is-each .is-quiet { background: var(--mark-quiet); box-shadow: none; }
+.viz-frame.share-bar .share-bar-each { display: flex; gap: 2px; margin: 8px 0 0; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
+.viz-frame.share-bar .share-bar-each > span { flex-basis: 0; display: flex; justify-content: flex-end; min-width: 2px; }
+.viz-frame.share-bar .share-bar-each > span:first-child { justify-content: flex-start; }
+.viz-frame.share-bar .share-bar-each > .is-lead { justify-content: center; font-weight: 600; color: var(--signal-ink); }
+.viz-frame.share-bar .share-bar-each > span > span { flex: none; white-space: nowrap; }
+.viz-frame.share-bar .share-bar-each b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+/* A plot under 320 px (a small phone, or 200% zoom): the names as lines of their own. */
+@container (max-width: 319.98px) {
+  .viz-frame.share-bar .share-bar-each { display: grid; }
+  .viz-frame.share-bar .share-bar-each > span, .viz-frame.share-bar .share-bar-each > .is-lead { justify-content: flex-start; }
+  .viz-frame.share-bar .share-bar-each b { display: inline; margin-left: 6px; }
+}
 .viz-frame.share-bar .share-bar-under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--s-4); margin: 8px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); }
 .viz-frame.share-bar .share-bar-under b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 
@@ -305,6 +326,7 @@
 
 /* ---------- Columns (components/viz/Columns.tsx): a column's square foot takes its fill, never its edge ---------- */
 .viz-frame .column-foot { stroke: none; }
+.viz-frame .ref-line.is-signal { stroke: var(--signal); stroke-width: 1.5; }
 /* A quiet column is drawn as the ink and signal ones are, flat and square on the baseline (December 22, 2026: its edge
    had rounded the feet and run under the baseline), in the quiet mark itself, 3:1 on the paper without an edge. */
 .viz-frame .column.m-quiet { fill: var(--mark-quiet); stroke: none; }
@@ -320,7 +342,6 @@
 .readout-steps button::before { content: ''; width: 9px; height: 9px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateX(2px) rotate(45deg); }
 .readout-steps .step-next::before { transform: translateX(-2px) rotate(-135deg); }
 /* What one step moves, between the two (chart 1, whose sentence also picks the mark). */
-.step-size { align-self: center; min-width: 2.6em; text-align: center; font-size: var(--t-label); font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .readout-steps button:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
 .readout-steps button:active:not(:disabled) { background: var(--paper-sunk); }
 .readout-steps button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -333,11 +354,12 @@
 .frame-kicker { flex: 1 1 9em; min-width: 0; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .cframe .frame-kicker { letter-spacing: .03em; }
 .frame-kicker a { display: inline-block; padding-block: 15px; margin-block: -15px; color: inherit; text-decoration: none; }
-@media (max-width: 599.98px) { .frame-of, .frame-rest { display: none; } }
-@media (min-width: 1180px) { .frame-rest { display: none; } }
+@media (max-width: 599.98px), (min-width: 900px) { .frame-topic { display: none; } }
+@media (min-width: 900px) { .frame-rest { display: none; } }
 .frame-kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 .frame-kicker a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .frame-axis-title { margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
+.page-acts { max-width: var(--measure-figure); margin-top: var(--s-4); }
 .frame-acts { display: flex; align-items: center; gap: 0 24px; margin-top: 6px; border-top: 1px solid var(--rule); }
 .frame-act {
   display: inline-flex; align-items: center; min-height: 48px; min-width: 44px; padding: 0; border: 0; background: none; cursor: pointer;
@@ -358,7 +380,7 @@
 .frame-table { padding: var(--s-2) 0 var(--s-5); }
 .frame-table .values-how { margin-bottom: 0; }
 /* At 200% zoom the three words wrap rather than push the page sideways. */
-@media (max-width: 299.98px) { .frame-acts { flex-wrap: wrap; gap: 0 18px; } }
+@media (max-width: 299.98px) { .frame-acts { flex-wrap: wrap; gap: 0 18px; } .frame-act.is-share { margin-left: 0; } }
 
 /* ---------- A Top 100 chart in the frame (components/charts/ChartFrame.tsx, ChartWalk.client.tsx) ---------- */
 .viz-frame.cframe { max-width: none; }
@@ -370,6 +392,8 @@
   letter-spacing: -.015em; color: var(--ink); text-wrap: pretty;
 }
 .cframe-title em { font-style: italic; color: var(--signal-ink); }
+/* Figures of one width, so chart 1's sentence breaks at the same words for each mark and nothing under it moves. */
+.cframe-title .mark-pick, .cframe-title .mark-pick ~ em { font-variant-numeric: lining-nums tabular-nums; }
 .cframe-title a { color: inherit; text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--ink-3); text-underline-offset: .14em; }
 /* The mark inside chart 1's sentence is its control: the word underlined, a chevron, and a native select over both. */
 .mark-pick { position: relative; white-space: nowrap; }
@@ -383,11 +407,16 @@
 .cframe-fig.is-still { margin-top: var(--s-5); }
 .cframe-layer { position: relative; isolation: isolate; }
 .cframe-layer > .cx { position: relative; z-index: 1; }
-.cframe-layer.is-wide { display: none; }
-@media (min-width: 900px) {
-  .cframe-layer.is-phone { display: none; }
-  .cframe-layer.is-wide { display: block; }
-}
+/* One drawing for each width the plot takes (lib/charts/page.ts PAGE_CANVAS), so its type reads at 12 to 15 px on all. */
+.cframe-layer.is-mid, .cframe-layer.is-wide { display: none; }
+@media (min-width: 600px) { .cframe-layer.is-phone { display: none; } }
+@media (min-width: 600px) { .cframe-layer.is-mid { display: block; } }
+/* The plot's own width says which: under 480 px the phone's, from 680 px the widest. A browser without container queries
+   keeps the window's rule above: the phone's under 600 px, the middle one from there. */
+.cframe-fig { container: plot / inline-size; }
+@container plot (max-width: 479.98px) { .cframe-layer.is-phone { display: block; } .cframe-layer.is-mid, .cframe-layer.is-wide { display: none; } }
+@container plot (min-width: 480px) { .cframe-layer.is-mid { display: block; } .cframe-layer.is-phone, .cframe-layer.is-wide { display: none; } }
+@container plot (min-width: 680px) { .cframe-layer.is-wide { display: block; } .cframe-layer.is-phone, .cframe-layer.is-mid { display: none; } }
 /* On the page the sentence carries the reading's number in the signal ink and the readout carries the figure, so a
    value printed at a bar's end reads in ink: the orange is the bar and its name. */
 .cframe .cx .cx-value.is-signal, .cframe .cx .cx-figure.is-signal { fill: var(--ink); }
@@ -421,19 +450,19 @@
 .is-dragging .cframe-ring { transition: none; }
 @media (prefers-reduced-motion: reduce) { .cframe-ring { transition: none; } }
 :root[data-motion-off] .cframe-ring { transition: none; }
-/* From 1180 px the words stand in a column of 354 to 400 px at the left and the plot, its axis title over it and its actions
+/* From 900 px (1180 px until December 22, 2026, round 3) the words stand in a column of 320 to 400 px at the left and the plot, its axis title over it and its actions
    under it, takes the rest of the window. The frame's own boxes step aside so the page's grid places their parts. */
-@media (min-width: 1180px) {
-  .cframe-wrap { display: grid; grid-template-columns: clamp(340px, 30vw, 400px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
+@media (min-width: 900px) {
+  .cframe-wrap { display: grid; grid-template-columns: clamp(320px, 30vw, 400px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
   .viz-frame.cframe, .cframe-walk { display: contents; }
   .cframe-wrap > * > .frame-head, .cframe-title, .viz-frame .cframe-readout { grid-column: 1; }
-  .cframe-title { font-size: 2.25rem; line-height: 1.14; }
+  .cframe-title { font-size: 2rem; line-height: 1.14; }
   .viz-frame .cframe-readout { border-bottom: 0; }
   .viz-frame .cframe-readout .readout-value:not(.is-long) { font-size: 3rem; }
   .cframe-fig, .cframe-fig.is-still { grid-column: 2; grid-row: 1 / span 3; margin-top: 12px; }
   .cframe-wrap > .frame-acts { grid-column: 2; grid-row: 4; margin-top: 14px; }
   .cframe-wrap > .frame-table { grid-column: 2; grid-row: 5; }
 }
-@media (min-width: 900px) and (max-width: 1179.98px) { .cframe-title { font-size: 2rem; } }
+@media (min-width: 1180px) { .cframe-title { font-size: 2.25rem; } }
 /* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */
 @container (max-width: 239.98px) { .viz-frame .cframe-readout.has-steps { flex-wrap: wrap; } }

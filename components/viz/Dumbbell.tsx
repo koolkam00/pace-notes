@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Axis from './Axis';
 import { AxisTitle } from './FrameHead';
+import { textWidth } from './labels';
 import { extent, linear, pc } from './scale';
 
 /**
@@ -46,6 +47,9 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
           const xa = x(r.a), xb = x(r.b);
           // In a direct list a mark's value sits on its outer side, and the first row's names over the marks.
           const aLeft = xa <= xb;
+          // Over their marks where the two names clear each other on a phone, else each away from the other from its mark.
+          const apart = Math.abs(xb - xa) * 200 > (textWidth(keyLabels.a, 12) + textWidth(keyLabels.b, 12)) / 2 + 10;
+          const nameAt = (left: boolean) => (apart ? { textAnchor: 'middle' as const } : left ? { textAnchor: 'end' as const, dx: 2 } : { textAnchor: 'start' as const, dx: -2 });
           return (
             <li key={r.id} className={r.highlight ? 'is-highlight' : undefined}>
               <span className="dumbbell-label">{r.label}</span>
@@ -58,8 +62,8 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
                   <>
                     <text className="tick dumbbell-n" x={pc(xa)} y="26" dx={aLeft ? -10 : 10} textAnchor={aLeft ? 'end' : 'start'}>{r.aText}</text>
                     <text className="tick dumbbell-n is-b" x={pc(xb)} y="26" dx={aLeft ? 11 : -11} textAnchor={aLeft ? 'start' : 'end'}>{r.bText}</text>
-                    {i === 0 ? <text className="tick dumbbell-name" x={pc(xa)} y="9" textAnchor="middle">{keyLabels.a}</text> : null}
-                    {i === 0 ? <text className="tick dumbbell-name is-b" x={pc(xb)} y="9" textAnchor="middle">{keyLabels.b}</text> : null}
+                    {i === 0 ? <text className="tick dumbbell-name" x={pc(xa)} y="9" {...nameAt(aLeft)}>{keyLabels.a}</text> : null}
+                    {i === 0 ? <text className="tick dumbbell-name is-b" x={pc(xb)} y="9" {...nameAt(!aLeft)}>{keyLabels.b}</text> : null}
                   </>
                 ) : null}
               </svg>

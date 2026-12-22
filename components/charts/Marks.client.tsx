@@ -20,8 +20,8 @@ export function ByMark({ nodes }: { nodes: ReactNode[] }) {
   return <Fragment key={index}>{nodes[index]}</Fragment>;
 }
 
-/** What only the first mark has (the share card is 3:00's). */
-export const useFirstMark = () => useContext(Mark).index === 0;
+/** The picked mark's place among the marks; 0 on every chart without a picker. */
+export const useMark = () => useContext(Mark).index;
 
 /** The mark inside the sentence. */
 export function MarkPick({ name }: { name: string }) {

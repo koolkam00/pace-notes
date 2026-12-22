@@ -111,7 +111,7 @@ export function halfCitiesFrom(women: HalfWomen): Nugget {
       diff_median_points: s.diff_median_points, all_pairs: all.pairs, all_half_higher: all.half_higher },
     guard,
     headline: 'In the same city and year, the half always had *more women*.',
-    fallback: 'Women’s share of marathon and half finishes, same city and year.',
+    fallback: 'Women’s share, marathon and half',
     figure: null,
   };
 }
@@ -284,7 +284,7 @@ export function halfRangeFrom(linked: HalfLinked): Nugget {
     headline: w && mark ? `After a ${clock(w.h)} half, *${pct(share)}* of marathons came in under ${clock(mark[0])}.` : '',
     // The plain heading says what the chart shows, as its table's caption does ("Marathons after a half, half time by
     // half time." said "half" three times in nine words; post-merge review, round 3, October 31, 2026).
-    fallback: 'The marathon after each half time.',
+    fallback: 'Your half, and the marathon after it',
     figure: null,
   };
 }
@@ -403,19 +403,10 @@ export type HalfDeks = {
    * /half beat 2: the minute before 2:00 in finishes against what the minutes around it suggest, and, while it holds
    * the most finishes over that of the five, that it does, so the beat says why 2:00 is its subject ("17,029 finishes
    * came in at 1:59, where the minutes around it suggest about 14,100: the most extra finishes before any round
-   * time."); then, while its guard holds, 1:30's ratio as the chart prints it, and that it is the higher where it is
-   * ("Before 1:30 the ratio was higher, 1.24×."). The chart prints the other three. Null without a 2:00 mark.
+   * time."). The other marks' ratios stand beside their dots (December 22, 2026, round 3). Null without a 2:00 mark.
    */
   crowd: string | null;
   /** The marks beat 2's dek names besides 2:00, in minutes ([90] while its guard holds): the chart draws them a step up. */
-  crowdNamed: number[];
-  /**
-   * Beat 2's key line for the orange column, while 2:00's minute holds the most finishes over the curve of the five
-   * ("2:00: the most extra finishes"), else null. Orange marks what the sentence is about, not the tallest column: since
-   * the stamp correction 1:30's column (1.24×) stands taller than 2:00's (1.21×), and without the key the picture read
-   * against the words first (review round nit, November 20, 2026).
-   */
-  crowdKey: string | null;
   /**
    * /half beat 3, while its heading holds: "Under 1:30, 7% were. In the marathon, women’s finishes are the majority only
    * from 5:15." Under the plain heading (half.women fails) the comparison with the marathon is a direction the heading
@@ -488,8 +479,6 @@ export type HalfDeks = {
 export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLinked, pacing: HalfPacing | null = null): HalfDeks {
   const u = underAt(field, 6300);
   const marks = Object.fromEntries(field.marks.map((m) => [m.minutes, m]));
-  const others = [105, 135, 150].map((k) => marks[k]?.ratio ?? NaN);
-  const crowdOk = !!marks[90] && marks[90].ratio_ci95[0] > 1.1 && others.every((r) => r < 1.1);
   const two = marks[120];
   const s = women.same_city.summary;
   const w = flagshipWindow(linked), f = flagshipWindow(linked, 'F'), m = flagshipWindow(linked, 'M');
@@ -512,24 +501,16 @@ export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLin
   const fieldSlide = `Step from ${clock(first)} to ${clock(last)}, ${step} minutes at a time.`;
   const pairs = side.map((h) => [at('F', h), at('M', h)] as const);
   const lower = pairs.length === 2 && pairs.every(([pf, pm]) => !!pf && !!pm && pf.sus < pm.sus);
-  // Beat 2: whether 2:00 holds the most finishes over the curve of the five marks, and whether 1:30's column, as the
-  // chart prints it, stands taller than 2:00's.
+  // Beat 2: whether 2:00 holds the most finishes over the curve of the five marks.
   const excess = (m: HalfField['marks'][number]) => m.minute_before - m.expected_minute_before;
   const most = !!two && field.marks.every((m) => m === two || excess(m) < excess(two));
-  const taller = !!two && !!marks[90] && Number(marks[90].ratio.toFixed(2)) > Number(two.ratio.toFixed(2));
   const rangeLead = w && halfRangeFrom(linked).guard ? `The typical one took ${clock(w.q[9])}.` : null;
   const faster = halfPaceFasterFrom(pacing), pb = halfPaceBands(pacing);
   return {
     fieldUnit: `The typical half took ${clock(field.quantiles.all.p50)}. For women it was ${clock(field.quantiles.F.p50)}, for men ${clock(field.quantiles.M.p50)}.`,
     slide: fieldSlide,
     under: `Recorded women’s: ${pct(u.F)}. Men’s: ${pct(u.M)}. ${fieldSlide}`,
-    crowd: two ? `${count(two.minute_before)} finishes came in at ${clock(two.minutes * 60 - 60)}, where the minutes around it suggest about ${count(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.${crowdOk
-      ? (taller
-        ? ` Before 1:30 the ratio was higher, ${ratio(marks[90].ratio, 2)}.`
-        : ` Before 1:30 the ratio was ${ratio(marks[90].ratio, 2)}.`)
-      : ''}` : null,
-    crowdNamed: crowdOk ? [90] : [],
-    crowdKey: two && most ? `${two.mark}: the most extra finishes` : null,
+    crowd: two ? `${count(two.minute_before)} finishes came in at ${clock(two.minutes * 60 - 60)}, where the minutes around it suggest about ${count(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.` : null,
     women: halfWomenFrom(women).guard ? `Under 1:30, ${pct(women.median_share[0])} were. In the marathon, women’s finishes are the majority only from ${clock(women.marathon.cross_s)}.` : null,
     cities: halfCitiesFrom(women).guard ? `Women’s share of finishes was typically ${pct(s.half_median)} in the half and ${pct(s.marathon_median)} in the marathon.` : null,
     range: w && slide ? (rangeLead ? `${rangeLead} ${slide}` : slide) : null,

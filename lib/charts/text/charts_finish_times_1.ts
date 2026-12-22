@@ -9,7 +9,7 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
     title: 'Finishes pile up just before the hour',
     takeaway: (v) => ({
       guard: n(v.ratio) > 1.3 && n(v.after) >= 100,
-      headline: `The minute before 3:00 holds *${ratio(n(v.ratio), 2)}* the finishes of the minute after it.`,
+      headline: `The minute before 3:00 has *${ratio(n(v.ratio), 2)}* as many finishes as the minute after.`,
       fallback: 'Finishes minute by minute around 3:00.',
     }),
     // On the page the two bars the sentence compares are named in words; the sentence and the readout carry the figure.

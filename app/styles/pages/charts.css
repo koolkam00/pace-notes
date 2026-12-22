@@ -145,19 +145,20 @@
 /* The hub (/charts) is a list of index rows: app/styles/components/index-row.css. */
 
 /* ---------- A chart's page ---------- */
-/* The chart frame on the page's own ground (components/charts/ChartFrame.tsx; the frame's rules, and its two columns from
-   1180 px, are in components/chart-frame.css). One column of 440 px at most on a phone, of 560 px from 600 px and of 720 px from 900 px, and the
-   window's 1200 px on a desktop. The drawing is laid out twice (lib/charts/page.ts PAGE_CANVAS), so its ticks read at 12
-   to 14 px at every width. */
+/* The chart frame on the page's own ground (components/charts/ChartFrame.tsx; the frame's rules, and its two columns
+   from 900 px, are in components/chart-frame.css). One column of 440 px at most on a phone; from 600 px the page's own
+   width, from gutter to gutter, up to 1200 px. */
 .chart-page { max-width: 440px; margin: 0 auto; padding: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-4); }
-@media (min-width: 600px) { .chart-page { max-width: 560px; } }
-@media (min-width: 900px) { .chart-page { max-width: 720px; } }
-@media (min-width: 1180px) { .chart-page { max-width: 1200px; } }
+@media (min-width: 600px) { .chart-page { max-width: 1200px; } }
 .cframe-wrap { min-width: 0; }
-/* On the narrowest phones the canvas keeps 328 px (its ticks 12 px) and scrolls sideways inside its plot under that. */
+/* On the narrowest phones the canvas keeps 330 px (its ticks 12 px) and scrolls sideways inside its plot under that. */
 @media (max-width: 359.98px) {
+  /* The plot keeps 330 px and scrolls; where the browser can, it opens on the selected mark, not on its left edge. */
   .cframe-plot { overflow-x: auto; }
-  .cframe-plot .cx { min-width: 320px; }
+  /* Centred a little to the left, so the name at the left of its bar ("minute before") is whole. */
+  .cframe-ring { scroll-initial-target: nearest; scroll-margin-left: 46px; }
+  /* The layer, not the drawing in it: the ring and the needle are placed on the layer. */
+  .cframe-plot .cframe-layer { min-width: 330px; }
 }
 /* The charts either side: one ruled row, the previous chart at the left and the next at the right, their kickers on one
    line and 16 px between a title and the rule that parts them; on chart 1 the left end is the way back to all the charts. */

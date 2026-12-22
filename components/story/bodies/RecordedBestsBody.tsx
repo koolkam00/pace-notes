@@ -81,7 +81,7 @@ export default function RecordedBestsBody() {
 
       <Beat id="again" track="chapter-2" label="Recorded again" title={finish}
         dek="Another recorded marathon within two years, each finish group against the other finishes of the same races.">
-        <IntervalRows rows={finishRows} domain={scale.domain} ticks={scale.ticks} zeroLabel="Other finishes of the same races (points)"
+        <IntervalRows rows={finishRows} domain={scale.domain} ticks={scale.ticks} zeroLabel="Other finishes" title="Percentage points against other finishes of the same races"
           label={`Recorded at another marathon within two years, by finish time, against the other finishes of the same races: ${finishRows.map((r) => `${r.label} ${r.words}`).join('; ')}.`} />
       </Beat>
     </StoryPage>

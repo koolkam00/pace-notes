@@ -95,7 +95,7 @@ export default function ChartWalk({ walk, layers, label, axis }: {
           <span className="cframe-val"><span className="readout-value">{mark.figure}</span>{mark.unit ? <span className="cframe-unit">{mark.unit}</span> : null}</span>
           {mark.cmp ? <span className={`cframe-cmp${mark.cmp.lit ? ' is-lit' : ''}`}>{mark.cmp.before ? `${mark.cmp.before} ` : null}<b>{mark.cmp.lead}</b>{mark.cmp.rest}</span> : null}
         </div>
-        <Steppers name={walk.step} onStep={(by) => go(index + by, true)} atStart={index === 0} atEnd={index === n - 1} between={walk.step === 'minute' ? '1 min' : undefined} />
+        <Steppers name={walk.step} onStep={(by) => go(index + by, true)} atStart={index === 0} atEnd={index === n - 1} />
       </div>
       <p className="sr-only" aria-live="polite">{said}</p>
       <div className="cframe-fig">

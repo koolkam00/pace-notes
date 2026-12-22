@@ -106,7 +106,7 @@ export function AllNumbers({ tables, id = 'all-numbers', className, how }: { tab
           <span>{list.length === 1 ? 'Table' : <>Tables<span className="values-count"> {list.length}</span></>}</span>
           <span className="values-glyph" aria-hidden="true" />
         </summary>
-        <div className="values-body all-numbers-body">{list.map((t, i) => <Fragment key={i}>{t}</Fragment>)}</div>
+        <div className="values-body all-numbers-body" id="tables">{list.map((t, i) => <Fragment key={i}>{t}</Fragment>)}</div>
       </details>
       {how ? <HowLink href={how} door /> : null}
     </>

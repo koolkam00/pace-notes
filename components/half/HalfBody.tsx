@@ -1,5 +1,5 @@
 import { getNugget, sentenceOf } from '@/lib/nuggets';
-import { halfDeks, womenBandsPublished } from '@/lib/nuggets/half';
+import { halfDeks, womenBandsPublished, halfPacing } from '@/lib/nuggets/half';
 import { count, hm, pct, ratio } from '@/lib/nuggets/format';
 import { readHalf } from '@/lib/half-server';
 import { Beat, StoryHero } from '@/components/story/StoryPage';
@@ -10,7 +10,7 @@ import ArrowTail from '@/components/ui/ArrowTail';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { STORIES, storyHref, storyPublished } from '@/lib/stories';
 import HalfPage, { HALF_NAME, HALF_PATH, HalfCrumbs } from './HalfPage';
-import HalfPacing from './HalfPacing';
+import HalfPacing, { HalfPacingTable } from './HalfPacing';
 import { HalfActions } from './HalfActions';
 import { FieldHistogram, RatioDots, ShareColumns } from './HalfCharts';
 import HalfTools from './HalfTools';
@@ -63,6 +63,7 @@ export default function HalfBody() {
   const reading = getNugget('half.field'), under = getNugget('half.under'), crowd = getNugget('half.crowd');
   const roundStory = STORIES.find((st) => st.slug === 'round-numbers');
   const roundNumbers = roundStory && storyPublished(roundStory) ? roundStory : null;
+  const pacing = halfPacing();
   const womenN = getNugget('half.women'), cities = getNugget('half.cities');
   const at = (s: number) => field.under.find((u) => u.s === s)!;
   const total = field.cohort.finishes;
@@ -85,7 +86,7 @@ export default function HalfBody() {
 
   const histLabel = `Half marathon finishes in each minute from ${hm(lo)} to ${hm(field.minutes.hi - 1)}: the median ${hm(Math.floor(field.quantiles.all.p50 / 60))}, ${pct(at(READING_MARK * 60).all)} under ${hm(READING_MARK)}.`;
   return (
-    <HalfPage scope="verified" how="/methodology#half-field" foot={<HalfPacing />} numbers={[
+    <HalfPage scope="verified" how="/methodology#half-field" numbers={[
       <Values key="under" bare id="hf-under" caption="Half finishes under each time: all, recorded women’s and recorded men’s"
         columns={[{ key: 't', label: 'Under' }, { key: 'a', label: 'All' }, { key: 'f', label: 'Women’s' }, { key: 'm', label: 'Men’s' }]}
         rows={marks.map((u) => [hm(u.s / 60), pct(u.all, 1), pct(u.F, 1), pct(u.M, 1)])} reading={markIndex(OPEN_MARK)} />,
@@ -108,6 +109,7 @@ export default function HalfBody() {
         columns={[{ key: 'c', label: 'City', text: true }, { key: 'y', label: 'Year' }, { key: 'm', label: 'Marathon' }, { key: 'h', label: 'Half' }, { key: 'd', label: 'Gap, points' }]}
         rows={[...sc.pairs].sort((a, b) => a.city.localeCompare(b.city) || a.year - b.year).map((p) => [p.city, String(p.year), pct(womenShare(p.marathon), 1), pct(womenShare(p.half), 1),
           gapPoints(womenShare(p.half), womenShare(p.marathon))])} />,
+      ...(pacing ? [<HalfPacingTable key="pace" />] : []),
     ]}>
       <StoryHero path={HALF_PATH} crumbs={<HalfCrumbs />} title={sentenceOf(reading)} id="finish-times" label="Finish times" stacked fallback={!reading.guard}
         dek={reading.guard ? deks.fieldUnit.replace(/ (?=\d)/g, '\u00a0') : undefined}
@@ -147,7 +149,7 @@ export default function HalfBody() {
       </Beat>
 
       <Beat id="crowd" track="chapter-2" label="Round times" title={crowd} dek={deks.crowd ?? undefined}>
-        <RatioDots marks={field.marks} signal={READING_MARK} ink={deks.crowdNamed}
+        <RatioDots marks={field.marks} signal={READING_MARK}
           label={`Finishes in the minute before each round time, against what the minutes around it suggest: ${field.marks.map((m) => `${m.mark} ${ratio(m.ratio, 2)}`).join(', ')}.`} />
         {/* The way on to the marathon's round times, a pointer with no figure of its own (spec 3.4), as the half story's
             line to this page is (post-merge review, round 3, October 31, 2026: a marathoner asking "is 2:00 like 4:00?"
@@ -185,6 +187,10 @@ export default function HalfBody() {
         </div>
         <HalfActions slug="half-more-women" title={HALF_NAME} />
       </Beat>
+
+      {/* The last finding before the page's tables (December 22, 2026, round 3: it stood under them, so "Tables 4" and the
+          methods link came in the middle of the page and a second table fold after them). */}
+      <HalfPacing />
     </HalfPage>
   );
 }
