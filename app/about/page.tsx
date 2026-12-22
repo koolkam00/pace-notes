@@ -1,4 +1,3 @@
-import InfoNext from '@/components/InfoNext';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import Arrow from '@/components/ui/Arrow';
 import { CHAPTERS } from '@/lib/chapters';
@@ -21,7 +20,7 @@ type Way = { href: string; name: string; line: string };
  * The ways in as index rows (December 22, 2026: the goal had been the bold line and the page it opens small grey print):
  * the page's own name, then what a visitor came to do. The tools' names come
  * from lib/tools/registry.ts and the runner search's from lib/chapters.ts ("Find a runner", the menu's name); a tool whose data file is not in the verified
- * manifest drops out, as on /tools. "Research" and "Open data" are the menu's names.
+ * manifest drops out, as on /tools. "Half marathon", "Research" and "Open data" are the menu's names.
  */
 function ways(): Way[] {
   const files = getInsightsManifest().files;
@@ -35,7 +34,7 @@ function ways(): Way[] {
     tool('course-chooser', 'Choosing which marathon to run'),
     runners ? { href: runners.href, name: runners.title, line: 'Looking back at a race you ran' } : null,
     { href: '/research', name: 'Research', line: `Seeing how marathons unfold, in ${countWord(CHAPTERS.length)} chapters` },
-    halfLive() ? { href: '/half', name: 'The half marathon', line: 'Running a half marathon' } : null,
+    halfLive() ? { href: '/half', name: 'Half marathon', line: 'Running a half marathon' } : null,
     { href: '/methodology#downloads', name: 'Open data', line: 'Using the data yourself' },
   ].filter((w): w is Way => !!w);
 }
@@ -46,11 +45,12 @@ function ways(): Way[] {
  * ids only: every data-source, check and coverage sentence is on /methodology. The Where to start rows carry the
  * `steps` section id (the home page's three steps sent it until the October 20, 2026 redesign), so a view of them is
  * counted without a new id. How it is made says when it began and that it has no ads (the owner's choice, October 22,
- * 2026). "Request an analysis" is a link in the text, not a second button beside the footer's. Ends on the way to the
- * research (InfoNext).
+ * 2026). "Request an analysis" is a link in the text, not a second button beside the footer's. Ends on that link: the ways in are at the
+ * top, so no line under a rule repeats one of them (December 22, 2026). From 900 px each section is its heading at the left and its text at the
+ * right (.is-sections), the title and its line the first of them, so both columns are used to the foot.
  */
 export default function AboutPage() {
-  return <article className="info-page">
+  return <article className="info-page is-sections">
     <header className="info-hero">
       <h1 className="t-title">About Pace Notes</h1>
       <p className="info-dek">Pace Notes reads the recorded splits of {finishesM()} million marathon finishes, so you can see how races like yours went. It is free, and there is nothing to sign up for.</p>
@@ -73,7 +73,6 @@ export default function AboutPage() {
         <p>The detail is on How we know: <Link href="/methodology#sources">where the data comes from</Link>, <Link href="/methodology#release">how new data is checked before it reaches the pages</Link> and <Link href="/methodology#limits">what the numbers cannot show</Link>.</p>
         <p>Have a race question the data could answer? Send Andrew the idea: <Link href="/request-analysis">Request an analysis</Link>.</p>
       </section>
-      <InfoNext />
     </div>
   </article>;
 }
