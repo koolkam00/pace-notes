@@ -1,4 +1,3 @@
-import InfoNext from '@/components/InfoNext';
 import CourseToc from '@/components/course/CourseToc';
 import RailBeats from '@/components/RailBeats.client';
 import MethodsAnalyses from '@/components/methods/MethodsAnalyses';
@@ -156,7 +155,6 @@ export default function MethodologyPage() {
       </Part>
 
       <MethodsDownloads />
-      <InfoNext />
       <MethodsHash />
     </article>
     {dataset ? <JsonLd data={dataset} /> : null}

@@ -305,6 +305,9 @@
 
 /* ---------- Columns (components/viz/Columns.tsx): a column's square foot takes its fill, never its edge ---------- */
 .viz-frame .column-foot { stroke: none; }
+/* A quiet column is drawn as the ink and signal ones are, flat and square on the baseline (December 22, 2026: its edge
+   had rounded the feet and run under the baseline), in the quiet mark itself, 3:1 on the paper without an edge. */
+.viz-frame .column.m-quiet { fill: var(--mark-quiet); stroke: none; }
 
 /* ---------- Steppers: previous and next mark (components/viz/Steppers.tsx) ---------- */
 .readout-steps { flex: none; display: inline-flex; gap: 8px; }

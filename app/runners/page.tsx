@@ -42,8 +42,8 @@ export const metadata = pageMetadata({
  * the name (December 22, 2026: a finish-time field with a button of its own and a chapter rail had stood beside it); the
  * ways in without a name are two ruled links. What a reading looks like is drawn once, from the split check's made-up
  * race, until a search is made. No rail either: from 900 px the search stands at the left and what it finds at the right,
- * in the site's full column, as on the tools. Ends on the closing stack: back to the split check (chapter 10's first
- * page), on to chapter 11.
+ * in the site's full column, as on the tools. Ends on the closing stack: no way back (the menu
+ * names this page), on to chapter 12.
  */
 export default function RunnersPage() {
   // The cities whose route profile reads the water under a bridge (New York, Dubai): as on their course pages, the
