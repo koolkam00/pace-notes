@@ -108,7 +108,7 @@ export default function HalfToFullBody() {
       labels: [
         { x: xs[named], y: bands[named].q[9], text: 'typical', tone: 'ink', priority: 3, prefer: 'above-left' },
         { x: xs[named], y: q(bands[named], 0.9), text: '8 in 10', tone: 'quiet', priority: 2, prefer: 'above-left' },
-        { x: hi, y: 2 * hi, text: 'double the half', tone: 'quiet', priority: 2, prefer: 'below' },
+        { x: xs[named], y: q(bands[named], 0.1), text: 'dashed: double the half', tone: 'quiet', priority: 2, prefer: 'below' },
       ],
     }],
     // The spec's ticks: 1:15, 1:45, 2:15 and 2:45 on a phone, the half hours between them from a 600 px figure (on a

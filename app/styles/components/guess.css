@@ -91,6 +91,8 @@
 .guess-dots-name b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
 .guess.is-revealed .guess-dots-name.is-truth b { color: var(--signal-ink); }
 .guess-dots-set.has-compare .guess-dots { max-width: none; gap: clamp(3px, 1.2vw, 8px); }
+/* On a wide screen each hundred is five rows of twenty, so the pair keeps the full width without filling the window. */
+@media (min-width: 900px) { .guess-dots-set.has-compare .guess-dots { grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 6px; } }
 .guess-dot.is-compare { border-color: var(--mark-lit); background: var(--mark-lit); }
 .guess-after { display: grid; gap: var(--s-2); }
 .guess-after > p { margin: 0; }

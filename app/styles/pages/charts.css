@@ -72,6 +72,8 @@
 .cx-inside.is-mid { fill: var(--cell-mid); }
 .cx-inside.is-on-signal { fill: var(--night); }
 .cx-figure { font-family: var(--bib); font-size: 26px; font-weight: 660; fill: var(--ink); letter-spacing: -.01em; }
+/* `.cx text` sets every text in the sans; a figure on the page keeps the figure face its width was measured in. */
+.cframe .cx .cx-figure { font-family: var(--bib); }
 .cx-big { font-family: var(--bib); font-weight: 660; fill: var(--signal-ink); letter-spacing: -.03em; }
 .cx .is-strong { fill: var(--ink); font-weight: 600; }
 .cx .is-signal { fill: var(--signal-ink); font-weight: 650; }

@@ -40,9 +40,12 @@ export default function ChartFrame({ number, total, theme, takeaway, body, hub }
 }) {
   // Under 480 px the row says "Chart 74 · Over the years", so it keeps to one line beside the badge.
   const place = <>Chart {number}<span className="frame-of"> of {total}</span></>;
+  // "Courses and weather" is "Courses" where the row is narrow (a phone, and the words' own column from 1180 px).
+  const [first, rest] = theme.split(/(?= and )/);
+  const topic = rest ? <>{first}<span className="frame-rest">{rest}</span></> : theme;
   return (
     <figure className="viz viz-frame cframe" data-chart={number}>
-      <FrameHead kicker={<>{hub ? <Link href={hub}>{place}</Link> : place} · {theme}</>} />
+      <FrameHead kicker={<>{hub ? <Link href={hub}>{place}</Link> : place} · {topic}</>} />
       <h1 className="cframe-title">{takeaway}</h1>
       {body}
     </figure>

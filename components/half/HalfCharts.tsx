@@ -34,13 +34,15 @@ function Silhouette({ lo, counts, mark, name, ticks, axisTitle, label, height, h
   axisTitle: string; label: string; height: number; heightMd: number;
 }) {
   const hi = lo + counts.length;
-  const x = linear([lo, hi]);
-  const w = 1 / (hi - lo);
+  // A ninth of the plot is kept free at the left, so the scale's labels ("0" above all) never sit on the bins.
+  const pad = (hi - lo) / 8;
+  const x = linear([lo - pad, hi]);
+  const w = 1 / (hi - lo + pad);
   const max = Math.max(...counts);
   const y = yScale(0, max, { top: 0.2 });
   const pts = counts.map((n, i) => ({ x: x(lo + i), y: y(n) }));
   const under = mark === null ? [] : pts.slice(0, Math.max(0, mark - lo));
-  const lines = niceTicks(0, max, 3).filter((v) => v <= max).map((v) => ({ y: y(v), label: count(v) }));
+  const lines = niceTicks(0, max, 4).filter((v) => v <= max).map((v) => ({ y: y(v), label: count(v) }));
   // The area's name sits at the plot's top, ending at the area's edge, or starting there where the area has no room.
   const at = mark === null ? 0 : x(mark);
   const left = name ? at * REF_WIDTH >= textWidth(name, 16) + 40 : true;
