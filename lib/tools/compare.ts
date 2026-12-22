@@ -119,6 +119,14 @@ export function undrawn(dist: CompareDist, drawn: Drawn = drawnOf(dist), first =
   return { before, after: dist.n - fasterCount(dist, drawn[1], first) };
 }
 
+/** The line under the picture: how many finishes it leaves out, in one count when both ends hold some; null when it leaves out none. */
+export function undrawnWords(out: { before: number; after: number }, drawn: Drawn): string | null {
+  const n = out.before + out.after;
+  if (!n) return null;
+  const where = out.before && out.after ? `outside ${clock(drawn[0])} to ${clock(drawn[1])}` : out.after ? `from ${clock(drawn[1])} on` : `before ${clock(drawn[0])}`;
+  return `Also counted: ${n.toLocaleString('en-US')} ${n === 1 ? 'finish' : 'finishes'} ${where}.`;
+}
+
 /**
  * The picture's columns: the drawn minutes summed in steps of 1, 5 or 10 minutes, so a small group still reads as a
  * shape. The step is the smallest whose tallest column holds at least MIN_PEAK finishes (10 minutes otherwise).
@@ -142,6 +150,8 @@ export function columns(dist: CompareDist, drawn: Drawn = drawnOf(dist), first =
 
 /** What one column holds, after "Finishes in each": "minute", "5-minute span". */
 export const stepWords = (step: number) => (step === 1 ? 'minute' : `${step}-minute span`);
+/** The picture's title, on the page and on the saved image: what a column's height counts. */
+export const axisTitle = (step: number) => `Finishes in each ${stepWords(step)}`;
 
 /** The top gridline stands at least this far up the tallest column, so no part of the picture is without a scale. */
 export const GRID_REACH = 0.65;
@@ -172,9 +182,25 @@ export const groupParts = (sex: CompareSex, age: CompareAge): string[] => ['All 
 /** The second line under a chosen race's name: "Women, ages 40 to 49", "Everyone, all ages". */
 export const whoLine = (sex: CompareSex, age: CompareAge) => `${SEX_WORDS[sex][0].toUpperCase()}${SEX_WORDS[sex].slice(1)}, ${agesWords(age)}`;
 /** What follows "of {n} recorded": "marathon finishes", "Boston Marathon finishes by women aged 40 to 49". */
-export function groupFinishes(race: string | null, sex: CompareSex, age: CompareAge): string {
+export const groupFinishes = (race: string | null, sex: CompareSex, age: CompareAge) => `${race ?? 'marathon'} ${finishesBy(sex, age)}`;
+/** "finishes", "finishes by women aged 40 to 49". */
+function finishesBy(sex: CompareSex, age: CompareAge): string {
   const who = sex === 'all' ? (age === 'all' ? '' : ' by runners') : ` by ${SEX_WORDS[sex]}`;
-  return `${race ?? 'marathon'} finishes${who}${age === 'all' ? '' : ` aged ${AGE_WORDS[age]}`}`;
+  return `finishes${who}${age === 'all' ? '' : ` aged ${AGE_WORDS[age]}`}`;
+}
+
+/**
+ * The same time in the wider group, for a comparison narrower than every finish: a race's group against the same sex
+ * and age across every race, and a sex or age across every race against everyone. Null when that group is not
+ * published or the share is at an end of the scale.
+ */
+export function widerLine(all: Pick<CompareAll, 'groups'>, inRace: boolean, sex: CompareSex, age: CompareAge, minute: number): string | null {
+  if (!inRace && sex === 'all' && age === 'all') return null;
+  const dist = all.groups[inRace ? groupKey(sex, age) : groupKey('all', 'all')];
+  if (!dist) return null;
+  const { pct } = standing(dist, minute);
+  if (pct.bound || pct.value <= 0 || pct.value >= 100) return null;
+  return `${inRace ? 'Across all races' : 'Among everyone'}, the same ${clock(minute)} is ahead of ${pctWords(pct)} of ${inRace ? finishesBy(sex, age) : 'finishes'}.`;
 }
 
 export interface CourseLine { hi: { city: string; pct: WholePct }; lo: { city: string; pct: WholePct } }

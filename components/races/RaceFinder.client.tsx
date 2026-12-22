@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { CourseRows } from '@/components/course/CourseRows.client';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import Arrow from '@/components/ui/Arrow';
 import { dataFetch } from '@/lib/data-fetch';
@@ -17,11 +18,14 @@ import { raceDisplayName, type DirectoryRace, type RaceDirectory } from '@/lib/r
  * by recorded results, most first (December 19, 2026: A to Z opened the list on names that start with a digit), never
  * by tier (an order by tier would read as a ranking).
  *
+ * In a search a race with a full course page keeps the row the list below gives it (its route, its name, its median
+ * finish), and a race without a page says so (December 22, 2026).
+ *
  * Two modes, one file fetched once. `search` (the top of the page): the box, and under it the races that match, none
  * while the box is empty; it fetches when the box takes focus. While the box holds text the page's own lists step
  * aside (the attribute `data-searching` on .courses-page, which says only that, never what), so the results are what
  * the page shows; "Clear", in the field, brings them back. `browse` (the foot of the page): every race, no box, and
- * no row until the visitor asks for them with "Show all" (the course pages' review of the same day reached the same
+ * no row until the visitor asks for them, fifty at a time (the course pages' review of the same day reached the same
  * rule: fifty rows nobody asked for were five phone screens). Names that tie in recorded results are ordered with a
  * leading edition number set aside ("10th", "34éme", "1a"), so such a race files under its name; the names themselves
  * are printed as recorded, never rewritten.
@@ -64,15 +68,15 @@ function loadDirectory(sha256: string): Promise<RaceDirectory> {
 /** Two races under one label (Warsaw), by name and years, as its page names them (review m5, November 20, 2026). */
 export type RaceSeriesNames = Record<string, { name: string; years: string }[]>;
 
-function RaceRow({ race, series }: { race: DirectoryRace; series?: RaceSeriesNames[string] }) {
+function RaceRow({ race, series, city, search }: { race: DirectoryRace; series?: RaceSeriesNames[string]; city?: string; search: boolean }) {
   const name = series && series.length > 1 ? series.map((s) => s.name).join(' and ') : raceDisplayName(race);
   const years = series && series.length > 1 ? series.map((s) => s.years).join(' and ') : race.years[0] === race.years[1] ? String(race.years[0]) : `${race.years[0]}–${race.years[1]}`;
-  const place = race.place && race.place !== name ? race.place : null;
+  const at = city ?? race.place, place = at && at !== name ? at : null;
   return (
     <li className="race-row">
       {race.slug ? <Link href={`/courses/${race.slug}`} className="race-row-name">{name}<Arrow className="race-row-go" /></Link> : <span className="race-row-name">{name}</span>}
       <span className="race-row-meta">
-        {place ? <>{place}{' · '}</> : null}{years}{' · '}{race.results === 1 ? '1 result' : `${whole.format(race.results)} results`}
+        {place ? <>{place}{' · '}</> : null}{years}{' · '}{race.results === 1 ? '1 result' : `${whole.format(race.results)} results`}{search && !race.slug ? ' · no course page yet' : null}
       </span>
     </li>
   );
@@ -81,7 +85,7 @@ function RaceRow({ race, series }: { race: DirectoryRace; series?: RaceSeriesNam
 /** Whether every typed word starts a word of the race's folded words. */
 const matchesWords = (words: string[], wanted: string[]) => wanted.every((w) => words.some((word) => word.startsWith(w)));
 
-export default function RaceFinder({ mode, sha, total, series = {} }: { mode: 'search' | 'browse'; sha: string; total: string; series?: RaceSeriesNames }) {
+export default function RaceFinder({ mode, sha, total, series = {}, places = {} }: { mode: 'search' | 'browse'; sha: string; total: string; series?: RaceSeriesNames; places?: Record<string, string> }) {
   const [directory, setDirectory] = useState<RaceDirectory | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -90,6 +94,9 @@ export default function RaceFinder({ mode, sha, total, series = {} }: { mode: 's
   // Browse mode: whether the visitor asked for every marathon.
   const [all, setAll] = useState(false);
   const search = mode === 'search';
+  // A race with a full course page keeps the row the list below gives it, and comes first.
+  const courses = useContext(CourseRows);
+  const full = (race: DirectoryRace) => race.page === 'course' && courses.find((c) => c.id === race.slug);
 
   const open = () => {
     if (directory || state === 'loading') return;
@@ -99,8 +106,10 @@ export default function RaceFinder({ mode, sha, total, series = {} }: { mode: 's
       .catch((error: unknown) => { setMessage(loadErrorText(error, 'This list could not be loaded.')); setState('error'); });
   };
 
-  const sorted = useMemo(() => (directory ? [...directory.races].sort((a, b) => Number(!!b.slug) - Number(!!a.slug) || b.results - a.results || sortKey(raceDisplayName(a)).localeCompare(sortKey(raceDisplayName(b))) || a.label.localeCompare(b.label)) : []), [directory]);
-  const index = useMemo(() => sorted.map((race) => fold([raceDisplayName(race), race.label, race.place ?? '', ...(race.aliases ?? []), ...(series[race.label] ?? []).map((s) => s.name)].join(' ')).split(' ')), [sorted, series]);
+  const sorted = useMemo(() => (directory ? [...directory.races].sort((a, b) => Number(!!full(b)) - Number(!!full(a)) || Number(!!b.slug) - Number(!!a.slug) || b.results - a.results || sortKey(raceDisplayName(a)).localeCompare(sortKey(raceDisplayName(b))) || a.label.localeCompare(b.label)) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [directory, courses]);
+  const index = useMemo(() => sorted.map((race) => fold([raceDisplayName(race), race.label, race.place ?? '', places[race.label] ?? '', ...(race.aliases ?? []), ...(series[race.label] ?? []).map((s) => s.name)].join(' ')).split(' ')), [sorted, series, places]);
   const wanted = fold(query).split(' ').filter(Boolean);
   const matches = useMemo(() => (search && !wanted.length ? [] : sorted.filter((_, i) => matchesWords(index[i], wanted))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,8 +119,12 @@ export default function RaceFinder({ mode, sha, total, series = {} }: { mode: 's
     ? <p className="field-error" role="alert">{message} <button type="button" className="btn btn-tertiary is-compact" onClick={() => { setState('idle'); open(); }}>Try again</button></p>
     : null;
   const count = <p className="field-hint race-finder-count" role="status">{matches.length === 0 ? `No marathon called “${query.trim()}” here. Try the city name.` : matches.length === 1 ? '1 marathon' : `${whole.format(matches.length)} marathons`}{matches.length > shown.length ? `, the first ${whole.format(shown.length)} shown` : ''}</p>;
-  const rows = shown.length ? <ol className="race-rows">{shown.map((race) => <RaceRow key={race.label} race={race} series={series[race.label]} />)}</ol> : null;
-  const more = matches.length > shown.length ? <button type="button" className="btn btn-secondary is-compact race-finder-more" onClick={() => setLimit(limit + STEP * (search ? 1 : 4))}>Show more</button> : null;
+  const mapped = search ? shown.filter(full) : [], plain = shown.filter((race) => !mapped.includes(race));
+  const rows = <>
+    {mapped.length ? <ol className="course-index" data-sort="az">{mapped.map((race) => <li key={race.label}>{(full(race) || { node: null }).node}</li>)}</ol> : null}
+    {plain.length ? <ol className="race-rows">{plain.map((race) => <RaceRow key={race.label} race={race} series={series[race.label]} city={places[race.label]} search={search} />)}</ol> : null}
+  </>;
+  const more = matches.length > shown.length ? <button type="button" className="btn btn-secondary is-compact race-finder-more" onClick={() => setLimit(limit + STEP)}>Show {Math.min(STEP, matches.length - shown.length)} more</button> : null;
 
   // The page's lists step aside while the box holds text.
   const box = useRef<HTMLInputElement>(null);
@@ -142,7 +155,7 @@ export default function RaceFinder({ mode, sha, total, series = {} }: { mode: 's
   return (
     <div className="race-finder ph-no-capture">
       {failed ?? (!all
-        ? <button type="button" className="btn btn-secondary is-compact race-finder-all" onClick={() => { open(); setAll(true); }}>Show all {total} marathons</button>
+        ? <button type="button" className="btn btn-secondary is-compact race-finder-all" onClick={() => { open(); setAll(true); }}>Browse the list</button>
         : !directory ? <p className="field-hint race-finder-loading" role="status">Loading the list…</p>
           : <>{count}{rows}{more}</>)}
     </div>

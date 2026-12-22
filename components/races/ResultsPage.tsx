@@ -14,7 +14,7 @@ import { howWeKnowOf } from '@/lib/chapters';
 import { clock, count, finishMinute } from '@/lib/course-page';
 import { getNugget } from '@/lib/nuggets';
 import { JsonLd, pageCrumbs } from '@/lib/seo';
-import { raceFile } from '@/lib/races-server';
+import { placeOf, raceFile } from '@/lib/races-server';
 import { raceDisplayName, type RacePage } from '@/lib/races-types';
 import { SPLIT_TIERS } from '@/lib/tiers';
 
@@ -44,6 +44,7 @@ export default function ResultsPage({ page }: { page: RacePage }) {
   const race = raceFile(page.slug);
   const name = raceDisplayName(race);
   const city = race.label;
+  const place = placeOf(race);
   const dek = getNugget('race.editions', { city });
   const reading = getNugget('race.reading', { city });
   const range = getNugget('race.range', { city });
@@ -70,7 +71,7 @@ export default function ResultsPage({ page }: { page: RacePage }) {
         <div className="course-top-grid">
           <div className="course-top-head">
             <h1 className="course-title t-title">{name}</h1>
-            <p className="hero-dek">{/* Its place only where the race's name does not say it already ("Athens Marathon"). */}{race.place && !name.includes(race.place) ? <>{race.place}{' · '}</> : null}<Said nugget={dek} />{finishTimesOnly ? <span className="results-tags"><SplitTierTag splitTier={SPLIT_TIERS[1]} /></span> : null}</p>
+            <p className="hero-dek">{/* Its place only where the race's name does not say it already ("Athens Marathon"). */}{place && !name.includes(place) ? <>{place}{' · '}</> : null}<Said nugget={dek} />{finishTimesOnly ? <span className="results-tags"><SplitTierTag splitTier={SPLIT_TIERS[1]} /></span> : null}</p>
           </div>
           {reading.guard && reading.figure ? (
             <div className="course-hero-figure">

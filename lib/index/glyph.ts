@@ -16,7 +16,7 @@ export type Glyph =
    *  is given. `needle` and `ring` are positions along the columns, 0 to 1; a needle is ink unless it has a tone. */
   | { kind: 'cols'; values: number[]; tones: GlyphTone[]; max?: number; needle?: number; needleTone?: GlyphTone; ring?: number }
   /** Rows of bars from the left edge; with a negative value they grow either way from a zero line. */
-  | { kind: 'bars'; values: number[]; tones: GlyphTone[] }
+  | { kind: 'bars'; values: number[]; tones: GlyphTone[]; /** A rule in ink at that value (the middle bar of a drawing with no reading). */ ref?: number }
   /** Rows of parts laid end to end, each row to the same scale (1 = the full width). */
   | { kind: 'stack'; rows: number[][]; tones: GlyphTone[] }
   /** `total` squares, the first parts lit in order, the rest unlit. */
@@ -31,9 +31,9 @@ export type Glyph =
   /** Lines in data coordinates. `zero` draws a rule at that y; `ticks` are x positions marked on the baseline; `dots`
    *  marks each point of a series. */
   | { kind: 'lines'; series: { points: [number, number][]; tone: GlyphTone; area?: boolean; dots?: boolean }[]; x: [number, number]; y: [number, number]; zero?: number; ticks?: number[] }
-  /** Rows of dots along one axis; `ref` is a rule at that value. `open` draws the quiet ones as rings, so many dots that
-   *  overlap still read as many. */
-  | { kind: 'dots'; rows: { v: number; tone: GlyphTone }[][]; min: number; max: number; ref?: number; open?: boolean }
+  /** Rows of filled dots along one axis; `ref` is a rule at that value. Dots that would overlap stand above and below one
+   *  another (December 22, 2026: on one line nineteen races read as a smear; a ring always means "you"). */
+  | { kind: 'dots'; rows: { v: number; tone: GlyphTone }[][]; min: number; max: number; ref?: number }
   | { kind: 'points'; points: { x: number; y: number; tone: GlyphTone }[]; x: [number, number]; y: [number, number] }
   /** A grid of cells shaded by value over `domain`; `lit` cells ([row, col]) carry the reading. */
   | { kind: 'cells'; cells: (number | null)[][]; domain: [number, number]; lit: [number, number][] }
@@ -63,15 +63,16 @@ const extent = (series: { points: [number, number][] }[], invert?: boolean): [nu
  *
  * - One orange mark, or one group of marks side by side. A chart that tones every row (81: each of eight races) lights
  *   the first; a chart whose reading is drawn in ink with no orange (53) lights that mark. Chart 7 keeps its four ages.
- * - Without its guard a chart is quiet throughout: no orange and no ink, except where ink only tells the parts of a
- *   whole apart.
+ * - Without its guard a chart has no orange. Its one mark in ink is a neutral reference, so the picture is not mute
+ *   (December 22, 2026): of two bars the one the chart compares with (all finishes, a random pick), of a list its middle
+ *   value, of pairs of years each later end. None of them is the reading the guard rejected.
  *
  * Null for a form with nothing to compare (a figure alone): a block of colour is not a picture.
  */
-export function chartGlyph(spec: ChartSpec, { held = true, slug = '' }: { held?: boolean; slug?: string } = {}): Glyph | null {
+export function chartGlyph(spec: ChartSpec, { held = true, slug = '', source }: { held?: boolean; slug?: string; /** The chart's own spec, its tones on. */ source?: ChartSpec } = {}): Glyph | null {
   const glyph = drawnFrom(spec);
   if (!glyph) return null;
-  if (!held) return quieted(glyph);
+  if (!held) return referenced(quieted(glyph), source ? drawnFrom(source) : null);
   return SEVERAL_READINGS.has(slug) ? glyph : oneReading(glyph);
 }
 
@@ -87,6 +88,20 @@ function quieted(g: Glyph): Glyph {
     case 'pyramid': return { ...g, rows: g.rows.map((r) => ({ ...r, toneLeft: 'quiet' as GlyphTone, toneRight: 'quiet' as GlyphTone })) };
     case 'cells': return { ...g, lit: [] };
     // The parts of a whole keep the tones that tell them apart; the neutral spec already has no orange one.
+    default: return g;
+  }
+}
+/** The middle one of a list of values (the lower of the two middle ones of an even list), by its place in the list. */
+const middle = (values: number[]) => values.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v)[Math.floor((values.length - 1) / 2)].i;
+function referenced(g: Glyph, source: Glyph | null): Glyph {
+  switch (g.kind) {
+    case 'bars': {
+      if (g.values.length === 2 && source?.kind === 'bars') return { ...g, tones: g.tones.map((_, i) => (source.tones[i] === 'ink' ? 'ink' : 'quiet') as GlyphTone) };
+      const sorted = [...g.values].sort((a, b) => a - b), m = sorted.length >> 1;
+      return { ...g, ref: sorted.length % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2 };
+    }
+    case 'dumbbell': return { ...g, rows: g.rows.map((row) => ({ ...row, tone: 'ink' as GlyphTone })) };
+    case 'dots': return { ...g, rows: g.rows.map((row) => { const at = middle(row.map((d) => d.v)); return row.map((d, i) => (i === at ? { ...d, tone: 'ink' as GlyphTone } : d)); }) };
     default: return g;
   }
 }
@@ -172,3 +187,6 @@ export function signalMarks(glyph: Glyph): number {
     case 'band': case 'ticks': return 0;
   }
 }
+
+/** How many races, bars or pairs a drawing shows, for a row that says no more than that. */
+export const glyphMarks = (g: Glyph): number => (g.kind === 'bars' || g.kind === 'cols' ? g.values.length : g.kind === 'dots' ? g.rows.flat().length : g.kind === 'dumbbell' || g.kind === 'range' ? g.rows.length : 0);

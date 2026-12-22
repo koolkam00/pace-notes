@@ -354,6 +354,12 @@ input or an audit script changes, and review the notes when its list moves; run 
 - A race flagged `title_misleads` is shown by its `label` and its `place`, never by `name` (rule 6): in the list, in
   the edition table (`race` and `place`, not `race_name`) and wherever else a row names the race. `place` may be
   `null`; the label then stands alone.
+- A race's shown name carries no separator left hanging at either end ("Mid Mountain Marathon -" shows as "Mid Mountain
+  Marathon"; `raceDisplayName`, `lib/races-types.ts`, December 22, 2026). The data keeps the name as recorded.
+- Where a race's key states a state or a province and no city, the pages print the city from the reviewed table
+  `analysis/race-places.json` (`placeOf`, `lib/races-server.ts`; December 22, 2026: Colfax, Kentucky Derby Festival,
+  Manitoba, Philadelphia, St. George). Each entry names its evidence: a published half race of the same place, or the
+  page read. The registry, the directory and the race files keep the key's own place. `verify-races` checks the table.
 - An edition whose review is `copy` is not an edition of the race on a page: show the rows whose review is `none`
   or `possible_duplicate`. A race under `left_out` is not listed.
 - An alias is matched by the search and never displayed. The search must fold accents itself.

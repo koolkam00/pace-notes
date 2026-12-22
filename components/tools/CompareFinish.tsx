@@ -10,8 +10,8 @@ import Arrow from '@/components/ui/Arrow';
 import Sheet from '@/components/ui/Sheet.client';
 import { loadVerified } from '@/lib/insights';
 import {
-  COMPARE_AGES, COMPARE_ALL, COMPARE_DIR, COMPARE_SEXES, NEIGHBOUR_MIN, ageWords, clock, columns, compareRacePath, countOf, courseLine, crowdedEnd, drawnOf,
-  gridlines, groupFinishes, groupKey, groupParts, isAge, isSex, middleHalf, minuteOf, pctWords, samePct, standing, stepWords, undrawn, whoLine,
+  COMPARE_AGES, COMPARE_ALL, COMPARE_DIR, COMPARE_SEXES, NEIGHBOUR_MIN, ageWords, axisTitle, clock, columns, compareRacePath, countOf, courseLine, crowdedEnd, drawnOf,
+  gridlines, groupFinishes, groupKey, groupParts, isAge, isSex, middleHalf, minuteOf, pctWords, samePct, standing, undrawn, undrawnWords, whoLine, widerLine,
   type CompareAge, type CompareAll, type CompareDist, type CompareRaceFile, type CompareSex, type CourseLine,
 } from '@/lib/tools/compare';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
@@ -29,7 +29,6 @@ const NOT_A_PREDICTION = 'Not a prediction';
 const WIDE = '(min-width: 900px)';
 type Save = 'idle' | 'busy' | 'done' | 'failed';
 const errorText = (e: unknown) => (e instanceof Error && e.message.startsWith('This data') ? e.message : 'This data could not be loaded. Check the connection and try again.');
-const some = (n: number, one: string, many: string) => `${count(n)} ${n === 1 ? one : many}`;
 
 /** A verified file of the compare family; `retry` asks again after a failure. */
 function useFile<T>(name: string | null, sha: string | null) {
@@ -52,7 +51,7 @@ function Crowd({ dist, minute, said, hint, onPick }: { dist: CompareDist; minute
   const [from, to] = drawn, span = to - from;
   const cols = useMemo(() => columns(dist, drawn), [dist, drawn]);
   const mid = useMemo(() => middleHalf(dist, drawn), [dist, drawn]);
-  const out = useMemo(() => undrawn(dist, drawn), [dist, drawn]);
+  const cap = useMemo(() => undrawnWords(undrawn(dist, drawn), drawn), [dist, drawn]);
   const s = standing(dist, minute);
   const at = Math.max(from, Math.min(to, minute));
   const x = ((at - from) / span) * 100;
@@ -72,10 +71,9 @@ function Crowd({ dist, minute, said, hint, onPick }: { dist: CompareDist; minute
   const lines = gridlines(cols.peak);
   // The gridline labels sit at the right, over the thin end of the crowd, and move left when the time or tall columns are there.
   const left = x > 75 || crowdedEnd(cols.values, lines);
-  const per = stepWords(cols.step);
   const hours: number[] = [];
   for (let m = from; m <= to; m += 60) hours.push(m);
-  const label = `Finishes in each ${per} from ${clock(from)} to ${clock(to)}. ${pctWords(s.rest)} finished faster than ${clock(minute)} and ${pctWords(s.pct)} at ${clock(minute)} or slower.`
+  const label = `${axisTitle(cols.step)} from ${clock(from)} to ${clock(to)}. ${pctWords(s.rest)} finished faster than ${clock(minute)} and ${pctWords(s.pct)} at ${clock(minute)} or slower.`
     + (mid ? ` The middle half finished between ${clock(mid.q25)} and ${clock(mid.q75)}.` : '');
 
   // Dragging on the picture moves the time, a minute at a time; a vertical drag still scrolls the page (touch-action: pan-y).
@@ -110,15 +108,9 @@ function Crowd({ dist, minute, said, hint, onPick }: { dist: CompareDist; minute
     onPick(next);
   };
 
-  const captions = [
-    out.before ? `${some(out.before, 'finish', 'finishes')} before ${clock(from)}` : null,
-    out.after ? `${count(out.after)}${out.before ? '' : out.after === 1 ? ' finish' : ' finishes'} from ${clock(to)} on` : null,
-  ].filter(Boolean) as string[];
-  const hidden = out.before + out.after;
-
   return (
     <figure className="cmp-crowd">
-      <p className="cmp-axis-title" aria-hidden="true"><span>Finishes in each {per}</span><span className={`cmp-hint no-print${hint ? '' : ' is-done'}`}>Drag to change the time</span></p>
+      <p className="cmp-axis-title" aria-hidden="true"><span>{axisTitle(cols.step)}</span><span className={`cmp-hint no-print${hint ? '' : ' is-done'}`}>Drag to change the time</span></p>
       <p className="sr-only">{label}</p>
       <div className="cmp-chart">
         <div className="cmp-plot" ref={plot} role="slider" tabIndex={0} aria-label="Finish time" aria-orientation="horizontal"
@@ -132,11 +124,15 @@ function Crowd({ dist, minute, said, hint, onPick }: { dist: CompareDist; minute
             <path className="cmp-slower" d={area(at, to)} />
           </svg>
           <span className="cmp-needle" style={{ left: `${x}%` }} aria-hidden="true" />
-          {/* The ring keeps inside the picture: at either edge it stands its own radius in. */}
+          {/* The ring keeps inside the picture: at either edge it stands its own radius in. Near an edge both shares stand on
+              its open side; with the ring pinned at an edge, the share with nothing drawn is left out. */}
           <span className={`cmp-you${pinned ? ` is-pinned-${pinned}` : ''}${x < 27 ? ' is-near-left' : ''}${x > 73 ? ' is-near-right' : ''}`} style={{ '--x': `${x}%` } as CSSProperties} aria-hidden="true">
             <i className="cmp-ring" />
-            <b className="cmp-you-faster">{pctWords(s.rest)} faster</b>
-            <b className="cmp-you-slower">{pctWords(s.pct)} slower</b>
+            <span className="cmp-you-pair">
+              <b className="cmp-you-faster">{pctWords(s.rest)} faster</b>
+              <i className="cmp-you-dot">·</i>
+              <b className="cmp-you-slower">{pctWords(s.pct)} slower</b>
+            </span>
           </span>
         </div>
         <div className="cmp-axis" aria-hidden="true">
@@ -151,7 +147,7 @@ function Crowd({ dist, minute, said, hint, onPick }: { dist: CompareDist; minute
           </div>
         ) : null}
       </div>
-      {captions.length ? <figcaption className="cmp-cap">The {captions.join(' and the ')} {hidden === 1 ? 'is' : 'are'} counted, not drawn.</figcaption> : null}
+      {cap ? <figcaption className="cmp-cap">{cap}</figcaption> : null}
     </figure>
   );
 }
@@ -161,6 +157,8 @@ export interface CompareInitial {
   sha: string; dist: CompareDist;
   /** The course line at the example time, read at build time; any other time waits for all.json. */
   example: { minute: number; line: CourseLine | null };
+  /** The races the planner has no course for: their door opens the planner on the time alone. */
+  unplanned: string[];
 }
 
 export default function CompareFinish({ initial }: { initial: CompareInitial }) {
@@ -207,6 +205,10 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   const s = dist && minute !== null ? standing(dist, minute) : null;
   const raceName = race?.race ?? null;
   const line: CourseLine | null = !everyone || minute === null ? null : all.data ? courseLine(all.data, minute) : minute === initial.example.minute ? initial.example.line : null;
+  // For any narrower comparison the same place holds the same time in the wider group.
+  const wider = !everyone && all.data && minute !== null && s ? widerLine(all.data, Boolean(race), sex, age, minute) : null;
+  // A chosen race's door opens the planner on that course, and says so.
+  const planned = race && !initial.unplanned.includes(race.id) ? race : null;
   const near = (delta: number) => {
     if (!dist || minute === null) return null;
     const m = minute + delta;
@@ -308,6 +310,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   );
   // "over 99%" goes to the next line whole.
   const whole = (words: string) => words.replace(/ /g, '\u00a0');
+  const wholeAges = (words: string) => words.replace(/\d+ to \d+/, whole);
   // The neighbours: a ruled pair under the picture on a phone, two ruled rows in the left column from 900 px.
   const neighbours = (place: 'side' | 'flow') => (pair ? (
     <dl className={`cmp-near is-${place}`}>
@@ -319,10 +322,10 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   const elsewhere = (place: 'side' | 'flow') => (
     <div className={`cmp-else is-${place}`}>
       {line && minute !== null ? (
-        <p className="t-sentence cmp-courses">The same {clock(minute)} is ahead of {pctWords(line.hi.pct)} of finishes in {line.hi.city} and {pctWords(line.lo.pct)} in {line.lo.city}.</p>
-      ) : null}
+        <p className="t-sentence cmp-courses">The same {clock(minute)} is ahead of {pctWords(line.hi.pct)} of finishes in {whole(line.hi.city)} <span className="cmp-courses-lo">and {pctWords(line.lo.pct)} in {line.lo.city}.</span></p>
+      ) : wider ? <p className="t-sentence cmp-courses">{wholeAges(wider)}</p> : null}
       {place === 'side' ? neighbours('side') : null}
-      {goal !== null ? <Link className="cmp-door" href={`/tools/plan?goal=${fmtGoal(goal)}`}><span>Plan a race at {fmtGoal(goal)}</span><Arrow /></Link> : null}
+      {goal !== null ? <Link className="cmp-door" href={`/tools/plan?${planned ? `course=${planned.id}&` : ''}goal=${fmtGoal(goal)}`}><span>Plan {planned ? planned.city : 'a race'} at {fmtGoal(goal)}</span><Arrow /></Link> : null}
     </div>
   );
 
@@ -352,7 +355,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
               <p className="t-kicker cmp-kicker">{kicker}</p>
               <div className="cmp-lead-row">
                 <p className={`cmp-fig${s.pct.bound ? ' has-bound' : ''}`}>{s.pct.bound ? <span className="cmp-fig-bound">{s.pct.bound}</span> : null}<span className="cmp-fig-value">{s.pct.value}<small>%</small></span></p>
-                <p className="t-sentence cmp-of">{of.replace(/\d+ to \d+/, (ages) => ages.replace(/ /g, '\u00a0'))}</p>
+                <p className="t-sentence cmp-of">{wholeAges(of)}</p>
               </div>
               {goal % 60 ? <p className="cmp-whole">Compared at the whole minute, {clock(minute)}.</p> : null}
             </div>
