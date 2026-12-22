@@ -55,7 +55,7 @@ export default function Columns({ items, max, label, keys, values, height = 180,
       {gridLabel ? <Gridlines lines={[{ y: y(gridLabel.value), label: gridLabel.label }]} side="right" /> : null}
       {items.map((c, i) => {
         const h = Math.max(0.004, 1 - y(c.value));
-        const cls = c.tone === 'signal' ? 'm-signal' : c.tone === 'hollow' ? 'm-hollow' : c.tone === 'quiet' ? 'm-quiet' : 'm-ink';
+        const cls = c.tone === 'signal' ? 'm-signal' : c.tone === 'hollow' ? 'm-hollow' : c.tone === 'quiet' ? 'm-context' : 'm-ink';
         // The data end is rounded; a 3 px square foot over the rounded bottom corners stands the column on the baseline.
         return (
           <g key={c.id} className={`column ${cls}`}>

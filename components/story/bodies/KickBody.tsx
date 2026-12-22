@@ -71,18 +71,19 @@ export default function KickBody() {
         dek={twins.guard ? rich('Against finishes with no sustained slowdown, from the same pace through 20K.', { term: true }) : undefined}
         fallback={!twins.guard} sentence={twins.guard ? undefined : <Say nugget={twins} term />}
         instrument={(
-          <LineProfile x={cx} xDomain={[cost[0].lo_min, cost[cost.length - 1].lo_min + width]} yDomain={[0, gTop]}
+          <LineProfile x={cx} // The first ninth is the gridlines' labels' own, and the area runs to the right edge.
+            xDomain={[cx[0] - (cx[cx.length - 1] - cx[0]) / 8, cx[cx.length - 1]]} gridSide="left" yDomain={[0, gTop]}
             layers={[{ id: 'gap', label: 'Minutes later', series: [{ id: 'gap', values: gap }], band: { lo: gap.map(() => 0), hi: gap },
               labels: [
                 // The range's two ends, each on a point on the line: the low end under its point (the H1's line runs
                 // just above it), the high end over its own.
-                { x: cx[lowAt], y: gap[lowAt], text: `+${Math.round(gap[lowAt])} min`, tone: 'ink', priority: 3, prefer: 'below', gap: 10 },
+                { x: cx[lowAt], y: gap[lowAt], text: `+${Math.round(gap[lowAt])} min`, tone: 'ink', priority: 3, prefer: 'below', gap: 8 },
                 { x: cx[highAt], y: gap[highAt], text: `+${Math.round(gap[highAt])} min`, tone: 'ink', priority: 3, prefer: 'above' },
               ],
               points: [{ x: cx[lowAt], y: gap[lowAt], kind: 'compare' }, { x: cx[highAt], y: gap[highAt], kind: 'compare' }] }]}
             // The H1's minutes (every pace together, matched on race, recorded gender and pace through 20K) as the one
             // orange line across the bands, so the number the H1 names is the one the eye finds.
-            refs={twins.guard ? [{ value: all, label: `All paces, +${Math.round(all)} min`, tone: 'signal' }] : []}
+            refs={twins.guard ? [{ value: all, label: `+${Math.round(all)} min overall`, tone: 'signal' }] : []}
             xTicks={[180, 240, 300, 360].filter((v) => v > cost[0].lo_min && v < cost[cost.length - 1].lo_min + width).map((v) => ({ value: v, label: `${hm(v)} pace` }))}
             title="Minutes later at the finish, by pace through 20K"
             // Every ten minutes; the H1's own line stands in for the gridline beside it.

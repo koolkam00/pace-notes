@@ -16,7 +16,7 @@ export default function FrameActions({ rows, table, tables, share }: {
   /** The table twin and its row count; left out for a frame whose numbers sit elsewhere on the page. */
   rows?: number;
   table?: ReactNode;
-  /** A page whose tables stand in one fold at its foot: where the row's "Tables" goes (the fold opens for a link into it). */
+  /** A page whose tables stand in one fold at its foot: where the row's "Table" goes (the fold opens for a link into it). */
   tables?: string;
   /** The page's title for the share sheet, and the card to save (null while it is withdrawn). `main: false` on a page
    *  whose own share row (counted by verify-seo) stands elsewhere; `send: false` leaves the page's link to that row. */
@@ -33,7 +33,7 @@ export default function FrameActions({ rows, table, tables, share }: {
             Table<small>{(rows ?? 0).toLocaleString('en-US')} {rows === 1 ? 'row' : 'rows'}</small><span className="frame-glyph" aria-hidden="true" />
           </button>
         ) : null}
-        {tables ? <a className="frame-act" href={tables}>Tables</a> : null}
+        {tables ? <a className="frame-act" href={tables}>Table</a> : null}
         {share?.image ? <a className={`frame-act${save === 'done' ? ' is-done' : ''}`} href={share.image} download={share.imageName} aria-disabled={save === 'busy' || undefined} onClick={onSave}>{saveWords}</a> : null}
         {share && share.send !== false ? <button type="button" className={`frame-act is-share js-only-act${copy === 'done' ? ' is-done' : ''}`} onClick={onShare}>{direct && copy === 'idle' ? 'Share' : copyWords}</button> : null}
         {share ? <span className="sr-only" role="status">{said}</span> : null}

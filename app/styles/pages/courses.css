@@ -76,6 +76,9 @@
   .course-index-name { font-size: 1.25rem; }
 }
 @media (max-width: 299.98px) {
+  /* The label over its chips, and the empty field's words the whole field. */
+  .course-sort-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .race-finder-box .input:placeholder-shown { padding-right: 12px; }
   .course-index-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name share" "meta share"; }
   .course-index-face { display: none; }
 }

@@ -3,13 +3,14 @@ import ChartFrame from '@/components/viz/ChartFrame';
 import Axis from '@/components/viz/Axis';
 import Plot, { Baseline, Gridlines } from '@/components/viz/Plot';
 import { areaPath, linear, linePath, pc } from '@/components/viz/scale';
+import { countWord } from '@/lib/nuggets/format';
 import { REF_WIDTH, textWidth } from '@/components/viz/labels';
 
 /**
  * The pacing types by finish time (the redesign spec, section 3.6, stacked river, calmed under section 00): every
  * finish band split into the six types, fastest bands on the left. The streams are the quiet fill with hairline seams; the type the H2 names is
- * the signal, with its name and its share at both ends; every other stream that holds a line of text carries its name, and the
- * scale is labelled at 0, 50 and 100%. There is no control: the headline is about one type, so the chart
+ * the signal, with its name and its share at both ends; the streams over it are named as one ("The other five types"), and the scale is
+ * labelled at 0, 50 and 100%. Named one by one, two of the five were too thin or too steep to hold a word (December 22, 2026). There is no control: the headline is about one type, so the chart
  * shows that one (the other types' shares are in Values).
  */
 const HEIGHT = 240, TOP = 0.08;
@@ -33,24 +34,25 @@ export default function TypeRiver({ bands, types, subject, ticks, label, values 
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const last = edges[subject][edges[subject].length - 1];
   const a = bands[0].shares[subject], b = bands[bands.length - 1].shares[subject];
-  // Each stream's name where it has the most height over the name's whole width (at the narrowest phone); a stream that
-  // nowhere holds a line of text goes unnamed (every type's shares are in the page's tables).
-  const place = (j: number, text: string, size: number, start = false) => {
+  // A name where its stream has the most height over the name's whole width (at the narrowest phone).
+  const place = (stream: { lo: number; hi: number }[], text: string, size: number, start = false) => {
     const w = (textWidth(text, size) + 8) / REF_WIDTH, at = (px: number, key: 'lo' | 'hi') => {
       const i = Math.max(1, bands.findIndex((q) => x(q.x) >= px - 1e-9)), x0 = x(bands[i - 1].x), x1 = x(bands[i].x);
-      return edges[j][i - 1][key] + (edges[j][i][key] - edges[j][i - 1][key]) * ((px - x0) / (x1 - x0));
+      return stream[i - 1][key] + (stream[i][key] - stream[i - 1][key]) * ((px - x0) / (x1 - x0));
     };
     let best = { x: 0, y: 0, room: -Infinity };
-    const lo0 = x(from) + w / 2, hi0 = 1 - w / 2, steps = 40;
-    for (let k = 0; k <= (start ? 0 : steps); k++) {
-      const cx = lo0 + ((hi0 - lo0) * k) / steps, span = Array.from({ length: 9 }, (_, m) => cx - w / 2 + (w * m) / 8);
+    const lo0 = x(from) + w / 2, hi0 = 1 - w / 2, steps = start ? 0 : 40;
+    for (let k = 0; k <= steps; k++) {
+      const cx = lo0 + (steps ? ((hi0 - lo0) * k) / steps : 0), span = Array.from({ length: 9 }, (_, m) => cx - w / 2 + (w * m) / 8);
       const lo = Math.max(...span.map((v) => at(v, 'lo'))), hi = Math.min(...span.map((v) => at(v, 'hi')));
       if (hi - lo > best.room) best = { x: cx, y: y((lo + hi) / 2), room: hi - lo };
     }
-    return { ...best, fits: best.room * (1 - TOP) * HEIGHT >= size + 3 };
+    return best;
   };
-  const said = place(subject, `${types[subject].name} ${pct(a)}`, 14, true);
-  const names = types.flatMap((s, j) => { if (j === subject) return []; const at = place(j, s.name, 13); return at.fits ? [{ id: s.id, name: s.name, ...at }] : []; });
+  const said = place(edges[subject], `${types[subject].name} ${pct(a)}`, 14, true);
+  // The other streams together, when the named one is the lowest: over it to the top.
+  const rest = subject === 0 ? `The other ${countWord(types.length - 1)} types` : '';
+  const others = rest ? place(edges[subject].map((e) => ({ lo: e.hi, hi: 1 })), rest, 13) : null;
   const lines = [1, 0.5, 0].map((v) => ({ y: y(v), label: pct(v) }));
   const plot = (
     <Plot>
@@ -64,7 +66,7 @@ export default function TypeRiver({ bands, types, subject, ticks, label, values 
       <text className="river-end is-on" x={pc(said.x)} y={pc(said.y)} dy={5} textAnchor="middle">{types[subject].name} {pct(a)}</text>
       {/* The right end's share, where the stream is thin, stands just above its top edge. */}
       <text className="river-end is-plain" x="100%" y={pc(y(last.hi))} dx={-4} dy={-7} textAnchor="end">{pct(b)}</text>
-      {names.map((n) => <text key={n.id} className="river-other" x={pc(n.x)} y={pc(n.y)} dy={4} textAnchor="middle">{n.name}</text>)}
+      {others ? <text className="river-other" x={pc(others.x)} y={pc(others.y)} dy={4} textAnchor="middle">{rest}</text> : null}
       <Baseline />
     </Plot>
   );

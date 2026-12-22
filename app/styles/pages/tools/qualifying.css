@@ -18,7 +18,11 @@
 .qualifying-dates > .tool-check { margin-top: var(--s-1); }
 /* The privacy note is "Remember"'s second line, under its words (past the 24 px box and its 10 px gap). */
 .qualifying-dates > .qualifying-birth-note { margin-top: calc(var(--s-2) * -1 - 10px); padding-left: 34px; }
-@media (max-width: 299.98px) { .qualifying-dates { grid-template-columns: minmax(0, 1fr); } }
+/* At 200% zoom "Remember" takes two or three lines, so its note follows them at the line's own gap, never over the last. */
+@media (max-width: 299.98px) {
+  .qualifying-dates { grid-template-columns: minmax(0, 1fr); }
+  .qualifying-dates > .qualifying-birth-note { margin-top: calc(var(--s-1) * -1); }
+}
 .qualifying-secondary { display: grid; gap: var(--s-4); min-width: 0; }
 .qualifying-more { border-top: 1px solid var(--rule); }
 .qualifying-more > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-2); min-height: 56px; padding: 0 28px 0 0; position: relative; list-style: none; cursor: pointer;

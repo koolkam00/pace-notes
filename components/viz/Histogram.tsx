@@ -109,9 +109,9 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
         </svg>
         {marks.filter((m) => m !== reading).map((m) => col(m, 'm-ink'))}
         {reading !== undefined ? col(reading, 'm-signal is-reading') : null}
-        {/* The base's name at the right end of its line, under it: the gridline's label stands over the towers at that end
-            (December 22, 2026: placed by its clearance of the towers it stood among them). */}
-        <RefLine y={ry(1)} label={ratioBase} side="right" below />
+        {/* The base's name at the right end of its line, over the last few, short bars (December 22, 2026: placed by
+            its clearance of the towers it stood among them). */}
+        <RefLine y={ry(1)} label={ratioBase} side="right" />
       </g>
     );
   }

@@ -14,9 +14,8 @@
 .story-hero-beat .reading.is-stacked .reading-instrument { max-width: var(--measure-figure); }
 @media (max-width: 899.98px) { .story-hero-beat .reading-instrument { max-width: none; } }
 .story-hero-beat .reading-instrument > .viz-frame { margin: 0; }
-/* An opener whose instrument is its figure (a readout, a chart): it follows the hairline at the rule's own gap. */
-.story-hero-beat .reading-figure:empty { display: none; }
-.story-hero-beat .reading-figure:empty + .reading-main { margin-top: 0; }
+/* An opener whose instrument is its figure (a readout, a chart): it follows the hairline at one gap, 32 px. */
+.story-hero-beat .reading-rule + .reading-main { margin-top: var(--s-2); }
 .story-hero-beat .viz-frame.is-hero .readout-value { font-size: var(--t-figure-l); line-height: .95; }
 .story-hero-beat .viz-frame.is-hero .readout-unit { font-size: 1rem; font-weight: 500; }
 .story-hero-beat .readout-note { margin: 0 0 var(--s-5); max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
@@ -115,8 +114,8 @@
 /* The named stream's name and share stand on its own orange, in the dark ink in both themes (4.7:1 on it or better). */
 .viz-frame .river-end.is-on { fill: var(--night); }
 .viz-frame .river-end { font-family: var(--sans); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; fill: var(--ink); }
-/* The other streams' names, inside their own bands where they are widest. */
-.viz-frame .river-other { font-family: var(--sans); font-size: 13px; font-weight: 500; fill: var(--ink); }
+/* The other streams' one name, on a halo of their own fill, so no seam runs through it. */
+.viz-frame .river-other { paint-order: stroke; stroke: var(--fill-quiet); stroke-width: 5px; stroke-linejoin: round; font-family: var(--sans); font-size: 13px; font-weight: 500; fill: var(--ink); }
 
 /* The waffle sits on the column's left edge like every other figure on a story, not centred in it. */
 .story-beat .viz-frame.waffle .viz-plot { margin-inline: 0; }
@@ -126,6 +125,9 @@
    300 px (200% zoom) ten by ten. */
 .story-beat .dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 5px; width: 100%; max-width: 22rem; }
 .story-beat .dot-grid.is-band .dot-grid-dots li { width: 100%; height: auto; aspect-ratio: 1; }
+/* Its two counts stand under the ends of the band they name. */
+.story-beat .dot-grid.is-band .dot-grid-caption { max-width: 22rem; }
+@media (min-width: 900px) { .story-beat .dot-grid.is-band .dot-grid-caption { max-width: 30rem; } }
 @media (max-width: 299.98px) {
   .story-beat .dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }

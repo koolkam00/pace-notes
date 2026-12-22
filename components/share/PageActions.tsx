@@ -3,7 +3,7 @@ import { shareImages } from '@/lib/share-card';
 
 /**
  * The row of actions under a research page's lead figure: the row every chart has (components/viz/FrameActions.client.tsx),
- * in the same order: "Tables" (to the page's fold of tables at its foot), "Save image" while the page has a card whose
+ * in the same order: "Table" (to the page's fold of tables at its foot), "Save image" while the page has a card whose
  * reading holds, and "Share" or "Copy link" at the right. Once a page. Until December 22, 2026 a story ended on a second
  * form of it, a bar of two or three cells after its last beat, and /finish-times, /slowdown and the analyses had none.
  */

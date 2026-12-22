@@ -522,8 +522,9 @@ for (const page of pages) {
     const rows = (page.html.match(/data-share-row/g) || []).length;
     if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
     // 2026-12-22: a chart page shares from the row under its plot (components/viz/FrameActions.client.tsx), where
-    // "Save image" is a frame-act, and shows no second copy of the chart; a story and a course keep the panel.
-    const inFrame = /^\/charts\/\d+$/.test(page.path);
+    // "Save image" is a frame-act, and shows no second copy of the chart; a course keeps the panel. 2026-12-22, round 3:
+    // so does a story, from the same row under its lead figure (components/share/PageActions.tsx).
+    const inFrame = /^\/(charts\/\d+|stories\/[^/]+)$/.test(page.path);
     const saves = [...page.html.matchAll(inFrame ? /<a class="frame-act"[^>]*download[^>]*>/g : /<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '');
     const used = images.map((image) => { try { return new URL(image).pathname; } catch { return image; } });
     if (card) {

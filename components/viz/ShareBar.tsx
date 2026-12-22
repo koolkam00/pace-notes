@@ -60,7 +60,7 @@ export default function ShareBar({ segments, label, values, inside: labelsInside
         <div className="share-bar-track" role="img" aria-label={label}>
           {drawn.map((s) => <span key={s.id} className={`share-bar-seg ${tone(s)}`} style={{ flexGrow: s.share / total } as CSSProperties} />)}
         </div>
-        <p className="share-bar-each" aria-hidden="true">{drawn.map((s) => <span key={s.id} className={s.tone === 'signal' ? 'is-signal' : undefined} style={{ flexGrow: s.share / total } as CSSProperties}><span>{s.label}{s.display ? <b>{s.display}</b> : null}</span></span>)}</p>
+        <p className="share-bar-each" aria-hidden="true">{drawn.map((s) => <span key={s.id} className={s.tone === 'signal' ? 'is-lead' : undefined} style={{ flexGrow: s.share / total } as CSSProperties}><span>{s.label}{s.display ? <b>{s.display}</b> : null}</span></span>)}</p>
         {values}
       </figure>
     );

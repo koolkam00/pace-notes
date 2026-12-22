@@ -99,7 +99,7 @@ export default function RoundNumbersBody() {
               lens={{ label: 'Show', ...LENS }} lensControl={false} ratioAt={ratioAt}
               // Named on the plot, no key (the site-ten spec, 0.5): the reading's minute and the busiest one by their
               // marks, the curve on its own line. No name says a colour: "Dark:" named the light bars at night (2026-12-22).
-              axisTitle="Finishes in each minute" ratioTitle="Finishes in each minute, against the curve (1× = as expected)"
+              axisTitle="Finishes in each minute" ratioTitle={'Finishes in each minute, against the curve (1×\u00a0=\u00a0as\u00a0expected)'}
               labels={[{ x: topMinute, text: `minute before ${top.values.mark}`, tone: 'signal', lines: ['minute', `before ${top.values.mark}`] },
                 ...(before.has(bins[busiestAt].x) && busiestAt !== topAt ? [{ x: bins[busiestAt].x, text: `minute before ${before.get(bins[busiestAt].x)}`, tone: 'ink' as const }] : [])]}
               curveLabel={{ x: 316, text: 'the curve' }}
