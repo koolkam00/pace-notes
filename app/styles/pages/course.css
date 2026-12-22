@@ -72,7 +72,11 @@
 .course-page .viz-frame .readout-value { grid-area: 2 / 1; }
 .course-page .viz-frame .readout-steps { grid-area: 2 / 2; }
 .course-page .viz-frame .readout-side { grid-area: 3 / 1 / 4 / -1; margin-top: 2px; }
-.course-page .viz-frame .readout-side div { display: flex; flex-flow: row-reverse wrap; justify-content: flex-end; column-gap: .3em; }
+/* The value, then its words, which wrap in their own column (a reversed row put them over the value when they wrapped:
+   "the same 5K on every course / 4% slower than"). */
+.course-page .viz-frame .readout-side div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .3em; }
+.course-page .viz-frame .readout-side dd { grid-area: 1 / 1; }
+.course-page .viz-frame .readout-side dt { grid-area: 1 / 2; }
 .course-page .viz-frame .readout-side dt, .course-page .viz-frame .readout-side dd { font-size: var(--t-small); font-weight: 400; line-height: 1.4; color: var(--ink-2); }
 .course-page .viz-frame .readout-side dd { font-weight: 600; color: var(--ink); }
 
@@ -219,7 +223,8 @@
 .course-share { margin-top: var(--course-gap); }
 .course-share .share { margin-top: 0; }
 /* One verb alone (Copy link, where the browser has no share sheet) starts at the row's left, as every link does. */
-.course-share .share-row > :only-child { justify-content: flex-start; padding-left: 0; }
+/* The row ends in its spoken status, so a lone verb is the first of two. */
+.course-share .share-row > .share-verb:first-child:nth-last-child(2) { justify-content: flex-start; padding-left: 0; }
 .course-numbers-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
 .course-table-wrap { position: relative; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .course-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -255,6 +260,8 @@
 .course-door { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; column-gap: var(--s-3); min-height: 52px; padding: 6px 0; color: var(--ink); text-decoration: none; }
 .course-door b { font-weight: 600; }
 .course-door span { font-size: var(--t-small); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* On a phone the share keeps one line beside the longest name (New York City). */
+@media (max-width: 599.98px) { .course-door .door-had { display: none; } }
 .course-door:hover { color: var(--ink); text-decoration: none; }
 .course-door:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .course-door:hover .door-go { transform: translateX(3px); color: var(--ink); }

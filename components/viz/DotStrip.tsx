@@ -50,7 +50,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
    *  open ring must stay the reader's own mark (the course pages; the site-ten spec, section 0.2). */
   lesser?: 'hollow' | 'small';
   /** What the lesser dots have in common ("fewer than three years"), said on the one of them with the most room, in place
-   *  of a key. Left out where no lesser dot has room for it at the narrowest phone it is asked at. */
+   *  of a key; at the widths where none has room, one line under the strip says it ("Small dots: fewer than three years"). */
   lesserLabel?: string;
   /** Name the subject on its dot too, extreme or not (it then never hides under the pick ring). */
   labelSubject?: boolean;
@@ -222,6 +222,9 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
     values: sorted.map((s) => s.display),
     side: readoutKey ? [{ label: readoutKey, values: sorted.map((s) => s.detail ?? '') }] : undefined,
   };
+  // Where the lesser dots' own label has no room (or only from 600 px), a line under the strip says what they are.
+  const lesserNote = lesserLabel && lesserAt?.cls !== 'w240' && lesserAt?.cls !== 'w320' && sorted.some((s) => s.hollow && !s.subject)
+    ? <span className={`strip-note${lesserAt ? ' to-600' : ''}`}>Small dots: {lesserLabel}</span> : null;
   const axis = <Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} />;
   return (
     <ChartFrame className={`dot-strip${subject >= 0 ? ' has-subject' : ''}`} label={label} height={height} heightMd={heightMd}
@@ -230,7 +233,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, valu
         ...(prompt && subject >= 0 && !labelSubject ? [{ label: sorted[subject].label, mark: 'dot' as const, tone: 'signal' as const }] : []),
         ...(keyLabels && sorted.some((s) => s.hollow) ? [...(keyLabels.filled ? [{ label: keyLabels.filled, mark: 'dot' as const, tone: 'quiet' as const }] : []), { label: keyLabels.hollow, mark: lesser === 'small' ? 'small' as const : 'hollow' as const }] : []),
       ]}
-      caption={hint}
+      caption={hint || lesserNote ? <>{hint}{lesserNote}</> : undefined}
       values={values}
     />
   );

@@ -92,8 +92,8 @@ export default function CoursesPage() {
     const t = temps.get(p.city) ?? [];
     const share = p.summary.slowdown;
     const climb = climbOf(p);
-    // Counted editions, the word /methodology#edition-tiers defines (review M9, November 20, 2026).
-    const editions = `${count(p.summary.editions)} ${p.summary.editions === 1 ? 'counted edition' : 'counted editions'}`;
+    // The counted editions, as the course page's own first line counts them; the key under the list says "counted".
+    const editions = `${count(p.summary.editions)} ${p.summary.editions === 1 ? 'edition' : 'editions'}`;
     return {
       id: p.slug,
       node: (

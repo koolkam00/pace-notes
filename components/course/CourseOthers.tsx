@@ -19,7 +19,7 @@ export default function CourseOthers({ display, alike = [] }: { display?: string
       <ul className="course-doors">
         {alike.map((r) => (
           <li key={r.slug}>
-            <Link href={`/courses/${r.slug}`} className="course-door"><b>{r.display}</b><span>{pct(r.slowdown)} had a sustained slowdown</span><Arrow className="door-go" /></Link>
+            <Link href={`/courses/${r.slug}`} className="course-door"><b>{r.display}</b><span>{pct(r.slowdown)} <span className="door-had">had a </span>sustained slowdown</span><Arrow className="door-go" /></Link>
           </li>
         ))}
         <li><Link href="/courses" className="course-door"><b>All courses</b><span /><Arrow className="door-go" /></Link></li>
