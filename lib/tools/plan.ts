@@ -44,9 +44,8 @@ export function publishedGoal(seconds: number, range: [number, number], step: nu
   return { minutes, rounded: Math.abs(minutes * 60 - seconds) >= 1 };
 }
 
-/** "Results are published every 5 minutes; showing 3:30 for your 3:32." */
-export const roundedNote = (minutes: number, seconds: number, step: number) =>
-  `Results are published every ${step} minutes; showing ${formatHM(minutes * 60)} for your ${fmtGoal(seconds)}.`;
+/** "Shown for 3:30, the nearest goal we have to 3:32." (December 22, 2026: "Results are published every 5 minutes; showing …") */
+export const roundedNote = (minutes: number, seconds: number) => `Shown for ${formatHM(minutes * 60)}, the nearest goal we have to ${fmtGoal(seconds)}.`;
 
 /** Plain words for a course-goal `unavailable[]` reason, as the course chooser prints it. Small finish counts are never printed. */
 export function courseGoalReason(reason: string, minEditions: number): string {
@@ -146,4 +145,37 @@ export function goalSpread(rows: CourseGoalRow[], listed: Iterable<string>, minu
   const others = city !== null && rest.length < at.length && n >= 100 ? { n, under: rest.reduce((sum, r) => sum + r.n * r.under, 0) / n, courses: rest.length } : null;
   const top = Math.max(0.1, Math.ceil(at[at.length - 1].under * 10 - 1e-9) / 10);
   return { rows: at, top, others };
+}
+
+/** The strip's line on a phone (px) and a label's width per character, for deciding which names clear each other. */
+const STRIP_PX = 320, LABEL_PX = 7;
+/** How near the reading's 14 px dot (a share of the line) a 9 px ring would show only in part. */
+export const STRIP_COVER = 11.5 / STRIP_PX;
+/**
+ * Where the strip names its lowest and its highest course: over the line where the name clears the reading's, else under
+ * the axis where it clears "on the other courses", else nowhere (the strip's words name both). The chosen course is the
+ * reading and is never named twice. Judged at a phone's width, so a choice never changes with the window.
+ */
+export function stripPlaces({ spread, chosen, reading }: { spread: GoalSpread; chosen: string | null; reading: number | null }): { city: string; under: number; row: 'over' | 'under' }[] {
+  const { rows, top, others } = spread;
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  // A name near an end of the line is held inside it, as GoalStrip anchors it.
+  const box = (v: number, text: string): [number, number] => {
+    const x = Math.min(v, top) / top, w = (text.length * LABEL_PX + 8) / STRIP_PX;
+    return x < 0.2 ? [x, x + w] : x > 0.8 ? [x - w, x] : [x - w / 2, x + w / 2];
+  };
+  const taken: Record<'over' | 'under', [number, number][]> = {
+    over: reading === null ? [] : [box(reading, `${chosen ?? 'All courses'} ${pct(reading)}`)],
+    under: chosen !== null && others ? [box(others.under, `${pct(others.under)} on the other courses`)] : [],
+  };
+  const out: { city: string; under: number; row: 'over' | 'under' }[] = [];
+  for (const r of [rows[0], rows[rows.length - 1]]) {
+    if (r.city === chosen) continue;
+    const at = box(r.under, `${r.city} ${pct(r.under)}`);
+    const row = (['over', 'under'] as const).find((k) => taken[k].every(([a, b]) => at[1] <= a || at[0] >= b));
+    if (!row) continue;
+    taken[row].push(at);
+    out.push({ city: r.city, under: r.under, row });
+  }
+  return out;
 }

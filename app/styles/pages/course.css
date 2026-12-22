@@ -3,7 +3,7 @@
    one chart, divided by hairlines, never boxed. Every long table sits in one "All numbers" disclosure. Mobile first; from
    900 px the hero and each beat take two columns (the finding beside its chart). */
 
-.course-page { --course-gap: 24px; padding-bottom: var(--s-6); }
+.course-page { --course-gap: 24px; }
 .course-page .term-link { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .course-page .term-link:hover { text-decoration-style: solid; }
 

@@ -1,6 +1,7 @@
 /* The footer (components/SiteFooter.tsx; the redesign spec, sections 2.8 and 00): the brand line, one row of links and
    the Motion switch, in under half a phone screen. */
 
+/* 64 px over the rule on every page: no page adds a foot padding of its own (December 22, 2026). */
 .site-footer { margin-top: var(--s-8); border-top: 1px solid var(--rule); color: var(--ink-2); }
 .site-footer-inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); padding: var(--s-5) 0 calc(var(--s-6) + env(safe-area-inset-bottom)); }
 .site-footer-brand { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-3); margin: 0; }

@@ -3,7 +3,6 @@
 
 /* ---------- The page: the title, then the field, with nothing between ---------- */
 .cmp-page .tool-header { gap: var(--s-2); padding: var(--s-6) 0 var(--s-3); }
-.cmp-page .tool-title { font-size: 2rem; }
 .cmp-root.tool-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .cmp-root > *, .cmp-side > * { min-width: 0; }
 /* Under 900 px the side column is no box of its own; its second copy of the course sentence and door is the one after the answer. */
@@ -135,14 +134,12 @@ div.cmp-state p { margin: 0; }
 
 /* ---------- From 600 px: the field keeps a hand's width and the title grows with the figure ---------- */
 @media (min-width: 600px) and (max-width: 899.98px) {
-  .cmp-page .tool-title { font-size: 2.75rem; }
   .cmp-form { max-width: 36rem; }
 }
 
 /* ---------- Desktop: the inputs and the door at the left, the answer at the right under an ink rule ---------- */
 @media (min-width: 900px) {
   .cmp-page .tool-header { padding: var(--s-6) 0 var(--s-5); }
-  .cmp-page .tool-title { font-size: 3.25rem; }
   .cmp-page { --cmp-gap: clamp(40px, 6vw, 88px); }
   .cmp-root.tool-workspace {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto; column-gap: var(--cmp-gap);

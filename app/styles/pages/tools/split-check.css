@@ -55,6 +55,8 @@
 .split-check-bars svg .split-check-line-name { font-size: 12px; font-weight: 500; fill: var(--ink-2); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .split-check-bars svg .split-check-bar-label { font-size: 12px; font-weight: 600; fill: var(--ink-2); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .split-check-bars svg .split-check-bar-label.is-qualify { fill: var(--ink); }
+/* Inside its bar: the card's own ground on the signal or the light grey, no halo. */
+.split-check-bars svg .split-check-bar-label.is-inside { fill: var(--paper); stroke: none; }
 
 /* While a field is being typed and does not read yet, the last complete race stays, dimmed, instead of the column jumping. */
 .split-check-results { position: relative; }

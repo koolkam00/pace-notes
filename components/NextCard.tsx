@@ -25,7 +25,7 @@ export default function NextCard({ next, reading }: { next: Next; reading?: Chap
   const isHalf = !!reading && (opensChapter ? chapter.lead : page.nugget).startsWith('half.');
   const half = isHalf ? { 'data-half-link': 'linked' } : {};
   return (
-    <ChapterLink href={page.href} className="next-card night" {...half}>
+    <ChapterLink href={page.href} className={`next-card night${reading ? ' has-reading' : ''}`} {...half}>
       <span className="next-card-kicker t-kicker">
         {opensChapter
           ? <><MarkerBadge marker={chapter.marker} /><span>Next chapter · {chapter.title}<span className="sr-only"> (chapter {chapterNumber(chapter)})</span></span></>
