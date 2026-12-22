@@ -1,6 +1,8 @@
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { joinRanges } from '@/components/ui/keepTogether';
+import TopicInUrl from '@/components/charts/TopicInUrl.client';
 import Doors from '@/components/ui/Doors';
+import IndexLineText from '@/components/ui/IndexLine';
 import { IndexRowBody, indexRowClass } from '@/components/ui/IndexRow';
 import { CHAPTERS } from '@/lib/chapters';
 import { THEME_NAMES, type ChartTheme } from '@/lib/charts/types';
@@ -23,13 +25,14 @@ export function generateMetadata() {
 }
 
 /**
- * The hub (the site-ten spec, section 5): every chart in series order as an index row. Its number, its title, which is
- * its finding, and a glyph of the chart's own marks (lib/index/rows.ts). The takeaway sentence is the first thing on the
- * chart's own page and is not repeated here (December 19, 2026: a hundred sentences of up to six lines made the list
- * twenty phone screens long). A chart whose guard fails shows its neutral title and a drawing with no reading marked.
+ * The hub (the site-ten spec, section 5): the charts under the six topics they belong to (lib/charts/types.ts
+ * THEME_NAMES), each topic a heading and a list of its own, in series order (December 22, 2026: they were one undivided
+ * list of a hundred). A row: its number, its title, one line with its figure (lib/index/chart-lines.ts) and a glyph of
+ * the chart's own marks. A chart whose guard fails shows its neutral title, its fallback sentence and a drawing with no
+ * reading marked.
  *
- * The topics (lib/charts/types.ts THEME_NAMES) filter the list without a script: one radio a topic, and the style sheet
- * hides the rows of every other (app/styles/components/index-row.css). The series order and the numbers stay.
+ * The chips show one topic at a time without a script: one radio a topic, and the style sheet hides the sections of
+ * every other (app/styles/components/index-row.css). With one, the address keeps the topic (TopicInUrl).
  */
 export default function ChartsHub() {
   const rows = chartRows();
@@ -51,15 +54,23 @@ export default function ChartsHub() {
           ))}
         </div>
       </fieldset>
-      <ol className="irows is-flow" aria-label="Every chart">
-        {rows.map((r) => (
-          <li key={r.number} data-theme={r.theme}>
-            <Link href={r.href} className={indexRowClass({ lead: 'no', bare: true })} data-index-row={r.number}>
-              <IndexRowBody lead={r.number} title={joinRanges(r.title)} glyph={r.glyph} />
-            </Link>
-          </li>
+      <TopicInUrl name="chart-topic" topics={themes.map((t) => t.theme)} />
+      <div className="chart-topics">
+        {themes.map((t) => (
+          <section key={t.theme} className="index-group" data-theme={t.theme} aria-labelledby={`charts-${t.theme}`}>
+            <h2 id={`charts-${t.theme}`} className="index-group-title">{t.name}</h2>
+            <ol className="irows is-grid">
+              {rows.filter((r) => r.theme === t.theme).map((r) => (
+                <li key={r.number}>
+                  <Link href={r.href} className={indexRowClass({ lead: 'no', under: true })} data-index-row={r.number}>
+                    <IndexRowBody lead={r.number} title={joinRanges(r.title)} heading="h3" line={<IndexLineText line={{ mi: r.line }} />} glyph={r.glyph} />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
         ))}
-      </ol>
+      </div>
       <Doors doors={[{ href: '/research', label: `All ${countWord(CHAPTERS.length)} chapters` }, { href: '/tools/plan', label: 'Plan a race' }]} />
     </div>
   );
