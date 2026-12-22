@@ -297,7 +297,13 @@ export function ShareCurve({ curve, xDomain, marks, xTicks, yTicks, label, tickG
  * image is in the build.
  */
 export function SaveImage({ slug }: { slug: string }) {
-  const name = [`${slug}.png`, `half-${slug}.png`].find((f) => fs.existsSync(path.join(process.cwd(), 'public/charts/cards', f)));
-  if (!name) return null;
-  return <p className="frame-acts half-save"><a className="frame-act" href={`/charts/cards/${name}`} download={`pace-notes-${slug}.png`}>Save image</a></p>;
+  const image = halfCard(slug);
+  if (!image) return null;
+  return <p className="frame-acts half-save"><a className="frame-act" href={image.href} download={image.name}>Save image</a></p>;
+}
+
+/** The image of a "From the half" card and the name it is saved under, or null while the build has none. */
+export function halfCard(slug: string): { href: string; name: string } | null {
+  const file = [`${slug}.png`, `half-${slug}.png`].find((f) => fs.existsSync(path.join(process.cwd(), 'public/charts/cards', f)));
+  return file ? { href: `/charts/cards/${file}`, name: `pace-notes-${slug}.png` } : null;
 }
