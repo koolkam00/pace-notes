@@ -139,7 +139,6 @@ export default function PaceCardSheet({ open, onClose, model }: { open: boolean;
               </div>
             </div>
           )}
-          {wide ? <PhoneSteps device={device} copied={copied} copy={copy} /> : null}
         </div>
         {wide ? (
           <div className="pace-card-looks" role="radiogroup" aria-label="Look">
@@ -158,6 +157,7 @@ export default function PaceCardSheet({ open, onClose, model }: { open: boolean;
         <button type="button" className="btn btn-primary pace-card-save-button" disabled={!current || save === 'busy'} onClick={onSave}>{save === 'saved' ? 'Saved' : `Save ${look} image`}</button>
         <p className="pace-card-save-note" role="status">{save === 'failed' ? 'Could not save. Press and hold the picture instead.' : ''}</p>
       </div>
+      {wide ? <div className="pace-card-after" data-not-edit=""><PhoneSteps device={device} copied={copied} copy={copy} /></div> : null}
     </Sheet>
   );
 }

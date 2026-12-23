@@ -100,6 +100,8 @@ test('nextOf: within a chapter, into the next one, from a child, and the finish'
   assert.equal(href(C.nextOf('/runners')), '/stories/half-to-full');
   assert.deepEqual([href(C.nextOf('/stories/half-to-full')), C.nextOf('/stories/half-to-full').opensChapter], ['/analyses/finding-improvement', false]);
   assert.equal(href(C.nextOf('/tools/pace-band')), '/tools/plan');
+  // 2026-12-23 (review round 5): a goal's pace leads to its own chapter's opener, the round numbers story.
+  assert.deepEqual([href(C.nextOf('/tools/marathon-pace/4-00')), C.nextOf('/tools/marathon-pace/4-00').opensChapter], ['/stories/round-numbers', false]);
   assert.equal(C.nextOf('/tools/plan'), null);
   assert.equal(C.nextOf('/methodology'), null);
 });
@@ -115,7 +117,9 @@ test('parentOf: the contents, the hub, the search, every tool, and none for a pl
   assert.equal(parent('/courses'), null);
   assert.equal(parent('/courses/boston'), '/courses|All courses');
   assert.equal(parent('/report'), '/runners|Find a runner');
-  for (const tool of ['/tools/marathon-pace/3-30', '/tools/pace-band', '/tools/course-chooser', '/tools/predictor']) assert.equal(parent(tool), '/tools|All tools', tool);
+  // 2026-12-23 (review round 5): one goal's pace is a page under the marathon pace chart, whose crumb it carries.
+  assert.equal(parent('/tools/marathon-pace/3-30'), '/tools/marathon-pace-chart|Marathon pace chart');
+  for (const tool of ['/tools/pace-band', '/tools/course-chooser', '/tools/predictor']) assert.equal(parent(tool), '/tools|All tools', tool);
   assert.equal(parent('/methodology'), null);
 });
 test('a pending page is skipped by every link', () => {
@@ -372,7 +376,7 @@ if (hasOut) {
   const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) { if (e.name !== '_next') walk(f); } else if (e.name.endsWith('.html')) pages.push(f); } };
   walk(OUT);
   let folds = 0, ways = 0;
-  const PARENTS = [/^\/research\|All [a-z]+ chapters$/, /^\/tools\|All tools$/, /^\/courses\|All courses$/, /^\/charts\|All \d+ charts$/, /^\/runners\|Find a runner$/, /^\/half\|Half marathon$/];
+  const PARENTS = [/^\/research\|All [a-z]+ chapters$/, /^\/tools\|All tools$/, /^\/tools\/marathon-pace-chart\|Marathon pace chart$/, /^\/courses\|All courses$/, /^\/charts\|All \d+ charts$/, /^\/runners\|Find a runner$/, /^\/half\|Half marathon$/];
   for (const file of pages) {
     const route = '/' + path.relative(OUT, file).replace(/\\/g, '/').replace(/(\/index)?\.html$/, '').replace(/^index$/, '');
     if (route === '/methodology' || route === '/404') continue;

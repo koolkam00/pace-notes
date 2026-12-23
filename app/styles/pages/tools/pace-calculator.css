@@ -20,11 +20,24 @@
 .pace-calculator-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
 .pace-calculator-controls > .tool-choice.seg { width: auto; }
 .pace-calculator-diff { max-width: 20rem; }
-/* The rows are the shared sheet's (tools.css); here a mat's distance in miles stands beside its name. */
+/* The rows are the shared sheet's (tools.css). */
 .pace-calculator-table { margin-top: var(--s-3); }
 .pace-calculator-table tbody th { width: auto; }
-.pace-calculator-table tbody th small { margin-left: var(--s-2); font-size: var(--t-label); font-weight: 450; color: var(--ink-3); }
 .pace-calculator-table td.is-pace { width: 88px; }
+/* The folds after the splits: the table's own last rule opens them, one hairline parts them and one closes them. */
+.pace-calculator-table + .pace-calculator-more { margin-top: calc(-1 * var(--s-4)); border-top: 0; }
+.pace-calculator-splits > .values { margin-top: calc(-1 * var(--s-4)); border-bottom: 1px solid var(--rule); }
+/* A phone zoomed to twice its size (195 px wide; the scale's tiny step): the tabs' words fit their pill, the split lengths stand one to a row and
+   a distance wraps before its miles. */
+@media (max-width: 299.98px) {
+  .tool-page .tool-tabs .seg-btn { min-width: 0; padding-inline: 6px; font-size: var(--t-small); }
+  .pace-calculator-controls > .tool-choice.seg { grid-auto-flow: row; width: 100%; border-radius: var(--r-lg); }
+  .pace-calculator-controls .seg-thumb { display: none; }
+  .pace-calculator-controls .seg-btn[aria-pressed='true'] { background: var(--control-thumb); box-shadow: 0 0 0 1px var(--rule-strong); }
+  .pace-calculator-table tbody th { white-space: normal; }
+  .pace-calculator-table tbody th small { display: block; margin-left: 0; }
+  .pace-calculator-table td.is-clock { width: auto; }
+}
 
 /* ---------- Other distances ---------- */
 .pace-calculator-distances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
