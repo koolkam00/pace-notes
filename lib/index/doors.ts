@@ -1,11 +1,13 @@
 /**
  * The doors at the foot of the index pages (components/ui/Doors.tsx): each list's name and one short line of what is
- * behind it. Every count is read here from what the page lists; none is typed. scripts/verify-index.cjs recounts them.
+ * behind it. Every count is read here from what the page lists; none is typed. The Courses door gives the menu's own words for it ("63 races", lib/menu.ts),
+ * so one place has one size on every page (December 23, 2026, review round 4: it said "804 marathons", the length of the
+ * search list on /courses). scripts/verify-index.cjs recounts them.
  */
 import { CHAPTERS, listedAnalyses, livePages } from '@/lib/chapters';
 import { CATALOG } from '@/lib/charts-server';
 import { THEME_NAMES } from '@/lib/charts/types';
-import { getNugget } from '@/lib/nuggets';
+import { menuHints } from '@/lib/menu';
 import { count, countWord } from '@/lib/nuggets/format';
 import { plannerCourses } from '@/lib/tools/plan-courses';
 
@@ -23,7 +25,7 @@ export function door(key: DoorKey): Door {
     case 'research': return { href: '/research', label: 'Research', line: `The race, start to finish, in ${countWord(CHAPTERS.length)} chapters` };
     case 'plan': return { href: '/tools/plan', label: 'Plan a race', line: `Splits and a pace card on ${count(plannerCourses().length)} courses` };
     case 'runners': return { href: '/runners', label: 'Find a runner', line: 'Look back at a race you ran' };
-    case 'courses': return { href: '/courses', label: 'Courses', line: `${count(Number(getNugget('courses.index').values.races))} marathons, year by year` };
+    case 'courses': return { href: '/courses', label: 'Courses', line: `${menuHints().courses}, year by year` };
     case 'chooser': return { href: '/tools/course-chooser', label: 'Course chooser', line: 'How your goal pace held up, course by course' };
     case 'compare': return { href: '/analyses/course-comparison', label: 'Compare the courses', line: 'Where finishes slowed, course beside course' };
   }

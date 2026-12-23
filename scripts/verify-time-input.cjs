@@ -190,11 +190,16 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   assert.match(field, /inputMode="decimal"/); assert.match(field, /role="status"/);
   // The home form's range is the planner's (it does not load the planner's library), and its words are the planner's.
   const home = require('../lib/home.ts');
-  // 2026-12-22 (site-ten review round 3): the home form's message shows what can be typed as well as the range, in the
-  // planner's own words (its hint and its limits).
-  assert.equal(home.HOME_GOAL_PROBLEM, 'Type 4, 345 or 3:59:30, from 1:30 to 8:00.');
-  assert.equal(home.HOME_GOAL_PROBLEM, `${plan.GOAL_HINT}, from 1:30 to 8:00.`);
-  assert.match(read('components/home/HomeDoors.tsx'), /problemWords=\{HOME_GOAL_PROBLEM\}/);
+  // 2026-12-23 (site-ten review round 4): two messages, each led by its reason: the planner's limits for a time it read
+  // outside them, the planner's hint for text that is no time. Until then one sentence held both.
+  assert.deepEqual(home.HOME_GOAL_PROBLEMS, { range: 'Goals run from 1:30 to 8:00.', unread: 'Type 4, 345 or 3:59:30.' });
+  assert.equal(home.HOME_GOAL_PROBLEMS.unread, `${plan.GOAL_HINT}.`);
+  assert.match(read('components/home/HomeDoors.tsx'), /problemWords=\{HOME_GOAL_PROBLEMS\}/);
+  assert.match(read('components/home/PlanFormUnits.tsx'), /mark\(read === null \? 'unread' : 'range'\)/);
+  for (const [text, why] of [['1:00', 'range'], ['100', 'range'], ['9:00', 'range'], ['abc', 'unread']]) {
+    const r = plan.readPlanGoal(text);
+    assert.equal(r.seconds, null, text); assert.equal(r.read === null ? 'unread' : 'range', why, text); checks += 1;
+  }
   assert.match(read('components/home/PlanFormUnits.tsx'), new RegExp(`min: ${plan.PLAN_GOAL_MIN_S}, max: ${plan.PLAN_GOAL_MAX_S} `));
   // Every goal tool takes its goal through the one goal field, which holds the marathon range and steps one minute
   // (December 22, 2026: until then three tools drew their own, in five-minute steps). The course chooser alone passes its

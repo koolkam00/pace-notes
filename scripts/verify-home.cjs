@@ -78,8 +78,9 @@ ok(/courses: some\(racePages\(\)\.length, 'race', 'races'\)/.test(read('lib/menu
 const goalFile = json('public/data/insights/tools/course-goal.json'), bandFile = json('public/data/insights/tools/pace-band.json');
 const offered = new Set([...goalFile.courses, ...goalFile.screens.start_offset, ...goalFile.screens.grid, ...bandFile.scopes].map((row) => row.city).filter(Boolean));
 ok(!('courses' in figures), 'the rows give one count of races, not two');
-// 2026-12-22 (review rounds 2 and 3: "since 1972", so the year does not read as a count): the Find a runner row gives the year of the earliest race in the name search; it repeated
-// the dek's count of finishes, the third time on one page.
+// 2026-12-22 (review round 2): the Find a runner row gives the year of the earliest race in the name search; it repeated
+// the dek's count of finishes, the third time on one page. 2026-12-23 (review round 4): the year over "earliest results"
+// ("since 1972" over "race results" read back to front, and no other row has a word before its figure).
 const lookup = JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(ROOT, 'public/data/runners/editions.json.gz'))));
 eq(figures.earliest, [...lookup.y].sort((a, b) => a - b)[0], 'the earliest race of the name search\'s editions');
 ok(lookup.y.length === lookup.sr.length && Number.isInteger(figures.earliest) && figures.earliest > 1896 && figures.earliest < 2027, 'a year');
@@ -193,7 +194,7 @@ if (process.argv.includes('--build')) {
     `recorded splits of ${thousands(figures.finishes)} marathon finishes`,
     `Plan this race · ${figures.pace.mi} /mi`,
     `${figures.pace.mi} per mile for ${figures.goal}`,
-    `since ${figures.earliest} race results`,
+    `${figures.earliest} earliest results`,
     `${pctText} finish after ${figures.goal}`,
     `Hills, weather and pacing, race by race ${figures.races} races`,
     `${figures.chapters} chapters`,
