@@ -380,6 +380,8 @@
 [aria-expanded="true"] > .frame-glyph::after { display: none; }
 /* A page's tables: the count beside the word, and an arrow down to them (components/viz/TablesRow.client.tsx). */
 .frame-down { flex: none; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* The rule over the row belongs to the page: the base button's hover ink stayed on it after a tap. */
+.frame-act:hover { border-color: var(--rule); }
 /* Only where a pointer hovers (a tap left the line under the row on a phone), and only under the word. */
 @media (hover: hover) { .frame-act:hover .frame-word { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .25em; } }
 .frame-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
