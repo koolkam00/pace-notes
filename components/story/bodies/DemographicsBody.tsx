@@ -2,7 +2,7 @@ import type { Demographics } from '@/lib/insights';
 import { readInsight } from '@/lib/insights-server';
 import { STORIES } from '@/lib/stories';
 import { getNugget } from '@/lib/nuggets';
-import { countWord, matLabel, ms, pct } from '@/lib/nuggets/format';
+import { countWord, matLabel, minSec, ms, pct } from '@/lib/nuggets/format';
 import { pointsApart } from '@/lib/nuggets/stories';
 import { MARATHON_KM } from '@/lib/units';
 import LineProfile from '@/components/viz/LineProfile';
@@ -50,11 +50,12 @@ export default function DemographicsBody() {
   const gapMin = [0, ...band.ghost_s.map((g) => g / 60)];
   const peak = gapMin.indexOf(Math.max(...gapMin));
   const gapTop = Math.max(1, Math.ceil(gapMin[peak] * 1.15));
+  const gapStep = gapTop > 3 ? 2 : 1;
   // The readout: the mat and who is behind as its key, the gap as its value (short, so it fits at 200% zoom).
   const secs = (min: number) => Math.round(min * 60);
   const place = (km: number) => (km ? `At ${matLabel(km)}` : 'At the start');
   const keyAt = (km: number, min: number) => (Math.abs(secs(min)) < 1 ? place(km) : `${place(km)}, ${secs(min) > 0 ? 'women' : 'men'} behind by`);
-  const gapAt = (min: number) => (Math.abs(secs(min)) < 1 ? 'Level' : ms(Math.abs(secs(min))));
+  const gapAt = (min: number) => (Math.abs(secs(min)) < 1 ? 'Level' : minSec(Math.abs(secs(min))));
 
   return (
     <StoryPage path={PATH} numbers={[
@@ -65,7 +66,7 @@ export default function DemographicsBody() {
         columns={[{ key: 'm', label: 'Mat' }, { key: 'g', label: 'Women behind' }]}
         rows={band.ghost_s.map((g, k) => [matLabel(MATS[k + 1]), ms(g)])} reading={peak - 1} />,
     ]}>
-      <StoryHero path={PATH} title={story.heading ?? story.title} fallback={!gender.guard} stacked
+      <StoryHero path={PATH} title={story.heading ?? story.title} fallback={!gender.guard}
         figures={[{ value: pct(w).replace('%', ''), unit: '%', sr: `${pct(w)} of recorded women's finishes`, key: 'Recorded women' }, { value: pct(m).replace('%', ''), unit: '%', sr: `${pct(m)} of recorded men's finishes`, key: 'Recorded men' }]}
         // The H1 says who had fewer; the pair says how often each did, and the key under it what is counted (the
         // term's first use, so it carries the link). A failed guard shows the plain sentence instead.
@@ -113,8 +114,10 @@ export default function DemographicsBody() {
           layers={[{ id: 'gap', label: 'Women behind', series: [{ id: 'gap', values: gapMin }], band: { lo: gapMin.map(() => 0), hi: gapMin },
             points: [{ x: MATS[peak], y: gapMin[peak], kind: 'reading' }] }]}
           xTicks={[0, 10, 20, 30, MARATHON_KM].map((km) => ({ value: km, label: matLabel(km) }))}
-          // One gridline, the whole minute under the peak, labelled on the left, where the line is still low.
-          yTicks={Math.floor(gapMin[peak]) >= 1 ? [{ value: Math.floor(gapMin[peak]), label: `${Math.floor(gapMin[peak])} min behind` }] : []} gridSide="left"
+          // The scale from level up, at even minutes under the peak ("0", "2 min", "4 min"), on the left, where the line is
+          // still low; the title says what they measure (review, December 23, 2026: one unlabelled line at 4).
+          title="Minutes recorded women were behind, at each mat"
+          yTicks={Array.from({ length: Math.floor(gapMin[peak] / gapStep) + 1 }, (_, i) => i * gapStep).map((v) => ({ value: v, label: v ? `${v} min` : '0' }))} gridSide="left"
           scrub={{ label: `Finishing in ${band.label}: recorded women behind recorded men, mat by mat`,
             // The mat's gap alone: the finish is level by construction (the band selects it), so it is no reading.
             points: { x: MATS.map((km) => km / MARATHON_KM), keys: MATS.map((km, k) => keyAt(km, gapMin[k])), values: gapMin.map(gapAt) },

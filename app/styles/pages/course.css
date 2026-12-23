@@ -128,9 +128,9 @@
 .course-goals-table .goal-go { box-sizing: content-box; width: 16px; padding-left: var(--s-3); text-align: right; }
 .course-goals-table .goal-go .arrow-icon { display: block; flex: none; width: 16px; min-width: 16px; height: 16px; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
 .course-goals-table .goal-bar { width: auto; }
-.course-goals-table .goal-bar::before { content: ''; display: block; height: 8px; border-radius: 4px; background: var(--paper-sunk); }
+.course-goals-table .goal-bar::before { content: ''; display: block; height: 8px; background: var(--paper-sunk); }
 .course-goals-table .goal-bar { position: relative; }
-.course-goals-table .goal-bar span { position: absolute; left: 0; top: 50%; height: 8px; margin-top: -4px; border-radius: 4px; background: var(--ink); }
+.course-goals-table .goal-bar span { position: absolute; left: 0; top: 50%; height: 8px; margin-top: -4px; background: var(--ink); }
 .course-goals-table .goal-value { width: 3.5rem; padding-left: var(--s-3); text-align: right; font-size: 1.0625rem; font-weight: 600; white-space: nowrap; }
 .course-goals-table tr.is-lead .goal-bar span { background: var(--signal); }
 /* Every other course's share on the same bar: a short ink tick across it, ringed in paper so it reads over the bar too

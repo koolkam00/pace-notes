@@ -234,7 +234,7 @@
 
 /* ---------- Share bar: an HTML bar, exact proportions, 2 px gaps ---------- */
 .viz-frame.share-bar .share-bar-track { display: flex; gap: 2px; height: 28px; }
-.viz-frame.share-bar .share-bar-seg { display: flex; align-items: center; justify-content: center; min-width: 2px; flex-basis: 0; border-radius: 3px; overflow: hidden; transition: flex-grow var(--d-toggle) var(--spring); }
+.viz-frame.share-bar .share-bar-seg { display: flex; align-items: center; justify-content: center; min-width: 2px; flex-basis: 0; overflow: hidden; transition: flex-grow var(--d-toggle) var(--spring); }
 .viz-frame.share-bar .share-bar-in { padding: 0 6px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .viz-frame.share-bar .is-signal { background: var(--signal); color: var(--night); }
 .viz-frame.share-bar .share-bar-callout { position: relative; height: 28px; }
@@ -249,10 +249,9 @@
 .viz-frame.share-bar .share-bar-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: var(--s-3) 0 0; padding: 0; list-style: none; font-size: var(--t-small); color: var(--ink-2); }
 .viz-frame.share-bar .share-bar-key li { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
 .viz-frame.share-bar .share-bar-key b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
-.viz-frame.share-bar .share-bar-swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.viz-frame.share-bar .share-bar-swatch { flex: none; width: 10px; height: 10px; }
 /* Labels under: a thin data bar, each segment named under its own end (the first at the left, the last at the right). */
 .viz-frame.share-bar.is-under .share-bar-track { height: 12px; }
-.viz-frame.share-bar.is-under .share-bar-seg { border-radius: 2px; }
 .viz-frame.share-bar.is-under .is-quiet { background: var(--mark-quiet); box-shadow: none; }
 /* The reader's own share in ink (a ring or ink is you; orange is a reading): the rest is the quiet fill. */
 .viz-frame.share-bar .is-ink { background: var(--ink); color: var(--paper); }
@@ -358,7 +357,8 @@
 @media (min-width: 900px) { .frame-rest { display: none; } }
 .frame-kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 .frame-kicker a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.frame-axis-title { margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
+/* 12 px under it: with its own line's foot, 16 px or more from its last baseline to the first label in the plot. */
+.frame-axis-title { margin: 0 0 var(--s-3); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
 /* The table's row: its own rule over it, the share row's rule under it; the plus sign at the right end. */
 .page-acts { max-width: var(--measure-figure); margin-top: var(--s-4); }
 .frame-act {
@@ -372,20 +372,31 @@
 .frame-glyph::before, .frame-glyph::after { content: ''; position: absolute; left: 0; top: 50%; width: 14px; height: 1.5px; margin-top: -.75px; border-radius: 1px; background: currentColor; }
 .frame-glyph::after { transform: rotate(90deg); }
 [aria-expanded="true"] > .frame-glyph::after { display: none; }
-.frame-act:hover { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .25em; }
+/* A page's tables: the count beside the word, and an arrow down to them (components/viz/TablesRow.client.tsx). */
+.frame-down { flex: none; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* Only where a pointer hovers (a tap left the line under the row on a phone), and only under the word. */
+@media (hover: hover) { .frame-act:hover .frame-word { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .25em; } }
 .frame-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .frame-table { padding: var(--s-2) 0 var(--s-5); }
 .frame-table .values-how { margin-bottom: 0; }
 
 /* ---------- A Top 100 chart in the frame (components/charts/ChartFrame.tsx, ChartWalk.client.tsx) ---------- */
 .viz-frame.cframe { max-width: none; }
-/* The headline is the finding: the takeaway sentence, its one accent the italic phrase in the signal ink (the site-ten
-   spec, sections 0.5 and 4). One size on every chart's page, whatever the sentence's length: 26 px on a phone, 36 px in
+/* The headline is the finding: one claim with one figure, its accent the italic phrase in the signal ink (the site-ten
+   spec, sections 0.5 and 4), at most three lines. One size on every chart's page: 26 px on a phone, a section's H2 size
+   while the frame has the whole of a wider window (it stayed 26 px on a tablet until December 23, 2026), 32 to 34 px in
    the desktop's column. */
 .cframe-title {
   margin: 2px 0 0; font-family: var(--serif); font-weight: 440; font-optical-sizing: auto; font-size: 1.625rem; line-height: 1.18;
   letter-spacing: -.015em; color: var(--ink); text-wrap: pretty;
 }
+@media (min-width: 600px) { .cframe-title { font-size: var(--t-h2); line-height: 1.12; } }
+/* What the headline leaves out: the second figure and the conditions. */
+.cframe-dek { margin: var(--s-3) 0 0; max-width: 34rem; font-size: 1rem; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.cframe-dek a { color: inherit; text-decoration-color: var(--ink-3); }
+/* The two ends of a scale of rows, said over the first and under the last. */
+.cframe-end { margin: 0 0 6px; font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-2); }
+.cframe-plot + .cframe-end { margin: 6px 0 0; }
 .cframe-title em { font-style: italic; color: var(--signal-ink); }
 /* Figures of one width, so chart 1's sentence breaks at the same words for each mark and nothing under it moves. */
 .cframe-title .mark-pick, .cframe-title .mark-pick ~ em { font-variant-numeric: lining-nums tabular-nums; }
@@ -417,7 +428,8 @@
 .cframe .cx .cx-value.is-signal, .cframe .cx .cx-figure.is-signal { fill: var(--ink); }
 /* Context bars stand back on the page and the one comparator takes full ink (the spec's drawing s4); the image keeps
    the series' softer comparator and its full context tone. */
-.cframe .cx rect.tf-quiet { fill-opacity: .62; }
+/* Opaque, so no gridline shows through a bar. */
+.cframe .cx rect.tf-quiet { fill: color-mix(in srgb, var(--mark-quiet) 62%, var(--paper)); }
 .cframe .cx rect.tf-ink { fill: var(--ink); }
 /* The evidence badge in a frame's kicker row is a 44 px target in its own box, not only in its hit area. */
 .frame-head a.evidence-badge { display: inline-flex; align-items: center; min-height: 44px; }
@@ -448,17 +460,17 @@
 /* From 900 px (1180 px until December 22, 2026, round 3) the words stand in a column of 320 to 400 px at the left and the plot, its axis title over it and its actions
    under it, takes the rest of the window. The frame's own boxes step aside so the page's grid places their parts. */
 @media (min-width: 900px) {
-  .cframe-wrap { display: grid; grid-template-columns: clamp(320px, 30vw, 400px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
+  .cframe-wrap { display: grid; grid-template-columns: clamp(320px, 30vw, 420px) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
   .viz-frame.cframe, .cframe-walk { display: contents; }
-  .cframe-wrap > * > .frame-head, .cframe-title, .viz-frame .cframe-readout { grid-column: 1; }
+  .cframe-wrap > * > .frame-head, .cframe-title, .cframe-dek, .viz-frame .cframe-readout { grid-column: 1; }
   .cframe-title { font-size: 2rem; line-height: 1.14; }
   .viz-frame .cframe-readout { border-bottom: 0; }
   .viz-frame .cframe-readout .readout-value:not(.is-long) { font-size: 3rem; }
-  .cframe-fig, .cframe-fig.is-still { grid-column: 2; grid-row: 1 / span 3; margin-top: 12px; }
-  .cframe-wrap > .frame-act { grid-column: 2; grid-row: 4; margin-top: 14px; }
-  .cframe-wrap > .frame-table { grid-column: 2; grid-row: 5; }
-  .cframe-wrap > .share-row { grid-column: 2; grid-row: 6; }
+  .cframe-fig, .cframe-fig.is-still { grid-column: 2; grid-row: 1 / span 4; margin-top: 12px; }
+  .cframe-wrap > .frame-act { grid-column: 2; grid-row: 5; margin-top: 14px; }
+  .cframe-wrap > .frame-table { grid-column: 2; grid-row: 6; }
+  .cframe-wrap > .share-row { grid-column: 2; grid-row: 7; }
 }
-@media (min-width: 1180px) { .cframe-title { font-size: 2.25rem; } }
+@media (min-width: 1180px) { .cframe-title { font-size: 2.125rem; } }
 /* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */
 @container (max-width: 239.98px) { .viz-frame .cframe-readout.has-steps { flex-wrap: wrap; } }

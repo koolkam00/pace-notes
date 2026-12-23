@@ -17,7 +17,6 @@
    2026); the key beside it wraps instead. */
 .guess-readout-value { font-family: var(--sans); font-size: var(--t-readout); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
 .guess-readout-value small { margin-left: 4px; font-size: .5em; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
-.guess-readout-value small.is-pct { margin-left: 0; }
 
 /* The slider: a 2 px track, the guessed part in ink, a 30 px thumb with a 44 px hit area. */
 .guess input[type='range'].guess-range {

@@ -43,7 +43,7 @@
 .answer-dots-label, .answer-grid-label { margin: 0; font-size: .9375rem; line-height: 1.35; color: var(--ink-2); }
 /* The checkpoint's dots name lit and unlit once (the H1 gives the number, so the card never says it twice). */
 .answer-dots .dot-grid-key { flex-direction: column; align-items: flex-start; gap: 8px; font-size: .9375rem; }
-.answer-dots-label strong, .answer-grid-label strong { display: block; font-family: var(--figure); font-size: 2.25rem; font-weight: 660; line-height: 1; letter-spacing: -.03em; color: var(--signal); }
+.answer-dots-label strong, .answer-grid-label strong { display: block; font-family: var(--figure); font-variant-numeric: tabular-nums lining-nums; font-size: 2.25rem; font-weight: 660; line-height: 1; letter-spacing: -.03em; color: var(--signal); }
 .answer-grids { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-5); }
 /* Two grids side by side share the card: their dots take the column's width (at most the grid's own 192 px). */
 .answer-grids .dot-grid-dots, .beat-grids .dot-grid-dots { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; width: 100%; max-width: 192px; }
@@ -149,7 +149,7 @@
 .effect-row-head b { font-size: 1.0625rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 .effect-row.is-signal .effect-row-head b { color: var(--signal-ink); }
 .effect-track { position: relative; height: 26px; }
-.effect-bar { position: relative; display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--mark-quiet); }
+.effect-bar { position: relative; display: block; height: 100%; background: var(--mark-quiet); }
 .effect-row.is-signal .effect-bar { background: var(--signal); }
 .effect-range { position: absolute; top: 12px; height: 2px; background: var(--ink); }
 .effect-range::before, .effect-range::after { content: ""; position: absolute; top: -6px; width: 2px; height: 14px; background: var(--ink); }

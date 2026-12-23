@@ -36,8 +36,9 @@
 }
 
 /* ---------- The figures (components/half/HalfCharts.tsx) ---------- */
-/* A round time's interval: a line through its dot in the dot's own tone, a step lighter so the dot reads first. */
-.half-page .viz-frame .half-interval { stroke: none; opacity: .55; }
+/* A round time's interval, a thin ink line over its column; and the line at the typical change of pace. */
+.half-page .viz-frame .half-interval { fill: var(--ink); }
+.half-page .viz-frame .half-typical { fill: var(--signal); }
 /* The part of a half histogram its sentence counts, in the signal; its share is written over it, in two lines where the
    plot is under 240 px wide. */
 .half-page .viz-frame .half-words { font-size: 12px; }

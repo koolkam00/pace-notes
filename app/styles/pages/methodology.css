@@ -139,7 +139,6 @@
 .methods-rail .rail-beats li { margin: 0; }
 .methods-rail .rail-beats .rail-link { padding-left: 14px; font-size: var(--t-small); font-weight: 500; }
 .methods-rail .rail-beats .rail-link[aria-current] { margin-left: -1px; border-left: 2px solid var(--ink); color: var(--ink); font-weight: 600; }
-.methods-rail .rail-beats .rail-link[aria-current]::before { display: none; }
 
 /* At 200% zoom the six shapes take a row each. */
 @media (max-width: 299.98px) {

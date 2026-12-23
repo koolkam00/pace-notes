@@ -3,13 +3,12 @@ import { HalfWay } from '@/components/half/HalfWays';
 import DotStrip from '@/components/viz/DotStrip';
 import Values from '@/components/ui/Values';
 import PercentileDots from '@/components/story/charts/PercentileDots';
-import Ruler from '@/components/viz/Ruler';
 import EraShift from '@/components/story/charts/EraShift';
 import { Beat, StoryHero, StoryPage } from '@/components/story/StoryPage';
 import { FINISH_GROUPS, GROUP_LABEL, clockMinute, ordinal, percentileMinutes, type FinishTimeSummary as Summary, type GroupSummary } from '@/lib/finish-times-summary';
 import type { Courses } from '@/lib/insights';
-import { getNugget, sentenceOf } from '@/lib/nuggets';
-import { count, hm } from '@/lib/nuggets/format';
+import { getNugget, plain, sentenceOf } from '@/lib/nuggets';
+import { count, hm, pct } from '@/lib/nuggets/format';
 import { courseSlug } from '@/lib/tools/links';
 import { finishMinute } from '@/lib/course-page';
 
@@ -20,8 +19,8 @@ const signedMin = (v: number) => `${v > 0 ? '+' : v < 0 ? MINUS : ''}${Math.abs(
 
 /**
  * Chapter 01's opener, /finish-times (the redesign spec, section 7.3, under section 00): the median finish alone under
- * the H1 (recorded women's and men's medians are in All numbers: women against men is chapter 07's story), then three
- * beats: every finish as 99 finishes, the front of the field against the back across the eras, and the median course by
+ * the H1 with every finish as 99 finishes beside it (recorded women's and men's medians are in All numbers: women
+ * against men is chapter 07's story), then two beats: the front of the field against the back across the eras, and the median course by
  * course. Every number comes from the field.* nuggets and the verified story data; what the numbers cover and how they
  * are counted is on /methodology.
  */
@@ -29,22 +28,21 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
   const { groups } = summary;
   const title = getNugget('field.title'), median = getNugget('field.median'), middle = getNugget('field.middle'), front = getNugget('field.front'), byRace = getNugget('field.byrace');
 
-  /* The opener's ruler draws the H1's claim on the scale the dots below use: everything past the hour it names (the
-     median's own) is the reading, an orange run named for that hour, and the median an ink dot inside it (round 5: an
-     orange median on its own scale was a second orange, and a second scale, beside the H1's). */
+  /* The opener draws the H1's claim: the field as 99 finishes, those past the hour it names (the median's own) orange,
+     with the share of all finishes past it. Until December 23, 2026 a ruler drew it, and the dots were the first beat. */
   const medianAll = groups.all.median ?? NaN;
   const hourMark = Math.floor(medianAll / 60) * 60;
 
-  // Every finish as 99 finishes: the 1st to the 99th percentile of all finishes. Recorded women and men are the reading's
-  // ruler and the Values table, so the beat has no control that would move it away from its H2.
+  // Every finish as 99 finishes: the 1st to the 99th percentile of all finishes.
   const centiles = (g: typeof FINISH_GROUPS[number]) => percentileMinutes(summary.bins.map((b) => ({ minute: b.minute, n: b[g] })), groups[g].total);
   const minutes = centiles('all');
-  // The middle half is the H2's run (its ends are the H2's times), the one emphasis; the median is named in ink.
   // Each of the 99 dots is a hundredth of the field, said as a count (to the nearest hundred) in the key; the median's
-  // tick stands at the median itself, the median the ruler above names, not at its column's centre.
+  // tick stands at the median itself, the opener's figure, not at its column's centre.
   const each = Math.round(groups.all.total / 100 / 100) * 100;
-  const layer = { minutes, band: [24, 74] as [number, number], bandLabel: 'middle half', mark: { index: 49, text: 'Median', at: medianAll },
-    each: `Each dot ≈ ${count(each)} finishes` };
+  const under = groups.all.under.find((u) => u.minute === hourMark)?.share;
+  const over = title.guard && under !== undefined ? pct(1 - under) : null;
+  const layer = { minutes, over: over ? { minute: hourMark, text: [over, `over ${hm(hourMark)}`] as [string, string] } : null,
+    mark: { index: 49, text: 'Median', at: medianAll }, each: `Each dot ≈ ${count(each)} finishes` };
   const dLo = Math.floor(minutes[0] / 30) * 30;
   const dHi = Math.ceil(minutes[98] / 30) * 30;
   const dotTicks = [];
@@ -94,22 +92,18 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
         </table>
       </Values>,
     ]}>
-      {/* The H1 is the finding in words and the figure its time; the ruler draws the H1's claim: the time past the hour
-          it names as the orange run, and the median (the figure's time) an ink dot inside it. */}
-      <StoryHero path={PATH} title={title.guard ? sentenceOf(title) : 'Marathon finish times'} stacked
-        figure={median.figure ? { ...median.figure } : undefined} unitLine={median.key} fallback={!median.guard}
-        instrument={title.guard && median.guard ? (
-          <Ruler min={dLo} max={dHi} ticks={dotTicks} band={{ lo: hourMark, hi: dHi, label: `Over ${hm(hourMark)}`, tone: 'signal' }}
-            marks={[{ value: medianAll, kind: 'compare', label: 'Median' }]}
-            label={`The median finish, ${hm(medianAll)}, sits past ${hm(hourMark)}: more than half of all finishes took longer than ${hm(hourMark)}.`} />
-        ) : undefined} />
+      {/* The H1 is the finding in words, the figure its time and the line under it the middle half; the dots beside them
+          draw the H1's claim. The old #field links land on the opener, which holds the figure they named. */}
+      <span id="field" className="beat-alias" aria-hidden="true" />
+      <StoryHero path={PATH} title={title.guard ? sentenceOf(title) : 'Marathon finish times'}
+        figure={median.figure ? { ...median.figure } : undefined} fallback={!median.guard}
+        unitLine={<>{median.key}{middle.guard ? <span className="unit-more">{plain(sentenceOf(middle))}</span> : null}</>}
+        instrument={(
+          <PercentileDots layer={layer} domain={[dLo, dHi]} ticks={dotTicks} axisTitle="99 finishes, one at each percentile, by finish time"
+            label={`99 finishes, one at each percentile from the 1st to the 99th. ${over ? `${over} of all finishes took ${hm(hourMark)} or longer; the` : 'The'} median is ${hm(minutes[49])}, and the middle half ran from ${hm(minutes[24])} to ${hm(minutes[74])}.`} />
+        )} />
 
-      <Beat id="field" track="chapter-1" label="Most finishes" title={middle}>
-        <PercentileDots layer={layer} domain={[dLo, dHi]} ticks={dotTicks} axisTitle="99 finishes, one at each percentile, by finish time"
-          label={`99 finishes, one at each percentile from the 1st to the 99th. All finishes: median ${hm(minutes[49])}, the middle half from ${hm(minutes[24])} to ${hm(minutes[74])}.`} />
-      </Beat>
-
-      <Beat id="front" track="chapter-2" label="Then and now" title={front}
+      <Beat id="front" track="chapter-1" label="Then and now" title={front}
         dek={`${eras.pre[0]}–${String(eras.pre[1]).slice(2)} against ${eras.post[0]}–${String(eras.post[1]).slice(2)}. Each dot is a course.`}>
         <EraShift rows={rows} domain={[-span, span]} axisTitle={{ start: 'Faster', end: 'Slower' }} title="Change in finish time between the two eras, in minutes"
           ticks={[-span, -span / 2, 0, span / 2, span].map((v) => ({ value: v, label: v === 0 ? '0' : `${v > 0 ? '+' : MINUS}${Math.abs(v)} min` }))}
@@ -119,7 +113,7 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
       {/* The strip draws the courses the H2's range spans and opens on its low end (the readout names it; the high end is
           labelled), so the beat never opens on an empty readout. Times floor to the minute, as the course pages read a
           clock: a median at 3:59:56 is "3:59", never a rounded "4:00". */}
-      <Beat id="by-race" track="chapter-3" label="Course by course" title={byRace} dek="Each course’s median across its editions, three or more.">
+      <Beat id="by-race" track="chapter-2" label="Course by course" title={byRace} dek="Each course’s median across its editions, three or more.">
         <DotStrip items={drawn.map((c) => ({ id: c.city, label: c.city, value: c.median_s, display: finishMinute(c.median_s), detail: count(c.finishes) }))}
           domain={[t0, t1]} ticks={stripTicks} readoutKey="Finishes" readoutUnit="median finish" hint="Choose a dot to read its course." mdScale={1.4} headroom={28} keepEnds
           axisTitle="Median finish time, one dot for each course"

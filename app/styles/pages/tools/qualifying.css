@@ -61,7 +61,7 @@
 .qualifying-race-track { position: relative; height: 24px; }
 .qualifying-race-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--rule-strong); }
 .qualifying-race-zero { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); }
-.qualifying-race-bar { position: absolute; top: 6px; height: 12px; border-radius: 2px; background: var(--ink); }
+.qualifying-race-bar { position: absolute; top: 6px; height: 12px; background: var(--ink); }
 .qualifying-race-bar.is-neg { background: var(--mark-quiet); }
 .is-good .qualifying-race-bar { background: var(--ink); }
 /* Every race that meets is ink (critic round 4: one orange bar among two that meet read as if that race were special);

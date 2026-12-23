@@ -13,7 +13,7 @@ import type { Archetypes, Courses, Demographics, FinishTimes, Kick, Positions, R
 import { getStudyEvidence, table } from '@/lib/research-data';
 import { MARATHON_KM, type UnitSystem } from '@/lib/units';
 import { displayCity } from '@/lib/course-page';
-import { approxWords, count, countWord, hm, inWords, matLabel, ms, pct, perDegree, sectionLabel, spokenPct, spokenTime, temp, tempGap } from './format';
+import { approxWords, count, countWord, hm, inWords, matLabel, minSec, ms, pct, perDegree, sectionLabel, spokenPct, spokenTime, temp, tempGap } from './format';
 import { capitalize, shareFigure, type Builder } from './build';
 import { HOME_NUGGETS } from './home';
 import type { Nugget, UnitsAware } from './types';
@@ -509,8 +509,8 @@ export function finishBusiestFrom(histogram: FinishTimes['histogram']): Nugget {
  * The round-numbers reading: the minute before the round mark that stands tallest against the smooth curve. Its figure
  * is chart 1's: how many times the finishes of the minute after it (December 22, 2026: the chapter and story rows said
  * "1.73× as many as expected" where the home page and chart 1 said "1.73× the minute after", two claims with one
- * number). The sentence gives the count, which the story opens on; the count the curve expected stays on the story's
- * axis. The guard needs one and a half times the curve, and one and a half times a minute after of 100 finishes or more;
+ * number). The sentence gives the count, which the story opens on; the story's axis shows the minute after
+ * beside it. The guard needs one and a half times the curve, and one and a half times a minute after of 100 finishes or more;
  * without it the figure is the count.
  */
 export function roundTopFrom(marks: FinishTimes['marks'], histogram: Pick<FinishTimes['histogram'][number], 'minute' | 'all'>[] = []): Nugget {
@@ -541,7 +541,7 @@ export function roundMarksFrom(marks: FinishTimes['marks']): Nugget {
     values: { marks: big.length, above: big.filter((m) => m.ratio > 1.05).length, quarters: quarters.length, flat }, guard: ok,
     // The beat's H2, the H1's finding widened (the H1 names 3:00): no accent, since the towers it names are ink.
     headline: 'A crowd gathers before every hour and half-hour.',
-    fallback: 'The minute before each round mark, against the curve.',
+    fallback: 'Finishes in the minute before each round mark.',
     figure: null,
   };
 }
@@ -558,8 +558,8 @@ export function roundQuarterFrom(marks: FinishTimes['marks']): Nugget {
   return {
     id: 'round.quarter', page: '/stories/round-numbers#towers', denominator: 'story',
     values: { mark: q?.mark ?? '', minutes: q?.minutes ?? NaN, ratio: q?.ratio ?? NaN, n: q?.minute_before ?? NaN }, guard: marked.guard && !!q,
-    headline: q ? `Against the curve, the minute before every hour and half-hour stands tall; before a quarter-hour like *${q.mark}*, it mostly doesn’t.` : '',
-    fallback: 'Against the curve, the minute before each round mark.',
+    headline: q ? `Every hour and half-hour drew more finishes than expected just before it; a quarter-hour like *${q.mark}* mostly didn’t.` : '',
+    fallback: 'The minute before each round mark, against what the minutes around it suggest.',
     figure: null,
   };
 }
@@ -647,7 +647,7 @@ export function holdsGhostFrom(bands: Pick<Demographics['bands'][number], 'label
     // The selection is the frame and the gap the finding: these finishes share a finish band, so their meeting at the
     // line is true by construction and is never told as a result (round 5: "then gave it all back" read as one). The
     // guard (`together`) keeps the band one whose two groups finished within 30 seconds of each other.
-    headline: b ? `Finishing in ${b.label}, recorded men were *${ms(gap)}* ahead at ${matLabel(mats[k])}.` : '',
+    headline: b ? `Finishing in ${b.label}, recorded men were *${minSec(gap)}* ahead at ${matLabel(mats[k])}.` : '',
     fallback: b ? `Finishing in ${b.label}: recorded men and women, mat by mat.` : 'Recorded men and women, mat by mat.',
     figure: null,
   };

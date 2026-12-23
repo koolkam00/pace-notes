@@ -653,3 +653,13 @@ The words changed; the numbers, guards and fallbacks did not (figures of `pace-n
 - Beat 2's heading: "The minute before 2:00 held 1.21× as many finishes as expected." Its line says from what: "17,029 finishes came in at 1:59, where the minutes around it suggest about 14,100: the most extra finishes before any round time." The other four marks are left to the chart, which prints each. The expected count is the same smooth curve as before, and "smooth curve" is said on /methodology only. It is a comparison with that count, never with the minute after.
 
 `scripts/nuggets/half.cjs` recounts each sentence.
+
+## One reading per chart on /half (December 23, 2026, review round 4)
+
+The numbers, guards and fallbacks did not change (figures of `pace-notes-marathon-half-20261113-1113`); what each chart marks did.
+
+- **Round times** draw the extra finishes in the minute before each mark (its count less the expected count, both as the table prints them), as columns from zero with the 95% interval of the ratio turned into finishes (the interval times the expected count). 2:00 is the tallest (+2,979) and the one in orange. The dots of the ratio put 1:30 (1.24×, of a much smaller minute) above the 2:00 the heading names; the ratio and its interval stay in the table. The dek is "17,029 finishes at 1:59, about 14,050 expected.", so the two counts differ by the column.
+- **Pace after 10K** is a quiet histogram with one orange line at the median, "3% slower, the typical half", and in ink "28% faster" and "72% slower" either side of level. The second share is one hundred less the first as printed. The line shows only while `half.pace` and `half.paceFaster` both hold. The orange area used to be the 28% who ran faster, under a heading whose orange words were "3% slower".
+- **The opening histogram** names both sides, "55% under 2:00" and "45% at 2:00 or over", the second below the 15,000 gridline.
+
+`verify-half --html` recounts all of these from the published files.

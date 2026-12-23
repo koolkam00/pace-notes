@@ -34,7 +34,7 @@
   margin: 12px 0 12px -.04em; font-family: var(--figure); font-size: var(--t-figure-xl); font-weight: 660; line-height: .86; letter-spacing: -.05em;
   font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap;
 }
-.cmp-fig small { margin-left: .03em; font-size: .42em; letter-spacing: 0; }
+.cmp-fig small { margin-left: .04em; font-size: .5em; letter-spacing: 0; }
 /* At an end of the scale: "over" or "under" on the figure's baseline, from the gutter, 8 px before the numeral. */
 .cmp-fig.has-bound { display: flex; align-items: baseline; gap: 8px; margin-left: 0; }
 .cmp-fig-bound { font-family: var(--serif); font-size: var(--t-sentence); font-weight: 440; line-height: 1; letter-spacing: -.01em; color: var(--ink); }
