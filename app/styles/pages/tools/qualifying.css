@@ -78,8 +78,8 @@
 .qualifying-status { margin: 0; font-family: var(--serif); font-optical-sizing: auto; font-size: 1.25rem; font-weight: 440; line-height: 1.3; color: var(--ink); }
 .qualifying-margin { font-family: var(--sans); font-size: 1rem; font-weight: 500; color: var(--ink-2); }
 /* Sentences, with proportional figures and hyphens. A note alone is a plain paragraph; several are bullets in the column. */
-.qualifying-verdict-notes li:only-child { margin-left: -1.1rem; list-style: none; }
-.qualifying-verdict-notes { display: grid; gap: 6px; margin: 0; padding: 0 0 0 1.1rem; font-variant-numeric: normal; list-style: disc; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); max-width: var(--measure); }
+.qualifying-verdict-notes > li:only-child { margin-left: -1.1rem; list-style: none; }
+ul.qualifying-verdict-notes { display: grid; gap: 6px; margin: 0; padding: 0 0 0 1.1rem; font-variant-numeric: normal; list-style: disc; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); max-width: var(--measure); }
 .qualifying-facts dd.qualifying-entry { color: var(--ink-2); }
 .qualifying-facts > div:last-child dt { align-self: start; }
 .qualifying-sources { display: flex; flex-wrap: wrap; gap: 4px var(--s-4); font-size: var(--t-small); }

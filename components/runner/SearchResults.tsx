@@ -222,7 +222,7 @@ export default function SearchResults({ result, searched, manifest, focusFirst, 
         stored under that one word follow, under their own smaller line (review round 1, December 19, 2026: "3
         matching names" read as the whole answer for a surname 44,365 names hold). */}
     <h2 id="runner-results-title" className="runner-h"><span role="status">{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? `${found} for ${name ?? `“${searched}”`}` : result.more ? 'No name listed yet' : 'No matching recorded name'}</span></h2>
-    {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : deadEnd && !result.capped ? <>Try the spelling on the original result, a surname, or fewer name parts. See which <Link href="/courses">marathons</Link> and <Link href="/half/races">half marathons</Link> it covers.</> : `For “${searched}”.`}</p>}
+    {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : deadEnd && !result.capped ? <>Try the spelling on the original result, a surname, or fewer name parts. Not every race is here: see the <Link href="/courses">marathons</Link> and <Link href="/half/races">half marathons</Link>.</> : `For “${searched}”.`}</p>}
     {filterable && <div className="runner-filter ph-no-capture">
       <label htmlFor="runner-filter" className="runner-search-label">Which race or year?</label>
       <input id="runner-filter" className="input" type="search" enterKeyHint="done" autoComplete="off" maxLength={60} value={filter} onChange={event => { onFilter(event.target.value); onPage(0); }} placeholder="Boston 2015" />
