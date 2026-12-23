@@ -451,3 +451,12 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *Units switch:* the chosen side is a flat pill in a 1 px edge, with no shadow, in the header, the menu and every segmented control.
 - *Find a runner* in the menu and on the 404 says what the page does, "Search results by name".
 - *Door rows:* one look on every page, a serif name, one grey line, one grey arrow.
+
+**December 23, 2026 (review round 5, section 9, home and the information pages).** Where a line here and one above disagree, this is what is built.
+
+- *Find a runner*'s hint is "Search by name", so the menu's five rows keep to one line, 64 px each, from 360 px.
+- *Courses* has one count at every door (menu, home, 404, the doors at the foot of the index pages): the marathons of the race list, "{804} marathons", the number its search opens with. The home row's line is "Each race year by year, some with hills, weather and pacing".
+- *About*'s rows say what is behind each link, never its title again.
+- *The first line* stands 8 px under the H1 on every page, line height 1.5.
+- *How we know*: fold titles in plain words; Data opens on "Where the data comes from" and "How many races and finishes".
+- *Spelling* is American in visible copy; a source's own words and data field names stay as they are.
