@@ -330,9 +330,13 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
   const sectionRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!reportPressed) return;
-    if (reportFor !== null) return window.scrollTo({ top: 0, behavior: 'instant' });
-    sectionRef.current?.scrollIntoView({ block: 'start' });
-    sectionRef.current?.focus({ preventScroll: true });
+    // Nothing is returned: newer browsers' scrollTo gives a promise, which React would call as this effect's cleanup.
+    if (reportFor !== null) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } else {
+      sectionRef.current?.scrollIntoView({ block: 'start' });
+      sectionRef.current?.focus({ preventScroll: true });
+    }
   }, [reportFor, reportPressed]);
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setFailure(''); setContexts({});
