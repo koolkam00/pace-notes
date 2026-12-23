@@ -228,8 +228,8 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   // 2026-12-19: a fan from the mat to the finish, the window the span at its right edge (it was a line with a dot, the
   // predictor's mark in orange), and the line is one sentence that ends on the figure.
   eq(r.glyph, { kind: 'fan', from: v.mat / KM, at: v.band, lo: v.p10, mid: v.p50, hi: v.p90, y: [v.band, v.p90], tone: 'signal' }, 'projector: the fan opens at the mat and ends on the window');
-  // 2026-12-23: the line says what goes in and what comes out, at the example's mat (the line before it misparsed); the window is the glyph's.
-  eq(text(r.line.mi), `Type your time at ${v.mat}K and see when others with that time finished`, 'projector: the line');
+  // 2026-12-23: the line says who the tool is for ("Type your time at 25K" read as something to do mid-race); the window is the glyph's.
+  eq(text(r.line.mi), 'Following someone? Type their last split and see when others on that pace finished', 'projector: the line');
   eq(drawn(r.glyph).tones, { quiet: 0, ink: 0, signal: 1 }, 'projector: the window is the one orange mark');
 }
 { // Split check: the example race, section by section, against its own average pace.
@@ -282,7 +282,8 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   const charts = require('../lib/tools/pace-chart.ts');
   eq([r.href, r.group, r.title], [`/tools/marathon-pace/${hm(GOAL).replace(':', '-')}`, 'reference', 'Pace for one goal'], 'goal pages: the row opens the example goal');
   ok(charts.GOAL_PAGE_MINUTES.includes(GOAL), 'goal pages: the example goal has a page');
-  eq(text(r.line.mi), `Even splits beside recorded ones: ${charts.GOAL_PAGE_MINUTES.length} goals, ${hm(charts.GOAL_PAGE_MINUTES[0])} to\u00a0${hm(charts.GOAL_PAGE_MINUTES.at(-1))}`, 'goal pages: how many, from and to');
+  // 2026-12-23: the open page shows how finishes held up, not their splits (those are in its tables).
+  eq(text(r.line.mi), `Even splits, and how recorded finishes held up: ${charts.GOAL_PAGE_MINUTES.length} goals, ${hm(charts.GOAL_PAGE_MINUTES[0])} to\u00a0${hm(charts.GOAL_PAGE_MINUTES.at(-1))}`, 'goal pages: how many, from and to');
   const all = insights('tools/pace-band/all/all.json').groups.all, i = all.g.indexOf(GOAL);
   ok(i >= 0 && all.n[i] >= 100, 'goal pages: the window under the example goal is published, on 100 finishes or more');
   const run = all.s50[i], even = (GOAL * 60) / KM;
