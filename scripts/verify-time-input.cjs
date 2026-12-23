@@ -170,6 +170,10 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   // 2026-12-19 (review round 1): the goal field (`big`) shows the time in use as its placeholder, so an emptied field is not blank.
   const bigField = renderToStaticMarkup(React.createElement(TimeField, { id: 'b', big: true, label: 'Goal time', value: 14400, onChange() {}, ...plan.MARATHON_GOAL, format: time.formatHM, step: 60 }));
   assert.match(bigField, /placeholder="4:00"[^>]*value="4:00"/, 'the goal field keeps its time as a placeholder'); checks += 1;
+  // 2026-12-23 (review round 4): emptied, it is not a wrong entry: no message, and its time comes back when it is left.
+  { const source = read('components/tools/TimeField.tsx');
+    assert.match(source, /const kept = \(problem: string \| null\) => big && !optional && value !== null && problem === 'empty';/, 'the goal field, emptied, keeps its time');
+    assert.match(source, /\|\| kept\(reading\.problem\);/); assert.match(source, /else if \(kept\(r\.problem\) && value !== null\) \{ setText\(show\(value\)\); setOwn\(false\); \}/); checks += 1; }
   const paceField = renderToStaticMarkup(React.createElement(TimeField, { label: 'Pace per mile', value: 525, onChange() {}, ...PACE }));
   assert.match(paceField, /value="8:45"/); assert.doesNotMatch(paceField, /<button/, 'no step, no buttons');
   checks += 12;

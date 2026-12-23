@@ -286,6 +286,7 @@
 @media (min-width: 900px) {
   .pace-card-sheet .sheet-panel { inset: 0; width: min(1040px, calc(100vw - 48px)); height: fit-content; max-height: calc(100dvh - 32px); margin: auto; border-radius: var(--r-lg); transform: translateY(24px); opacity: 0; transition: transform var(--d-sheet) var(--spring-soft), opacity var(--d-quick) var(--ease-out); }
   .pace-card-sheet.is-open .sheet-panel { transform: none; opacity: 1; }
+  .pace-card-sheet .sheet-panel::after { content: none; }
   .pace-card-sheet .sheet-head { padding: var(--s-5) var(--s-6) 0; }
   .pace-card-sheet .sheet-title { font-size: 1.75rem; }
   .pace-card-sheet .sheet-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: 0 var(--s-7); padding: var(--s-2) var(--s-6) var(--s-6); }

@@ -106,7 +106,9 @@ export function drawnOf(dist: CompareDist, first = COMPARE_FIRST_MINUTE): Drawn 
   return 100 * (dist.n - fasterCount(dist, DRAWN[1], first)) > WIDE_SHARE * dist.n ? DRAWN_WIDE : DRAWN;
 }
 
-/** The middle half: the 25th, 50th and 75th percentile minutes, or null when one cannot be drawn inside the picture. */
+/** The share the bracket under the axis spans, the 25th to the 75th percentile: "Middle 50% of finishes" (never "half", which on this site is a race). */
+export const MIDDLE_SHARE = 50;
+/** The bracket: the 25th, 50th and 75th percentile minutes, or null when one cannot be drawn inside the picture. */
 export function middleHalf(dist: CompareDist, drawn: Drawn = drawnOf(dist)): { q25: number; q50: number; q75: number } | null {
   const [q25, q50, q75] = [25, 50, 75].map((p) => minuteAtPct(dist, p));
   if (q25 === null || q50 === null || q75 === null || q25 < drawn[0] || q75 >= drawn[1]) return null;
@@ -183,10 +185,10 @@ export const groupParts = (sex: CompareSex, age: CompareAge): string[] => ['All 
 export const whoLine = (sex: CompareSex, age: CompareAge) => `${SEX_WORDS[sex][0].toUpperCase()}${SEX_WORDS[sex].slice(1)}, ${agesWords(age)}`;
 /** What follows "of {n} recorded": "marathon finishes", "Boston Marathon finishes by women aged 40 to 49". */
 export const groupFinishes = (race: string | null, sex: CompareSex, age: CompareAge) => `${race ?? 'marathon'} ${finishesBy(sex, age)}`;
-/** "finishes", "finishes by women aged 40 to 49". */
-function finishesBy(sex: CompareSex, age: CompareAge): string {
+/** "finishes", "finishes by women aged 40 to 49"; with `one`, "finish by women aged 40 to 49". */
+function finishesBy(sex: CompareSex, age: CompareAge, one = false): string {
   const who = sex === 'all' ? (age === 'all' ? '' : ' by runners') : ` by ${SEX_WORDS[sex]}`;
-  return `finishes${who}${age === 'all' ? '' : ` aged ${AGE_WORDS[age]}`}`;
+  return `${one ? 'finish' : 'finishes'}${who}${age === 'all' ? '' : ` aged ${AGE_WORDS[age]}`}`;
 }
 
 /**
@@ -201,6 +203,28 @@ export function widerLine(all: Pick<CompareAll, 'groups'>, inRace: boolean, sex:
   const { pct } = standing(dist, minute);
   if (pct.bound || pct.value <= 0 || pct.value >= 100) return null;
   return `${inRace ? 'Across all races' : 'Among everyone'}, the same ${clock(minute)} is ahead of ${pctWords(pct)} of ${inRace ? finishesBy(sex, age) : 'finishes'}.`;
+}
+
+/**
+ * The answer when no finish of the group is faster than minute:00, in place of a share: a half marathon's time typed here
+ * would otherwise be "faster than" the whole group. "This fast" is said only when the group has no finish in that minute
+ * either; with one there, the sentence names the minute. Null when any finish is faster (an exact count, not a rounded share).
+ */
+export function noneFaster(dist: CompareDist, minute: number, race: string | null, sex: CompareSex, age: CompareAge, first = COMPARE_FIRST_MINUTE): string | null {
+  if (fasterCount(dist, minute, first) > 0) return null;
+  const who = !race && sex === 'all' && age === 'all' ? 'marathon' : `${race ? `${race} ` : ''}${finishesBy(sex, age, true)}`;
+  return `No recorded ${who} is ${dist.bins[minute - first] ? `faster than ${clock(minute)}` : 'this fast'}.`;
+}
+
+/**
+ * The sentence at an end of the scale, where no two races can be told apart and the wider group says nothing: the
+ * finishes of the chosen group on the time's shorter side, counted. Null when none is faster (noneFaster answers that).
+ */
+export function endLine(dist: CompareDist, minute: number, race: string | null, sex: CompareSex, age: CompareAge): string | null {
+  const { faster, slower } = standing(dist, minute);
+  if (!faster) return null;
+  const slow = slower <= faster, n = slow ? slower : faster;
+  return `${n ? n.toLocaleString('en-US') : 'No'} recorded ${race ? `${race} ` : ''}${finishesBy(sex, age, n < 2)} ${slow ? `took ${clock(minute)} or longer` : `${n === 1 ? 'was' : 'were'} faster than ${clock(minute)}`}.`;
 }
 
 export interface CourseLine { hi: { city: string; pct: WholePct }; lo: { city: string; pct: WholePct } }
