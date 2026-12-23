@@ -17,7 +17,8 @@ import { loadShard, type CourseGoal, type PaceBandIndex, type PaceBandShard } fr
 import { bandChoice, bandMinute, bandRows, bandView, cardMats, climbs, matRows, slowestMiles, tidyChoice, unitSplits, type BandMode } from '@/lib/tools/terrain-band';
 import { MARATHON_KM, perUnit } from '@/lib/tools/pace';
 import { PACE_BAND_INDEX, cellOf, fmtGoal, fmtPace, paceBandShardPath, type PaceBandCell } from '@/lib/tools/pace-band-data';
-import { COURSE_GOAL_FILE, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, STRIP_STRIKE, courseGoalResult, goalPaceNote, goalShare, goalSpread, publishedGoal, readPlanGoal, roundedNote, stripPlaces, stripSide, stripText, type GoalSpread } from '@/lib/tools/plan';
+import { COURSE_GOAL_FILE, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, courseGoalResult, goalPaceNote, goalShare, publishedGoal, readPlanGoal, roundedNote } from '@/lib/tools/plan';
+import { STRIP_STRIKE, goalSpread, stripPlaces, stripSide, stripText, type GoalSpread } from '@/lib/tools/goal-strip';
 import { GROUND_BAR_H, groundBar, groundNet, groundSliver, lineClock, linePace, matLines, netLabel, paceCardModel, unitLines, type SplitLine } from '@/lib/tools/plan-splits';
 import type { NoTerrainWhy, TerrainCourse, TerrainStrip } from '@/lib/tools/terrain-data';
 import { saveMyRace } from '@/lib/tools/my-race';
@@ -206,7 +207,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
  * to the first ten above the highest course, a quiet dot per course at its share, and one orange mark, the reading: the
  * chosen course's dot, named over it, or with no course chosen the tick of every course pooled. An open ring is the
  * reader's own mark, so no course is one (December 22, 2026, review round 3). Over the line are courses, the lowest and
- * the highest named beside the chosen one (stripPlaces, lib/tools/plan.ts); under it is the pooled share, on a tick that
+ * the highest named beside the chosen one (stripPlaces, lib/tools/goal-strip.ts); under it is the pooled share, on a tick that
  * runs down through the axis to its label, every course's or the others' (December 23, 2026: the pooled label stood over
  * the line, where it kept the highest course's name off). The axis number the tick would touch is left out. Positions are
  * percentages of the line, so the labels keep their size at every width. Exported for verify-tools.

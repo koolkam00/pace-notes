@@ -6,7 +6,8 @@ import { getInsightsManifest, readInsight } from '@/lib/insights-server';
 import { pageMetadata } from '@/lib/seo';
 import type { CourseGoal, PaceBandIndex } from '@/lib/tools/data';
 import { PACE_BAND_INDEX } from '@/lib/tools/pace-band-data';
-import { COURSE_GOAL_FILE, goalShare, goalSpread } from '@/lib/tools/plan';
+import { COURSE_GOAL_FILE, goalShare } from '@/lib/tools/plan';
+import { goalSpread } from '@/lib/tools/goal-strip';
 import { TERRAIN_FILE, terrainProps, type TerrainIndex } from '@/lib/tools/terrain-data';
 import { optionalInsight, planCourses } from '@/lib/tools/plan-courses';
 
