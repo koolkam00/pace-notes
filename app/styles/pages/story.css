@@ -215,7 +215,7 @@
 .which-bar-plot { position: relative; display: block; height: 150px; margin: 18px 0; }
 /* The average itself: one hairline across the row, a segment under each bar. */
 .which-bar-plot::before { content: ''; position: absolute; inset-inline: 0; top: var(--zero); height: 1px; background: var(--ink-3); }
-.which-bar-plot i { position: absolute; left: 50%; width: min(22px, 62%); min-height: 1px; transform: translateX(-50%); background: var(--mark-quiet); }
+.which-bar-plot i { position: absolute; left: 50%; width: min(22px, 62%); min-height: 1px; transform: translateX(-50%); background: var(--context); }
 .which-bar-plot b { position: absolute; inset-inline: -6px; padding: 2px 0; font-size: 12px; font-weight: 600; line-height: 14px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .which-bars .is-reading i { background: var(--signal); }
 .which-bars .is-reading b { color: var(--signal-ink); }
@@ -334,7 +334,7 @@
 .half-guess-more { max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 /* The opener's strip: the bar that holds half of the marathons, a step stronger than the generic band. */
 .viz-frame.half-over .ruler-track { fill: var(--rule-strong); }
-.viz-frame.half-over .ruler-shade { fill: var(--mark-quiet); }
+.viz-frame.half-over .ruler-shade { fill: var(--context); }
 .viz-frame .half-of-them { fill: var(--mark-quiet); opacity: .45; }
 /* Under the strip: the minutes over double grow with the half (the H1's typical value moves with it). */
 .half-ruler-note { margin: var(--s-2) 0 0; max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }
