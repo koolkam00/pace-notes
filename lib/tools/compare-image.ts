@@ -120,7 +120,7 @@ export async function renderCompareImage(m: CompareImage): Promise<Blob> {
   // The crowd: the faster side quiet, the slower side ink, a needle and an open ring at the time.
   const [from, to] = m.drawn, span = to - from;
   const cols = columns(m.dist, m.drawn);
-  const left = M, right = W - M, bottom = 1172, top = Math.max(y + 192, bottom - 470);
+  const left = M, right = W - M, bottom = 1136, top = Math.max(y + 192, bottom - 470);
   const px = (minute: number) => left + ((minute - from) / span) * (right - left);
   const py = (v: number) => bottom - (v / (Math.max(1, cols.peak) * 1.02)) * (bottom - top);
   const at = Math.max(from, Math.min(to, m.minute));
