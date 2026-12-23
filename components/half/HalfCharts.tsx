@@ -34,7 +34,11 @@ type Bin = { m: number; n: number };
  */
 function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, height, heightMd }: {
   lo: number; counts: number[]; mark: number | null; name: { share: string; words: string; rest: string } | null;
-  /** A chart whose reading is one value on the scale: an orange line at it with its words on top, and in ink the shares either side of `at`. */
+  /**
+   * A chart whose reading is one value on the scale: an orange line at it with its words on top. The shares either side
+   * of `at` divide at an ink line of their own, each beside its own flank: set either side of the orange line they read
+   * as the shares either side of the reading, which for a median are half and half.
+   */
   typical?: { x: number; text: [string, string]; at: number; left: string; right: string } | null; ticks: { x: number; label: string; minor: boolean; first?: boolean }[];
   axisTitle: string; label: string; height: number; heightMd: number;
 }) {
@@ -46,7 +50,7 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
   const x = linear([lo - pad, hi]);
   const w = 1 / (hi - lo + pad);
   const max = Math.max(...counts);
-  const y = yScale(0, max, { top: typical ? 0.3 : 0.15 });
+  const y = yScale(0, max, { top: typical ? 0.24 : 0.15 });
   const pts = counts.map((n, i) => ({ x: x(lo + i), y: y(n) }));
   const under = mark === null ? [] : pts.slice(0, Math.max(0, mark - lo));
   const lines = niceTicks(0, max, 4).filter((v) => v <= max).map((v) => ({ y: y(v), label: count(v) }));
@@ -69,15 +73,17 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
     </g>
   ) : typical ? (() => {
     const zero = x(typical.at), line = x(typical.x), peak = Math.min(...pts.map((p) => p.y));
-    // The two shares on one line, just over the tallest bin; the reading on the line over them.
+    // Each share stands clear of the bins, outside the flank that is half as tall as the peak, at one height.
+    const tall = pts.filter((_, i) => counts[i] >= max / 2), beside = y(max * 0.58);
     return (
       <g className="viz-annotations">
+        <rect className="half-level" x={pc(zero)} width={1} y={pc(peak)} height={pc(1 - peak)} transform="translate(-0.5 0)" />
         <rect className="half-typical" x={pc(line)} width={2} y={pc(peak)} height={pc(1 - peak)} transform="translate(-1 0)" />
-        <rect className="half-typical" x={pc(line)} width={2} y={pc(peak)} height={24} transform="translate(-1 -24)" />
-        <text className="viz-label is-signal w240" x={pc(line)} y={pc(peak)} dy={-30} style={{ fontSize: 16 }} textAnchor="middle">{typical.text.join(', ')}</text>
-        <text className="viz-label is-signal to-240" y={pc(peak)} textAnchor="middle"><tspan x={pc(line)} dy={-46}>{typical.text[0]}</tspan><tspan x={pc(line)} dy={16}>{typical.text[1]}</tspan></text>
-        <text className="viz-label is-sm" x={pc(zero)} y={pc(peak)} dx={-8} dy={-8} textAnchor="end">{typical.left}</text>
-        <text className="viz-label is-sm" x={pc(line)} y={pc(peak)} dx={8} dy={-8}>{typical.right}</text>
+        <rect className="half-typical" x={pc(line)} width={2} y={pc(peak)} height={12} transform="translate(-1 -12)" />
+        <text className="viz-label is-signal w240" x={pc(line)} y={pc(peak)} dy={-18} style={{ fontSize: 16 }} textAnchor="middle">{typical.text.join(', ')}</text>
+        <text className="viz-label is-signal to-240" y={pc(peak)} textAnchor="middle"><tspan x={pc(line)} dy={-34}>{typical.text[0]}</tspan><tspan x={pc(line)} dy={16}>{typical.text[1]}</tspan></text>
+        <text className="viz-label is-sm w240" x={pc(tall[0].x)} y={pc(beside)} dx={-10} textAnchor="end">{typical.left}</text>
+        <text className="viz-label is-sm w240" x={pc(tall[tall.length - 1].x + w)} y={pc(beside)} dx={10}>{typical.right}</text>
       </g>
     );
   })() : null;
@@ -121,7 +127,7 @@ const points = (k: number) => `${k > 0 ? '+' : k < 0 ? '−' : ''}${Math.abs(k)}
  * The pacing surface's figure: results by the change of pace from 10K to the finish against the pace to 10K, in the
  * whole points the file publishes (every bin holds at least 100 results), as one silhouette in the field histogram's
  * grammar. The reading is the typical change (`typical`, passed only while half.pace holds): one orange line at it,
- * named, over a quiet silhouette, with the share either side of zero in ink (December 23, 2026: the share faster was the
+ * named, over a quiet silhouette, with a thin ink line at no change and the share either side of it in ink (December 23, 2026: the share faster was the
  * orange area while the heading's orange phrase was "3% slower"). Without it the silhouette names nothing. Ticks every
  * 10 points; zero first.
  */

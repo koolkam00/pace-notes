@@ -1233,6 +1233,12 @@ if (opt.html) {
       const words = change ? textOf(change.html).replace(/\s+/g, ' ') : '';
       if (/the typical half\D/.test(words) && /class="half-typical"/.test(change.html)) {
         ok(words.includes(`${median}% slower, the typical half`) && words.includes(`${faster}% faster`) && words.includes(`${100 - faster}% slower`), `${route}: the change of pace names its median (${median}%) and the shares either side of level (${faster}%, ${100 - faster}%)`);
+        // The shares divide at the ink line at 0%, not at the orange median (December 23, 2026): the line stands left of
+        // the median and each share is written outside it, the faster one left and the slower one right.
+        const place = (re) => Number(re.exec(change.html)?.[1]);
+        const level = place(/class="half-level" x="([\d.]+)%"/), middle = place(/class="half-typical" x="([\d.]+)%"/);
+        const left = place(new RegExp(`x="([\\d.]+)%"[^>]*>${faster}% faster<`)), right = place(new RegExp(`x="([\\d.]+)%"[^>]*>${100 - faster}% slower<`));
+        ok(left < level && level < middle && middle < right, `${route}: the shares stand either side of the line at no change (${left} < ${level} < ${middle} < ${right})`);
       }
     }
     // The same-city beat names each city alone: how many years a row pools is coverage, said on /methodology only

@@ -8,7 +8,7 @@ import PageActions from '@/components/share/PageActions';
 import RelatedTool from './RelatedTool';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import ByUnits from '@/components/ui/ByUnits.client';
-import { AllNumbers } from '@/components/ui/Values';
+import { AllNumbers, tablesNote, type TablesNote } from '@/components/ui/Values';
 import type { TRACKED_SECTIONS } from '@/lib/analytics-policy';
 import { howWeKnowOf, readingAttrs } from '@/lib/chapters';
 import { readingOf, type Nugget, type NuggetText } from '@/lib/nuggets';
@@ -81,9 +81,9 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
   // next card; an analysis or an explainer drawn with this shell has no tool row. Its row of actions stands under its
   // lead figure (StoryHero).
   const story = path.startsWith('/stories/') ? STORIES.find((s) => `/stories/${s.slug}` === path) : undefined;
-  // The row under the lead figure says how many tables the fold at the foot holds.
-  const count = numbers.filter(Boolean).length;
-  const beats = Children.map(children, (c) => (isValidElement<ComponentProps<typeof StoryHero>>(c) && c.type === StoryHero ? cloneElement(c, { tables: count }) : c));
+  // The row under the lead figure says what the fold at the foot holds: its count of tables, or a lone table's rows.
+  const note = tablesNote(numbers);
+  const beats = Children.map(children, (c) => (isValidElement<ComponentProps<typeof StoryHero>>(c) && c.type === StoryHero ? cloneElement(c, { tables: note }) : c));
   const body = <>{beats}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} />{story ? <RelatedTool slug={story.slug} /> : null}</>;
   return (
     <div className={`story-page with-rail${className ? ` ${className}` : ''}`} {...readingAttrs(path)}>
@@ -116,8 +116,8 @@ export function StoryHero({ path, title, dek, figure, figures, variant, unitLine
   id?: string;
   /** The crumbs over the H1: the page's chapter (ChapterCrumbs) by default; a page off the chain (/half) passes its own. */
   crumbs?: ReactNode;
-  /** How many tables the page's fold holds: StoryPage hands it over. */
-  tables?: number;
+  /** What the page's fold holds (tablesNote): StoryPage hands it over. */
+  tables?: TablesNote | null;
   children?: ReactNode;
 }) {
   const bare = !figure && !figures && !sentence && !instrument;

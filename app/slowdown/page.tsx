@@ -1,6 +1,6 @@
 import Reading from '@/components/ui/Reading';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
-import Values, { AllNumbers } from '@/components/ui/Values';
+import Values, { AllNumbers, tablesNote } from '@/components/ui/Values';
 import ShareBar, { type ShareSegment } from '@/components/viz/ShareBar';
 import ChapterRail from '@/components/ChapterRail';
 import ChapterEnd from '@/components/ChapterEnd';
@@ -72,13 +72,13 @@ export default function Page() {
     <div className="analysis-page slowdown-page with-rail" {...readingAttrs(PATH)}>
       <ChapterRail path={PATH} />
       <article className="analysis-flow">
-        <section className="analysis-hero" id="answer" data-track-section="hero" data-beat="Where it began">
+        <section className="analysis-hero" id="answer" data-track-section="hero">
           <Reading crumbs={<ChapterCrumbs path={PATH} />} title={<Say nugget={title} />} titleSize="title"
             dek={Number.isFinite(rate) ? `${capitalize(approxWords(rate, 'finishes'))} had one.` : 'Where sustained slowdowns began.'}
             figure={onset.figure ? { ...onset.figure } : undefined}
             unitLine={<>of the {count(total)} <Link href={onset.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdowns</Link></>}
             instrument={<ShareBar segments={segments} labels="each" title="Where they began, share of all sustained slowdowns" label={barLabel} />} />
-          <PageActions path={PATH} title="Sustained slowdown in the marathon" tables={tables.filter(Boolean).length} />
+          <PageActions path={PATH} title="Sustained slowdown in the marathon" tables={tablesNote(tables)} />
         </section>
         {first ? (
           <Beat id="history" track="chapter-1" label="Earlier best" title={history}>

@@ -1,5 +1,6 @@
 import FrameActions from '@/components/viz/FrameActions.client';
 import TablesRow from '@/components/viz/TablesRow.client';
+import type { TablesNote } from '@/components/ui/Values';
 import { shareImages } from '@/lib/share-card';
 
 /**
@@ -13,13 +14,13 @@ export default function PageActions({ path, title, tables }: {
   path: string;
   /** The page's title, handed to the system share sheet. */
   title: string;
-  /** How many tables the page folds at its foot (AllNumbers); none, no row. */
-  tables?: number;
+  /** What the page folds at its foot (tablesNote in components/ui/Values.tsx); nothing, no row. */
+  tables?: TablesNote | null;
 }) {
   const images = shareImages(path);
   return (
     <div className="page-acts" data-share={images ? 'card' : 'link'}>
-      {tables ? <TablesRow count={tables} /> : null}
+      {tables ? <TablesRow {...tables} /> : null}
       <FrameActions share={{ title: `${title} | Pace Notes`, image: images?.save ?? null, imageName: images?.name }} />
     </div>
   );
