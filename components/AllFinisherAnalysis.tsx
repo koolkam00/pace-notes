@@ -163,8 +163,8 @@ export function AllFinisherResults({ groups, kind, start, units, focus, comparis
       keyLabels={{ filled: 'Three or more editions', hollow: 'Fewer editions' }}
       label={`${headline(groups, kind, named)} One dot per course; tap a dot to read it.`} />;
   } else if (kind === 'weather') {
-    chart = <Columns items={groups.map(g => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: percent(g.slowdown_pct), tone: g.edition_n < 5 ? 'hollow' : g.id === focus.id ? 'signal' : 'ink' }))}
-      max={Math.ceil(Math.max(...groups.map(g => g.slowdown_pct)) / 10) * 10 + 5} label={headline(groups, kind, named)}
+    chart = <Columns items={groups.map(g => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: percent(g.slowdown_pct), tone: g.edition_n < 5 ? 'hollow' : g.id === focus.id ? 'signal' : 'quiet' }))}
+      max={Math.floor(Math.max(...groups.map(g => g.slowdown_pct)) / 5) * 5 + 5} fill label={headline(groups, kind, named)}
       keys={groups.some(g => g.edition_n < 5) ? [{ label: 'Fewer than five races', mark: 'hollow' }] : undefined} />;
   } else {
     const all = pair.flatMap(g => g.profile_pct).concat(0);

@@ -37,7 +37,7 @@ export default function CourseSlowdown({ page }: { page: CoursePageData }) {
     <CourseSection id="slowdown" track="chapter-5" beat="Slowdowns" title={<Said nugget={n} />} after={row ? <CourseYears page={page}>{note}</CourseYears> : null}>
       <DotStrip items={shown.map((c) => ({ id: c.slug, label: c.display, value: c.slowdown, display: pct(c.slowdown), subject: c.city === city }))}
         domain={[0.1, top]} ticks={ticks.filter((t) => t.value >= 0.1)}
-        labelSubject endsBeside axisTitle="Share of finishes with a sustained slowdown, each course"
+        labelSubject axisTitle="Share of finishes with a sustained slowdown, each course"
         label={`Sustained slowdown on each course, ${display} among them`} />
       {row ? null : <><CourseYears page={page} />{note}</>}
     </CourseSection>

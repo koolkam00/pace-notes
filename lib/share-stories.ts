@@ -154,8 +154,8 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     };
   },
   'fast-and-slow-years': (n) => ({
-    sentence: 'of race-years were clearly fast or slow against the same race’s other years, in records linked by name.',
-    art: chart('Race-years by reading', {
+    sentence: 'of the race years compared were clearly fast or slow against the same race’s other years, in records linked by name.',
+    art: chart('Race years by reading', {
       form: 'bars', x: { min: 0, max: Math.max(v(n, 'no_verdict'), v(n, 'fast')), fmt: 'count' }, fmt: 'count',
       rows: [{ label: 'Fast', value: v(n, 'fast'), tone: 'signal' }, { label: 'Slow', value: v(n, 'slow'), tone: 'signal' }, { label: 'Usual', value: v(n, 'usual'), tone: 'ink2' }, { label: 'Not clear', value: v(n, 'no_verdict'), tone: 'quiet' }],
     }),
@@ -171,17 +171,17 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     const { by_recorded_attempt } = readLinked<LinkedBests>('bests.json').data;
     const rows = by_recorded_attempt.filter((r) => r.recorded_attempt <= 10), at = v(n, 'from_attempt');
     return {
-      sentence: `of ${at === 5 ? 'fifth' : `${at}th`} recorded marathons were a recorded best, against ${pct(v(n, 'shuffled'))} by order alone, in records linked by name.`,
+      sentence: `of ${at === 5 ? 'fifth' : `${at}th`} recorded marathons were a recorded best, against ${pct(v(n, 'shuffled'))} in random order, in records linked by name.`,
       art: chart('Share of recorded marathons that were a recorded best, by attempt', {
         form: 'lines',
         series: [
-          { label: 'by order alone', points: rows.map((r) => [r.recorded_attempt, r.shuffled_share]), tone: 'ink', dash: true, labelAt: 'none' },
+          { label: 'in random order', points: rows.map((r) => [r.recorded_attempt, r.shuffled_share]), tone: 'ink', dash: true, labelAt: 'none' },
           { label: 'recorded', points: rows.map((r) => [r.recorded_attempt, r.share]), tone: 'signal', dots: true, labelAt: 'none' },
         ],
         x: { min: 2, max: 10, fmt: 'int', ticks: [2, 5, 10], title: 'Recorded marathon number' },
         y: { min: 0, max: 0.6, fmt: 'share', ticks: [0, 0.6] },
         notes: [
-          { x: 7, y: rows.find((r) => r.recorded_attempt === 7)!.shuffled_share, text: 'by order alone', tone: 'ink', anchor: 'start', dx: 2, dy: -14 },
+          { x: 7, y: rows.find((r) => r.recorded_attempt === 7)!.shuffled_share, text: 'in random order', tone: 'ink', anchor: 'start', dx: 2, dy: -14 },
           { x: 5, y: v(n, 'share'), text: '{v}', value: v(n, 'share'), fmt: 'share', tone: 'signal', anchor: 'end', dx: -4, dy: 20 },
         ],
       }),

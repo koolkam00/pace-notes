@@ -224,7 +224,7 @@ function ages({ answer, valuesId, selectedAge }: { answer: GuideAnswer; valuesId
   const rows = (answer.charts[0]?.rows ?? []).map((r) => ({ age: String(r.label).replace(' (selected)', ''), value: num(r.value), n: num(r.n_value) }));
   if (rows.length < 2) return null;
   const max = Math.ceil(Math.max(...rows.map((r) => r.value)) / 2) * 2 + 2;
-  const values = <Values id={valuesId} caption="The second 20K against the first, by age group" columns={[{ key: 'a', label: 'Age group' }, { key: 'v', label: 'Second 20K' }, { key: 'n', label: 'Finishes' }]}
+  const values = <Values id={valuesId} caption="Second 20K slower than the first, by age group" columns={[{ key: 'a', label: 'Age group' }, { key: 'v', label: 'Second 20K' }, { key: 'n', label: 'Finishes' }]}
     rows={rows.map((r) => [r.age, signedPct(r.value), Number.isFinite(r.n) ? r.n.toLocaleString('en-US') : '—'])} />;
   return { values, chart: (
     <Columns items={rows.map((r) => ({ id: r.age, label: r.age, value: r.value, display: signedPct(r.value), tone: r.age === selectedAge ? 'signal' : 'ink' }))} max={max}

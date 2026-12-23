@@ -46,10 +46,12 @@ export default function RaceToRaceBody() {
   const ticks = [] as { value: number; label: string }[];
   for (let t = lo; t <= hi; t += 5) ticks.push({ value: t, label: t === 0 ? '0' : signedPct(t, 0) });
 
+  // The count above is the faster races, so that segment is the orange one; the rest is one grey, parted by the paper
+  // (December 23, 2026: three greys gave the other verdicts an order they do not have).
   const segments = [
-    { id: 'faster', label: 'Faster', share: v.faster / v.readings, display: count(v.faster), tone: 1 as const },
-    { id: 'same', label: 'About the same', share: v.about_the_same / v.readings, display: count(v.about_the_same), tone: 3 as const },
-    { id: 'slower', label: 'Slower', share: v.slower / v.readings, display: count(v.slower), tone: 2 as const },
+    { id: 'faster', label: 'Faster', share: v.faster / v.readings, display: count(v.faster), tone: 'signal' as const },
+    { id: 'same', label: 'About the same', share: v.about_the_same / v.readings, display: count(v.about_the_same), tone: 'quiet' as const },
+    { id: 'slower', label: 'Slower', share: v.slower / v.readings, display: count(v.slower), tone: 'quiet' as const },
     { id: 'none', label: 'No reading', share: v.no_verdict / v.readings, display: count(v.no_verdict), tone: 'quiet' as const },
   ];
 
@@ -65,7 +67,7 @@ export default function RaceToRaceBody() {
           ? <>races where runners whose <Link href={LINKED_HREF} className="term-link">records are linked by name</Link> finished faster than at the other races of the same years</>
           : undefined}
         sentence={faster.guard ? undefined : <Say nugget={faster} />}
-        instrument={faster.guard ? <ShareBar segments={segments} labels="under" label={`Of ${count(v.readings)} races: ${segments.map((s) => `${s.label.toLowerCase()} ${s.display}`).join(', ')}.`} /> : undefined} />
+        instrument={faster.guard ? <ShareBar segments={segments} labels="each" label={`Of ${count(v.readings)} races: ${segments.map((s) => `${s.label.toLowerCase()} ${s.display}`).join(', ')}.`} /> : undefined} />
 
       <Beat id="races" track="chapter-1" label="Every race" title="Every race, against the other races of its years"
         dek="Not a ranking, and not a time converter. Minus is faster; races in alphabetical order.">

@@ -167,7 +167,7 @@ export const CHAPTERS: readonly Chapter[] = [
       story('getting-older', 'Getting older', 'age.fifty'),
     ],
     // Counted from the verdicts (decision D47, November 20, 2026), no longer from point readings beyond 2%.
-    lead: 'years.called', key: 'of race-years were fast or slow years for linked runners' },
+    lead: 'years.called', key: 'of the race years compared were fast or slow for runners linked by name' },
   // The split check opens the chapter: its one data beat (how common a sustained slowdown was at the example's finish
   // time) is the chapter's lead, so the card into the chapter promises what the page it opens holds; a past race (a
   // search, no reading of its own) follows it.

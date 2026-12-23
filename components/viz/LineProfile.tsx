@@ -109,6 +109,14 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     const [d0, d1] = y.domain;
     const clamp = (v: number) => Math.max(Math.min(d0, d1), Math.min(Math.max(d0, d1), v));
     const pts = (values: number[], from = 0) => values.map((v, i) => [x(xs[from + i]), y(clamp(v))] as [number, number]);
+    // The filled side's edge: the line itself where it is over the level, with the point where each segment crosses the
+    // level put in, so the fill starts and ends on the line. (Until December 23, 2026 it ran from one point's level to the
+    // next point's value, a wedge of colour under a line that had not crossed yet.)
+    const fillEdge = (values: number[], level: number) => values.flatMap((v, i): [number, number][] => {
+      const at: [number, number] = [x(xs[i]), y(clamp(Math.max(v, level)))], prev = values[i - 1];
+      if (!i || (prev - level) * (v - level) >= 0) return [at];
+      return [[x(xs[i - 1]) + ((level - prev) / (v - prev)) * (x(xs[i]) - x(xs[i - 1])), y(clamp(level))], at];
+    });
     // The band in runs of equal strength: a stretch is faint where both of its ends are, and the stretch between a full
     // and a faint point fades from one to the other (a step there drew a hard vertical edge that read as a glitch).
     type Run = { from: number; to: number; tone: 'full' | 'faint' | 'fade-out' | 'fade-in' };
@@ -174,7 +182,7 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
           {layer.band ? bandRuns(layer.band).map((r) => bandPath(layer.band!, r)) : null}
           {layer.band?.edge ? <><path className="a-edge" d={linePath(pts(layer.band.hi))} /><path className="a-edge" d={linePath(pts(layer.band.lo))} /></> : null}
           {layer.series.filter((s) => s.fillAbove !== undefined).map((s) => (
-            <path key={`fill-${s.id}`} className={s.fillTone === 'quiet' ? 'a-silhouette' : 'a-signal'} d={areaPath(pts(s.values.map((v) => Math.max(v, s.fillAbove!))), pts(s.values.map(() => s.fillAbove!)))} />
+            <path key={`fill-${s.id}`} className={s.fillTone === 'quiet' ? 'a-silhouette' : 'a-signal'} d={areaPath(fillEdge(s.values, s.fillAbove!), pts(s.values.map(() => s.fillAbove!)))} />
           ))}
           {layer.series.map((s) => (
             <path key={s.id} className={s.dashed ? 'l-dash' : s.tone === 'quiet' ? 'l-quiet' : s.tone === 'signal' ? 'l-signal' : 'l-ink'} d={linePath(pts(s.values))} />

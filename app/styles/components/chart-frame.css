@@ -39,7 +39,9 @@
 /* The steppers (components/viz/Steppers.tsx; the site-ten spec, sections 0.5 and 4): two 48 px round buttons level with
    the figure, whatever the comparison line under it does. */
 .viz-frame .readout > .readout-steps { grid-column: 2; grid-row: 2; }
-.viz-frame .readout-cmp { grid-column: 1 / -1; margin-top: 6px; font-size: .9375rem; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--ink-2); text-wrap: pretty; }
+/* Two comparisons stand 16 px apart, each whole; where the second does not fit beside the first it takes a line of its own
+   (December 23, 2026: a space between them read as one run-on line). */
+.viz-frame .readout-cmp { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 6px; font-size: .9375rem; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--ink-2); text-wrap: pretty; }
 .viz-frame .readout-cmp b { font-weight: 650; color: var(--ink); }
 /* On a zoomed-in screen a long value ("+1.2 min per °F") wraps rather than widening the page. */
 @container (max-width: 239.98px) { .viz-frame .readout-value { white-space: normal; } .viz-frame .readout > .readout-steps { grid-column: 1; grid-row: auto; } }
@@ -182,6 +184,7 @@
 @container (max-width: 419.98px) { .viz-frame .w420 { display: none; } }
 @container (max-width: 359.98px) { .viz-frame .w360 { display: none; } }
 @container (max-width: 319.98px) { .viz-frame .w320 { display: none; } }
+@container (max-width: 339.98px) { .viz-frame .w340 { display: none; } }
 @container (max-width: 287.98px) { .viz-frame .w288 { display: none; } }
 /* A tick centred at the reference width turns at the plot's edge below it rather than hiding (Tick `turn`, labels.ts). */
 @container (max-width: 287.98px) { .viz-frame .tick.turn-start { text-anchor: start; } .viz-frame .tick.turn-end { text-anchor: end; } }

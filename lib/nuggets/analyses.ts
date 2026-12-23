@@ -146,16 +146,27 @@ export function downhillOpeningFrom(groups: AllFinisherGroup[], bands: OpeningBa
     id: 'downhill.opening', page: '/analyses/downhill-start', denominator: 'eligible',
     values: { downhill: a.share, other: b.share, downhill_n: a.total, other_n: b.total, courses: a.courses, bands: fast.size },
     guard: ok,
-    headline: 'A downhill start didn’t mean a *faster opening*.',
-    fallback: `${pct(a.share)} of downhill-start finishes opened more than 5% fast; elsewhere ${pct(b.share)}.`,
+    headline: 'A downhill start didn’t mean *more fast starts*.',
+    fallback: `${pct(a.share)} of downhill-start finishes ran the first 5K more than 5% faster than the next 15K; elsewhere ${pct(b.share)}.`,
     // One number when both sides round to it (the finding is that they match), else the pair.
     figure: !finite(a.share) ? null : pct(a.share) === pct(b.share)
       ? { value: pct(a.share).replace('%', ''), unit: '%', sr: `${spokenPct(a.share)} on downhill-start courses and elsewhere`, spoken: spokenPct(a.share) }
       : { value: `${pct(a.share).replace('%', '')} · ${pct(b.share).replace('%', '')}`, unit: '%', sr: `${spokenPct(a.share)} on downhill-start courses, ${spokenPct(b.share)} elsewhere`, spoken: `${spokenPct(a.share)} and ${spokenPct(b.share)}` },
     // A null reads as one: the key says the share was the same either way.
-    // A subject and the null said plainly (round 6: "opened over 5% fast, downhill start or not" had neither).
-    key: pct(a.share) === pct(b.share) ? 'of finishes opened over 5% fast, with or without a downhill start' : 'of finishes opened over 5% fast: downhill-start courses · every other course',
+    // A subject and the null said plainly (round 6: "opened over 5% fast, downhill start or not" had neither),
+    // and what "fast" is measured against (December 23, 2026: "opened over 5% fast" named no comparison).
+    key: pct(a.share) === pct(b.share) ? 'of finishes ran the first 5K over 5% faster than the next 15K, with or without a downhill start' : 'of finishes ran the first 5K over 5% faster than the next 15K: downhill-start courses · every other course',
   };
+}
+
+/**
+ * The downhill-start courses, from the data: the course of every edition the downhill groups hold, by the edition's label
+ * (December 23, 2026: read off the courses table, which leaves out a course with too few editions for a row of its own, it
+ * named two of the three the figure counts, so the page's dek fell back).
+ */
+export function downhillCourses(groups: Pick<AllFinisherGroup, 'terrain' | 'edition_indices'>[], editions: { index: number; city: string }[]): string[] {
+  const down = new Set(groups.filter((g) => g.terrain === 'downhill').flatMap((g) => g.edition_indices ?? []));
+  return [...new Set(editions.filter((e) => down.has(e.index)).map((e) => e.city))].sort((a, b) => a.localeCompare(b, 'en'));
 }
 
 /** Two shares "differ" from 2 whole percentage points; within a point or so they are the same. */
@@ -185,7 +196,7 @@ export function downhillBandsFrom(groups: AllFinisherGroup[], bands: OpeningBand
     guard: pattern !== null,
     headline: pattern === 'same' ? 'Band by band, downhill starts had *about the same* sustained slowdowns.'
       : 'Band by band, downhill starts had *similar or slightly fewer* sustained slowdowns.',
-    fallback: 'Sustained slowdown by opening band, downhill-start courses against the rest.',
+    fallback: 'Sustained slowdown by first-5K pace: downhill starts and the rest.',
     figure: null,
   };
 }
@@ -478,26 +489,32 @@ export function kickRecurrenceFrom(r: Recurrence): Nugget {
     id: 'kick.recurrence', page: '/analyses/finding-improvement#next-race', denominator: 'kick', term: '/methodology#sustained-slowdown',
     values: { observed, expected, pairs: after?.pairs ?? NaN, none_observed: r.after_none?.observed ?? NaN, none_pairs: r.after_none?.pairs ?? NaN },
     guard: !!after && after.pairs >= 100 && observed > expected,
-    headline: `After a sustained slowdown, *${pct(observed)}* of next races had another (${pct(expected)} typical).`,
+    headline: `After a sustained slowdown, *${pct(observed)}* of next races had another.`,
     fallback: `After a sustained slowdown, ${pct(observed)} of next races had one too; ${pct(expected)} was typical.`,
     figure: shareFigure(observed), key: `had another sustained slowdown in the next race (${pct(expected)} typical)`,
   };
 }
 
+/** Two stretches' minutes within this share of the larger are "as much time" (December 23, 2026: "more" was said of 3 seconds). */
+export const GAINS_NEAR = 0.05;
+
 /**
  * Improving finishes near the goal: the share of their gain found from 30K to the finish, against its share of the
- * distance. The H1 gives the meaning (round 6: it and the receipt both said 44%): more time found after 30K than in the
- * 20K before it, a stretch of more than half the race. The share is the receipt's result and the card's figure.
+ * distance. The H1 gives the meaning (round 6: it and the receipt both said 44%): as much time found after 30K as in the
+ * 20K before it, or more, a stretch of more than half the race. The share is the receipt's result and the card's figure.
  */
 export function gainsFinalFrom(row: { values: number[]; total: number; n: number } | null, goal = GOAL): Nugget {
   const share = row && row.total > 0 ? row.values[2] / row.total : NaN;
   const stretch = (MARATHON_KM - 30) / MARATHON_KM;
+  const middle = row?.values[1] ?? NaN, final = row?.values[2] ?? NaN;
+  const even = Math.abs(final - middle) <= GAINS_NEAR * Math.max(final, middle);
   return {
     id: 'gains.final', page: '/analyses/finding-improvement', denominator: 'eligible',
     values: row ? { goal_min: goal, open_min: row.values[0], middle_min: row.values[1], final_min: row.values[2], total_min: row.total, share, n: row.n } : {},
-    guard: !!row && row.n >= 100 && row.values.length === 3 && share > stretch && row.values[2] > row.values[1],
+    guard: !!row && row.n >= 100 && row.values.length === 3 && share > stretch && (even || final > middle),
     // The stretch as a distance against its share of the race is the page's dek; the share itself is the receipt's.
-    headline: `Near ${hm(goal)}, improving finishes found *more time after 30K* than in the 20K before it.`,
+    headline: even ? `Near ${hm(goal)}, improving finishes found *as much time after 30K* as in the 20K before it.`
+      : `Near ${hm(goal)}, improving finishes found *more time after 30K* than in the 20K before it.`,
     fallback: `Where improving finishes near ${hm(goal)} found their time.`,
     // "Of the minutes", never "of the time": read first as "44% of the time" (how often), it said something else.
     figure: shareFigure(share), key: 'of the minutes improving finishes gained came after 30K',

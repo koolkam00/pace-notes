@@ -4,11 +4,11 @@ import { STORIES } from '@/lib/stories';
 import { getNugget, sentenceOf } from '@/lib/nuggets';
 import { count, hm } from '@/lib/nuggets/format';
 import Histogram from '@/components/viz/Histogram';
-import Ruler from '@/components/viz/Ruler';
 import Scrolly from '@/components/ui/Scrolly.client';
 import GuessFirst from '@/components/ui/GuessFirst.client';
 import Values from '@/components/ui/Values';
 import { Beat, Say, StoryHero, StoryPage } from '../StoryPage';
+import PlaceShift from '../charts/PlaceShift';
 import ScrollyLens from '../ScrollyLens.client';
 
 const PATH = '/stories/round-numbers';
@@ -64,14 +64,13 @@ export default function RoundNumbersBody() {
 
   const bubbleMark = String(rescue.values.mark);
   // The opener's instrument: the sentence's own comparison, the minute before the mark and the minute after it, as two
-  // marks on one count scale (December 23, 2026: it showed the expected count, a second comparison that is 1.73× too).
+  // bars from zero (December 23, 2026: it showed the expected count, a second comparison that is 1.73× too).
   const topRow = ft.marks.find((m) => m.mark === top.values.mark);
   const after = Number(top.values.after);
-  const scaleTop = topRow ? Math.ceil(Math.max(topRow.minute_before, after) / 5000) * 5000 : 0;
-  const instrument = top.guard && topRow && scaleTop > 0 ? (
-    <Ruler min={0} max={scaleTop} ticks={[0, scaleTop / 2, scaleTop].map((v) => ({ value: v, label: count(v) }))}
-      marks={[{ value: after, kind: 'compare', label: `${count(after)} at ${top.values.mark}` },
-        { value: topRow.minute_before, kind: 'reading', label: `${count(topRow.minute_before)} at ${hm(topMinute)}` }]}
+  const instrument = topRow && Number.isFinite(after) ? (
+    <PlaceShift
+      rows={[{ id: 'before', label: `At ${hm(topMinute)}`, share: topRow.minute_before, display: count(topRow.minute_before), tone: top.guard ? 'signal' : 'ink' },
+        { id: 'after', label: `At ${top.values.mark}`, share: after, display: count(after), tone: 'ink' }]}
       label={`${binKey(topMinute)}: ${count(topRow.minute_before)} finishes, against ${count(after)} in the minute after.`} />
   ) : undefined;
 

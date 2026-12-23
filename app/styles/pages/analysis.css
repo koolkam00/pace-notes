@@ -139,6 +139,8 @@
 .effect-range::before, .effect-range::after { content: ""; position: absolute; top: -6px; width: 2px; height: 14px; background: var(--ink); }
 .effect-range::before { left: -1px; }
 .effect-range::after { right: -1px; }
+/* The whisker's key: the mark itself, 18 px of it. */
+.effect-key { flex: none; width: 18px; height: 10px; margin-top: calc((1.4em - 10px) / 2); border: solid var(--ink); border-width: 0 2px; background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat; }
 
 /* Table headers wrap, so a long name never pushes the numbers off a phone. */
 .analysis-page .values .table thead th { white-space: normal; vertical-align: bottom; }

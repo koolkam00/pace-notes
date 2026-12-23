@@ -86,16 +86,13 @@ export default function AnalysisShell({ path, title, heading, dek, answer, besid
    * never links the term: a dotted underline in the display face outweighed its accent, so pages link it in the dek. */
   heading?: ReactNode;
 }) {
-  // The answer's beat is named in the rail by its finding, as a story's beats are (round 6: "The answer" read as chrome):
-  // the figure the card into the page carries, with its direction word when its key opens on one ("5:06 behind").
-  const lead = title.guard && title.figure ? `${title.figure.value}${title.figure.unit ?? ''}`.replace(/\u00a0/g, ' ') : '';
-  const word = /^(behind|ahead|slower|faster|later|earlier)\b/.exec(title.key ?? '')?.[1];
-  const beat = lead ? `${lead}${word && !lead.includes(word) ? ` ${word}` : ''}` : 'The answer';
+  // The answer takes no row in the rail: while it is on screen the page's own name carries the current-row bar, as on the
+  // stories (December 23, 2026: named by its figure, the row kept the first tab's number under race-day weather's others).
   return (
     <div className="analysis-page with-rail" {...readingAttrs(path)}>
       <ChapterRail path={path} />
       <div className="analysis-layout analysis-flow">
-        <section className="analysis-hero" id="answer" data-track-section="hero" data-beat={beat}>
+        <section className="analysis-hero" id="answer" data-track-section="hero">
           {/* While a Make it yours selection redraws the card, one quiet line under the dek says so (HeroSwap "scope"), so
               the H1's example figure and the card's selection never read as two numbers for one thing (round 6). */}
           <Reading crumbs={<ChapterCrumbs path={path} />} title={heading ?? <Say nugget={title} quiet={NULL_FINDINGS.includes(title.id)} />} titleSize="title" dek={dek ? <>{dek}<HeroSwap slot="scope" /></> : undefined} {...(answer ? { variant: 'receipt' as const, receipt: answer, rule: !!beside } : { figure, unitLine, instrument })} />

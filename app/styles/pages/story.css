@@ -22,6 +22,9 @@
 /* A story that opens on its chart: 16 px from the rule to the chart's title (December 23, 2026: 48 px of nothing). */
 .story-hero-beat .reading.is-stacked .reading-rule { margin-bottom: 0; }
 .story-hero-beat .reading.is-stacked .reading-rule + .reading-main { margin-top: var(--s-4); }
+/* Where a figure stands over the instrument the rule keeps the gap it has over every other opener's figure (December 23,
+   2026: "36%" sat jammed under it). */
+.story-hero-beat .reading.is-stacked .reading-rule + .reading-figure { margin-top: var(--s-5); }
 .story-hero-beat .viz-frame.is-hero .readout-value { font-size: var(--t-figure-l); line-height: .95; }
 .story-hero-beat .viz-frame.is-hero .readout-unit { font-size: 1rem; font-weight: 500; }
 .story-hero-beat .readout-note { margin: 0 0 var(--s-5); max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
