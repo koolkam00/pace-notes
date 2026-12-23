@@ -202,7 +202,7 @@
 .which-bar-mat { font-size: 12px; font-weight: 500; line-height: 1.2; color: var(--ink-3); }
 @media (min-width: 600px) { .which-bar-plot { height: 190px; } .which-bar-plot b { font-size: 14px; line-height: 16px; } }
 /* At 200% zoom nine names do not fit side by side: every other one, the finish among them. */
-@media (max-width: 299.98px) { .which-bars li:nth-child(even) .which-bar-mat { visibility: hidden; } .which-bar-plot b { font-size: 10px; } }
+@media (max-width: 299.98px) { .which-bars li:nth-child(even) .which-bar-mat { visibility: hidden; } .which-bar-plot b { font-size: 10px; } .which-bars li:last-child .which-bar-plot b { inset-inline: auto 0; white-space: nowrap; } }
 .which-error { margin: 0; }
 
 /* ---------- Name that course ---------- */
