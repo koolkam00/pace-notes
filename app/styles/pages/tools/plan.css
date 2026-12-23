@@ -116,7 +116,7 @@
   .plan-splits-table td.is-clock { width: 88px; }
 }
 /* The narrowest phones: a smaller sliver and a gap between every two columns, the finish clock at its rows' size. */
-@media (max-width: 349.98px) {
+@media (max-width: 359.98px) {
   .plan-splits-table :is(th, td) + td, .plan-splits-table thead th + th { padding-left: var(--s-2); }
   .plan-ground { gap: 6px; }
   .plan-ground svg, .plan-splits-table.is-units .plan-ground svg { width: 28px; }

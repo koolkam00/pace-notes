@@ -128,11 +128,10 @@ input[type='range'] { padding: 0; border: 0; background: none; min-height: 32px;
    hover. Zero specificity, so a page's own rule for it still wins. */
 :where(.term-link) { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 :where(.term-link):hover { text-decoration-style: solid; }
-/* In a heading or a reading's own line the link stands alone, so on a touch screen it takes a 44 px target: padding above
-   and below an inline link, which moves nothing. In running text it stays the text's own height. */
+/* In a heading or a reading's own line the link stands alone, so on a touch screen it takes a 44 px target and no more, so
+   it stays off the controls near it: padding above and below an inline link, which moves nothing. In running text it stays the text's own height. */
 @media (pointer: coarse) {
-  :is(h1, h2, h3, .tool-lead-line) .term-link { padding-block: 10px; }
-  .tool-reading-figure small .term-link { padding-block: 13px; }
+  :is(h1, h2, h3, .tool-lead-line, .tool-reading-figure small) .term-link { padding-block: calc((45px - 1.2em) / 2); }
 }
 .t-tick { font-family: var(--sans); font-size: var(--t-tick); font-weight: 500; line-height: 1; letter-spacing: .01em; font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .t-readout { font-family: var(--sans); font-size: var(--t-readout); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }

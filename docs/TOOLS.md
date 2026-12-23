@@ -311,7 +311,7 @@ Server-rendered reference pages under `/tools`. Every number on them is computed
 - *The choices.* Under 900 px they stay a sheet. From 900 px they open in the left column under the row ("Change" becomes "Done"), so the answer beside them changes in view; no scrim, no dialog.
 - *The picture is a slider* (`role="slider"`, in the tab order, `aria-valuetext` the answer sentence): Left and Right move one minute, Home and End go to the picture's ends. Its description is a visually hidden line before it. Gridline labels sit at the right and move left while the time is in the right quarter; the ring always stands on its needle, and overhangs the plot by its radius at either edge (December 23, 2026).
 - *The share row* is "Share" (where the browser has it), "Copy link" and "Save image". The image (`lib/tools/compare-image.ts`, 1080 × 1350, the night ground: the kicker, the share in the night signal, its sentence, the crowd with the needle and ring, the site's address and "Not a prediction") is drawn on a canvas in the browser from the words and numbers the page shows, by a module loaded on the first press; it makes no request and sends nothing (rule 18). A touch device's share sheet saves it; elsewhere it downloads as `pace-notes-compare.png`. "Link copied" and "Saved" are in `--signal-ink` with no fill.
-- *Layout.* The page has no crumb line (no tool has one since December 22, 2026; the breadcrumb JSON-LD stays). From 900 px the columns start level with the planner's, with no rule over them, nothing is sticky, the door follows the last line of the left column, and under both the badge stands at the left and the share row at the answer column's left edge; from 600 to 899 px the field and the group's row are 480 px wide; the plot's height grows with the width (`clamp(142px, 30vw, 270px)`, 240 px from 900 px).
+- *Layout.* The page has no crumb line (no tool has one since December 22, 2026; the breadcrumb JSON-LD stays). From 900 px the columns start level with the planner's, with no rule over them, nothing is sticky, the door follows the last line of the left column, and under both the badge stands at the left and the share row at the answer column's left edge; the plot's height grows with the width (`clamp(142px, 30vw, 270px)`, 240 px from 900 px).
 
 **Review round 3 (December 22, 2026).** Each recounted or asserted by `verify-compare`, or by S1's `compare at the foot`:
 - *The foot of the page.* On desktop the two columns were sticky in the grid that also holds the badge and share row, and slid over it. S1 now scrolls the page to its foot at 1000, 1200 and 1440 px, with the choices shut and open, and fails if anything in the columns reaches the row.
@@ -701,6 +701,8 @@ Replaced that day above, word for word:
 > The strips (each stretch's pace): "the Half cell keeps its time and shows none (an empty line of the same height keeps the times level)."
 >
 > Every time field: "On a tablet the field is 480 px wide at most on every page."
+>
+> Compare your finish, layout: "from 600 to 899 px the field and the group's row are 480 px wide;"
 
 ### Replaced on December 23, 2026 (compare, review round 4)
 
