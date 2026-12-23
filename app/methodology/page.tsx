@@ -108,7 +108,7 @@ export default function MethodologyPage() {
         <h2 id="methods-short-title" className="sr-only">In short</h2>
         <ul className="info-facts">
           <li>Findings come from the <a href="#sources">recorded results of {n(races)} marathons</a>, down to 5K splits.</li>
-          <li>Percentages describe past finishes: <a href="#interpretation">an association, not a forecast</a>.</li>
+          <li>Percentages describe past finishes, <a href="#interpretation">not{'\u00a0'}a{'\u00a0'}forecast</a>.</li>
           <li>New data reaches a page only after it is <a href="#release">rerun and checked</a>.</li>
           <li>Every file is public, with no account: <a href="#downloads">the records and the code</a>.</li>
         </ul>

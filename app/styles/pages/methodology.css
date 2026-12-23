@@ -6,13 +6,18 @@
 .methods-page { padding: var(--head-top) 0 0; }
 .methods-flow { min-width: 0; max-width: var(--measure-figure); }
 /* Where a link lands. The bars over the page are --methods-bars: the header (away on a phone once the reader has gone
-   down the page; MethodsHash says which way a link goes) and, under 1180 px, the 48 px tabs. A part's kicker lands 24 px
-   under them, its own space over it taken off; a topic's rule lands on their edge, so its words stand 20 to 24 px under it and
-   nothing of the part's heading shows (December 23, 2026: a term had stood third on the screen under a cut heading). */
-.methods-page { --tabs-land: 0px; --part-pad: var(--s-8); --methods-bars: calc(var(--tabs-land) + 48px); }
-.methods-page [id] { scroll-margin-top: calc(var(--methods-bars) + var(--s-4)); }
-.methods-page .methods-part { scroll-margin-top: calc(var(--methods-bars) + var(--s-5) - var(--part-pad)); }
-.methods-page :is(.fold, .methods-definition)[id] { scroll-margin-top: calc(var(--methods-bars) - 1px); }
+   down the page: --tabs-land, which MethodsHash sets) and, under 1180 px, the 48 px tabs. The page's own scroll-padding
+   (base.css: the header and 16 px) is taken back, so what a rule adds up to is what stands there. A part's kicker lands
+   24 px under the bars, its own space over it taken off; a topic's rule lands on their edge, so its words stand 20 to
+   24 px under it and nothing of the part's heading shows (December 23, 2026: a term had stood third on the screen under a
+   cut heading). */
+.methods-page { --tabs-land: var(--header-h); --part-pad: var(--s-8); --methods-bars: calc(var(--tabs-land) + 48px); --methods-land: calc(var(--methods-bars) - var(--header-h) - 16px); }
+.methods-page [id] { scroll-margin-top: calc(var(--methods-land) + var(--s-4)); }
+.methods-page .methods-part { scroll-margin-top: calc(var(--methods-land) + var(--s-5) - var(--part-pad)); }
+.methods-page :is(.fold, .methods-definition)[id] { scroll-margin-top: calc(var(--methods-land) - 1px); }
+
+/* No line of a paragraph ends on one word alone. */
+.methods-page p { text-wrap: pretty; }
 
 /* ---------- The opener ---------- */
 .methods-hero { display: grid; gap: var(--s-3); max-width: var(--measure); }
@@ -160,7 +165,7 @@
   .methods-types { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 900px) {
-  .methods-page { --part-pad: var(--s-9); --tabs-land: var(--header-h); }
+  .methods-page { --part-pad: var(--s-9); }
 }
 @media (min-width: 1180px) {
   .methods-page > .methods-rail { display: block; margin-top: 0; }
@@ -171,7 +176,6 @@
 /* The research questions' shared rules: numbered once, each question naming the numbers it follows. */
 .fold-body ol.methods-rules { margin: var(--s-3) 0 0; padding-left: 1.4em; }
 .fold-body ol.methods-rules li + li { margin-top: var(--s-2); }
-.fold-body ol.methods-rules li { scroll-margin-top: calc(var(--header-h) + 16px); }
 .fold-body ol.methods-rules + .fold.is-sub { margin-top: var(--s-4); }
 /* A list of labels that stays open (Link confidence) keeps its last line off the hairline of the fold under it. */
 .methods-badges + .fold.is-sub { margin-top: var(--s-5); }

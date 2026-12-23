@@ -52,13 +52,21 @@ export default function MethodsHash() {
       for (let node = at; node; node = node.parentElement) if (node instanceof HTMLDetailsElement && !node.open) at = node; // what is drawn of it
       if (at && !window.matchMedia('(min-width: 1000px)').matches) page.style.setProperty('--tabs-land', still() || at.getBoundingClientRect().top < 0 ? 'var(--header-h)' : '0px');
     };
-    if (still()) page?.style.setProperty('--tabs-land', 'var(--header-h)');
     reveal(false);
+    // Arriving from another page, the header may leave as the page jumps down to the link: the place it left is taken.
+    const arrive = requestAnimationFrame(() => requestAnimationFrame(() => {
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (!page || !target || !document.querySelector('.site-header[data-hidden]')) return;
+      const landed = parseFloat(getComputedStyle(target).scrollMarginTop) + parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      page.style.setProperty('--tabs-land', '0px');
+      if (Math.abs(target.getBoundingClientRect().top - landed) < 3) target.scrollIntoView({ block: 'start' });
+    }));
     document.addEventListener('click', aim, true);
     window.addEventListener('hashchange', changed);
     document.addEventListener('click', again);
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(arrive);
       settle();
       window.removeEventListener('hashchange', changed);
       document.removeEventListener('click', aim, true);
