@@ -34,7 +34,7 @@ export const CHARTS_PEOPLE_1_TEXT: Record<string, ChartText> = {
       guard: n(v.d1) > 0 && n(v.d2) > 3 * n(v.d1) && n(v.w1) > 0 && n(v.w2) > 3 * n(v.w1) && n(v.races_n) === 6,
       // November 19, 2026: the six race names took the card past three lines; the sentence after them is shorter
       // (same numbers, same guard).
-      headline: `In ${raceCount(v.races)} races, the men's median finish was *${minutes(n(v.d1))}* slower at 45 than at 25, and ${Math.round(n(v.d2) / 60)} more by 65.`,
+      headline: `In ${raceCount(v.races)} races, the men's median finish was *${minutes(n(v.d1))}* slower at 43–47 than at 23–27, and ${Math.round(n(v.d2) / 60)} more by 63–67.`,
       fallback: 'Median finish times by exact recorded age.',
     }),
   },
@@ -42,7 +42,7 @@ export const CHARTS_PEOPLE_1_TEXT: Record<string, ChartText> = {
     // November 19, 2026 (pace-notes-marathon-half-20261113-1113): women's finishes are a majority from 23 to 27 (28
     // before: 28 is now 49.94% women, the first age under half, by 0.06 points); the title states the range the data give and the pin
     // `a1` moves with it (lead's ruling on the eleven fallbacks: a typed age, not a judgment of the claim).
-    title: 'Women outnumbered men only at 23–27',
+    title: 'Women outnumbered men only at ages 23–27',
     // The title while the guard fails (November 14, 2026: it fails on the combined release; the reading and its
     // guard are unchanged and return when the data meet them).
     neutral: "Women's share of finishes, age by age",
