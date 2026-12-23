@@ -239,20 +239,8 @@
 .course-door:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .course-door:hover .door-go { transform: translateX(3px); color: var(--ink); }
 .course-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-/* The page's share row closes the foot's list, with the same air over it as under it (components/share/SharePanel.tsx). */
-.course-foot > .share { margin: var(--s-6) 0 0; }
-/* The strip under it opens on a rule across the page, so the row draws none of its own at its foot (December 23, 2026,
-   review round 4: two rules stood 32 px apart); a verb alone is words, without a cell round them. */
-.course-foot > .share .share-row { border-bottom: 0; }
-@supports selector(:has(*)) {
-  .course-foot > .share .share-row:not(:has(.share-verb + .share-verb)) { display: flex; border-top: 0; }
-  .course-foot > .share .share-row:not(:has(.share-verb + .share-verb)) .share-verb { padding: 0; text-decoration: underline; text-decoration-color: var(--rule-strong); text-decoration-thickness: 1px; text-underline-offset: .3em; }
-}
 @media (min-width: 900px) {
   .course-foot { display: grid; grid-template-columns: var(--course-cols); column-gap: var(--course-col-gap); align-items: start; }
-  .course-foot > .share { grid-column: 2; }
-  /* With no courses over it the row starts at the page's edge. */
-  .course-foot:not([aria-labelledby]) > .share { grid-column: 1 / -1; }
   .course-doors-note { margin-top: 0; }
   .course-foot .end-strip { grid-column: 1 / -1; }
 }

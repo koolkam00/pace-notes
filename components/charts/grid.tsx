@@ -50,7 +50,7 @@ export function Heatmap(s: HeatmapSpec, ctx: Ctx): Drawn {
   const node = (
     <g>
       {s.colTitle ? <Txt x={lw + (W - lw) / 2} y={14} cls="cx-tick is-quiet" anchor="middle">{s.colTitle}</Txt> : null}
-      {s.cols.map((c, j) => <Txt key={c} x={lw + cw * (j + 0.5)} y={head - 7} cls="cx-tick" anchor="middle">{c}</Txt>)}
+      {s.cols.map((c, j) => { const past = lw + cw * (j + 0.5) + tw(c, T.tick) / 2 > W - 1; return <Txt key={c} x={past ? W : lw + cw * (j + 0.5)} y={head - 7} cls="cx-tick" anchor={past ? 'end' : 'middle'}>{c}</Txt>; })}
       {rowTitle.map((l, k) => <Txt key={`rt${k}`} x={0} y={head - 7 - 16 * (rowTitle.length - 1 - k)} cls="cx-tick is-quiet">{l}</Txt>)}
       {s.rows.map((rl, i) => (
         <g key={rl}>
@@ -94,7 +94,9 @@ export function Waffle(s: WaffleSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx);
   const items = [...s.parts.map((p) => ({ label: p.label, share: p.share, tone: p.tone as string })), ...(s.rest ? [{ label: s.rest, share: 1 - s.parts.reduce((a, p) => a + p.share, 0), tone: 'faint' }] : [])];
   // The grid takes the frame's height (or 230 units) and the legend the width left beside it, 120 units at least.
-  const target = isWide(ctx) ? 400 : Math.min(230, (ctx.fit ?? 230) - 4);
+  // On a card the grid leaves its names the width of their longest word ("3:00–4:00" ran past the margin).
+  const word = ctx.page ? 0 : Math.max(...items.flatMap((it) => it.label.split(' ')).map((l) => tw(l, T.label))) + 2;
+  const target = isWide(ctx) ? 400 : Math.min(230, (ctx.fit ?? 230) - 4, ...(word ? [W - 18 - word] : []));
   const gapR = 0.18;
   const size = target / (10 + 9 * gapR);
   const gap = size * gapR;
@@ -108,7 +110,7 @@ export function Waffle(s: WaffleSpec, ctx: Ctx): Drawn {
   const legend = items.map((it) => {
     const lines = wrap(it.label, lw, T.label);
     const at = ly;
-    ly += 34 + lines.length * 19 + 14;
+    ly += 34 + lines.length * 19 + (ctx.page ? 14 : 8);
     return { ...it, lines, at };
   });
   const height = Math.max(grid, ly) + 4;

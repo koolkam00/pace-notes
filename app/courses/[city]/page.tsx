@@ -72,7 +72,7 @@ export function generateMetadata({ params }: { params: { city: string } }) {
  * One course page (the redesign spec, sections 4.3 and 7.10, cut under section 00): the night hero with the race's
  * reading, then one finding and one chart per section in the pinned order (at a glance, finish times, elevation,
  * pacing, sustained slowdown, goals, weather), each only where the course's data gives it something to show, every long
- * table in one "All numbers" disclosure, then the share row and the doors to other courses (#other-courses). The hero's "Plan your
+ * table in one "All numbers" disclosure, then the doors to other courses (#other-courses). The hero's "Plan your
  * …" is #plan, the page's call to action. The contents row lists the findings only. Sections and their data are in docs/SEO.md ("Course pages"); every figure is
  * checked against its file by scripts/verify-courses.cjs and every sentence by scripts/verify-nuggets.cjs.
  *
@@ -89,9 +89,9 @@ export default function CityPage({ params }: { params: { city: string } }) {
     return (
       <div className="course-page">
         <JsonLd data={pageCrumbs(`/courses/${params.city}`, list.race, { parents: [['Courses', '/courses']] })} />
-        <CourseEditionList course={list} />
         {/* A course that lists its editions has no card: the row offers Share and Copy link (December 19, 2026). */}
-        <CourseOthers><SharePanel path={`/courses/${list.slug}`} title={`${list.race} | Pace Notes`} label="Share this course" /></CourseOthers>
+        <CourseEditionList course={list}><SharePanel path={`/courses/${list.slug}`} title={`${list.race} | Pace Notes`} label="Share this course" /></CourseEditionList>
+        <CourseOthers />
       </div>
     );
   }
@@ -109,6 +109,8 @@ export default function CityPage({ params }: { params: { city: string } }) {
     <div className="course-page">
       <JsonLd data={pageCrumbs(`/courses/${params.city}`, page.race, { parents: [['Courses', '/courses']] })} />
       <CourseHero page={page} />
+      {/* The course's share row (the site-ten spec, section 6), directly under the panel it shares: route, climb, share. */}
+      <SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" />
       {/* The contents row only where it saves scrolling: four sections or more (round 6: three chips over a three-section
           page were chrome a single scroll does without). */}
       {sections.length >= 4 ? <CourseToc sections={sections} /> : null}
@@ -120,8 +122,7 @@ export default function CityPage({ params }: { params: { city: string } }) {
       <CourseGoals page={page} />
       <CourseWeatherByYear page={page} />
       <CourseNumbers page={page} />
-      {/* The course's share row (the site-ten spec, section 6) closes its foot, after the courses paced most like it. */}
-      <CourseOthers display={page.display} curve={page.summary.curve} alike={page.shapedLike}><SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" /></CourseOthers>
+      <CourseOthers display={page.display} curve={page.summary.curve} alike={page.shapedLike} />
     </div>
   );
 }
