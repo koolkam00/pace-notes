@@ -437,6 +437,9 @@
 .course-top-inst { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); min-width: 0; }
 .course-top-actions { margin-top: 16px; }
 .course-top-actions[tabindex="-1"]:focus { outline: none; }
+/* The share row by the button, in the night panel: under it on a phone, plain words at its right from 900 px. */
+.course-top-actions .share { margin-top: 12px; }
+.course-top-actions .share-row { border-bottom: 0; border-top: 0; }
 
 /* The route instrument. A selection is an open ink ring (spec 0.2); the run part of the route is inked, the rest quiet. */
 /* On a phone the outline is kept low (72 px, 88 px for a route about as tall as it is wide), so the screen that opens
@@ -536,7 +539,9 @@
   .course-top .course-hero-figure { grid-area: figure; margin-top: 40px; gap: 14px 18px; }
   .course-top-inst { grid-area: inst; margin-top: 0; padding-top: 0; border-top: 0; }
   .course-top-actions { grid-area: actions; margin: 36px 0 0; }
-  .course-top-actions .btn { display: inline-flex; width: auto; padding-inline: 40px; }
+  .course-top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-5); }
+  .course-top-actions .btn { display: inline-flex; width: auto; padding-inline: 32px; }
+  .course-top-actions .share { margin: 0; }
   .course-top .hero-dek { margin-top: 12px; font-size: 1.0625rem; }
   .course-top .course-hero-figure .big-number { font-size: 8rem; }
   .course-top .course-hero-key { font-size: var(--t-sentence); line-height: 1.2; }

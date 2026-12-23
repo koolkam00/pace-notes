@@ -367,16 +367,7 @@
    900 px it is the one row of the frame's actions, the share verbs at its right end (share.css) and the mark beside its
    words. A row that leads to the tables at the page's foot has a down arrow in place of the plus. */
 .page-acts { display: grid; grid-template-columns: minmax(0, 1fr); max-width: var(--measure-figure); margin-top: var(--s-4); }
-.page-acts > .share-row { justify-self: stretch; }
-/* The one order on a phone: the tables' row, then the actions' ruled row; one action alone fills it, as two or three share
-   it (December 23, 2026: on /finish-times a lone "Copy link" floated in the tables' row). A chart page without a card has the
-   same row. */
-@media (max-width: 899.98px) {
-  .page-acts > .share-row.is-lone, .frame-act ~ .share-row.is-lone { justify-content: stretch; grid-auto-columns: 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-  .page-acts > .share-row.is-lone > .share-verb, .frame-act ~ .share-row.is-lone > .share-verb { min-height: 56px; }
-}
 .page-acts > .frame-act { margin-top: 0; }
-.page-acts > .share-row:first-child { justify-self: stretch; }
 .frame-act {
   display: flex; align-items: center; width: 100%; min-height: 52px; margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; text-align: left; cursor: pointer;
   font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1.2; color: var(--ink); white-space: nowrap; text-decoration: none;
