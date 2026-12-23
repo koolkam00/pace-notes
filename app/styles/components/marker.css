@@ -1,4 +1,4 @@
-/* Marker badges (components/ui/MarkerBadge.tsx): START 5K 10K HALF 30K FINISH and 07 to 11. An ink plate, 24 px tall,
+/* Marker badges (components/ui/MarkerBadge.tsx): START 5K 10K HALF 30K FINISH. An ink plate, 24 px tall,
    Inter 12 caps in paper text; on night the night scope turns it into a paper plate with ink text. */
 
 .marker-badge {
@@ -8,6 +8,9 @@
   font-family: var(--sans); font-size: .75rem; font-weight: 600; line-height: 1; letter-spacing: var(--kicker-track); text-transform: uppercase;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+/* A chapter after the finish has a number, not a place on the race: a plain grey numeral, as a chart's (December 23, 2026). */
+.marker-badge.is-no { justify-content: flex-start; min-width: 0; padding: 0; background: none; color: var(--ink-3); font-family: var(--figure); font-size: 1rem; font-weight: 660; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; }
+.irow-lead .marker-badge.is-no { font-size: 1.125rem; }
 @media (forced-colors: active) {
-  .marker-badge { border: 1px solid CanvasText; }
+  .marker-badge:not(.is-no) { border: 1px solid CanvasText; }
 }

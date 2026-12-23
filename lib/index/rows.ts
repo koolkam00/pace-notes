@@ -118,8 +118,10 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       const rows = (optional<CourseGoal>('tools/course-goal.json')?.rows ?? []).filter((r) => r.goal === GOAL);
       if (rows.length < 2) return { line: { mi: [short] }, glyph: null };
       const shares = rows.map((r) => r.under), lo = Math.min(...shares), hi = Math.max(...shares);
+      const at = (share: number) => rows.find((r) => r.under === share)!.city;
       return {
-        line: { mi: [{ b: pct(lo) }, ' to ', { b: pct(hi) }, ` of finishes on ${g} pace made ${g}, course by course`] },
+        // What the tool is for, then its two ends by name (December 23, 2026: a bare range said neither).
+        line: { mi: [`Of finishes on ${g} pace through 20K, `, { b: pct(hi) }, ` made it in ${at(hi)}, `, { b: pct(lo) }, ` in ${at(lo)}`] },
         // Every course a dot; the highest share the line names is lit.
         glyph: { kind: 'dots', rows: [shares.map((v) => ({ v, tone: (v === hi ? 'signal' : 'quiet') as GlyphTone }))], min: 0, max: hi },
       };
@@ -153,7 +155,7 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       const ok = n.guard && [v.goal, v.mat, v.band, v.p10, v.p50, v.p90, v.spread].every((x) => Number.isFinite(x));
       return {
         // What the tool shows, at the mat its example runner is on; the glyph draws the example's window.
-        line: { mi: [Number.isFinite(v.mat) ? `Where runners level with you at ${v.mat}K finished` : short] },
+        line: { mi: [Number.isFinite(v.mat) ? `Type your time at ${v.mat}K and see when others with that time finished` : short] },
         // A fan from the mat to the finish: the window is the span at its right edge.
         glyph: ok ? { kind: 'fan', from: v.mat! / MARATHON_KM, at: v.band!, lo: v.p10!, mid: v.p50!, hi: v.p90!, y: [v.band!, v.p90!], tone: 'signal' } : null,
       };
@@ -175,11 +177,16 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       };
     }
     case 'qualifying': {
-      const open = STANDARDS.map((s) => s.bands[0]);
-      const all = open.flatMap((b) => [b.men, b.women]);
+      // One race's standards (the first listed) as steps by age, the women's over the men's, level across each age group
+      // (December 23, 2026: every race's youngest standards as dots said neither "standard" nor "age"). The open-ended
+      // last group is drawn as wide as the one before it.
+      const bands = STANDARDS[0].bands, last = bands[bands.length - 1], before = bands[bands.length - 2];
+      const end = (b: typeof last) => (b === last ? last.min + (last.min - before.min) : b.max + 1);
+      const steps = (of: 'men' | 'women') => bands.flatMap((b) => [[b.min, b[of]], [end(b), b[of]]] as [number, number][]);
+      const all = bands.flatMap((b) => [b.men, b.women]);
       return {
         line: { mi: [`Your time against the standards of ${STANDARDS.length} races, for your age`] },
-        glyph: { kind: 'dots', rows: [open.map((b) => ({ v: b.men, tone: 'ink' as GlyphTone })), open.map((b) => ({ v: b.women, tone: 'ink' as GlyphTone }))], min: Math.min(...all), max: Math.max(...all) },
+        glyph: { kind: 'lines', series: [{ points: steps('women'), tone: 'quiet' }, { points: steps('men'), tone: 'ink' }], x: [bands[0].min, end(last)], y: [Math.min(...all), Math.max(...all)] },
       };
     }
     default:
@@ -371,8 +378,9 @@ export function nuggetLine(id: NuggetId): IndexLine | null {
       if (!allFinite(num(v.women), num(v.men))) return null;
       return [{ b: pct(num(v.women)) }, ' of recorded women’s finishes had a sustained slowdown, ', { b: pct(num(v.men)) }, ' of men’s, at the same finish times'];
     case 'kick.bank': {
-      const s = Math.round(num(v.finish_s)), over = /^More than (\d+%) faster$/.exec(String(v.band));
-      return s >= 60 && over ? [`Runners who opened over ${over[1]} quicker than their 5–20K pace finished `, { b: `${Math.floor(s / 60)}\u00a0min ${s % 60}\u00a0s` }, ' behind others at that pace'] : null;
+      // The band's own threshold is the chapter's to give (December 23, 2026: three conditions made five lines on a phone).
+      const s = Math.round(num(v.finish_s)), fastest = /^More than \d+% faster$/.test(String(v.band));
+      return s >= 60 && fastest ? ['The fastest openers finished ', { b: `${Math.floor(s / 60)}\u00a0min ${s % 60}\u00a0s` }, ' behind others at the same pace'] : null;
     }
     case 'types.top':
       // What the two commonest types are (lib/pacing-type.ts), while they are these two.
