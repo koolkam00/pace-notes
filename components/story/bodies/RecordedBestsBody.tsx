@@ -43,8 +43,8 @@ export default function RecordedBestsBody() {
 
   return (
     <StoryPage path={BESTS_PATH} numbers={[
-      <Values key="attempts" bare id="rb-attempts" caption="Recorded marathons that were the runner’s recorded best so far (Best), by recorded marathon, against order alone"
-        columns={[{ key: 'k', label: 'Marathon' }, { key: 's', label: 'Best' }, { key: 'o', label: 'By order' }, { key: 'n', label: 'Results' }]}
+      <Values key="attempts" bare id="rb-attempts" caption="Recorded marathons that were the runner’s recorded best so far (Best), by recorded marathon, against random order"
+        columns={[{ key: 'k', label: 'Marathon' }, { key: 's', label: 'Best' }, { key: 'o', label: 'Random order' }, { key: 'n', label: 'Results' }]}
         rows={attempts.map((a) => [String(a.recorded_attempt), pct(a.share), pct(a.shuffled_share), count(a.results)])} />,
       <Values key="again" bare id="rb-again" caption="Recorded at another marathon within two years (Again): each finish band against the other finishes of the same races (Others); the gap in points"
         columns={[{ key: 'b', label: 'Finish', text: true }, { key: 's', label: 'Again' }, { key: 'e', label: 'Others' }, { key: 'd', label: 'Gap' }, { key: 'w', label: 'Reading', text: true }, { key: 'n', label: 'Finishes' }]}
@@ -55,13 +55,13 @@ export default function RecordedBestsBody() {
           <GuessFirst marks="ruler" min={0} max={100} step={1} unit="%" initial={50}
             question="Of second recorded marathons, how many were faster than the first?"
             truth={Number(second.values.share) * 100} truthLabel="were faster"
-            compare={{ value: Number(second.values.shuffled) * 100, label: 'By order alone' }}
+            compare={{ value: Number(second.values.shuffled) * 100, label: 'In random order' }}
             answer={sentenceOf(second)} />
         ) : undefined}
         sentence={second.guard ? undefined : sentenceOf(second)} fallback={!second.guard} />
 
       <Beat id="later" track="chapter-1" label="Later marathons" title={later}
-        dek="The share of each recorded marathon that beat every earlier one, against what order alone would give.">
+        dek="The share of each recorded marathon that beat every earlier one, against the same marathons in random order.">
         <LineProfile x={xs} xDomain={[xs[0], xs[xs.length - 1]]} yDomain={[0, top]}
           layers={[{ id: 'bests', label: 'Recorded bests', series: [
             { id: 'order', values: attempts.map((a) => a.shuffled_share), tone: 'quiet', dashed: true },
@@ -72,11 +72,11 @@ export default function RecordedBestsBody() {
           xTicks={xs.filter((k) => k === xs[0] || k % 5 === 0 || k === xs[xs.length - 1]).map((k) => ({ value: k, label: k === xs[0] ? `${k}nd` : String(k) }))}
           yTicks={[{ value: top, label: pct(top) }]}
           axisTitle={{ start: 'Recorded marathon', end: 'Later' }}
-          keys={[{ label: 'A recorded best', mark: 'line', tone: 'ink' }, { label: 'By order alone', mark: 'dash', tone: 'quiet' }]}
+          keys={[{ label: 'A recorded best', mark: 'line', tone: 'ink' }, { label: 'In random order', mark: 'dash', tone: 'quiet' }]}
           scrub={{ label: 'Recorded marathon', follow: 'share', initial: Math.max(0, at), detents: at >= 0 ? [0, at] : [0],
             points: { x: xs.map((k) => (k - xs[0]) / (xs[xs.length - 1] - xs[0])), keys: xs.map((k) => `Recorded marathon ${k}, a recorded best`), values: attempts.map((a) => pct(a.share)),
-              side: [{ label: 'By order alone', values: attempts.map((a) => pct(a.shuffled_share)) }] } }}
-          label={`Share of each recorded marathon that was a recorded best, against order alone: ${attempts.slice(0, 6).map((a) => `${a.recorded_attempt}: ${pct(a.share)} against ${pct(a.shuffled_share)}`).join('; ')}.`} />
+              side: [{ label: 'In random order', values: attempts.map((a) => pct(a.shuffled_share)) }] } }}
+          label={`Share of each recorded marathon that was a recorded best, against random order: ${attempts.slice(0, 6).map((a) => `${a.recorded_attempt}: ${pct(a.share)} against ${pct(a.shuffled_share)}`).join('; ')}.`} />
       </Beat>
 
       <Beat id="again" track="chapter-2" label="Recorded again" title={finish}

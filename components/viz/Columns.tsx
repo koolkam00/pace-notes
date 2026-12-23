@@ -19,7 +19,7 @@ export type Column = { id: string; label: string; value: number; display: string
 /** A column's share of its step: near bars with a gap, never pins in a wide plot (December 22, 2026: 22 px at every width). */
 const BAR = 0.58;
 
-export default function Columns({ items, max, label, keys, values, height = 180, heightMd = 220, gridLabel, caption, axisTitle, every = false }: {
+export default function Columns({ items, max, label, keys, values, height = 180, heightMd = 220, gridLabel, caption, axisTitle, every = false, fill = false }: {
   /** The value axis's title in words, over the plot. */
   axisTitle?: ReactNode;
   items: Column[]; max?: number; label: string; keys?: KeyItem[]; values?: ReactNode; height?: number; heightMd?: number;
@@ -29,6 +29,8 @@ export default function Columns({ items, max, label, keys, values, height = 180,
   caption?: ReactNode;
   /** Every column carries its value, however many there are. */
   every?: boolean;
+  /** The plot takes the figure column's whole width, as the page's other answers do, instead of about 128 px a column. */
+  fill?: boolean;
 }) {
   const top = max ?? Math.max(...items.map((c) => c.value));
   const y = yScale(0, top, { top: 0.13 });
@@ -70,7 +72,7 @@ export default function Columns({ items, max, label, keys, values, height = 180,
   );
   return (
     // A few columns keep to a width they fill: about 128 px a step, 640 px at most.
-    <ChartFrame className="columns" style={items.length <= 6 ? { '--columns-w': `${Math.min(640, Math.max(352, items.length * 128))}px` } as CSSProperties : undefined} axisTitle={axisTitle} label={label} height={height} heightMd={heightMd} plot={plot}
+    <ChartFrame className="columns" style={items.length <= 6 && !fill ? { '--columns-w': `${Math.min(640, Math.max(352, items.length * 128))}px` } as CSSProperties : undefined} axisTitle={axisTitle} label={label} height={height} heightMd={heightMd} plot={plot}
       // The signal column and the labelled extremes are named under their columns first, then the ends.
       axis={<Axis ticks={items.map((c, i) => ({ x: x(i + 0.5), label: c.label, priority: c.tone === 'signal' ? 4 : !all && (i === lo || i === hi) ? 3 : i === 0 || i === items.length - 1 ? 2 : 1 }))} />}
       keys={keys} values={values} caption={caption}

@@ -6,13 +6,13 @@ import { countWord, matLabel, minSec, ms, pct } from '@/lib/nuggets/format';
 import { pointsApart } from '@/lib/nuggets/stories';
 import { MARATHON_KM } from '@/lib/units';
 import LineProfile from '@/components/viz/LineProfile';
-import Ruler from '@/components/viz/Ruler';
 import Values from '@/components/ui/Values';
 import { DistanceTag } from '@/components/tools/DistanceTag';
 import ArrowTail from '@/components/ui/ArrowTail';
 import PairBars from '../charts/PairBars';
 import { HalfWay, halfStoryLive } from '@/components/half/HalfWays';
 import { UnitLink as Link } from '@/components/UnitsProvider';
+import PlaceShift from '../charts/PlaceShift';
 import { Beat, Say, StoryHero, StoryPage, rich } from '../StoryPage';
 
 const PATH = '/stories/who-holds-pace';
@@ -73,10 +73,10 @@ export default function DemographicsBody() {
         unitLine={gender.guard ? rich('of finishes had a sustained slowdown, at the same finish times', { term: true }) : undefined}
         sentence={gender.guard ? undefined : <Say nugget={gender} term />}
         // The pair on one scale, so "more than twice" is a distance: the figures give the values, the dots their names.
-        instrument={gender.guard ? (
-          <Ruler axisTitle="Share of finishes with a sustained slowdown" min={0} max={Math.max(0.5, Math.ceil(m * 4) / 4)} ticks={[0, 0.25, 0.5, 0.75].filter((v) => v <= Math.max(0.5, Math.ceil(m * 4) / 4)).map((v) => ({ value: v, label: pct(v) }))}
-            label={`Sustained slowdown at the same finish times: recorded women ${pct(w)}, recorded men ${pct(m)}.`}
-            marks={[{ value: w, kind: 'reading', label: 'Women' }, { value: m, kind: 'compare', label: 'Men' }]} />
+        instrument={Number.isFinite(w) && Number.isFinite(m) ? (
+          <PlaceShift title="Share of finishes with a sustained slowdown"
+            rows={[{ id: 'women', label: 'Women', share: w, display: pct(w), tone: gender.guard ? 'signal' : 'ink' }, { id: 'men', label: 'Men', share: m, display: pct(m), tone: 'ink' }]}
+            label={`Sustained slowdown at the same finish times: recorded women ${pct(w)}, recorded men ${pct(m)}.`} />
         ) : undefined} />
 
       {/* The H2 names its measure (second-20K slowing) and the like-for-like gap, the first pair drawn under it; the gap

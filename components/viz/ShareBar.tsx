@@ -28,8 +28,9 @@ export default function ShareBar({ segments, label, values, inside: labelsInside
   inside?: boolean;
   signalInside?: boolean;
   /** "each": every segment named under itself, its name over its share, the first from the left edge and the others to
-   *  their own right end, the signal one centred, so a 9% segment beside a 20% one keeps its name on a phone. */
-  labels?: 'inside' | 'under' | 'each';
+   *  their own right end, the signal one centred, so a 9% segment beside a 20% one keeps its name on a phone. "starts": the same, every name
+   *  from its own segment's left edge and wrapping there, where two narrow segments stand side by side. */
+  labels?: 'inside' | 'under' | 'each' | 'starts';
 }) {
   const drawn = segments.filter((s) => s.share > 0);
   const total = drawn.reduce((sum, s) => sum + s.share, 0) || 1;
@@ -53,9 +54,9 @@ export default function ShareBar({ segments, label, values, inside: labelsInside
   const centre = subject >= 0 ? ((spans[subject][0] + spans[subject][1]) / 2) * 100 : 0;
   const w = callout ? Math.ceil(textWidth(callout, 14)) + 2 : 0;
   const keyed = drawn.map((s, i) => ({ s, i })).filter(({ s, i }) => i !== subject && inside[i] !== `${s.label} ${s.display}`);
-  if (labels === 'each') {
+  if (labels === 'each' || labels === 'starts') {
     return (
-      <figure className="viz viz-frame share-bar is-each">
+      <figure className={`viz viz-frame share-bar is-each${labels === 'starts' ? ' is-starts' : ''}`}>
         {title ? <AxisTitle>{title}</AxisTitle> : null}
         <div className="share-bar-track" role="img" aria-label={label}>
           {drawn.map((s) => <span key={s.id} className={`share-bar-seg ${tone(s)}`} style={{ flexGrow: s.share / total } as CSSProperties} />)}

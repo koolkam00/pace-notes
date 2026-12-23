@@ -81,7 +81,7 @@ export type Em = { up: number; down: number };
 const GLYPHS: Em = { up: 0.78, down: 0.22 };
 export const LINE_BOX: Em = { up: 0.97, down: 0.25 };
 
-function boxAt(l: LabelItem, anchor: PlacedLabel['anchor'], dx: number, dy: number, width: number, height: number, em: Em = GLYPHS): Box {
+export function boxAt(l: LabelItem, anchor: PlacedLabel['anchor'], dx: number, dy: number, width: number, height: number, em: Em = GLYPHS): Box {
   const size = l.size ?? 14;
   const w = textWidth(l.text, size);
   const ax = l.x * width + dx;
@@ -113,36 +113,45 @@ function candidates(l: LabelItem): { anchor: PlacedLabel['anchor']; dx: number; 
   return order[l.prefer ?? 'above'].flat();
 }
 
+/** The places a label may take, for each width of the plot in turn: the first clear one wins and shows from its width. */
+export type Places = (l: LabelItem, usual: Place[]) => (readonly [number, Place[]])[];
+export type Place = { anchor: PlacedLabel['anchor']; dx: number; dy: number };
 /**
  * Places labels greedily at the reference width and records the narrowest width each still fits. `avoid` lists marks
  * (fractions, with a radius in px) that labels must not cover. `em` measures each label's box (default: its glyphs).
+ *
+ * `places`: a cloud's own places for a label, by plot width (labels-cloud.ts), in place of the ones every chart tries.
  */
-export function placeLabels(items: LabelItem[], bounds: { height: number; width?: number; avoid?: { x: number; y: number; r: number }[]; boxes?: { x0: number; x1: number; y0: number; y1: number; pad?: number }[]; em?: Em }): PlacedLabel[] {
+export function placeLabels(items: LabelItem[], bounds: { height: number; width?: number; places?: Places; avoid?: { x: number; y: number; r: number }[]; boxes?: { x0: number; x1: number; y0: number; y1: number; pad?: number }[]; em?: Em }): PlacedLabel[] {
   const width = bounds.width ?? REF_WIDTH;
   const { height, em = GLYPHS } = bounds;
   // Marks to keep clear of: dots (a centre and a radius in px) and boxes (bars and stems, in plot fractions).
-  const marks: Box[] = [
-    ...(bounds.avoid ?? []).map((m) => ({ x0: m.x * width - m.r, x1: m.x * width + m.r, y0: m.y * height - m.r, y1: m.y * height + m.r })),
-    ...(bounds.boxes ?? []).map((b) => ({ x0: b.x0 * width - (b.pad ?? 1), x1: b.x1 * width + (b.pad ?? 1), y0: b.y0 * height, y1: b.y1 * height })),
+  const marksAt = (w: number): Box[] => [
+    ...(bounds.avoid ?? []).map((m) => ({ x0: m.x * w - m.r, x1: m.x * w + m.r, y0: m.y * height - m.r, y1: m.y * height + m.r })),
+    ...(bounds.boxes ?? []).map((b) => ({ x0: b.x0 * w - (b.pad ?? 1), x1: b.x1 * w + (b.pad ?? 1), y0: b.y0 * height, y1: b.y1 * height })),
   ];
   const placed: (PlacedLabel & { box: Box })[] = [];
   const order = [...items].sort((a, b) => b.priority - a.priority);
   for (const l of order) {
     let chosen: (PlacedLabel & { box: Box }) | null = null;
-    for (const c of candidates(l)) {
-      const box = boxAt(l, c.anchor, c.dx, c.dy, width, height, em);
-      if (!inside(box, width, height)) continue;
-      if (placed.some((p) => p.minWidth !== null && overlaps(box, p.box))) continue;
-      if (marks.some((m) => overlaps(box, m, 0))) continue;
-      chosen = { ...l, ...c, minWidth: 0, box };
-      break;
+    for (const [W, tries] of bounds.places?.(l, candidates(l)) ?? [[width, candidates(l)] as const]) {
+      const marks = marksAt(W);
+      for (const c of tries) {
+        const box = boxAt(l, c.anchor, c.dx, c.dy, W, height, em);
+        if (!inside(box, W, height)) continue;
+        if (placed.some((p) => p.minWidth !== null && overlaps(box, W === width ? p.box : boxAt(p, p.anchor, p.dx, p.dy, W, height, em)))) continue;
+        if (marks.some((m) => overlaps(box, m, 0))) continue;
+        chosen = { ...l, ...c, minWidth: W === width ? 0 : W, box };
+        break;
+      }
+      if (chosen) break;
     }
     placed.push(chosen ?? { ...l, anchor: 'middle', dx: 0, dy: 0, minWidth: null, box: { x0: 0, x1: 0, y0: 0, y1: 0 } });
   }
   // The narrowest width at which each kept label is still clear of every higher-priority kept label and the plot edges.
   for (let i = 0; i < placed.length; i++) {
     const p = placed[i];
-    if (p.minWidth === null) continue;
+    if (p.minWidth === null || p.minWidth > width) continue;
     let min = 0;
     for (const w of WIDTH_STEPS) {
       const box = boxAt(p, p.anchor, p.dx, p.dy, w, height, em);

@@ -264,12 +264,17 @@ module.exports = function analyses({ json, eq, ok, core }) {
     const a = kick.recurrence.after_slowdown;
     eq([n.values.observed, n.values.expected], [a.observed, a.expected], 'kick.recurrence recounts');
     eq(n.guard, a.pairs >= 100 && a.observed > a.expected, 'kick.recurrence: guard');
-    ok(shown(n).includes(pct(a.observed)) && shown(n).includes(pct(a.expected)), 'kick.recurrence: the sentence names both');
+    // 2026-12-23: the comparison moved from the sentence ("34% typical") to the second grid's caption, which verify-ten-analyses
+    // reads on the page; the card's key keeps both.
+    ok(shown(n).includes(pct(a.observed)) && n.key.includes(pct(a.expected)), 'kick.recurrence: the sentence names the share, the key its comparison');
   };
   R['gains.final'] = (n) => {
     const g = allCourses().gains[String(GOAL)];
     close(n.values.share, g.values[2] / g.total, 'gains.final recounts the share');
-    eq(n.guard, g.n >= 100 && g.values[2] / g.total > (KM - 30) / KM && g.values[2] > g.values[1], 'gains.final: guard (more than its share of the distance, and more than the 20K before)');
+    // 2026-12-23: within 5% of each other the two stretches found "as much time" (6:21 against 6:18 read as "more").
+    const near = Math.abs(g.values[2] - g.values[1]) <= 0.05 * Math.max(g.values[2], g.values[1]);
+    eq(n.guard, g.n >= 100 && g.values[2] / g.total > (KM - 30) / KM && (near || g.values[2] > g.values[1]), 'gains.final: guard (more than its share of the distance, and as much as the 20K before, or more)');
+    if (n.guard) ok(shown(n).includes(near ? '*as much time after 30K* as' : '*more time after 30K* than'), 'gains.final: the sentence says as much, or more');
     if (n.guard) ok(!/\d+%/.test(shown(n)) && shown(n).includes('after 30K'), 'gains.final: the H1 gives the meaning, the receipt the share');
   };
 
@@ -297,9 +302,9 @@ module.exports = function analyses({ json, eq, ok, core }) {
     return [
       [A.kickBankFrom([band('More than 10% faster', -100, -20)]), 'How a fast first 5K finished, against the same pace.'],
       [A.kickSweetSpotFrom([{ lo: -3, n: 500, slowdown: 0.3, excess: 0, open_s: -10, after20_s: 0, finish_s: -20 }]), 'The best average finish went with a first 5K 2–3% faster than the pace that followed.'],
-      [A.downhillOpeningFrom([g('downhill', 'f', 300, 40), g('downhill', 's', 700, 20), g('other', 'f', 100, 40), g('other', 's', 900, 20)], bands), '30% of downhill-start finishes opened more than 5% fast; elsewhere 10%.'],
+      [A.downhillOpeningFrom([g('downhill', 'f', 300, 40), g('downhill', 's', 700, 20), g('other', 'f', 100, 40), g('other', 's', 900, 20)], bands), '30% of downhill-start finishes ran the first 5K more than 5% faster than the next 15K; elsewhere 10%.'],
       // Every band within a point: a null, said as one.
-      [A.downhillBandsFrom([g('downhill', 'f', 300, 40), g('downhill', 's', 700, 30), g('other', 'f', 300, 40.6), g('other', 's', 900, 30.4)], bands), 'Sustained slowdown by opening band, downhill-start courses against the rest.'],
+      [A.downhillBandsFrom([g('downhill', 'f', 300, 40), g('downhill', 's', 700, 30), g('other', 'f', 300, 40.6), g('other', 's', 900, 30.4)], bands), 'Sustained slowdown by first-5K pace: downhill starts and the rest.'],
       [A.patternFrom([300, 300, 300, 300, 300, 300, 300, 300, 300]), 'How finishes near 4:00 paced each 5K, against even 4:00 pace.'],
       [A.checkpointUnderFrom({ n: 500, elapsed: 170, finish: [0, 14000, 0] }, 0.6), 'On even 4:00 pace at 30K, 60% of finishes got under 4:00.'],
       [A.checkpointCushionFrom([{ elapsed: 170, n: 500, share: 0.4, median: 0 }]), 'At 30K, the share that got under 4:00, by split.'],

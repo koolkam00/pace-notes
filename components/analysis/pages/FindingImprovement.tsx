@@ -48,7 +48,7 @@ export default function FindingImprovement() {
       <Beat id="next-race" track="chapter-1" label="The next race" title={next} term>
         <div className="beat-grids">
           <DotGrid lit={lit(r.observed)} label={`${lit(r.observed)} of 100 next races had a sustained slowdown after one`} caption={<><strong>{lit(r.observed)} of 100</strong> after a sustained slowdown</>} />
-          <DotGrid lit={lit(r.expected)} compare label={`${lit(r.expected)} of 100 was typical`} caption={<><strong>{lit(r.expected)} of 100</strong> typical</>} />
+          <DotGrid lit={lit(r.expected)} compare label={`${lit(r.expected)} of 100 at the same race and pace`} caption={<><strong>{lit(r.expected)} of 100</strong> at the same race and pace</>} />
         </div>
       </Beat>
       <ExploreBeat track="chapter-2">

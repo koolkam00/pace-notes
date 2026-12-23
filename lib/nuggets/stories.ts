@@ -698,11 +698,13 @@ export function coursesSteadyFrom(data: Pick<Archetypes, 'archetypes' | 'courses
   const shares = big.map((c) => c.shares[m]);
   const lo = shares.length ? Math.min(...shares) : NaN, hi = shares.length ? Math.max(...shares) : NaN;
   const name = data.archetypes[m]?.name ?? '';
+  // In plain words (December 23, 2026: "Metronomes" is the pacing-types story's name, which this page has not said).
+  const plain = name === 'Metronome' ? 'Even-paced finishes' : `${name}s`;
   return {
     id: 'courses.steady', page: '/stories/courses#steadiness', denominator: 'shape',
     values: { type: name, courses: big.length, low: lo, high: hi }, guard: big.length >= 2 && hi >= 1.5 * lo,
-    headline: `${name}s ran from *${pct(lo)} to ${pct(hi)}* of finishes, course by course.`,
-    fallback: `${name}s, course by course.`,
+    headline: `${plain} ran from *${pct(lo)} to ${pct(hi)}* by course.`,
+    fallback: `${plain}, course by course.`,
     figure: null,
   };
 }

@@ -28,7 +28,7 @@ const readable = (years: Record<string, LinkedEditionRow>) => Object.entries(yea
 
 /**
  * Fast years and slow years (chapter 10's opener): each year of a race against the race's other years, for runners
- * whose records are linked by name. The reading is the share of race-years that are fast or slow years, counted from
+ * whose records are linked by name. The reading is the share of race years that are fast or slow years, counted from
  * the verdicts the picker shows (decision D47, November 20, 2026); its instrument is the race picker over every race's
  * years (default: the race with the most readings). Then two beats of evidence beside the readings, never a cause: warm
  * race windows, and the whole field's sustained slowdowns in the same years (the check that no person link enters),
@@ -87,13 +87,15 @@ export default function FastSlowYearsBody() {
       refs={[{ value: 0, label: 'The race’s usual' }]}
       xTicks={bands.map((b, i) => ({ value: i, label: bandName(b, u) }))}
       scrub={{ label: 'Race temperature', points: { x: bands.map((_, i) => i / (bands.length - 1)), keys: bands.map((b) => `Years at ${bandName(b, u)}`), values: bands.map((b) => signedPct(b.mean_pct!)),
-        side: [{ label: 'Race-years', values: bands.map((b) => String(b.editions)) }] }, initial: bands.length - 1, detents: [0, bands.length - 1], follow: 'h' }}
+        side: [{ label: 'Race years', values: bands.map((b) => String(b.editions)) }] }, initial: bands.length - 1, detents: [0, bands.length - 1], follow: 'h' }}
       label={`Linked runners’ years against their race’s usual, by the race’s temperature: ${bands.map((b) => `${bandName(b, u)} ${signedPct(b.mean_pct!)}`).join(', ')}.`} />
   );
 
   // #field: every counted year of every race in the check (checks.json slowdown.points, the groups the relation rests
-  // on), each as its own race's deviation from that race's mean: linked runners' reading (y) and the whole field's
-  // sustained-slowdown share (x, in points), a share no person link enters. The H2 is that within-race relation, so the
+  // on), each against its own race: linked runners' published reading (y, editions.json `reading_pct`, the number the picker's
+  // strip gives the same year; until December 23, 2026 it was the level's distance from the race's mean, so Berlin 2025
+  // read +4.5% in one chart and +4.2% in the other) and the whole field's sustained-slowdown share (x, in points from the
+  // race's mean), a share no person link enters. A year without a verdict keeps its dot and reads "No reading". The H2 is that within-race relation, so the
   // figure draws all of it; the race picked above is marked in ink (its panel follows the picker), and a race with no
   // year in the check shows every race unmarked.
   const minEditions = (checks.slowdown as { min_editions?: number }).min_editions ?? 4;
@@ -103,8 +105,11 @@ export default function FastSlowYearsBody() {
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   const fieldAll = [...groups.values()].filter((list) => list.length >= minEditions).flatMap((list) => {
-    const mx = list.reduce((t, p) => t + p.slow / p.eligible, 0) / list.length, my = list.reduce((t, p) => t + p.level, 0) / list.length;
-    return list.map((p) => ({ p, dx: 100 * (p.slow / p.eligible - mx), dy: p.level - my }));
+    const mx = list.reduce((t, p) => t + p.slow / p.eligible, 0) / list.length;
+    return list.map((p) => {
+      const r = editions.races[p.label][p.year];
+      return { p, dx: 100 * (p.slow / p.eligible - mx), dy: r.reading_pct, read: r.basis === 'chip_or_net' && r.verdict !== null };
+    });
   }).sort((a, b) => a.p.label.localeCompare(b.p.label, 'en') || a.p.year - b.p.year);
   const fx0 = Math.floor(Math.min(...fieldAll.map((d) => d.dx)) / 10) * 10, fx1 = Math.ceil(Math.max(...fieldAll.map((d) => d.dx)) / 10) * 10;
   const fy0 = Math.min(-2, Math.floor(Math.min(...fieldAll.map((d) => d.dy)))), fy1 = Math.max(2, Math.ceil(Math.max(...fieldAll.map((d) => d.dy))));
@@ -113,15 +118,15 @@ export default function FastSlowYearsBody() {
   const fieldRaces = pickable.filter((l) => fieldAll.some((d) => d.p.label === l));
   const fieldPanel = (race: string | null) => {
     const ordered = [...fieldAll.filter((d) => d.p.label !== race), ...fieldAll.filter((d) => d.p.label === race)];
-    const points: ScatterPoint[] = ordered.map(({ p, dx, dy }) => ({
+    const points: ScatterPoint[] = ordered.map(({ p, dx, dy, read }) => ({
       id: `${p.label}|${p.series ?? ''}|${p.year}`, x: dx, y: dy, label: String(p.year), inPair: p.label === race,
-      key: `${p.series ?? p.label} ${p.year}`, value: signedPct(dy),
+      key: `${p.series ?? p.label} ${p.year}`, value: read ? signedPct(dy) : 'No reading',
     }));
     return (
       <div key={race ?? 'all'} data-race={race ?? ''} {...(race ? {} : { 'data-race-default': '' })}
         hidden={race ? race !== initial : fieldRaces.includes(initial)} className="linked-panel">
         <Scatter points={points} xDomain={[fx0, fx1]} yDomain={[fy0, fy1]} pairLine={false} labelAll={false} group
-          xTicks={fxTicks} yTicks={[{ value: fy1, label: signedPct(fy1, 0) }, { value: 0, label: '0%' }, { value: fy0, label: signedPct(fy0, 0) }]}
+          xTicks={fxTicks} yTicks={[{ value: fy1, label: `${signedPct(fy1, 0)} slower` }, { value: 0, label: '0%' }, { value: fy0, label: `${signedPct(fy0, 0)} faster` }]}
           axisTitle={{ start: 'Fewer sustained slowdowns than usual (points)', end: 'More' }}
           keys={race ? [{ label: race, mark: 'dot', tone: 'ink' }, { label: 'Other races', mark: 'dot', tone: 'quiet' }] : undefined}
           side={[{ label: 'Whole field, sustained slowdown, against usual', values: ordered.map(({ dx }) => signedPoints(dx)) }]}
@@ -141,14 +146,14 @@ export default function FastSlowYearsBody() {
         rows={all} />,
       <ByUnits key="heat" {...Object.fromEntries(UNITS.map((u) => [u, (
         <Values key={u} bare id={`fy-heat-${u}`} caption="Years against their race’s usual, by the race’s temperature"
-          columns={[{ key: 't', label: 'Race temperature', text: true }, { key: 'v', label: 'Against usual' }, { key: 'n', label: 'Race-years' }]}
+          columns={[{ key: 't', label: 'Race temperature', text: true }, { key: 'v', label: 'Against usual' }, { key: 'n', label: 'Race years' }]}
           rows={bands.map((b) => [bandName(b, u), signedPct(b.mean_pct!), String(b.editions)])} />
       )])) as { mi: JSX.Element; km: JSX.Element }} />,
     ]}>
       <StoryHero path={YEARS_PATH} title={story.heading ?? story.title} stacked
         figure={called.figure ? { ...called.figure } : undefined} fallback={!called.guard}
         unitLine={called.guard
-          ? <>of race-years were fast or slow years for runners whose <Link href={LINKED_HREF} className="term-link">records are linked by name</Link>, against the race’s other years; {count(Number(called.values.usual))} read as usual years and {count(Number(called.values.no_verdict))} could not be called either way</>
+          ? <>of the race years compared were fast or slow for runners whose <Link href={LINKED_HREF} className="term-link">records are linked by name</Link>, against the race’s other years; {count(Number(called.values.usual))} read as usual years and {count(Number(called.values.no_verdict))} could not be called either way</>
           : undefined}
         sentence={called.guard ? undefined : <Say nugget={called} />}
         instrument={(
