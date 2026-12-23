@@ -381,8 +381,10 @@ export function Stacked(s: StackedSpec, ctx: Ctx): Drawn {
   // 2026: a legend of squares); of more parts each is named inside its widest stretch, beside its value.
   const heads = !ctx.page && s.parts.length === 2;
   const inside = s.parts.map((_, k) => s.rows.reduce((best, r, i) => (r.parts[k] > s.rows[best].parts[k] ? i : best), 0));
-  const named = (i: number, k: number) => `${s.parts[k].label}  ${valueText(s.rows[i].parts[k], s.fmt, ctx)}`;
-  const direct = !ctx.page && !heads && s.parts.every((_, k) => tw(named(inside[k], k), T.value, 'i600') + 8 <= s.rows[inside[k]].parts[k] * W);
+  const room = (t: string, i: number, k: number) => tw(t, T.value, 'i600') + 8 <= s.rows[i].parts[k] * W;
+  // The name with its value, or the name alone where only that fits.
+  const named = (i: number, k: number) => { const full = `${s.parts[k].label} ${valueText(s.rows[i].parts[k], s.fmt, ctx)}`; return room(full, i, k) ? full : s.parts[k].label; };
+  const direct = !ctx.page && !heads && s.parts.every((_, k) => room(named(inside[k], k), inside[k], k));
   const key = heads ? { node: null, height: 20 } : direct ? { node: null, height: 0 } : keyLayout(s.parts.map((p) => ({ label: p.label, tone: p.tone, mark: 'square' as const })), 14, W);
   const top = key.height + 2;
   const secondX = heads ? Math.min(W - tw(s.parts[1].label, T.tick, 'i600'), Math.max(s.rows[0].parts[0] * W, tw(s.parts[0].label, T.tick, 'i600') + 12)) : 0;

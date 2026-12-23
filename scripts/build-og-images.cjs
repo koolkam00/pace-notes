@@ -181,7 +181,7 @@ function cardSpecs() {
     tools: null,
     courses: { kind: 'routes', routes },
     // Some of the hub's own charts, by number, as shapes without their labels; a withdrawn one leaves its place to the next.
-    charts: { kind: 'thumbs', specs: [1, 14, 24, 28, 57, 27, 85, 12, 5, 61].map((k) => thumb(share.chartShareCard(CATALOG.find((c) => c.number === k)))).filter(Boolean).slice(0, 8) },
+    charts: { kind: 'thumbs', specs: [1, 14, 24, 28, 57, 12, 5, 61].map((k) => thumb(share.chartShareCard(CATALOG.find((c) => c.number === k)))).filter(Boolean).slice(0, 5) },
     stories: { kind: 'thumbs', specs: STORIES.filter(storyPublished).map((story) => thumb(share.storyShareCard(story))).filter(Boolean).slice(0, 4) },
     packs: { kind: 'list', items: ['rn3_heat_curves', 's8_age_speed_vs_endurance', 's11_recover_bad_patch', 's12_pacing_over_20y'].map((id) => require(path.join(ROOT, 'lib/packs.ts')).PACKS.find((p) => p.id === id).title.replace(/^.*? — /, '')) },
   };
@@ -216,15 +216,15 @@ function cardSpecs() {
   const { ageLabel, checkedDate, fmtStandard, raceYear, shortName } = require(path.join(ROOT, 'components/tools/QualifyingRaceText.tsx'));
   const half = (minutes) => { const r = marathonRange(HALF_KM, minutes * 60); return [goalLabel(minutes), `${formatHM(r.low)}–${formatHM(r.high)}`]; };
   const atPace = 9 * 60, distances = [['5K', 5], ['10K', 10], ['Half', HALF_KM], ['Marathon', MARATHON_CHART.km]];
-  const standardTime = (s, seconds) => `${s.comparison === 'strictly-under' ? 'under ' : ''}${fmtStandard(seconds).replace(/:00$/, '')}`;
+  const standardTime = (seconds) => fmtStandard(seconds).replace(/:00$/, '');
   const bandOf = (s, age) => s.bands.find((b) => b.min <= age && age <= b.max);
-  const bandRows = (s) => [...new Set([30, 40, 50, 60].map((age) => bandOf(s, age)))].map((b) => [ageLabel(b), standardTime(s, b.men), standardTime(s, b.women)]);
+  const bandRows = (s) => [...new Set([30, 40, 50, 60].map((age) => bandOf(s, age)))].map((b) => [ageLabel(b), standardTime(b.men), standardTime(b.women)]);
   const checked = `Checked ${checkedDate()}`;
   sectionArt.tools = { kind: 'rows', rows: goalSplits(EXAMPLE_GOAL), lit: true };
   const toolArt = {
     predictor: { kind: 'rows', head: ['Half', 'Marathon, published range'], rows: [90, 105, 120, 135].map(half) },
     'pace-calculator': { kind: 'rows', head: [`At ${formatDuration(atPace)} per mile`, ''], rows: distances.map(([name, km]) => [name, formatDuration((atPace * km) / KM_PER_MILE)]) },
-    qualifying: { kind: 'rows', head: ['Age 30', 'Men', 'Women'], rows: STANDARDS.filter((s) => ['boston', 'nyc', 'chicago', 'berlin'].includes(s.key)).map((s) => [`${shortName(s)} ${raceYear(s)}`, standardTime(s, bandOf(s, 30).men), standardTime(s, bandOf(s, 30).women)]) },
+    qualifying: { kind: 'rows', head: ['Age 30', 'Men', 'Women'], rows: STANDARDS.filter((s) => ['boston', 'nyc', 'chicago', 'berlin'].includes(s.key)).map((s) => [`${shortName(s)} ${raceYear(s)}`, standardTime(bandOf(s, 30).men), standardTime(bandOf(s, 30).women)]) },
     plan: { kind: 'rows', rows: goalSplits(EXAMPLE_GOAL), lit: true },
     'pace-band': { kind: 'rows', rows: goalSplits(EXAMPLE_GOAL), lit: true },
     'marathon-pace-chart': { kind: 'rows', rows: paceRows(MARATHON_CHART, GOAL_PAGE_MINUTES) },
@@ -245,7 +245,7 @@ function cardSpecs() {
   // The qualifying race pages (app/tools/qualifying/[race]): the race name and the page's noun ("qualifying times",
   // London's "Good For Age times"), without the race year.
   for (const standard of STANDARDS) {
-    cards.push({ file: cardFile(racePath(standard), slug), eyebrow: 'Qualifying times', title: `${qualifyingRaceName(standard)} ${pageNoun(standard)}`, line: `For ${raceYear(standard)}. ${checked}`, page: racePath(standard), art: { kind: 'rows', head: ['Age', 'Men', 'Women'], rows: bandRows(standard) } });
+    cards.push({ file: cardFile(racePath(standard), slug), eyebrow: 'Qualifying times', title: `${qualifyingRaceName(standard)} ${pageNoun(standard)}`, line: `For ${raceYear(standard)}. ${checked}`, page: racePath(standard), art: { kind: 'rows', head: standard.comparison === 'strictly-under' ? ['Age', 'Men, under', 'Women, under'] : ['Age', 'Men', 'Women'], rows: bandRows(standard) } });
   }
   // A course page without a share card: the race's name and, where the course has a supplied route, the route with its
   // elevation profile, as the course's share card draws them. No figure and no sentence: the card states no reading.
@@ -305,7 +305,7 @@ function crowdSvg({ bins, lit }) {
   const bars = (keep) => bins.filter(([m]) => keep(m)).map(([m, v]) => `M${((m - x0) * bw + 0.3).toFixed(1)} ${base}V${(base - (v / top) * (base - 4)).toFixed(1)}h${(bw - 0.6).toFixed(1)}V${base}z`).join('');
   const isLit = (m) => lit.includes(m + 1);
   const hours = [180, 240, 300, 360].map((m) => `<text class="sc-end${lit.includes(m) ? ' is-lit' : ''}" font-size="28" text-anchor="middle" x="${((m - x0) * bw).toFixed(1)}" y="${h - 6}">${m / 60}:00</text>`).join('');
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path class="sc-unit" d="${bars((m) => !isLit(m))}"/><path class="sc-unit is-signal" d="${bars(isLit)}"/><line class="sc-prof-base" stroke-width="2" x1="0" x2="${w}" y1="${base}" y2="${base}"/>${hours}</svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path class="sc-unit is-field" d="${bars((m) => !isLit(m))}"/><path class="sc-unit is-signal" d="${bars(isLit)}"/><line class="sc-prof-base" stroke-width="2" x1="0" x2="${w}" y1="${base}" y2="${base}"/>${hours}</svg>`;
 }
 /** A supplied route's outline in a box of its own, with its start and finish. */
 function routeSvg({ route, ratio }) {
@@ -318,7 +318,7 @@ function artHtml(art) {
   if (art.kind === 'course') return `<div class="sc-art is-course">${shareKit().courseSvg(art, ART.w, ART.h, 'wide')}</div>`;
   if (art.kind === 'crowd') return `<div class="sc-art is-crowd">${crowdSvg(art)}</div>`;
   if (art.kind === 'routes') return `<div class="sc-art is-routes">${art.routes.map((r) => `<figure>${routeSvg(r)}<figcaption>${esc(r.name)}</figcaption></figure>`).join('')}</div>`;
-  if (art.kind === 'thumbs') return `<div class="sc-art is-thumbs is-of${art.specs.length}">${art.specs.map((spec) => shareKit().thumbSvg(spec, art.specs.length > 4 ? [260, 92] : [260, 190])).join('')}</div>`;
+  if (art.kind === 'thumbs') return `<div class="sc-art is-thumbs is-of${art.specs.length}">${art.specs.map((spec) => shareKit().thumbSvg(spec, [260, 200])).join('')}</div>`;
   if (art.kind === 'list') return `<div class="sc-art is-list">${art.items.map((item) => `<p>${esc(item)}</p>`).join('')}</div>`;
   // A goal's splits: the mats in ink, the finish (the goal itself) in the signal, as the pace card sets its clock.
   return `<div class="sc-art is-rows"><table class="sc-rows${art.rows[0].length > 2 ? ' is-wide-rows' : ''}">${art.head ? `<tr class="is-head">${art.head.map((h, i) => (i && !h ? '' : `<th${art.head[1] ? '' : ' colspan="2"'}>${esc(h)}</th>`)).join('')}</tr>` : ''}${art.rows.map(([label, ...values], i) => `<tr${art.lit && i === art.rows.length - 1 ? ' class="is-lit"' : ''}><th>${esc(label)}</th>${values.map((value) => `<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</table></div>`;
@@ -463,6 +463,15 @@ async function render(cards, drawn, { force, only }) {
       fs.writeFileSync(htmlFile, cardHtml(card).replace('{{STYLE}}', () => style));
       await page.goto('file://' + htmlFile, { waitUntil: 'load' });
       await page.evaluate(() => document.fonts.ready);
+      // A chart drawn as a shape loses its words, so it is cropped to its marks and stands on one line with the others.
+      await page.evaluate(() => {
+        for (const svg of document.querySelectorAll('.is-thumbs svg')) {
+          const marks = [...svg.querySelectorAll('rect, path, circle, line')].filter((el) => !el.closest('.cx-grid, .cx-ygrid, .cx-leader') && !/cx-(grid|leader|ground)/.test(el.getAttribute('class') ?? '')).map((el) => el.getBBox()).filter((q) => q.width + q.height > 0);
+          const x0 = Math.min(...marks.map((q) => q.x)) - 4, y0 = Math.min(...marks.map((q) => q.y)) - 4, x1 = Math.max(...marks.map((q) => q.x + q.width)) + 4, y1 = Math.max(...marks.map((q) => q.y + q.height)) + 2;
+          svg.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+          svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+        }
+      });
       // Fit the title: the largest size that keeps it within three lines and its column, and the title with its line
       // clear of the kicker above and the foot below.
       const fit = await page.evaluate(() => {

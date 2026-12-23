@@ -140,7 +140,7 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - Math
       // words leave, the canvas takes more units (its text 4 to 15% smaller, never under 32 px), and past that the card is
       // refused rather than drawn small in the middle (December 23, 2026; the site-ten review, round 4).
       const draw = (spec, w) => renderToStaticMarkup(React.createElement(ChartSvg, { spec, label: art.label, units: 'mi', w, fit: Math.floor(((box.h - 2) * w) / box.w) }));
-      const wide = shape === 'wide', units = wide ? [1, 1.05, 1.1].map((k) => Math.round((art.wideUnits ?? 260) * k)) : TALL_UNITS;
+      const wide = shape === 'wide', units = wide ? [1, 1.05, 1.1, 1.15].map((k) => Math.round((art.wideUnits ?? 260) * k)) : TALL_UNITS;
       let markup = '';
       for (const w of units) { markup = draw(wide ? art.wide ?? art.spec : art.spec, w); if (heightOf(markup) * (box.w / w) <= box.h + 1) break; }
       return markup;

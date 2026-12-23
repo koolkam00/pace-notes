@@ -114,6 +114,7 @@ p { margin: 0; }
 /* A table of three columns, or one with column heads: the ages with the men's and the women's times. */
 .sc-rows .is-head th { height: 52px; font-size: 26px; color: var(--ink-3); }
 .sc-rows .is-head th + th { text-align: right; }
+.sc-rows th { white-space: nowrap; }
 .sc-rows.is-wide-rows td { padding-left: 24px; white-space: nowrap; }
 /* A strip under the words, across the card: the finish-time counts, six routes, or the shapes of real charts. */
 .is-strip .sc-txt { width: 1072px; bottom: 336px; }
@@ -123,10 +124,13 @@ p { margin: 0; }
 .is-routes figure { margin: 0; width: 158px; }
 .sc-art.is-routes svg { width: 158px; }
 .is-routes figcaption { margin-top: 12px; text-align: center; font: 500 26px/1.2 var(--sans); color: var(--ink-2); }
-.sc-art.is-thumbs { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); gap: 22px 36px; justify-content: stretch; }
+.sc-art.is-thumbs { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); gap: 44px; justify-content: stretch; }
+.sc-art.is-thumbs.is-of5 { grid-template-columns: repeat(5, 1fr); gap: 36px; }
+.sc-art.is-thumbs svg { height: 176px; }
 .is-thumbs text, .is-thumbs .cx-grid { display: none; }
 .is-list p { padding: 17px 0; border-top: 2px solid var(--rule-strong); font: 440 34px/1.2 var(--serif); color: var(--ink); }
 .is-list p:first-child { border-top: 0; }
+.sc-unit.is-field { fill: var(--ink-3); }
 .sc-end.is-lit { fill: var(--signal-ink); font-weight: 600; }
 .sc-rows .is-lit th { color: var(--ink); }
 .sc-rows .is-lit td { color: var(--signal-ink); }
