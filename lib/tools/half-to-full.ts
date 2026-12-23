@@ -179,7 +179,7 @@ export function paceGapText(extraSeconds: number, units: UnitSystem): string {
 /**
  * A goal page's "The half marathon before" lines (forward-consistent: H is the slowest published window whose median
  * marathon is under the goal, so the predictor at H shows a median under it and at H + 1 minute does not). The heading
- * names the half and states no reading. It had led with the share of that window's marathons under the goal ("After a
+ * names the half and states no reading, so none of it is set as one (no accent; December 23, 2026). It had led with the share of that window's marathons under the goal ("After a
  * 1:48 half marathon, 51% of marathons came in under 4:00."), a reading with no guard of its own, in the form the story
  * withdrew at 1:45 when the verified halves' share missed the pooled one by more than 5 points; at the goal pages' halves
  * the verified halves' shares are 63% to 75% against 51% to 60% (round 4 review, October 31, 2026). The window's typical
@@ -195,7 +195,7 @@ export function paceGapText(extraSeconds: number, units: UnitSystem): string {
 export function goalLines(goal: HalfGoal): { lead: string; range: string; link: string; linkText: string } {
   const H = floorHM(goal.all.h);
   return {
-    lead: `Marathons after a *${H}* half marathon.`,
+    lead: `Marathons after a ${H} half marathon.`,
     range: `The typical one took ${floorHM(goal.all.q50)}; 8 in 10 took ${floorHM(goal.all.p10)} to ${floorHM(goal.all.p90)}.`,
     link: `/tools/predictor?d=half&t=${H}:00`,
     // Not the heading's words again: the link names the tool it opens and the half it opens on.

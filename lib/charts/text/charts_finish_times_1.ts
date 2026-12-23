@@ -37,7 +37,7 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'seconds-before-the-mark': {
-    title: 'The crowd thins just before 3:00',
+    title: 'The last ten seconds before 3:00 are quieter',
     takeaway: (v) => ({
       guard: n(v.drop) > 0.1,
       headline: `The last ten seconds before 3:00 held *${pct(n(v.drop))} fewer* finishes than the first ten seconds of 2:59.`,

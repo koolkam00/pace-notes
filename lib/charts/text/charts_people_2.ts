@@ -33,17 +33,18 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'sixties-beat-the-young-median': {
-    title: 'At 60–64, a fifth beat the young median',
+    title: 'At 60–64, almost 1 in 4 beat the young median',
     // The title while the guard fails (November 14, 2026: it fails on the combined release; the reading and its
     // guard are unchanged and return when the data meet them).
     neutral: "Men's finishes against the 25–34 median",
     takeaway: (v) => ({
-      // The title says "a fifth": the guard holds the share between a fifth and a quarter.
+      // December 23, 2026: the title says "almost 1 in 4" (it was "a fifth", over a page that says 23%), so the guard
+      // holds the share where it rounds to 22% or more and stays under a quarter.
       // November 19, 2026 (pace-notes-marathon-half-20261113-1113): the exact-age races are six, not five: Los Angeles and
       // Oklahoma City record exact ages and Auckland has no counted edition. The pin moves to the count the data give
       // (lead's ruling on the eleven fallbacks: a typed count, not a judgment of the claim); the headline names the races
       // from the data.
-      guard: n(v.m6064) > 0.2 && n(v.m6064) < 0.25 && n(v.races_n) === 6,
+      guard: n(v.m6064) >= 0.215 && n(v.m6064) < 0.25 && n(v.races_n) === 6,
       // November 19, 2026: the six race names took the card past three lines; the sentence after them is shorter
       // (same numbers, same guard).
       headline: `In ${raceCount(v.races)} races, *${pct(n(v.m6064))}* of men's 60–64 finishes came in under the men's 25–34 median.`,
@@ -51,7 +52,7 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'even-pace-paradox': {
-    title: 'Women pace evenly more often than men',
+    title: 'At equal times, women pace more evenly',
     takeaway: (v) => ({
       guard: n(v.ratio) > 1.5 && n(v.weight) >= 100 && n(v.women_pooled) < n(v.men_pooled),
       headline: `At the same finish time, *${pct(n(v.women), 1)}* of women's finishes were even-paced against ${pct(n(v.men), 1)} of men's.`,

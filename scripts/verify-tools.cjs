@@ -1982,7 +1982,8 @@ if (fs.existsSync(path.join(__dirname, '..', 'public/data/insights/manifest.json
     for (const g of linked.goals) {
       const want = GOALS[g.goal_s];
       const lines = htf.goalLines(g);
-      assert.equal(lines.lead, `Marathons after a *${want.H}* half marathon.`);
+      // 2026-12-23: no accent on the half: orange italics mark a finding, and this heading states none.
+      assert.equal(lines.lead, `Marathons after a ${want.H} half marathon.`);
       // A heading with no reading: no share, no "typical", no "under" (rule 13: a figure states a reading only under a
       // guard of its own, and this panel has none).
       assert.doesNotMatch(lines.lead, /%|\btypical\b|\bunder\b|\bcame in\b/, `${g.goal_s}: the lead states a reading: ${lines.lead}`);
@@ -2033,7 +2034,8 @@ if (fs.existsSync(path.join(__dirname, '..', 'public/data/insights/manifest.json
     // as a node, so the goal pages ship none of its code as script.
     const goalSrc = fs.readFileSync(path.join(ROOT, 'components/half/HalfBefore.tsx'), 'utf8');
     assert.doesNotMatch(goalSrc, /^['"]use client['"]/m, 'The half before is a server component'); ok();
-    for (const needle of ['id="goal-pace-half"', 'data-half-scope="linked"', 'goalLines(goal)', 'NOT_A_PREDICTION', '<ScopeTag />', 'records linked by name', 'The half marathon before', '{lines.linkText}']) { assert.ok(goalSrc.includes(needle), `HalfBefore: ${needle}`); ok(); }
+    // 2026-12-23: one block, its kicker gone ("The half marathon before" said the heading's words again); both chips stay required.
+    for (const needle of ['id="goal-pace-half"', 'data-half-scope="linked"', 'goalLines(goal)', '{lines.range} <span className="nowrap">{NOT_A_PREDICTION}</span></p>', '<ScopeTag />', '<DistanceTag />', 'records linked by name', '{lines.linkText}']) { assert.ok(goalSrc.includes(needle), `HalfBefore: ${needle}`); ok(); }
     assert.doesNotMatch(goalSrc, /lines\.sexes|goal\.[FM]\b/, 'The half before draws no recorded women\'s or men\'s boundary'); ok();
     assert.doesNotMatch(goalSrc.slice(goalSrc.indexOf('function HalfBefore')), /\baim for\b|\bneed\b|\btarget\b/i, 'The half before never says aim for, need or target'); ok();
     const goalRoute = fs.readFileSync(path.join(ROOT, 'app/tools/marathon-pace/[goal]/page.tsx'), 'utf8');
