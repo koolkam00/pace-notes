@@ -222,7 +222,7 @@ async function units() {
   assert.doesNotMatch(view.slice(0, view.indexOf('runner-possible-block')), /data-link-tier="high"/, 'An own row with High shows no link words');
   // November 20, 2026 (review m10): the key line is said once, above both lists, counted over both lists' own results.
   assert.equal(occurrences(view, 'class="runner-list-key"'), 1, 'One key line for the profile'); ok(view.indexOf('runner-list-key') < view.indexOf('data-distance="marathon"'), 'The key line stands above both lists');
-  const mixedLinks = { ...profile, races: [linked(race(40, 0, 300)), linked(race(41, 2, 280), '3')] };
+  const mixedLinks = { ...profile, races: [linked(race(40, 0, 300)), linked(race(45, 1, 290)), linked(race(41, 2, 280), '3')] };
   const mixedView = html(h(ProfileView, { profile: mixedLinks, manifest, opened: 'José Smith', selected: new Set(), onToggle: () => {} }));
   assert.match(mixedView, /Link confidence<\/a>: High unless the row says otherwise\./); assert.match(mixedView, /data-link-tier="medium"/);
   const allMedium = html(h(ProfileView, { profile: { ...profile, races: [linked(race(40, 0), '3'), linked(race(41, 2), '3')] }, manifest, opened: 'José Smith', selected: new Set(), onToggle: () => {} }));
@@ -360,7 +360,7 @@ async function units() {
   assert.doesNotMatch(alonePanel, /runner-races|runner-ineligible/, 'The record is not listed again under its panel');
   const heldPanel = render([held]).replace(/<!-- -->/g, '');
   // December 23, 2026 (review round 4): "The producer holds this edition for review" was the policy's sentence; the panel says it plainly, and its label links to the definition.
-  assert.doesNotMatch(heldPanel, /Only the finish was recorded|producer|pooled/); assert.doesNotMatch(heldPanel, new RegExp(HELD)); assert.match(heldPanel, /so there is no pacing to show\./); assert.match(heldPanel, /href="\/methodology#edition-tiers"/);
+  assert.doesNotMatch(heldPanel, /Only the finish was recorded|producer|pooled/); assert.doesNotMatch(heldPanel, new RegExp(HELD)); assert.match(heldPanel, /Too few checkpoint times were recorded to show the pacing\./, 'No checkpoint times in this edition'); assert.match(html(h(RecordedDetails, { race: { ...race(23, 0, 300, { status: 6, eligible: false, counted: false, reason: HELD }), edition: 1 }, manifest: { ...manifest, editions: editions.map(e => e.index === 1 ? { ...e, tier: 3 } : e) } })), /This race’s results are still being checked, so there is no pacing to show\./, 'and one that has them, held'); assert.match(heldPanel, /href="\/methodology#edition-tiers"/);
   assert.doesNotMatch(render([race(73, 5)]), /tools\/compare/, 'A half has no marathon door');
   assert.doesNotMatch(alonePanel + heldPanel, /Fastest selected eligible finish|Average pace|[0-9]:[0-5][0-9]\/(?:mi|km)|runner-peer|finish-percentile/, 'Records without a pacing view invent no figure');
 
