@@ -8,10 +8,6 @@ import ShareRow from '@/components/share/ShareRow.client';
  * has (components/share/ShareRow.client.tsx): a row of its own on a phone, the right end of the table's row from 900 px,
  * with the opened table under the one row (share.css). Without JavaScript the table shows and the buttons go (app/layout.tsx
  * NO_SCRIPT_STYLE); the image stays a link.
- *
- * From December 19 to 22, 2026 the page carried a share section with the card's picture under this row, so the chart
- * stood on the page twice; then for a few hours of December 22 the verbs shared the table's row, in another order and
- * another form than the share row of every other page (the site-ten review, round 3).
  */
 export default function FrameActions({ rows, table, share }: {
   /** The table twin and its row count. */
