@@ -156,8 +156,9 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   assert.match(goal, /^<div class="goalfield plan-goal"><div class="goalfield-top"><label for="g">Goal time<\/label><span>hours : minutes<\/span><\/div>/, 'the label leads, with the figure\'s groups');
   assert.match(goal, /<button type="button" aria-label="One minute quicker"><span aria-hidden="true">−<\/span><\/button><input id="g" inputMode="decimal" autoComplete="off" spellCheck="false" enterKeyHint="done" placeholder="4:00" aria-describedby="g-hint" value="4:00"\/>/i, 'the − button, then a labelled input with a numeric keypad, described by its hint');
   assert.match(goal, /<button type="button" aria-label="One minute slower"><span aria-hidden="true">\+<\/span><\/button><\/div>/, 'the + button closes the row');
-  // 2026-12-19: one hint wording on every goal field ("Type 4, 345 or 3:59:30", the planner's); the range is in the message.
-  assert.match(goal, /<p class="goalfield-hint" id="g-hint">Type 4, 345 or 3:59:30<\/p>/, 'the hint says what is taken');
+  // 2026-12-19: one hint wording on every goal field (the planner's); the range is in the message. 2026-12-23 (review
+  // round 5): "Type a time like 3:45 or 345"; it was "Type 4, 345 or 3:59:30", which did not say what 4 or 345 stand for.
+  assert.match(goal, /<p class="goalfield-hint" id="g-hint">Type a time like 3:45 or 345<\/p>/, 'the hint says what is taken');
   assert.match(goal, /<span class="sr-only" role="status"><\/span>/, 'the polite live region is in the page, empty');
   assert.doesNotMatch(goal, /aria-invalid/, 'a value from the parent is never flagged');
   // The ends of the range: the button that would leave it is aria-disabled, never removed.
@@ -196,7 +197,9 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   const home = require('../lib/home.ts');
   // 2026-12-23 (site-ten review round 4): two messages, each led by its reason: the planner's limits for a time it read
   // outside them, the planner's hint for text that is no time. Until then one sentence held both.
-  assert.deepEqual(home.HOME_GOAL_PROBLEMS, { range: 'Goals run from 1:30 to 8:00.', unread: 'Type 4, 345 or 3:59:30.' });
+  assert.deepEqual(home.HOME_GOAL_PROBLEMS, { range: 'Goals run from 1:30 to 8:00.', unread: 'Type a time like 3:45 or 345.' });
+  // The two examples are one time, and the forms the hint no longer names are still read.
+  assert.deepEqual(['3:45', '345', '4', '3:59:30'].map((t) => plan.readPlanGoal(t).seconds), [13500, 13500, 14400, 14370]);
   assert.equal(home.HOME_GOAL_PROBLEMS.unread, `${plan.GOAL_HINT}.`);
   assert.match(read('components/home/HomeDoors.tsx'), /problemWords=\{HOME_GOAL_PROBLEMS\}/);
   assert.match(read('components/home/PlanFormUnits.tsx'), /mark\(read === null \? 'unread' : 'range'\)/);

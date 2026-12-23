@@ -82,7 +82,8 @@ const offered = new Set([...goalFile.courses, ...goalFile.screens.start_offset, 
 ok(!('courses' in figures), 'the rows give one count for Courses, not two');
 // 2026-12-22 (review round 2): the Find a runner row gives the year of the earliest race in the name search; it repeated
 // the dek's count of finishes, the third time on one page. 2026-12-23 (review round 4): the year over "earliest results"
-// ("since 1972" over "race results" read back to front, and no other row has a word before its figure).
+// ("since 1972" over "race results" read back to front, and no other row has a word before its figure); review round 5:
+// over "first year of results", so the bare year in a column of quantities reads as a date.
 const lookup = JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(path.join(ROOT, 'public/data/runners/editions.json.gz'))));
 eq(figures.earliest, [...lookup.y].sort((a, b) => a - b)[0], 'the earliest race of the name search\'s editions');
 ok(lookup.y.length === lookup.sr.length && Number.isInteger(figures.earliest) && figures.earliest > 1896 && figures.earliest < 2027, 'a year');
@@ -196,7 +197,7 @@ if (process.argv.includes('--build')) {
     `recorded splits of ${thousands(figures.finishes)} marathon finishes`,
     `Plan this race · ${figures.pace.mi} /mi`,
     `${figures.pace.mi} per mile for ${figures.goal}`,
-    `${figures.earliest} earliest results`,
+    `${figures.earliest} first year of results`,
     `${pctText} finish after ${figures.goal}`,
     `Each race year by year, some with hills, weather and pacing ${thousands(figures.marathons)} marathons`,
     `${figures.chapters} chapters`,

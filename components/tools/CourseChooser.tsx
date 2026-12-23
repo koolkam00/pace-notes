@@ -255,7 +255,7 @@ export default function CourseChooser({ sha, screened }: {
           <GoalField className="course-chooser-goal" id="course-chooser-goal" value={typed} {...fieldRange}
             step={step * 60} stepNames={[`${step} minutes quicker`, `${step} minutes slower`]} stepStart={DEFAULT_GOAL * 60} result="courses"
             onChange={(sec) => { if (sec !== null) setQ({ goal: fmtGoal(sec) }); }}
-            hint={`Type 4 or 345, from ${hm(range[0])} to ${hm(range[1])} in ${step}-minute steps`} />
+            hint={`Type 3:45 or 345, from ${hm(range[0])} to ${hm(range[1])} in ${step}-minute steps`} />
           {note ? <p className="tool-field-hint">{note}</p> : null}
         </form>
 
