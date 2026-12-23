@@ -184,6 +184,9 @@ export function filterRows(rows: readonly RunnerMatch[], typed: string, editions
 /** More matches than one page: the results offer a field for the race or the year. */
 export const FILTER_ABOVE = RUNNER_PAGE_SIZE;
 
+// The opened profile's races come in this script too (RunnerSearch): one request, and no module of its own.
+export { default as ProfileView } from './ProfileView';
+
 /**
  * What a search found: how many, the race filter where they fill more than a page, the rows and their pages, and what
  * could not be listed. The race or year typed filters the rows already on this device as it is typed: it is a typed

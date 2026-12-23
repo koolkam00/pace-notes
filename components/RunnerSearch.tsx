@@ -24,10 +24,9 @@ import { CompareDoor, EditionLabels, NO_COPIES, RecordedDetails, analysed, finis
 // that render them. What a search lists, and a profile's races, are loaded with the first search, not with the page (its first-load budget).
 export { RunnerRecordDetails, RecordedDetails } from './runner/records';
 const loadResults = () => import('./runner/SearchResults');
-const loadProfile = () => import('./runner/ProfileView');
 const failed = () => ({ default: () => <p className="runner-note" role="alert">The list didn’t load. Reload the page to try again.</p> });
 const SearchResults = lazy(() => loadResults().catch(failed));
-const ProfileView = lazy(() => loadProfile().catch(failed));
+const ProfileView = lazy(() => loadResults().then(module => ({ default: module.ProfileView })).catch(failed));
 /** A row's identity on the page (as matchKey in runner/SearchResults.tsx): its profile and its spelling. */
 const matchKey = (row: RunnerMatch): string => `${row.shard}:${row.position}:${row.name}`;
 
@@ -165,7 +164,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
     const controller = new AbortController(); searchController.current = controller;
     setAside(); setProfile(null); setOpened(null); setProfileLoading(null); setProfileError(''); setResult(null); setAllow(kept?.runnerAllow ?? {}); setMoreLoading(false); setPage(0); setFilter(''); setBackTo(null); setConfirmed(null); setReporting(null); setSearchError(''); setListOpen(true); setFormOpen(false);
     if (!normalizeRunnerName(value)) { setSearched(''); setSearchLoading(false); return; }
-    void loadResults().catch(() => {}); void loadProfile().catch(() => {});
+    void loadResults().catch(() => {});
     setSearched(value.trim()); setSearchLoading(true);
     trackAnalytics('runner_search_submitted', {});
     try {

@@ -5,11 +5,15 @@ import { TierTerm } from '@/components/ui/TierTag';
 import { getHalfRaceManifest, readHalfRaces } from '@/lib/half-server';
 import { dataHref } from '@/components/methods/shared';
 import { HALF_NAME, HALF_PATH } from './HalfPage';
+import { tierWords } from '@/lib/tiers';
 import { RaceFold } from './HalfRaceRows';
 import HalfRacesAll from './HalfRacesAll.client';
 
 export const HALF_RACES_PATH = '/half/races';
 export const HALF_RACES_NAME = 'Half marathon races';
+
+/** "Weaker-source": what the tier's name adds to "Verified", in the module's own words (lib/tiers.ts). */
+const WEAKER = tierWords('stamped_weaker_source').split(', ')[1].replace(/^w/, 'W').replace(' ', '-');
 
 /**
  * /half/races: every half marathon race with results, year by year (docs/HALF_MARATHON.md, rule R6; the files of
@@ -44,7 +48,7 @@ export default function HalfRaces() {
         <section id="listed" className="beat story-beat" aria-labelledby="listed-title" data-beat="Three or more verified years">
           <div className="beat-head">
             <h2 id="listed-title" className="index-group-title">Races with {directory.full_list.min_verified_editions === 3 ? 'three' : directory.full_list.min_verified_editions} or more verified years</h2>
-            <p className="story-beat-dek">Weaker-source years count too. Open a race for its years.</p>
+            <p className="story-beat-dek">{WEAKER} years count too. Open a race for its years.</p>
           </div>
           <div className="half-race-folds">{full.map((race) => <RaceFold key={race.label} race={race} codes={directory.codes} />)}</div>
         </section>
