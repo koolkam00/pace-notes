@@ -886,7 +886,7 @@ function main() {
   const quoted = [...summary.notes.hold, ...summary.notes.release];
   const unescape = (text) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   const foldText = unescape(fold);
-  for (const note of quoted) ok(foldText.includes(`<span>${note.label} ${note.year}</span>`) && foldText.includes(`<q>${note.note}</q>`), `#edition-tiers quotes the producer's note on ${note.label} ${note.year}`);
+  for (const note of quoted) ok(foldText.includes(`<span>${note.label} ${note.year}</span>`) && foldText.includes(`<q>${note.note}</q>`), `#edition-tiers quotes the release's note on ${note.label} ${note.year}`);
   eq((fold.match(/<li>/g) || []).length, quoted.length, '#edition-tiers quotes every note of the race summary, and no other');
   ok(/counted/i.test(tiersHtml) && /tick/.test(linksHtml), 'the definitions say what counted means and that a visitor may tick a possible match');
   const hrefs = [...methods.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
@@ -894,6 +894,17 @@ function main() {
   const definitions = read('components/methods/MethodsDefinitions.tsx');
   const at = (text) => definitions.indexOf(text);
   ok(at('<MethodsTiers />') > at('<Definition id="evidence"') && at('<MethodsTiers />') < at('<Definition id="percentiles"') && at('<Definition id="evidence"') > 0, 'the two definitions sit beside the evidence badges in Part 2');
+
+  // Copy editions (December 23, 2026): Part 1 gives one count of the editions set aside as copies, in Coverage and under
+  // Copy editions alike, recounted from the race list's edition file (the two had said "2" and "No edition").
+  const part1 = html(require(path.join(ROOT, 'components/methods/MethodsData.tsx')).default, {}).replace(/<!-- -->/g, '');
+  const [csvHead, ...csvRows] = read('public/data/races/editions.csv').trim().split('\n').map((line) => line.trim());
+  ok(csvHead.split(',').includes('review'), 'editions.csv has the review column');
+  const set = csvRows.filter((line) => /,copy(?:,|$)/.test(line)).length;
+  const topic = (/<details id="copy-editions"[\s\S]*?<\/details>/.exec(part1) || [''])[0];
+  eq((/after setting aside ([\d,]+) editions? that repeats?/.exec(part1) || ['', '0'])[1], String(set), '#data-coverage gives the recounted number of copy editions');
+  eq((/<p>([\d,]+) editions? repeats? another edition’s list\./.exec(topic) || ['', '0'])[1], String(set), '#copy-editions gives the same number');
+  ok(!/No edition in the current release/.test(part1), '#copy-editions never says there are none beside a count');
 
   // The design system's section says the same words and anchors.
   const doc = read('docs/DESIGN_SYSTEM.md');

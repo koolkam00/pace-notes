@@ -338,7 +338,7 @@ A card whose takeaway fails its guard is withdrawn (rule 13): the row then offer
 
 **Header (56px, page ground, hairline below).** Mark 28px + "Pace Notes" in Fraunces 1.25rem. From 1000px: "by Andrew Kam" (`--t-label`, `--ink-3`) beside the wordmark and five nav words, Inter .9375rem 500, 44px high, 12px side padding: "Plan a race", "Find a runner", "Courses", "Research", "Tools". The current page is ink with a 2px ink underline at the header's bottom edge (`aria-current="page"`). At the right the MI / KM switch (50px pill, 44px thumbs). Under 1000px the nav words are replaced by a "Menu" word button with a two-line glyph (min 88×44).
 
-**Menu (phones).** A bottom sheet over a scrim (`--scrim`), radius 24px top corners, raised ground: grab bar 40×4; "MENU" kicker and "Close" (44px); five rows (64px, hairlines): serif name 1.625rem left, grey hint right: "Splits and a pace card", "{4,124,026} finishes", "{63} race pages", "{12} chapters, {100} charts", "{12} tools" (each count is what its page lists, in the page's noun: the races `/courses` links to and the rows of `/tools`; "{28} races" and "{11} calculators" until the review of December 19, 2026); "Distances in" with "Miles / Kilometers" (50px); six small links in two columns (44px each): "Compare your finish", "Half marathon", "About", "How we know" (the methods page's one name: its H1, the footer and every door to it; "Methods & sources" until the review of December 19, 2026), "Open data", "Privacy"; one line: "Pace Notes, by Andrew Kam. Free, nothing to sign up for."
+**Menu (phones).** A bottom sheet over a scrim (`--scrim`), radius 24px top corners, raised ground: grab bar 40×4; "MENU" kicker and "Close" (44px); five rows (64px, hairlines): serif name 1.625rem left, grey hint right: "Splits and a pace card", "Search results by name" ("{4,124,026} finishes" until December 23, 2026: a count of the marathon analyses, where the page searches every result), "{63} race pages", "{12} chapters, {100} charts", "{12} tools" (each count is what its page lists, in the page's noun: the races `/courses` links to and the rows of `/tools`; "{28} races" and "{11} calculators" until the review of December 19, 2026); "Distances in" with "Miles / Kilometers" (50px); six small links in two columns (44px each): "Compare your finish", "Half marathon", "About", "How we know" (the methods page's one name: its H1, the footer and every door to it; "Methods & sources" until the review of December 19, 2026), "Open data", "Privacy"; one line: "Pace Notes, by Andrew Kam. Free, nothing to sign up for."
 
 **States.** Nav word: default `--ink-2`, hover ink, current, focus (outline, radius 10). Menu button: `aria-expanded`. Sheet: closed, opening (280ms slide from below, scrim fades 180ms), open, dragging down (follows the finger; past 30% it closes). Units: pressed state on the thumb.
 
@@ -444,3 +444,9 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *The course sentence* keeps each share on one line with its course: "The same 4:00 is ahead of / 86% of finishes in Los Angeles / and 29% in Valencia."
 - *The bracket* is "Middle 50% of finishes, {3:41} to {4:52}", with no tick for the median.
 - *The goal field*, emptied and left, takes its last time back with no message.
+
+**December 23, 2026 (review round 4, section 9 and the information pages).**
+
+- *Units switch:* the chosen side is a flat pill in a 1 px edge, with no shadow, in the header, the menu and every segmented control.
+- *Find a runner* in the menu and on the 404 says what the page does, "Search results by name".
+- *Door rows:* one look on every page, a serif name, one grey line, one grey arrow.

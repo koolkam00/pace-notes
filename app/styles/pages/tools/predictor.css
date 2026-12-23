@@ -112,7 +112,7 @@
   .predictor-linked-group > .tool-choice.seg { display: flex; flex-direction: column; flex: 1 1 100%; width: 100%; overflow: visible; border-radius: var(--r-md); }
   .predictor-linked-group .seg-btn { width: 100%; min-width: 0; min-height: 44px; white-space: normal; text-align: center; }
   .predictor-linked-group .seg-btn::after { inset: 0; }
-  .predictor-linked-group .seg-btn[aria-pressed='true'] { background: var(--control-thumb); box-shadow: var(--shadow-raise), 0 0 0 1px var(--rule); }
+  .predictor-linked-group .seg-btn[aria-pressed='true'] { background: var(--control-thumb); box-shadow: 0 0 0 1px var(--rule-strong); }
 }
 .predictor-linked-not { font-size: var(--t-small); font-weight: 600; line-height: 1.5; color: var(--ink); }
 .predictor-linked-more { font-size: var(--t-small); line-height: 1.5; }
