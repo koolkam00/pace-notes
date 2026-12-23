@@ -59,15 +59,24 @@ module.exports = function shareSets(kit) {
    * The route over its elevation profile, drawn for a box of w x h image pixels, the one layout every course card has
    * (December 22, 2026): the route north up, centred in the room above, as large as its own proportions allow, and the
    * profile across the full width under it. Where the start and the finish fall on one another the start is a ring
-   * around the finish, so neither hides the other. A course too flat for its profile to read says its climb in words.
+   * around the finish, so neither hides the other. Every profile says its climb in words, over its own line where the words
+   * stand (a profile that reads the water under a bridge has none).
    */
   function courseSvg(art, w, h, shape) {
     const wide = shape === 'wide', side = !wide && routeColumn(art), fs_ = wide ? 26 : 32, sw = wide ? 5 : 7;
     // The profile keeps the course page's own height scale, so a flat course's is a low ripple: its climb is written on it.
     const labels = fs_ * 1.75, pad = sw * 3, profH = side ? PROFILE : Math.round(h * (wide ? 0.22 : 0.2));
     const most = Math.max(...art.profile.map((p) => p[1])), drawn = most * (profH - sw), gap = Math.round(wide ? h * 0.05 : 24);
-    const base = h - labels, words = art.climb ? fs_ * 1.5 : 0, R = { x: side ? w - side : 0, w: side || w, h: base - drawn - words - gap };
-    const rw = Math.min(R.w - pad * 2, (R.h - pad * 2) * art.ratio), rh = rw / art.ratio, rx = R.x + (R.w - rw) / 2, ry = (R.h - rh) / 2;
+    const base = h - labels;
+    // The climb stands at the left, over the highest point of the profile under it, so it never touches the line.
+    const long = art.climb ? art.climb.length * fs_ * 0.56 : 0, under = art.climb ? Math.max(...art.profile.filter(([x]) => x * w <= long + fs_).map((p) => p[1])) * (profH - sw) + fs_ * 0.6 : 0;
+    // The route has the room over the profile; over the climb's words too, where it is wide enough to stand above them.
+    const place = (over) => {
+      const R = { x: side ? w - side : 0, w: side || w, h: base - Math.max(drawn, over) - gap };
+      const rw = Math.min(R.w - pad * 2, (R.h - pad * 2) * art.ratio), rh = rw / art.ratio;
+      return { rw, rh, rx: R.x + (R.w - rw) / 2, ry: (R.h - rh) / 2 };
+    };
+    const beside = place(0), { rw, rh, rx, ry } = !art.climb || beside.rx > long + fs_ ? beside : place(under + fs_);
     const pt = ([x, y]) => [rx + x * rw, ry + y * rh];
     const s2 = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
     const routeD = art.route.map((p, i) => `${i ? 'L' : 'M'}${s2(pt(p))}`).join('');
@@ -79,7 +88,7 @@ module.exports = function shareSets(kit) {
 <path class="sc-route" stroke-width="${sw}" d="${routeD}"/>
 ${start}
 <circle class="sc-finish" cx="${F[0].toFixed(1)}" cy="${F[1].toFixed(1)}" r="${dot}"/>
-${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - Math.max(...art.profile.filter(([x]) => x * w <= art.climb.length * fs_ * 0.56).map((p) => p[1])) * (profH - sw) - fs_ * 0.55).toFixed(1)}">${art.climb}</text>` : ''}
+${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - under).toFixed(1)}">${art.climb}</text>` : ''}
 <path class="sc-prof-fill" d="M${prof.join('L')}L${w} ${base}L0 ${base}Z"/>
 <path class="sc-prof-line" stroke-width="${sw * 0.7}" d="M${prof.join('L')}"/>
 <line class="sc-prof-base" stroke-width="2" x1="0" x2="${w}" y1="${base}" y2="${base}"/>
@@ -90,12 +99,14 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - Math
 
   const PROFILE = 170;
   /**
-   * On a portrait card a route about as tall as it is wide, or taller, stands in a column of its own at the right, from the
-   * race's name down to the profile, beside the words; under them it had been a thumbnail (Chicago's 28 miles in 130 px;
-   * the site-ten review, round 4, December 23, 2026). The column's width, or 0 for a wide route, which stands under them.
+   * On a portrait card a tall thin route (under 0.6 of its height wide: Chicago, Gold Coast, New York, Sydney) stands in a
+   * column of its own at the right, from the race's name down to the profile, beside the words; under them it had been a
+   * thumbnail (Chicago's 28 miles in 130 px; the site-ten review, round 4). Every other route stands under the words at
+   * their full width: in the column a squarish one was small and forced the sentence onto five short lines, so half the
+   * set read as another design (round 5, December 23, 2026). The column's width, or 0.
    */
   function routeColumn(art) {
-    return art?.kind === 'course' && art.ratio < 1.15 ? Math.round(Math.max(260, Math.min(436, 760 * art.ratio + 42))) : 0;
+    return art?.kind === 'course' && art.ratio < 0.6 ? Math.round(Math.max(260, Math.min(436, 760 * art.ratio + 42))) : 0;
   }
 
   /** Words on lines of at most `n` letters. */
@@ -336,6 +347,16 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - Math
       for (const t of texts) {
         const n = points.filter(([x, y]) => inside(t, x, y)).length;
         if (n >= (mark.tagName === 'circle' ? 3 : 4)) out.push(`"${t.s}" stands on a ${mark.tagName === 'circle' ? 'dot' : 'line'}`);
+      }
+    }
+    // A name set on the axis cuts the line out behind it: every note keeps its whole letters clear of a level axis (December
+    // 23, 2026, review round 5: "25 to 45: +7 min" on chart 19, "10% quicker to 15K" on 65, "+0:45 at 40K" on 14).
+    for (const axis of art.querySelectorAll('svg line.cx-axis')) {
+      const a = axis.getBoundingClientRect();
+      if (a.width < 40) continue;
+      for (const n of art.querySelectorAll('svg text.cx-note, svg text.has-halo')) {
+        const r = n.getBoundingClientRect(), y = (r.top + r.bottom) / 2;
+        if (r.left < a.right && r.right > a.left && Math.abs(y - a.top) < r.height * 0.5) out.push(`"${n.textContent}" cuts the axis`);
       }
     }
     // A row label must end before the mark it names begins: a bar drawn over its label hides the end of it.

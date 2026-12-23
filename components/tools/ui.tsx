@@ -141,9 +141,8 @@ export function ShareBar({ print = false, extra }: { print?: boolean; extra?: Re
   const { copied, copy } = useCopyLink();
   return (
     <div className="tool-share share-bar no-print">
-      {/* The page's own action first (the pace band's print), then Print, then Copy link, the same underlined text
-          action it is on the planner and on every result card (December 19, 2026: it was a pill here, ahead of the
-          primary button). */}
+      {/* The page's own action first (the pace band's print), then Print, then Copy link, the share row's plain
+          word at the right end (December 23, 2026). */}
       {extra}
       {print ? <button type="button" className="btn btn-secondary" data-not-edit onClick={() => window.print()}>Print</button> : null}
       <span className="tool-copy"><button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button></span>
@@ -153,9 +152,8 @@ export function ShareBar({ print = false, extra }: { print?: boolean; extra?: Re
 }
 
 /**
- * Copy link under the answer it shares: the share verb (components/share/ShareRow.client.tsx) as a
- * 48 px text button at the left edge, the same on every tool (December 22, 2026; before it sat inside four tools' night
- * cards, at the right, and as a smaller link elsewhere). `.share-bar` keeps it out of the count of edits.
+ * Copy link under the answer it shares: the share row every page has (share.css; components/share/ShareRow.client.tsx)
+ * with its one verb, a ruled cell on a phone, a plain word at the right edge from 900 px (December 23, 2026). `.share-bar` keeps it out of the count of edits.
  */
 export function CopyLink() {
   const { copied, copy } = useCopyLink();

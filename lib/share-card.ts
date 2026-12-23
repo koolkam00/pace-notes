@@ -53,7 +53,7 @@ export type ShareArt =
   | { kind: 'units'; cols: number; parts: { n: number; tone: 'signal' | 'ink' | 'quiet'; label: string }[] }
   /** The route's outline (points in its own box, 0 to 1, with the box's width over its height) above the elevation
    *  profile (x along the distance, y from the foot of the height scale, both 0 to 1). */
-  | { kind: 'course'; route: [number, number][]; ratio: number; profile: [number, number][]; ends: [string, string]; /** The route's climb, said in words where the profile is too flat to read ("249 ft of climb"). */ climb: string | null };
+  | { kind: 'course'; route: [number, number][]; ratio: number; profile: [number, number][]; ends: [string, string]; /** The route's climb in words ("249 ft of climb"); null where the profile reads the water under a bridge. */ climb: string | null };
 
 export type ShareCardModel = {
   /** "charts/12", "stories/round-numbers", "courses/boston": the card's name in file paths and stamps. */
@@ -368,10 +368,10 @@ export function courseArt(page: CoursePageData): ShareArt | null {
   const foot = scaleMetres(scale[0], 'mi'), top = scaleMetres(scale[scale.length - 1], 'mi');
   const profile = inst.profile.m.map((m, i) => [r4(Math.min(1, (i * inst.profile.step) / inst.profile.len)), r4((m - foot) / (top - foot))] as [number, number]);
   if (profile[profile.length - 1][0] < 1) profile.push([1, profile[profile.length - 1][1]]);
-  // Under a third of the height scale the profile is a ripple along its own foot: the route's climb is said in words, the
-  // same sum the course page prints. Context only, never a reading (AGENTS rule 6).
-  const relief = Math.max(...profile.map((p) => p[1])) - Math.min(...profile.map((p) => p[1]));
-  const climbed = relief < 0.34 && !profileUnderWater(page) ? routeClimb(page) : null;
+  // The route's climb is said in words on every profile, the same sum the course page prints: a height without a figure
+  // or a scale says nothing (December 23, 2026, review round 5: only the flat courses had it, and the hilly ones, where it
+  // matters most, looked unfinished beside them). Context only, never a reading (AGENTS rule 6).
+  const climbed = profileUnderWater(page) ? null : routeClimb(page);
   const climb = climbed ? `${Math.round(climbed.gain_m / 0.3048).toLocaleString('en-US')} ft of climb` : null;
   return { kind: 'course', climb, route, ratio: r4(w / h), profile, ends: ['Start', `Finish, ${(MARATHON_KM / KM_PER_MILE).toFixed(1)} mi`] };
 }

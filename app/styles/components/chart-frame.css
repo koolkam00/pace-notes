@@ -363,10 +363,7 @@
    900 px it is the one row of the frame's actions, the share verbs at its right end (share.css) and the mark beside its
    words. A row that leads to the tables at the page's foot has a down arrow in place of the plus. */
 .page-acts { display: grid; grid-template-columns: minmax(0, 1fr); max-width: var(--measure-figure); margin-top: var(--s-4); }
-.page-acts > .is-lone { grid-area: 1 / 1; justify-self: end; z-index: 1; }
 .page-acts > .frame-act { margin-top: 0; }
-@supports selector(:has(a)) { .page-acts > .frame-act:has(~ .is-lone) { border-bottom: 1px solid var(--rule); } }
-.page-acts > .share-row:first-child { justify-self: stretch; }
 .frame-act {
   display: flex; align-items: center; width: 100%; min-height: 52px; margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; text-align: left; cursor: pointer;
   font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1.2; color: var(--ink); white-space: nowrap; text-decoration: none;

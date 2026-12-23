@@ -86,7 +86,7 @@
 .hero-replay .replay-mats span { position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; color: var(--night-ink-3); }
 .hero-replay .replay-mats span:first-child { transform: none; }
 /* Centred under the dashed line it names, as the other mats are; at 200% zoom it ends at the plot's edge. */
-.hero-replay .replay-mats span.is-finish { left: var(--at); }
+.hero-replay .replay-mats span.is-finish { --at: 100%; left: var(--at); }
 @media (max-width: 299.98px) { .hero-replay .replay-mats span.is-finish { right: 0; left: auto; transform: none; } }
 
 /* The moment: the flag frame's sentence, two lines reserved; while the race runs on it steps down to --night-ink-3
