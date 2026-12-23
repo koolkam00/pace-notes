@@ -15,6 +15,9 @@ import { useEffect } from 'react';
  * skips the animation (info.css, values.css), and the scroll waits two animation frames for it to be drawn open (the
  * first comes before that rendering, the second after it); the mark is then removed, so the reader's own toggles
  * animate. The scroll also comes after the router's own.
+ *
+ * Before a link on the page is followed, --tabs-land says whether the phone's header will stand over the place it lands
+ * on (methodology.css): a jump up brings the header back, a jump down sends it away, and with less motion it never leaves.
  */
 export default function MethodsHash() {
   useEffect(() => {
@@ -35,18 +38,30 @@ export default function MethodsHash() {
       if (landing.length) frame = requestAnimationFrame(() => { frame = requestAnimationFrame(show); });
       else if (scroll) show();
     };
-    reveal(false);
     const changed = () => reveal(true);
     const again = (event: MouseEvent) => {
       const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
       if (link && link.getAttribute('href') === window.location.hash) requestAnimationFrame(() => reveal(true));
     };
+    const page = document.querySelector<HTMLElement>('.methods-page');
+    const still = () => document.documentElement.hasAttribute('data-motion-off') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const aim = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest('a') : null;
+      if (!page || !link?.hash || link.pathname !== window.location.pathname) return;
+      let at: Element | null = document.getElementById(link.hash.slice(1));
+      for (let node = at; node; node = node.parentElement) if (node instanceof HTMLDetailsElement && !node.open) at = node; // what is drawn of it
+      if (at && !window.matchMedia('(min-width: 1000px)').matches) page.style.setProperty('--tabs-land', still() || at.getBoundingClientRect().top < 0 ? 'var(--header-h)' : '0px');
+    };
+    if (still()) page?.style.setProperty('--tabs-land', 'var(--header-h)');
+    reveal(false);
+    document.addEventListener('click', aim, true);
     window.addEventListener('hashchange', changed);
     document.addEventListener('click', again);
     return () => {
       cancelAnimationFrame(frame);
       settle();
       window.removeEventListener('hashchange', changed);
+      document.removeEventListener('click', aim, true);
       document.removeEventListener('click', again);
     };
   }, []);

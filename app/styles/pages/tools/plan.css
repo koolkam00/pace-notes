@@ -258,7 +258,7 @@
 .pace-card-dek { margin: 0 0 var(--s-3); max-width: 30em; font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
 .pace-card-look { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); font-weight: 600; }
 .pace-card-seg .seg-btn { min-height: 44px; padding: 0 18px; font-size: .9375rem; }
-.pace-card-seg .seg-btn[aria-checked='true'] { color: var(--ink); font-weight: 600; background: var(--control-thumb); box-shadow: 0 1px 2px var(--scrim); }
+.pace-card-seg .seg-btn[aria-checked='true'] { color: var(--ink); font-weight: 600; background: var(--control-thumb); box-shadow: 0 0 0 1px var(--rule-strong); }
 .pace-card-figure { display: grid; justify-items: center; margin: 0; }
 /* A phone drawn around the picture: the picture is the whole screen, at the image's 9:16. */
 .pace-card-phone { --card-h: clamp(300px, calc(100dvh - 344px), 500px); --card-bg: var(--night); --card-ink: var(--night-ink); position: relative; width: min(calc(100% - 20px), calc(var(--card-h) * 9 / 16)); aspect-ratio: 9 / 16; border-radius: 36px; overflow: hidden; background: var(--card-bg); color: var(--card-ink);

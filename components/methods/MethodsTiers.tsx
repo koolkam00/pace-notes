@@ -32,9 +32,9 @@ import { Definition, Glyph, and, n } from './shared';
 const TIER_MEANS: Record<ShownTier, string> = {
   stamped: 'The recorded results match an independent official count of finishers, and the winner was checked.',
   stamped_weaker_source: 'The same check, against a count that was probably built from the same timing file as the results. Such a count is less independent, so the label always says so.',
-  partial: 'The producer has an official count for the edition and the recorded results do not match it. Most often part of the field is missing.',
+  partial: 'An official count exists for the edition and the recorded results do not match it. Most often part of the field is missing.',
   unverified: 'No independent count of finishers has been checked. The results are shown as their source published them.',
-  held_for_review: 'The producer is holding the edition until an open question about its results is settled. It carries no verified badge.',
+  held_for_review: 'The edition waits until an open question about its results is settled. It carries no verified badge.',
 };
 
 /**
@@ -51,7 +51,7 @@ const LINK_MEANS: Record<LinkConfidence, string> = {
   low_noage_series: 'Results with no recorded age, joined only with results of the same name in other years of the same race.',
   low_nosex: 'A result with no recorded sex, attached to the one person of that name it fits.',
   low_city_pace: 'A result that fit more than one person of its name, placed with the one who raced in the same city at a similar pace.',
-  low_carryover: 'A link from the producer’s earlier build that the current build did not make again, kept where the result still fits the person.',
+  low_carryover: 'A link from an earlier build that the current build did not make again, kept where the result still fits the person.',
 };
 
 
@@ -84,7 +84,7 @@ const CATEGORY_WORDS: Record<string, string> = {
   held_for_review: inline(TIER_WORDS.held_for_review),
   invalid_split_grid: 'whose checkpoint times fail the timing screens',
   partial_coverage: 'whose results are not close to the official count',
-  unreconciled_hold: 'whose results the producer has not matched with the official count',
+  unreconciled_hold: 'whose results have not been matched with the official count',
   selected_field: 'that hold a selected field, such as the first finishers only',
   mixed_distance_list: 'whose list mixes distances',
   incomplete_ingestion: 'whose results were only partly read',
@@ -161,9 +161,9 @@ export default function MethodsTiers() {
       <p><strong>In this release</strong>, {n(counted.editions)} editions of {n(counted.races)} races are counted, with {n(counted.finishes)} finishes. The other {n(notCountedTotal)} editions are not counted: {and(notCounted.map(([category, count]) => `${n(count)} ${CATEGORY_WORDS[category]}`))}. Of those, {n(editions.by_use.own_record.editions)} still show a runner’s own record.</p>
       <p>The <a href="#sustained-slowdown">sustained-slowdown</a> share of the counted finishes is {pct(counted.sustained_slowdown_pct)}. Without the {n(counted.editions - verified.editions)} editions with {inline(TIER_WORDS.partial)}, it is {pct(verified.sustained_slowdown_pct)} of {n(verified.finishes)} finishes in {n(verified.editions)} editions; without the {n(counted.editions - strong.editions)} editions labelled “{TIER_WORDS.stamped_weaker_source}”, {pct(strong.sustained_slowdown_pct)} of {n(strong.finishes)} finishes in {n(strong.editions)} editions.</p>
       <p>The release also names {n(editions.without_results.n)} editions for which it holds no results. They are not listed anywhere.</p>
-      <details className="fold is-sub"><summary><span className="fold-title">The producer’s notes on single editions</span><span className="fold-glyph" aria-hidden="true" /></summary>
+      <details className="fold is-sub"><summary><span className="fold-title">The release’s notes on single editions</span><span className="fold-glyph" aria-hidden="true" /></summary>
         <div className="fold-body">
-          <p>Quoted as the release gives them. Editions the producer is waiting to read again:</p>
+          <p>Quoted as the release gives them. Editions waiting to be read again:</p>
           <Notes notes={notes.hold} />
           <p>Notes on how an edition’s results were recovered or trimmed:</p>
           <Notes notes={notes.release} />
@@ -172,7 +172,7 @@ export default function MethodsTiers() {
     </Definition>
 
     <Definition id="link-confidence" term="Link confidence"
-      rule={<p>Results from different races are joined into one runner by the producer’s person links, which compare the recorded name, sex and age. Each link carries a confidence: how much stands behind it. Every linked result shows its confidence.</p>}
+      rule={<p>Results from different races are joined into one runner by links that compare the recorded name, sex and age. Each link carries a confidence: how much stands behind it. Every linked result shows its confidence.</p>}
       instrument={<><dl className="methods-badges">
         {/* From the strongest to the weakest. Each confidence as a page shows it: its words, and the pill before them where the link joins no runner.
             The confidences that join a runner stay open; the finer ones a page shows as a possible match fold below

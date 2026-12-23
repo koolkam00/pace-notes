@@ -178,6 +178,24 @@ html:has(.site-header[data-hidden]) .chart-filter { top: 0; }
 @media (forced-colors: active) { .chart-filter-chip:has(input:checked) { background: Highlight; color: HighlightText; border-color: Highlight; } }
 }
 
+/* ---------- The door row ----------
+   One row wherever a page offers another page: its name in the reading face, one grey line, one 18 px grey arrow
+   (December 23, 2026: it had been drawn three ways, the serif name of /about, a bold sans name with a heavy ink arrow on
+   the runner, report and tool pages, and the same name with a thin arrow at the index pages' foot). The sheets of those
+   pages set their row's box alone. */
+.door-text > b, .info-way-text > b, .next-door-title, .tool-handoff-text > b, .runner-rows a > b, .runner-record-door > b, .report-start b, .qrace-link-text > b, .story-tool-title {
+  font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.375rem; font-weight: 440; line-height: 1.15; letter-spacing: -.01em; text-wrap: pretty;
+}
+.door-text > span, .info-section .info-way-text > span, .next-door-line, .tool-handoff-text > span, .runner-rows a > span, .runner-record-door > span, .report-start > span > span, .qrace-link-text > span, .story-tool-line {
+  font-family: var(--sans); font-size: .9375rem; line-height: 1.38; color: var(--ink-3); text-wrap: pretty;
+}
+:is(.door, .info-way, .next-door, .tool-handoffs a, .runner-rows a, .runner-record-door, .report-start, .qrace-links a, .story-tool-link) > .arrow-icon {
+  flex: none; width: 18px; height: 18px; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out);
+}
+:is(.door, .info-way, .next-door, .tool-handoffs a, .runner-rows a, .runner-record-door, .report-start, .qrace-links a, .story-tool-link):hover > .arrow-icon { transform: translateX(3px); color: var(--ink); }
+:is(.door, .info-way, .tool-handoffs a, .runner-rows a, .runner-record-door, .report-start, .qrace-links a):hover b,
+.next-door:hover .next-door-title, .story-tool-link:hover .story-tool-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .16em; }
+
 /* ---------- The doors at an index page's foot (components/ui/Doors.tsx) ----------
    On the page's own columns: three on a desktop as its rows, two on /research as its chapters. Each a name and a short
    line of what is behind it. The footer's 64 px margin
@@ -190,15 +208,10 @@ html:has(.site-header[data-hidden]) .chart-filter { top: 0; }
 @media (min-width: 900px) { .doors { margin-top: var(--s-8); } .doors ul { column-gap: 56px; } }
 @media (min-width: 1180px) { .doors ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .research-hub .doors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .door { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; padding: 14px 0; color: var(--ink); font-family: var(--sans); font-size: 1rem; line-height: 1.3; text-decoration: none; }
-.door-text { display: grid; gap: 2px; min-width: 0; }
-.door-text > b { font-weight: 600; }
-.door-text > span { font-size: .9375rem; line-height: 1.38; color: var(--ink-2); }
+.door-text { display: grid; gap: 4px; min-width: 0; }
 .door:hover { color: var(--ink); text-decoration: none; }
-.door:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .door:active { background-color: var(--paper-sunk); }
 .door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.door-go { flex: none; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
-.door:hover .door-go { transform: translateX(3px); color: var(--ink); }
 
 /* A half reading's distance label inside a row: plain small words under the line (the row is already a link, and a
    pill would wrap in the narrow column). */

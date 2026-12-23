@@ -64,7 +64,7 @@ export default function AboutPage() {
       </section>
       <section className="info-section" aria-labelledby="about-why">
         <h2 id="about-why" className="info-h2">Why it exists</h2>
-        <p>Runners choose a pace, a goal and a course with little to go on. A finish time says how a race ended, not how it unfolded. Pace Notes shows what happened, mat by mat, so you can make your own plan.</p>
+        <p>Runners choose a pace, a goal and a course with little to go on. A finish time says how a race ended, not how it unfolded. Pace Notes shows what happened, 5K by 5K, so you can make your own plan.</p>
         <p>It describes past races. It is not a training plan or a promise of a result.</p>
       </section>
       <section className="info-section" aria-labelledby="about-how">
