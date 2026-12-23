@@ -94,7 +94,7 @@ export function MatchRows({ rows, manifest, openKey, loadingKey, onOpen, alike =
   for (const row of rows) { const last = runs[runs.length - 1]; if (last && onlyPossible(last[0]) === onlyPossible(row) && same(last[0]) === same(row) && !unsure?.has(last[0]) === !unsure?.has(row)) last.push(row); else runs.push([row]); }
   const longer = (run: RunnerMatch[]) => said !== null && !same(run[0]);
   return <>{runs.map((run, at) => <div key={matchKey(run[0])} className="runner-match-run">
-    {onlyPossible(run[0]) ? <><h3 className="runner-possible-h">{POSSIBLE_MATCHES}{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">Results that may belong to one person. Open a row to check them.</p></> : unsure?.has(run[0]) ? <><h3 className="runner-possible-h">More races than their rows name{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">One of the races may be the one you want. Open a row to check.</p></> : (said === null ? at > 0 : longer(run)) ? <h3 className="runner-possible-h">Longer names</h3> : null}
+    {onlyPossible(run[0]) ? <><h3 className="runner-possible-h">{POSSIBLE_MATCHES}{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">Results that may belong to one person. Open a row to check them.</p></> : unsure?.has(run[0]) ? <><h3 className="runner-possible-h">Runners with more races{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">Their rows do not list every race. Open one to check.</p></> : (said === null ? at > 0 : longer(run)) ? <h3 className="runner-possible-h">Longer names</h3> : null}
     <ul className="runner-matches">{run.map(row => {
       const key = matchKey(row), number = alike.get(key), inHeading = same(row), races = racesLine(row, manifest.editions), [, country] = displayName(row.name).split(' · ');
       const under = [inHeading ? country : races, countLine(row, manifest), number].filter(Boolean).join(' · ');
@@ -110,13 +110,13 @@ export function MatchRows({ rows, manifest, openKey, loadingKey, onOpen, alike =
  * for (`focus`), so a restored search never opens a phone's keyboard. Its button is the screen's filled one: the form of
  * the first search folds to a row above it (RunnerSearch).
  */
-export function NarrowForm({ surname, focus, busy, onNarrow }: { surname: string; focus: boolean; busy: boolean; onNarrow: (first: string) => void }) {
+export function NarrowForm({ focus, busy, onNarrow }: { focus: boolean; busy: boolean; onNarrow: (first: string) => void }) {
   const [first, setFirst] = useState('');
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { if (focus) input.current?.focus({ preventScroll: true }); }, [focus]);
   return <form className="runner-narrow-form ph-no-capture" onSubmit={event => { event.preventDefault(); if (first.trim()) onNarrow(first); else input.current?.focus(); }}>
     <label htmlFor="runner-first-name" className="runner-search-label">Add a first name</label>
-    <div className="runner-search-fields"><input ref={input} id="runner-first-name" className="input" type="search" enterKeyHint="search" autoComplete="given-name" maxLength={60} value={first} onChange={event => setFirst(event.target.value)} placeholder={`First name, then “${surname.trim()}”`} /><button className="btn btn-primary runner-search-go" type="submit" aria-busy={busy || undefined}>Search</button></div>
+    <div className="runner-search-fields"><input ref={input} id="runner-first-name" className="input" type="search" enterKeyHint="search" autoComplete="given-name" maxLength={60} value={first} onChange={event => setFirst(event.target.value)} placeholder="First name" /><button className="btn btn-primary runner-search-go" type="submit" aria-busy={busy || undefined}>Search</button></div>
   </form>;
 }
 
@@ -227,9 +227,9 @@ export default function SearchResults({ result, searched, manifest, focusFirst, 
     {filterable && <div className="runner-filter ph-no-capture">
       <label htmlFor="runner-filter" className="runner-search-label">Which race or year?</label>
       <input id="runner-filter" className="input" type="search" enterKeyHint="done" autoComplete="off" maxLength={60} value={filter} onChange={event => { onFilter(event.target.value); onPage(0); }} placeholder="Boston 2015" />
-      <p className="runner-note" role="status">{filtering ? `${count(shown.sure)} of ${count(matches.length)} matches include it${shown.unsure.size ? `, and ${count(shown.unsure.size)} more might` : shown.sure ? '' : '. Try only the race or only the year.'}` : ''}</p>
+      <p className="runner-note" role="status">{filtering ? `${shown.sure ? count(shown.sure) : 'No'} ${shown.sure === 1 ? 'match' : 'matches'} for “${typed.trim()}”.${shown.unsure.size ? ` ${count(shown.unsure.size)} more ${shown.unsure.size === 1 ? 'runner' : 'runners'} may have one.` : shown.sure ? '' : ' Try only the race or only the year.'}` : ''}</p>
     </div>}
-    {narrowing && <NarrowForm key={searched} surname={searched} focus={focusFirst} busy={busy} onNarrow={onNarrow} />}
+    {narrowing && <NarrowForm key={searched} focus={focusFirst} busy={busy} onNarrow={onNarrow} />}
     {alone && matches.length > 0 && <p className="runner-note runner-under">{`${count(matches.length)} ${matches.length === 1 ? 'is' : 'are'} listed with no other name than “${searched}”:`}</p>}
     {rows.length > 0 && <MatchRows rows={rows} manifest={manifest} openKey={null} loadingKey={loadingKey} onOpen={onOpen} alike={alike} named={name} unsure={shown.unsure} />}
     {pages > 1 && <nav className="runner-pagination" aria-label="Search result pages"><button type="button" className="btn btn-secondary is-compact" disabled={page === 0} onClick={() => onPage(page - 1)}>Previous</button><span>{count(page * RUNNER_PAGE_SIZE + 1)}–{count(Math.min(shown.rows.length, (page + 1) * RUNNER_PAGE_SIZE))} of {count(shown.rows.length)}</span><button type="button" className="btn btn-secondary is-compact" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>Next</button></nav>}

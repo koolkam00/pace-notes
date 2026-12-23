@@ -90,6 +90,17 @@ export function verdictWords(v: TimesVerdict): { lead: 'A' | 'No'; from: string;
     rest: v.worst ? `Slowest ${sectionSpan(v.worst.index)}: ${v.worst.off} slower than from 5K to 20K.` : 'After 20K, every section was as fast as from 5K to 20K, or faster.' };
 }
 
+/**
+ * How a lap list marks a section: true (signal) where the sustained slowdown ran, 'ink' for the slowest section the
+ * sentence names otherwise (December 23, 2026: the sentence named "30K to 35K" and no row answered to it). One rule for
+ * the runner view and the race report.
+ */
+export function lapMark(r: SplitReading | null, v: TimesVerdict | null, i: number): boolean | 'ink' {
+  return !!r && (toneOf(r, i) === 'qualify' || (v?.worst?.index === i && 'ink'));
+}
+/** What the marked rows are, for the list's caption; nothing where no row is marked. */
+export const lapCaption = (v: TimesVerdict | null): string | undefined => v?.slowdown ? 'Highlighted: the sustained slowdown.' : v?.worst ? 'Highlighted: the slowest section.' : undefined;
+
 /** Bar category: a qualifying section is a 5 km section after 20 km at least 25% slower, or the final 2.195 km extending one. */
 export function toneOf(r: SplitReading, i: number): Tone {
   const v = r.vsBaseline[i];

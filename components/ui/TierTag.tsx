@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
-import { GUN_TIMES, LINK_ANCHOR, TIER_ANCHOR, isGunTiming, linkQuietWords, linkWords, recordWords, splitTierWords, tierHasBadge, tierWords, timingWords } from '@/lib/tiers';
+import { GUN_TIMES, LINK_ANCHOR, RECORD_OFFER_WORDS, TIER_ANCHOR, isGunTiming, linkQuietWords, linkWords, recordWords, splitTierWords, tierHasBadge, tierWords, timingWords, type RecordOffer } from '@/lib/tiers';
 
 // The tier and link labels (lead decision D16, November 14, 2026) are drawn here and nowhere else. Their words, and the
 // release's codes they answer to, are lib/tiers.ts; their look is app/styles/components/badge.css. A module of its own,
@@ -115,11 +115,12 @@ export function EditionTags({ tier, weakerSource, splitTier, timingBasis, link =
  * What one recorded result offers (decision D49): "Own pacing only", "No pacing report: times out of order", "Listed,
  * not compared"; nothing for a full race report and for a record whose edition's label already says it has no pacing.
  * A row's text, not a pill: it sits in a checkbox label, so it is never a link, and the list's key line links the words
- * to their definitions once (TierTerm). `className` is the row's own look.
+ * to their definitions once (TierTerm). `className` is the row's own look; `brief` leaves the reason to the record's
+ * details ("No pacing report").
  */
-export function RecordTag({ offer, reason, notCompared, className }: { offer: string; reason?: string | null; notCompared?: boolean; className?: string }) {
+export function RecordTag({ offer, reason, notCompared, brief = false, className }: { offer: RecordOffer; reason?: string | null; notCompared?: boolean; brief?: boolean; className?: string }) {
   const words = recordWords(offer, { reason, notCompared });
-  return words ? <span className={className} data-record={reason ? `${offer}:${reason}` : offer}>{words}</span> : null;
+  return words ? <span className={className} data-record={reason ? `${offer}:${reason}` : offer}>{brief ? RECORD_OFFER_WORDS[offer] : words}</span> : null;
 }
 
 /** Words in running copy linked to the tier definitions, as SlowdownTerm links "sustained slowdown" (a list's key line). */

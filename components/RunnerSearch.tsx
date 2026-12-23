@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { UnitLink as Link, useUnits } from './UnitsProvider';
+import { useUnits } from './UnitsProvider';
 import type { UnitSystem } from '@/lib/units';
 import RunnerContext from './RunnerContext';
 import Arrow from './ui/Arrow';
@@ -11,17 +11,15 @@ import type { CopyEdition } from '@/lib/duplicate-editions-shared';
 import type { ReportData } from '@/lib/report';
 import type { LinkedYears } from '@/lib/report-year';
 import { trackAnalytics } from '@/lib/analytics';
-import { runnerHandoffHref } from '@/lib/analytics-policy';
 import { unitHref } from '@/lib/unit-preference';
 import { loadErrorText } from '@/lib/error-text';
 import { POSSIBLE_MATCH, inline, possibleMatchCount } from '@/lib/tiers';
 import {
-  loadRunnerManifest, loadRunnerProfile, normalizeRunnerName, raceFinish, runnerProgression, searchRunnerNames,
+  loadRunnerManifest, loadRunnerProfile, normalizeRunnerName, raceFinish, searchRunnerNames,
   type RunnerManifest, type RunnerMatch, type RunnerProfile, type RunnerRace, type RunnerSearchAllow, type RunnerSearchResult,
 } from '@/lib/runner-search';
-import ProfileView from './runner/ProfileView';
-import { EditionLabels, NO_COPIES, RecordList, RecordedDetails, analysed, finishLabel, inCopyEdition, onlyFinish, raceLabel } from './runner/records';
-import { displayName } from '@/lib/runner-search';
+import ProfileView, { nameForms, profileNames } from './runner/ProfileView';
+import { CompareDoor, EditionLabels, NO_COPIES, RecordedDetails, analysed, finishLabel, raceLabel, whyNoPacing } from './runner/records';
 
 // The record pieces moved to components/runner/ with lookup version 2; they are still reached from here by the verifiers
 // that render them. What a search lists is loaded with the first search, not with the page (its first-load budget).
@@ -60,77 +58,39 @@ function stripLegacyQuery(value: string) {
   window.history.replaceState({ runnerQuery: value }, '', url.pathname + url.search + url.hash);
 }
 
-/** Why a selected race has no pacing to show, in one sentence: "only the finish" is said only where it is true. */
-function whyNoPacing(race: RunnerRace, shown: { manifest: RunnerManifest }, copies: readonly CopyEdition[]): string {
-  if (onlyFinish(race)) return 'Only the finish was recorded, so there is no pacing to show.';
-  if (race.distance === 'half') return 'Half marathons are listed with their recorded times, without a pacing view.';
-  if (race.eligible && inCopyEdition({ race, ...shown }, copies)) return 'This race is shown with its recorded times only, without pacing or peer comparisons.';
-  return `${race.reason ?? 'The timings or edition need further verification.'} There is no pacing to show for this race.`;
-}
-
-/** The goal field on /tools/compare reads 1:30 to 7:59 (lib/tools/plan.ts); a finish outside it opens the page bare. */
-const compareLink = (seconds: number | null) => { const minutes = Math.floor((seconds ?? 0) / 60); return minutes < 90 || minutes >= 480 ? '/tools/compare' : runnerHandoffHref(`/tools/compare?t=${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`); };
-
 /**
- * A selection with nothing to pace. One race is its own panel: the race and year, the finish as the page's figure, its
- * edition's label, why there is no pacing, and, for a marathon, one door on (December 22, 2026: a heading, a paragraph
- * and the profile's own row again had said the same thing three times). Several are listed under what they share.
+ * One race with nothing to pace, as its own panel: the race and year, the finish as the page's figure, its edition's
+ * labels (each a link to what it means), why there is no pacing, and, for a marathon, one door on (December 22, 2026).
  */
-function RecordsOnly({ races, marathons, halves, manifest, copyEditions, includes }: { races: RunnerRace[]; marathons: RunnerRace[]; halves: RunnerRace[]; manifest: RunnerManifest; copyEditions: readonly CopyEdition[]; includes: ReactNode }) {
-  if (races.length === 1) {
-    const race = races[0], finish = raceFinish(race);
-    return <section className="runner-analysis runner-record" aria-labelledby="runner-analysis-title">
-      <h2 id="runner-analysis-title" className="runner-h">{raceLabel(race, manifest)}</h2>
-      <p className="runner-record-finish">{finish === null ? finishLabel(race) : <BigNumber value={finishLabel(race)} sr={`Finish ${finishLabel(race)}`} size="l" />}</p>
-      <p className="runner-race-tags tier-plain"><EditionLabels edition={manifest.editions[race.edition]} />{race.distance === 'half' ? <span>Half marathon</span> : null}</p>
-      <p className="runner-record-why">{whyNoPacing(race, { manifest }, copyEditions)}</p>{includes}
-      {race.distance === 'marathon' && finish !== null ? <Link className="runner-start runner-record-door" href={compareLink(finish)}><b>Compare this finish</b><span>See where it sits among recorded marathons.</span><Arrow /></Link> : null}
-      <RecordedDetails race={race} manifest={manifest} copyEditions={copyEditions} explain={false} />
-    </section>;
-  }
-  const finishes = races.every(onlyFinish);
-  return <section className="runner-analysis" aria-labelledby="runner-analysis-title">
-    <header className="runner-analysis-head"><h2 id="runner-analysis-title">{`${count(races.length)} recorded ${finishes ? 'finishes' : 'races'}`}</h2>
-      <p>{finishes ? 'Only the finishes were recorded, so there is no pacing to show.' : 'None of these races has pacing to show. Each says why.'}</p>{includes}</header>
-    {marathons.length > 0 && <>{halves.length > 0 && <h3 className="runner-h runner-records-h">Marathons</h3>}<RecordList races={marathons} manifest={manifest} copyEditions={copyEditions} /></>}
-    {halves.length > 0 && <>{marathons.length > 0 && <h3 className="runner-h runner-records-h">Half marathons</h3>}<RecordList races={halves} manifest={manifest} copyEditions={copyEditions} /></>}
+function RecordOnly({ race, manifest, copyEditions }: { race: RunnerRace; manifest: RunnerManifest; copyEditions: readonly CopyEdition[] }) {
+  return <section className="runner-analysis runner-record" aria-labelledby="runner-analysis-title">
+    <h2 id="runner-analysis-title" className="runner-h">{raceLabel(race, manifest)}</h2>
+    <p className="runner-record-finish">{raceFinish(race) === null ? finishLabel(race) : <BigNumber value={finishLabel(race)} sr={`Finish ${finishLabel(race)}`} size="l" />}</p>
+    <p className="runner-race-tags tier-plain"><EditionLabels edition={manifest.editions[race.edition]} link />{race.distance === 'half' ? <span>Half marathon</span> : null}</p>
+    <p className="runner-record-why">{whyNoPacing({ race, manifest }, copyEditions)}</p>
+    <CompareDoor race={race} manifest={manifest} />
+    <RecordedDetails race={race} manifest={manifest} copyEditions={copyEditions} explain={false} />
   </section>;
 }
 
 /**
- * The selected races. Marathon records with their own pacing view lead, in the race view (RunnerContext). Every other
- * selected record is listed with what was recorded: marathon records without a pacing report, with the lookup's reason,
- * and half marathons, which are listed with their finish and labels. The two distances are never set in one list or one
- * figure, and a possible match the visitor ticked is named as one.
+ * The races to read. Only a marathon with a pacing view can be chosen from several (ProfileView), so the race view
+ * (RunnerContext) holds marathons alone; a name whose one race has nothing to pace opens that race's own panel. A
+ * possible match the visitor ticked is named as one. `named`: the races are of more than one name, so each says its own.
  */
-export function SelectedAnalysis({ races, manifest, units, copyEditions = NO_COPIES, report, listed, wet, years }: {
-  races: RunnerRace[]; manifest: RunnerManifest; units: UnitSystem; copyEditions?: readonly CopyEdition[]; report?: ReportData; years?: LinkedYears;
+export function SelectedAnalysis({ races, manifest, units, copyEditions = NO_COPIES, report, named, wet, years }: {
+  races: RunnerRace[]; manifest: RunnerManifest; units: UnitSystem; copyEditions?: readonly CopyEdition[]; report?: ReportData; years?: LinkedYears; named?: boolean;
   /** Cities whose route profile reads the water under a bridge: the view shows no climb for them. */
   wet?: readonly string[];
-  /** The keys of the records the open profile above already lists with their tags and details: the analysis does not list them again. */
-  listed?: ReadonlySet<string>;
 }) {
-  // Copy-edition records join the records without a pacing view: no best, count, year span, change or table row comes from them.
+  // A copy edition's record has no pacing view: no count, comparison or finish on the strip comes from it.
   const pacing = useMemo(() => races.filter(race => analysed({ race, manifest }, copyEditions)), [races, manifest, copyEditions]);
-  const progression = useMemo(() => runnerProgression(pacing, manifest), [pacing, manifest]);
-  const marathons = races.filter(race => race.distance === 'marathon' && !analysed({ race, manifest }, copyEditions));
-  const halves = races.filter(race => race.distance === 'half');
+  if (!pacing.length) return <RecordOnly race={races[0]} manifest={manifest} copyEditions={copyEditions} />;
+  // What the visitor's own tick added: said where the selection is summed up, never left to read as the runner's.
   const possible = races.filter(race => race.possible).length;
-  // What the visitor's own tick added: said wherever the selection is summed up, never left to read as the runner's.
-  const includes = possible ? <p className="runner-note runner-includes">Includes <LinkTerm>{possibleMatchCount(possible, count)}</LinkTerm> you selected.</p> : null;
-  if (!progression) return <RecordsOnly races={races} marathons={marathons} halves={halves} manifest={manifest} copyEditions={copyEditions} includes={includes} />;
-  // The records without a pacing view that are not already on screen in the profile (one chosen from another match, say).
-  const unlisted = marathons.filter(race => !listed?.has(race.key)), unlistedHalves = halves.filter(race => !listed?.has(race.key));
-  // The focus race leads, in the view's own heading (or, with two or more, its select): round 4 cut the progression
-  // card, its sentence and the race table (the table's numbers are in the comparison's All numbers).
-  // A half ticked beside marathons is listed, never compared with them (m11, November 20, 2026: it dropped out of the
-  // analysis without a word): the summary says so whenever one is selected.
-  const halvesApart = halves.length ? <p className="runner-note runner-includes">{halves.length === 1 ? 'The half marathon you selected is listed, but it is not part of the comparison, which holds marathons only.' : `The ${count(halves.length)} half marathons you selected are listed, but they are not part of the comparison, which holds marathons only.`}</p> : null;
-  return <section className="runner-analysis" aria-label={progression.valid.length === 1 ? 'The selected race' : 'The selected races'}>
-    {includes}{halvesApart}
-    <RunnerContext races={pacing} manifest={manifest} units={units} copyEditions={copyEditions} report={report} wet={wet} years={years} />
-    {unlisted.length > 0 && <section className="runner-limited" aria-labelledby="runner-limited-title"><h3 id="runner-limited-title" className="runner-h">{`${count(unlisted.length)} selected ${unlisted.length === 1 ? 'record has' : 'records have'} limited analysis`}</h3><RecordList races={unlisted} manifest={manifest} copyEditions={copyEditions} /></section>}
-    {unlistedHalves.length > 0 && <section className="runner-limited" aria-labelledby="runner-halves-title"><h3 id="runner-halves-title" className="runner-h">{`${count(unlistedHalves.length)} selected half ${unlistedHalves.length === 1 ? 'marathon' : 'marathons'}`}</h3><RecordList races={unlistedHalves} manifest={manifest} copyEditions={copyEditions} /></section>}
+  return <section className="runner-analysis" aria-label={pacing.length === 1 ? 'The selected race' : 'The selected races'}>
+    {possible ? <p className="runner-note runner-includes">Includes <LinkTerm>{possibleMatchCount(possible, count)}</LinkTerm> you selected.</p> : null}
+    <RunnerContext races={pacing} manifest={manifest} units={units} copyEditions={copyEditions} report={report} wet={wet} years={years} named={named} />
   </section>;
 }
 
@@ -172,8 +132,8 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
   const [listOpen, setListOpen] = useState(true);
   const [selected, setSelected] = useState<RunnerRace[]>([]);
   const [confirmed, setConfirmed] = useState<RunnerRace[] | null>(null);
-  // Once the selection is viewed its bar folds to a quiet row ("3 races selected · Edit"): the orange button comes back
-  // only when the selection changes (which sets the view aside), and Edit opens the chips to remove one.
+  // Once the selection is viewed its bar folds to the reading's heading, the runner's name with "Change races" beside it:
+  // the orange button comes back only when the selection changes (which sets the view aside).
   const [editing, setEditing] = useState(false);
   // A surname alone asks for a first name, and that field is then the screen's one search: the first form folds to a row
   // with Change (December 22, 2026: two fields and two Search buttons stood on one screen, the filled one for the old query).
@@ -186,12 +146,16 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
   // True once the visitor has pressed Search in this visit: only then does the "add a first name" field take focus
   // (a search restored by Back or a reload must not open a phone's keyboard).
   const pressed = useRef(false);
+  // True while the selection is the page's own (a profile's races, opened at once): it goes with the profile. A tick
+  // makes it the visitor's, which stays across profiles.
+  const auto = useRef(false);
   const matches = result?.matches ?? [];
+  const setAside = useCallback(() => { if (auto.current) { auto.current = false; setSelected([]); } }, []);
 
   const runSearch = useCallback(async (value: string, source: RunnerManifest) => {
     searchController.current?.abort(); profileController.current?.abort();
     const controller = new AbortController(); searchController.current = controller;
-    setProfile(null); setOpened(null); setProfileLoading(null); setProfileError(''); setResult(null); setAllow({}); setMoreLoading(false); setPage(0); setFilter(''); setBackTo(null); setConfirmed(null); setSearchError(''); setListOpen(true); setFormOpen(false);
+    setAside(); setProfile(null); setOpened(null); setProfileLoading(null); setProfileError(''); setResult(null); setAllow({}); setMoreLoading(false); setPage(0); setFilter(''); setBackTo(null); setConfirmed(null); setSearchError(''); setListOpen(true); setFormOpen(false);
     if (!normalizeRunnerName(value)) { setSearched(''); setSearchLoading(false); return; }
     void loadResults().catch(() => {});
     setSearched(value.trim()); setSearchLoading(true);
@@ -200,7 +164,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
       const found = await searchRunnerNames(value, source, controller.signal);
       if (!controller.signal.aborted) { setResult(found); setSearchLoading(false); trackAnalytics('runner_search_completed', { outcome: found.matches.length ? 'matches' : 'no_matches', results: resultBucket(found.matches.length) }); }
     } catch (error) { if (!controller.signal.aborted) { setSearchError(errorMessage(error)); setSearchLoading(false); trackAnalytics('runner_search_completed', { outcome: 'error' }); } }
-  }, []);
+  }, [setAside]);
   /** A press for a step the search did not take by itself: the same search again, with that step allowed. It is no new search, so it sends no event. */
   const loadMore = async (step: 'whole' | 'beginnings') => {
     if (!manifest || !searched) return;
@@ -244,10 +208,10 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
       const value = savedRunnerQuery();
       window.clearTimeout(timer); timer = window.setTimeout(() => stripLegacyQuery(value), 0);
       setQuery(value); if (value) void runSearch(value, manifest);
-      else { searchController.current?.abort(); profileController.current?.abort(); setSearched(''); setResult(null); setSearchError(''); setSearchLoading(false); setMoreLoading(false); setProfileLoading(null); setProfileError(''); setProfile(null); setOpened(null); setConfirmed(null); }
+      else { searchController.current?.abort(); profileController.current?.abort(); setAside(); setSearched(''); setResult(null); setSearchError(''); setSearchLoading(false); setMoreLoading(false); setProfileLoading(null); setProfileError(''); setProfile(null); setOpened(null); setConfirmed(null); }
     };
     window.addEventListener('popstate', restore); return () => { window.clearTimeout(timer); window.removeEventListener('popstate', restore); };
-  }, [manifest, runSearch]);
+  }, [manifest, runSearch, setAside]);
 
   /** Opens the reading of the chosen races and brings the row that names it, with the answer right under it, under the header. */
   const view = (races: RunnerRace[], source: RunnerManifest) => {
@@ -263,12 +227,13 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
       const value = await loadRunnerProfile(row.shard, row.position, manifest, controller.signal);
       if (controller.signal.aborted) return;
       setProfile(value); setOpened(row); setProfileLoading(null); setListOpen(false); trackAnalytics('runner_profile_opened', {});
-      // A name with one recorded race of its own, and nothing chosen yet: its reading opens at once (review round 1,
-      // December 19, 2026: ticking the only race and pressing "View the selected race" was two steps of ceremony). The
-      // race stays ticked in its profile, behind "Change". A possible match is never ticked by the page (rule 10), and a
-      // visitor who is combining races keeps the choice.
-      const only = value.races.length === 1 && !value.races[0].possible ? value.races[0] : null;
-      if (only && !selected.length) { setSelected([only]); view([only], manifest); }
+      // With nothing chosen yet, a profile opens on its reading (December 23, 2026: nine ticks and a button had stood
+      // between a runner and the first answer): every race of the runner's own that has a pacing view, the latest in
+      // view, or the one race on record. The ticks are behind "Change races". A possible match is never ticked by the
+      // page (rule 10), and a visitor who is combining races keeps the choice.
+      const own = value.races.filter(race => !race.possible), paced = own.filter(race => analysed({ race, manifest }, copyEditions));
+      const open = paced.length ? paced : value.races.length === 1 ? own : [];
+      if (open.length && !selected.length) { auto.current = true; setSelected(open); view(open, manifest); }
     } catch (error) { if (!controller.signal.aborted) { setProfileError(errorMessage(error)); setProfileLoading(null); } }
   };
   // The opened profile's heading takes focus; with the list folded to one row above it, the focus scroll brings it up
@@ -285,13 +250,12 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
   }, [confirmed]);
   // A race is one record: its key names its source database and id, so a marathon and a half never share one.
   const toggleRace = (race: RunnerRace) => {
+    auto.current = false;
     setSelected(previous => previous.some(row => row.key === race.key) ? previous.filter(row => row.key !== race.key) : [...previous, race]);
     setConfirmed(null); setEditing(false);
   };
   // Only with matches: the empty page renders no number (a throwing toLocaleString must fail the results, not hydration).
   const selectedKeys = useMemo(() => new Set(selected.map(race => race.key)), [selected]);
-  // The records the open profile lists, each with its tags and (without a pacing view) its details.
-  const listed = useMemo(() => new Set((profile?.races ?? []).map(race => race.key)), [profile]);
   const busy = searchLoading || waiting !== null;
   // A search that finds no name sets the earlier selection aside (kept in state), so it neither reads as
   // that search's result or covers its next steps; the next search that finds a name brings the selection bar back.
@@ -321,12 +285,14 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
   const alone = result?.alone ?? null;
   // The reading is open: the steps that led to it fold to one line, so the answer is the first thing under the heading.
   const folded = !!confirmed && !editing && selected.length > 0 && !!profile;
-  // A match with one race of its own opened that race itself: there is nothing to change, and the way back undoes it.
-  const sole = selected.length === 1 && profile?.races.length === 1 && profile.races[0].key === selected[0].key;
-  const foldedLabel = !selected.length ? '' : sole || !manifest ? displayName(selected[0].name) : selected.length === 1 ? `${displayName(selected[0].name)} · ${raceLabel(selected[0], manifest)}` : selectionCount;
+  // The reading's heading is the runner's name, with how many races it holds and the way to change them; races of more
+  // than one name say how many names, and each race then says its own. One race on record has nothing to change.
+  const within = !!profile && selected.every(race => profile.races.some(row => row.key === race.key));
+  const names = within ? profileNames(profile, opened?.name ?? '') : nameForms(selected.map(race => race.name)), named = !within && names.length > 1;
+  const listedRaces = profile?.races.length ?? 0, sole = within && listedRaces === 1;
   // A profile is open: the form gives way to the two ways back.
   const reading = !!profile && !listOpen;
-  const leave = () => { profileController.current?.abort(); setProfile(null); setOpened(null); setProfileError(''); setConfirmed(null); setEditing(false); setListOpen(true); if (sole) setSelected([]); };
+  const leave = () => { profileController.current?.abort(); setProfile(null); setOpened(null); setProfileError(''); setConfirmed(null); setEditing(false); setListOpen(true); setAside(); };
   const toList = () => { setBackTo(opened ? matchKey(opened) : null); leave(); };
   const newSearch = () => {
     searchController.current?.abort(); leave();
@@ -361,18 +327,18 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
     <div id="runner-profile" className="ph-no-capture">{manifest && profile && opened && <ProfileView profile={profile} manifest={manifest} opened={opened.name} copyEditions={copyEditions} selected={selectedKeys} onToggle={toggleRace} headingRef={profileHeading} />}</div>
     {searched && matches.length > 0 && !searchLoading && !searchError && !selected.length && !profile && starts}
     </div>
-    {/* With the reading open, everything above it is the way back and this one line: whose race it is and, where there
-        was something to choose, "Change races", which brings the races back (review round 1, December 19, 2026: the form,
-        the match bar, the profile and a "1 race selected" box stood between the heading and the answer). */}
+    {/* With the reading open, everything above it is the way back and this one line: whose races they are and, where there
+        is something to choose, "Change races", which brings the ticks back; it says how many results there are where the
+        reading does not hold them all (halves, races without checkpoints, possible matches). */}
     {manifest && selected.length > 0 && !noMatch && (confirmed && !editing
-      ? <section className="runner-selection is-quiet ph-no-capture" aria-labelledby="runner-selection-title"><p className="runner-selection-row"><span id="runner-selection-title">{foldedLabel}</span>{sole ? null : <button type="button" className="btn btn-tertiary runner-edit" aria-expanded={false} onClick={() => setEditing(true)}>Change races</button>}</p></section>
-      : <section className="runner-selection ph-no-capture" aria-labelledby="runner-selection-title"><h2 id="runner-selection-title" className="sr-only">{selectionCount}</h2><ul className="runner-chips">{selected.map(race => <li key={race.key}><span>{raceLabel(race, manifest)} · {finishLabel(race)}{race.distance === 'half' ? <small> · half marathon</small> : !analysed({ race, manifest }, copyEditions) ? <small> · recorded times</small> : null}{race.possible ? <small> · {inline(POSSIBLE_MATCH)}</small> : null}</span><button type="button" onClick={() => toggleRace(race)} aria-label={`Remove ${race.name}, ${raceLabel(race, manifest)}, record ${race.key}`}><span aria-hidden="true" className="runner-chip-x" /></button></li>)}</ul>{possibleSelected ? <p className="runner-note runner-selection-note">Includes {possibleMatchCount(possibleSelected, count)} you selected.</p> : null}<div className="runner-selection-actions">{confirmed
+      ? <section className="runner-selection is-quiet ph-no-capture" aria-labelledby="runner-selection-title"><h2 id="runner-selection-title" className="runner-h">{named ? `${count(selected.length)} races, ${count(names.length)} names` : names.join(' / ')}</h2>{sole ? null : <p className="runner-selection-row">{named ? null : <span>{count(selected.length)} {selected.length === 1 ? 'race' : 'races'}</span>}<button type="button" className="btn btn-tertiary runner-edit" aria-expanded={false} onClick={() => setEditing(true)}>{within && listedRaces > selected.length ? `All ${count(listedRaces)} results` : 'Change races'}</button></p>}</section>
+      : <section className="runner-selection ph-no-capture" aria-labelledby="runner-selection-title"><h2 id="runner-selection-title" className="sr-only">{selectionCount}</h2><ul className="runner-chips">{selected.map(race => <li key={race.key}><span>{raceLabel(race, manifest)} · {finishLabel(race)}{race.possible ? <small> · {inline(POSSIBLE_MATCH)}</small> : null}</span><button type="button" onClick={() => toggleRace(race)} aria-label={`Remove ${race.name}, ${raceLabel(race, manifest)}, record ${race.key}`}><span aria-hidden="true" className="runner-chip-x" /></button></li>)}</ul>{possibleSelected ? <p className="runner-note runner-selection-note">Includes {possibleMatchCount(possibleSelected, count)} you selected.</p> : null}<div className="runner-selection-actions">{confirmed
         ? <button className="btn btn-tertiary runner-done" type="button" aria-expanded={true} onClick={() => setEditing(false)}>Done</button>
         : <button className="btn btn-primary is-compact button-primary" type="button" onClick={() => view(selected, manifest)}>{selected.length === 1 ? 'View the selected race' : `View ${count(selected.length)} selected races`}<Arrow /></button>}<button className="btn btn-tertiary runner-clear" type="button" onClick={() => { setSelected([]); setConfirmed(null); setEditing(false); }}>Clear</button></div></section>)}
     </div>
     </div>
     {/* The analysis reads under the search and what it found, outside their column (from 900 px it is wider, on the
         same axis). */}
-    <div ref={analysisRef} className="runner-reading ph-no-capture">{confirmed && manifest && !noMatch && <SelectedAnalysis races={confirmed} manifest={manifest} units={units} copyEditions={copyEditions} report={report} listed={listed} wet={wet} years={years} />}</div>
+    <div ref={analysisRef} className="runner-reading ph-no-capture">{confirmed && manifest && !noMatch && <SelectedAnalysis races={confirmed} manifest={manifest} units={units} copyEditions={copyEditions} report={report} named={named} wet={wet} years={years} />}</div>
   </>;
 }

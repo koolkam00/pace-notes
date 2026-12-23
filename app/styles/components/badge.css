@@ -108,6 +108,7 @@ dt .tier-quiet { font-weight: 600; color: var(--ink); }
    it are never links (the row is a checkbox label; its list links the words once). */
 .tier-plain { font-family: var(--sans); font-size: var(--t-small); font-weight: 400; line-height: 1.45; color: var(--ink-3); }
 .tier-plain .tier-tags { display: inline; }
+.tier-plain .tier-tags { vertical-align: baseline; }
 .tier-plain :is(.tier-badge, .tier-chip) { display: inline; padding: 0; border: 0; border-radius: 0; }
 .tier-plain :is(.tier-badge, .tier-chip, .tier-quiet) { font: inherit; color: inherit; }
 .tier-plain .tier-badge::before { content: none; }

@@ -3,7 +3,7 @@
 import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { matLabel, paceLabel, paceValue, sectionLabel, type UnitSystem } from '@/lib/units';
 import { paceTicks } from '@/lib/pace-ticks';
-import { TIERS, runnerDuration, runnerMetrics, type RunnerManifest, type RunnerMetrics, type RunnerRace } from '@/lib/runner-search';
+import { TIERS, displayName, runnerDuration, runnerMetrics, type RunnerManifest, type RunnerMetrics, type RunnerRace } from '@/lib/runner-search';
 import { UnitLink } from './UnitsProvider';
 import Segmented from './ui/Segmented.client';
 import Arrow from './ui/Arrow';
@@ -20,7 +20,7 @@ import { chunkLoadFailed } from '@/lib/chunk-reload';
 import { isCopyEdition, type CopyEdition } from '@/lib/duplicate-editions-shared';
 import type { ReportData } from '@/lib/report';
 import { linkedYearOf, type LinkedYears } from '@/lib/report-year';
-import { openingPct, pctAbs, pctSigned, sectionChange, timesVerdict, toneOf, verdictWords } from '@/lib/report-verdict';
+import { lapCaption, lapMark, openingPct, pctAbs, pctSigned, sectionChange, timesVerdict, verdictWords } from '@/lib/report-verdict';
 import { joinRanges } from '@/components/ui/keepTogether';
 import { readSplits } from '@/lib/tools/split-reading';
 import { loadRaceInsights, runnerAgeBand, runnerGender, type ComparisonKey, type PeerComparison, type RaceInsights, type RunnerTerrain, type RunnerWeather } from '@/lib/runner-context';
@@ -116,7 +116,7 @@ export function PacingReadings({ race, metrics, manifest, units, heading: withHe
     // From the record's whole seconds where the verdict reads them, so the heading, the rows and the race report (built
     // from the same whole seconds) print the same figure for one stretch (m3, November 20, 2026).
     const vs = reading ? reading.vsBaseline[i] : section.pace / metrics.baseline - 1;
-    return { mat: sectionLabel(section.start, section.end), split: split(section.elapsed), pace: paceLabel(section.pace, units), vs, lit: reading ? toneOf(reading, i) === 'qualify' : false, sr: `${sectionLabel(section.start, section.end)}: ${paceLabel(section.pace, units)}, ${sectionChange(vs, i)} against the 5–20K pace` };
+    return { mat: sectionLabel(section.start, section.end), split: split(section.elapsed), pace: paceLabel(section.pace, units), vs, lit: lapMark(reading, verdict, i), sr: `${sectionLabel(section.start, section.end)}: ${paceLabel(section.pace, units)}, ${sectionChange(vs, i)} against the 5–20K pace` };
   });
   const opening = reading ? reading.opening : metrics.openingChange / 100;
   return <section className="rc-view" aria-labelledby={`${id}-title`}>
@@ -126,7 +126,7 @@ export function PacingReadings({ race, metrics, manifest, units, heading: withHe
         report's words and precision ("6% quicker"), so the two never disagree. */}
     {Math.abs(opening) >= 0.01 ? <p className="rc-copy">The first 5K was {openingPct(opening)} {opening < 0 ? 'quicker' : 'slower'} than the {joinRanges('5–20K')} pace.</p> : null}
     <LapList by="section" rows={rows} baseline={paceLabel(metrics.baseline, units)} label={`Pace through ${titleFor(race, manifest)}, each mat against the 5–20K pace${verdict?.slowdown ? `; a sustained slowdown from ${verdict.onsetKm}K` : ''}`}
-      caption={verdict?.slowdown ? 'Highlighted: the sustained slowdown.' : undefined} />
+      caption={lapCaption(verdict)} />
     <details className="values rc-details"><summary><span>Checkpoint readings</span><span className="values-glyph" aria-hidden="true" /></summary>
       <div className="rc-table-wrap table-wrap" role="region" aria-label="Recorded checkpoints" tabIndex={0}><table className="table"><caption className="sr-only">Elapsed times and section paces</caption><thead><tr><th scope="col">Checkpoint</th><th scope="col">Elapsed</th><th scope="col">Section time</th><th scope="col">Section pace</th></tr></thead><tbody>{metrics.sections.map(section => <tr key={section.end}><th scope="row">{matLabel(section.end)}</th><td>{runnerDuration(section.cumulative)}</td><td>{runnerDuration(section.elapsed)}</td><td>{paceLabel(section.pace, units)}</td></tr>)}</tbody></table></div>
     </details>
@@ -198,12 +198,12 @@ export function RunnerPeerComparison({ comparison, metrics, units, edition }: { 
   // one through), each series named on the plot instead of a key under it, and this race in ink with a
   // ring at each end (a ring is the reader's own mark; orange is a reading, and this chart states none).
   const end = xs.length - 1, lastX = xs[end];
-  // Each name sits where its line is clearest of the other: this race at the inner section where it is farthest from the
-  // median, on its outer side; the group at the inner section farthest from that one, on the band's far side.
-  const inner = xs.map((_, i) => i).slice(1, -1);
-  const own = inner.reduce((best, i) => Math.abs(yours[i] - median[i]) > Math.abs(yours[best] - median[best]) ? i : best, inner[0]);
-  // Kept to the middle sections, clear of the gridline figures at the left edge and of the plot's right edge.
-  const middle = inner.slice(2, -2).length ? inner.slice(2, -2) : inner;
+  // Each name sits where its line is clearest of the other: this race at the section where it is farthest from the
+  // median, on its outer side; the group at the section farthest from that one, on the band's far side. Both are kept to
+  // the sections from 25K to 35K, clear of the gridline figures at the left edge ("This race" had been printed over
+  // "9:00/mi") and of the plot's right edge.
+  const middle = [3, 4, 5, 6];
+  const own = middle.reduce((best, i) => Math.abs(yours[i] - median[i]) > Math.abs(yours[best] - median[best]) ? i : best, middle[0]);
   const group = middle.reduce((best, i) => Math.abs(i - own) > Math.abs(best - own) ? i : best, middle[0]);
   return <>
     {placement}
@@ -278,12 +278,34 @@ type Tab = 'pacing' | 'peers' | 'conditions';
 const TABS: { value: Tab; label: string }[] = [{ value: 'pacing', label: 'Pacing' }, { value: 'peers', label: 'Similar runners' }, { value: 'conditions', label: 'Conditions' }];
 
 /**
- * The selected races' view: the focus race (its own heading, or with two or more the select that picks it, never both),
+ * Every selected finish, year by year (December 23, 2026: a select had stood here, and a runner with nine marathons saw
+ * one): each a button that brings its race into view, its time over a dot (slower upward) and its year under it, the
+ * race in view an open ring. A phone scrolls it sideways, the race in view in sight. `join` draws one runner's finishes
+ * as a line. `label` names a race in full for a screen reader; `under` is what tells two years apart (a city, a name).
+ */
+function FinishStrip({ rows, focus, manifest, join, label, under, onPick }: { rows: MeasuredRace[]; focus: string; manifest: RunnerManifest; join: boolean; label: (row: MeasuredRace) => string; under: (row: MeasuredRace) => string | null; onPick: (key: string) => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = strip.current, on = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (box && on) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  }, [focus, rows]);
+  const times = rows.map(row => row.metrics.finish), low = Math.min(...times), high = Math.max(...times);
+  const top = (finish: number) => high > low ? 100 * (high - finish) / (high - low) : 50;
+  return <div className="rc-strip"><AxisTitle>Finish times, slower upward</AxisTitle>
+    <div className={rows.some(under) ? 'rc-strip-row is-wide' : 'rc-strip-row'} ref={strip} role="group" aria-label="The race in view" style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(var(--col), 8.75rem))` }}>
+      {join ? <svg viewBox={`0 0 ${rows.length} 100`} preserveAspectRatio="none" aria-hidden="true"><polyline points={times.map((time, i) => `${i + 0.5},${top(time).toFixed(1)}`).join(' ')} /></svg> : null}
+      {rows.map((row, i) => { const sub = under(row); return <button key={row.race.key} type="button" aria-pressed={row.race.key === focus} aria-label={label(row)} style={{ gridColumn: i + 1 }} onClick={() => onPick(row.race.key)}>
+        <span>{runnerDuration(row.metrics.finish)}</span><i><b style={{ top: `${top(row.metrics.finish).toFixed(1)}%` }} /></i><span>{manifest.editions[row.race.edition].year}</span>{sub ? <small>{sub}</small> : null}</button>; })}
+    </div></div>;
+}
+
+/**
+ * The selected races' view: with two or more, the strip of their finishes that picks the race in view; that race's answer,
  * its tabs, then with two or more one comparison beat, and the view's one way on, the race report (round 4: the
  * progression card, its sentence and the race table went; the table's numbers are in the comparison's All numbers).
  * `wet` names the cities whose route profile reads the water under a bridge: no climb shows for them.
  */
-export default function RunnerContext({ races: selected, manifest, units, copyEditions = NO_COPIES, report, wet = NO_CITIES, years }: { races: RunnerRace[]; manifest: RunnerManifest; units: UnitSystem; copyEditions?: readonly CopyEdition[]; report?: ReportData; wet?: readonly string[]; years?: LinkedYears }) {
+export default function RunnerContext({ races: selected, manifest, units, copyEditions = NO_COPIES, report, wet = NO_CITIES, years, named = false }: { races: RunnerRace[]; /** The races are of more than one name: each says its own. */ named?: boolean; manifest: RunnerManifest; units: UnitSystem; copyEditions?: readonly CopyEdition[]; report?: ReportData; wet?: readonly string[]; years?: LinkedYears }) {
   const id = useId();
   // A copy edition repeats another year's field: it is no focus race, comparison, context row or split-check link.
   const races = useMemo(() => selected.filter(race => !isCopyEdition(manifest.editions[race.edition], copyEditions)), [selected, manifest, copyEditions]);
@@ -347,27 +369,31 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
   // mat times, the course and the handoff marker; never a name, a record number or a year.
   const recordHref = reportTimes ? reportHref(reportTimes, edition.city) : null;
   const recordLink = recordHref ? runnerHandoffHref(recordHref) : null;
-  const reportOpen = reportFor === focus.race.key, showReport = reportOpen && report && reportTimes;
-  // A race is named by its edition and finish; the record number is added only where two races would read the same.
-  const raceName = ({ race, metrics }: MeasuredRace) => `${titleFor(race, manifest)} · ${runnerDuration(metrics.finish)}`;
+  const showReport = reportFor === focus.race.key && report && reportTimes && focus.race.counted;
+  // A race is named by its edition and finish, and its runner where the races are of more than one name; the record
+  // number is added only where two races would read the same.
+  const raceName = ({ race, metrics }: MeasuredRace) => `${titleFor(race, manifest)} · ${runnerDuration(metrics.finish)}${named ? ` · ${displayName(race.name)}` : ''}`;
+  const cities = new Set(valid.map(row => manifest.editions[row.race.edition].city)).size > 1;
   const optionText = (row: MeasuredRace, rows: MeasuredRace[]) => rows.filter(other => raceName(other) === raceName(row)).length > 1 ? `${raceName(row)} · record ${row.race.key}` : raceName(row);
-  return <section ref={sectionRef} tabIndex={-1} className="runner-context ph-no-capture" aria-labelledby={`${id}-title`}>
-    {/* With two or more races, the select picks the one in view. */}
-    <label className="rc-focus" htmlFor={`${id}-focus`} hidden={valid.length < 2}>Focus race<select id={`${id}-focus`} className="select" value={focus.race.key} onChange={event => { setReportPressed(false); setFocusId(event.target.value); }}>{valid.map(row => <option key={row.race.key} value={row.race.key}>{optionText(row, valid)}</option>)}</select></label>
+  // With the race report open it takes the view's place, whole (its card carries the finish, the sentence and the mats):
+  // one way back above it, at the width /report gives it.
+  return <section ref={sectionRef} tabIndex={-1} className={`runner-context ph-no-capture${showReport ? ' report-wide' : ''}`} aria-labelledby={`${id}-${showReport ? 'report-title' : 'title'}`}>
+    {showReport ? null : <>
+    {valid.length > 1 ? <FinishStrip rows={valid} focus={focus.race.key} manifest={manifest} join={!named} label={row => optionText(row, valid)}
+      under={row => [cities ? manifest.editions[row.race.edition].city : null, named ? displayName(row.race.name).split(' · ')[0] : null].filter(Boolean).join(', ') || null}
+      onPick={key => { setReportPressed(false); setFocusId(key); }} /> : null}
     {/* The answer, as the race report opens (review round 1, December 19, 2026: the finish sat inside a serif heading of
         the weight of everything under it, and the two surfaces read as two products): on night, the race as the kicker,
         the finish as the figure, one serif sentence with the verdict, then the edition's labels. One heading: the race
         in view and its finish. The sentence's italic is orange whichever way the verdict went, as on the report. From 900 px
         the panel stays at the left while its tabs and sections read at the right. */}
     <header className="rc-heading rc-hero night">
-      <h2 id={`${id}-title`} className="rc-hero-title"><span className="rc-hero-race">{titleFor(focus.race, manifest)}</span><span className="sr-only">, </span><BigNumber value={runnerDuration(focus.metrics.finish)} sr={runnerDuration(focus.metrics.finish)} size="l" /><span className="rc-hero-average"><span className="sr-only">, </span>average {paceLabel(focus.metrics.pace, units)}</span></h2>
+      <h2 id={`${id}-title`} className="rc-hero-title"><span className="rc-hero-race">{titleFor(focus.race, manifest)}{named ? ` · ${displayName(focus.race.name)}` : ''}</span><span className="sr-only">, </span><BigNumber value={runnerDuration(focus.metrics.finish)} sr={runnerDuration(focus.metrics.finish)} size="l" /><span className="rc-hero-average"><span className="sr-only">, </span>average {paceLabel(focus.metrics.pace, units)}</span></h2>
       <p className="rc-hero-sentence">{verdictSentence(focus.metrics, phrase => <em>{phrase}</em>)}</p>
       {/* Every race in view shows its edition's tier (D16); a race of an edition that is not counted keeps its own pacing and is compared with no one (R4). */}
       <p className="rc-labels"><EditionLabels edition={edition} link /></p>
-      {focus.race.counted ? null : <p className="rc-copy rc-own">{RECORD_OFFER_WORDS.own_pacing}: this race is compared with no other finishes.</p>}</header>
+      {focus.race.counted ? null : <p className="rc-copy rc-own">{RECORD_OFFER_WORDS.own_pacing}: this race is compared with no other finishes.</p>}</header></>}
     <div className="rc-body">
-    {/* With the race report open it takes the view's place (round 5: appended under the view, it repeated the Pacing
-        tab's lap list a screen higher): the tabs and the comparison step aside behind one way back. */}
     {showReport ? null : <>
     {focus.race.counted ? <Segmented className="rc-tabs" label="Race detail view" options={TABS} value={tab} onChange={setTab} block /> : null}
     <div className="rc-panel" id={`${id}-panel`}>
@@ -388,9 +414,9 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
     </section>}
     </>}
     {report && reportTimes && focus.race.counted && <section className="rc-report" aria-labelledby={`${id}-report-title`}>
-      <h3 id={`${id}-report-title`} className={reportOpen ? 'sr-only' : 'rc-h'}>{titleFor(focus.race, manifest)} on one page, to print or share.</h3>
+      <h3 id={`${id}-report-title`} className={showReport ? 'sr-only' : 'rc-h'}>{titleFor(focus.race, manifest)} on one page, to print or share.</h3>
       {/* Marked for section_viewed: the section tracker watches sections that join the page after it first looked. */}
-      {reportOpen
+      {showReport
         ? <div data-track-section="report"><button ref={backRef} type="button" className="btn btn-tertiary rc-report-back" onClick={() => setReportFor(null)}><Arrow dir="left" />Back to the analysis</button><Suspense fallback={<p className="rc-copy" role="status">Loading the race report…</p>}><RaceReport times={reportTimes} course={courseSlug(edition.city)} gender="all" data={report} level={3}
           record={{ edition: { city: edition.city, year: edition.year, tier: TIERS[edition.tier] }, year: linkedYearOf(years, edition.city, edition.year), context: context && wetFocus ? { ...context, terrain: null } : context ?? null, error: failure || null, lateChange: focus.metrics.lateChange }} focusOnOpen={reportPressed && !shareAsked} openShare={shareAsked} onward={splitHref ? runnerHandoffHref(splitHref) : null} /></Suspense></div>
         : <><button type="button" className="btn btn-secondary" onClick={() => { setShareAsked(false); setReportPressed(true); setReportFor(focus.race.key); }}>Make a race report</button>
