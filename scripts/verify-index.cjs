@@ -397,7 +397,7 @@ for (const chapter of CHAPTERS) {
   // 2026-12-22: four more readings are sentences of their own (their keys left the reader to decode them). Each states the
   // figure its nugget prints, recounted here.
   const SENTENCES = {
-    'kick.bank': (v) => { const t = Math.round(v.finish_s); return [`The fastest openers finished ${Math.floor(t / 60)} min ${t % 60} s behind others at the same pace`, /* 2026-12-23: the band's threshold is the chapter's */ [`${Math.floor(t / 60)} min ${t % 60} s`]]; },
+    'kick.bank': (v) => { const t = Math.round(v.finish_s); return [/* 2026-12-23 (review round 5): what the two groups share is named, the 5–20K pace they are matched on; "openers … at the same pace" read as a contradiction */ `Runners with the fastest first 5K finished ${Math.floor(t / 60)} min ${t % 60} s behind others with the same pace from 5K to 20K`, /* 2026-12-23: the band's threshold is the chapter's */ [`${Math.floor(t / 60)} min ${t % 60} s`]]; },
     'types.top': () => { const f = FIGURE['types.top'](); return [`${f} of finishes held an even pace or slowed gently`, [f]]; },
     'round.top': (v) => { const f = FIGURE['round.top'](v); return [`${f} as many finishes in the minute before ${hm(v.minutes)} as in the minute after`, [f]]; },
     'years.called': (v) => { const f = FIGURE['years.called'](v); return [`In ${f} of race years, runners linked by name were clearly quicker or slower than usual`, [f]]; },
@@ -745,8 +745,9 @@ if (process.argv.includes('--build')) {
   { // The doors at each index page's foot, and one head: an H1 and a dek, no chapter plate.
     const { countWord } = require('../lib/nuggets/format.ts');
     // 2026-12-22: each door is a name and a short line of what is behind it, its counts recounted here; the charts first.
-    // 2026-12-23 (review round 4): the Courses door counts the races with a page, as the menu and the home row do; it gave
-    // the 804 marathons of the search on /courses, a second size for one place.
+    // 2026-12-23 (review round 5): the Courses door gives the marathons of the search on /courses, which that page opens on
+    // and the menu and the home row now give too; round 4 had the 63 races with a page, which its first screen never shows.
+    // The planner's door names no course count: a second size beside the marathons.
     const word = (n) => countWord(n).replace(/^./, (c) => c.toUpperCase());
     const { listedAnalyses } = require('../lib/chapters.ts');
     const D = {
@@ -755,9 +756,9 @@ if (process.argv.includes('--build')) {
       stories: ['/stories', 'All stories', `${word(rowsOf(out('stories.html')).length)} data stories, in race order`],
       analyses: ['/analyses', 'All analyses', `${word(listedAnalyses().length)} to set to your course and time`],
       research: ['/research', 'Research', `The race, start to finish, in ${countWord(CHAPTERS.length)} chapters`],
-      plan: ['/tools/plan', 'Plan a race', `Splits and a pace card on ${require('../lib/tools/plan-courses.ts').plannerCourses().length} courses`],
+      plan: ['/tools/plan', 'Plan a race', 'Splits and a pace card for your course and goal'],
       runners: ['/runners', 'Find a runner', 'Look back at a race you ran'],
-      courses: ['/courses', 'Courses', `${JSON.parse(read('public/data/races/pages.json')).pages.length} races, year by year`],
+      courses: ['/courses', 'Courses', `${JSON.parse(read('public/data/races/directory.json')).races.length.toLocaleString('en-US')} marathons, by name or place`],
       chooser: ['/tools/course-chooser', 'Course chooser', 'How your goal pace held up, course by course'],
       compare: ['/analyses/course-comparison', 'Compare the courses', 'Where finishes slowed, course beside course'],
     };

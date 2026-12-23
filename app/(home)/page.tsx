@@ -100,9 +100,9 @@ export default function Page() {
   const rows: { href: string; title: string; line: string; figure: ReactNode; caption: ReactNode }[] = [
     { href: '/tools/plan', title: 'Plan a race', line: 'Splits and a lock-screen pace card for your course and goal',
       figure: <UnitSentence {...figures.pace} />, caption: <UnitSentence mi={`per mile for ${figures.goal}`} km={`per km for ${figures.goal}`} /> },
-    { href: '/runners', title: 'Find a runner', line: 'Search recorded finishes by name, then read the race back', figure: String(figures.earliest), caption: 'earliest results' },
+    { href: '/runners', title: 'Find a runner', line: 'Search recorded finishes by name, then read the race back', figure: String(figures.earliest), caption: 'first year of results' },
     { href: '/tools/compare', title: 'Compare your finish', line: 'See where a time sits among every recorded finish', figure: pct(figures.after), caption: `finish after ${figures.goal}` },
-    { href: '/courses', title: 'Courses', line: 'Hills, weather and pacing, race by race', figure: count(figures.races), caption: figures.races === 1 ? 'race' : 'races' },
+    { href: '/courses', title: 'Courses', line: 'Look up a race by name or place, then read its results by year', figure: count(figures.races), caption: figures.races === 1 ? 'marathon' : 'marathons' },
     { href: '/research', title: 'Research', line: 'The race from start to finish, chart by chart', figure: count(figures.chapters), caption: 'chapters' },
   ];
 

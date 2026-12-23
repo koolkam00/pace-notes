@@ -15,9 +15,11 @@ export const PLAN_GOAL_MAX_S = 480 * 60;
 export const MARATHON_GOAL = { context: 'marathon', min: PLAN_GOAL_MIN_S, max: PLAN_GOAL_MAX_S } as const;
 /**
  * The help under a marathon goal field, the same words on every tool (December 19, 2026; before, the planner's field
- * and the other goal tools' said it two ways): the three forms most typed. The range is in the field's message.
+ * and the other goal tools' said it two ways): a clock time, and the same digits without the colon a phone's number pad
+ * lacks (December 23, 2026, review round 5: "Type 4, 345 or 3:59:30" did not say what 4 or 345 stand for; both are still
+ * read). The range is in the field's message.
  */
-export const GOAL_HINT = 'Type 4, 345 or 3:59:30';
+export const GOAL_HINT = 'Type a time like 3:45 or 345';
 /** The one message for a goal the planner cannot use, with no plan on show: "Enter a time from 1:30 to 8:00." */
 export const GOAL_PROBLEM = timeProblem({ min: PLAN_GOAL_MIN_S, max: PLAN_GOAL_MAX_S, format: fmtGoal, kept: false });
 export const EMPTY_GOAL_PROBLEM = GOAL_PROBLEM;
