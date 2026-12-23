@@ -17,7 +17,7 @@
 .methods-page :is(.fold, .methods-definition)[id] { scroll-margin-top: calc(var(--methods-land) - 1px); }
 
 /* No line of a paragraph ends on one word alone. */
-.methods-page p { text-wrap: pretty; }
+.methods-page :is(p, dd) { text-wrap: pretty; }
 
 /* ---------- The opener ---------- */
 .methods-hero { display: grid; gap: var(--s-3); max-width: var(--measure); }
