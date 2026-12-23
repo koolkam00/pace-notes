@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { shareCarries } from '@/lib/report-carries';
 
 /**
  * A runner record's share row on /runners (the site-ten programme, December 19, 2026; the share row of the spec's
@@ -39,7 +40,7 @@ export default function RaceShare({ link, onImage }: {
         <button type="button" className="share-verb" aria-haspopup="dialog" onClick={onImage}>Save image</button>
         <span className="sr-only" role="status">{copy !== 'idle' ? copyWords : ''}</span>
       </div>
-      <p className="share-note">{link ? 'The link and the image carry this race’s times and course, never a name. The image is made on this device.' : 'The image carries this race’s times and course, never a name, and is made on this device.'}</p>
+      <p className="share-note">{shareCarries(link, true)}</p>
     </div>
   );
 }

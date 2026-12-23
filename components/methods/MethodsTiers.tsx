@@ -188,7 +188,7 @@ export default function MethodsTiers() {
       <div className="table-wrap" role="region" tabIndex={0} aria-labelledby="link-confidence-caption">
         <table className="table">
           <caption id="link-confidence-caption">Results by the confidence of their link</caption>
-          <thead><tr><th scope="col" className="is-text">Confidence</th><th scope="col">Marathon results</th><th scope="col">Half-marathon results</th></tr></thead>
+          <thead><tr><th scope="col" className="is-text">Confidence</th><th scope="col">Marathon</th><th scope="col">Half marathon</th></tr></thead>
           <tbody>
             {LINK_CONFIDENCES.map((confidence) => <tr key={confidence}><th scope="row" className="is-text"><LinkTier confidence={confidence} /></th><td>{n(tierOf('marathon', confidence))}</td><td>{n(tierOf('half', confidence))}</td></tr>)}
             <tr><th scope="row" className="is-text">No link</th><td>{n(tierOf('marathon', 'unlinked'))}</td><td>{n(tierOf('half', 'unlinked'))}</td></tr>

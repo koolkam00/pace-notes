@@ -6,6 +6,7 @@ import Arrow from '@/components/ui/Arrow';
 import { trackAnalytics, trackFailure } from '@/lib/analytics';
 import { chunkLoadFailed } from '@/lib/chunk-reload';
 import { REPORT_IMAGE_NAME, reportImageAlt, reportLines, type ReportGender, type ReportModel } from '@/lib/report';
+import { shareCarries } from '@/lib/report-carries';
 import type { UnitSystem } from '@/lib/units';
 
 type Note = { kind: 'ok' | 'error'; text: string } | null;
@@ -128,7 +129,7 @@ export default function ReportActions({ id, model, units, link, cardId, gender, 
     } catch { setNote({ kind: 'error', text: 'This browser did not allow copying the link.' }); }
   };
 
-  const hint = `The link carries only the mat times${link?.includes('&course=') ? ' and the course' : ''}${gender === 'all' ? '' : `, and the ${gender} comparison`}${model.record ? '; nothing from this edition reaches it or the image' : ''}.`;
+  const hint = shareCarries(link, model.record !== null, gender);
   return (
     <div className="race-report-actions no-print" id={id}>
       <div className="tool-share share-bar">

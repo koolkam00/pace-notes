@@ -1,9 +1,10 @@
 import type { CopyEdition } from '@/lib/duplicate-editions-shared';
 import { LinkTerm, TierTerm } from '@/components/ui/TierTag';
 import { POSSIBLE_MATCHES } from '@/lib/tiers';
-import { displayName, raceFinish, searchWords, runnerDuration, runnerLists, type RunnerList, type RunnerManifest, type RunnerProfile, type RunnerRace } from '@/lib/runner-search';
-import { CompareDoor, NO_COPIES, RecordedDetails, RunnerRecordDetails, analysed, distanceWords, linkSaid, onlyFinish, raceLabel } from './records';
+import { displayName, raceFinish, runnerDuration, runnerLists, type RunnerList, type RunnerManifest, type RunnerProfile, type RunnerRace } from '@/lib/runner-search';
+import { CompareDoor, NO_COPIES, RecordedDetails, RunnerRecordDetails, analysed, distanceWords, linkSaid, onlyFinish, profileNames, raceLabel } from './records';
 
+// Loaded with the first search, not with the page (December 23, 2026), as SearchResults is.
 // A runner's profile as /runners lists it (lookup version 2): the name forms on record, then marathons and half
 // marathons in two lists, each with its own count, span and fastest recorded finish; in each list the possible matches
 // apart, under their own heading, never ticked by the page. Nothing is counted across the two distances and no possible
@@ -35,24 +36,6 @@ export function linkKey(races: readonly RunnerRace[]): { said: string; words: st
   const n = all.length;
   return { said, words: `: ${said}${times(said) < n ? ' unless the row says otherwise' : n === 1 ? '' : n === 2 ? ' for both' : ` for all ${count(n)}`}.` };
 }
-
-/**
- * The name forms on record, in order. Forms that differ only in word order, case, accents or a trailing code ("Smith,
- * Anne", "Anne Smith · GBR") are one form: the first is kept, and each record's own spelling stays in its details.
- */
-export function nameForms(names: readonly string[]): string[] {
-  const seen = new Set<string>();
-  return names.map(displayName).filter(name => {
-    const key = searchWords(name.replace(/ · [^·]*$/, '')).slice().sort().join(' ') || name;
-    if (seen.has(key)) return false;
-    seen.add(key); return true;
-  });
-}
-/** A profile's names: of the runner's own results, or the spelling of the row that opened it. */
-export const profileNames = (profile: RunnerProfile, opened: string): string[] => {
-  const own = new Set(profile.races.filter(race => !race.possible).map(race => race.name));
-  return nameForms(own.size ? profile.names.filter(name => own.has(name)) : [opened]);
-};
 
 type RowProps = { manifest: RunnerManifest; copyEditions: readonly CopyEdition[]; selected: ReadonlySet<string>; onToggle: (race: RunnerRace) => void; /** No race here has pacing: said once for the profile. */ unpaced: boolean };
 
