@@ -19,10 +19,7 @@
 /* ---------- Splits ---------- */
 .pace-calculator-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
 .pace-calculator-controls > .tool-choice.seg { width: auto; }
-.pace-calculator-diff { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-label); font-weight: 600; color: var(--ink-3); white-space: nowrap; }
-.tool-page .pace-calculator-diff select { min-height: 44px; padding: 0 36px 0 12px; border: 1px solid var(--rule-strong); border-radius: var(--r-sm); background-color: var(--paper-raised); color: var(--ink);
-  box-shadow: none; font-family: var(--sans); font-size: 1rem; font-weight: 500; } /* 16 px: a smaller select zooms the page on iOS */
-.tool-page .pace-calculator-diff select:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pace-calculator-diff { max-width: 20rem; }
 /* The rows are the shared sheet's (tools.css); here a mat's distance in miles stands beside its name. */
 .pace-calculator-table { margin-top: var(--s-3); }
 .pace-calculator-table tbody th { width: auto; }

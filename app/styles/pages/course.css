@@ -141,7 +141,17 @@
 .course-goals-table .goal-bar { position: relative; }
 .course-goals-table .goal-bar span { position: absolute; left: 0; top: 50%; height: 8px; margin-top: -4px; background: var(--ink); }
 .course-goals-table .goal-value { width: 3.5rem; padding-left: var(--s-3); text-align: right; font-size: 1.0625rem; font-weight: 600; white-space: nowrap; }
-.course-goals-table tr.is-lead .goal-bar span { background: var(--signal); }
+.course-goals-table tr.is-lead .goal-bar > span:first-child { background: var(--signal); }
+/* The chart's title, and "Plan it" over the arrows, which open the planner at the row's goal. */
+.goals-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
+.goals-head .frame-axis-title { margin: 0; }
+.goals-head > span { flex: none; }
+.goals-head + * { margin-top: 0; }
+/* The tick's name and share, once, under it on the lead goal's bar; that row is taller for it. */
+.course-goals-table tr.is-lead th a { min-height: 76px; }
+.course-goals-table .goal-bar .goal-else { left: 0; top: calc(50% + 12px); width: auto; height: auto; margin: 0; background: none; transform: translateX(-50%); font-size: var(--t-tick); line-height: 14px; color: var(--ink-2); white-space: nowrap; }
+.course-goals-table .goal-bar .goal-else.is-start { transform: translateX(-1px); }
+.course-goals-table .goal-bar .goal-else.is-end { transform: translateX(calc(-100% + 1px)); }
 /* Every other course's share on the same bar: a short ink tick across it, standing 5 px clear of the bar above and below,
    so it reads over the bar too (until December 19, 2026 an open ring, which is the reader's mark and looked like a handle
    to drag). It cuts no gap in the bar, whose end is square: with both, a bar ending just past its tick left a stray nub
@@ -193,15 +203,17 @@
 
 /* ---------- All numbers: one disclosure, every table ---------- */
 .course-numbers { margin-top: var(--course-gap); }
-.course-numbers-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+.course-numbers-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding-top: var(--s-5); }
 .course-table-wrap { position: relative; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .course-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* A wide table shows an edge at the right while it has more to scroll to: a shade fixed to the region's edge, and a
-   cover of paper that rides at the table's own end and hides the shade once the reader gets there. No script. */
+   cover of paper that rides at the table's own end and hides the shade once the reader gets there. No script. The shade
+   stops 2 px inside the cover at both ends: rounded to device pixels the cover fell one row short, a 12 px hairline over
+   the first table (December 23, 2026, review round 5). */
 .course-numbers .course-table-wrap {
   background:
     linear-gradient(to left, var(--paper) 40%, transparent) 100% 0 / 32px 100% no-repeat local,
-    linear-gradient(to left, var(--rule-strong), transparent) 100% 0 / 12px 100% no-repeat scroll;
+    linear-gradient(to left, var(--rule-strong), transparent) 100% 2px / 12px calc(100% - 4px) no-repeat scroll;
 }
 .course-table { border-collapse: collapse; font-family: var(--sans); font-size: .875rem; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--ink); }
 .course-numbers .course-table, .results-page .course-table { min-width: 100%; }
@@ -301,7 +313,10 @@
 .results-page .hero-dek { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* Where the two labels stand on lines of their own, their 44 px targets do too. */
 @media (max-width: 359.98px) { .results-page .hero-dek { row-gap: 20px; } }
-.results-line-title { margin: 0 0 var(--s-4); max-width: 34rem; font-family: var(--sans); font-size: 1.0625rem; font-weight: 550; line-height: 1.4; letter-spacing: 0; color: var(--ink-2); text-wrap: pretty; }
+/* The labels keep one line together, under the meta line from 900 px. */
+.results-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 20px 8px; }
+@media (min-width: 900px) { .results-tags { flex-basis: 100%; } }
+.results-line-title { margin: 0 0 var(--s-4); max-width: 34rem; font-family: var(--sans); font-size: 1.0625rem; font-weight: 550; line-height: 1.4; letter-spacing: 0; color: var(--ink-2); text-wrap: balance; }
 .results-line-title em { font-style: normal; font-weight: 650; color: var(--ink); }
 .results-line .viz-frame { max-width: none; }
 .results-line[tabindex="-1"]:focus { outline: none; }
@@ -316,13 +331,12 @@
 #numbers-editions { scroll-margin-top: 48px; }
 #numbers-editions:focus { outline: none; }
 /* The year's verdict for linked runners (components/races/LinkedYear.tsx): quiet words, under one line saying the links are by name. */
-.course-table td.linked-year { min-width: 8.5rem; color: var(--ink-2); white-space: normal; text-wrap: balance; }
-/* The widest table keeps its thirteen columns 12 px apart; the year stays on the caption's edge, and the last column, words
-   after a time, stands clear of it. A stacked row (under 600 px) has no columns to part. */
-@media (min-width: 600px) {
-  .course-numbers .course-table.is-stack:not(.is-goals) :is(th, td):not(:first-child) { padding-left: 12px; }
-  .course-numbers .course-table.is-stack:not(.is-goals) :is(th, td).is-text:last-child { padding-left: 24px; }
-}
+.course-table td.linked-year { color: var(--ink-2); white-space: nowrap; }
+/* The link to why a verdict was reviewed keeps a 44 px hit area in its row. */
+.linked-year-review { position: relative; }
+.linked-year-review::after { content: ''; position: absolute; inset: calc(50% - 22px) 0; }
+/* The last column, words after a count, stands clear of it. */
+@media (min-width: 600px) { .course-numbers .course-table.has-linked :is(th, td):last-child { padding-left: 32px; } }
 .linked-year-note { margin: var(--s-2) 0 var(--s-4); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
 /* An edition's labels sit on one line in a table cell (the table scrolls sideways), so each linked label keeps its 44 px
    row clear of the next row's. */
@@ -345,34 +359,33 @@
 .edition-key-head { display: inline-flex; flex-wrap: nowrap; align-items: center; max-width: 100%; min-width: 0; }
 .edition-key-join { flex: none; white-space: nowrap; }
 .edition-key .tier-tags { display: inline-flex; }
-/* Under 600 px (the scale's sm) an edition table's row stacks: the year and its labels on the first line, then the median finish and the
-   finishes, then every other figure, each after its column's name; cells without a figure are left out. Nothing scrolls
-   sideways, so no edition's numbers sit off-screen. */
+/* Under 600 px (the scale's sm) every table keeps its columns, so a value stands under the year's before it (December 23,
+   2026, review round 5: until then a row stacked into its facts, each after its column's name). The figures share the width
+   in equal columns; an edition's labels and its linked runners, and a goal's widest figure (.is-range), take a line of
+   their own under them. Nothing scrolls sideways. */
 @media (max-width: 599.98px) {
-  .course-table.is-stack { display: block; min-width: 0; width: 100%; }
-  .course-table.is-stack caption { display: block; width: 100%; }
-  /* Five short columns stand side by side on the narrowest phone. */
-  .course-numbers .course-table:not(.is-stack) thead th { min-width: 3.25rem; }
-  .course-numbers .course-table:not(.is-stack) th, .course-numbers .course-table:not(.is-stack) td { padding-left: 10px; }
-  .course-numbers .course-table:not(.is-stack) th:first-child, .course-numbers .course-table:not(.is-stack) td:first-child { padding-left: 0; padding-right: 0; }
-  .course-table.is-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .course-table.is-stack tbody { display: block; }
-  .course-table.is-stack tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-4); row-gap: 4px; padding: var(--s-2) 0 var(--s-3); border-bottom: 1px solid var(--rule); }
-  .course-table.is-stack tr::after { content: ''; order: 1; flex: 0 0 100%; height: 0; }
-  .course-numbers .course-table.is-stack th, .course-numbers .course-table.is-stack td { display: block; position: static; height: auto; min-width: 0; padding: 0; border: 0; background: none; text-align: left; white-space: nowrap; order: 4; }
-  .course-numbers .course-table.is-stack tbody th { order: 0; min-width: 3em; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
-  .course-numbers .course-table.is-stack td.edition-status { order: 1; flex: 1 1 0; }
-  .course-table.is-stack td.edition-status .tier-tags { flex-wrap: wrap; width: auto; }
-  /* Labels that wrap to two lines start level with the year (centred in its 44 px line), not centred on it, so a year's
-     tier reads beside it; the 10 px also keeps the first line's 44 px reach inside the scroll region, which clips above
-     the table (lead decisions D53 and D54, November 20, 2026). */
-  .course-numbers .course-table.is-stack tbody th { align-self: flex-start; }
-  .course-numbers .course-table.is-stack td.edition-status { align-self: flex-start; padding-top: 10px; }
-  .course-numbers .course-table.is-stack td.is-key { order: 3; }
-  .course-numbers .course-table.is-stack td.is-first { order: 2; }
-  .course-numbers .course-table.is-stack td[data-empty] { display: none; }
-  .course-table.is-stack td[data-label]::before { content: attr(data-label) "\00a0"; font-size: var(--t-label); color: var(--ink-3); }
-  .course-table.is-stack td.linked-year { min-width: 0; white-space: normal; flex: 1 1 100%; }
+  .course-numbers .course-table:not(.is-lined) thead th { min-width: 3.25rem; }
+  .course-numbers .course-table:not(.is-lined) th, .course-numbers .course-table:not(.is-lined) td { padding-left: 10px; }
+  .course-numbers .course-table:not(.is-lined) th:first-child, .course-numbers .course-table:not(.is-lined) td:first-child { padding-left: 0; padding-right: 0; }
+  .course-numbers .course-table.is-days thead th { min-width: 0; }
+  .course-numbers .course-table.is-days th:not(:first-child), .course-numbers .course-table.is-days td { padding-left: 6px; }
+  .course-numbers .course-table thead th { font-size: 12px; line-height: 1.25; }
+  .course-table.is-lined, .course-table.is-lined thead, .course-table.is-lined tbody { display: block; min-width: 0; width: 100%; }
+  .course-table.is-lined caption { display: block; width: 100%; }
+  .course-table.is-lined tr { display: grid; grid-template-columns: 2.5rem repeat(var(--figures, 4), minmax(0, 1fr)); align-items: center; column-gap: 6px; padding: 11px 0; border-bottom: 1px solid var(--rule); }
+  .course-table.is-lined thead tr { align-items: end; padding: 0 0 8px; }
+  .course-table.is-lined.is-goals { --figures: 5; }
+  .course-numbers .course-table.is-lined :is(th, td) { display: block; position: static; height: auto; min-width: 0; padding: 0; border: 0; background: none; grid-row: 1; }
+  .course-numbers .course-table.is-lined tbody th { font-weight: 600; white-space: nowrap; }
+  .course-numbers .course-table.is-lined thead :is(.is-text, .is-range) { display: none; }
+  .course-numbers .course-table.is-lined td[data-empty] { display: none; }
+  .course-numbers .course-table.is-lined td.edition-status { grid-area: 2 / 2 / auto / span 2; margin-top: 4px; }
+  .course-numbers .course-table.is-lined tr[data-uncounted] td.edition-status { grid-column: 2 / -1; }
+  .course-numbers .course-table.is-lined td.edition-status .tier-tags { flex-wrap: wrap; width: auto; }
+  .course-numbers .course-table.is-lined td.linked-year { grid-area: 2 / 3 / auto / -1; justify-self: end; margin-top: 4px; font-size: var(--t-label); text-align: right; }
+  .course-numbers .course-table.is-lined td.is-range { grid-area: 2 / 2 / auto / -1; margin-top: 4px; font-size: var(--t-label); }
+  .course-numbers .course-table.is-lined td.course-reason { grid-column: 2 / -1; text-align: left; }
+  .course-table td[data-label]::before { content: attr(data-label) "\00a0"; color: var(--ink-3); }
 }
 /* A results page's table stays a table on a phone: the year, the median finish and the finishes, with the middle half on a
    second line under the median and an edition's labels under its year (December 22, 2026, review round 3). */
@@ -402,9 +415,8 @@
 }
 /* The wrap's sideways-scroll hint goes where its table is stacked (a browser without :has() keeps the hint: harmless). */
 @supports selector(:has(*)) {
-  @media (max-width: 599.98px) { .course-numbers .course-table-wrap:has(.is-stack) { background: none; } }
+  @media (max-width: 599.98px) { .course-numbers .course-table-wrap:has(.is-lined) { background: none; } }
 }
-
 
 /* ---------- The top of a course page (components/course/CourseHero.tsx; the site-ten spec, section 7; December 19,
    2026): one night screen. The way back, the race, what the figures rest on, the reading, then the route instrument
@@ -414,7 +426,14 @@
   padding: 6px 0 28px; background: var(--night); color: var(--ink); overflow: visible;
   box-shadow: 0 0 0 100vmax var(--night), 0 1px 0 100vmax var(--night-edge-colour), 0 -1px 0 100vmax var(--night-edge-colour); clip-path: inset(-1px -100vmax);
 }
-.course-back-row { display: block; margin: 0; }
+/* The way back, and at its right the share row's words in the panel's secondary ink, 44 px targets (CourseBack; December 23,
+   2026, review round 5). They take a line of their own only where the two do not fit (200% zoom). */
+.course-back-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s-4); margin: 0; }
+.course-top .share-row { display: flex; justify-content: flex-start; flex-wrap: wrap; column-gap: 14px; border: 0; }
+.course-top .share-verb, .course-top .share-verb + .share-verb { min-width: 44px; min-height: 44px; padding: 0 2px; border: 0; background: none; font-size: .9375rem; font-weight: 550; color: var(--ink-2); }
+.course-top .share-verb:hover { background: none; color: var(--ink); text-decoration: none; }
+.course-top .share-verb.is-done { color: var(--ink); }
+.course-top .share-row .share-verb:last-of-type { padding-right: 0; }
 .course-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-right: 12px; font-size: .9375rem; font-weight: 550; letter-spacing: 0; text-transform: none; color: var(--ink-2); text-decoration: none; }
 .course-back .arrow-icon { width: 16px; height: 16px; color: var(--ink-3); }
 .course-back:hover { color: var(--ink); text-decoration: none; }
@@ -431,32 +450,35 @@
 .course-top .course-hero-standing { flex: 1 1 100%; margin: -2px 0 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 /* The term's link keeps a 44 px reach on its two lines (it measured 42). */
 .course-top .course-hero-key .term-link { padding-block: 2px; }
-/* A course with no figures (CourseEditionList): the sentence across the width, then its one door. */
-.course-top.is-list .course-hero-sentence { margin: var(--s-5) 0 0; max-width: none; color: var(--ink); }
+/* A course with no pacing figures (CourseEditionList): what it holds, the missing pacing in one line, its two doors. */
+@media (max-width: 239.98px) { .course-top.is-list .big-number { font-size: 3.75rem; } .course-page h2.course-h2 { font-size: 1.3125rem; } }
+.course-list-note { margin: var(--s-3) 0 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); }
+.course-top.is-list .course-top-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--s-5); }
 .course-top.is-list .course-top-actions .btn { display: inline-flex; width: auto; }
 .course-top-inst { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); min-width: 0; }
 .course-top-actions { margin-top: 16px; }
 .course-top-actions[tabindex="-1"]:focus { outline: none; }
-/* The share row by the button, in the night panel: under it on a phone, plain words at its right from 900 px. */
-.course-top-actions .share { margin-top: 12px; }
-.course-top-actions .share-row { border-bottom: 0; border-top: 0; }
 
 /* The route instrument. A selection is an open ink ring (spec 0.2); the run part of the route is inked, the rest quiet. */
 /* On a phone the outline is kept low (72 px, 88 px for a route about as tall as it is wide), so the screen that opens
    the page ends on the tabs' row (the site-ten mockup, s7; December 19, 2026: the grade's own line took 24 px). */
 .cinst { --route-h: 72px; margin: 0; min-width: 0; }
 .cinst-route { position: relative; padding: 20px 8px 14px; container-type: inline-size; }
-/* The outline's two corner labels: what it is, and which way is north (the route is drawn north up). */
+/* The outline's label: what it is, and beside it which way is north (the route is drawn north up). At the other corner until
+   December 23, 2026, where Boston's "Finish" stood against it. */
 .cinst-corner { position: absolute; top: 0; display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-tick); line-height: 14px; color: var(--ink-3); pointer-events: none; }
 .cinst-corner.is-route { left: 0; }
-.cinst-corner.is-north { right: 0; }
+.cinst-corner.is-north { left: 42px; }
 .cinst-corner svg { display: block; overflow: visible; }
 .cinst-corner path { fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
 .cinst-route-box { position: relative; width: min(100%, calc(var(--route-h) * var(--ratio, 2))); aspect-ratio: var(--ratio, 2); margin-inline: auto; }
 .cinst-route-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cinst-route-box path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .cinst-route-box.is-tall { --route-h: 88px; --run: 2; --end: 8px; }
-.cinst-route-all { stroke: var(--mark-quiet); stroke-width: 2; }
+/* A route much taller than wide (lib/course-route-box.ts NARROW_ROUTE) is drawn taller, in a thinner line with smaller marks. */
+.cinst-route-box.is-narrow { --route-h: 132px; --all: 1.5; --run: 1.75; --end: 8px; }
+.cinst-route-box.is-narrow .cinst-ring { width: 12px; height: 12px; border-width: 2.5px; }
+.cinst-route-all { stroke: var(--mark-quiet); stroke-width: var(--all, 2); }
 .cinst-route-run { stroke: var(--ink); stroke-width: var(--run, 2.5); }
 .cinst-mark, .cinst-ring, .cprof-ring { position: absolute; box-sizing: border-box; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .cinst-mark.is-start { width: var(--end, 10px); height: var(--end, 10px); background: var(--paper); border: 2px solid var(--ink); }
@@ -539,12 +561,12 @@
   .course-top .course-hero-figure { grid-area: figure; margin-top: 40px; gap: 14px 18px; }
   .course-top-inst { grid-area: inst; margin-top: 0; padding-top: 0; border-top: 0; }
   .course-top-actions { grid-area: actions; margin: 36px 0 0; }
-  .course-top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-5); }
-  .course-top-actions .btn { display: inline-flex; width: auto; padding-inline: 32px; }
-  .course-top-actions .share { margin: 0; }
+  .course-top-actions .btn { display: inline-flex; width: auto; padding-inline: 40px; }
   .course-top .hero-dek { font-size: 1.0625rem; }
-  .course-top .course-hero-figure .big-number { font-size: 8rem; }
-  .course-top .course-hero-key { font-size: var(--t-sentence); line-height: 1.2; }
+  /* The figure and its sentence as one block, three lines of words level with the numerals, in the 5fr column (December 23,
+     2026, review round 5: at 8 rem the sentence broke into four short lines and stood over the figure). */
+  .course-top .course-hero-figure .big-number { font-size: clamp(5.5rem, 7.8vw, 7rem); }
+  .course-top .course-hero-key { font-size: clamp(1.1875rem, 1.53vw, 1.375rem); line-height: 1.22; }
   .course-top .course-hero-standing { font-size: 1.0625rem; }
   .cinst-name { left: calc(var(--x) + var(--wx)); transform: translateY(var(--wy)); }
   @supports (width: 1cqw) { .cinst-name { left: clamp(50% - 50cqw, var(--x) + var(--wx), 50% + 50cqw - var(--nw)); } }
@@ -552,9 +574,17 @@
   /* Room at its sides for a name beside either end (lib/course-route-names.ts WIDE_SIDE). */
   .cinst-route-box { width: min(100% - 100px, calc(var(--route-h) * var(--ratio, 2))); }
   .cinst, .cinst-route-box.is-tall { --route-h: 190px; --run: 2.5; --end: 10px; }
+  .cinst-route-box.is-narrow { --route-h: 220px; }
   .cprof { height: 240px; }
-  /* Without an instrument the reading takes the width. */
-  .course-top.is-plain .course-top-grid { display: block; }
+  /* Without an instrument or a line of medians the reading takes the width; a page with recorded results alone sets them in
+     the second column. */
+  .course-top.is-plain:not(.is-list) .course-top-grid { display: block; }
+  .course-top.is-list .course-top-grid { grid-template-areas: "head lead"; grid-template-rows: auto; align-items: start; margin-top: 28px; }
+  .course-list-lead { grid-area: lead; }
+  .course-top.is-list .course-hero-figure { margin-top: 0; }
+  .course-top.is-list .course-top-actions { margin: 28px 0 0; }
+  .course-top.is-list .course-top-actions .btn { padding-inline: 26px; }
+  .course-list-note { font-size: 1.0625rem; }
   .results-line-title { margin-bottom: var(--s-5); }
   .course-toc ul { gap: 32px; }
 }

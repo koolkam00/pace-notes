@@ -33,7 +33,7 @@ const { renderToStaticMarkup } = require('react-dom/server');
 const { SelectedAnalysis, RunnerRecordDetails, RecordedDetails } = require('../components/RunnerSearch.tsx');
 const ProfileView = require('../components/runner/ProfileView.tsx').default;
 const { NoMatchNext, racesLine, countLine, oneName, SearchMore, NarrowForm, MatchRows, alikeRows, matchKey, filterRows } = require('../components/runner/SearchResults.tsx');
-const { listSummary, linkKey } = require('../components/runner/ProfileView.tsx');
+const { listSummary, linkKey, profileNames } = require('../components/runner/ProfileView.tsx');
 const { statusTag, linkSaid } = require('../components/runner/records.tsx');
 const tiers = require('../lib/tiers.ts');
 const h = React.createElement;
@@ -203,16 +203,17 @@ async function units() {
   assert.deepEqual(lists.map(l => [l.distance, l.own.map(r => r.key), l.possible.map(r => r.key)]), [['marathon', ['f41', 'f40'], ['f43']], ['half', ['h42'], ['h44']]]);
   assert.equal(lists[0].summary.best.key, 'f41', 'The best is the list\'s own fastest, never a faster possible match (f43)');
   assert.equal(lists[1].summary.count, 1, 'A half list counts its own results only');
-  assert.equal(listSummary(lists[0], manifest), '2 results · 2020–2021 · fastest recorded finish 3:16:55, Berlin 2021');
-  assert.equal(listSummary(lists[1], manifest), null, 'One result needs no summary line');
+  assert.deepEqual(listSummary(lists[0], manifest), { said: '2 marathons, 2020–2021', best: 'Fastest recorded finish 3:16:55, Berlin 2021' }); // December 23, 2026 (review round 5): the list's heading and a line under it, not one run-on line
+  assert.equal(listSummary(lists[1], manifest), null, 'One result needs no summary');
   const view = html(h(ProfileView, { profile, manifest, opened: 'José Smith', selected: new Set(), onToggle: () => {} }));
   // November 19, 2026: forms that differ only in accents, case, word order or a trailing code are one heading form (the
   // real page showed one name three ways); each record keeps its own spelling in its details.
-  assert.match(view, /<h2[^>]*>José Smith<\/h2>/, 'The name forms on record, one per set of search words');
-  const forms = html(h(ProfileView, { profile: { ...profile, names: ['Smith, José', 'José Smith (GBR)', 'Anna Smith'], races: [linked(race(40, 0), '2', null), { ...linked(race(41, 2)), name: 'José Smith (GBR)' }, { ...linked(race(45, 1)), name: 'Anna Smith' }].map((r, i) => i === 0 ? { ...r, name: 'Smith, José' } : r) }, manifest, opened: 'x', selected: new Set(), onToggle: () => {} }));
-  assert.match(forms, /<h2[^>]*>José Smith \/ Anna Smith<\/h2>/, 'Distinct names stay; word order and a code do not make a second form');
-  assert.deepEqual([...view.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map(m => m[1]), ['Marathons', 'Half marathons']);
-  assert.equal(occurrences(view, '>Possible matches</h4>'), 2, 'Possible matches apart in each list');
+  // December 23, 2026 (review round 5): the name is the page's h1, drawn by RunnerSearch over the lists from the same function.
+  assert.deepEqual(profileNames(profile, 'x'), ['José Smith'], 'The name forms on record, one per set of search words');
+  const forms = profileNames({ ...profile, names: ['Smith, José', 'José Smith (GBR)', 'Anna Smith'], races: [linked(race(40, 0), '2', null), { ...linked(race(41, 2)), name: 'José Smith (GBR)' }, { ...linked(race(45, 1)), name: 'Anna Smith' }].map((r, i) => i === 0 ? { ...r, name: 'Smith, José' } : r) }, 'x');
+  assert.deepEqual(forms, ['José Smith', 'Anna Smith'], 'Distinct names stay; word order and a code do not make a second form');
+  assert.deepEqual([...view.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map(m => m[1]), ['2 marathons, 2020–2021', 'Half marathons']); // December 23, 2026 (review round 5): each list is led by what it holds, under the page's h1
+  assert.equal(occurrences(view, '>Possible matches</h3>'), 2, 'Possible matches apart in each list');
   assert.equal(occurrences(view, 'type="checkbox"'), 3, 'A box only where the race has a pacing view: no half has one'); /* December 23, 2026 (review round 4): ticking the others led to a second list of the same rows (5 boxes until then) */ assert.doesNotMatch(view, /checked=""/, 'Nothing is ticked by the page');
   assert.equal(occurrences(view, 'data-tier='), 5, 'Every row shows its edition\'s tier');
   assert.deepEqual([...view.matchAll(/data-offer="(\w+)"/g)].map(m => m[1]), ['report', 'report', 'report', 'times', 'times'], 'Each row says what it offers: the report for a counted marathon, recorded times for a half');
@@ -220,8 +221,9 @@ async function units() {
   // race, finish and its results label"); it keeps the one link that explains the results label, then link confidence.
   assert.match(view, /<p class="runner-list-key"><a [^>]*href="\/methodology#edition-tiers"[^>]*>What the results label means<\/a>\. <a [^>]*href="\/methodology#link-confidence"[^>]*>Link confidence<\/a>: High for all 3\.<\/p>/, 'One key line links the results label and says the link confidence the rows leave unsaid');
   assert.doesNotMatch(view.slice(0, view.indexOf('runner-possible-block')), /data-link-tier="high"/, 'An own row with High shows no link words');
-  // November 20, 2026 (review m10): the key line is said once, above both lists, counted over both lists' own results.
-  assert.equal(occurrences(view, 'class="runner-list-key"'), 1, 'One key line for the profile'); ok(view.indexOf('runner-list-key') < view.indexOf('data-distance="marathon"'), 'The key line stands above both lists');
+  // November 20, 2026 (review m10): the key line is said once, counted over both lists' own results.
+  // December 23, 2026 (review round 5), profile-jargon-before-races: it stands under both lists; the races come first.
+  assert.equal(occurrences(view, 'class="runner-list-key"'), 1, 'One key line for the profile'); ok(view.indexOf('runner-list-key') > view.lastIndexOf('data-distance="half"'), 'The key line stands under both lists');
   const mixedLinks = { ...profile, races: [linked(race(40, 0, 300)), linked(race(45, 1, 290)), linked(race(41, 2, 280), '3')] };
   const mixedView = html(h(ProfileView, { profile: mixedLinks, manifest, opened: 'José Smith', selected: new Set(), onToggle: () => {} }));
   assert.match(mixedView, /Link confidence<\/a>: High unless the row says otherwise\./); assert.match(mixedView, /data-link-tier="medium"/);
@@ -233,7 +235,7 @@ async function units() {
   // A group with no result of its own has no confirmed name.
   const loose = { shard: 1, position: 1, names: ['A Runner', 'B Runner'], races: [linked(race(50, 0), '5'), linked(race(51, 1), '7')] };
   const looseView = html(h(ProfileView, { profile: loose, manifest, opened: 'A Runner', selected: new Set(), onToggle: () => {} }));
-  assert.match(looseView, /<h2[^>]*>A Runner<\/h2>/); assert.match(looseView, /2 results that may belong together/);
+  assert.deepEqual(profileNames(loose, 'A Runner'), ['A Runner']); assert.match(looseView, /2 results that may belong together/);
   // Search rows say what each row is, distances apart, possible matches counted apart.
   const m = { name: 'Smith, José', shard: 1, position: 0, edition: null, marathons: 3, halves: 2, possible: 1, onlyPossible: false, firstYear: 2011, lastYear: 2025 };
   // December 22, 2026 (review round 2, runners-rows-not-scannable): a row says its races and years, then on a line of its
@@ -324,9 +326,10 @@ async function units() {
   const bareFinish = (id, index) => linked(race(id, index, 290, { eligible: false, counted: false, status: 6, times: [...Array(8).fill(null), 12180] }));
   const nothing = profileHtml([bareFinish(62, 1), bareFinish(63, 0)]);
   assert.doesNotMatch(nothing, /type="checkbox"|<button|Tick/, 'Nothing to tick where nothing has pacing'); assert.match(nothing, /Only finishes were recorded, so there is no pacing to show\./);
+  assert.doesNotMatch(nothing, /No pacing report/, 'The rows do not repeat it'); ok(nothing.indexOf('type="checkbox"') < 0 && nothing.indexOf('data-distance="marathon"') < nothing.indexOf('runner-record-door') && nothing.indexOf('runner-record-door') < nothing.lastIndexOf('no pacing to show'), 'The races, the door, then why'); // December 23, 2026 (review round 5)
   assert.equal(occurrences(nothing, 'runner-record-door'), 1, 'One door'); assert.match(nothing, /href="\/tools\/compare\?t=3:23&amp;via=runner"/);
   const halves = profileHtml([linked(race(62, 5)), linked(race(63, 6))]);
-  assert.doesNotMatch(halves, /type="checkbox"|tools\/compare/, 'Halves have no box and no marathon door'); assert.match(halves, /These races have no pacing to show\.|Only finishes were recorded/);
+  assert.doesNotMatch(halves, /type="checkbox"|tools\/compare/, 'Halves have no box and no marathon door'); assert.match(halves, /href="\/tools\/predictor\?d=half&amp;t=[\d:]+&amp;via=runner"[^>]*><b>Finish-time predictor<\/b>/, 'a half\'s door is the predictor, with the handoff marker (December 23, 2026, review round 5: it had none)'); assert.equal(occurrences(halves, 'runner-record-door'), 1); assert.match(halves, /These races have no pacing to show\.|Only finishes were recorded/);
   assert.doesNotMatch(render([race(62, 5)]), /[0-9]:[0-5][0-9]\/(?:mi|km)|rc-multi|runner-context/, 'No figure is computed from a half');
   // The page opens a profile on the runner's own races that have a pacing view, never on a possible match (rule 10).
   ok(/const own = value\.races\.filter\(race => !race\.possible\), paced = own\.filter\(race => analysed\(/.test(searchSource) && /const open = paced\.length \? paced : value\.races\.length === 1 \? own : \[\];/.test(searchSource), 'A profile opens on its own races; a possible match waits for a tick');
@@ -345,7 +348,7 @@ async function units() {
   // pacing list's heading; the words are the same.
   // December 22, 2026 (review round 2): whether it slowed, then the slowest section and by how much, the report's and the
   // split check's words from one function (lib/report-verdict.ts); one italic whichever way it went.
-  assert.match(render([fading]).replace(/<!-- -->/g, ''), /<p class="rc-hero-sentence"><em>A <a [^>]*>sustained slowdown<\/a><\/em> from 30K\. Slowest from [^<]*: 30% slower than from 5K to 20K\.<\/p>/);
+  assert.match(render([fading]).replace(/<!-- -->/g, ''), /<p class="rc-hero-sentence"><em>A <a [^>]*>sustained slowdown<\/a><\/em> from 30K\. Slowest from [^<]*: 30% slower than the pace from 5K to 20K\.<\/p>/);
   assert.match(render([fading]), /Highlighted: the sustained slowdown\./);
   const mileHtml = render([base]);
   assert.match(mileHtml, /<h2 id="[^"]*-title" class="rc-hero-title"><span class="rc-hero-race">London 2020<\/span><span class="sr-only">, <\/span>[\s\S]*?3:30:59[\s\S]*?<\/h2>/, 'A faster held result never replaces the eligible finish'); // December 19, 2026: the heading's markup, same race and finish
@@ -361,7 +364,7 @@ async function units() {
   const heldPanel = render([held]).replace(/<!-- -->/g, '');
   // December 23, 2026 (review round 4): "The producer holds this edition for review" was the policy's sentence; the panel says it plainly, and its label links to the definition.
   assert.doesNotMatch(heldPanel, /Only the finish was recorded|producer|pooled/); assert.doesNotMatch(heldPanel, new RegExp(HELD)); assert.match(heldPanel, /Too few checkpoint times were recorded to show the pacing\./, 'No checkpoint times in this edition'); assert.match(html(h(RecordedDetails, { race: { ...race(23, 0, 300, { status: 6, eligible: false, counted: false, reason: HELD }), edition: 1 }, manifest: { ...manifest, editions: editions.map(e => e.index === 1 ? { ...e, tier: 3 } : e) } })), /This race’s results are still being checked, so there is no pacing to show\./, 'and one that has them, held'); assert.match(heldPanel, /href="\/methodology#edition-tiers"/);
-  assert.doesNotMatch(render([race(73, 5)]), /tools\/compare/, 'A half has no marathon door');
+  assert.doesNotMatch(render([race(73, 5)]), /tools\/compare/, 'A half has no marathon door'); assert.match(render([race(73, 5)]), /tools\/predictor\?d=half&amp;t=[\d:]+&amp;via=runner/, 'but the predictor\'s'); assert.match(render([race(73, 5)]), /<details class="runner-raw values" open=""/, 'and its recorded details stand open');
   assert.doesNotMatch(alonePanel + heldPanel, /Fastest selected eligible finish|Average pace|[0-9]:[0-5][0-9]\/(?:mi|km)|runner-peer|finish-percentile/, 'Records without a pacing view invent no figure');
 
   // Copy editions (lib/duplicate-editions.ts) stay recorded times only and reach no figure (kept from schema 1).
@@ -408,7 +411,7 @@ async function units() {
   assert.doesNotMatch(source + client, /fetch\([^)]*(?:query|searched|normalize)/, 'A request never carries the search text');
   for (const id of ['runner-results', 'runner-profile', 'runner-selection', 'runner-reading']) assert.match(source, new RegExp(`${id}[^"]*ph-no-capture|ph-no-capture[^"]*${id}|id="${id}" className="ph-no-capture"|className="${id}[^"]*ph-no-capture`), `${id} is never recorded`);
   // No match: fixed addresses, never the search text.
-  assert.deepEqual([...html(h(NoMatchNext)).matchAll(/href="([^"]*)"/g)].map(m => m[1]), ['/analyses/finish-time-context', '/tools/split-check', '/request-analysis', '/courses', '/half']);
+  assert.deepEqual([...html(h(NoMatchNext)).matchAll(/href="([^"]*)"/g)].map(m => m[1]), ['/tools/compare', '/tools/split-check', '/request-analysis']); // December 23, 2026 (review round 5): three doors, the first two as the page named them before the search; the races covered are links in the hint
   // Method, source and coverage copy is /methodology's (rule 15).
   assert.doesNotMatch(source + fs.readFileSync(path.join(ROOT, 'components/runner/ProfileView.tsx'), 'utf8'), /How search and analysis work|Download the complete data|records in the database|\/about#data-coverage|person_id|identity file/, 'No method copy on /runners');
   // Every screen the lookup can carry has its words, and the page no longer guesses one from the identity file.
