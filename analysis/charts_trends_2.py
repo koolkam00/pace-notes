@@ -363,7 +363,7 @@ def same_records_years_later(c):
                   y=dict(min=-900, max=2700, fmt='dmins', ticks=[0, 900, 1800, 2700], title='vs first finish'),
                   refs=[dict(axis='y', value=0, tone='quiet'), dict(axis='x', value=8, tone='quiet')],
                   notes=[dict(x=8, y=sec(median(change[fifties])), text='{v}', value=sec(median(change[fifties])), fmt='dmins', tone='signal', anchor='end', dx=-8, dy=-14),
-                         dict(x=8, y=sec(median(change[young])), text='{v}', value=sec(median(change[young])), fmt='dmins', tone='ink', anchor='end', dx=-6, dy=18)]),
+                         dict(x=8, y=sec(median(change[young])), text='{v}', value=sec(median(change[young])), fmt='dmins', tone='ink', anchor='end', dx=-13, dy=18)]),
         cohort_n=int(total), editions_n=int(len(np.unique(c.edition[li]))), weighting='pairs',
         method='Records linked by name whose first linked finish was in an edition with exact ages, and each later finish of the same record: '
                'the median change in finish time by whole years since the first and age at the first (points with 100+ pairs; only records still finishing). '

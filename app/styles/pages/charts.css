@@ -183,6 +183,9 @@
   .chart-page { padding-top: var(--s-6); }
   .chart-pager { margin-top: var(--s-6); }
 }
+/* A group's name ("Men 50–54") stays on one line in the chart's table; the names in its first column may wrap. */
+#chart-numbers td.is-text { white-space: nowrap; }
+
 /* Narrow screens (and 200% zoom on a phone): the two charts either side stack, each with the width for its title. */
 @media (max-width: 359.98px) {
   .chart-pager { grid-template-columns: minmax(0, 1fr); }

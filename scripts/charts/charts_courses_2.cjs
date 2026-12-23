@@ -76,7 +76,7 @@ module.exports = {
         top_city: top.label, bottom_city: bot.label, chi: top.mid, bos: bot.mid, chi_low: top.lo, bos_high: bot.hi, second_low: rows[rows.length - 2].mid,
         others_low: Math.min(...rows.filter((r) => r !== bot).map((r) => r.lo)), n_min: Math.min(...rows.map((r) => r.total)),
       },
-      plot: { rows: rows.map(({ label, tone, lo, mid, hi }) => ({ label, tone, lo, mid, hi })) },
+      plot: { rows: rows.map(({ label, tone, lo, mid, hi }) => ({ label, tone, lo, mid, hi })), heads: { lo: 'Lowest edition', mid: 'Typical edition', hi: 'Highest edition' } },
       cohort_n: n,
     };
   },

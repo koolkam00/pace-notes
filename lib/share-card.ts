@@ -121,7 +121,7 @@ export const chartTall = (number: number) => `/charts/cards/${number}.png`;
  *   range      a key of the row's marks becomes their names over the first row (the dot, the box, the two ends), and a
  *              note over that row, which restates the figure, gives them its place
  *   histogram  a note that restates the figure in words over the signal bar becomes the bar's own value, and each ink bar
- *              takes its value too; a gridline that would run through the bar's label is left out
+ *              takes its value too; the drawing lifts a value off a gridline
  *
  * Nothing is added that the spec does not hold: every label is a value or a word of the spec.
  *
@@ -173,11 +173,13 @@ function cardForm(plot: ChartSpec, figure?: ShareFigure): ChartSpec | null {
     const span = plot.y.max - plot.y.min;
     // Where the next bar's value would stand level with this one's, this one's ends at its bar and runs to the left.
     const level = plot.bins.some((b) => b.tone === 'ink' && b.x0 === bin.x1 && bin.v - b.v < span * 0.16);
+    // It then runs over the dozen bars before its own, and stands over the tallest of them (December 23, 2026: on the 5:00
+    // card it was written across them).
+    const at = plot.bins.indexOf(bin), over = level ? Math.max(...plot.bins.slice(Math.max(0, at - 12), at + 1).map((b) => b.v)) : bin.v;
     return {
       ...plot,
-      y: { ...plot.y, ticks: plot.y.ticks?.filter((t) => !(t > bin.v && t - bin.v < span * 0.14)) },
       notes: [
-        { x: level ? bin.x1 : (bin.x0 + bin.x1) / 2, y: bin.v, text: plot.y.title ? `{v} ${plot.y.title}` : '{v}', value: bin.v, fmt: 'count', tone: 'signal', dy: -12, ...(level ? { anchor: 'end' as const, dx: -4 } : {}) },
+        { x: level ? bin.x1 : (bin.x0 + bin.x1) / 2, y: over, text: plot.y.title ? `{v} ${plot.y.title}` : '{v}', value: bin.v, fmt: 'count', tone: 'signal', dy: -12, ...(level ? { anchor: 'end' as const, dx: -4 } : {}) },
         // The next bar's value stands right of the reading's bar, over the bars it runs across (its own and the few after
         // it), and the drawing lifts it off a gridline (December 23, 2026: on the 4:00 card it cut into the orange bar).
         ...plot.bins.flatMap((b, i) => (b.tone !== 'ink' ? [] : [{ x: b.x0, y: Math.max(...plot.bins.slice(i, i + 6).map((q) => q.v)), text: '{v}', value: b.v, fmt: 'count' as const, tone: 'ink' as const, anchor: 'start' as const, dx: 6, dy: -7 }])),

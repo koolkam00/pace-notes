@@ -56,7 +56,7 @@ module.exports = {
     });
     return {
       values: { gap: rows[0].mid - rows[4].mid, cut: 0.08, fast_n: groups[0].length, even_n: groups[4].length, fast_med: rows[0].mid, even_med: rows[4].mid, t20_lo: 6600, t20_hi: 6900 },
-      plot: { rows }, cohort_n: n,
+      plot: { rows, heads: { lo: '10th percentile', mid: 'Median', hi: '90th percentile' } }, cohort_n: n,
     };
   },
 

@@ -363,7 +363,7 @@ def warm_mornings_reshuffle(c):
                     top_cool=sh(top['a']), top_warm=sh(top['b'])),
         plot=dict(form='strip', called='Race', groups=groups, r=7, refs=[dict(axis='x', value=0, tone='quiet')],
                   x=dict(min=sh(lo), max=sh(hi), fmt='dpts', ticks=ticks,
-                         title='Order changed after 20K, warmest minus coolest')),
+                         title='Order changed after 20K, warmest minus coolest', head='Warmest minus coolest')),
         cohort_n=n, editions_n=len(used), weighting='pairs',
         method=f'The {len(cities)} races with at least five start-screened editions of 1,000+ finishes and a reviewed weather row: '
                'in the coolest and the warmest of them (temperature at the scheduled start, edition context only), the share of '

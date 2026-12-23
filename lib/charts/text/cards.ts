@@ -82,8 +82,8 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'climb-a-loose-guide': (v) => ({ figure: big(`${Math.round(n(v.gap) * 100)}`, 'points less'), sentence: 'sustained slowdown in hilly Boston than in flat Gold Coast, at the same early pace.', plot: notes((note) => (note.value === undefined ? { ...note, dy: 6 } : null)) }),
   'finishing-kick-by-city': (v) => ({ sentence: `of finishes sped up after 40K in the typical Boston edition, against ${pct(n(v.chi))} in Chicago.` }),
   'downhill-start-quick-first-5k': (v) => ({ figure: big(pct(n(v.uphill_max)), 'or less'), sentence: 'of finishes ran their quickest 5K first on the steepest uphill starts.', wide: { xTitle: '← downhill · first 5K · uphill →', notes: [] },
-    // Each value stands clear of the dots around its own.
-    plot: notes((note, i) => (i === 0 ? { ...note, anchor: 'middle', dx: 2, dy: 22 } : { ...note, dy: -10 })) }),
+    // The value alone, clear of the dots around its own: the figure says "or less".
+    plot: notes((note) => ({ ...note, text: '{v}', anchor: 'middle', dx: 2, dy: 22 })) }),
   'boston-slowest-before-35k': (v) => ({ sentence: `of Boston’s finishes ran their slowest 5K from 30K to 35K. Across all races, ${pct(n(v.typ))} did.` }),
   'wind-about-the-same': (v) => ({ figure: big(`${Math.round(n(v.warm) * 100)}`, 'points more'), sentence: 'sustained slowdown on warmer mornings than usual. Windier ones were within a point of usual.',
     // "Warmer than usual" took half the plot: the sentence says what against, and the bars get the room.
