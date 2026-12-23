@@ -1,5 +1,6 @@
 import { Children, cloneElement, isValidElement, type ComponentProps, type ReactNode } from 'react';
 import { joinRanges } from '@/components/ui/keepTogether';
+import { bindUnits, emClass } from '@/components/ui/bind';
 import Reading, { type Figure } from '@/components/ui/Reading';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import ChapterRail from '@/components/ChapterRail';
@@ -45,13 +46,13 @@ function linkTerms(body: string, pending: Term[]): ReactNode {
  * name" (/methodology#half-linking). Pages pass them once, at the terms' first use (the redesign spec, section 3.10).
  */
 export function rich(text: string, { term = false, linked = false, plain = false }: { term?: boolean; linked?: boolean; plain?: boolean } = {}): ReactNode {
-  const parts = keep(text).split(/(\*[^*]+\*)/).filter(Boolean);
+  const parts = bindUnits(keep(text)).split(/(\*[^*]+\*)/).filter(Boolean);
   const pending: Term[] = [...(term ? [SLOWDOWN_TERM] : []), ...(linked ? [LINKED_TERM] : [])];
   return parts.map((part, i) => {
     const accent = part.startsWith('*') && part.endsWith('*') && part.length > 2;
     const body = accent ? part.slice(1, -1) : part;
     const node = linkTerms(body, pending);
-    return accent && !plain ? <em key={i}>{node}</em> : <span key={i}>{node}</span>;
+    return accent && !plain ? <em key={i} className={emClass(body)}>{node}</em> : <span key={i}>{node}</span>;
   });
 }
 

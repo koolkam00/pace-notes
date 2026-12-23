@@ -56,7 +56,13 @@
 .viz-frame .l-quiet { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5; stroke-linejoin: round; }
 .viz-frame .l-signal { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .viz-frame .l-dash { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 4 4; }
-.viz-frame .a-silhouette { fill: var(--fill-quiet); }
+/* The one context grey of bars and areas (December 23, 2026: a histogram in a paler fill with a darker outline, columns in
+   the mark itself and chart bars in a tint of it were three greys): the quiet mark at 62% over the page, 2.0:1 on the
+   light page and 2.5:1 on the dark one, half as dark as the orange beside it. Opaque, so no gridline shows through. The
+   scale, the printed values and the table carry the reading; a dot or a line, which has only itself, keeps the full mark. */
+.viz-frame, .cframe { --context: var(--mark-quiet); }
+@supports (color: color-mix(in srgb, red, blue)) { .viz-frame, .cframe { --context: color-mix(in srgb, var(--mark-quiet) 62%, var(--paper)); } }
+.viz-frame .a-silhouette { fill: var(--context); }
 .viz-frame .a-edge { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5; stroke-linejoin: round; }
 /* A band's two strengths: --band-wash, and --band-wash-thin where it rests on few finishes (LineProfile band.faint), so a
    noisy edge stays quiet; a chart may set both (the half profile does, for contrast in dark mode). The stretch between
@@ -75,6 +81,7 @@
 /* Marks drawn as shapes */
 .viz-frame .m-quiet { fill: var(--fill-quiet); stroke: var(--mark-quiet); stroke-width: 1.5; }
 .viz-frame .m-context { fill: var(--mark-quiet); }
+.viz-frame rect.m-context, .viz-frame rect.m-quiet { fill: var(--context); stroke: none; }
 .viz-frame .m-ink { fill: var(--ink); }
 .viz-frame .m-signal { fill: var(--signal); }
 .viz-frame .histo-tower { stroke: var(--paper); stroke-width: 0; }
@@ -327,8 +334,8 @@
 .viz-frame .column-foot { stroke: none; }
 .viz-frame .ref-line.is-signal { stroke: var(--signal); stroke-width: 1.5; }
 /* A quiet column is drawn as the ink and signal ones are, flat and square on the baseline (December 22, 2026: its edge
-   had rounded the feet and run under the baseline), in the quiet mark itself, 3:1 on the paper without an edge. */
-.viz-frame .column.m-quiet { fill: var(--mark-quiet); stroke: none; }
+   had rounded the feet and run under the baseline), in the one context grey. */
+.viz-frame .column.m-quiet { fill: var(--context); stroke: none; }
 
 /* ---------- Steppers: previous and next mark (components/viz/Steppers.tsx) ---------- */
 .readout-steps { flex: none; display: inline-flex; gap: 8px; }
@@ -363,9 +370,14 @@
    900 px it is the one row of the frame's actions, the share verbs at its right end (share.css) and the mark beside its
    words. A row that leads to the tables at the page's foot has a down arrow in place of the plus. */
 .page-acts { display: grid; grid-template-columns: minmax(0, 1fr); max-width: var(--measure-figure); margin-top: var(--s-4); }
-.page-acts > .is-lone { grid-area: 1 / 1; justify-self: end; z-index: 1; }
+.page-acts > .share-row { justify-self: stretch; }
+/* The one order on a phone: the tables' row, then the actions' ruled row; one action alone fills it, as two or three share
+   it (December 23, 2026: on /finish-times a lone "Copy link" floated in the tables' row). */
+@media (max-width: 899.98px) {
+  .page-acts > .is-lone { justify-content: stretch; grid-auto-columns: 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .page-acts > .is-lone .share-verb { min-height: 56px; }
+}
 .page-acts > .frame-act { margin-top: 0; }
-@supports selector(:has(a)) { .page-acts > .frame-act:has(~ .is-lone) { border-bottom: 1px solid var(--rule); } }
 .page-acts > .share-row:first-child { justify-self: stretch; }
 .frame-act {
   display: flex; align-items: center; width: 100%; min-height: 52px; margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; text-align: left; cursor: pointer;
@@ -437,8 +449,7 @@
 /* Context bars stand back on the page and the one comparator takes full ink (the spec's drawing s4); the image keeps
    the series' softer comparator and its full context tone. */
 /* Opaque, so no gridline shows through a bar. */
-.cframe .cx rect.tf-quiet { fill: var(--mark-quiet); }
-@supports (color: color-mix(in srgb, red, blue)) { .cframe .cx rect.tf-quiet { fill: color-mix(in srgb, var(--mark-quiet) 62%, var(--paper)); } }
+.cframe .cx rect.tf-quiet { fill: var(--context); }
 .cframe .cx rect.tf-ink { fill: var(--ink); }
 /* The evidence badge in a frame's kicker row is a 44 px target in its own box, not only in its hit area. */
 .frame-head a.evidence-badge { display: inline-flex; align-items: center; min-height: 44px; }
@@ -481,6 +492,7 @@
   .frame-act .frame-glyph { margin-left: 10px; }
   .frame-act .frame-down { margin-left: 8px; }
   .page-acts > .frame-act, .page-acts > .frame-act ~ .share-row { grid-area: 1 / 1; }
+  .page-acts > .frame-act ~ .share-row { justify-self: end; }
   .cframe-wrap > .frame-table { grid-column: 2; grid-row: 6; }
 }
 /* An analysis's table folds inside its answer, so its row and the verbs are two elements; from 900 px, while the fold is

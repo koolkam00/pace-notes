@@ -17,7 +17,7 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'younger-finishes-slowed-more': {
-    title: "Younger men's finishes slowed down more often",
+    title: "Older men's finishes slowed down less often",
     takeaway: (v) => ({
       guard: n(v.young) > n(v.old) + 0.08 && n(v.mono_cols) >= n(v.cols) - 1 && n(v.mono_signal) === 1,
       headline: `Among men's 4:00–4:30 finishes, the sustained slowdown share fell from ${pct(n(v.young))} under 30 to *${pct(n(v.old))}* at 70–79.`,

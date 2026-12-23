@@ -49,7 +49,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'most-ran-second-5k-quicker': {
-    title: 'Most 5:00+ finishes ran the second 5K slower',
+    title: 'At 6:00+, few ran a quicker second 5K',
     takeaway: (v) => ({
       guard: n(v.slower_5_6) > 0.5 && n(v.slower_6) > 0.5 && n(v.peak) - n(v.slow) > 0.3,
       headline: `Only *${pct(n(v.slow))}* of 6:00+ finishes ran the second 5K quicker than the first; among 3:00–3:30 finishes, ${pct(n(v.peak))}.`,

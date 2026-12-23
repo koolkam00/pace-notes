@@ -69,6 +69,8 @@ export type Note = {
   mark?: boolean;
   /** A page label only: the value its mark stands at, when the text sits higher than the mark (its leader runs down to it). */
   to?: number;
+  /** A page label only: the stretch of x values it speaks about, drawn as a bracket over the marks at `y` (chart 65). */
+  span?: [number, number];
 };
 
 export type Ref = { axis: 'x' | 'y'; value: number; label?: string; tone?: 'signal' | 'ink' | 'quiet' };

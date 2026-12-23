@@ -246,9 +246,10 @@ module.exports = {
       n += m;
       under.push([C.ed.year[e], u / m]); over.push([C.ed.year[e], o / m]);
     }
-    const at = (s, y) => s.find(([x]) => x === y)[1];
+    // The first and the last plotted edition (December 23, 2026; before, the years 2006 and 2025 by name).
+    const [first, last] = [0, under.length - 1];
     return {
-      values: { u06: at(under, 2006), u25: at(under, 2025), o06: at(over, 2006), o25: at(over, 2025), hi_early: Math.max(...under.filter(([y]) => y <= 2019).map(([, v]) => v)) },
+      values: { y0: under[first][0], y1: under[last][0], u0: under[first][1], u1: under[last][1], o0: over[first][1], o1: over[last][1], hi_early: Math.max(...under.filter(([y]) => y <= 2019).map(([, v]) => v)) },
       plot: { series: [{ label: 'Under 30', points: under }, { label: '60+', points: over }] }, cohort_n: n,
     };
   },

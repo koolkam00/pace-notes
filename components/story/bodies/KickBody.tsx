@@ -8,6 +8,7 @@ import { hm, pct } from '@/lib/nuggets/format';
 import LineProfile from '@/components/viz/LineProfile';
 import DotGrid from '@/components/viz/DotGrid';
 import Values from '@/components/ui/Values';
+import ShareBars from '@/components/story/charts/ShareBars';
 import Columns from '@/components/viz/Columns';
 import Ruler from '@/components/viz/Ruler';
 import { Beat, Moved, Say, StoryHero, StoryPage, rich } from '../StoryPage';
@@ -103,9 +104,10 @@ export default function KickBody() {
 
       <Beat id="states" track="chapter-2" label="No second wind" title={stay} aliases={['break']}
         dek={stay.guard ? `Finishes at sustained-slowdown pace over ${sectionName(s.source)}.` : undefined}>
-        {/* Staying slow is drawn in ink, never the accent (slower is never orange); the H2 gives the share. Ten by ten
+        {/* The dots the H2 counts are the reading, in the signal (December 23, 2026: an orange number over black dots left nothing
+            on the plot to match it). Ten by ten
             across the column on a phone; one wide band of 25 by 4 from 900 px, so it spans the measure. */}
-        <DotGrid lit={s.stay * 100} compare className="is-band" label={`Of 100 finishes at sustained-slowdown pace over ${sectionName(s.source)}, ${Math.round(s.stay * 100)} stayed that slow over ${sectionName(s.target)}.`}
+        <DotGrid lit={s.stay * 100} className="is-band" label={`Of 100 finishes at sustained-slowdown pace over ${sectionName(s.source)}, ${Math.round(s.stay * 100)} stayed that slow over ${sectionName(s.target)}.`}
           caption={<span className="dot-grid-ends"><span><b>{Math.round(s.stay * 100)}</b> stayed that slow</span><span><b>{100 - Math.round(s.stay * 100)}</b> did not</span></span>} />
       </Beat>
 
@@ -125,11 +127,10 @@ export default function KickBody() {
           runner was seen in another recorded marathon within two years. Only the difference is read. */}
       <Beat id="seen-again" track="chapter-4" label="Seen again" title={seen}
           dek="For records linked by name, at the same race, recorded sex and finish time: another recorded marathon within two years.">
-          <Columns axisTitle="Share seen in another recorded marathon within two years"
+          <ShareBars axisTitle="Share seen in another recorded marathon within two years" max={Math.max(back.with_slowdown.share, back.matched_without.share)}
             items={[{ id: 'with', label: 'With a slowdown', value: back.with_slowdown.share, display: pct(back.with_slowdown.share), tone: seen.guard ? 'signal' : 'ink' },
               { id: 'without', label: 'Without', value: back.matched_without.share, display: pct(back.matched_without.share), tone: 'quiet' }]}
-            label={`Seen in another recorded marathon within ${back.within_years} years: ${pct(back.with_slowdown.share)} of finishes with a sustained slowdown, against ${pct(back.matched_without.share)} of matched finishes without one.`}
-            height={140} heightMd={170} />
+            label={`Seen in another recorded marathon within ${back.within_years} years: ${pct(back.with_slowdown.share)} of finishes with a sustained slowdown, against ${pct(back.matched_without.share)} of matched finishes without one.`} />
         </Beat>
 
       <Moved id="bank" href="/analyses/starting-pace">Fast starts and what followed are now on Starting pace.</Moved>

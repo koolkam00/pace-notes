@@ -5,7 +5,7 @@ import { readHalf } from '@/lib/half-server';
 import { Beat, StoryHero } from '@/components/story/StoryPage';
 import Cdf from '@/components/viz/Cdf';
 import Dumbbell from '@/components/viz/Dumbbell';
-import Values from '@/components/ui/Values';
+import Values, { tablesNote } from '@/components/ui/Values';
 import ArrowTail from '@/components/ui/ArrowTail';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { STORIES, storyHref, storyPublished } from '@/lib/stories';
@@ -85,32 +85,33 @@ export default function HalfBody() {
   const sc = women.same_city;
 
   const histLabel = `Half marathon finishes in each minute from ${hm(lo)} to ${hm(field.minutes.hi - 1)}: the median ${hm(Math.floor(field.quantiles.all.p50 / 60))}, ${pct(at(READING_MARK * 60).all)} under ${hm(READING_MARK)}.`;
+  const numbers = [
+    <Values key="under" bare id="hf-under" caption="Half finishes under each time: all, recorded women’s and recorded men’s"
+      columns={[{ key: 't', label: 'Under' }, { key: 'a', label: 'All' }, { key: 'f', label: 'Women’s' }, { key: 'm', label: 'Men’s' }]}
+      rows={marks.map((u) => [hm(u.s / 60), pct(u.all, 1), pct(u.F, 1), pct(u.M, 1)])} reading={markIndex(OPEN_MARK)} />,
+    <Values key="crowd" bare id="hf-crowd" caption="The minute before each round time, against what the minutes around it suggest"
+      columns={[{ key: 'k', label: 'Before' }, { key: 'r', label: 'Ratio' }, { key: 'b', label: 'Minute before' }, { key: 'e', label: 'Suggested' }, { key: 'a', label: 'Minute after' }, { key: 'c', label: '95% interval' }]}
+      rows={field.marks.map((m) => [m.mark, ratio(m.ratio, 2), count(m.minute_before), count(m.expected_minute_before), count(m.minute_after), `${ratio(m.ratio_ci95[0], 2)} to ${ratio(m.ratio_ci95[1], 2)}`])}
+      reading={field.marks.findIndex((m) => m.minutes === READING_MARK)} />,
+    ...(bands ? [
+      <Values key="women" bare id="hf-women" caption={`Women’s share of recorded half finishes in each band: the median of ${women.band_editions.length} editions`}
+        columns={[{ key: 'b', label: 'Finish band' }, { key: 's', label: 'Women’s share' }]}
+        rows={women.bands.map((b, i) => [b.hi_s === null ? `${hm(b.lo_s / 60)} and over` : b.lo_s === 0 ? `Under ${hm(b.hi_s / 60)}` : `${hm(b.lo_s / 60)} to ${hm(b.hi_s / 60 - 1)}:59`, pct(women.median_share[i], 1)])}
+        reading={womenN.guard ? cross : undefined} />,
+    ] : []),
+    // Marathon then half, the order the dumbbell's key and every row print the pair in. Each pair's gap in points, and, while the beat's heading holds, the typical gap within a pair in the caption (the
+    // dumbbell's Typical row joins the two medians, whose gap is wider than the typical pair's). Under the plain heading
+    // the caption says what the columns are and states no direction (review, October 30, 2026).
+    <Values key="cities" bare id="hf-cities" caption={cities.guard
+      ? `Women’s share of recorded finishes, the same city and year: within a pair, the half’s share was typically ${sc.summary.diff_median_points.toFixed(1)} points higher`
+      : 'Women’s share of recorded finishes, the same city and year, and the gap within each pair in points'}
+      columns={[{ key: 'c', label: 'City', text: true }, { key: 'y', label: 'Year' }, { key: 'm', label: 'Marathon' }, { key: 'h', label: 'Half' }, { key: 'd', label: 'Gap, points' }]}
+      rows={[...sc.pairs].sort((a, b) => a.city.localeCompare(b.city) || a.year - b.year).map((p) => [p.city, String(p.year), pct(womenShare(p.marathon), 1), pct(womenShare(p.half), 1),
+        gapPoints(womenShare(p.half), womenShare(p.marathon))])} />,
+    ...(pacing ? [<HalfPacingTable key="pace" />] : []),
+  ];
   return (
-    <HalfPage scope="verified" how="/methodology#half-field" numbers={[
-      <Values key="under" bare id="hf-under" caption="Half finishes under each time: all, recorded women’s and recorded men’s"
-        columns={[{ key: 't', label: 'Under' }, { key: 'a', label: 'All' }, { key: 'f', label: 'Women’s' }, { key: 'm', label: 'Men’s' }]}
-        rows={marks.map((u) => [hm(u.s / 60), pct(u.all, 1), pct(u.F, 1), pct(u.M, 1)])} reading={markIndex(OPEN_MARK)} />,
-      <Values key="crowd" bare id="hf-crowd" caption="The minute before each round time, against what the minutes around it suggest"
-        columns={[{ key: 'k', label: 'Before' }, { key: 'r', label: 'Ratio' }, { key: 'b', label: 'Minute before' }, { key: 'e', label: 'Suggested' }, { key: 'a', label: 'Minute after' }, { key: 'c', label: '95% interval' }]}
-        rows={field.marks.map((m) => [m.mark, ratio(m.ratio, 2), count(m.minute_before), count(m.expected_minute_before), count(m.minute_after), `${ratio(m.ratio_ci95[0], 2)} to ${ratio(m.ratio_ci95[1], 2)}`])}
-        reading={field.marks.findIndex((m) => m.minutes === READING_MARK)} />,
-      ...(bands ? [
-        <Values key="women" bare id="hf-women" caption={`Women’s share of recorded half finishes in each band: the median of ${women.band_editions.length} editions`}
-          columns={[{ key: 'b', label: 'Finish band' }, { key: 's', label: 'Women’s share' }]}
-          rows={women.bands.map((b, i) => [b.hi_s === null ? `${hm(b.lo_s / 60)} and over` : b.lo_s === 0 ? `Under ${hm(b.hi_s / 60)}` : `${hm(b.lo_s / 60)} to ${hm(b.hi_s / 60 - 1)}:59`, pct(women.median_share[i], 1)])}
-          reading={womenN.guard ? cross : undefined} />,
-      ] : []),
-      // Marathon then half, the order the dumbbell's key and every row print the pair in. Each pair's gap in points, and, while the beat's heading holds, the typical gap within a pair in the caption (the
-      // dumbbell's Typical row joins the two medians, whose gap is wider than the typical pair's). Under the plain heading
-      // the caption says what the columns are and states no direction (review, October 30, 2026).
-      <Values key="cities" bare id="hf-cities" caption={cities.guard
-        ? `Women’s share of recorded finishes, the same city and year: within a pair, the half’s share was typically ${sc.summary.diff_median_points.toFixed(1)} points higher`
-        : 'Women’s share of recorded finishes, the same city and year, and the gap within each pair in points'}
-        columns={[{ key: 'c', label: 'City', text: true }, { key: 'y', label: 'Year' }, { key: 'm', label: 'Marathon' }, { key: 'h', label: 'Half' }, { key: 'd', label: 'Gap, points' }]}
-        rows={[...sc.pairs].sort((a, b) => a.city.localeCompare(b.city) || a.year - b.year).map((p) => [p.city, String(p.year), pct(womenShare(p.marathon), 1), pct(womenShare(p.half), 1),
-          gapPoints(womenShare(p.half), womenShare(p.marathon))])} />,
-      ...(pacing ? [<HalfPacingTable key="pace" />] : []),
-    ]}>
+    <HalfPage scope="verified" how="/methodology#half-field" numbers={numbers}>
       <StoryHero path={HALF_PATH} crumbs={<HalfCrumbs />} title={sentenceOf(reading)} id="finish-times" label="Finish times" stacked fallback={!reading.guard}
         dek={reading.guard ? deks.fieldUnit.replace(/ (?=\d)/g, '\u00a0') : undefined}
         instrument={(
@@ -118,7 +119,7 @@ export default function HalfBody() {
           // 2026 the median stood over the plot as a giant figure, a second number beside the H1's.
           <>
             <FieldHistogram field={field} mark={READING_MARK} share={reading.guard ? pct(at(READING_MARK * 60).all) : null} label={histLabel} />
-            <HalfActions slug="half-under-2" title={HALF_NAME} />
+            <HalfActions slug="half-under-2" title={HALF_NAME} tables={tablesNote(numbers)} />
           </>
         )} />
 
@@ -130,7 +131,7 @@ export default function HalfBody() {
       <Beat id="your-time" track="chapter-1" label="Your time" title={under} how={deks.slide}>
         {/* Ticks on the half hours to the scale's end (1:30, 2:00, 2:30, 3:00), evenly at every width. Until December 19,
             2026 the quarters showed wherever they fit, and at 390 px "1:15 1:30" and "2:45 3:00" crowded the two ends. */}
-        <Cdf points={curve} axisTitle="Share of half finishes under each time" ticks={Array.from({ length: Math.floor((last - 90) / 30) + 1 }, (_, i) => 90 + i * 30).map((m) => ({ value: m, label: hm(m) }))}
+        <Cdf points={curve} reading={under.guard ? OPEN_MARK : undefined} axisTitle="Share of half finishes under each time" ticks={Array.from({ length: Math.floor((last - 90) / 30) + 1 }, (_, i) => 90 + i * 30).map((m) => ({ value: m, label: hm(m) }))}
           scrub={{
             label: `Half finish time, ${hm(first)} to ${hm(last)}`,
             points: {
@@ -164,7 +165,7 @@ export default function HalfBody() {
         </Beat>
       ) : null}
 
-      <Beat id="two-distances" track="chapter-4" label="Two distances" title={cities} dek={deks.cities ?? undefined}>
+      <Beat id="two-distances" track="chapter-4" label="Two distances" title={cities} dek={deks.cities ?? 'Races held in the same city in the same year.'}>
         {/* The first row's two marks are named on the plot ("marathon", "half") and every mark carries its own share
             beside it; until December 19, 2026 a key stood over the rows and each row printed an unlabelled pair
             ("23% · 43%") in a column at the right. While the beat's heading holds,

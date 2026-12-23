@@ -37,15 +37,18 @@ const RING = 12;
 /** Where `named` labels are placed: a plot this wide (they hide on narrower ones, and below a 900 px screen). */
 const WIDE = 720;
 
-export default function DotStrip({ items, domain, ticks, label, readoutKey, readoutUnit, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, keepEnds = false, endsBeside = false, lesser = 'hollow', lesserLabel }: {
+export default function DotStrip({ items, domain, ticks, label, readoutKey, readoutUnit, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, namePicks = false, signalEnds = false, endsBeside = false, lesser = 'hollow', lesserLabel }: {
   items: StripItem[]; domain?: [number, number]; ticks: { value: number; label: string }[]; label: string;
   /** The value axis's title in words, above the plot. */
   axisTitle?: ReactNode;
   /** Px kept over the tallest stack for the labels (44 by default; a strip that names only its two ends needs 28). */
   headroom?: number;
-  /** The two ends keep their names while the pick ring stands on them, so the strip never opens with one end named and
-   *  the other, the ringed one, bare (/finish-times; the readout names the ringed dot as well). */
-  keepEnds?: boolean;
+  /** The strip names what is picked: the picked dot's name stands over its ring on a leader, the opening one included,
+   *  and an end's own name steps away while it would touch it (/finish-times; December 23, 2026: a picked course had no
+   *  name on the plot, and the end the strip opened on had one with no leader). */
+  namePicks?: boolean;
+  /** The two ends are the reading (the range a heading names): their dots and names in the signal. */
+  signalEnds?: boolean;
   /** An end too near the subject for a label of its own over its dot is named on its far side where that is clear. */
   endsBeside?: boolean;
   /** How an item with too few editions (`hollow`) is drawn: a hollow dot, or (`small`) a smaller quiet dot, where an
@@ -107,7 +110,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   // so that dot carries no label of its own: the labels name the extremes it is not. With a prompt the strip opens on
   // nothing, so both extremes carry their labels, in one treatment. labelSubject names the subject too, extreme or not.
   const opened = prompt ? -1 : Math.max(0, subject);
-  const labelled = new Set<number>([...(ends ? ends.map((e) => sorted.indexOf(e)) : []), ...(labelSubject && subject >= 0 ? [subject] : [])].filter((i) => keepEnds || i !== opened || (labelSubject && i === subject)));
+  const labelled = new Set<number>([...(ends ? ends.map((e) => sorted.indexOf(e)) : []), ...(labelSubject && subject >= 0 ? [subject] : [])].filter((i) => namePicks || i !== opened || (labelSubject && i === subject)));
   const pxOf = (i: number) => x(sorted[i].value) * REF_WIDTH;
   // The subject's own label wins: an extreme within one label's width of it is left to the readout, so neither label's
   // leader climbs through the other (critic round 5: Hamburg's leader ran through "Valencia" beside it).
@@ -127,10 +130,11 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
     const reach = textWidth(sorted[i].label, 13) + 6;
     return Math.max(levels[i], ...placed.filter((p) => Math.abs(p.px - pxOf(i)) < reach).map((p) => p.level));
   };
+  const isEnd = (i: number) => signalEnds && !!ends && ends.some((e) => e === sorted[i]);
   // A label hides while the pick ring is on its dot (Scrubber's is-under): the readout names it then.
   // The subject's own label (labelSubject) stands clear of the pick ring it opens with and never hides under it.
   // Every signal dot's label is in the signal (a strip may mark both ends a heading names); the opening one is first.
-  const lab: LabelItem[] = [...labelled].map((i) => ({ id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(lift(i)), priority: i === subject ? 3 : sorted[i].subject ? 2 : 1, tone: sorted[i].subject ? 'signal' : 'ink', size: i === subject ? 14 : 13, gap: i === subject ? RING + 2 : keepEnds ? 12 : 10, prefer: 'above' as const, ...((i === subject && labelSubject) || keepEnds ? {} : { at: i }) }));
+  const lab: LabelItem[] = [...labelled].map((i) => ({ id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(lift(i)), priority: i === subject ? 3 : sorted[i].subject ? 2 : 1, tone: sorted[i].subject || isEnd(i) ? 'signal' : 'ink', size: i === subject ? 14 : 13, gap: i === subject ? RING + 2 : namePicks ? 14 : 10, prefer: 'above' as const, ...((i === subject && labelSubject) ? {} : { at: i }) }));
   const avoid = sorted.map((s, i) => ({ x: x(s.value), y: yOf(levels[i]), r: R }));
   const labels = placeLabels(lab, { height, avoid });
   // An extreme too near the subject for a label over its own dot (with `endsBeside`) takes one on the side away from the
@@ -202,18 +206,36 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
     }
     return out;
   }
+  // A name for every dot, shown while the ring is on it (its data-scrub-i, so no script of its own), at the height a
+  // label over it takes, and which ends' names it would touch, at the phone's plot width and at a desktop's.
+  const picks = namePicks ? sorted.map((s, i) => {
+    const w = textWidth(s.label, 13), at = pxOf(i), edge = at < w / 2 ? 'start' as const : REF_WIDTH - at < w / 2 ? 'end' as const : 'middle' as const;
+    const label: PlacedLabel = { id: `p${i}`, text: s.label, x: x(s.value), y: yOf(lift(i)), priority: 1, size: 13, tone: isEnd(i) ? 'signal' : 'ink', anchor: edge, dx: edge === 'start' ? -at : edge === 'end' ? REF_WIDTH - at : 0, dy: -14, minWidth: 0 };
+    const touch = (W: number) => labels.filter((l) => l.minWidth !== null && l.id !== String(i)).filter((l) => {
+      const a = labelBox(label, W, height, 3), b = labelBox(l, W, height, 3);
+      return a.x0 < b.x1 && b.x0 < a.x1;
+    }).map((l) => (ends && sorted[Number(l.id)] === ends[0] ? 'over-lo' : 'over-hi'));
+    return { i, label, cls: [...touch(REF_WIDTH), ...touch(WIDE * 0.9).map((c) => `${c}-md`)].join(' ') };
+  }) : [];
+  const endCls = (i: number) => (ends && namePicks ? ` strip-end ${sorted[i] === ends[0] ? 'is-lo' : 'is-hi'}` : '');
   const plot = (
     <Plot>
       {/* The axis rule runs under the dots (the plot's foot), one unbroken line: through their centres, where it ran
           until December 19, 2026, each dot's halo of the page cut it into dashes. */}
       <Baseline />
       {/* The subject's own label never hides under the pick ring it opens with (labelSubject), nor does its leader. */}
-      {leaders.map((l) => <rect key={`ld${l.i}`} className={`leader ${l.cls}`.trim()} data-scrub-i={labelSubject && l.i === subject ? undefined : l.i} x={pc(x(sorted[l.i].value))} width={1} transform="translate(-0.5 0)" y={pc(l.y0)} height={pc(Math.max(0, l.y1 - l.y0))} />)}
+      {leaders.map((l) => <rect key={`ld${l.i}`} className={`leader ${l.cls}${endCls(l.i)}`.trim()} data-scrub-i={labelSubject && l.i === subject ? undefined : l.i} x={pc(x(sorted[l.i].value))} width={1} transform="translate(-0.5 0)" y={pc(l.y0)} height={pc(Math.max(0, l.y1 - l.y0))} />)}
       {wide.map((n) => <rect key={`nl${n.i}`} className="leader w720 md-only" data-scrub-i={n.i} x={pc(x(sorted[n.i].value))} width={1} transform="translate(-0.5 0)" y={pc(n.y0)} height={pc(Math.max(0, n.y1 - n.y0))} />)}
       {sorted.map((s, i) => (
-        <circle key={s.id} className={s.subject ? 'm-signal' : s.hollow ? (lesser === 'small' ? 'm-context is-lesser' : 'm-hollow') : 'm-context'} cx={pc(x(s.value))} cy={pc(yOf(levels[i]))} r={s.hollow && !s.subject && lesser === 'small' ? 3.5 : R} />
+        <circle key={s.id} className={s.subject || isEnd(i) ? 'm-signal' : s.hollow ? (lesser === 'small' ? 'm-context is-lesser' : 'm-hollow') : 'm-context'} cx={pc(x(s.value))} cy={pc(yOf(levels[i]))} r={s.hollow && !s.subject && lesser === 'small' ? 3.5 : R} />
       ))}
-      <Annotation labels={labels} />
+      {namePicks ? labels.map((l) => <g key={l.id} className={endCls(Number(l.id)).trim()}><Annotation labels={[l]} /></g>) : <Annotation labels={labels} />}
+      {picks.map(({ i, label: l, cls }) => (
+        <g key={l.id} className={`pick-label ${cls}${i === opened ? ' is-under' : ''}`} data-scrub-i={i}>
+          <rect className="leader" x={pc(l.x)} width={1} transform="translate(-0.5 -11)" y={pc(l.y)} height={pc(Math.max(0, yOf(levels[i]) - l.y))} />
+          <text className={`viz-label is-sm is-knockout${l.tone === 'signal' ? ' is-signal' : ''}`} x={pc(l.x)} y={pc(l.y)} dx={l.dx} dy={l.dy} textAnchor={l.anchor}>{l.text}</text>
+        </g>
+      ))}
       {wide.length ? <g className="md-only"><Annotation labels={wide.map((n) => n.label)} /></g> : null}
     </Plot>
   );
@@ -227,7 +249,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   const lesserNote = lesserLabel && sorted.some((s) => s.hollow && !s.subject) ? <span className="strip-note">Small dots: {lesserLabel}</span> : null;
   const axis = <Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} />;
   return (
-    <ChartFrame className={`dot-strip${subject >= 0 ? ' has-subject' : ''}`} label={label} height={height} heightMd={heightMd}
+    <ChartFrame className={`dot-strip${subject >= 0 ? ' has-subject' : ''}${namePicks ? ' names-picks' : ''}`} label={label} height={height} heightMd={heightMd}
       scrub={<Scrubber mode="pick" points={points} initial={Math.max(0, subject)} label={label} axis={axis} prompt={prompt} stepName="dot" title={axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : undefined}>{plot}</Scrubber>}
       keys={[
         ...(prompt && subject >= 0 && !labelSubject ? [{ label: sorted[subject].label, mark: 'dot' as const, tone: 'signal' as const }] : []),

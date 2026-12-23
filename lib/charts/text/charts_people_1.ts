@@ -58,6 +58,8 @@ export const CHARTS_PEOPLE_1_TEXT: Record<string, ChartText> = {
       headline: `In ${raceCount(v.races)} races, women's share of finishes peaked at *${pct(n(v.peak))}* at ${n(v.peak_age)}, and was under half from ${n(v.first_under)} to ${n(v.last_age)}.`,
       fallback: "Women's share of finishes at each exact recorded age.",
     }),
+    // The page's headline gives the peak and its readout opens on it, so the plot does not print it a third time.
+    pageNotes: () => [],
   },
   'older-finishes-draw-level': {
     title: 'Older finishes start slower, gain after 25K',
@@ -68,7 +70,7 @@ export const CHARTS_PEOPLE_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'women-slow-down-less': {
-    title: "Women's finishes slowed down far less often",
+    title: "Men's finishes slowed down far more often",
     takeaway: (v) => ({
       guard: n(v.ratio) > 2 && n(v.cities) >= 10 && n(v.cities_men_higher) === n(v.cities),
       headline: `At the same finish time, men's finishes had a sustained slowdown *more than twice as often* as women's.`,

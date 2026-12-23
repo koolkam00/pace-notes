@@ -28,7 +28,7 @@ export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
     title: 'Few finishes ran the second 20K quicker',
     takeaway: (v) => ({
       guard: n(v.all) < 0.15 && n(v.sub3) > n(v.all) && n(v.all) > n(v.slow),
-      headline: `Only *${pct(n(v.all), 1)}* of finishes ran 20–40K quicker than 0–20K.`,
+      headline: `Only *${pct(n(v.all), 1)}* of finishes ran the second 20K quicker than the first.`,
       fallback: 'Finishes whose 20–40K took less time than 0–20K, by finish time.',
     }),
   },

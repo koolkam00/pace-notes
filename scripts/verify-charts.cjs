@@ -227,6 +227,8 @@ function heatmapReads(slug, spec) {
 }
 // The numbers of a sentence, each as its value, so "15.0%" and "15%" are one and a range's two ends are two.
 const numbersIn = (text) => (text.replace(/\u2060/g, '').match(/\d[\d,.:½]*/g) || []).map((x) => x.replace(/,(?=\d{3})/g, '').replace(/[.,:]+$/, '')).map((x) => (/^[\d.]+$/.test(x) ? String(Number(x)) : x));
+// The one dek that names a value its drawing prints: the headline is one end of a gap and says nothing without the other.
+const DEK_REPEATS = { 'gap-widest-at-the-front': 'the other end of the gap the headline names' };
 // The charts whose takeaway's guard does not hold on these values. They are in the fallback state (AGENTS rule 13): a
 // guard is never loosened to keep a headline, and no slot may still state the reading it rejected. Each slot the words
 // and the drawing feed is checked here; the card and the caption are checked against the files below.
@@ -357,6 +359,26 @@ for (const c of scope(catalog)) {
       }
       for (const [re, what] of BANNED) ok(!re.test(walkText(m)), `${where}: ${what}`);
     });
+  }
+  // 2026-12-23 (round 5): a figure is said once. The dek holds a second figure only where the drawing prints it nowhere:
+  // not the readout's opening figure or comparison, and, where every mark is printed with its value (no readout), none of
+  // those values, exact or rounded. Conditions (a count of races, a year, an age, a name's own number) are not values.
+  if (words.guard && words.dek && !DEK_REPEATS[c.slug]) {
+    const walk = walkOf(state.plot, 'mi', words.page, { reading: accentOf(words.lead) });
+    const open = walk && walk.marks[walk.start];
+    const shown = open ? [open.figure, open.cmp?.lead] : tableOf(state.plot, 'mi', words.page).rows.flatMap((r) => r.slice(1));
+    const figure = (x) => /^[\d.,]+(%|×| min| points| pts)$/.test(x) || /^\d{1,3}(,\d{3})+$/.test(x);
+    const forms = shown.filter((x) => typeof x === 'string').map((x) => x.replace(/\u2060/g, '').replace(/\u00a0/g, ' ').trim()).filter(figure)
+      .flatMap((x) => [x, x.replace(/^[\d.]+/, (d) => String(Math.round(Number(d))))]);
+    const dek = words.dek.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
+    const twice = [...new Set(forms)].filter((x) => new RegExp(`(^|[^\\d.,])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\d])`).test(dek));
+    ok(twice.length === 0, `${c.slug}: the dek repeats a figure the page prints beside it (${twice.join(', ')}): ${dek}`);
+  }
+  // 2026-12-23 (round 5): "rose to X" is told to the last point the line draws. The page of chart 63 said a share rose to
+  // the figure of an edition two before the last one on its own plot.
+  if (words.guard && state.plot.form === 'lines' && /\brose to\b/.test(words.lead)) {
+    const { fmt } = require(path.join(root, 'lib/charts/fmt.ts')), said = accentOf(words.lead), main = mainSeries(state.plot), end = main.points[main.points.length - 1][1];
+    ok([fmt(end, state.plot.y.fmt, 'mi'), `${Math.round(end * 100)}%`].includes(said), `${c.slug}: the headline says it rose to ${said}, but its line ends at ${fmt(end, state.plot.y.fmt, 'mi')}`);
   }
   if (!words.guard) ok(!/cframe-cmp"><b/.test(html), `${c.slug}: the fallback readout still carries a comparison line`);
   ok(textOf(html.replace(/<!-- -->/g, '').replace(/<\/?span[^>]*>/g, '')).includes(`Marathon chart ${c.number} of ${catalog.length} · ${THEME_NAMES[c.theme]}`), `${c.slug}: the kicker names the distance and its place among the ${catalog.length} charts`); // 2026-12-22 (round 3): "Marathon", so every chart names its distance on its first screen

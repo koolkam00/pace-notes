@@ -74,7 +74,7 @@ export default function DemographicsBody() {
         sentence={gender.guard ? undefined : <Say nugget={gender} term />}
         // The pair on one scale, so "more than twice" is a distance: the figures give the values, the dots their names.
         instrument={gender.guard ? (
-          <Ruler min={0} max={Math.max(0.5, Math.ceil(m * 4) / 4)} ticks={[0, 0.25, 0.5, 0.75].filter((v) => v <= Math.max(0.5, Math.ceil(m * 4) / 4)).map((v) => ({ value: v, label: pct(v) }))}
+          <Ruler axisTitle="Share of finishes with a sustained slowdown" min={0} max={Math.max(0.5, Math.ceil(m * 4) / 4)} ticks={[0, 0.25, 0.5, 0.75].filter((v) => v <= Math.max(0.5, Math.ceil(m * 4) / 4)).map((v) => ({ value: v, label: pct(v) }))}
             label={`Sustained slowdown at the same finish times: recorded women ${pct(w)}, recorded men ${pct(m)}.`}
             marks={[{ value: w, kind: 'reading', label: 'Women' }, { value: m, kind: 'compare', label: 'Men' }]} />
         ) : undefined} />
@@ -84,9 +84,9 @@ export default function DemographicsBody() {
           value the H2 and the dek's ratio are taken from. A runner's words, never "pooled" (round 5). */}
       <Beat id="unmask" track="chapter-1" label="Like for like" title={unmask}
         dek={unmask.guard
-          ? `Second 20K against the first. Same race and finish minute: ${Math.round(Number(unmask.values.ratio)) === 2 ? 'twice' : `${countWord(Math.round(Number(unmask.values.ratio)))} times`} the gap over all finishes.`
+          ? 'The second 20K against the first, in the same race and finish minute.'
           : 'How much slower the second 20K ran than the first, recorded women against men.'}>
-        <PairBars highlight="matched" max={Math.ceil(Math.max(o.men_block, o.pooled_men_block) / 5) * 5}
+        <PairBars axisTitle="How much slower the second 20K was than the first" highlight="matched" max={Math.ceil(Math.max(o.men_block, o.pooled_men_block) / 5) * 5}
           views={[
             { id: 'matched', label: 'Same race, same finish minute', bars: [{ label: 'Recorded women', value: o.women_block, display: slower(o.women_block) }, { label: 'Recorded men', value: o.men_block, display: slower(o.men_block) }], gap: pointsApart(Number(unmask.values.matched_gap)) },
             { id: 'pooled', label: 'All finishes', bars: [{ label: 'Recorded women', value: o.pooled_women_block, display: slower(o.pooled_women_block) }, { label: 'Recorded men', value: o.pooled_men_block, display: slower(o.pooled_men_block) }], gap: pointsApart(Number(unmask.values.pooled_gap)) },
@@ -108,8 +108,7 @@ export default function DemographicsBody() {
 
       {/* The gap at every finish time restated the opener's finding (at the same finish times), so it is cut; its
           anchors land here. */}
-      <Beat id="ghost" track="chapter-2" label="Mat by mat" title={ghost} aliases={['bands', 'age', 'field']}
-        dek="How far behind recorded women ran, mat by mat.">
+      <Beat id="ghost" track="chapter-2" label="Mat by mat" title={ghost} aliases={['bands', 'age', 'field']}>
         <LineProfile x={MATS} xDomain={[0, MARATHON_KM]} yDomain={[0, gapTop]}
           layers={[{ id: 'gap', label: 'Women behind', series: [{ id: 'gap', values: gapMin }], band: { lo: gapMin.map(() => 0), hi: gapMin },
             points: [{ x: MATS[peak], y: gapMin[peak], kind: 'reading' }] }]}

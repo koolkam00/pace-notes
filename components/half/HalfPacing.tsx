@@ -17,8 +17,9 @@ const change = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v * 100).toFixed
  * On the page the two stretches are named by the timing mat ("from 10K to the finish", "to 10K"), never by a distance in
  * one unit: the header's unit switch sits over this copy (December 19, 2026).
  *
- * The heading is half.pace (its neutral line when the guard fails); the dek is half.paceFaster's sentence and the two
- * finish bands half.paceBands may name, each only while its own guard holds; the histogram marks the typical change, with
+ * The heading is half.pace (its neutral line when the guard fails); the dek is the two finish bands
+ * half.paceBands may name, while its guard holds (the share that sped up is printed on the plot, so the dek's sentence
+ * about it went on December 23, 2026); the histogram marks the typical change, with
  * the share either side of zero, only while both guards hold and is quiet otherwise; the table lists the published finish bands and marks no row. Nothing renders
  * while the family is left out under a builder floor (no pacing.json in the manifest).
  *
@@ -31,7 +32,7 @@ export default function HalfPacing() {
   if (!p) return null;
   const pace = getNugget('half.pace'), faster = getNugget('half.paceFaster');
   const deks = halfDeks();
-  const said = [deks.paceFaster, deks.paceBands].filter(Boolean).join(' ');
+  const said = deks.paceBands;
   const o = p.overall, h = o.hist;
   const sign = (k: number) => `${k > 0 ? '+' : k < 0 ? '−' : ''}${Math.abs(k)}%`;
   const label = `Half results by the change of pace from 10K to the finish against the pace to 10K, in whole points from ${sign(h.lo)} to ${sign(h.hi)}`

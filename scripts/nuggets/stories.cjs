@@ -272,7 +272,8 @@ module.exports = function stories({ json, eq, ok, core }) {
     const S = require('../../lib/nuggets/stories.ts');
     eq(S.pointsApart(n.values.matched_gap), `${(o.men_block - o.women_block).toFixed(1)} points apart`, 'holds.unmask: the matched bars\' gap label is the unrounded difference');
     eq(S.pointsApart(n.values.pooled_gap), `${(o.pooled_men_block - o.pooled_women_block).toFixed(1)} points apart`, 'holds.unmask: the pooled bars\' gap label');
-    if (n.guard) has(n, `Like for like, recorded men’s second 20K slowed *${(o.men_block - o.women_block).toFixed(1)} points* more.`, 'holds.unmask names its measure and the matched gap its bars label');
+    // 2026-12-23: the heading gives the two bars' own figures; the gap between them is the bracket's label.
+    if (n.guard) has(n, `At the same finish time, recorded men slowed *${o.men_block.toFixed(1)}%*, women ${o.women_block.toFixed(1)}%.`, 'holds.unmask names the two matched figures its bars print');
   };
   R['holds.ghost'] = (n) => {
     let b = demo.bands[0];
@@ -280,9 +281,9 @@ module.exports = function stories({ json, eq, ok, core }) {
     const gap = Math.max(...b.ghost_s);
     eq([n.values.band, n.values.gap_s], [b.label, gap], 'holds.ghost: the band with the most matched finishes, its widest gap');
     eq(n.guard, Math.abs(b.ghost_s[b.ghost_s.length - 1]) < 30 && gap >= 60, 'holds.ghost: "finished together" within 30 seconds');
-    // The band is the frame, the gap at its widest mat the finding; the meeting at the line (true by construction) is
+    // 2026-12-23: told from the women's side, as the chart's scale and readout are. The band is the frame, the gap at its widest mat the finding; the meeting at the line (true by construction) is
     // never told as a result.
-    if (n.guard) ok(core.sentenceOf(n).replace(/\u00a0/g, ' ').includes(`, recorded men running ${b.label} were *${`${Math.floor(Math.round(gap) / 60)} min ${Math.round(gap) % 60 ? `${Math.round(gap) % 60} s` : ''}`.trimEnd()}* ahead.`) && !/gave it all back/.test(core.sentenceOf(n)), 'holds.ghost: the band frames the gap');
+    if (n.guard) ok(core.sentenceOf(n).replace(/\u00a0/g, ' ').includes(`, recorded women on the way to ${b.label} were *${`${Math.floor(Math.round(gap) / 60)} min ${Math.round(gap) % 60 ? `${Math.round(gap) % 60} s` : ''}`.trimEnd()}* behind men.`) && !/gave it all back/.test(core.sentenceOf(n)), 'holds.ghost: the band frames the gap');
   };
   R['holds.title'] = (n) => {
     const o = demo.overall;

@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 import type { Axis, Band, ColumnsSpec, HistogramSpec, LinesSpec, MultiplesSpec, Ref, RidgelineSpec, ScatterSpec, StripSpec } from '@/lib/charts/spec';
 import {
-  Notes, T, Txt, roomRight, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, figureText, type Ctx,
+  Notes, T, Txt, clearOfLines, roomRight, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, figureText, type Ctx,
 } from './kit';
 import { fmt } from '@/lib/charts/fmt';
 import type { Drawn } from './rows';
@@ -88,18 +88,23 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
   const ends = s.series.filter((se) => (se.labelAt ?? 'end') === 'end');
   const gutter = ends.length ? Math.min(130, Math.max(...ends.map((se) => tw(se.label, T.label, 'i600'))) + 10) : 6;
   const yt = axisTicks(s.y, ctx, 4), xt = axisTicks(s.x, ctx, 5);
-  // On a share card the value labels stand in a gutter left of the plot, clear of every line and note (December 22, 2026:
-  // "0%" and "same start" sat on the lines of chart 9); on the page they stay on their gridlines' left ends.
-  const gut = ctx.page ? 0 : gutterFor(s.y, yt, ctx);
-  const b = { ...box(W, height, s.x, gutter), left: gut };
-  b.right = roomRight(s.notes, ctx, b.left + 2, b.right, (n) => (n.x === undefined ? null : (n.x - s.x.min) / (s.x.max - s.x.min)));
-  const xs = scale(s.x.min, s.x.max, b.left + 2, b.right);
+  const b = { ...box(W, height, s.x, gutter), left: 0 };
   // On the page the plot starts at its top gridline or its highest point, whichever is higher, as a histogram's does:
   // the drawing's own room over the lines read as an empty band under the axis title (chart 9, December 22, 2026).
   const peak = Math.max(...yt, ...s.series.flatMap((se) => se.points.map((q) => q[1])), ...(s.refs ?? []).filter((rf) => rf.axis === 'y').map((rf) => rf.value));
   const yMax = ctx.page && !s.y.invert ? Math.min(s.y.max, peak) : s.y.max;
-  if (ctx.page && !s.y.invert) b.top = pageTop(b.top, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8));
+  const level = [...yt, ...(s.refs ?? []).filter((rf) => rf.axis === 'y').map((rf) => rf.value)];
+  if (ctx.page && !s.y.invert) b.top = pageTop(b.top, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8), level);
   const ys = s.y.invert ? scale(s.y.min, s.y.max, b.top + 8, b.bottom) : scale(s.y.min, yMax, b.bottom, b.top + 8);
+  // On a share card the value labels stand in a gutter left of the plot, clear of every line and note (December 22, 2026:
+  // "0%" and "same start" sat on the lines of chart 9); on the page they stay on their gridlines' left ends, and take the
+  // gutter where a line would run through one (December 23, 2026: "−10%" on chart 65).
+  const at0 = scale(s.x.min, s.x.max, 2, b.right), labels0 = yLabelBoxes(s.y, yt, ys, 0, ctx, s.y.title);
+  const struck = s.series.some((se) => se.points.some(([x, y], i) => i > 0 && labels0.some((l) => crosses([at0(se.points[i - 1][0]), ys(se.points[i - 1][1])], [at0(x), ys(y)], l))));
+  const gut = !ctx.page || struck ? gutterFor(s.y, yt, ctx) : 0;
+  b.left = gut;
+  b.right = roomRight(s.notes, ctx, b.left + 2, b.right, (n) => (n.x === undefined ? null : (n.x - s.x.min) / (s.x.max - s.x.min)));
+  const xs = scale(s.x.min, s.x.max, b.left + 2, b.right);
   const order = [...s.series].sort((a, c) => rank(a.tone) - rank(c.tone));
   const endY = relax(ends.map((se) => ys(se.points[se.points.length - 1][1])), 17, b.top, b.bottom);
   const node = (
@@ -126,22 +131,32 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
       <XTitle a={s.x} y={height - 4} w={W} />
-      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} avoid={gut ? undefined : yLabelBoxes(s.y, yt, ys, b.left, ctx, s.y.title)} />
+      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} avoid={gut ? undefined : yLabelBoxes(s.y, yt, ys, b.left, ctx, s.y.title)} rules={level.map(ys)} />
     </g>
   );
   const main = mainSeries(s);
   return { height, node, marks: main.points.map(([x, y]) => ({ x: xs(x), y: b.bottom, from: ys(y) })) };
 }
 
+/** Whether a line from p to q runs through a label's box (or within 2 units of it). */
+function crosses(p: [number, number], q: [number, number], l: { x0: number; x1: number; y0: number; y1: number }): boolean {
+  const steps = 24;
+  for (let i = 0; i <= steps; i++) {
+    const x = p[0] + ((q[0] - p[0]) * i) / steps, y = p[1] + ((q[1] - p[1]) * i) / steps;
+    if (x >= l.x0 && x <= l.x1 + 2 && y >= l.y0 - 1 && y <= l.y1 + 2) return true;
+  }
+  return false;
+}
+
 /**
  * The top margin of a value plot on the page: `base`, grown until every note set over a mark keeps its text inside the
  * canvas (a note's first line is about 12 units tall over its baseline).
  */
-function pageTop(base: number, notes: { y?: number; dy?: number }[] | undefined, ysAt: (top: number) => (v: number) => number): number {
+function pageTop(base: number, notes: { y?: number; dy?: number; text: string }[] | undefined, ysAt: (top: number) => (v: number) => number, level: number[] = []): number {
   let top = base;
   for (let pass = 0; pass < 4; pass++) {
     const ys = ysAt(top);
-    const lowest = Math.min(Infinity, ...(notes ?? []).filter((n) => n.y !== undefined).map((n) => ys(n.y!) + (n.dy ?? -10) - 12));
+    const lowest = Math.min(Infinity, ...(notes ?? []).filter((n) => n.y !== undefined).map((n) => clearOfLines(ys(n.y!) + (n.dy ?? -10), n.dy ?? -10, n.text.split('\n').length, level.map(ys)) - 12));
     if (lowest >= 1) break;
     top += Math.ceil(1 - lowest);
   }
@@ -161,7 +176,7 @@ export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
   const yMax = ctx.page && yt.length && tallest <= yt[yt.length - 1] ? yt[yt.length - 1] : full;
   const gut = gutterFor(s.y, yt, ctx);
   const b = { ...box(W, height, s.x), left: gut };
-  if (ctx.page) b.top = pageTop(s.refs?.some((rf) => rf.axis === 'x' && rf.label) ? 22 : 4, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8));
+  if (ctx.page) b.top = pageTop(s.refs?.some((rf) => rf.axis === 'x' && rf.label) ? 22 : 4, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8), yt);
   b.right = roomRight(s.notes, ctx, b.left, b.right, (n) => (n.x === undefined ? null : (n.x - s.x.min) / (s.x.max - s.x.min)));
   const xs = scale(s.x.min, s.x.max, b.left, b.right);
   const ys = scale(s.y.min, yMax, b.bottom, b.top + 8);
@@ -181,7 +196,7 @@ export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
       <XTitle a={s.x} y={height - 4} w={W} />
-      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} />
+      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} rules={yt.map(ys)} />
     </g>
   );
   return { height, node, marks: s.bins.map((bin) => ({ x: (xs(bin.x0) + xs(bin.x1)) / 2, y: b.bottom })) };
@@ -278,7 +293,7 @@ export function Scatter(s: ScatterSpec, ctx: Ctx): Drawn {
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
       <XTitle a={s.x} y={height - 4} w={W} />
-      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} avoid={gut ? undefined : yLabelBoxes(s.y, yt, ys, b.left, ctx, s.y.title)} />
+      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} avoid={gut ? undefined : yLabelBoxes(s.y, yt, ys, b.left, ctx, s.y.title)} rules={[...yt, ...(s.refs ?? []).filter((rf) => rf.axis === 'y').map((rf) => rf.value)].map(ys)} />
     </g>
   );
   return { height, node };

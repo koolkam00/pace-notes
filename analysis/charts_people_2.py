@@ -52,7 +52,7 @@ def _races(c, eds):
     return (', '.join(names[:-1]) + ' and ' + names[-1]) if len(names) > 1 else names[0], len(names)
 
 
-GAP_PCTS = [(0.01, '1st'), (0.05, '5th'), (0.10, '10th'), (0.25, '25th'), (0.50, '50th'), (0.75, '75th'), (0.90, '90th')]
+GAP_PCTS = [(0.01, '1% in'), (0.05, '5% in'), (0.10, '10% in'), (0.25, '25% in'), (0.50, '50% in'), (0.75, '75% in'), (0.90, '90% in')]
 
 
 @chart('gap-widest-at-the-front')
