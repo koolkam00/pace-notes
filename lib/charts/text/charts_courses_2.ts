@@ -33,7 +33,7 @@ export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'wind-about-the-same': {
-    title: 'Slowdowns tracked warmth more than wind',
+    title: 'Slowdowns tracked heat more than wind',
     takeaway: (v) => {
       const wind = [n(v.calm), n(v.wind_usual), n(v.windy)];
       return {

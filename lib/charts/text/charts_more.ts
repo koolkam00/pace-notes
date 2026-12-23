@@ -6,7 +6,7 @@ const n = (v: number | string) => Number(v);
 /** The words of the charts_more Top 100 charts. */
 export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
   'women-median-matches-older-men': {
-    title: 'Men decades older match women’s median',
+    title: 'Far older men match women’s median',
     takeaway: (v) => ({
       guard: n(v.eds) >= 10 && n(v.eds_m50_ahead) === n(v.eds) && n(v.min_lead50) > 0 && n(v.eds_m55_ahead) > 0 && n(v.eds_m55_ahead) < n(v.eds) && n(v.m55) < n(v.w30) && n(v.m60) > n(v.w30),
       headline: `The men's median at 50–54 was ahead of the women's at 30–34 in *all ${count(n(v.eds))} editions* compared; at 55–59, in ${count(n(v.eds_m55_ahead))}.`,
