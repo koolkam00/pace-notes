@@ -10,7 +10,7 @@ The minute before 3:00 has 1.73× as many finishes as the minute after.
 
 Chart 1 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/1
 
-## 2. Women’s finishes had fewer slowdowns
+## 2. Men’s finishes had more slowdowns
 
 At the same finish time, men’s finishes had a sustained slowdown more than twice as often as women’s.
 
@@ -334,7 +334,7 @@ Chart 57 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 Chart 58 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/58
 
-## 59. Younger men had more slowdowns
+## 59. Older men had fewer slowdowns
 
 Among men’s 4:00–4:30 finishes, the sustained slowdown share fell from 52% under 30 to 26% at 70–79.
 
@@ -556,7 +556,7 @@ In 9 of 14 races compared, more of the order changed after 20K on the warmest mo
 
 Chart 97 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/97
 
-## 98. Most 5:00+ finishes slowed by 10K
+## 98. Few at 6:00+ ran a quicker second 5K
 
 Only 21% of 6:00+ finishes ran the second 5K quicker than the first; among 3:00–3:30 finishes, 63%.
 
