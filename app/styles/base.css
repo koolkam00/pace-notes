@@ -139,6 +139,8 @@ input[type='range'] { padding: 0; border: 0; background: none; min-height: 32px;
 /* ---------- Utilities ---------- */
 /* A figure with its unit, a range or a hyphenated word that never breaks across lines ("41–50°F", "finish-line"). */
 .nowrap { white-space: nowrap; }
+/* On the narrowest screens (200% zoom) a headline's accent may break: kept whole it ran past the page. */
+@media (max-width: 299.98px) { em.nowrap { white-space: normal; } }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .hairline { height: 1px; margin: 0; border: 0; background: var(--rule); }
 
