@@ -113,3 +113,11 @@
 .weather-match-by .tool-choice.seg { width: auto; grid-auto-columns: auto; }
 /* The text button starts on the field's own edge. */
 .tool-page .weather-match-widen { padding-inline: 0; }
+
+/* The sections' three columns fit a 360 px phone (December 23, 2026, review round 5: the last one was cut at the edge):
+   the first column wraps and the cells sit closer. */
+@media (max-width: 599.98px) {
+  .weather-match-sections .table :is(th, td) { padding-inline: 0 var(--s-3); }
+  .weather-match-sections .table :is(th, td):last-child { padding-right: 0; }
+  .weather-match-sections .table th:first-child { min-width: 0; white-space: normal; }
+}

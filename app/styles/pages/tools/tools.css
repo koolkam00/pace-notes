@@ -156,7 +156,7 @@
 .tool-reading-title { margin: 0; font-family: var(--serif); font-optical-sizing: auto; font-size: var(--t-sentence); font-weight: 440; line-height: 1.2; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
 .tool-reading-kicker { margin: 0; font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); text-wrap: balance; }
 .tool-reading-figure { margin: 0; font-family: var(--figure); font-size: var(--t-figure-l); font-weight: 660; line-height: .95; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
-.tool-reading-figure small { display: block; margin-top: 8px; font-family: var(--sans); font-size: 1.0625rem; font-weight: 500; line-height: 1.3; letter-spacing: 0; color: var(--ink-2); }
+.tool-reading-figure small { display: block; margin-top: 8px; font-family: var(--sans); font-size: 1.0625rem; font-weight: 500; line-height: 1.3; letter-spacing: 0; color: var(--ink-2); font-variant-numeric: normal; }
 .tool-reading-sub { margin: 0; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); }
 .tool-reading .evidence-badge { color: var(--ink-2); }
 /* The ledger: label left, value right, a hairline between rows. */
@@ -167,7 +167,7 @@
 .tool-ledger dd { margin: 0; font-family: var(--sans); font-size: 1.375rem; font-weight: 600; line-height: 1.1; letter-spacing: -.015em; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; white-space: nowrap; }
 /* Text takes the signal's text twin (5.3:1 on paper); --signal is for marks (the site-ten spec, section 0.2). */
 .tool-ledger dd.is-signal { color: var(--signal-ink); }
-.tool-ledger .tool-ledger-note { grid-column: 1 / -1; font-size: var(--t-label); font-weight: 400; line-height: 1.35; color: var(--ink-3); text-align: left; white-space: normal; }
+.tool-ledger .tool-ledger-note { grid-column: 1 / -1; font-size: var(--t-label); font-weight: 400; line-height: 1.35; color: var(--ink-3); text-align: left; white-space: normal; font-variant-numeric: normal; }
 /* Cells: two or three equal columns divided by hairlines. */
 .tool-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin: 0; padding-top: var(--s-4); border-top: 1px solid var(--rule); }
 .tool-cells > div { min-width: 0; }
