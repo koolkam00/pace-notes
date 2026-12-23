@@ -24,9 +24,8 @@ type Problem = 'range' | 'unread';
  * the field takes focus, so the page does not carry it): "345" goes as goal=3:45, and a goal the planner cannot use
  * (9:00, abc) is not sent at all: the form stays, the field is marked (aria-invalid, described by the message) and the
  * message (`problemWords`, lib/home.ts HOME_GOAL_PROBLEMS) says why: the range for a time outside it, what can be typed
- * for text that is no time. It stands right under the field, in the value's colour, until the goal is typed again
- * (December 23, 2026, review round 4: under the button it was two controls away from what it is about). The button steps
- * down 16 px for it and the hero's own foot gives that up, so the page below never moves (home.css). Without JavaScript the text goes as typed and the planner reads it the same way.
+ * for text that is no time. It stands right under the goal, in line with its label and value and in the value's colour, until the goal is typed again
+ * (December 23, 2026, review rounds 4 and 5; home.css). Without JavaScript the text goes as typed and the planner reads it the same way.
  * Nothing is read or sent anywhere else.
  *
  * Since December 19, 2026 (the site-ten spec, section 1) it also draws the form's button, "Plan this race · 9:09 /mi":

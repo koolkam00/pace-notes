@@ -129,10 +129,12 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
 /* The cell draws the focus ring, so the control itself needs none of its own. */
 .home-plan select:focus, .home-plan input:focus, .home-plan select:focus-visible, .home-plan input:focus-visible { outline: none; border-color: transparent; box-shadow: none; }
 /* The goal's problem (PlanFormUnits): a status line that is always in the page and in the layout only while it speaks.
-   It stands right under the field, ending where the goal's cell ends, in the rejected value's colour. The button and the
-   doors step down 16 px for it, and the hero's foot gives those 16 px up, so the page below does not move. */
+   It stands right under the goal, starting where its label and its value start, in the rejected value's colour: two short
+   lines at every width, so both messages keep that column (review round 5: one line ending at the cell's end began under
+   the course on a phone). 8 px over it and 12 under; the button and the doors step down 44 px for it, and the hero's
+   foot gives up what it has. --goal-at is the goal cell's start: the field's two borders and the columns' split. */
 .home-plan { position: relative; }
-.home-plan-problem { margin: -6px 14px -6px 0; font-size: var(--t-label); font-weight: 600; line-height: 18px; text-align: right; color: var(--night-signal-ink); }
+.home-plan-problem { --goal-at: calc((100% - 3px) * .6); max-width: 8.5rem; margin: -2px 0 2px calc(var(--goal-at) + 16.5px); font-size: var(--t-label); font-weight: 600; line-height: 17px; text-wrap: balance; color: var(--night-signal-ink); }
 .home-plan[data-problem] ~ .home-door-others { margin-bottom: -16px; }
 .home-plan-problem:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .home-plan input[aria-invalid='true'], .home-plan input[aria-invalid='true']::selection { color: var(--night-signal-ink); }
@@ -241,7 +243,7 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
   .home-plan-field, .home-plan-field + .home-plan-field { border-radius: 0; }
   .home-plan-field + .home-plan-field { border-left: 0; border-top: 1px solid var(--night-rule-strong); }
   .home-plan-button { min-height: 56px; }
-  .home-plan-problem { margin-right: 0; text-align: left; }
+  .home-plan-problem { --goal-at: -1px; max-width: none; }
   /* A row's figure goes under its words, and the plot's inner tick names step aside for the ends. */
   .home-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
   .home-row-figure { text-align: left; }
@@ -261,6 +263,7 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
   .home-hero-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: 1fr auto auto 1fr; column-gap: var(--s-7); }
   .home-hero-copy { grid-column: 1; grid-row: 2; }
   .home-doors { grid-column: 1; grid-row: 3; max-width: 30rem; margin-top: var(--s-6); }
+  .home-plan[data-problem] ~ .home-door-others { margin-bottom: -44px; }
   .home-replay { grid-column: 2; grid-row: 1 / -1; align-self: center; margin: 0; }
   /* Without the replay (it could not load, or the data names no edition) the hero is one column. */
   @supports selector(:has(a)) {
@@ -303,7 +306,8 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
   .home-plan { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
   .home-plan-fields { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
   .home-plan-button { grid-area: 1 / 2; width: auto; padding-inline: 24px; }
-  .home-plan-problem:not(:empty) { grid-area: 2 / 1; margin-block: -8px -6px; }
+  .home-plan-problem { --goal-at: calc((100% - 3px) * .58333); }
+  .home-plan-problem:not(:empty) { grid-area: 2 / 1; margin-block: -4px 0; }
   .home-door-others { justify-content: flex-start; gap: 0 var(--s-5); }
   .home-finding { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-6); align-items: end; }
   .home-finding-top, .home-finding-foot { grid-column: 1 / -1; }

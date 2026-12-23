@@ -136,6 +136,8 @@ Second screen, paper ground: H2 "What do you want to do?" (`--t-h2`), then five 
 
 **Built differently (review round 2, December 22, 2026).** The key line reads "Each dot is a runner, first to finish at the top."; the ring's label carries no distance, and the ring waits whenever its name has no room. "Plan a race" gives the number of courses the form offers ("{28} courses to plan"), "Find a runner" the year of the earliest race in the name search ("{1972} earliest race"), so no row repeats a count the page has given and the planner does not seem to cover 10 races. The finding's bars have the axis title "Finishes in each minute" and the two minutes' counts over the pair; from 900px the finding is as tall as the rows.
 
+**Built differently (review round 5, December 23, 2026).** "Find a runner" gives the year over "first year of results". The /tools door to the planner has no course count. The goal hint is "Type a time like 3:45 or 345" on every goal field, and the home form's message stands in two short lines under the goal, in line with its label. /research, "The first 5K": "Runners with the fastest first 5K finished {4 min 50 s} behind others with the same pace from 5K to 20K".
+
 **Accessibility.** Order: H1, replay control, course, goal, button, doors. Replay SVG `role="img"` with a label stating the still's reading; its animation is not announced. Row links are whole-row targets.
 
 ---
