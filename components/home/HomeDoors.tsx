@@ -4,7 +4,8 @@ import MyRace from '@/components/tools/MyRace';
 import Arrow from '@/components/ui/Arrow';
 import { HOME_GOAL_PROBLEMS } from '@/lib/home';
 
-export type HomeCourse = { slug: string; city: string };
+/** `hills`: the planner's paces follow this course's hills (its first group in the course list). */
+export type HomeCourse = { slug: string; city: string; hills: boolean };
 
 /** A course name longer than this many letters is set a size smaller in the field, so it shows whole at 360 px (home.css). */
 const LONG_CITY = 13;
@@ -38,7 +39,12 @@ export default function HomeDoors({ courses, goal, goalSeconds }: { courses: Hom
             <label htmlFor="home-plan-course">Course</label>
             <select id="home-plan-course" name="course" defaultValue="all">
               <option value="all">Any course</option>
-              {courses.map((c) => <option key={c.slug} value={c.slug} data-long={c.city.length > LONG_CITY || undefined}>{c.city}</option>)}
+              {/* The planner's two groups, in its order and its words (December 23, 2026; verify-seo `home-form`). */}
+              {[true, false].map((hills) => (
+                <optgroup key={String(hills)} label={hills ? 'Paces follow the hills' : 'Even pace'}>
+                  {courses.filter((c) => c.hills === hills).map((c) => <option key={c.slug} value={c.slug} data-long={c.city.length > LONG_CITY || undefined}>{c.city}</option>)}
+                </optgroup>
+              ))}
             </select>
           </div>
           <div className="home-plan-field is-goal">

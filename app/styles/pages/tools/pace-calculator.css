@@ -32,6 +32,10 @@
 .pace-calculator-distances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pace-calculator-distances dd { font-size: 1.25rem; }
 
+/* ---------- The way on: the shared ruled row, its lower rule the end strip's ---------- */
+.pace-calculator-door { margin-top: var(--beat-gap); font-variant-numeric: tabular-nums; }
+.pace-calculator-door + .chapter-end { margin-top: 0; }
+
 /* ---------- The pace chart tab ---------- */
 .pace-chart .tool-share { margin-bottom: var(--s-2); }
 .pace-chart-wrap { -webkit-mask-image: linear-gradient(to right, var(--ink) 0, var(--ink) calc(100% - 24px), transparent); mask-image: linear-gradient(to right, var(--ink) 0, var(--ink) calc(100% - 24px), transparent); }
