@@ -203,7 +203,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
               onChange={(s) => { if (s !== null) edit('time', { t: formatDuration(s, true) }); }}
               format={(s) => formatDuration(s, true)} formatRange={(s) => formatDuration(s, s >= 3600)} result="splits"
               hint={timeField.context === 'short' ? 'Type 2230 or 22:30' : 'Type 345 or 3:59:30'} placeholder="4:00:00" />
-            <TimeField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometre'}${solve === 'pace' ? ' (solved)' : ''}`} solved={solve === 'pace'} {...paceField}
+            <TimeField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometer'}${solve === 'pace' ? ' (solved)' : ''}`} solved={solve === 'pace'} {...paceField}
               value={solve === 'pace' ? (ready ? Math.round(perUnit(paceKm!, units)) : null) : paceUnitS} rejected={solve === 'pace' ? '' : q.p}
               onChange={(s) => { if (s !== null) edit('pace', { p: formatDuration(s) }); }} result="splits"
               hint={units === 'mi' ? 'Type 8:45 or 845' : 'Type 5:30 or 530'} placeholder={units === 'mi' ? '8:00' : '5:00'} />
@@ -321,7 +321,7 @@ function PaceChart({ units, from, setFrom }: { units: UnitSystem; from: number; 
   return (
     <section className="tool-panel panel-plain pace-chart" data-tool-controls aria-labelledby="pace-chart-title">
       <header className="tool-panel-head">
-        <h2 className="tool-panel-title" id="pace-chart-title">Finish times from {formatDuration(from)} to {formatDuration(to)} per {units === 'mi' ? 'mile' : 'kilometre'}</h2>
+        <h2 className="tool-panel-title" id="pace-chart-title">Finish times from {formatDuration(from)} to {formatDuration(to)} per {units === 'mi' ? 'mile' : 'kilometer'}</h2>
         <p className="tool-panel-meta no-print">Know your goal instead? The <Link href="/tools/marathon-pace-chart">marathon</Link> and <Link href="/tools/half-marathon-pace-chart">half marathon</Link> pace charts list every goal.</p>
       </header>
       <div className="tool-share no-print">

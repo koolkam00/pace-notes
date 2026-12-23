@@ -210,7 +210,7 @@ export function RunnerPeerComparison({ comparison, metrics, units, edition }: { 
     <section className="rc-peer-pacing">
       <h3 className="rc-h">{joinRanges(lateWords(metrics.lateChange, pace.late_change.median))}</h3>
       <p className="rc-copy">{count(pace.n)} finishes from {runnerDuration(pace.from_sec)} to under {runnerDuration(pace.to_sec)} in this same edition.</p>
-      <AxisTitle>{units === 'mi' ? 'Pace per mile' : 'Pace per kilometre'}, slower upward</AxisTitle>
+      <AxisTitle>{units === 'mi' ? 'Pace per mile' : 'Pace per kilometer'}, slower upward</AxisTitle>
       <LineProfile x={xs} xDomain={[5, 42.195]} yDomain={axis ? axis.domain : undefined}
         xTicks={[5, 10, 20, 30, 42.195].map(km => ({ value: km, label: matLabel(km) }))}
         yTicks={grid.map(v => ({ value: v, label: tick(v) }))} gridSide="left" gridMax={3}

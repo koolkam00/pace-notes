@@ -7,7 +7,9 @@
 
 /* No bottom padding: the footer's own margin is the gap under the closing line. */
 .info-page { padding: var(--head-top) 0 0; }
-.info-hero { display: grid; gap: var(--s-3); max-width: var(--measure); }
+/* 8 px from the H1 to its line, as on the index pages (index-row.css .index-hero), so the line does not move between the
+   menu's places (December 23, 2026: 12 px here, on /runners and on /methodology). */
+.info-hero { display: grid; gap: var(--s-2); max-width: var(--measure); }
 /* One size for every info page's H1 (the about, privacy, request, 404, error and methods pages): the title token on a
    phone, the side column's size from 900 px. */
 .info-hero > h1 { max-width: 16ch; }
@@ -46,6 +48,7 @@
 .info-way:hover { text-decoration: none; }
 .info-way:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .info-way-text { display: grid; gap: 4px; min-width: 0; }
+.info-section .info-ways .info-way-text > span { text-wrap: balance; }
 
 /* ---------- Folds: a row that opens (details), its title and a plus that turns into a minus ---------- */
 .fold { border-bottom: 1px solid var(--rule); }
@@ -108,6 +111,7 @@
 /* The kicker 24 px under the header and the H1 12 px under it, as on every page with a line over its H1 (layout.css). */
 .info-stop .t-kicker { margin: 0 0 -1px; }
 .info-stop h1 { max-width: 14ch; }
+.info-stop .info-dek { margin-top: calc(var(--s-2) - var(--s-3)); }
 .info-stop h1:focus { outline: none; }
 
 /* From 900 px the opener holds the left of the page (5/12) and the text runs on the right (7/12), as on the contents. */
@@ -147,7 +151,7 @@
 .stop-place:hover .stop-place-name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .2em; }
 .stop-place:active { background: var(--paper-sunk); }
 .stop-place:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.stop-place-name { font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.625rem; font-weight: 440; line-height: 1.1; letter-spacing: -.012em; }
+.stop-place-name { font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.625rem; font-weight: 440; line-height: 1.1; letter-spacing: -.012em; white-space: nowrap; }
 .stop-place-hint { font-family: var(--sans); font-size: .9375rem; line-height: 1.3; color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums lining-nums; }
 @media (max-width: 359.98px) {
   .stop-place { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }

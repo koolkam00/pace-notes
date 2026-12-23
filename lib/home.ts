@@ -5,16 +5,16 @@
  * - the count in the dek: the eligible finishes of the site.totals nugget;
  * - the pace in the button: an even pace for the example goal over the marathon distance;
  * - the "Plan a race" row: the same pace, in the visitor's units ("9:09 per mile for 4:00"; December 22, 2026, review
- *   round 3: it counted the 28 courses the form offers, three rows over the 63 races the Courses row then gave, and nothing
+ *   round 3: it counted the 28 courses the form offers, three rows over the Courses row's own count, and nothing
  *   said why the two differ);
  * - the "Find a runner" row: the year of the earliest race the name search holds, over "first year of results"
  *   (runners/editions.json.gz; December 22, 2026: the row repeated the count of the title and the dek; December 23, 2026,
  *   review round 4: "since 1972" over "race results" read back to front; round 5: over "earliest results" the bare year read as a count);
  * - "finish after 4:00": one minus the finishes in the minutes before that goal (finish-times.json, one-minute bins),
  *   over every eligible finish;
- * - the marathons /courses lists (the race directory, public/data/races/summary.json): the count its search box gives on
- *   its first screen, "804 marathons", and the menu's Courses row (December 23, 2026, review round 5: the row said 63 races,
- *   those with a page of their own, a number a visitor who followed it never saw)
+ * - the marathons of the race list (public/data/races/summary.json: the count and the noun of the menu's Courses row and
+ *   of the search /courses opens on, "804 marathons"; December 23, 2026, review round 5: it was the 63 races with a page
+ *   of their own, a number that page never shows)
  *   and the chapters (lib/chapters.ts);
  * - the finding: chart 1 of the catalog, its ratio and its own bars, shown only while the chart's guard holds;
  * - the replay's still: the edition and the moment of the replay.back nugget (the first finish, and how far the back of
@@ -85,8 +85,8 @@ export type HomeFigures = {
   after: number;
   /** The year of the earliest race in the name search. */
   earliest: number;
-  /** The marathons /courses lists: its search box's count. */
-  races: number;
+  /** The marathons of the race list, the number /courses searches. */
+  marathons: number;
   chapters: number;
   finding: HomeFinding | null;
   replay: HomeReplayStill | null;
@@ -144,7 +144,7 @@ export function homeFigures(): HomeFigures {
     pace: { mi: evenPace(HOME_GOAL_S, 'mi'), km: evenPace(HOME_GOAL_S, 'km') },
     after: 1 - sooner / finishes,
     earliest: earliestRace(),
-    races: raceSummary().races.total.n,
+    marathons: raceSummary().races.total.n,
     chapters: CHAPTERS.length,
     finding: finding(),
     replay: replayStill(),

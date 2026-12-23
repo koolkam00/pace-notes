@@ -434,7 +434,7 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
             <GoalField value={goalS} result="match" onChange={(s) => { if (s !== null) setQ({ goal: fmtGoal(s) }); }}
               hint={paceKm !== null ? <>Even pace {yourPace} ({paceText(paceKm, units === 'mi' ? 'km' : 'mi', bandSpan)})</> : GOAL_HINT} />
           ) : (
-            <TimeField label={`Planned 5–20K pace per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} placeholder={units === 'mi' ? '9:09' : '5:41'}
+            <TimeField label={`Planned 5–20K pace per ${units === 'mi' ? 'mile' : 'kilometer'}`} {...paceRange(units)} placeholder={units === 'mi' ? '9:09' : '5:41'}
               value={paceIn !== null ? paceSeconds(perKm(paceIn, pu), units, bandSpan) : null} result="match"
               onChange={(s) => { if (s !== null) setQ({ by: 'pace', pace: formatDuration(s), pu: units }); }}
               hint={paceKm !== null ? <>Held for the whole race: {formatDuration(Math.round(paceKm * MARATHON_KM), true)}</> : `Type ${units === 'mi' ? '909 or 9:09' : '541 or 5:41'}`} />
@@ -569,7 +569,7 @@ function ResultCard({ match, units, tUnit, hw, centre, winText, refText, refTone
         {n < 3
           ? <>{n === 0 ? 'No race' : `Only ${plural(n, 'race')}`} started at {winText}. </>
           : <>{count(n)} races started at {winText}, but too few of their finishes ran a 5–20K pace of {inBand}. </>}
-        {match.nearest !== null ? <>At your pace, the nearest published window is centred on {tAbs(match.nearest, tUnit, 0)}. </> : null}
+        {match.nearest !== null ? <>At your pace, the nearest published window is centered on {tAbs(match.nearest, tUnit, 0)}. </> : null}
         {centre !== null && centre >= 15 ? <>Warm race mornings are rare: {count(warmCount)} of {count(total)} races here started at {tAbs(20, tUnit, 0)} or warmer.</> : null}
         {centre !== null && centre <= 5 ? <>Cold race mornings are rare too: {count(coldCount)} of {count(total)} races here started at {tAbs(3, tUnit, 0)} or colder.</> : null}
       </p>
@@ -879,7 +879,7 @@ function ResearchPanel({ tempC, dewC, need, tUnit, goal, by, paceLabel }: {
         <p className="weather-match-warning" role="note">
           <strong>{FLAG_TEXT[flag!].name} flag conditions.</strong> {flag === 'black'
             ? `The ACSM position stand rates a WBGT ${FLAG_TEXT.black.range(tUnit)} as very high risk of heat exhaustion or heatstroke, and recommends that a race be postponed, rescheduled or cancelled.`
-            : `The ACSM position stand rates a WBGT of ${FLAG_TEXT.red.range(tUnit)} as high risk: any runner may get heat exhaustion or heatstroke, and anyone particularly sensitive to heat or humidity probably should not run.`} Follow your race organiser’s guidance on the day.
+            : `The ACSM position stand rates a WBGT of ${FLAG_TEXT.red.range(tUnit)} as high risk: any runner may get heat exhaustion or heatstroke, and anyone particularly sensitive to heat or humidity probably should not run.`} Follow your race organizer’s guidance on the day.
         </p>
       ) : null}
       {need ? <p className="tool-note">{NEED_TEXT[need].note}</p> : null}

@@ -284,7 +284,7 @@ export const NO_REPORT_WORDS: Readonly<Record<NoReportReason, string | null>> = 
   outside_bounds: 'outside the pace bounds',
   finish_time_only: null,
   held_for_review: null,
-  not_analysed: 'race not analysed for pacing',
+  not_analysed: 'race not analyzed for pacing',
   copy_edition: 'copy of another year’s field',
 };
 

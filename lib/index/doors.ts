@@ -1,10 +1,9 @@
 /**
  * The doors at the foot of the index pages (components/ui/Doors.tsx): each list's name and one short line of what is
- * behind it. Every count is read here from what the page lists; none is typed. The Courses door gives the menu's
- * own words for it ("804 marathons", lib/menu.ts), which are its search box's, so the door says what the page opens on
- * (December 23, 2026, review round 5; round 4 gave the 63 races with a page, which that screen never shows). The planner's
- * door has no count: its 28 courses beside those marathons read as a second size for one thing.
- * scripts/verify-index.cjs recounts them.
+ * behind it. Every count is read here from what the page lists; none is typed. The Courses door gives the menu's own words for it ("804 marathons", lib/menu.ts),
+ * the number the search on /courses opens with, so one place has one size at every door and on arrival (December 23,
+ * 2026, review round 5; "63 races", those with a page of their own, for a round before). The planner's door has no
+ * count: its 28 courses beside those marathons read as a second size for one thing. scripts/verify-index.cjs recounts them.
  */
 import { CHAPTERS, listedAnalyses, livePages } from '@/lib/chapters';
 import { CATALOG } from '@/lib/charts-server';
@@ -26,7 +25,7 @@ export function door(key: DoorKey): Door {
     case 'research': return { href: '/research', label: 'Research', line: `The race, start to finish, in ${countWord(CHAPTERS.length)} chapters` };
     case 'plan': return { href: '/tools/plan', label: 'Plan a race', line: 'Splits and a pace card for your course and goal' };
     case 'runners': return { href: '/runners', label: 'Find a runner', line: 'Look back at a race you ran' };
-    case 'courses': return { href: '/courses', label: 'Courses', line: `${menuHints().courses}, by name or place` };
+    case 'courses': return { href: '/courses', label: 'Courses', line: `${menuHints().courses}, year by year` };
     case 'chooser': return { href: '/tools/course-chooser', label: 'Course chooser', line: 'How your goal pace held up, course by course' };
     case 'compare': return { href: '/analyses/course-comparison', label: 'Compare the courses', line: 'Where finishes slowed, course beside course' };
   }

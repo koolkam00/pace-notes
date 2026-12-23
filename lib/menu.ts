@@ -3,11 +3,11 @@
  * runner's jobs, the six smaller links under them, and the grey hint beside each place in the phone menu.
  *
  * The hints' figures are counted here from the files the pages themselves read, never typed: the marathons
- * /courses lists, the chapters, the charts and the tools. The planner's and the runner search's hints are words that say what the
+ * of the race list, the chapters, the charts and the tools. The planner's and the runner search's hints are words that say what the
  * page gives (December 23, 2026: the search had the marathon analyses' finish count, and it searches half marathons and
- * uncounted editions too). Each figure counts what its page lists, with a runner's noun: "marathons" is the
- * number the search box on /courses gives on its first screen (the home row, the 404 and the /tools door say the same;
- * December 23, 2026, review round 5: they said "63 races", the races with a page, which that screen never shows), and "tools" is the number of rows on /tools (lib/index/rows.ts toolRows: the
+ * uncounted editions too). Each figure is one the visitor meets on
+ * arrival, in the page's own noun: "marathons" is the race list /courses searches ("Search 804 marathons"; December 23,
+ * 2026, review round 5: the door said 63 races, those with a page of their own, a number that page never shows), and "tools" is the number of rows on /tools (lib/index/rows.ts toolRows: the
  * registered tools shown, "Compare your finish", the two pace charts and the goal pages), not the registry's length.
  * Server only (menuHints reads public/data); the root layout passes the hints to the header as words. scripts/verify-menu.cjs recounts each figure from the files
  * and reads it back from the built pages.
@@ -32,7 +32,7 @@ let hints: MenuHints | null = null;
 export function menuHints(): MenuHints {
   return hints ??= {
     plan: 'Splits and a pace card',
-    runners: 'Search results by name',
+    runners: 'Search by name',
     courses: some(raceSummary().races.total.n, 'marathon', 'marathons'),
     research: `${some(CHAPTERS.length, 'chapter', 'chapters')}, ${some(CATALOG.length, 'chart', 'charts')}`,
     tools: some(toolRows().length, 'tool', 'tools'),

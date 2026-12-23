@@ -888,7 +888,7 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
                 onChange={(s) => { if (s !== null) { setExampleTime(false); setQ({ t: elapsedText(s) }); } }} placeholder={mat <= 10 ? '0:49:30' : '2:21:30'}
                 hint={`Type ${mat <= 10 ? '4930 or 49:30' : '22130 or 2:21:30'}, the tracker’s chip time`} />
             ) : (
-              <TimeField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} big step={5} stepNames={['Five seconds quicker', 'Five seconds slower']} value={paceTyped} result="projection"
+              <TimeField label={`Average pace so far, per ${units === 'mi' ? 'mile' : 'kilometer'}`} {...paceRange(units)} big step={5} stepNames={['Five seconds quicker', 'Five seconds slower']} value={paceTyped} result="projection"
                 onChange={(s) => { if (s !== null) { setExampleTime(false); setPaceTyped(s); setQ({ t: elapsedText(perKm(s, units) * mat) }); } }}
                 placeholder={units === 'mi' ? '9:06' : '5:39'} hint={E !== null ? `Read as ${formatDuration(E, true)} at ${matName(mat, units)}` : `Type ${units === 'mi' ? '906 or 9:06' : '539 or 5:39'}`} />
             )}
