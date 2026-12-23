@@ -37,6 +37,9 @@ export function Said({ nugget }: { nugget: Nugget }) {
   return <UnitsText mi={joinRanges(text.mi)} km={joinRanges(text.km)} />;
 }
 
+/** A name whose hyphen never breaks across lines ("Lévis-Québec"): a word joiner follows it. */
+export const keptHyphens = (text: string) => text.replace(/(\p{L})-(?=\p{L})/gu, '$1-\u2060');
+
 /**
  * A course section (the redesign spec, section 4.3, cut under section 00): one finding as its H2, one chart, nothing
  * boxed. Marked for section_viewed with its generic id, and a beat for the reading bar.
