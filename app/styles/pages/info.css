@@ -47,7 +47,7 @@
 .info-way { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px var(--s-4); min-height: 72px; padding: 14px 0; color: var(--ink); text-decoration: none; }
 .info-way:hover { text-decoration: none; }
 .info-way:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.info-way-text { display: grid; gap: 4px; min-width: 0; }
+.info-way-text { display: grid; gap: 4px; min-width: 0; text-wrap: balance; }
 
 /* ---------- Folds: a row that opens (details), its title and a plus that turns into a minus ---------- */
 .fold { border-bottom: 1px solid var(--rule); }

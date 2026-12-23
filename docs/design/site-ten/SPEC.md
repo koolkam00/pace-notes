@@ -454,7 +454,7 @@ Dated notes of where the built page differs from the sections above, which stay 
 
 **December 23, 2026 (review round 5, section 9, home and the information pages).** Where a line here and one above disagree, this is what is built.
 
-- *Find a runner*'s hint is "Search by name", so the menu's five rows keep to one line, 64 px each, from 360 px.
+- *Find a runner*'s hint is "Search by name", so the menu's five rows keep to one line, 64 px each, from 360 px (60 px where the window is 660 px high or less, so the last line shows).
 - *Courses* has one count at every door (menu, home, 404, the doors at the foot of the index pages): the marathons of the race list, "{804} marathons", the number its search opens with. The home row's line is "Each race year by year, some with hills, weather and pacing".
 - *About*'s rows say what is behind each link, never its title again.
 - *The first line* stands 8 px under the H1 on every page, line height 1.5.

@@ -73,6 +73,13 @@
 .nav-more a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-xs); }
 .menu-by { text-wrap: balance; margin: 6px 0 0; font-family: var(--sans); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
 
+/* A short phone (360 by 640): 4 px less a row, so the sheet's last line is on the screen (December 23, 2026). */
+@media (min-width: 360px) and (max-width: 599.98px) and (max-height: 660px) {
+  .main-nav > a { min-height: 60px; padding: 14px 0 12px; }
+  .menu-units { padding: 4px 0; }
+  .menu-by { margin-top: 2px; }
+}
+
 /* Under 360 px (a small phone, or a zoomed one) a row's hint goes under its name, which keeps one line, and "Distances
    in" goes over its switch; the small links' first column is as wide as its longest name. */
 @media (max-width: 359.98px) {
