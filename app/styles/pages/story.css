@@ -14,8 +14,9 @@
 .story-hero-beat .reading.is-stacked .reading-instrument { max-width: var(--measure-figure); }
 @media (max-width: 899.98px) { .story-hero-beat .reading-instrument { max-width: none; } }
 .story-hero-beat .reading-instrument > .viz-frame { margin: 0; }
-/* Beside the figure, a small instrument stands at the figure's middle. */
-@media (min-width: 900px) { .story-hero-beat .reading:not(.is-stacked) .reading-main { align-self: center; } }
+/* Beside the figure, the instrument's title starts level with the figure's top (December 23, 2026: centred, it began at a
+   height of its own). */
+@media (min-width: 900px) { .story-hero-beat .reading:not(.is-stacked) .reading-main { align-self: start; } }
 /* An opener whose instrument is its figure (a readout, a chart): it follows the hairline at one gap, 32 px. */
 .story-hero-beat .reading-rule + .reading-main { margin-top: var(--s-2); }
 /* A story that opens on its chart: 16 px from the rule to the chart's title (December 23, 2026: 48 px of nothing). */

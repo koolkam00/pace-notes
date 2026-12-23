@@ -74,7 +74,7 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
   ) : typical ? (() => {
     const zero = x(typical.at), line = x(typical.x), peak = Math.min(...pts.map((p) => p.y));
     // Each share stands clear of the bins, outside the flank that is half as tall as the peak, at one height.
-    const tall = pts.filter((_, i) => counts[i] >= max / 2), beside = y(max * 0.58);
+    const tall = pts.filter((_, i) => counts[i] >= max / 2), beside = y(max * 0.74);
     return (
       <g className="viz-annotations">
         <rect className="half-level" x={pc(zero)} width={1} y={pc(peak)} height={pc(1 - peak)} transform="translate(-0.5 0)" />

@@ -188,11 +188,11 @@ export function Notes({ notes, px, ctx, avoid, rules }: {
         }
         // On a chart's page a note in ink names the comparison mark, so it reads in full ink beside the signal's label.
         const cls = `cx-note${n.tone === 'signal' ? ' is-signal' : n.tone === 'quiet' ? ' is-quiet' : n.tone === 'ink' && ctx.page ? ' is-strong' : ''}`;
-        // A note about a stretch of the plot stands on a bracket over it, 10 units above the marks it spans.
+        // A note about a stretch of the plot has a bracket over it, or under it where the note stands below the marks.
         const span = n.span && [px({ ...n, x: n.span[0] })![0], px({ ...n, x: n.span[1] })![0]];
         return (
           <g key={i}>
-            {span ? <path className={`cx-bracket${n.tone === 'signal' ? ' is-signal' : ''}`} d={`M${r1(span[0])} ${r1(y - 8)}v-6H${r1(span[1])}v6`} /> : null}
+            {span ? <path className={`cx-bracket${n.tone === 'signal' ? ' is-signal' : ''}`} d={(n.dy ?? 0) > 0 ? `M${r1(span[0])} ${r1(y + 8)}v6H${r1(span[1])}v-6` : `M${r1(span[0])} ${r1(y - 8)}v-6H${r1(span[1])}v6`} /> : null}
             {n.leader && n.to !== undefined
               ? <line className={`cx-leader${n.tone === 'signal' ? ' is-signal' : ' is-ink'}`} x1={r1(x)} x2={r1(x)} y1={r1(ty + (lines.length - 1) * 17 + 5)} y2={r1((px({ ...n, y: n.to })?.[1] ?? y) - 3)} />
               : n.leader ? <line className={`cx-leader${n.tone === 'signal' ? ' is-signal' : ''}`} x1={r1(x)} y1={r1(y)} x2={r1(tx)} y2={r1(ty + (n.dy !== undefined && n.dy > 0 ? -T.note + 2 : 4))} /> : null}

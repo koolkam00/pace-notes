@@ -35,7 +35,7 @@ Code (`<code>`, which only `/methodology` shows) uses the system monospace stack
 
 Only `app/styles/tokens.css` holds colour literals (`verify-css` rule 1). Three scopes:
 
-- `:root`, the light page: `--paper` #F5F0E6, `--ink` #15171C (with `--ink-2`, `--ink-3`), hairlines `--rule`/`--rule-strong`, quiet marks `--mark-quiet` (3.5:1; dots and lines), `--context` (`chart-frame.css`: `--mark-quiet` at 62% over the paper, 2.0:1 on the light page and 2.5:1 on the dark one; every bar, column, area and histogram that is not the reading, with no edge) and `--fill-quiet` (always with a `--mark-quiet` edge, `verify-css` rule 7), the reading `--signal` #E5461A (`--signal-ink` for text), the primary button and brand mark `--accent` #FF5B2E, and a one-hue ordinal ramp `--ordinal-1…4`.
+- `:root`, the light page: `--paper` #F5F0E6, `--ink` #15171C (with `--ink-2`, `--ink-3`), hairlines `--rule`/`--rule-strong`, quiet marks `--mark-quiet` (3.5:1; dots and lines), `--context` (`--mark-quiet` at 62% over the paper, 2.0:1 on the light page and 2.5:1 on the dark one; every bar, column, area and histogram that is not the reading, with no edge) and `--fill-quiet` (always with a `--mark-quiet` edge, `verify-css` rule 7), the reading `--signal` #E5461A (`--signal-ink` for text), the primary button and brand mark `--accent` #FF5B2E, and a one-hue ordinal ramp `--ordinal-1…4`.
 - `.night`, the race and the answer at any theme: the same names take their night values, so a component written with `--ink` or `--signal` reads on either surface.
 - **Dark**, the page theme under the reader's system setting (the redesign spec's default 2, taken; it is a default, not an owner decision: [register](OWNER_DECISIONS.md#defaults-not-owner-decisions)): no toggle and nothing stored. The dark values sit twice in `tokens.css`, under `[data-theme="dark"]` and under `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }`, and every component rule written for the attribute has its twin under the media query (`verify-css` rule 9). Night bands step to `#07090C`; a night card on the dark page takes a hairline ring from `--night-edge`. The viewport `themeColor` is a light and dark pair (`app/layout.tsx`). Share images and OG cards keep their own night palette.
 
@@ -587,4 +587,4 @@ Word for word, in "Colour", "Components (Chapters)", "Components (Charts)" and "
 >
 > a story, `/finish-times`, `/slowdown` and an analysis have it under the opening figure (`PageActions`)
 
-Added the same day: a headline keeps a number with its unit, "has" with its multiple and "under" with its time on one line (`components/ui/bind.ts`), and an accent of 16 characters or fewer never breaks.
+Added the same day: a headline keeps a number with its unit, "has" with its multiple and "under" with its time on one line (`components/ui/bind.ts`), and an accent of 20 characters or fewer never breaks.

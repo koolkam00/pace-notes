@@ -526,10 +526,12 @@ test('ChapterCrumbs', () => {
   assert.match(html, /<span class="crumb-number">Chapter 06\u00a0·<\/span> <span class="crumb-title">The finish line<\/span>/);
   assert.doesNotMatch(html, /crumb-place|Page \d/);
   assert.equal(text(html), 'FINISHChapter 06\u00a0· The finish line');
-  // A chapter after the finish shows its number once, on the badge; screen readers still hear "Chapter 08".
   const course = crumbs({ path: '/courses/boston', place: 'Courses' });
-  assert.equal(text(course), '08Where you runCourses');
-  assert.match(course, /<span class="sr-only">Chapter 08 · <\/span>Where you run/);
+  // 2026-12-23 (round 5): one form for every chapter, its number in the words; a badge only where it is a place on the race.
+  assert.equal(text(course), 'Chapter 08\u00a0· Where you runCourses');
+  assert.doesNotMatch(course, /marker-badge/);
+  assert.match(html, /marker-badge/);
+  assert.doesNotMatch(course, /sr-only/);
   assert.doesNotMatch(crumbs({ path: '/runners', place: false }), /crumb-place/);
 });
 

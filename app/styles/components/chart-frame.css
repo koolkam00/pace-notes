@@ -56,12 +56,9 @@
 .viz-frame .l-quiet { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5; stroke-linejoin: round; }
 .viz-frame .l-signal { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .viz-frame .l-dash { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 4 4; }
-/* The one context grey of bars and areas (December 23, 2026: a histogram in a paler fill with a darker outline, columns in
-   the mark itself and chart bars in a tint of it were three greys): the quiet mark at 62% over the page, 2.0:1 on the
-   light page and 2.5:1 on the dark one, half as dark as the orange beside it. Opaque, so no gridline shows through. The
-   scale, the printed values and the table carry the reading; a dot or a line, which has only itself, keeps the full mark. */
-.viz-frame, .cframe { --context: var(--mark-quiet); }
-@supports (color: color-mix(in srgb, red, blue)) { .viz-frame, .cframe { --context: color-mix(in srgb, var(--mark-quiet) 62%, var(--paper)); } }
+/* The one context grey of bars and areas, --context (December 23, 2026: a histogram in a paler fill with a darker outline,
+   columns in the mark itself and chart bars in a tint of it were three greys): opaque, so no gridline shows through. The
+   scale, the printed values and the table carry the reading; a dot or a line, which has only itself, keeps --mark-quiet. */
 .viz-frame .a-silhouette { fill: var(--context); }
 .viz-frame .a-edge { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5; stroke-linejoin: round; }
 /* A band's two strengths: --band-wash, and --band-wash-thin where it rests on few finishes (LineProfile band.faint), so a
@@ -335,7 +332,7 @@
 .viz-frame .ref-line.is-signal { stroke: var(--signal); stroke-width: 1.5; }
 /* A quiet column is drawn as the ink and signal ones are, flat and square on the baseline (December 22, 2026: its edge
    had rounded the feet and run under the baseline), in the one context grey. */
-.viz-frame .column.m-quiet { fill: var(--context); stroke: none; }
+.viz-frame .column.m-quiet, .viz-frame .column.m-context { fill: var(--context); stroke: none; }
 
 /* ---------- Steppers: previous and next mark (components/viz/Steppers.tsx) ---------- */
 .readout-steps { flex: none; display: inline-flex; gap: 8px; }
@@ -372,10 +369,11 @@
 .page-acts { display: grid; grid-template-columns: minmax(0, 1fr); max-width: var(--measure-figure); margin-top: var(--s-4); }
 .page-acts > .share-row { justify-self: stretch; }
 /* The one order on a phone: the tables' row, then the actions' ruled row; one action alone fills it, as two or three share
-   it (December 23, 2026: on /finish-times a lone "Copy link" floated in the tables' row). */
+   it (December 23, 2026: on /finish-times a lone "Copy link" floated in the tables' row). A chart page without a card has the
+   same row. */
 @media (max-width: 899.98px) {
-  .page-acts > .is-lone { justify-content: stretch; grid-auto-columns: 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-  .page-acts > .is-lone .share-verb { min-height: 56px; }
+  .page-acts > .share-row.is-lone, .frame-act ~ .share-row.is-lone { justify-content: stretch; grid-auto-columns: 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .page-acts > .share-row.is-lone > .share-verb, .frame-act ~ .share-row.is-lone > .share-verb { min-height: 56px; }
 }
 .page-acts > .frame-act { margin-top: 0; }
 .page-acts > .share-row:first-child { justify-self: stretch; }

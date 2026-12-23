@@ -227,8 +227,9 @@ function heatmapReads(slug, spec) {
 }
 // The numbers of a sentence, each as its value, so "15.0%" and "15%" are one and a range's two ends are two.
 const numbersIn = (text) => (text.replace(/\u2060/g, '').match(/\d[\d,.:½]*/g) || []).map((x) => x.replace(/,(?=\d{3})/g, '').replace(/[.,:]+$/, '')).map((x) => (/^[\d.]+$/.test(x) ? String(Number(x)) : x));
-// The one dek that names a value its drawing prints: the headline is one end of a gap and says nothing without the other.
-const DEK_REPEATS = { 'gap-widest-at-the-front': 'the other end of the gap the headline names' };
+// The deks that may name a value their drawing prints, each with its reason.
+const DEK_REPEATS = { 'gap-widest-at-the-front': 'the other end of the gap the headline names, which says little alone',
+  'new-york-sped-up-at-25k': 'the 2% is the margin that counts as sped up, a definition; a race whose own share is 2% only happens to match it' };
 // The charts whose takeaway's guard does not hold on these values. They are in the fallback state (AGENTS rule 13): a
 // guard is never loosened to keep a headline, and no slot may still state the reading it rejected. Each slot the words
 // and the drawing feed is checked here; the card and the caption are checked against the files below.

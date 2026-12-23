@@ -96,7 +96,7 @@ export const PAGE_HEADS: Record<string, (v: V) => PageHead> = {
   'same-race-different-year': (v) => ({ headline: `${v.race}'s sustained slowdown share ran *from ${pct(n(v.lo))} to ${pct(n(v.hi))}*.`, dek: `Across editions: highest in ${v.hi_year}, lowest in ${v.lo_year}.` }),
   'mornings-vary-by-year': (v) => ({ headline: `In *${n(v.wider) === n(v.races) ? 'each' : count(n(v.wider))} of ${count(n(v.races))} races*, mornings varied more by year than by race.`, dek: "Start temperatures across a race's editions, against the gap between the races' typical mornings." }),
   'climb-a-loose-guide': (v) => ({ headline: `Hilly Boston's slowdown share was *${Math.round(n(v.gap) * 100)} points below* flat Gold Coast's.`, dek: 'Sustained slowdowns, at the same early pace.' }),
-  'new-york-sped-up-at-25k': (v) => ({ headline: `In New York, *${pct(n(v.ny))}* of finishes sped up at 25–30K.`, dek: `At least ${pct(n(v.margin))} quicker than 20–25K. In the typical race, ${pct(n(v.typ))}.` }),
+  'new-york-sped-up-at-25k': (v) => ({ headline: `In New York, *${pct(n(v.ny))}* of finishes sped up at 25–30K.`, dek: `At least ${pct(n(v.margin))} quicker than 20–25K.` }),
   'second-20k-quicker-by-city': (v) => ({ headline: `In Valencia, *${pct(n(v.top))}* of finishes ran 20–40K quicker than 0–20K.`, dek: `On average across editions. That is ${ratio(n(v.ratio), 1)} the share in New York.` }),
 
   // Who runs

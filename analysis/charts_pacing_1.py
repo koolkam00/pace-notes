@@ -164,10 +164,10 @@ def two_ways(c):
                   x=dict(min=-0.4, max=8.4, fmt='int', cats=list(SECTIONS), ticks=[0, 4, 7]),
                   y=dict(min=float(round(lo, 2)), max=float(round(hi, 2)), fmt='dpct', ticks=[-0.1, 0, 0.1, 0.2],
                          title='slower than average'),
-                  # The reading over the slowdown line's first three sections, on a bracket that spans them: the figure is
+                  # The reading under the slowdown line's first three sections, on a bracket that spans them: the figure is
                   # their mean, and a note under one point read as that point's own value (December 23, 2026).
-                  notes=[dict(x=0, y=max(p[1] for p in b[:3]), span=[0, 2], text='about {v} quicker to 15K', value=early,
-                              fmt='share', tone='signal', anchor='start', dy=-20)]),
+                  notes=[dict(x=0, y=min(p[1] for p in b[:3]), span=[0, 2], text='about {v} quicker to 15K', value=early,
+                              fmt='share', tone='signal', anchor='start', dx=8, dy=30)]),
         cohort_n=n, editions_n=editions_in(c, keep), weighting='pooled',
         method=f'Finishes of 3:59:00–3:59:59 in {screened(c, n)}, split by whether a sustained slowdown was recorded; '
                'lines are the median pace of each section against the finish\'s own average pace.',
