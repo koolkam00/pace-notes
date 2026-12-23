@@ -20,7 +20,7 @@
 /* A chart's number: 44 px holds three figures (32) and the 12 px gap, so 1 and 100 keep one column (December 23, 2026: 100
    touched its title at 36). The title keeps its room for two lines: where the row is narrow (a small phone, three columns
    on a small desktop) the picture gives way. */
-.irow.has-lead.is-no { grid-template-columns: 44px minmax(0, 1fr) clamp(74px, 100% - 258px, 108px); column-gap: 0; }
+.irow.has-lead.is-no { grid-template-columns: 44px minmax(0, 1fr) clamp(70px, 100% - 258px, 108px); column-gap: 0; }
 .irow.has-lead.is-no .iglyph { width: calc(100% - var(--s-3)); height: auto; aspect-ratio: 2; }
 /* A title of two lines (a chart's: up to 47 characters) stands beside its glyph and the line runs under both. */
 .irow.is-under { grid-template-areas: "title glyph" "line line"; grid-template-rows: auto auto; row-gap: 6px; }
