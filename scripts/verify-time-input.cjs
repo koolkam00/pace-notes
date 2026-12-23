@@ -209,7 +209,8 @@ assert.deepEqual([time.paceRange('km'), time.paceRange('mi')], [{ context: 'pace
   // (December 22, 2026: until then three tools drew their own, in five-minute steps). The course chooser alone passes its
   // own range and five-minute step, its data's grid.
   { const planner = read('components/tools/RacePlan.tsx'), field = read('components/tools/GoalField.tsx');
-    assert.match(planner, /<GoalField className="plan-goal" value=\{goal\} onChange=\{setGoal\}/, 'RacePlan.tsx'); assert.match(field, /<TimeField big [^>]*\{\.\.\.MARATHON_GOAL\}/, 'GoalField.tsx');
+  // 2026-12-23 (review round 5): the planner's field says which distance it plans.
+    assert.match(planner, /<GoalField className="plan-goal" label="Marathon goal time" value=\{goal\} onChange=\{setGoal\}/, 'RacePlan.tsx'); assert.match(field, /<TimeField big [^>]*\{\.\.\.MARATHON_GOAL\}/, 'GoalField.tsx');
     assert.match(field, /export const GOAL_FIELD_STEP_S = 60;/); assert.match(field, /step=\{GOAL_FIELD_STEP_S\}/); }
   for (const file of ['PaceBand.tsx', 'WeatherMatch.tsx', 'CourseChooser.tsx', 'CompareFinish.tsx']) { const source = read(`components/tools/${file}`); assert.match(source, /<GoalField [^>]*value=/, file); assert.doesNotMatch(source, /tool-goal"|<TimeField big/, file); }
   // Time fields are 16 px or more, so iOS does not zoom the page on focus.

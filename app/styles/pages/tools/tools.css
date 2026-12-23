@@ -263,6 +263,8 @@
 
 /* ---------- Disclosures inside a tool (Values-style) ---------- */
 .tool-more { border-top: 1px solid var(--rule); }
+/* A list of folds that nothing follows in its block closes on a rule. */
+.tool-page .weather-match-more-research, .tool-page .qrace-more-rules { border-bottom: 1px solid var(--rule); }
 .tool-more > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 56px; padding: 0; list-style: none; cursor: pointer; font-size: .9375rem; font-weight: 600; color: var(--ink); }
 .tool-more > summary::-webkit-details-marker { display: none; }
 .tool-more > summary::marker { content: ''; }

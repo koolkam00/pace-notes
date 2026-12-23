@@ -30,9 +30,9 @@
 /* The folds after the splits: the table's own last rule opens them, one hairline parts them and one closes them. */
 .pace-calculator-table + .pace-calculator-more { margin-top: calc(-1 * var(--s-4)); border-top: 0; }
 .pace-calculator-splits > .values { margin-top: calc(-1 * var(--s-4)); border-bottom: 1px solid var(--rule); }
-/* A phone zoomed to twice its size (195 px wide): the tabs' words fit their pill, the split lengths stand one to a row and
+/* A phone zoomed to twice its size (195 px wide; the scale's tiny step): the tabs' words fit their pill, the split lengths stand one to a row and
    a distance wraps before its miles. */
-@media (max-width: 239.98px) {
+@media (max-width: 299.98px) {
   .tool-page .tool-tabs .seg-btn { min-width: 0; padding-inline: 6px; font-size: var(--t-small); }
   .pace-calculator-controls > .tool-choice.seg { grid-auto-flow: row; width: 100%; border-radius: var(--r-lg); }
   .pace-calculator-controls .seg-thumb { display: none; }
