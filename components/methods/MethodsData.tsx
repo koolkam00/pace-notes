@@ -43,16 +43,7 @@ export default function MethodsData() {
   const tools = { n: band.cohort_n, whole: manifest.analysis_n - [...band.screens.start_offset, ...band.screens.grid].reduce((sum, e) => sum + e.finishes, 0) === band.cohort_n };
   const half = halfManifest();
   return <Part id="data" n={1} short="Data" title="Data" lead="Where the finishes come from, and which of them count.">
-    <Topic id="study-aims" title="What the study is for">
-      <p>The study follows the whole race: how runners start, spread their effort, respond to the course, finish and improve over time. It asks about four things.</p>
-      <ul>
-        <li><strong>Performance:</strong> finish time relative to a runner’s earlier results and race conditions.</li>
-        <li><strong>Execution:</strong> how pace is spread over the distance, including consistency, changes between halves and finishing speed.</li>
-        <li><strong>Adaptation:</strong> how pace changes with terrain, weather, crowding and other runners.</li>
-        <li><strong>Development:</strong> how the same runner’s approach and results change across marathons.</li>
-      </ul>
-    </Topic>
-
+    {/* The two questions asked most come first (December 23, 2026). */}
     <Topic id="sources" title="Where the data comes from">
       <p>Pace Notes uses {half ? 'six' : 'five'} kinds of source. {half ? <>They are kept apart; half and marathon results meet only where records are <a href="#half-linking">linked by name</a>, and no figure combines results with weather, routes, research or standards.</> : 'They are kept apart, and no figure combines them.'}</p>
       <ul>
@@ -66,20 +57,30 @@ export default function MethodsData() {
       <p>Counts are finishes, not runners: one runner can appear in several races. Runners who did not finish are not in the data.</p>
     </Topic>
 
-    <Topic id="release" title="The current release">
+    <Topic id="coverage" title="How many races and finishes">
+      {personalized && <p>{theAnalyses} use {n(personalized.n)} finishes with a complete set of usable splits, across {personalized.cities.filter((c) => c.city !== 'All courses').length} marathons. A finish is one performance, so a runner can appear more than once. Times at successive checkpoints give the average pace for each section. Records also include age, recorded gender and candidate links between a runner’s races. Weather estimates and course profiles add context where they exist.</p>}
+      <p>Individual tables can have smaller samples because they need more fields. History, exact-age and weather comparisons use subsets.</p>
+      <DataCoverage />
+    </Topic>
+
+    <Topic id="study-aims" title="What the study is for">
+      <p>The study follows the whole race: how runners start, spread their effort, respond to the course, finish and improve over time. It asks about four things.</p>
+      <ul>
+        <li><strong>Performance:</strong> finish time relative to a runner’s earlier results and race conditions.</li>
+        <li><strong>Execution:</strong> how pace is spread over the distance, including consistency, changes between halves and finishing speed.</li>
+        <li><strong>Adaptation:</strong> how pace changes with terrain, weather, crowding and other runners.</li>
+        <li><strong>Development:</strong> how the same runner’s approach and results change across marathons.</li>
+      </ul>
+    </Topic>
+
+    <Topic id="release" title="The data in use, and how it is checked">
       {extension && <p>The export behind the current analyses holds {n(extension.corpus.n_records)} marathon results across {n(extension.corpus.n_cities)} races and {n(extension.corpus.n_race_years)} editions. Every page uses this one adopted release: the <a href={sourceHref}>current source data release</a>, with input as of {day(manifest.input_as_of)}.{overlays ? <> The hourly weather and the course routes come from its <a href={sourceReleaseHref(overlays.tag)}>companion release</a> of the same day, pinned with it by checksum and checked against it.</> : ' The weather data is checked against the same release.'}</p>}
       <p>Every calculation records its input export, checksums, method version, eligible count and exclusions. A new release reruns the same calculations. Results are checked and reviewed before the website changes, and each downloadable file keeps the exact source identifiers, so anyone can reproduce it (see <a href="#downloads">Downloads</a>).</p>
       <p>A newer export can be downloadable before it has passed the checks the website needs. Until it is adopted, no page uses it.</p>
       {half ? <p>The half-marathon figures use their own pinned snapshot and link build, taken {day(half.as_of)} and bound to the current marathon release, its runner records and its weather evidence: a change to any of them stops the half pages from building until they are rebuilt.</p> : null}
     </Topic>
 
-    <Topic id="coverage" title="Coverage">
-      {personalized && <p>{theAnalyses} use {n(personalized.n)} finishes with a complete set of usable splits, across {personalized.cities.filter((c) => c.city !== 'All courses').length} marathons. A finish is one performance, so a runner can appear more than once. Times at successive checkpoints give the average pace for each section. Records also include age, recorded gender and candidate links between a runner’s races. Weather estimates and course profiles add context where they exist.</p>}
-      <p>Individual tables can have smaller samples because they need more fields. History, exact-age and weather comparisons use subsets.</p>
-      <DataCoverage />
-    </Topic>
-
-    <Topic id="totals" title="Which pages start from which total">
+    <Topic id="totals" title="Why totals differ between pages">
       <CohortNote />
       <HalfTotalsLine />
       {/* The half panels take their marathons from every eligible finish (#tools-data), so the tools' screened total is
@@ -89,7 +90,7 @@ export default function MethodsData() {
 
     {/* The same count as Coverage (the race list's duplicate review), so the two never disagree (December 23, 2026: this
         topic read the analyses' own screen, which is empty once the copies are set aside, and said there were none). */}
-    {setAside || copies.length ? <Topic id="copy-editions" title="Copy editions">
+    {setAside || copies.length ? <Topic id="copy-editions" title="Race results listed twice">
       {setAside ? <p>{n(setAside)} {setAside === 1 ? 'edition repeats another edition’s list. It is set aside and supplies' : `editions repeat another edition’s list. ${setAside === 2 ? 'Both are' : 'All are'} set aside and supply`} no figure, so the same finishes are not counted twice.</p> : null}
       {copies.length === 0 ? null : <>
         {copies.map((copy) => <p key={`${copy.city}-${copy.year}`}>{copy.city} {copy.year}’s records largely repeat the {copy.city} {copy.duplicate_of} field: {n(copy.identical_nine_time_twins)} of its {n(copy.eligible_removed)} finishes share all nine checkpoint times with a {copy.duplicate_of} finish.</p>)}

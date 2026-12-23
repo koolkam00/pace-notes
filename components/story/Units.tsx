@@ -13,7 +13,7 @@ export function Distance({ km, digits = 1, unit = true }: { km: number; digits?:
 
 export function DistanceUnit({ plural = false }: { plural?: boolean }) {
   const { units } = useUnits();
-  return <>{units === 'mi' ? (plural ? 'miles' : 'mile') : plural ? 'kilometres' : 'km'}</>;
+  return <>{units === 'mi' ? (plural ? 'miles' : 'mile') : plural ? 'kilometers' : 'km'}</>;
 }
 
 export function Pace({ secondsPerKm }: { secondsPerKm: number }) {

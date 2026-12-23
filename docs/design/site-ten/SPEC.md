@@ -339,7 +339,7 @@ A card whose takeaway fails its guard is withdrawn (rule 13): the row then offer
 
 **Header (56px, page ground, hairline below).** Mark 28px + "Pace Notes" in Fraunces 1.25rem. From 1000px: "by Andrew Kam" (`--t-label`, `--ink-3`) beside the wordmark and five nav words, Inter .9375rem 500, 44px high, 12px side padding: "Plan a race", "Find a runner", "Courses", "Research", "Tools". The current page is ink with a 2px ink underline at the header's bottom edge (`aria-current="page"`). At the right the MI / KM switch (50px pill, 44px thumbs). Under 1000px the nav words are replaced by a "Menu" word button with a two-line glyph (min 88×44).
 
-**Menu (phones).** A bottom sheet over a scrim (`--scrim`), radius 24px top corners, raised ground: grab bar 40×4; "MENU" kicker and "Close" (44px); five rows (64px, hairlines): serif name 1.625rem left, grey hint right: "Splits and a pace card", "Search results by name" ("{4,124,026} finishes" until December 23, 2026: a count of the marathon analyses, where the page searches every result), "{804} marathons to search" ("{63} race pages" until December 23, 2026: a count no list on `/courses` shows), "{12} chapters, {100} charts", "{12} tools" (each count is what its page lists, in the page's noun: the races `/courses` links to and the rows of `/tools`; "{28} races" and "{11} calculators" until the review of December 19, 2026); "Distances in" with "Miles / Kilometers" (50px); six small links in two columns (44px each): "Compare your finish", "Half marathon", "About", "How we know" (the methods page's one name: its H1, the footer and every door to it; "Methods & sources" until the review of December 19, 2026), "Open data", "Privacy"; one line: "Pace Notes, by Andrew Kam. Free, nothing to sign up for."
+**Menu (phones).** A bottom sheet over a scrim (`--scrim`), radius 24px top corners, raised ground: grab bar 40×4; "MENU" kicker and "Close" (44px); five rows (64px, hairlines): serif name 1.625rem left, grey hint right: "Splits and a pace card", "Search results by name" ("{4,124,026} finishes" until December 23, 2026: a count of the marathon analyses, where the page searches every result), "{804} marathons" ("{63} race pages" until December 23, 2026: a count no list on `/courses` shows), "{12} chapters, {100} charts", "{12} tools" (each count is what its page lists, in the page's noun: the races `/courses` links to and the rows of `/tools`; "{28} races" and "{11} calculators" until the review of December 19, 2026); "Distances in" with "Miles / Kilometers" (50px); six small links in two columns (44px each): "Compare your finish", "Half marathon", "About", "How we know" (the methods page's one name: its H1, the footer and every door to it; "Methods & sources" until the review of December 19, 2026), "Open data", "Privacy"; one line: "Pace Notes, by Andrew Kam. Free, nothing to sign up for."
 
 **States.** Nav word: default `--ink-2`, hover ink, current, focus (outline, radius 10). Menu button: `aria-expanded`. Sheet: closed, opening (280ms slide from below, scrim fades 180ms), open, dragging down (follows the finger; past 30% it closes). Units: pressed state on the thumb.
 
@@ -451,6 +451,15 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *Units switch:* the chosen side is a flat pill in a 1 px edge, with no shadow, in the header, the menu and every segmented control.
 - *Find a runner* in the menu and on the 404 says what the page does, "Search results by name".
 - *Door rows:* one look on every page, a serif name, one grey line, one grey arrow.
+
+**December 23, 2026 (review round 5, section 9, home and the information pages).** Where a line here and one above disagree, this is what is built.
+
+- *Find a runner*'s hint is "Search by name", so the menu's five rows keep to one line, 64 px each, from 360 px (60 px where the window is 660 px high or less, so the last line shows).
+- *Courses* has one count at every door (menu, home, 404, the doors at the foot of the index pages): the marathons of the race list, "{804} marathons", the number its search opens with. The home row's line is "Each race year by year, some with hills, weather and pacing".
+- *About*'s rows say what is behind each link, never its title again.
+- *The first line* stands 12 px under the H1 on every page (`--title-gap`), line height 1.5.
+- *How we know*: fold titles in plain words; Data opens on "Where the data comes from" and "How many races and finishes".
+- *Spelling* is American in visible copy; a source's own words and data field names stay as they are.
 
 **December 23, 2026 (review round 5, the index pages, the stories and the analyses).**
 
