@@ -7,7 +7,7 @@
 
 /* No bottom padding: the footer's own margin is the gap under the closing line. */
 .info-page { padding: var(--head-top) 0 0; }
-.info-hero { display: grid; gap: var(--s-3); max-width: var(--measure); }
+.info-hero { display: grid; gap: var(--title-gap); max-width: var(--measure); }
 /* One size for every info page's H1 (the about, privacy, request, 404, error and methods pages): the title token on a
    phone, the side column's size from 900 px. */
 .info-hero > h1 { max-width: 16ch; }

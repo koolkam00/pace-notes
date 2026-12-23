@@ -33,7 +33,7 @@ export default function HeroSwap({ kicker, slot = 'chart', how, children }: { ki
   const named = detail ? detail.kicker : kicker;
   return (
     <>
-      {named != null ? <p className="answer-kicker t-kicker">{named}</p> : null}
+      {named != null ? <p className="answer-kicker frame-axis-title">{named}</p> : null}
       {/* Keyed by the selection, so a new selection's scrubber opens on its own reading. */}
       {detail ? <Fragment key={detail.kicker}>{detail.chart}</Fragment> : children}
     </>

@@ -11,7 +11,7 @@
 .tool-page li + li { margin-top: 0; }
 .tool-page p + p { margin-top: 0; }
 
-.tool-header { display: grid; gap: var(--s-3); max-width: 44rem; padding: var(--head-top) 0 var(--s-6); }
+.tool-header { display: grid; gap: var(--title-gap); max-width: 44rem; padding: var(--head-top) 0 var(--s-6); }
 .tool-header.has-crumbs { padding-top: var(--page-top); }
 /* A page under another (a race's standards, one goal's pace) names its parent over the title; no other tool has a line
    (December 22, 2026). The row keeps the crumbs' 3 px of room for a focus ring, taken back by the margin, so the words
@@ -19,8 +19,8 @@
 .tool-crumbs { margin: 0 -3px; flex-wrap: wrap; color: var(--ink-3); }
 /* The crumb row sits where a Reading's does (its gap to the H1 less the header's own 12 px grid gap), so the H1 lands
    where every template's does (layout.css). A hidden crumb row takes its margin with it. */
-.tool-header > .tool-crumbs { margin-bottom: calc(var(--s-2) - var(--s-3)); }
-@media (max-width: 899.98px) { .tool-header > .tool-crumbs { margin-bottom: calc(-2px - var(--s-3)); } }
+.tool-header > .tool-crumbs { margin-bottom: calc(var(--s-2) - var(--title-gap)); }
+@media (max-width: 899.98px) { .tool-header > .tool-crumbs { margin-bottom: calc(-2px - var(--title-gap)); } }
 /* From 900 px the words sit at the foot of the 44 px row, 12 px over the H1 (centred in it they floated between the header
    and the title); the H1 keeps its place (December 22, 2026). The half race list's row does the same (half.css). */
 @media (min-width: 900px) { .tool-crumbs .crumb-chapter { align-items: flex-end; padding-bottom: 4px; } }

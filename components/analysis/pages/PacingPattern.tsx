@@ -36,7 +36,7 @@ export default function PacingPattern() {
         // Make it yours sits under the card it redraws (round 6).
         <AnswerCard values={<HeroSwap slot="values" how={HOW}><ByUnits mi={withHow(mi.values, HOW)} km={withHow(km.values, HOW)} /></HeroSwap>}
           explore={<ExploreBeat track="chapter-1" inCard><AnalysisExplorer definition={definition} summary={summary} initialAnswer={initialAnswer} untouched="none" hero /></ExploreBeat>}>
-          <HeroSwap kicker={`Finishes near ${hm(goal)}, 5K by 5K`}><ByUnits mi={mi.chart} km={km.chart} /></HeroSwap>
+          <HeroSwap kicker="Pace in each 5K against even pace"><ByUnits mi={mi.chart} km={km.chart} /></HeroSwap>
         </AnswerCard>
       ) : null} />
   );

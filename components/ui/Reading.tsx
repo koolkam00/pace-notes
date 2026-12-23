@@ -39,14 +39,18 @@ type Props = {
   foot?: ReactNode;
   fallback?: boolean;
   stacked?: boolean;
+  /** The hairline between the words and the figure. Off by default over a full-width plot, whose own axis title follows the
+   *  dek (December 23, 2026: the opener read as a masthead band over a chart). */
+  rule?: boolean;
   className?: string;
 };
 
 export default function Reading({
   crumbs, title, titleId, titleSize = 'display', titleAs: Title = 'h1', dek, variant = 'figure', figure, figures, range, receipt, unitLine, sentence,
-  instrument, foot, fallback = false, stacked = false, className,
+  instrument, foot, fallback = false, stacked = false, rule, className,
 }: Props) {
-  const cls = `reading${variant === 'null' ? ' is-null' : ''}${fallback ? ' is-fallback' : ''}${stacked || variant === 'receipt' ? ' is-stacked' : ''}${className ? ` ${className}` : ''}`;
+  const ruled = rule ?? !(stacked && !figure && !figures && !receipt);
+  const cls = `reading${variant === 'null' ? ' is-null' : ''}${fallback ? ' is-fallback' : ''}${stacked || variant === 'receipt' ? ' is-stacked' : ''}${ruled ? '' : ' is-unruled'}${className ? ` ${className}` : ''}`;
   const tone = variant === 'null' ? 'quiet' : 'ink';
   let figureBlock: ReactNode = null;
   if (variant === 'receipt') figureBlock = receipt;
@@ -72,7 +76,7 @@ export default function Reading({
         <Title id={titleId} className={`reading-title t-${titleSize}`}>{typeof title === 'string' ? withEm(title) : title}</Title>
         {dek ? <p className="reading-dek">{dek}</p> : null}
       </div>
-      <hr className="reading-rule" />
+      {ruled ? <hr className="reading-rule" /> : null}
       {figureBlock ? (
         <div className="reading-figure">
           {figureBlock}

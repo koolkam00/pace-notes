@@ -1,4 +1,4 @@
-import ArrowTail from '@/components/ui/ArrowTail';
+import Arrow from '@/components/ui/Arrow';
 import EndStrip from '@/components/EndStrip';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { CHAPTERS, chapterLine } from '@/lib/chapters';
@@ -24,8 +24,9 @@ export default function HalfEnd() {
   const reading = story && page && storyPublished(story) ? settledReadingOf(page.nugget) : null;
   return (
     <div className="chapter-end half-end" data-track-section="related">
-      {/* The way on to the race list: a pointer with no figure of its own. */}
-      <p className="story-way arrow-line">Every half marathon race, year by year: <Link href="/half/races"><ArrowTail text="Half marathon races" /></Link></p>
+      {/* The way on to the race list: a door as the methods line over it is, its name and what it holds (December 23,
+          2026: the sentence before the link said the link's words twice). */}
+      <p className="values-how is-door half-races-door"><Link href="/half/races" className="values-how-link"><span>Half marathon races<small>Every race, year by year</small></span><Arrow /></Link></p>
       {story && href && page && storyPublished(story) ? (
         <nav className="chapter-next half-pagination" aria-label="Next page">
           {/* The kicker names the chapter the story opens and the title is the story's name in the chain, so the card

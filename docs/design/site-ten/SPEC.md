@@ -451,3 +451,12 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *Units switch:* the chosen side is a flat pill in a 1 px edge, with no shadow, in the header, the menu and every segmented control.
 - *Find a runner* in the menu and on the 404 says what the page does, "Search results by name".
 - *Door rows:* one look on every page, a serif name, one grey line, one grey arrow.
+
+**December 23, 2026 (review round 5, the index pages, the stories and the analyses).**
+
+- *Chapters:* one number, 1 to 12, in plain grey, on `/research` and over a chapter's page ("Chapter 5 · After 30K"). The mat plates of section 5 and its mockup (START, 5K, 20K, 30K, 40K, FINISH) are gone: beside "Chapter 05" a first-time reader met two counts for one list. `/stories` and `/analyses` rows carry no chapter number.
+- *Chart titles* are at most 40 characters or so, two lines, never one word alone on the second; the 96 px glyph stays.
+- *Pacing types:* the H1 says the finding in plain words ("Most finishes held an *even pace or slowed gently*."), the figure is the sum of the two shares as the list prints them, and each type says under its name what it looks like.
+- *Analyses* open as a story does, on paper; the night ground is the Next card's alone. A chart across the column has no rule over it, on a story or an analysis.
+- *"Seen again"* is two dots on one 0 to 50% line; *the replay's* first finisher is Home's orange dot and words.
+- */half/races* opens on one row from 1000 px: the search, "Show all", the table; its group headings are the index pages' 26 px.

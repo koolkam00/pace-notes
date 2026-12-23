@@ -27,3 +27,18 @@
 .dot-grid-ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }
 .dot-grid-ends b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 .dot-grid-key i.is-signal { background: var(--signal); box-shadow: none; }
+
+/* 100 finishes as a band across the column: 20 by 5 on a phone, 25 by 4 from 900 px, the dots about 12 px, so 84 lit
+   dots read as a share and never as a black slab (round 5: ten by ten at 23 px was the heaviest ink on the page). Under
+   300 px (200% zoom) ten by ten. */
+.dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 5px; width: 100%; max-width: 22rem; }
+.dot-grid.is-band .dot-grid-dots li { width: 100%; height: auto; aspect-ratio: 1; }
+/* Its two counts stand under the ends of the band they name. */
+.dot-grid.is-band .dot-grid-caption { max-width: 22rem; }
+@media (min-width: 900px) { .dot-grid.is-band .dot-grid-caption { max-width: 30rem; } }
+@media (max-width: 299.98px) {
+  .dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 7px; max-width: 30rem; }
+}

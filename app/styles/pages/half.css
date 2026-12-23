@@ -77,3 +77,23 @@
 .half-races .half-race-fold summary .half-race-facts { display: block; margin-top: 2px; font-weight: 400; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
 /* The race list's one crumb sits 12 px over its H1 from 900 px, as a tool page's does (tools.css .tool-crumbs). */
 @media (min-width: 900px) { .half-races .reading-crumbs .crumb-chapter { align-items: flex-end; padding-bottom: 4px; } }
+
+/* The one row under the H1 from 1000 px: the search, "Show all" beside it, the CSV at the right end; what the search
+   finds runs the full width under it. */
+.half-races #all { padding-top: 0; }
+.half-races .story-hero-beat .reading { padding-bottom: 0; }
+.half-races .half-races-csv { margin: var(--s-3) 0 0; font-size: var(--t-small); line-height: 1.5; }
+.half-races .index-group-title { margin-bottom: 0; }
+.half-races .reading-dek { max-width: none; }
+@media (min-width: 1000px) {
+  .half-races #all { position: relative; }
+  .half-races .half-races-all { grid-template-columns: minmax(0, 28rem) auto minmax(16rem, 1fr); align-items: end; column-gap: var(--s-4); }
+  .half-races .half-races-all > :not(.field, .half-races-browse) { grid-column: 1 / -1; }
+  .half-races .half-races-all > .field { grid-area: 1 / 1; }
+  .half-races .half-races-browse { grid-area: 1 / 2; min-height: 48px; }
+  .half-races .half-races-all > .field-hint:empty { display: none; }
+  .half-races .half-races-csv { position: absolute; top: 24px; right: 0; margin: 0; }
+}
+/* The door to the race list: its name and, in grey under it, what it holds. */
+.values-how.half-races-door .values-how-link { padding: 10px 0; }
+.half-races-door small { display: block; margin-top: 2px; font-size: var(--t-label); font-weight: 400; color: var(--ink-3); }

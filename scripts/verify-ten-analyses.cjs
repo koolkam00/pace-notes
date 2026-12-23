@@ -89,18 +89,6 @@ const METHOD_COPY = [/How we calculated this/, /How to read this/, /Keep in mind
   /at least 100/, /Runner comparison groups contain/, /source-quality rules/, /\d[\d,]* (?:complete |eligible |achieved )?finishes (?:across|in the displayed)/,
   /race editions\./, /historical intentions are unknown/, /not a confidence interval/, /Fewer than 100/, /middle 80% of complete finishes/, /Distances follow the recorded timing points/];
 const { insightHeadline } = require('../components/AnalysisExplorer.tsx');
-/** The inner HTML of every night surface on a page (answer cards and receipts), matched to its closing </div>. */
-function nightSurfaces(html) {
-  const out = [];
-  const open = /<div class="(?:answer-card|receipt) night[^"]*"[^>]*>/g;
-  for (let m; (m = open.exec(html));) {
-    const tags = /<\/?div\b[^>]*>/g; tags.lastIndex = m.index + m[0].length;
-    let depth = 1, t;
-    while (depth && (t = tags.exec(html))) depth += t[0][1] === '/' ? -1 : 1;
-    out.push(html.slice(m.index + m[0].length, t ? t.index : html.length));
-  }
-  return out;
-}
 for (const definition of TEN_ANALYSES.filter(item => item.id !== 'opening')) {
   const answer = answers.find(item => item.id === definition.id);
   const html = render(AnalysisExplorer, { definition, summary, initialAnswer: answer, weatherQuestions: [] });
@@ -132,6 +120,7 @@ for (const pattern of METHOD_COPY) assert.doesNotMatch(checkpointHtml, pattern, 
 // masked .analysis-layout, ending on the .analysis-pagination chapter end. No Recharts, no method copy.
 const UnitsProvider = require('../components/UnitsProvider.tsx').default;
 const AnalysisPage = require('../app/analyses/[slug]/page.tsx').default;
+const { getNugget } = require('../lib/nuggets/index.ts');
 const page = (slug) => renderToStaticMarkup(React.createElement(UnitsProvider, null, React.createElement(AnalysisPage, { params: { slug } })));
 // The pages whose H1 is the finding alone, their setup clause moved into the dek in place of the question.
 // WP9 round 4: checkpoint, finish-time context and downhill start state the fact their H1 needs (who passed the mat, the
@@ -153,10 +142,21 @@ for (const slug of [...TEN_ANALYSES.map(item => item.slug), 'downhill-start']) {
   // figure on another baseline than the receipt's), and it draws its chart once the visitor changes something.
   const hero = html.slice(answer, explore);
   assert.match(hero, /<figure class="viz|class="receipt/, `${slug}: the answer is a figure`);
-  // The night card holds the answer only: its "All numbers" sits on paper under it (critic round 5, October 19, 2026).
-  const nights = nightSurfaces(html);
-  assert.ok(nights.length >= 1 && nights.every((inside) => /<figure class="viz|receipt-/.test(inside)), `${slug}: the answer is on a night card`);
-  for (const inside of nights) assert.doesNotMatch(inside, /class="values[ "]/, `${slug}: no "All numbers" inside a night card`);
+  // 2026-12-23: the answer stands on paper, as a story's opener does; the night ground is the Next card's alone. Until then
+  // it was a night card, and this check asked for one (critic round 5, October 19, 2026: only the answer inside it).
+  assert.doesNotMatch(hero, /class="[^"]*\bnight\b/, `${slug}: the answer is on paper, not on a night card`);
+  if (slug === 'where-time-is-gained') {
+    // 2026-12-23: the H1 gives the share, its dek the gap and the distance left, both from the data the nugget reads.
+    const n = getNugget('sections.split'), gap = Math.round(n.values.gap_s);
+    const dek = /<p class="reading-dek">([\s\S]*?)<\/p>/.exec(html)[1];
+    assert.ok(!n.guard || (dek.includes(` ${Math.floor(gap / 60)}:${String(gap % 60).padStart(2, '0')} behind`) && dek.includes(`${Math.round(100 * (42.195 - 20) / 42.195)}% of the distance`)), `${slug}: the dek gives the gap and the distance left`);
+  }
+  if (slug === 'checkpoint') {
+    // 2026-12-23: the dots' two parts are counted under them and add up to the hundred drawn.
+    const ends = /<span class="dot-grid-ends">([\s\S]*?)<\/figcaption>/.exec(hero)[1];
+    const parts = [...ends.matchAll(/<b>(\d+)<\/b>/g)].map((m) => Number(m[1]));
+    assert.deepEqual(parts, [(hero.match(/class="is-lit"/g) || []).length, 100 - (hero.match(/class="is-lit"/g) || []).length], `${slug}: the counts under the dots are the dots`);
+  }
   assert.doesNotMatch(html, /class="explore-results"/, `${slug}: the untouched explorer is its selection row`);
   assert.match(html, /class="miy-chip"/, `${slug}: the Make it yours selection row`);
   assert.doesNotMatch(html, /Not enough results|Too few comparable|Loading the|recharts/i, `${slug}: no empty, loading or Recharts state`);
@@ -167,7 +167,6 @@ for (const slug of [...TEN_ANALYSES.map(item => item.slug), 'downhill-start']) {
 // that sets it as its title (lib/nuggets/analyses.ts NULL_FINDINGS).
 {
   const { NULL_FINDINGS } = require('../lib/nuggets/analyses.ts');
-  const { getNugget } = require('../lib/nuggets/index.ts');
   assert.ok(NULL_FINDINGS.includes('downhill.opening') && NULL_FINDINGS.includes('weather.wind'), 'the two nulls are listed');
   for (const id of NULL_FINDINGS) {
     const n = getNugget(id);

@@ -419,7 +419,7 @@
 .course-back .arrow-icon { width: 16px; height: 16px; color: var(--ink-3); }
 .course-back:hover { color: var(--ink); text-decoration: none; }
 .course-top .course-title { margin: 0; max-width: none; }
-.course-top .hero-dek { margin: 6px 0 0; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.course-top .hero-dek { margin: var(--title-gap) 0 0; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; text-wrap: pretty; }
 .course-top-notes { margin-top: var(--s-4); }
 .course-top .hero-dek.course-series { margin-top: var(--s-2); font-size: var(--t-small); }
 /* On a screen too narrow for the figure and its key side by side (200% zoom) the key goes under the figure. */
@@ -537,7 +537,7 @@
   .course-top-inst { grid-area: inst; margin-top: 0; padding-top: 0; border-top: 0; }
   .course-top-actions { grid-area: actions; margin: 36px 0 0; }
   .course-top-actions .btn { display: inline-flex; width: auto; padding-inline: 40px; }
-  .course-top .hero-dek { margin-top: 12px; font-size: 1.0625rem; }
+  .course-top .hero-dek { font-size: 1.0625rem; }
   .course-top .course-hero-figure .big-number { font-size: 8rem; }
   .course-top .course-hero-key { font-size: var(--t-sentence); line-height: 1.2; }
   .course-top .course-hero-standing { font-size: 1.0625rem; }

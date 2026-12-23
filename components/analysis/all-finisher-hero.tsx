@@ -67,7 +67,7 @@ export function bandColumns(groups: AllFinisherGroup[], units: UnitSystem, { id,
   const focus = bands.find((g) => g.id === subject) ?? low;
   const top = Math.ceil(Math.max(...bands.map((g) => g.slowdown_pct)) / 10) * 10 + 5;
   return {
-    kicker: `By start temperature, ${units === 'mi' ? '°F' : '°C'}`,
+    kicker: `Finishes with a sustained slowdown, by start temperature, ${units === 'mi' ? '°F' : '°C'}`,
     chart: (
       <Columns items={bands.map((g) => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: pct(g.slowdown_pct / 100), tone: g === focus ? 'signal' : g.edition_n < 5 ? 'hollow' : 'ink' }))}
         max={top} keys={bands.some((g) => g.edition_n < 5) ? [{ label: 'Fewer than five races', mark: 'hollow' }] : undefined}

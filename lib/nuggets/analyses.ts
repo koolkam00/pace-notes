@@ -271,8 +271,9 @@ export function sectionsSplitFrom(near: { below: { durations: number[]; n: numbe
     id: 'sections.split', page: '/analyses/where-time-is-gained', denominator: 'eligible',
     values: { goal_min: goal, gap_s: total, after20_s: after, share, widest_i: widest, widest_s: d[widest] ?? NaN, below_n: near?.below.n ?? NaN, above_n: near?.above.n ?? NaN },
     guard: ok && share > distance,
-    // One clause: the page's dek names the two groups and how far apart they ended.
-    headline: `*${pct(share)}* of the ${ms(total)} gap opened after 20K.`,
+    // Who comes first, then the share (December 23, 2026: "66% of the 4:51 gap" opened on a gap nobody had been told of);
+    // the page's dek says whose gap it is and how wide.
+    headline: `Just missing ${hm(goal)}: *${pct(share)}* of the gap opened after 20K.`,
     fallback: `Just under and just over ${hm(goal)}: ${ms(total)} apart at the finish, section by section.`,
     // The figure is where the gap opened (the H1's accent), not its size: two neighbouring five-minute bands are always
     // about five minutes apart, so the size alone teaches nothing.

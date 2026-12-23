@@ -131,7 +131,8 @@ module.exports = function analyses({ json, eq, ok, core }) {
     close(n.values.gap_s, total, 'sections.split recounts the gap', 1e-6);
     close(n.values.share, after / total, 'sections.split recounts the share after 20K', 1e-9);
     eq(n.guard, after / total > (KM - 20) / KM, 'sections.split: guard (more than its share of the distance)');
-    if (n.guard) ok(shown(n).includes(msOf(total)) && shown(n).includes(pct(after / total)), 'sections.split: the sentence names both');
+    // 2026-12-23: the H1 says who (just missing the goal) and the share; the gap itself is the page's dek (verify-ten-analyses).
+    if (n.guard) ok(shown(n).startsWith('Just missing 4:00: ') && shown(n).includes(pct(after / total)) && n.key.includes(msOf(total)), 'sections.split: the sentence names the share, the key the gap');
   };
 
   R['target.context'] = (n) => {

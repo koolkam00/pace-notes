@@ -14,7 +14,9 @@ import { linear, pc } from './scale';
  * of it rightwards), so long names ("Recorded women" / "4:30") fit beside each other. A label that would leave the plot
  * at a narrow width hides there (it stays in the sentence). An optional `band` lays a range (the middle 80% of
  * finishes) on the line as a quiet bar under the marks. */
-export type RulerMark = { value: number; kind: 'reading' | 'typical' | 'compare' | 'you'; label?: string };
+export type RulerMark = { value: number; kind: 'reading' | 'typical' | 'compare' | 'you'; label?: string;
+  /** The label ends at its dot, so the next mark's, a few points to the right, can start at its own. */
+  leftward?: boolean };
 
 /** Labels above and below the line (no ticks): the line a third of the way down. */
 const HEIGHT = 80;
@@ -36,7 +38,7 @@ export default function Ruler({ min, max, ticks, marks, label, className, band }
   const TRACK_Y = (tight ? TIGHT_TRACK : TRACK) / height;
   const order = { reading: 4, you: 3, compare: 2, typical: 1 } as const;
   const top = marks.filter((m) => m.label && (tight || m.kind === 'reading' || m.kind === 'you'));
-  const items: LabelItem[] = top.map((m, i) => ({ id: `t${i}`, text: m.label!, x: x(m.value), y: TRACK_Y, priority: order[m.kind], size: m.kind === 'reading' ? 14 : SIZE, gap: 12, tone: m.kind === 'reading' ? 'signal' : m.kind === 'typical' ? 'quiet' : 'ink', prefer: 'above' }));
+  const items: LabelItem[] = top.map((m, i) => ({ id: `t${i}`, text: m.label!, x: x(m.value), y: TRACK_Y, priority: order[m.kind], size: m.kind === 'reading' ? 14 : SIZE, gap: 12, tone: m.kind === 'reading' ? 'signal' : m.kind === 'typical' ? 'quiet' : 'ink', prefer: m.leftward ? 'above-left' : 'above' }));
   // A signal band is the reading itself (the stretch the headline names): a thin orange run on the line, named in signal.
   const signalBand = band?.tone === 'signal';
   if (band?.label && tight) items.push({ id: 'band', text: band.label, x: Math.max(0, Math.min(1, x((band.lo + band.hi) / 2))), y: TRACK_Y, priority: signalBand ? 5 : 0, size: signalBand ? 14 : SIZE, gap: 12, tone: signalBand ? 'signal' : 'quiet', prefer: 'above' });

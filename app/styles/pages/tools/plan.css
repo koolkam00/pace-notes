@@ -5,7 +5,7 @@
 
 /* ---------- The page: the title, then the inputs, with nothing between ---------- */
 /* The H1 is the page title's own size (--t-title), as on every tool (December 19, 2026: it was 2rem and 3.25rem here). */
-.plan-page .tool-header { gap: var(--s-2); padding-bottom: var(--s-3); }
+.plan-page .tool-header { padding-bottom: var(--s-3); }
 .plan-root.tool-workspace { display: block; }
 .plan-cols { display: grid; grid-template-columns: minmax(0, 1fr); }
 .plan-col { min-width: 0; }

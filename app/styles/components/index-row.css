@@ -86,7 +86,7 @@
 .index-hero { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
 .index-hero > h1 { margin: 0; }
 /* One line on a desktop; on a phone its lines are of a length, so no word stands alone. */
-.index-dek { margin: 0; max-width: 44rem; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: balance; }
+.index-dek { margin: calc(var(--title-gap) - var(--s-2)) 0 0; max-width: 44rem; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: balance; }
 .index-group + .index-group { margin-top: var(--s-7); }
 .index-group-title { margin: 0 0 var(--s-4); font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.625rem; font-weight: 440; line-height: 1.2; letter-spacing: -.012em; color: var(--ink); text-wrap: balance; }
 
