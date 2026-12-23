@@ -37,7 +37,7 @@
 .lap-head, .lap-rows li { display: grid; grid-template-columns: 2.75rem 3.75rem 4.5rem minmax(0, 1fr); align-items: center; column-gap: var(--s-2); }
 .lap-list.no-split .lap-head, .lap-list.no-split .lap-rows li { grid-template-columns: 3.25rem 4.5rem minmax(0, 1fr); }
 /* Named by section ("40K–finish"), the first column takes the longest name. */
-.lap-list.by-section .lap-head, .lap-list.by-section .lap-rows li { grid-template-columns: 5.25rem 3.75rem 4.5rem minmax(0, 1fr); }
+.lap-list.by-section .lap-head, .lap-list.by-section .lap-rows li { grid-template-columns: 5rem 3.5rem 4.25rem minmax(0, 1fr); }
 .lap-head { padding-bottom: 6px; border-bottom: 1px solid var(--rule); font-size: .75rem; font-weight: 600; line-height: 1.3; color: var(--ink-3); }
 .lap-head-bar { position: relative; align-self: stretch; min-width: 0; }
 /* The bar column's head names the zero line, from where it stands. */
@@ -62,6 +62,9 @@
 .lap-caption .term-link:hover { text-decoration-style: solid; }
 @media (max-width: 359.98px) {
   .lap-head, .lap-rows li { grid-template-columns: 2.5rem 3.5rem 4.25rem minmax(0, 1fr); column-gap: 6px; }
+  /* The narrowest phones keep the zero line and leave its name to the caption: "5–20K" ran past the card (December 23, 2026). */
+  .lap-head-bar > span { font-size: 0; }
+  .lap-list.by-section .lap-head, .lap-list.by-section .lap-rows li { grid-template-columns: 4.75rem 3.25rem 4rem minmax(0, 1fr); column-gap: 6px; }
   .lap-mat, .lap-split { font-size: .875rem; }
   .lap-pace { font-size: .8125rem; }
 }
