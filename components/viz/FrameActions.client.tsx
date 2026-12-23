@@ -27,7 +27,7 @@ export default function FrameActions({ rows, table, share }: {
       {table ? (
         <>
           <button type="button" className="frame-act js-only-act" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-            Table<small>{(rows ?? 0).toLocaleString('en-US')} {rows === 1 ? 'row' : 'rows'}</small><span className="frame-glyph" aria-hidden="true" />
+            <span className="frame-word">Table</span><small>{(rows ?? 0).toLocaleString('en-US')} {rows === 1 ? 'row' : 'rows'}</small><span className="frame-glyph" aria-hidden="true" />
           </button>
           <div className="frame-table" id={id} hidden={!open}>{table}</div>
         </>

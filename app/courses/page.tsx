@@ -45,7 +45,7 @@ export function generateMetadata() {
  * show (components/races/RaceFinder.client.tsx).
  *
  * The first list is the courses with pacing figures, one row each, which the chips sort, A–Z first, reading down each
- * column. A row: its route as its face in a fine ink-2 line (an empty cell where no route was supplied), its name, how
+ * column. A row: its route as its face in a fine ink-2 line ("No map" where no route was supplied), its name, how
  * many years its figures rest on with its climb, and the figure the order is by, at the right, under a label at the head
  * of its column: the median finish under A–Z (December 22, 2026: the share of sustained slowdowns needed a key before a
  * first-time reader could use the list; it is the figure under its own order only). A route whose profile reads the water
@@ -101,8 +101,9 @@ export default function CoursesPage() {
       id: p.slug,
       node: (
         <Link href={`/courses/${p.slug}`} className="course-index-row">
-          {/* A course with no route leaves the cell empty: a letter is not a shape, and none is invented (December 22, 2026). */}
-          <span className="course-index-face">{p.geometry ? <RouteFace course={p.geometry} /> : null}</span>
+          {/* A course with no route says so in the picture's place: an empty cell read as a picture that failed to load
+              (December 23, 2026), and a line in it would read as a route (Dubai's is one). */}
+          <span className="course-index-face">{p.geometry ? <RouteFace course={p.geometry} /> : <small className="course-index-none">No map</small>}</span>
           <span className="course-index-name">{p.display}</span>
           <span className="course-index-meta">
             <span className="m-default">{years}{climb ? <>{'\u00a0· '}<span className="nowrap"><Elevation metres={climb.gain_m} /> climb</span></> : null}</span>
@@ -179,7 +180,7 @@ export default function CoursesPage() {
         <RaceFinder mode="search" sha={directorySha()} total={count(total)} series={seriesNames()} places={places} />
       </section>
       <section className="courses-list" id="pages" aria-labelledby="pages-title">
-        <h2 id="pages-title" className="courses-h2">{count(pages.length)} courses, start to finish</h2>
+        <h2 id="pages-title" className="courses-h2">{count(pages.length)} courses with full pacing</h2>
         <CourseSort initial="az" orders={orders} keys={keys} heads={heads} foot={few} footTitle="Fewer than three years"
           options={[{ value: 'az', label: 'A–Z' }, { value: 'slowdown', label: 'Sustained slowdown' }, { value: 'climb', label: 'Climb' }, { value: 'finishes', label: 'Finishes' }, { value: 'temp', label: 'Start temperature' }]} />
       </section>
@@ -189,8 +190,8 @@ export default function CoursesPage() {
         <details className="values courses-results" id="finish-times-by-year">
           <summary>
             {/* The line stays with the heading, so a folded list says what it holds. */}
-            <span className="courses-results-head"><h2 className="courses-h2">{count(results.length)} more races and their median finish</h2>
-              <span className="course-index-key">In a typical year. Each race’s page shows every year.</span></span>
+            <span className="courses-results-head"><h2 className="courses-h2">{count(results.length)} more races with finish times</h2>
+              <span className="course-index-key">The median finish in a typical year. Each race’s page shows every year.</span></span>
             <span className="values-glyph" aria-hidden="true" />
           </summary>
           <div className="values-body">

@@ -576,7 +576,7 @@ for (const page of pages) {
     if (at < 1 || !/\bcourse-top\b/.test(beats[at - 1])) fail('share-card', where, 'its share row does not stand directly under the opening panel');
   }
   // The row to the tables at a page's foot says how many there are, in the words of the fold it opens (2026-12-23).
-  const jump = /<a class="frame-act is-jump" href="#tables">(.*?)<svg/.exec(page.html);
+  const jump = /<a class="frame-act" href="#tables">(.*?)<svg/.exec(page.html);
   const fold = /<details class="values all-numbers[^"]*"[^>]*><summary><span>(.*?)<\/span><span class="values-glyph"/.exec(page.html);
   if (jump) {
     const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();

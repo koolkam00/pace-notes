@@ -40,8 +40,8 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
   const { words, plot, drawing } = state;
   const dual = unitAware(plot);
   const upper = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-  const body = (units: 'mi' | 'km', from: { plot: ChartSpec; drawing: ChartSpec; guard: boolean; headline: string } = { plot, drawing, guard: words.guard, headline: words.headline }) => (
-    <ChartBody spec={from.plot} drawing={from.drawing} label={from.headline.replace(/\*/g, '')} units={units} plain={!from.guard} words={words.page} reading={accentOf(from.headline)} />
+  const body = (units: 'mi' | 'km', from: { plot: ChartSpec; drawing: ChartSpec; guard: boolean; headline: string; lead?: string } = { plot, drawing, guard: words.guard, headline: words.headline, lead: words.lead }) => (
+    <ChartBody spec={from.plot} drawing={from.drawing} label={from.headline.replace(/\*/g, '')} units={units} plain={!from.guard} words={words.page} reading={accentOf(from.lead ?? from.headline)} />
   );
   const table = (units: 'mi' | 'km', of: ChartSpec = plot) => {
     const t = tableOf(of, units, words.page);
@@ -60,7 +60,8 @@ export default function ChartPage({ item }: { item: CatalogItem }) {
   const frame = (
     <div className="cframe-wrap">
       <ChartFrame number={item.number} total={CATALOG.length} theme={THEME_NAMES[item.theme]} hub="/charts"
-        takeaway={marks ? <ByMark nodes={marks.map(sentence)} /> : rich(words.headline, { term: true })}
+        takeaway={marks ? <ByMark nodes={marks.map(sentence)} /> : rich(words.lead, { term: true })}
+        dek={!marks && words.dek ? rich(words.dek, { term: !/sustained slowdown/i.test(words.lead) }) : undefined}
         body={marks ? <ByMark nodes={marks.map((m) => body('mi', m))} /> : dual ? <ByUnits mi={body('mi')} km={body('km')} /> : body('mi')} />
       <ChartActions rows={tableOf(plot).rows.length}
         table={<>{marks ? <ByMark nodes={marks.map((m) => table('mi', m.plot))} /> : dual ? <ByUnits mi={table('mi')} km={table('km')} /> : table('mi')}<HowLink href="/methodology#top-charts" /></>}

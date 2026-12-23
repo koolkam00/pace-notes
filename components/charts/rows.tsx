@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import type { BarsSpec, DumbbellSpec, PyramidSpec, RangeSpec, SlopeSpec, StackedSpec, Tone } from '@/lib/charts/spec';
 import {
-  T, Txt, clearOfRing, isTall, isWide, namesInRow, roomRight, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, type Ctx,
+  T, Txt, clearOfRing, isTall, isWide, namesInRow, roomRight, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, figureText, type Ctx,
 } from './kit';
 import { PRINTED_MAX } from '@/lib/charts/walk';
 
@@ -70,7 +70,7 @@ function FewBars(s: BarsSpec, ctx: Ctx): Drawn {
           <g key={r.label} className={tone === 'signal' ? 'is-lit' : undefined}>
             {labels[i].map((l, k) => <Txt key={k} x={0} y={over ? cy - bar / 2 - 9 : cy + 5 + (k - (labels[i].length - 1) / 2) * 17} cls={`cx-label ${textTone(tone)}`}>{l}</Txt>)}
             <rect className={fillOf(tone)} x={r1(Math.min(zero, xv))} y={r1(cy - bar / 2)} width={r1(Math.max(1, Math.abs(xv - zero)))} height={bar} />
-            <Txt x={neg ? xv - 10 : xv + 10} y={cy + size * 0.35} size={size} cls={`cx-figure ${textTone(tone === 'quiet' ? undefined : tone)}`} anchor={neg ? 'end' : 'start'}>{texts[i]}</Txt>
+            <Txt x={neg ? xv - 10 : xv + 10} y={cy + size * 0.35} size={size} cls={`cx-figure ${textTone(tone === 'quiet' ? undefined : tone)}`} anchor={neg ? 'end' : 'start'}>{figureText(texts[i], size)}</Txt>
           </g>
         );
       })}
@@ -91,8 +91,10 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
   if (isTall(ctx) && s.rows.length <= 3 && !s.ref && s.rows.every((r) => r.value >= 0)) return FewBars(s, ctx);
   const W = widthOf(ctx);
   const n = s.rows.length;
-  // On the page the reader's ring sits on the end of the selected bar, so every value starts clear of it.
-  const off = ctx.page ? 14 : 6;
+  // A page's bars print their values large and have no readout (December 23, 2026: up to twelve, six until then).
+  const size = ctx.page ? (isWide(ctx) ? 20 : 18) : T.value;
+  const face = ctx.page ? 'b660' : 'i600';
+  const off = ctx.page ? 9 : 6;
   const top = s.ref?.label ? 24 : 4;
   const rh = fitRows(n, top + 6, ctx);
   const bar = Math.round(rh * 0.56);
@@ -102,11 +104,11 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
   const labels = s.rows.map((r) => (tw(r.label, T.label) + 12 > CAP ? wrap(r.label, CAP - 12).slice(0, 2) : [r.label]));
   const lw = labelGutter(labels.flat(), CAP);
   const texts = s.rows.map((r) => valueText(r.value, s.fmt, ctx));
-  const vw = Math.max(...texts.map((t) => tw(t, T.value, 'i600'))) + off + 2;
+  const vw = Math.max(...texts.map((t) => tw(t, size, face))) + off + 2;
   const [min, max] = span(Math.min(s.x.min, 0), s.x.max, s.rows.map((r) => r.value).concat(s.ref ? [s.ref.value] : []));
   const left = lw + (s.rows.some((r) => r.value < 0) ? vw : 0);
   const k = ctx.page && min >= 0 && s.rows.some((r) => r.value > 0)
-    ? fullScale([...s.rows.map((r, i) => ({ v: r.value, after: tw(texts[i], T.value, 'i600') + off + 2 })), ...(s.ref ? [{ v: s.ref.value, after: 2 }] : [])], W - left) : 0;
+    ? fullScale([...s.rows.map((r, i) => ({ v: r.value, after: tw(texts[i], size, face) + off + 2 })), ...(s.ref ? [{ v: s.ref.value, after: 2 }] : [])], W - left) : 0;
   const x = k ? (v: number) => left + v * k : scale(min, max, left, W - vw);
   const zero = x(Math.max(min, 0));
   const height = top + n * rh + 6;
@@ -123,7 +125,7 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
             {labels[i].length > 1
               ? <text className={`cx-label ${textTone(tone)}`} x={0} y={r1(cy - 3.5)}>{labels[i].map((l, k) => <tspan key={k} x={0} dy={k ? 17 : 0}>{l}</tspan>)}</text>
               : <Txt x={0} y={cy + 5} cls={`cx-label ${textTone(tone)}`}>{r.label}</Txt>}
-            <rect className={fillOf(tone)} x={r1(Math.min(zero, xv))} y={r1(cy - bar / 2)} width={r1(Math.max(1, Math.abs(xv - zero)))} height={bar} rx={1.5} />
+            <rect className={fillOf(tone)} x={r1(Math.min(zero, xv))} y={r1(cy - bar / 2)} width={r1(Math.max(1, Math.abs(xv - zero)))} height={bar} rx={ctx.page ? undefined : 1.5} />
           </g>
         );
       })}
@@ -138,7 +140,7 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
         {s.rows.map((r, i) => {
           const xv = x(r.value);
           const neg = r.value < 0;
-          return <Txt key={r.label} x={neg ? xv - off : xv + off} y={cyOf(i) + 5} cls={`cx-value ${textTone(r.tone ?? 'quiet')}`} anchor={neg ? 'end' : 'start'} halo>{texts[i]}</Txt>;
+          return <Txt key={r.label} x={neg ? xv - off : xv + off} y={cyOf(i) + (ctx.page ? size * 0.35 : 5)} size={ctx.page ? size : undefined} cls={ctx.page ? `cx-figure ${textTone(r.tone === 'signal' ? 'signal' : undefined)}` : `cx-value ${textTone(r.tone ?? 'quiet')}`} anchor={neg ? 'end' : 'start'} halo>{texts[i]}</Txt>;
         })}
       </g>
       <Notes notes={clearOfRing(s.notes, ctx)} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
@@ -242,26 +244,35 @@ export function Range(s: RangeSpec, ctx: Ctx): Drawn {
   // under the axis), so in a fixed frame the rows keep nearly all their height and notes set between rows still fit.
   const legend = ctx.page ? rangeNames(s) : s.legend;
   const boxed = !!legend.box && r0.q1 !== undefined && r0.q3 !== undefined;
-  const top = boxed ? 38 : 26, bottom = boxed ? 24 : 30;
+  const boxW = boxed ? tw(legend.box!, T.tick) : 0;
+  const midW = tw(legend.mid, T.tick, 'i600'), loW = tw(legend.lo, T.tick), hiW = tw(legend.hi, T.tick), GAP = 8;
+  // The page's own names stand on one line where they fit (December 23, 2026): the middle's centred on its dot, the
+  // box's over the box's far end, so neither pushes the other off its mark.
+  const line = (() => {
+    if (!ctx.page || !boxed) return null;
+    const m = clamp(x(r0.mid) - midW / 2, 0, W - midW), b = Math.max(x(r0.q3!) - boxW / 2, m + midW + GAP);
+    const l = Math.max(0, Math.min(x(r0.lo) - loW / 2, m - GAP - loW)), h = Math.min(W - hiW, Math.max(x(r0.hi) - hiW / 2, b + boxW + GAP));
+    return l + loW + GAP <= m && b + boxW + GAP <= h ? { l, m, b, h } : null;
+  })();
+  const top = boxed && !line ? 38 : 26, bottom = boxed ? 24 : 30;
   const rh = fitRows(n, top + bottom, ctx, 20);
   const plotH = n * rh;
   const ticks = axisTicks({ ...s.x, min: x0, max: x1 }, ctx, 4);
   const height = top + plotH + bottom;
-  const boxW = boxed ? tw(legend.box!, T.tick) : 0;
   const boxX = boxed ? clamp(x((r0.q1! + r0.q3!) / 2), boxW / 2, W - boxW / 2) : 0;
   // The three names sit centred over the first row's ends and middle. Where they would touch they keep their order and
   // stand side by side, 8 apart, as near their marks as the canvas allows (December 19, 2026: "lowestmedian" on the
   // card of chart 80, "typical editionhighest edition" on chart 67's).
-  const midW = tw(legend.mid, T.tick, 'i600'), loW = tw(legend.lo, T.tick), hiW = tw(legend.hi, T.tick), GAP = 8;
   let m0 = clamp(x(r0.mid) - midW / 2, 0, W - midW);
   let l0 = Math.min(x(r0.lo) - loW / 2, m0 - GAP - loW);
   let h0 = Math.max(x(r0.hi) - hiW / 2, m0 + midW + GAP);
   if (h0 + hiW > W) { h0 = W - hiW; m0 = Math.min(m0, h0 - GAP - midW); l0 = Math.min(l0, m0 - GAP - loW); }
   if (l0 < 0) { l0 = 0; m0 = Math.max(m0, loW + GAP); h0 = Math.max(h0, m0 + midW + GAP); }
+  if (line) ({ l: l0, m: m0, h: h0 } = line);
   const node = (
     <g>
       {ticks.map((v) => <line key={v} className="cx-grid" x1={r1(x(v))} x2={r1(x(v))} y1={top} y2={top + plotH} />)}
-      {boxed ? <Txt x={boxX} y={top - 24} cls="cx-tick" anchor="middle">{legend.box}</Txt> : null}
+      {boxed ? <Txt x={line ? line.b + boxW / 2 : boxX} y={line ? top - 8 : top - 24} cls="cx-tick" anchor="middle">{legend.box}</Txt> : null}
       <Txt x={l0 + loW / 2} y={top - 8} cls="cx-tick" anchor="middle">{legend.lo}</Txt>
       <Txt x={m0 + midW / 2} y={top - 8} cls="cx-tick is-strong" anchor="middle">{legend.mid}</Txt>
       <Txt x={h0 + hiW / 2} y={top - 8} cls="cx-tick" anchor="middle">{legend.hi}</Txt>
@@ -276,7 +287,7 @@ export function Range(s: RangeSpec, ctx: Ctx): Drawn {
             <Txt x={0} y={cy + 5} cls={`cx-label ${textTone(r.tone)}`}>{r.label}</Txt>
             <line className={`cx-stem ${lit ? 'ts-signal' : 'ts-quiet'}`} x1={r1(x(r.lo))} x2={r1(x(r.hi))} y1={r1(cy)} y2={r1(cy)} />
             {r.q1 !== undefined && r.q3 !== undefined
-              ? <rect className={lit ? 'tf-signal is-soft' : ink ? 'tf-ink' : 'tf-o2'} x={r1(x(r.q1))} y={r1(cy - 5)} width={r1(Math.max(1, x(r.q3) - x(r.q1)))} height={10} rx={2} /> : null}
+              ? <rect className={lit ? 'tf-signal is-soft' : ink ? 'tf-ink' : 'tf-o2'} x={r1(x(r.q1))} y={r1(cy - 5)} width={r1(Math.max(1, x(r.q3) - x(r.q1)))} height={10} rx={ctx.page ? undefined : 2} /> : null}
             <line className="cx-tickmark" x1={r1(x(r.lo))} x2={r1(x(r.lo))} y1={r1(cy - 5)} y2={r1(cy + 5)} />
             <line className="cx-tickmark" x1={r1(x(r.hi))} x2={r1(x(r.hi))} y1={r1(cy - 5)} y2={r1(cy + 5)} />
             <circle className={`${lit ? 'tf-signal' : 'tf-ink'}${ink && boxedRow ? ' cx-mid' : ''}`} cx={r1(x(r.mid))} cy={r1(cy)} r={5.5} />
@@ -362,8 +373,8 @@ export function Pyramid(s: PyramidSpec, ctx: Ctx): Drawn {
         const ll = len(r.left), rl = len(r.right);
         return (
           <g key={r.label}>
-            <rect className={fillOf(lt)} x={r1(cx - cw / 2 - ll)} y={r1(cy - bar / 2)} width={r1(Math.max(1, ll))} height={bar} rx={1.5} />
-            <rect className={fillOf(rt)} x={r1(cx + cw / 2)} y={r1(cy - bar / 2)} width={r1(Math.max(1, rl))} height={bar} rx={1.5} />
+            <rect className={fillOf(lt)} x={r1(cx - cw / 2 - ll)} y={r1(cy - bar / 2)} width={r1(Math.max(1, ll))} height={bar} rx={ctx.page ? undefined : 1.5} />
+            <rect className={fillOf(rt)} x={r1(cx + cw / 2)} y={r1(cy - bar / 2)} width={r1(Math.max(1, rl))} height={bar} rx={ctx.page ? undefined : 1.5} />
             <Txt x={cx} y={cy + 5} cls={`cx-label ${textTone(r.tone)}`} anchor="middle">{r.label}</Txt>
             <Txt x={cx - cw / 2 - ll - 5} y={cy + 5} cls={`cx-value ${lt === 'signal' ? 'is-signal' : ''}`} anchor="end">{texts[i][0]}</Txt>
             <Txt x={cx + cw / 2 + rl + 5} y={cy + 5} cls={`cx-value ${rt === 'signal' ? 'is-signal' : ''}`}>{texts[i][1]}</Txt>

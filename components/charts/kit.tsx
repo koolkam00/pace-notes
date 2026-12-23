@@ -56,6 +56,12 @@ export const strokeOf = (t: Tone | undefined, fallback: Tone = 'quiet') => `ts-$
 /** The text class that goes with a mark's tone: the signal mark's text is signal ink, the rest read as ink. */
 export const textTone = (t: Tone | undefined) => (t === 'signal' ? 'is-signal' : t === 'ink' ? 'is-strong' : t === 'quiet' || t === 'faint' ? 'is-quiet' : '');
 
+/** A large figure's sign (%, ×) at half its size in its own face and ink, as every figure of 2 rem or more on the site has it (app/styles/components/reading.css). */
+export const figureText = (text: string, size: number): ReactNode => {
+  const sign = /[%×]$/.exec(text)?.[0];
+  return sign && size >= 28 ? <>{text.slice(0, -1)}<tspan style={{ fontSize: `${Math.max(16, Math.round(size * 0.5))}px` }}>{sign}</tspan></> : text;
+};
+
 export function Txt({ x, y, children, cls = 'cx-label', anchor = 'start', size, weight, halo = false, dy }: {
   x: number; y: number; children: ReactNode; cls?: string; anchor?: 'start' | 'middle' | 'end'; size?: number; weight?: number;
   halo?: boolean; dy?: string;

@@ -426,6 +426,17 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *Pace card:* clocks in proportional figures, the first column "Distance", and a save button that names the look.
 - *Foot:* the shared one, two ruled rows and the end strip.
 
+### Built differently: charts, stories and /half (review round 4, December 23, 2026)
+
+- *Chart page headlines:* one claim, one figure, 72 characters at most (`HEAD_MAX` in `lib/charts/text/page-heads.ts`), so three lines at the narrow column's size; the second figure is a line under it. The full takeaway stays on the card, the caption, the description and the figure's label. `verify-charts` checks the length, the figure and the words.
+- *Labelled bars:* up to 12 bars print their values and have no readout or steppers (this widens the six-bar rule for bars; columns keep six). A ranked scale names its ends in words ("Front of the field", "Back of the field").
+- *Bars:* square everywhere, and opaque over the gridlines.
+- *Tablet:* the chart page's headline follows `--t-h2` from 600 to 900 px, then 28 to 34 px in the narrow left column, whichever keeps three lines.
+- *Tables:* one row under the figure, "Tables" and their count, or a lone table with its rows ("Table 9 rows"), and a down arrow; the first click opens the fold, scrolls to it and focuses it (e2e s1).
+- *Openers:* a story's figure and words stand left and its small chart right from 900 px, as on /slowdown; only a plot with its own readout runs full width. /finish-times opens on its 99 dots, those past 4:00 orange with their share.
+- *Rail and beats:* one 2 px bar marks the current row, the page's own until its first beat (no opener is a beat of its own, /half aside, which has no page row); beats stand 64 to 96 px apart (`--beat-gap`) on every page.
+- *Numbers:* every figure in the figure face is tabular and lining, with a half-size sign (%, ×) from 28 px up.
+
 **December 23, 2026 (review round 4, section 8).** Compare your finish. Where a line here and one above disagree, this is what is built.
 
 - *The door* follows the last line of the left column (24 px), and spare height falls under it; at the foot of the column it stood alone under a hole.

@@ -51,8 +51,13 @@ export type Walk = {
 const at = (a: Axis, v: number, units: UnitSystem) => (a.cats ? a.cats[Math.round(v)] ?? String(v) : fmt(v, a.fmt, units));
 const TIME: Fmt[] = ['hm', 'hms'];
 
-/** Bars and columns up to this many, each drawn with its name and value, take no readout. */
+/** Columns up to this many, each drawn with its name and value, take no readout. */
 export const PRINTED_MAX = 6;
+/**
+ * The same for bars in rows, which have room for a name and a value on every line: up to twelve (December 23, 2026; six
+ * until then, and chart 64 printed one figure in its sentence, its readout and its bar).
+ */
+export const BARS_PRINTED_MAX = 12;
 
 /**
  * The series a line chart's readout follows: the signal line that is a line of its own (three points or more), else the
@@ -125,7 +130,7 @@ export function walkOf(raw: ChartSpec, units: UnitSystem, words: PageWords, { pl
       return done({ step: 'column', start: Math.max(0, first), marks: against(marks, names, spec.cols.map((c) => c.tone), words, isReading) });
     }
     case 'bars': {
-      if (spec.rows.length <= PRINTED_MAX) return null;
+      if (spec.rows.length <= BARS_PRINTED_MAX) return null;
       const r = need(), names = spec.rows.map((q) => q.label);
       const marks: WalkMark[] = spec.rows.map((q) => ({ label: name(q.label), figure: f(q.value, spec.fmt), unit: r.unit }));
       const first = spec.rows.findIndex((q) => q.tone === 'signal');

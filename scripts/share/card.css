@@ -9,6 +9,7 @@ p { margin: 0; }
 .sc-f { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .14em; row-gap: 0; font-family: var(--bib); font-weight: 660; line-height: .9;
   letter-spacing: -.04em; font-variant-numeric: tabular-nums lining-nums; color: var(--signal); }
 .sc-f-big { white-space: nowrap; }
+.sc-f-sign { margin-left: .04em; font-size: .5em; letter-spacing: 0; }
 .sc-f-small { font-size: .34em; line-height: 1.05; letter-spacing: -.02em; white-space: nowrap; }
 .sc-f.is-words { line-height: .98; letter-spacing: -.035em; }
 .sc-f.is-words .sc-f-big { white-space: normal; text-wrap: balance; }

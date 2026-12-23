@@ -317,12 +317,9 @@ module.exports = function half({ json, eq, ok, core }) {
     const marks = Object.fromEntries(field.marks.map((x) => [x.minutes, x]));
     const two = marks[120];
     const fmtCount = (v) => v.toLocaleString('en-US');
-    // 2:00 is the beat's subject: while its minute holds the most finishes over the curve of the five, the dek says so.
-    // 2026-12-22 (round 3 of the site-ten review): plain words for the curve, and no longer the other marks' ratios, which
-    // stand beside their dots.
-    const excess = (x) => x.minute_before - x.expected_minute_before;
-    const most = field.marks.every((x) => x === two || excess(x) < excess(two));
-    eq(d.crowd, `${fmtCount(two.minute_before)} finishes came in at 1:59, where the minutes around it suggest about ${fmtCount(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.`, 'half deks: beat 2, the minute before 2:00 against the minutes around it');
+    // 2026-12-23 (review round 4): the two counts alone, the expected one the table's whole number, since the chart under
+    // it now draws their difference (verify-half --html recounts the five).
+    eq(d.crowd, `${fmtCount(two.minute_before)} finishes at 1:59, about ${fmtCount(Math.round(two.expected_minute_before))} expected.`, 'half deks: beat 2, the minute before 2:00 against the minutes around it');
     for (const text of Object.values(d).filter(Boolean)) ok(!/\b(?:fastest|chance|predict|goal|target|because|verified|unverified)\b/i.test(text), `half deks: banned word in "${text}"`);
   };
 

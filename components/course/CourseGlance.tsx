@@ -67,7 +67,7 @@ function LateViz({ curve, slowest }: { curve: number[]; slowest: number }) {
       <rect className="glance-axis" x="0" y={mid - 0.5} width={W} height="1" />
       {curve.map((v, i) => {
         const h = Math.max(1.5, (Math.abs(v) / span) * (mid - 2));
-        return <rect key={i} className={i === slowest ? 'glance-bar is-signal' : 'glance-bar'} x={i * bw + 1} width={bw - 2} y={v > 0 ? mid - h : mid} height={h} rx="1" />;
+        return <rect key={i} className={i === slowest ? 'glance-bar is-signal' : 'glance-bar'} x={i * bw + 1} width={bw - 2} y={v > 0 ? mid - h : mid} height={h} />;
       })}
     </svg>
   );

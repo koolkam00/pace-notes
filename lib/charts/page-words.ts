@@ -24,6 +24,8 @@ export type ReadWords = {
 export type PageWords = {
   /** What the plot shows, in words with its unit: above the plot, left-aligned, and the caption of its table. */
   axis: string;
+  /** The two ends of a chart whose rows run along a scale, said over its first row and under its last. */
+  ends?: [string, string];
   /** The table's first column, where its cells name groups. */
   group?: string;
   /** The table's value column, where the spec has no name for it. */
@@ -77,7 +79,7 @@ export const PAGE_WORDS: Record<string, PageWords> = {
   'sub-3-not-only-for-the-young': { axis: 'Share of men’s finishes under 3:00, by recorded age in five-year bands', group: 'Band starts at', value: 'Share of men’s sub-3:00 finishes', read: { label: 'Recorded age from {}', unit: 'of men’s finishes under 3:00' }, names: { '<25': 'Recorded age under 25', '55+': 'Recorded age 55 or older' } },
   'quicker-every-time': { axis: 'Share of records whose first five finishes each beat the one before', group: 'Records', value: 'Quicker every time' },
   'later-slowdowns-up-front': { axis: 'Sustained slowdowns in each fifth of the field at 20K, by where they began', group: 'Place at 20K' },
-  'leads-overturned': { axis: 'Share of pairs that finished in the reverse order, by their gap at 20K, in the typical edition', group: 'Gap at 20K', value: 'Finished in reverse order', read: { label: '{} apart at 20K', unit: 'finished in the reverse order', other: 'when {} apart' } },
+  'leads-overturned': { axis: 'Share of pairs that finished in the reverse order, by their gap at 20K, in the typical edition', ends: ['Closest at 20K', 'Furthest apart at 20K'], group: 'Gap at 20K', value: 'Finished in reverse order', read: { label: '{} apart at 20K', unit: 'finished in the reverse order', other: 'when {} apart' } },
   'women-median-matches-older-men': { axis: 'Minutes the men’s median was ahead of the women’s 30–34 median, one dot an edition', group: 'Recorded age' },
   'quick-double-mostly-slower': { axis: 'Share of pairs whose second finish was quicker, by the first finish', group: 'First finish', read: { label: 'First finish {}', unit: 'quicker within three weeks', other: 'a year on' } },
   'boston-slowest-before-35k': { axis: 'Share of finishes whose slowest 5K was 30–35K', group: 'Race', value: 'Slowest at 30–35K' },
@@ -101,7 +103,7 @@ export const PAGE_WORDS: Record<string, PageWords> = {
   'kick-just-under-the-mark': { axis: 'Share that ran 40K to the finish quicker than 35–40K, by finish minute', read: { label: 'Finished in {}', unit: 'ran the last stretch quicker', start: 10770 } },
   'cooler-mornings-more-even-pacing': { axis: 'Even-paced share on warmer mornings minus cooler ones, one dot a race', group: 'Races' },
   'new-york-got-younger': { axis: 'Share of New York finishes in each age group, edition by edition', read: { label: 'New York {}', unit: 'under 30', other: 'at 60 or older' } },
-  'gap-widest-at-the-front': { axis: 'How much slower women’s finishes were than men’s, at each percentile of the field', group: 'Percentile', value: 'Women’s slower by', read: { label: '{} percentile', unit: 'slower than men’s', other: 'at the {} percentile' } },
+  'gap-widest-at-the-front': { axis: 'How much slower women’s finishes were than men’s, at each percentile of the field', ends: ['Front of the field', 'Back of the field'], group: 'Percentile', value: 'Women’s slower by', read: { label: '{} percentile', unit: 'slower than men’s', other: 'at the {} percentile' } },
   'two-ways-to-run-359': { axis: 'Slower (+) or quicker (−) than the finish’s own average pace, in each section', read: { unit: 'with a sustained slowdown', other: 'without one' } },
   'slowing-that-still-gained': { axis: 'How much slower 20–40K could be than 0–20K and still gain places, at the median, by place at 20K', group: 'Tenth at 20K', value: 'Slower and still gained', read: { label: '{} tenth at 20K', unit: 'slower and still gained places', other: 'in the {}' }, names: { 'Front tenth': 'Front tenth at 20K', 'Back tenth': 'Back tenth at 20K' } },
   'finishing-kick-by-city': { axis: 'Share of finishes that sped up after 40K: typical edition, and lowest to highest', group: 'Race', read: { unit: 'in the typical edition', before: 'from', other: 'across editions' } },
