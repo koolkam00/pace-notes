@@ -25,7 +25,7 @@ export default function MarathonPaceChartPage() {
       <PaceChartTable race="marathon" />
 
       <nav className="tools-goals goal-chart-goals no-print" aria-labelledby="goal-chart-goals-title">
-        <h2 id="goal-chart-goals-title" className="tool-handoffs-label">Even pace beside what finishes ran</h2>
+        <h2 id="goal-chart-goals-title" className="tool-handoffs-label">Even pace and recorded finishes, by goal</h2>
         <ul className="tools-goal-links">
           {GOAL_PAGE_MINUTES.map((m) => <li key={m}><Link href={goalPagePath(m)}>{goalLabel(m)}</Link></li>)}
         </ul>
