@@ -23,7 +23,7 @@ export interface RouteProfile { slug: string; city: string; race: string; km: nu
  * and captions that name the terrain splits and their source on every strip, since each is cut out and worn on its own.
  * At even pace each mat holds its even-pace time alone. With `paces` (the visitor ticked "Add each stretch’s pace",
  * lib/tools/stretch-paces.ts) each 5K cell also holds, under its time, the pace of the 5K section that ends there, and
- * each mile or km cell its own pace (the halfway cell none), and the captions say so (a watch's pace, when the pace band's
+ * each mile or km cell its own pace (the halfway and finish cells none), and the captions say so (a watch's pace, when the pace band's
  * watch reads long); without it the strips are exactly as before. The preview is scaled to fit its column on every
  * screen, in CSS alone (em measures sized from the column, pace-band-strip.css), so it never scrolls, clips or shifts when
  * the script runs. It prints at full size.
@@ -43,12 +43,13 @@ export default function PaceBandStrip({ goal, pKm, units, rows, interval, overru
   paces?: StripPaces | null;
 }) {
   const onTerrain = terrain && Boolean(mats);
-  // Split strips repeat every mile or km, plus halfway; the mat strip carries the 5 km mats and the finish.
+  // Split strips hold every mile or km, halfway and the finish, so the last band ends where the race does (December 23,
+  // 2026, review round 4: it ended on mile 26). The cells are shared out evenly, an odd one going to the last band.
   const isWhole = (v: number) => Math.abs(v - Math.round(v)) < 1e-6;
-  const splitCells = interval === '5k' ? [] : rows.filter((r) => !r.finish && (r.halfway || isWhole(interval === 'mi' ? r.km / KM_PER_MILE : r.km)));
-  const perStrip = splitCells.length ? Math.ceil(splitCells.length / Math.ceil(splitCells.length / 12)) : 0;
-  const strips: (typeof splitCells)[] = [];
-  for (let i = 0; i < splitCells.length; i += perStrip) strips.push(splitCells.slice(i, i + perStrip));
+  const splitCells = interval === '5k' ? [] : rows.filter((r) => (r.finish || r.halfway || isWhole(interval === 'mi' ? r.km / KM_PER_MILE : r.km)));
+  const count = Math.ceil(splitCells.length / 12);
+  const cut = (s: number) => Math.floor((s * splitCells.length) / count);
+  const strips = Array.from({ length: count }, (_, s) => splitCells.slice(cut(s), cut(s + 1)));
   const caption = `${matCaption(onTerrain, goal, city)}${paces ? matPacesNote(paces.overrun) : ''}`;
   // Each group of strips is headed by what it holds and how many bands it makes: "Every 5K: one band", "Every mile: three
   // bands" (December 22, 2026, review round 2: four dashed strips with no heading read as one long table).
@@ -83,10 +84,10 @@ export default function PaceBandStrip({ goal, pKm, units, rows, interval, overru
           {strips.map((cells, s) => (
             <div key={s} className={`pace-band-strip is-splits${withPaces}`} style={{ ['--cells' as string]: cells.length }}>
               {cells.map((r) => (
-                <div key={r.km} className={`pace-band-cell${r.halfway ? ' is-half' : r.mat ? ' is-mat' : ''}`}>
-                  <span className="k">{r.halfway ? 'Half' : interval === 'mi' ? `Mi ${Math.round(r.km / KM_PER_MILE)}` : `Km ${Math.round(r.km)}`}</span>
+                <div key={r.km} className={`pace-band-cell${r.finish ? ' is-finish' : r.halfway ? ' is-half' : r.mat ? ' is-mat' : ''}`}>
+                  <span className="k">{r.finish ? 'Finish' : r.halfway ? 'Half' : interval === 'mi' ? `Mi ${Math.round(r.km / KM_PER_MILE)}` : `Km ${Math.round(r.km)}`}</span>
                   <b>{formatDuration(r.elapsed)}</b>
-                  {paces && !r.halfway ? <PaceLine pace={paces.units[Math.round(r.km / unitKm) - 1]} /> : null}
+                  {paces && !r.halfway && !r.finish ? <PaceLine pace={paces.units[Math.round(r.km / unitKm) - 1]} /> : null}
                 </div>
               ))}
               <p className="pace-band-strip-caption">{splitCaption(onTerrain, goal, interval, s + 1, strips.length, city)}{paces ? splitPacesNote(interval === 'mi' ? 'mi' : 'km', paces.overrun) : null}</p>

@@ -6,10 +6,11 @@ import { Choice, ShareBar } from '@/components/tools/ui';
 import useSecondary from '@/components/tools/useSecondary';
 import TimeField from '@/components/tools/TimeField';
 import Values from '@/components/ui/Values';
-import { MarathonHandoffs, ToolHandoffs } from '@/components/tools/Handoffs';
+import Arrow from '@/components/ui/Arrow';
 import { useQueryState } from '@/components/tools/useQueryState';
 import { DISTANCES, HALF_KM, MARATHON_KM, SPLIT_KM, kmh, mph, paceChart, paceFrom, perKm, perUnit, splitTable, unitKm, type SplitInterval } from '@/lib/tools/pace';
 import { formatDuration, formatHM, readTime, roundRange, type TimeRange } from '@/lib/tools/time';
+import { planHref } from '@/lib/tools/links';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
 
 type Field = 'distance' | 'time' | 'pace';
@@ -148,6 +149,11 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
   const halfMinute = shownSeconds !== null && preset?.key === 'half' && solve !== 'distance' ? Math.round(shownSeconds / 60) * 60 : null;
   const halfHandoff = halfMinute !== null && halfRange !== null && halfMinute >= halfRange[0] && halfMinute <= halfRange[1];
 
+  const planner = goalMinutes === null ? null : planHref(undefined, goalMinutes);
+  const door = planner ? { href: planner, title: `Plan a race at ${formatHM(goalMinutes! * 60)}` }
+    : halfHandoff ? { href: `/tools/predictor?d=half&t=${formatDuration(shownSeconds!, true)}`, title: `Predict a marathon from a ${formatHM(Math.floor(shownSeconds! / 60) * 60)} half` }
+      : null;
+
   const speedText = ready ? (units === 'mi' ? `${mph(paceKm!).toFixed(1)} mph` : `${kmh(paceKm!).toFixed(1)} km/h`) : '';
   const status = ready
     ? `${preset && solve !== 'distance' ? preset.label : fmtDistance(km!, units)} in ${formatDuration(seconds!, seconds! >= 3600)}: ${formatDuration(perUnit(paceKm!, units))} per ${units === 'mi' ? 'mile' : 'km'}, ${speedText}.`
@@ -284,6 +290,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
                     </table>
                   </Values>
                 </section>
+                <ShareBar print />
 
                 {/* Only the distances the splits above do not already give, and never the distance typed: a block for
                     two or more, else just the pointer to the predictor. */}
@@ -298,21 +305,19 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
                     <p className="tool-note">Not a predicted race time.</p>
                   </section>
                 ) : null}
-                {/* Where a marathon time goes next, after the last section, never between the answer and its splits: one row,
-                    the planner (the chapter end carries the rest). */}
-                {goalMinutes !== null ? <MarathonHandoffs label="With this marathon time" seconds={shownSeconds!} to={['plan', 'band']} /> : null}
-                {halfHandoff ? (
-                  <ToolHandoffs label="With this half time" links={[{
-                    href: `/tools/predictor?d=half&t=${formatDuration(shownSeconds!, true)}`,
-                    title: 'Finish-time predictor', text: `The marathons after a ${formatHM(Math.floor(shownSeconds! / 60) * 60)} half`,
-                  }]} />
-                ) : null}
-                <ShareBar print />
               </>
             ) : null}
           </div>
         </div>
       )}
+      {/* Where the time goes next, on the page's end: the ruled row every page's way on is (next-card.css), over the All
+          tools strip (December 23, 2026: it was a row of its own form under a label). A marathon time opens the planner, a
+          half time the predictor. It carries the visitor's time, so it is a left-out region (rule 18). */}
+      {q.view !== 'chart' && door ? (
+        <nav className="tool-results pace-calculator-door no-print" aria-label="With this time">
+          <Link className="next-door" href={door.href}><span className="next-door-title">{door.title}</span><Arrow /></Link>
+        </nav>
+      ) : null}
     </>
   );
 }

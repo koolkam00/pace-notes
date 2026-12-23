@@ -17,7 +17,7 @@ import { loadShard, type CourseGoal, type PaceBandIndex, type PaceBandShard } fr
 import { bandChoice, bandMinute, bandRows, bandView, cardMats, climbs, matRows, slowestMiles, tidyChoice, unitSplits, type BandMode } from '@/lib/tools/terrain-band';
 import { MARATHON_KM, perUnit } from '@/lib/tools/pace';
 import { PACE_BAND_INDEX, cellOf, fmtGoal, fmtPace, paceBandShardPath, type PaceBandCell } from '@/lib/tools/pace-band-data';
-import { COURSE_GOAL_FILE, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, STRIP_STRIKE, courseGoalResult, goalPaceNote, goalShare, goalSpread, publishedGoal, readPlanGoal, roundedNote, stripPlaces, type GoalSpread } from '@/lib/tools/plan';
+import { COURSE_GOAL_FILE, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, STRIP_STRIKE, courseGoalResult, goalPaceNote, goalShare, goalSpread, publishedGoal, readPlanGoal, roundedNote, stripPlaces, stripSide, stripText, type GoalSpread } from '@/lib/tools/plan';
 import { GROUND_BAR_H, groundBar, groundNet, groundSliver, lineClock, linePace, matLines, netLabel, paceCardModel, unitLines, type SplitLine } from '@/lib/tools/plan-splits';
 import type { NoTerrainWhy, TerrainCourse, TerrainStrip } from '@/lib/tools/terrain-data';
 import { saveMyRace } from '@/lib/tools/my-race';
@@ -204,41 +204,40 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 /**
  * Where the share sits among the courses (the site-ten spec, section 2): what is plotted as its title, one axis from 0%
  * to the first ten above the highest course, a quiet dot per course at its share, and one orange mark, the reading: the
- * chosen course's dot, named over it, or with every course pooled the "All courses" tick. An open ring is the reader's
- * own mark, so no course is one (December 22, 2026, review round 3). With a course chosen, an ink tick marks the other
- * courses' pooled share and runs down through the axis to its label; the axis number it would strike is left out. The
- * lowest and the highest course are named over their dots, where the name clears the reading's (stripPlaces,
- * lib/tools/plan.ts; the label says both in words). Positions are percentages of the line, so the labels keep their size
- * at every width. Exported for verify-tools.
+ * chosen course's dot, named over it, or with no course chosen the tick of every course pooled. An open ring is the
+ * reader's own mark, so no course is one (December 22, 2026, review round 3). Over the line are courses, the lowest and
+ * the highest named beside the chosen one (stripPlaces, lib/tools/plan.ts); under it is the pooled share, on a tick that
+ * runs down through the axis to its label, every course's or the others' (December 23, 2026: the pooled label stood over
+ * the line, where it kept the highest course's name off). The axis number the tick would touch is left out. Positions are
+ * percentages of the line, so the labels keep their size at every width. Exported for verify-tools.
  */
 export function GoalStrip({ spread, chosen, pooled, label, goal }: { spread: GoalSpread; chosen: string | null; pooled: number | null; label: string; goal: string }) {
   const { rows, top, others } = spread;
   const at = (v: number) => ({ left: `${((Math.min(v, top) / top) * 100).toFixed(2)}%` });
   const mine = chosen ? rows.find((r) => r.city === chosen) ?? null : null;
-  const reading = mine ? mine.under : pooled;
-  // A label near an end is held inside the line: anchored to that end instead of its middle.
-  const side = (v: number) => (v / top < 0.2 ? 'is-start' : v / top > 0.8 ? 'is-end' : '');
-  const rest = mine ? others : null;
+  const places = stripPlaces({ spread, chosen: mine?.city ?? null });
+  const rest = mine ? others?.under ?? null : pooled;
+  const restText = rest === null ? '' : `${pct(rest)} on ${mine ? 'the other' : 'all'} courses`;
+  const own = mine ? '' : ' is-reading';
   const ticks = Array.from({ length: Math.round(top * 10) + 1 }, (_, i) => i / 10);
   return (
     <>
     <p className="plan-strip-title" aria-hidden="true">Share that made {goal}, course by course</p>
     <div className="plan-strip" role="img" aria-label={label}>
-      <div className="plan-strip-names" aria-hidden="true">
-        {reading !== null ? <b className={`is-reading ${side(reading)}`} style={at(reading)}>{mine?.city ?? 'All courses'} {pct(reading)}</b> : null}
-        {stripPlaces({ spread, chosen: mine?.city ?? null, reading }).map((e) => <span key={e.city} className={side(e.under)} style={at(e.under)}>{e.city} {pct(e.under)}</span>)}
+      <div className={`plan-strip-names${places.names.some((e) => e.up) ? ' has-up' : ''}`} aria-hidden="true">
+        {mine ? <b className={`is-reading ${places.side}`} style={at(mine.under)}>{stripText(mine)}</b> : null}
+        {places.names.map((e) => <span key={e.city} className={`${e.side}${e.up ? ' is-up' : ''}`} style={at(e.under)}>{stripText(e)}</span>)}
       </div>
       <div className="plan-strip-line" aria-hidden="true">
         {ticks.map((v) => <i key={v} className="plan-strip-tick" style={at(v)} />)}
         {rows.map((r) => (r === mine ? null : <i key={r.city} className="plan-strip-dot" style={at(r.under)} />))}
-        {rest ? <i className="plan-strip-rest" style={at(rest.under)} /> : null}
-        {!mine && pooled !== null ? <i className="plan-strip-rest is-reading" style={at(pooled)} /> : null}
+        {rest !== null ? <i className={`plan-strip-rest${own}`} style={at(rest)} /> : null}
         {mine ? <i className="plan-strip-dot is-reading" style={at(mine.under)} /> : null}
       </div>
       <div className="plan-strip-axis" aria-hidden="true">
-        {ticks.map((v) => (rest && Math.abs(v - rest.under) / top < STRIP_STRIKE ? null : <span key={v} style={at(v)}>{pct(v)}</span>))}
+        {ticks.map((v) => (rest !== null && Math.abs(v - rest) / top < STRIP_STRIKE ? null : <span key={v} style={at(v)}>{pct(v)}</span>))}
       </div>
-      {rest ? <p className="plan-strip-others" aria-hidden="true"><span className={side(rest.under)} style={at(rest.under)}>{pct(rest.under)} on the other courses</span></p> : null}
+      {rest !== null ? <p className="plan-strip-others" aria-hidden="true"><span className={`${stripSide(rest / top, restText)}${own}`} style={at(rest)}>{restText}</span></p> : null}
     </div>
     <p className="plan-strip-key"><b>Not a prediction.</b></p>
     </>
@@ -449,8 +448,8 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
   // course and basis, in its own address.
   const bandHref = planned ? `/tools/pace-band?${[`goal=${fmtGoal(goal)}`, course?.band ? `course=${course.slug}` : '', banded || !offered ? '' : 'pace=even'].filter(Boolean).join('&')}` : '/tools/pace-band';
   // The two things to take away and the link, once, straight after the answer they hold (December 22, 2026, review round
-  // 3): on a phone the one button, then one line of two text actions, so "Your splits" opens on the first screen; from
-  // 900 px the two buttons over one line, what the card is for at the left and the link at the right (plan.css). None of
+  // 3): the card's button with what the card is for under it, at every width; on a phone the other two are one line of
+  // text actions, from 900 px the wristband is a button beside the card's (plan.css). None of
   // the three is an edit of the plan (.share-bar). The wristband's options stand under the splits.
   const actions = planned ? (
     <div className="plan-actions tool-share share-bar no-print">
@@ -476,7 +475,8 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
             <select id="plan-course" value={unknown ? q.course : isAll ? 'all' : q.course} onChange={(e) => setQ({ course: e.target.value })}>
               <option value="all">Any course</option>
               {unknown ? <option value={q.course} disabled>Unknown course</option> : null}
-              {courses.map((c) => <option key={c.slug} value={c.slug}>{c.city}</option>)}
+              {/* The two kinds of course, each under its name, so the line below the box can be acted on (December 23, 2026). */}
+              {[true, false].map((t) => <optgroup key={String(t)} label={t ? 'Paces follow the hills' : 'Even pace'}>{courses.filter((c) => Boolean(c.terrain) === t).map((c) => <option key={c.slug} value={c.slug}>{c.city}</option>)}</optgroup>)}
             </select>
           </label>
           {/* What choosing a course can add, until one is chosen: it promises hills on the courses with a checked route
@@ -538,6 +538,9 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
           ) : null}
         </div>
 
+        </div>
+        {/* Across both columns: the reading at the left, the courses at the right (December 23, 2026: in the right column
+            alone it left 400 px of empty paper beside it). */}
         <div className="tool-results plan-data-slot no-print">
           {planned && (missing || goalData.error) ? (
             goalData.error ? <DataProblem error={goalData.error} onRetry={retry} /> : <p className="tool-note plan-unavailable">{missing}</p>
@@ -554,6 +557,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
                 {shareOk.rounded ? <p className="tool-note plan-data-rounded">{roundedNote(shareOk.minutes, goal)}</p> : null}
                 {/* The share is pooled over the finishes; the slowdown share is the file's average of editions, and says so. */}
                 {shareOk.sd !== null ? <p className="plan-data-after">In an average year, {pct(shareOk.sd)} of them had a <SlowdownTerm />.</p> : null}
+                <div className="plan-data-courses">
                 {spread && shareGoal ? <GoalStrip spread={spread} chosen={isAll ? null : city} pooled={pooled?.under ?? null} label={spreadText ?? ''} goal={shareGoal} /> : <p className="plan-strip-key"><b>Not a prediction.</b></p>}
                 {/* How the finishes near the goal ran (Pace Notes data), at the times they ran, never scaled to the goal
                     and never a band: in a fold of this panel, under the forewarning (rule 16), which names this group:
@@ -564,11 +568,11 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
                     <AsRunTable cells={{ all: observed.all, held: observed.held, slow: observed.slow }} units={units} />
                   </Values>
                 ) : null}
+                </div>
               </section>
             ) : null}
           </div>
           {planned && dataError && !goalData.error ? <DataProblem error={dataError} onRetry={retry} /> : null}
-        </div>
         </div>
       </div>
 
