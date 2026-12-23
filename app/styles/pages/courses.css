@@ -99,7 +99,10 @@
 .courses-results:not([open]) { border-bottom: 1px solid var(--rule); }
 .courses-results > summary { align-items: flex-start; }
 .courses-results .values-glyph { width: 20px; height: 20px; margin-top: calc((1.625rem * 1.2 - 20px) / 2); }
-.courses-results .values-glyph::before, .courses-results .values-glyph::after { width: 20px; }
+/* Both strokes of values.css's plus, scaled to the 20 px box: 2 px each, on whole pixels (December 23, 2026: a width alone
+   drew the upright as a 20 px black block). */
+.courses-results .values-glyph::before { top: 9px; width: 20px; }
+.courses-results .values-glyph::after { left: 9px; height: 20px; }
 @media (min-width: 900px) {
   .courses-by-year { margin-top: var(--s-8); }
   .courses-results.values[open] { border-top: 0; }
