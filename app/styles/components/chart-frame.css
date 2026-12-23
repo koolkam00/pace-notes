@@ -107,7 +107,7 @@
 .viz-frame .viz-label.is-sm { font-size: 13px; }
 .viz-frame .viz-label.is-signal { fill: var(--signal-ink); }
 .viz-frame .viz-label.is-quiet { fill: var(--ink-3); font-weight: 500; }
-/* A year with no edition in the data, at the foot of a year strip or edition line: a faint tick, read out when scrubbed. */
+/* A year with no reading, at the foot of a year strip (the Fast and slow years story): a faint tick. */
 .viz-frame .gap-tick { fill: var(--rule-strong); }
 /* A label that had to sit on a reference line breaks the line under it. */
 .viz-frame .viz-label.is-knockout { stroke-width: 8px; }
@@ -174,11 +174,6 @@
 @media (max-width: 899.98px) { .viz-frame .md-only { display: none; } }
 @media (min-width: 900px) { .viz-frame .sm-only { display: none; } }
 @container (max-width: 599.98px) { .viz-frame .w600 { display: none; } }
-/* A line under the strip in place of a label the plot has room for from 600 px (DotStrip's `lesserLabel`). */
-@container (min-width: 600px) { .viz-frame .to-600 { display: none; } }
-@supports selector(:has(a)) {
-  @container (min-width: 600px) { .viz-frame .viz-caption:has(> .to-600:only-child) { display: none; } }
-}
 @container (max-width: 479.98px) { .viz-frame .w480 { display: none; } }
 @container (max-width: 419.98px) { .viz-frame .w420 { display: none; } }
 @container (max-width: 359.98px) { .viz-frame .w360 { display: none; } }
@@ -292,6 +287,11 @@
 /* ---------- Elevation and pace blocks ---------- */
 /* A block is as wide as its section, with a floor (24 px, or a ninth of the row at 200% zoom) the 5 km blocks give up
    for the 2.2 km last one, so its number always fits inside it. */
+/* A titled height scale's labels in their own gutter: the plot, its blocks and its axis start past it, the title on the
+   frame's edge (ElevationPace `heights`). */
+.viz-frame.has-gutter .scrub-area { padding-left: 40px; }
+.viz-frame .height-label { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); font-size: var(--t-tick); font-weight: 500; line-height: 1; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+.viz-frame.has-gutter .frame-axis-title { margin-left: -40px; }
 .viz-frame .pace-blocks { container: pace-row / inline-size; display: flex; gap: 2px; margin-top: 6px; }
 .viz-frame .pace-block { container: pace-block / inline-size; display: flex; align-items: center; justify-content: center; flex-basis: 0; min-width: min(24px, calc((100% - 16px) / 9)); height: 28px; border-radius: 3px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 /* The blocks are ink tints (one hue, the site-ten spec, section 0.2; until December 22, 2026 a blue-to-crimson ramp, which
