@@ -108,7 +108,7 @@ export default function MethodologyPage() {
         <h2 id="methods-short-title" className="sr-only">In short</h2>
         <ul className="info-facts">
           <li>Findings come from the <a href="#sources">recorded results of {n(races)} marathons</a>, down to 5K splits.</li>
-          <li>Percentages describe past finishes: <a href="#interpretation">an association, not a forecast</a>.</li>
+          <li>Percentages describe past finishes, <a href="#interpretation">not{'\u00a0'}a{'\u00a0'}forecast</a>.</li>
           <li>New data reaches a page only after it is <a href="#release">rerun and checked</a>.</li>
           <li>Every file is public, with no account: <a href="#downloads">the records and the code</a>.</li>
         </ul>
@@ -139,7 +139,7 @@ export default function MethodologyPage() {
         </Topic>
         <Topic id="additional-data" title="Data that could strengthen the study">
           <p>Start with dated course routes, hourly weather and start times. These are proposed sources for extending and checking the dataset; listing one here does not mean it has already been joined.</p>
-          {half ? <p>For the half marathon, pace after 10K and race-morning weather wait on the producer: a valid 10 km mat in more verified results, and half results placed and timed correctly enough to match weather to them. Neither is shown yet.</p> : null}
+          {half ? <p>For the half marathon, pace after 10K and race-morning weather wait on better records: a valid 10 km mat in more verified results, and half results placed and timed correctly enough to match weather to them. Neither is shown yet.</p> : null}
           {additions.map((item) => <section key={item.name}>
             <h4>{item.name}</h4>
             <p>{item.fields} {item.benefit}</p>

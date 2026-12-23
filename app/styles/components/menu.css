@@ -59,7 +59,7 @@
   font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1; transition: color var(--d-quick) var(--ease-out);
 }
 .units-choice button:hover { border-color: transparent; color: var(--ink); }
-.units-choice button[aria-pressed='true'] { background: var(--control-thumb); box-shadow: var(--shadow-raise); color: var(--ink); }
+.units-choice button[aria-pressed='true'] { background: var(--control-thumb); box-shadow: 0 0 0 1px var(--rule-strong); color: var(--ink); }
 .units-choice button:active { background: var(--rule); }
 .units-choice button:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 /* With no units row (a page whose text never changes with them) the small links keep the rows' hairline. */

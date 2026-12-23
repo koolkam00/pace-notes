@@ -150,7 +150,7 @@ a.race-row-name:hover { text-decoration: underline; text-decoration-thickness: 1
    followed the name, at a different place on every row). */
 .race-row.has-page { position: relative; padding-right: 32px; }
 a.race-row-name::after { content: ''; position: absolute; inset: 0; }
-.race-row-go { position: absolute; right: 0; top: 50%; translate: 0 -50%; color: var(--ink-3); }
+.race-row-go { position: absolute; right: 0; top: 50%; width: 18px; height: 18px; translate: 0 -50%; color: var(--ink-3); }
 .race-row.has-page:hover .race-row-go { color: var(--ink); }
 .race-row-meta { font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); overflow-wrap: anywhere; }
 .race-finder-more { margin-top: var(--s-4); }
