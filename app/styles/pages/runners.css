@@ -64,8 +64,8 @@
 .runner-example-rows b { position: absolute; top: 6px; height: 12px; background: var(--mark-quiet); }
 .runner-example-rows .is-lit b { background: var(--signal); }
 /* What the bars say, over them, ending at the card's edge as the bars do: one line at every width. */
-.runner-example-axis { margin: var(--s-4) 0 6px; text-align: right; font-size: .75rem; line-height: 1.3; font-weight: 600; color: var(--ink-3); }
-.runner-example-axis .arrow-icon { width: 12px; height: 12px; margin-left: 4px; vertical-align: -1px; }
+.runner-example-axis { display: flex; justify-content: flex-end; align-items: center; margin: var(--s-4) 0 6px; font-size: .75rem; line-height: 1.3; font-weight: 600; color: var(--ink-3); }
+.runner-example-axis .arrow-icon { width: 12px; height: 12px; margin-left: 4px; }
 
 /* Small text shared by the page: help lines and notes under a heading. */
 .runner-note { margin: var(--s-2) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }
@@ -340,7 +340,7 @@ label.runner-race-row { cursor: pointer; }
 .runner-results-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-4); margin: 0; padding: 6px 0; border-block: 1px solid var(--rule); font-size: var(--t-small); color: var(--ink-2); }
 .runner-results-row b { font-weight: 600; color: var(--ink); }
 .runner-results-row .btn { padding-inline: 0; }
-#runner-profile-title, .runner-split { scroll-margin-top: calc(var(--header-h) + 16px); }
+#runner-profile-title { scroll-margin-top: calc(var(--header-h) + 16px); }
 /* The report's way back, and the analysis it returns to, land under the header; the section takes focus without a ring. */
 .rc-report-back, .runner-context { scroll-margin-top: calc(var(--header-h) + 16px); }
 .runner-context:focus { outline: none; }

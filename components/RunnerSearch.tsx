@@ -142,7 +142,6 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
   const profileController = useRef<AbortController | null>(null);
   const profileHeading = useRef<HTMLHeadingElement>(null);
   const analysisRef = useRef<HTMLDivElement>(null);
-  const splitRef = useRef<HTMLDivElement>(null);
   // True once the visitor has pressed Search in this visit: only then does the "add a first name" field take focus
   // (a search restored by Back or a reload must not open a phone's keyboard).
   const pressed = useRef(false);
@@ -213,11 +212,10 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
     window.addEventListener('popstate', restore); return () => { window.clearTimeout(timer); window.removeEventListener('popstate', restore); };
   }, [manifest, runSearch, setAside]);
 
-  /** Opens the reading of the chosen races and brings the row that names it, with the answer right under it, under the header. */
+  /** Opens the reading of the chosen races. */
   const view = (races: RunnerRace[], source: RunnerManifest) => {
     trackAnalytics('race_comparison_opened', { selection: races.length === 1 ? 'one' : 'multiple', availability: races.every(race => analysed({ race, manifest: source }, copyEditions)) ? 'eligible' : races.some(race => analysed({ race, manifest: source }, copyEditions)) ? 'mixed' : 'limited' });
     setConfirmed([...races]); setEditing(false);
-    requestAnimationFrame(() => splitRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' }));
   };
   const openProfile = async (row: RunnerMatch) => {
     if (!manifest) return;
@@ -240,9 +238,11 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
   // under the header (its scroll margin).
   useEffect(() => { if (profile) profileHeading.current?.focus(); }, [profile]);
   // Once the chosen races' analysis is on screen, focus moves to its first heading, as the profile step's does, so a
-  // keyboard or screen-reader user lands where the page scrolled (the scroll itself is the View button's).
+  // keyboard or screen-reader user lands where the page scrolled.
   useEffect(() => {
     if (!confirmed) return;
+    // From the page's top, once the steps have folded: the runner's name with the answer under it.
+    window.scrollTo({ top: 0, behavior: 'instant' });
     const heading = analysisRef.current?.querySelector<HTMLElement>('h2');
     if (!heading) return;
     heading.tabIndex = -1;
@@ -302,7 +302,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, example
   const narrowing = !!result && !searchLoading && !searchError && (!!alone || matches.length > NARROW_ABOVE) && oneWord;
 
   return <>
-    <div className={`runner-split${folded ? ' is-folded' : reading ? ' is-open' : ''}`} ref={splitRef}>
+    <div className={`runner-split${folded ? ' is-folded' : reading ? ' is-open' : ''}`}>
     <div className="runner-side">
     {reading ? <p className="runner-back">{matches.length > 1 ? <button type="button" className="btn btn-tertiary runner-all" onClick={toList}><Arrow dir="left" />All {count(matches.length)} matches</button> : null}<button type="button" className="btn btn-tertiary runner-new" onClick={newSearch}>New search</button></p> : null}
     {narrowing && !formOpen && !reading ? <p className="runner-results-row"><b>{searched}</b><button type="button" className="btn btn-tertiary" onClick={() => { setFormOpen(true); requestAnimationFrame(() => document.getElementById('runner-name')?.focus()); }}>Change</button></p> : null}

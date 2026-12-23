@@ -91,10 +91,10 @@ export function MatchRows({ rows, manifest, openKey, loadingKey, onOpen, alike =
   unsure?: ReadonlySet<RunnerMatch> }) {
   const runs: RunnerMatch[][] = [];
   const said = named ? nameWords(named) : null, same = (row: RunnerMatch) => nameWords(row.name) === said;
-  for (const row of rows) { const last = runs[runs.length - 1]; if (last && onlyPossible(last[0]) === onlyPossible(row) && same(last[0]) === same(row) && !unsure?.has(last[0]) === !unsure?.has(row)) last.push(row); else runs.push([row]); }
+  for (const row of rows) { const last = runs[runs.length - 1]; if (last && onlyPossible(last[0]) === onlyPossible(row) && !unsure?.has(last[0]) === !unsure?.has(row) && (same(last[0]) === same(row) || (unsure?.has(row) && !onlyPossible(row)))) last.push(row); else runs.push([row]); }
   const longer = (run: RunnerMatch[]) => said !== null && !same(run[0]);
   return <>{runs.map((run, at) => <div key={matchKey(run[0])} className="runner-match-run">
-    {onlyPossible(run[0]) ? <><h3 className="runner-possible-h">{POSSIBLE_MATCHES}{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">Results that may belong to one person. Open a row to check them.</p></> : unsure?.has(run[0]) ? <><h3 className="runner-possible-h">Runners with more races{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">Their rows do not list every race. Open one to check.</p></> : (said === null ? at > 0 : longer(run)) ? <h3 className="runner-possible-h">Longer names</h3> : null}
+    {onlyPossible(run[0]) ? <><h3 className="runner-possible-h">{POSSIBLE_MATCHES}{longer(run) ? ', longer names' : ''}</h3><p className="runner-note">Results that may belong to one person. Open a row to check them.</p></> : unsure?.has(run[0]) ? <><h3 className="runner-possible-h">Runners with more races</h3><p className="runner-note">Their rows do not list every race. Open one to check.</p></> : (said === null ? at > 0 : longer(run)) ? <h3 className="runner-possible-h">Longer names</h3> : null}
     <ul className="runner-matches">{run.map(row => {
       const key = matchKey(row), number = alike.get(key), inHeading = same(row), races = racesLine(row, manifest.editions), [, country] = displayName(row.name).split(' · ');
       const under = [inHeading ? country : races, countLine(row, manifest), number].filter(Boolean).join(' · ');
