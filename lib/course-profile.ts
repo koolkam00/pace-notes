@@ -29,6 +29,14 @@ export function elevationAt(p: CourseProfile, km: number): number {
   return p.m[a] + (p.m[b] - p.m[a]) * (i - a);
 }
 
+/** The climb in metres between two places: the rises of the profile read every 0.5 km, so two profiles are read alike. */
+export function climbOver(p: CourseProfile, fromKm: number, toKm: number): number {
+  const n = Math.max(1, Math.round((toKm - fromKm) / 0.5));
+  let sum = 0, last = elevationAt(p, fromKm);
+  for (let i = 1; i <= n; i += 1) { const m = elevationAt(p, fromKm + ((toKm - fromKm) * i) / n); sum += Math.max(0, m - last); last = m; }
+  return sum;
+}
+
 /** Under this many percent either way a stretch reads "level". */
 export const LEVEL_PCT = 0.5;
 
