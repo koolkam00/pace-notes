@@ -420,12 +420,73 @@ async function journey(h, blocklist) {
   h.note(`recorded: ${recorded.join(', ')}; ${run.options.needles.length} of the runner's values searched for`);
 }
 
+/**
+ * Back and Forward on /runners (December 23, 2026): an opened result and an opened report each have an entry of their own
+ * on the same address, so Back goes from the report to the result to the list as it was, its race filter included, and
+ * Forward the other way; the page's own ways back land in the same places, and a reload keeps the view. The name and the
+ * lookup are made up (lookup-fixture.cjs), and neither the name nor the typed race reaches the address or PostHog.
+ */
+async function backAndForward(h, mobile) {
+  const { lookupFixture } = require('../lookup-fixture.cjs');
+  const made = lookupFixture(h.out), typed = made.race.toLowerCase();
+  const run = await h.run(mobile ? 'back and forward on a phone' : 'back and forward', { ...(mobile ? { mobile: true, viewport: { width: 390, height: 844 } } : {}), needles: [made.name, ...made.name.split(' '), typed] });
+  const page = await run.newPage();
+  let leaves = 0;
+  await page.route('**/data/runners/**', async route => {
+    const { pathname } = new URL(route.request().url()), body = made.answer(pathname);
+    if (/index\/\d/.test(pathname)) leaves++;
+    if (body) await route.fulfill({ status: 200, contentType: pathname.endsWith('.gz') ? 'application/gzip' : 'application/json', body }); else await route.fallback();
+  });
+  const view = () => page.evaluate(() => ({ at: location.pathname + location.search + location.hash, list: document.querySelectorAll('.runner-match').length, filter: document.querySelector('#runner-filter')?.value ?? null,
+    result: !!document.querySelector('.rc-hero'), report: !!document.querySelector('.rc-report .race-report-title') }));
+  const LIST = { at: '/runners', list: 0, filter: typed, result: false, report: false }, RESULT = { at: '/runners', list: 0, filter: null, result: true, report: false }, REPORT = { ...RESULT, result: false, report: true };
+  const lands = async (what, expected) => {
+    const seen = await waitFor(async () => JSON.stringify(await view()) === JSON.stringify(expected), 15000, 100);
+    h.check(`${what}${mobile ? ' (phone)' : ''}`, seen, await view());
+  };
+  await page.goto(SITE + '/runners', { waitUntil: 'load' });
+  await page.locator('#runner-name').fill(made.name);
+  await page.locator('#runner-name').press('Enter');
+  await page.waitForSelector('#runner-filter', { timeout: 30000 });
+  await page.locator('#runner-filter').fill(typed);
+  await waitFor(async () => (await view()).list < 25, 5000, 100);
+  LIST.list = (await view()).list;
+  h.check('the typed race shortens the list', LIST.list >= 1 && LIST.list < 25, LIST.list);
+  await page.locator('.runner-match').first().click();
+  await lands('a row opens its result, on the same address', RESULT);
+  const searched = leaves;
+  await page.goBack(); await lands('Back from a result: the filtered list', LIST);
+  h.check('the row that was opened is in focus', await page.evaluate(() => document.activeElement?.classList.contains('runner-match') ?? false));
+  await page.goForward(); await lands('Forward: the result', RESULT);
+  await page.locator('.rc-report button', { hasText: 'Make a race report' }).click();
+  await lands('the report opens on the same address', REPORT);
+  await page.goBack(); await lands('Back from the report: the result', RESULT);
+  await page.goBack(); await lands('Back again: the filtered list', LIST);
+  await page.goForward(); await lands('Forward: the result again', RESULT);
+  await page.goForward(); await lands('Forward: the report', REPORT);
+  await page.locator('.rc-report-back').click(); await lands('"Back to the analysis": the result', RESULT);
+  await page.locator('.runner-all').click(); await lands('"All matches": the filtered list', LIST);
+  h.check('no step searched again', leaves === searched, { before: searched, after: leaves });
+  await page.goForward(); await page.goForward(); await lands('Forward twice: the report', REPORT);
+  await page.reload({ waitUntil: 'load' }); await lands('a reload keeps the report', REPORT);
+  await page.goBack(); await lands('Back after a reload: the result', RESULT);
+  await page.goBack(); await lands('Back after a reload: the filtered list', LIST);
+  await page.locator('.runner-match').first().click(); await lands('the row opens again', RESULT);
+  await page.locator('.runner-new').click(); await lands('"New search": an empty page', { ...LIST, list: 0, filter: null });
+  await page.goBack(); await lands('Back from it: the result', RESULT);
+  await run.flush(page);
+  await run.close();
+  h.inspect.invariants(run);
+}
+
 module.exports = {
   id: 'S3',
-  title: 'Runner search journey: profile, its race report, handoff links, reload, Back and Forward; a copy-edition profile',
+  title: 'Runner search journey: profile, its race report, handoff links, reload, Back and Forward; Back and Forward over an opened result and report; a copy-edition profile',
   jobs: ({ quick }) => [
     { name: 'site rules alone', weight: 95, run: h => journey(h, false) },
     ...(quick ? [] : [{ name: 'with the project blocklist', weight: 95, run: h => journey(h, true) }]),
+    { name: 'back and forward', weight: 30, run: h => backAndForward(h, false) },
+    ...(quick ? [] : [{ name: 'back and forward on a phone', weight: 30, run: h => backAndForward(h, true) }]),
     { name: 'copy editions', weight: 30, run: copyEditionJourney },
   ],
 };

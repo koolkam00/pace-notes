@@ -1,7 +1,7 @@
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import EndStrip from '@/components/EndStrip';
 import { StoryHero } from '@/components/story/StoryPage';
-import { TierTag, TierTerm } from '@/components/ui/TierTag';
+import { TierTerm } from '@/components/ui/TierTag';
 import { getHalfRaceManifest, readHalfRaces } from '@/lib/half-server';
 import { dataHref } from '@/components/methods/shared';
 import { HALF_NAME, HALF_PATH } from './HalfPage';
@@ -41,10 +41,10 @@ export default function HalfRaces() {
           <p className="half-races-csv arrow-line"><a href={dataHref('half/races/editions.csv')} download="pace-notes-half-marathon-races.csv">The whole list as a table (CSV)</a></p>
         </section>
 
-        <section id="listed" className="beat story-beat" aria-labelledby="listed-title" data-beat="Listed in full">
+        <section id="listed" className="beat story-beat" aria-labelledby="listed-title" data-beat="Three or more verified years">
           <div className="beat-head">
-            <h2 id="listed-title" className="index-group-title">Listed in full</h2>
-            <p className="story-beat-dek">Races with {directory.full_list.min_verified_editions === 3 ? 'three' : directory.full_list.min_verified_editions} or more years labeled <TierTag tier="stamped" link={false} />. Open a race for its years.</p>
+            <h2 id="listed-title" className="index-group-title">Races with {directory.full_list.min_verified_editions === 3 ? 'three' : directory.full_list.min_verified_editions} or more verified years</h2>
+            <p className="story-beat-dek">Weaker-source years count too. Open a race for its years.</p>
           </div>
           <div className="half-race-folds">{full.map((race) => <RaceFold key={race.label} race={race} codes={directory.codes} />)}</div>
         </section>

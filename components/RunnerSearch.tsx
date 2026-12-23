@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useUnits } from './UnitsProvider';
 import type { UnitSystem } from '@/lib/units';
 import RunnerContext from './RunnerContext';
@@ -38,15 +38,18 @@ const resultBucket = (n: number) => n === 0 ? '0' : n === 1 ? '1' : n <= 5 ? '2-
 const MAX_QUERY = 120;
 
 /**
- * Runner names never go in the page address. A search is kept in this tab's history entry (history.state.runnerQuery),
- * so Back, Forward and reload restore it without the name reaching a shared link, the host's logs or analytics.
+ * What a history entry of this page holds (December 23, 2026: Back from an opened result lost the search): the search,
+ * the list's filter, page and the steps pressed for, the row that is open (its matchKey) and the race whose report is.
+ */
+type Kept = { runnerQuery: string; runnerFilter?: string; runnerPage?: number; runnerAllow?: RunnerSearchAllow; runnerOpen?: string; runnerReport?: string };
+/**
+ * Runner names never go in the page address. A view is kept in this tab's history entry (history.state), so Back,
+ * Forward and reload restore it without the name reaching a shared link, the host's logs or analytics.
  * Old links carried the name as ?q=; that value is still read once.
  */
-function savedRunnerQuery(): string {
-  const legacy = new URLSearchParams(window.location.search).get('q');
-  const state: unknown = window.history.state;
-  const kept = state && typeof state === 'object' ? (state as { runnerQuery?: unknown }).runnerQuery : undefined;
-  return (legacy ?? (typeof kept === 'string' ? kept : '')).slice(0, MAX_QUERY);
+function saved(): Kept {
+  const kept: Kept | null = window.history.state, query = new URLSearchParams(window.location.search).get('q') ?? kept?.runnerQuery;
+  return { ...kept, runnerQuery: String(query ?? '').slice(0, MAX_QUERY) };
 }
 
 /** Takes an old ?q= out of the address, keeping the search in this history entry only. */
@@ -78,8 +81,8 @@ function RecordOnly({ race, manifest, copyEditions }: { race: RunnerRace; manife
  * (RunnerContext) holds marathons alone; a name whose one race has nothing to pace opens that race's own panel. A
  * possible match the visitor ticked is named as one. `named`: the races are of more than one name, so each says its own.
  */
-export function SelectedAnalysis({ races, manifest, units, copyEditions = NO_COPIES, report, named, wet, years, onReport }: {
-  races: RunnerRace[]; manifest: RunnerManifest; units: UnitSystem; copyEditions?: readonly CopyEdition[]; report?: ReportData; years?: LinkedYears; named?: boolean; onReport?: Dispatch<SetStateAction<(() => void) | null>>;
+export function SelectedAnalysis({ races, manifest, units, copyEditions = NO_COPIES, report, named, wet, years, reporting, onReport }: {
+  races: RunnerRace[]; manifest: RunnerManifest; units: UnitSystem; copyEditions?: readonly CopyEdition[]; report?: ReportData; years?: LinkedYears; named?: boolean; reporting?: string | null; onReport?: (key: string) => void;
   /** Cities whose route profile reads the water under a bridge: the view shows no climb for them. */
   wet?: readonly string[];
 }) {
@@ -90,7 +93,7 @@ export function SelectedAnalysis({ races, manifest, units, copyEditions = NO_COP
   const possible = races.filter(race => race.possible).length;
   return <section className="runner-analysis" aria-label={pacing.length === 1 ? 'The selected race' : 'The selected races'}>
     {possible ? <p className="runner-note runner-includes">Includes <LinkTerm>{possibleMatchCount(possible, count)}</LinkTerm> you selected.</p> : null}
-    <RunnerContext races={pacing} manifest={manifest} units={units} copyEditions={copyEditions} report={report} wet={wet} years={years} named={named} onReport={onReport} />
+    <RunnerContext races={pacing} manifest={manifest} units={units} copyEditions={copyEditions} report={report} wet={wet} years={years} named={named} reporting={reporting} onReport={onReport} />
   </section>;
 }
 
@@ -138,8 +141,10 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
   // A surname alone asks for a first name, and that field is then the screen's one search: the first form folds to a row
   // with Change (December 22, 2026: two fields and two Search buttons stood on one screen, the filled one for the old query).
   const [formOpen, setFormOpen] = useState(false);
-  // The way out of an open race report: it takes the place of "All matches" in the one row of ways back.
-  const [closeReport, setCloseReport] = useState<(() => void) | null>(null);
+  // The race whose report is open (its key): "Back to the analysis" then takes the place of "All matches".
+  const [reporting, setReporting] = useState<string | null>(null);
+  // The last list a search loaded, for the entries that hold its query: Back and Forward never search for it again.
+  const loaded = useRef<{ query: string; found: RunnerSearchResult } | null>(null);
   const searchController = useRef<AbortController | null>(null);
   const profileController = useRef<AbortController | null>(null);
   const nameHeading = useRef<HTMLHeadingElement>(null);
@@ -153,17 +158,17 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
   const matches = result?.matches ?? [];
   const setAside = useCallback(() => { if (auto.current) { auto.current = false; setSelected([]); } }, []);
 
-  const runSearch = useCallback(async (value: string, source: RunnerManifest) => {
+  const runSearch = useCallback(async (value: string, source: RunnerManifest, kept?: Kept) => {
     searchController.current?.abort(); profileController.current?.abort();
     const controller = new AbortController(); searchController.current = controller;
-    setAside(); setProfile(null); setOpened(null); setProfileLoading(null); setProfileError(''); setResult(null); setAllow({}); setMoreLoading(false); setPage(0); setFilter(''); setBackTo(null); setConfirmed(null); setSearchError(''); setListOpen(true); setFormOpen(false);
+    setAside(); setProfile(null); setOpened(null); setProfileLoading(null); setProfileError(''); setResult(null); setAllow(kept?.runnerAllow ?? {}); setMoreLoading(false); setPage(0); setFilter(''); setBackTo(null); setConfirmed(null); setReporting(null); setSearchError(''); setListOpen(true); setFormOpen(false);
     if (!normalizeRunnerName(value)) { setSearched(''); setSearchLoading(false); return; }
     void loadResults().catch(() => {});
     setSearched(value.trim()); setSearchLoading(true);
     trackAnalytics('runner_search_submitted', {});
     try {
-      const found = await searchRunnerNames(value, source, controller.signal);
-      if (!controller.signal.aborted) { setResult(found); setSearchLoading(false); trackAnalytics('runner_search_completed', { outcome: found.matches.length ? 'matches' : 'no_matches', results: resultBucket(found.matches.length) }); }
+      const found = await searchRunnerNames(value, source, controller.signal, kept?.runnerAllow);
+      if (!controller.signal.aborted) { loaded.current = { query: value.trim(), found }; setResult(found); setSearchLoading(false); if (kept) land.current(kept, found); trackAnalytics('runner_search_completed', { outcome: found.matches.length ? 'matches' : 'no_matches', results: resultBucket(found.matches.length) }); }
     } catch (error) { if (!controller.signal.aborted) { setSearchError(errorMessage(error)); setSearchLoading(false); trackAnalytics('runner_search_completed', { outcome: 'error' }); } }
   }, [setAside]);
   /** A press for a step the search did not take by itself: the same search again, with that step allowed. It is no new search, so it sends no event. */
@@ -175,7 +180,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
     setAllow(allowed); setMoreLoading(true); setSearchError(''); setProfile(null); setOpened(null); setProfileLoading(null); setProfileError(''); setListOpen(true);
     try {
       const found = await searchRunnerNames(searched, manifest, controller.signal, allowed);
-      if (!controller.signal.aborted) { setResult(found); setPage(0); setBackTo(null); setMoreLoading(false); }
+      if (!controller.signal.aborted) { loaded.current = { query: searched, found }; setResult(found); setPage(0); setBackTo(null); setMoreLoading(false); }
     } catch (error) { if (!controller.signal.aborted) { setSearchError(errorMessage(error)); setMoreLoading(false); } }
   };
 
@@ -185,8 +190,8 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
       if (controller.signal.aborted) return;
       setManifest(source);
       // Only a saved search fills the field, so a name typed while the search data loads is kept.
-      const initial = savedRunnerQuery();
-      if (initial) { setQuery(initial); void runSearch(initial, source); }
+      const kept = saved();
+      if (kept.runnerQuery) { setQuery(kept.runnerQuery); void runSearch(kept.runnerQuery, source, kept); }
     }).catch(error => { if (!controller.signal.aborted) { setManifestError(errorMessage(error)); setWaiting(null); } });
     return () => { controller.abort(); searchController.current?.abort(); profileController.current?.abort(); };
   }, [manifestRetry, runSearch]);
@@ -198,7 +203,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
   useEffect(() => {
     // An old ?q= link: clean the address straight away. The timeout lets Next.js finish patching history on first load,
     // so its router adopts the clean address instead of restoring the old one.
-    const initial = savedRunnerQuery();
+    const initial = saved().runnerQuery;
     const timer = window.setTimeout(() => stripLegacyQuery(initial), 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -206,34 +211,44 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
     if (!manifest) return;
     let timer = 0;
     const restore = () => {
-      const value = savedRunnerQuery();
+      const kept = saved(), value = kept.runnerQuery, list = loaded.current;
       window.clearTimeout(timer); timer = window.setTimeout(() => stripLegacyQuery(value), 0);
-      setQuery(value); if (value) void runSearch(value, manifest);
-      else { searchController.current?.abort(); profileController.current?.abort(); setAside(); setSearched(''); setResult(null); setSearchError(''); setSearchLoading(false); setMoreLoading(false); setProfileLoading(null); setProfileError(''); setProfile(null); setOpened(null); setConfirmed(null); }
+      setQuery(value);
+      if (value && list?.query !== value.trim()) { void runSearch(value, manifest, kept); return; }
+      searchController.current?.abort(); profileController.current?.abort(); setProfileLoading(null); setSearchLoading(false); setMoreLoading(false); setSearchError('');
+      setSearched(value.trim());
+      if (value && list) { setResult(list.found); land.current(kept, list.found); } else { leave(); setResult(null); }
     };
     window.addEventListener('popstate', restore); return () => { window.clearTimeout(timer); window.removeEventListener('popstate', restore); };
-  }, [manifest, runSearch, setAside]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manifest, runSearch]);
 
   /** Opens the reading of the chosen races. */
   const view = (races: RunnerRace[], source: RunnerManifest) => {
     trackAnalytics('race_comparison_opened', { selection: races.length === 1 ? 'one' : 'multiple', availability: races.every(race => analysed({ race, manifest: source }, copyEditions)) ? 'eligible' : races.some(race => analysed({ race, manifest: source }, copyEditions)) ? 'mixed' : 'limited' });
     setConfirmed([...races]); setEditing(false);
   };
-  const openProfile = async (row: RunnerMatch) => {
+  /** Opens a row: pressed for, as a history entry of its own over the list's; `kept`, the entry Back or Forward came to. */
+  const openProfile = async (row: RunnerMatch, kept?: Kept) => {
     if (!manifest) return;
     profileController.current?.abort(); const controller = new AbortController(); profileController.current = controller;
     setProfile(null); setOpened(null); setProfileLoading(matchKey(row)); setProfileError('');
     try {
       const value = await loadRunnerProfile(row.shard, row.position, manifest, controller.signal);
       if (controller.signal.aborted) return;
-      setProfile(value); setOpened(row); setProfileLoading(null); setListOpen(false); trackAnalytics('runner_profile_opened', {});
+      if (!kept) {
+        window.history.replaceState({ ...window.history.state, runnerFilter: filter, runnerPage: page, runnerAllow: allow }, '');
+        window.history.pushState({ ...window.history.state, runnerOpen: matchKey(row) }, '');
+        trackAnalytics('runner_profile_opened', {});
+      }
+      setProfile(value); setOpened(row); setProfileLoading(null); setListOpen(false); setReporting(kept?.runnerReport ?? null);
       // With nothing chosen yet, a profile opens on its reading (December 23, 2026: nine ticks and a button had stood
       // between a runner and the first answer): every race of the runner's own that has a pacing view, the latest in
       // view, or the one race on record. The ticks are behind "Change races". A possible match is never ticked by the
       // page (rule 10), and a visitor who is combining races keeps the choice.
       const own = value.races.filter(race => !race.possible), paced = own.filter(race => analysed({ race, manifest }, copyEditions));
       const open = paced.length ? paced : value.races.length === 1 ? own : [];
-      if (open.length && !selected.length) { auto.current = true; setSelected(open); view(open, manifest); }
+      if (open.length && !selected.length) { auto.current = true; setSelected(open); view(open, manifest); } else if (kept?.runnerReport && selected.length) view(selected, manifest);
     } catch (error) { if (!controller.signal.aborted) { setProfileError(errorMessage(error)); setProfileLoading(null); } }
   };
   // The opened profile's heading takes focus; with the list folded to one row above it, the focus scroll brings it up
@@ -253,6 +268,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
   // A race is one record: its key names its source database and id, so a marathon and a half never share one.
   const toggleRace = (race: RunnerRace) => {
     auto.current = false;
+    if (reporting) window.history.back();
     setSelected(previous => previous.some(row => row.key === race.key) ? previous.filter(row => row.key !== race.key) : [...previous, race]);
     setConfirmed(null); setEditing(false);
   };
@@ -294,10 +310,21 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
   const listedRaces = profile?.races.length ?? 0, sole = within && listedRaces === 1;
   // A profile is open: the form gives way to the two ways back.
   const reading = !!profile && !listOpen;
-  const leave = () => { profileController.current?.abort(); setProfile(null); setOpened(null); setProfileError(''); setConfirmed(null); setEditing(false); setListOpen(true); setAside(); };
-  const toList = () => { setBackTo(opened ? matchKey(opened) : null); leave(); };
+  const leave = () => { profileController.current?.abort(); setProfile(null); setOpened(null); setProfileError(''); setConfirmed(null); setReporting(null); setEditing(false); setListOpen(true); setAside(); };
+  // The view an entry holds, over its loaded list. A row this release's list does not hold shows the list.
+  const land = useRef<(kept: Kept, found: RunnerSearchResult) => void>(() => {});
+  land.current = (kept, found) => {
+    const row = found.matches.find(match => matchKey(match) === kept.runnerOpen);
+    setAllow(kept.runnerAllow ?? {}); setFilter(kept.runnerFilter ?? ''); setPage(kept.runnerPage ?? 0);
+    if (!row) { if (opened) setBackTo(matchKey(opened)); leave(); }
+    else if (profile && opened && matchKey(opened) === kept.runnerOpen) { setReporting(kept.runnerReport ?? null); if (kept.runnerReport && !confirmed && selected.length) view(selected, manifest!); }
+    else void openProfile(row, kept);
+  };
+  // The ways back on the page are the browser's own: each open view stands over the one it was opened from.
+  const back = () => window.history.back();
   const newSearch = () => {
     searchController.current?.abort(); leave();
+    window.history.pushState({ runnerQuery: '' }, '');
     setQuery(''); setSearched(''); setResult(null); setBackTo(null); setFilter(''); setPage(0);
     requestAnimationFrame(() => document.getElementById('runner-name')?.focus());
   };
@@ -307,8 +334,8 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
     {/* An open runner: one row of ways back, then the name, the page's title at one size whatever the result (December
         23, 2026, review round 5: three rows of small links and a name in two sizes). */}
     {reading ? <header className="runner-open ph-no-capture">
-      <p className="runner-back">{closeReport ? <button type="button" className="btn btn-tertiary rc-report-back" onClick={closeReport}><Arrow dir="left" />Back to the analysis</button>
-        : matches.length > 1 ? <button type="button" className="btn btn-tertiary runner-all" onClick={toList}><Arrow dir="left" />All {count(matches.length)} matches</button> : null}<button type="button" className="btn btn-tertiary runner-new" onClick={newSearch}>New search</button></p>
+      <p className="runner-back">{reporting && confirmed ? <button type="button" className="btn btn-tertiary rc-report-back" onClick={back}><Arrow dir="left" />Back to the analysis</button>
+        : matches.length > 1 ? <button type="button" className="btn btn-tertiary runner-all" onClick={back}><Arrow dir="left" />All {count(matches.length)} matches</button> : null}<button type="button" className="btn btn-tertiary runner-new" onClick={newSearch}>New search</button></p>
       <h1 id="runner-name-title" className="runner-h" tabIndex={-1} ref={nameHeading}>{folded && named ? `${count(selected.length)} races, ${count(names.length)} names` : (folded ? names : profileNames(profile, opened?.name ?? '')).join(' / ')}</h1>
       {/* Where there is something to choose, "Change races" brings the ticks back; it says how many results there are where
           the reading does not hold them all (halves, races without checkpoints, possible matches). */}
@@ -340,11 +367,11 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
     </div>
     {manifest && selected.length > 0 && !noMatch && !folded && (<section className="runner-selection ph-no-capture" aria-labelledby="runner-selection-title"><h2 id="runner-selection-title" className="sr-only">{selectionCount}</h2><ul className="runner-chips">{selected.map(race => <li key={race.key}><span>{raceLabel(race, manifest)} · {finishLabel(race)}{race.possible ? <small> · {inline(POSSIBLE_MATCH)}</small> : null}</span><button type="button" onClick={() => toggleRace(race)} aria-label={`Remove ${race.name}, ${raceLabel(race, manifest)}, record ${race.key}`}><span aria-hidden="true" className="runner-chip-x" /></button></li>)}</ul>{possibleSelected ? <p className="runner-note runner-selection-note">Includes {possibleMatchCount(possibleSelected, count)} you selected.</p> : null}<div className="runner-selection-actions">{confirmed
         ? <button className="btn btn-tertiary runner-done" type="button" aria-expanded={true} onClick={() => setEditing(false)}>Done</button>
-        : <button className="btn btn-primary is-compact button-primary" type="button" onClick={() => view(selected, manifest)}>{selected.length === 1 ? 'View the selected race' : `View ${count(selected.length)} selected races`}<Arrow /></button>}<button className="btn btn-tertiary runner-clear" type="button" onClick={() => { setSelected([]); setConfirmed(null); setEditing(false); }}>Clear</button></div></section>)}
+        : <button className="btn btn-primary is-compact button-primary" type="button" onClick={() => view(selected, manifest)}>{selected.length === 1 ? 'View the selected race' : `View ${count(selected.length)} selected races`}<Arrow /></button>}<button className="btn btn-tertiary runner-clear" type="button" onClick={() => { if (reporting) back(); setSelected([]); setConfirmed(null); setEditing(false); }}>Clear</button></div></section>)}
     </div>
     </div>
     {/* The analysis reads under the search and what it found, outside their column (from 900 px it is wider, on the
         same axis). */}
-    <div ref={analysisRef} className="runner-reading ph-no-capture">{confirmed && manifest && !noMatch && <SelectedAnalysis races={confirmed} manifest={manifest} units={units} copyEditions={copyEditions} report={report} named={named} wet={wet} years={years} onReport={setCloseReport} />}</div>
+    <div ref={analysisRef} className="runner-reading ph-no-capture">{confirmed && manifest && !noMatch && <SelectedAnalysis races={confirmed} manifest={manifest} units={units} copyEditions={copyEditions} report={report} named={named} wet={wet} years={years} reporting={reporting} onReport={key => { window.history.pushState({ ...window.history.state, runnerReport: key }, ''); setReporting(key); }} />}</div>
   </>;
 }
