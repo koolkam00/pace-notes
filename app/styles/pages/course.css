@@ -314,7 +314,7 @@
 /* The labels keep one line together, under the meta line from 900 px. */
 .results-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (min-width: 900px) { .results-tags { flex-basis: 100%; } }
-.results-line-title { margin: 0 0 var(--s-4); max-width: 34rem; font-family: var(--sans); font-size: 1.0625rem; font-weight: 550; line-height: 1.4; letter-spacing: 0; color: var(--ink-2); text-wrap: pretty; }
+.results-line-title { margin: 0 0 var(--s-4); max-width: 34rem; font-family: var(--sans); font-size: 1.0625rem; font-weight: 550; line-height: 1.4; letter-spacing: 0; color: var(--ink-2); text-wrap: balance; }
 .results-line-title em { font-style: normal; font-weight: 650; color: var(--ink); }
 .results-line .viz-frame { max-width: none; }
 .results-line[tabindex="-1"]:focus { outline: none; }
@@ -375,8 +375,9 @@
   .course-numbers .course-table.is-lined thead :is(.is-text, .is-range) { display: none; }
   .course-numbers .course-table.is-lined td[data-empty] { display: none; }
   .course-numbers .course-table.is-lined td.edition-status { grid-area: 2 / 2 / auto / span 2; margin-top: 4px; }
+  .course-numbers .course-table.is-lined tr[data-uncounted] td.edition-status { grid-column: 2 / -1; }
   .course-numbers .course-table.is-lined td.edition-status .tier-tags { flex-wrap: wrap; width: auto; }
-  .course-numbers .course-table.is-lined td.linked-year { grid-area: 2 / 4 / auto / -1; margin-top: 4px; font-size: var(--t-label); text-align: right; }
+  .course-numbers .course-table.is-lined td.linked-year { grid-area: 2 / 3 / auto / -1; justify-self: end; margin-top: 4px; font-size: var(--t-label); text-align: right; }
   .course-numbers .course-table.is-lined td.is-range { grid-area: 2 / 2 / auto / -1; margin-top: 4px; font-size: var(--t-label); }
   .course-numbers .course-table.is-lined td.course-reason { grid-column: 2 / -1; text-align: left; }
   .course-table td[data-label]::before { content: attr(data-label) "\00a0"; color: var(--ink-3); }
