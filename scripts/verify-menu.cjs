@@ -2,8 +2,7 @@
 'use strict';
 // Checks the site menu's words and counts (lib/menu.ts, lib/menu-places.ts, components/SiteNav.tsx; the site-ten spec, section 9).
 //
-//   1. Each figure in a menu hint is recounted here from the files, without lib/menu.ts: the finishes from the insights
-//      manifest (analysis_n), the races from the race directory's pages.json, the chapters from the ids chapter-NN in
+//   1. Each figure in a menu hint is recounted here from the files, without lib/menu.ts: the races from the race directory's pages.json, the chapters from the ids chapter-NN in
 //      lib/chapters.ts, the charts from the catalog (and one data file per chart) and the tools from the registry (and
 //      one folder under app/tools per tool). menuHints() must give exactly those words. A hint counts what its page
 //      lists, in a runner's noun (December 22, 2026; "race pages" until then): "races" for the races /courses links to, and "tools" for the
@@ -48,13 +47,11 @@ const json = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')
 const count = (n) => n.toLocaleString('en-US');
 
 // ---------- 1. The counts, from the files ----------
-const finishes = json('public/data/insights/manifest.json').analysis_n;
 const races = json('public/data/races/pages.json').pages.length;
 const chapters = new Set(fs.readFileSync(path.join(root, 'lib/chapters.ts'), 'utf8').match(/id: 'chapter-\d\d'/g) ?? []).size;
 const catalog = json('lib/charts/catalog.json');
 const charts = catalog.length;
 const tools = (fs.readFileSync(path.join(root, 'lib/tools/registry.ts'), 'utf8').match(/^\s*\{ slug: '[a-z-]+'/gm) ?? []).length;
-check(Number.isInteger(finishes) && finishes > 0, `the insights manifest's analysis_n is ${finishes}`);
 check(races > 0 && chapters > 0 && charts > 0 && tools > 0, `a count is zero: ${JSON.stringify({ races, chapters, charts, tools })}`);
 // The second source of each count that has one: a data file per chart, a folder per tool.
 const chartFiles = catalog.filter((c) => fs.existsSync(path.join(root, 'public/data/charts', `${c.slug}.json`))).length;
@@ -73,7 +70,9 @@ const toolRows = TOOLS.filter((t) => !t.file || manifestFiles[t.file]).length + 
 
 const EXPECTED = {
   plan: 'Splits and a pace card',
-  runners: `${count(finishes)} finishes`,
+  // December 23, 2026: words, not a figure. The hint was the marathon analyses' finish count, but /runners searches half
+  // marathons and uncounted editions too, so the number counted something its page does not list.
+  runners: 'Search results by name',
   courses: `${count(races)} races`,
   research: `${count(chapters)} chapters, ${count(charts)} charts`,
   tools: `${count(toolRows)} tools`,
