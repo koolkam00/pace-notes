@@ -12,7 +12,7 @@ import { STORIES, storyHref, storyPublished } from '@/lib/stories';
 import HalfPage, { HALF_NAME, HALF_PATH, HalfCrumbs } from './HalfPage';
 import HalfPacing, { HalfPacingTable } from './HalfPacing';
 import { HalfActions } from './HalfActions';
-import { FieldHistogram, RatioDots, ShareColumns } from './HalfCharts';
+import { FieldHistogram, ExtraColumns, ShareColumns, extraFinishes } from './HalfCharts';
 import HalfTools from './HalfTools';
 
 /** The round time the reading names (2:00) and the one beat 1's readout opens on (1:45), in minutes. */
@@ -149,8 +149,8 @@ export default function HalfBody() {
       </Beat>
 
       <Beat id="crowd" track="chapter-2" label="Round times" title={crowd} dek={deks.crowd ?? undefined}>
-        <RatioDots marks={field.marks} signal={READING_MARK}
-          label={`Finishes in the minute before each round time, against what the minutes around it suggest: ${field.marks.map((m) => `${m.mark} ${ratio(m.ratio, 2)}`).join(', ')}.`} />
+        <ExtraColumns marks={field.marks} signal={crowd.guard ? READING_MARK : -1}
+          label={`Finishes in the minute before each round time, over what the minutes around it suggest: ${field.marks.map((m) => `${m.mark} ${count(extraFinishes(m))}`).join(', ')}.`} />
         {/* The way on to the marathon's round times, a pointer with no figure of its own (spec 3.4), as the half story's
             line to this page is (post-merge review, round 3, October 31, 2026: a marathoner asking "is 2:00 like 4:00?"
             had no way there but the menu). */}

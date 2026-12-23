@@ -17,7 +17,6 @@
    2026); the key beside it wraps instead. */
 .guess-readout-value { font-family: var(--sans); font-size: var(--t-readout); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
 .guess-readout-value small { margin-left: 4px; font-size: .5em; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
-.guess-readout-value small.is-pct { margin-left: 0; }
 
 /* The slider: a 2 px track, the guessed part in ink, a 30 px thumb with a 44 px hit area. */
 .guess input[type='range'].guess-range {
@@ -71,6 +70,8 @@
 .guess-mark-label.is-compare.is-right { transform: translateX(-5px); }
 .guess-mark-label.is-compare.is-left { transform: translateX(calc(-100% + 5px)); }
 @supports selector(:has(a)) { .guess-ruler:has(.is-compare) { height: 100px; } }
+/* At 200% zoom a comparison's words take two lines at the end of the scale they would run past. */
+@media (max-width: 299.98px) { .guess-mark-label.is-compare { width: min-content; min-width: 6rem; white-space: normal; } .guess-mark-label.is-compare.is-right { transform: translateX(-50%); } }
 .guess-mark-label.at-start { transform: translateX(-6px); }
 .guess-mark-label.at-end { transform: translateX(calc(-100% + 6px)); }
 

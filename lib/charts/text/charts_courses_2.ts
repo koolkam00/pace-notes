@@ -63,7 +63,7 @@ export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
       // Review round m9 (November 20, 2026): the fallback says what each dot is. The file names only the two races the
       // takeaway named, and naming those two alone would single them out, so the dots stay unnamed until the builder
       // labels every race.
-      fallback: `${count(n(v.cities))} races, one dot each: the share of finishes with a quicker 20–40K than 0–20K.`,
+      fallback: `The share of finishes with a quicker 20–40K than 0–20K, by race.`,
     }),
   },
   'new-york-sped-up-at-25k': {

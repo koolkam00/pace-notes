@@ -198,7 +198,7 @@ export function Big(s: BigSpec, ctx: Ctx): Drawn {
         return (
           <g key={c.label}>
             <Txt x={0} y={cy + 5} cls={`cx-label ${textTone(c.tone)}`}>{c.label}</Txt>
-            <rect className={fillOf(c.tone)} x={lw} y={r1(cy - 8)} width={r1(Math.max(1, w))} height={16} rx={1.5} />
+            <rect className={fillOf(c.tone)} x={lw} y={r1(cy - 8)} width={r1(Math.max(1, w))} height={16} />
             <Txt x={lw + w + 6} y={cy + 5} cls={`cx-value ${textTone(c.tone)}`}>{texts[i]}</Txt>
           </g>
         );

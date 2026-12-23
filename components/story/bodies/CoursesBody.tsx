@@ -74,7 +74,7 @@ export default function CoursesBody() {
     ]}>
       {/* The figure and its key say the finding; the ruler sets it against chance, as a share (so the identification
           set's course count never shows beside the shape cohort's). A failed guard shows the plain sentence instead. */}
-      <StoryHero path={PATH} title={story.heading ?? story.title} stacked
+      <StoryHero path={PATH} title={story.heading ?? story.title}
         figure={named.figure ? { ...named.figure } : undefined} unitLine={named.guard ? named.key : undefined} fallback={!named.guard}
         sentence={named.guard ? undefined : <Say nugget={named} />}
         instrument={named.guard ? (

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type ComponentProps, type ReactNode } from 'react';
 import { joinRanges } from '@/components/ui/keepTogether';
 import Reading, { type Figure } from '@/components/ui/Reading';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
@@ -8,7 +8,7 @@ import PageActions from '@/components/share/PageActions';
 import RelatedTool from './RelatedTool';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import ByUnits from '@/components/ui/ByUnits.client';
-import { AllNumbers } from '@/components/ui/Values';
+import { AllNumbers, tablesNote, type TablesNote } from '@/components/ui/Values';
 import type { TRACKED_SECTIONS } from '@/lib/analytics-policy';
 import { howWeKnowOf, readingAttrs } from '@/lib/chapters';
 import { readingOf, type Nugget, type NuggetText } from '@/lib/nuggets';
@@ -81,7 +81,10 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
   // next card; an analysis or an explainer drawn with this shell has no tool row. Its row of actions stands under its
   // lead figure (StoryHero).
   const story = path.startsWith('/stories/') ? STORIES.find((s) => `/stories/${s.slug}` === path) : undefined;
-  const body = <>{children}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} />{story ? <RelatedTool slug={story.slug} /> : null}</>;
+  // The row under the lead figure says what the fold at the foot holds: its count of tables, or a lone table's rows.
+  const note = tablesNote(numbers);
+  const beats = Children.map(children, (c) => (isValidElement<ComponentProps<typeof StoryHero>>(c) && c.type === StoryHero ? cloneElement(c, { tables: note }) : c));
+  const body = <>{beats}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} />{story ? <RelatedTool slug={story.slug} /> : null}</>;
   return (
     <div className={`story-page with-rail${className ? ` ${className}` : ''}`} {...readingAttrs(path)}>
       <ChapterRail path={path} />
@@ -100,18 +103,21 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
  * place (the pacing types' continuation of the home page's guess). With no figure, sentence or instrument (the race
  * replay, whose replay is its reading), the hairline under the H1 goes too, so the H1 sits straight over the children.
  */
-export function StoryHero({ path, title, dek, figure, figures, variant, unitLine, sentence, instrument, fallback, stacked = false, label = 'The reading', id, crumbs, children }: {
+export function StoryHero({ path, title, dek, figure, figures, variant, unitLine, sentence, instrument, fallback, stacked = false, label = 'The reading', id, crumbs, tables, children }: {
   path: string; title: ReactNode; dek?: ReactNode; figure?: Figure; figures?: [Figure, Figure]; variant?: 'figure' | 'pair';
   unitLine?: ReactNode; sentence?: ReactNode; instrument?: ReactNode; fallback?: boolean;
-  /** The instrument runs under the figure across the whole column at every width, as on a phone: a scale (a ruler, a
-   *  line) reads as one unit with the figure it draws (round 6: from 900 px a ruler floated small in an empty right
-   *  half). A block instrument (a legend, a waffle) sits beside the figure from 900 px instead. */
+  /** The instrument runs under the figure across the whole column at every width, as on a phone: a plot that carries its
+   *  own readout (a line profile, a picker). Everything else, a ruler or a bar included, sits to the right of the figure
+   *  from 900 px, as /slowdown's opener does (December 23, 2026: a full-width ruler under a figure left the opener's
+   *  right half empty). */
   stacked?: boolean;
   label?: string;
   /** Names the opener as the rail's first row (/half, whose rail has no row for the page itself). */
   id?: string;
   /** The crumbs over the H1: the page's chapter (ChapterCrumbs) by default; a page off the chain (/half) passes its own. */
   crumbs?: ReactNode;
+  /** What the page's fold holds (tablesNote): StoryPage hands it over. */
+  tables?: TablesNote | null;
   children?: ReactNode;
 }) {
   const bare = !figure && !figures && !sentence && !instrument;
@@ -126,7 +132,7 @@ export function StoryHero({ path, title, dek, figure, figures, variant, unitLine
         variant={variant ?? (figures ? 'pair' : 'figure')} figure={figure} figures={figures} unitLine={unitLine}
         sentence={sentence} instrument={instrument} fallback={fallback} stacked={stacked} />
       {children}
-      {shared ? <PageActions path={path} title={shared} /> : null}
+      {shared ? <PageActions path={path} title={shared} tables={tables} /> : null}
     </section>
   );
 }

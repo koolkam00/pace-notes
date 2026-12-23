@@ -11,8 +11,8 @@ import type { HalfField, HalfPacingHist, HalfRoundMark } from '@/lib/half-types'
 /**
  * The half pages' server-drawn figures, built from the components/viz primitives (ChartFrame, Plot, Axis, Annotation,
  * placeLabels) in the forms' own grammar: quiet silhouettes, ink and signal marks, labels placed for the narrowest phone
- * plot. Three needs no shared form covers: a minute histogram whose whole stretch under a time is the signal, dots
- * against a 1× line with their intervals, and columns whose 50% rule is named on the clear (left) side.
+ * plot. Three needs no shared form covers: a minute histogram whose whole stretch under a time is the signal, columns
+ * of extra finishes with their intervals, and columns whose 50% rule is named on the clear (left) side.
  */
 
 /** The value of one minute of the histogram: minute m (field.minutes.lo … hi − 1, 70 … 199 today) and its finishes. */
@@ -24,6 +24,7 @@ type Bin = { m: number; n: number };
  * bins under `mark` filled in the signal. The two sides are named either side of the line between them: the reading's
  * share, 8 px left of it, over its own colour; the rest, 8 px right of it, in the quiet ink (`name.rest`, words only:
  * until December 22, 2026, round 3, "55% under 2:00" began right of the 2:00 line, over the finishes it does not count).
+ * `rest` carries its own share since December 23, 2026 ("45% at 2:00 or over"), and steps over a gridline it would sit on.
  * Each stands just above the bins under its own width. In a plot under 240 px (a phone at 200% zoom) the share stands on
  * a line of its own over its words, so neither is cut. The tails (every result under the first bin and from the last)
  * are not drawn: the picture is the bins the file publishes one by one, and the axis title says how far they run.
@@ -31,8 +32,14 @@ type Bin = { m: number; n: number };
  * Every tick label is centred on its tick; the ones between the main steps (`minor`) show all together or not at all, so
  * a phone reads even steps.
  */
-function Silhouette({ lo, counts, mark, name, ticks, axisTitle, label, height, heightMd }: {
-  lo: number; counts: number[]; mark: number | null; name: { share: string; words: string; rest: string } | null; ticks: { x: number; label: string; minor: boolean; first?: boolean }[];
+function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, height, heightMd }: {
+  lo: number; counts: number[]; mark: number | null; name: { share: string; words: string; rest: string } | null;
+  /**
+   * A chart whose reading is one value on the scale: an orange line at it with its words on top. The shares either side
+   * of `at` divide at an ink line of their own, each beside its own flank: set either side of the orange line they read
+   * as the shares either side of the reading, which for a median are half and half.
+   */
+  typical?: { x: number; text: [string, string]; at: number; left: string; right: string } | null; ticks: { x: number; label: string; minor: boolean; first?: boolean }[];
   axisTitle: string; label: string; height: number; heightMd: number;
 }) {
   // A ninth of the plot is kept free at the left, so the scale's labels ("0" above all) never sit on the bins; at the
@@ -43,7 +50,7 @@ function Silhouette({ lo, counts, mark, name, ticks, axisTitle, label, height, h
   const x = linear([lo - pad, hi]);
   const w = 1 / (hi - lo + pad);
   const max = Math.max(...counts);
-  const y = yScale(0, max, { top: 0.15 });
+  const y = yScale(0, max, { top: typical ? 0.24 : 0.15 });
   const pts = counts.map((n, i) => ({ x: x(lo + i), y: y(n) }));
   const under = mark === null ? [] : pts.slice(0, Math.max(0, mark - lo));
   const lines = niceTicks(0, max, 4).filter((v) => v <= max).map((v) => ({ y: y(v), label: count(v) }));
@@ -55,13 +62,31 @@ function Silhouette({ lo, counts, mark, name, ticks, axisTitle, label, height, h
     // One line for the two where their bins are about as tall.
     return Math.abs(left - right) < 0.08 ? [Math.min(left, right), Math.min(left, right)] : [left, right];
   })() : null;
+  /** The gridline a label's line of text would sit on, at either height (its baseline 8 px over `v`): it steps over it. */
+  const crossed = (v: number) => lines.find((l) => [height, heightMd].some((h) => { const d = v * h - 8 - l.y * h; return d > -3 && d < 13; }));
+  const restLine = names ? crossed(names[1]) : undefined;
   const said = name && names ? (
     <g className="viz-annotations">
       <text className="viz-label is-signal w240" x={pc(at)} y={pc(names[0])} dx={-8} dy={-8} textAnchor="end" style={{ fontSize: 16 }}>{name.share} {name.words}</text>
       <text className="viz-label is-signal to-240" y={pc(names[0])} textAnchor="end"><tspan x={pc(at)} dx={-6} dy={-22}>{name.share}</tspan><tspan x={pc(at)} dx={-6} dy={15} className="half-words">{name.words}</tspan></text>
-      <text className="viz-label is-quiet is-sm" x={pc(at)} y={pc(names[1])} dx={8} dy={-8}>{name.rest}</text>
+      <text className="viz-label is-quiet is-sm w240" x={pc(at)} y={pc(restLine?.y ?? names[1])} dx={8} dy={restLine ? -6 : -8}>{name.rest}</text>
     </g>
-  ) : null;
+  ) : typical ? (() => {
+    const zero = x(typical.at), line = x(typical.x), peak = Math.min(...pts.map((p) => p.y));
+    // Each share stands clear of the bins, outside the flank that is half as tall as the peak, at one height.
+    const tall = pts.filter((_, i) => counts[i] >= max / 2), beside = y(max * 0.58);
+    return (
+      <g className="viz-annotations">
+        <rect className="half-level" x={pc(zero)} width={1} y={pc(peak)} height={pc(1 - peak)} transform="translate(-0.5 0)" />
+        <rect className="half-typical" x={pc(line)} width={2} y={pc(peak)} height={pc(1 - peak)} transform="translate(-1 0)" />
+        <rect className="half-typical" x={pc(line)} width={2} y={pc(peak)} height={12} transform="translate(-1 -12)" />
+        <text className="viz-label is-signal w240" x={pc(line)} y={pc(peak)} dy={-18} style={{ fontSize: 16 }} textAnchor="middle">{typical.text.join(', ')}</text>
+        <text className="viz-label is-signal to-240" y={pc(peak)} textAnchor="middle"><tspan x={pc(line)} dy={-34}>{typical.text[0]}</tspan><tspan x={pc(line)} dy={16}>{typical.text[1]}</tspan></text>
+        <text className="viz-label is-sm w240" x={pc(tall[0].x)} y={pc(beside)} dx={-10} textAnchor="end">{typical.left}</text>
+        <text className="viz-label is-sm w240" x={pc(tall[tall.length - 1].x + w)} y={pc(beside)} dx={10}>{typical.right}</text>
+      </g>
+    );
+  })() : null;
   const plot = (
     <Plot>
       <Gridlines lines={lines} max={lines.length} part="lines" />
@@ -82,7 +107,7 @@ function Silhouette({ lo, counts, mark, name, ticks, axisTitle, label, height, h
 /**
  * The reading's instrument on /half: every whole minute of verified half finishes the file publishes (1:10 to 3:19 since
  * the stamp correction, October 30, 2026) as one silhouette with its scale, and the finishes under the time the H1 names
- * (2:00) as the one signal area with its share, the rest named "over 2:00". Under the plain H1 (`share` null) nothing is marked. Ticks every 15
+ * (2:00) as the one signal area with its share, the rest named with its own (one hundred less the share printed beside it). Under the plain H1 (`share` null) nothing is marked. Ticks every 15
  * minutes where they fit (every 30 on a phone).
  */
 export function FieldHistogram({ field, mark, share, label, height = 190, heightMd = 280 }: {
@@ -91,7 +116,7 @@ export function FieldHistogram({ field, mark, share, label, height = 190, height
   const { lo, hi, counts } = field.minutes;
   const ticks = Array.from({ length: Math.floor((hi - 75) / 15) + 1 }, (_, i) => 75 + i * 15).filter((m) => m < hi)
     .map((m) => ({ x: m, label: hm(m), minor: m % 30 !== 0 }));
-  return <Silhouette lo={lo} counts={counts} mark={share ? mark : null} name={share ? { share, words: `under ${hm(mark)}`, rest: `over ${hm(mark)}` } : null} ticks={ticks} label={label} height={height} heightMd={heightMd}
+  return <Silhouette lo={lo} counts={counts} mark={share ? mark : null} name={share ? { share, words: `under ${hm(mark)}`, rest: `${100 - Number(share.replace('%', ''))}% at ${hm(mark)} or over` } : null} ticks={ticks} label={label} height={height} heightMd={heightMd}
     axisTitle={`Finishes in each minute, ${hm(lo)} to ${hm(hi - 1)}`} />;
 }
 
@@ -101,69 +126,57 @@ const points = (k: number) => `${k > 0 ? '+' : k < 0 ? '−' : ''}${Math.abs(k)}
 /**
  * The pacing surface's figure: results by the change of pace from 10K to the finish against the pace to 10K, in the
  * whole points the file publishes (every bin holds at least 100 results), as one silhouette in the field histogram's
- * grammar. With `faster` (the share, passed only while half.paceFaster holds) the results
- * below zero are the signal area with that share; without it the silhouette names nothing, so the chart keeps its values and marks no
- * reading. Ticks every 10 points; zero first.
+ * grammar. The reading is the typical change (`typical`, passed only while half.pace holds): one orange line at it,
+ * named, over a quiet silhouette, with a thin ink line at no change and the share either side of it in ink (December 23, 2026: the share faster was the
+ * orange area while the heading's orange phrase was "3% slower"). Without it the silhouette names nothing. Ticks every
+ * 10 points; zero first.
  */
-export function ChangeHistogram({ hist, faster, label, height = 170, heightMd = 230 }: {
-  hist: HalfPacingHist; faster: string | null; label: string; height?: number; heightMd?: number;
+export function ChangeHistogram({ hist, typical, faster, label, height = 170, heightMd = 230 }: {
+  hist: HalfPacingHist; typical: { value: number; text: string } | null; faster: string | null; label: string; height?: number; heightMd?: number;
 }) {
   const { lo, hi, counts } = hist;
   const first = Math.ceil(lo / 10) * 10;
   const ticks = Array.from({ length: Math.max(0, Math.floor((hi - 1 - first) / 10) + 1) }, (_, i) => first + i * 10)
     .map((k) => ({ x: k, label: points(k), minor: k % 20 !== 0, first: k === 0 }));
-  return <Silhouette lo={lo} counts={counts} mark={faster ? 0 : null} name={faster ? { share: faster, words: 'faster', rest: 'slower' } : null} ticks={ticks} label={label} height={height} heightMd={heightMd}
+  return <Silhouette lo={lo} counts={counts} mark={null} name={null}
+    typical={typical && faster ? { x: typical.value * 100, text: [typical.text, 'the typical half'], at: 0, left: `${faster} faster`, right: `${100 - Number(faster.replace('%', ''))}% slower` } : null} ticks={ticks} label={label} height={height} heightMd={heightMd}
     axisTitle={`Results at each change of pace after 10K, ${points(lo)} to ${points(hi - 1)}`} />;
 }
 
+/** The finishes in the minute before a round time over what the minutes around it suggest, from the two whole counts the table prints. */
+export const extraFinishes = (m: HalfRoundMark) => m.minute_before - Math.round(m.expected_minute_before);
+
 /**
- * /half's round times: for each mark, the minute before it against the smooth curve, as a dot at its ratio with its 95%
- * interval as a line, over the curve's own line (1×). A dot's place carries the value, so the scale need not start at 0;
- * until December 22, 2026 these were columns standing on 1×, whose heights read as whole values. The mark the sentence
- * names is the signal, the rest quiet. Each dot carries its ratio beside it; below 240 px (200% zoom) only the signal's does.
+ * /half's round times: for each mark, the finishes in the minute before it over what the minutes around it suggest, as a
+ * column on a zero baseline with its 95% interval as a line (the published interval of the ratio, times the suggested
+ * count). The mark the sentence names is the signal, the rest quiet, each with its number over it. Until December 23, 2026
+ * this drew the ratios as dots, where 1:30 (1.24×, of a much smaller minute) stood over the 2:00 the sentence is about;
+ * the ratios stay in the table.
  */
-export function RatioDots({ marks, signal, label, values }: {
-  marks: HalfRoundMark[]; signal: number; label: string; values?: ReactNode;
-}) {
-  const top = Math.max(...marks.map((m) => m.ratio_ci95[1])), low = Math.min(1, ...marks.map((m) => m.ratio_ci95[0]));
-  const y = yScale(low, top, { top: 0.12, bottom: 0.08 });
-  // A gutter at the left holds the scale's labels (1×, 1.1×, 1.2×), clear of every dot.
-  const x = linear([-0.4, marks.length]);
-  // Labelled lines every 0.1× (0.2× on a taller scale) over the 1× line, up to the tallest interval.
-  const step = top - 1 > 0.45 ? 0.2 : 0.1;
-  const scale = Array.from({ length: Math.floor((top - 1) / step + 1e-9) }, (_, k) => 1 + (k + 1) * step);
-  const tone = (m: HalfRoundMark) => (m.minutes === signal ? 'signal' : 'quiet');
-  const labels: PlacedLabel[] = marks.map((m, i) => {
-    const t = tone(m);
-    return {
-      id: m.mark, text: `${m.ratio.toFixed(2)}×`, x: x(i + 0.5), y: y(m.ratio), priority: t === 'quiet' ? 1 : 3,
-      tone: t, size: t === 'signal' ? 15 : 13,
-      // Beside the dot, away from the scale; the last one turns inward, so it never leaves the plot.
-      anchor: i === marks.length - 1 ? 'end' as const : 'start' as const, dx: i === marks.length - 1 ? -11 : 11, dy: 5, minWidth: t === 'quiet' ? 240 : 0,
-    };
-  });
+export function ExtraColumns({ marks, signal, label }: { marks: HalfRoundMark[]; signal: number; label: string }) {
+  const rows = marks.map((m) => ({ m, v: extraFinishes(m), lo: m.expected_minute_before * (m.ratio_ci95[0] - 1), hi: m.expected_minute_before * (m.ratio_ci95[1] - 1) }));
+  const top = Math.max(...rows.map((r) => r.hi)), low = Math.min(0, ...rows.map((r) => r.lo));
+  const y = yScale(low, top, { top: 0.14 });
+  const x = linear([0, marks.length]);
   const plot = (
     <Plot>
-      <Gridlines max={scale.length} lines={scale.map((v) => ({ y: y(v), label: `${v.toFixed(1)}×` }))} />
-      <RefLine y={y(1)} label="1×" side="left" />
-      {marks.map((m, i) => {
-        const t = tone(m), cx = pc(x(i + 0.5));
-        const cls = t === 'signal' ? 'm-signal' : 'm-context';
+      {rows.map(({ m, v, lo, hi }, i) => {
+        const cls = m.minutes === signal ? 'm-signal' : 'm-context', cx = pc(x(i + 0.5));
         return (
           <g key={m.mark}>
-            <rect className={`half-interval ${cls}`} x={cx} width={2} transform="translate(-1 0)" y={pc(y(m.ratio_ci95[1]))} height={pc(y(m.ratio_ci95[0]) - y(m.ratio_ci95[1]))} />
-            <circle className={cls} cx={cx} cy={pc(y(m.ratio))} r={t === 'signal' ? 7 : 6} />
+            <rect className={`half-extra-bar ${cls}`} x={pc(x(i + 0.2))} width={pc(0.6 / marks.length)} y={pc(Math.min(y(v), y(0)))} height={pc(Math.abs(y(0) - y(v)))} />
+            <rect className="half-interval" x={cx} width={1.5} transform="translate(-.75 0)" y={pc(y(hi))} height={pc(y(lo) - y(hi))} />
+            <text className={`viz-label${m.minutes === signal ? ' is-signal' : ' is-sm'}`} x={cx} y={pc(y(hi))} dy={-7} textAnchor="middle" style={m.minutes === signal ? { fontSize: 16 } : undefined}>{`${v < 0 ? '−' : '+'}${count(Math.abs(v))}`}</text>
           </g>
         );
       })}
-      <Annotation labels={labels} />
+      <Baseline />
     </Plot>
   );
   return (
-    <ChartFrame className="half-ratio" label={label} height={190} heightMd={240} plot={plot}
-      axisTitle="Finishes in the minute before each round time, against what the minutes around it suggest (1×). Lines are 95% intervals."
-      axis={<Axis ticks={marks.map((m, i) => ({ x: x(i + 0.5), label: m.mark, priority: tone(m) === 'signal' ? 4 : 2 }))} />}
-      values={values} />
+    <ChartFrame className="half-extra" label={label} height={190} heightMd={240} plot={plot}
+      axisTitle="Extra finishes in the minute before, with 95% intervals"
+      axis={<Axis ticks={marks.map((m, i) => ({ x: x(i + 0.5), label: m.mark, priority: m.minutes === signal ? 4 : 2 }))} />} />
   );
 }
 
@@ -193,7 +206,7 @@ export function ShareColumns({ bands, shares, signal, label, format, values }: {
   // Three fifths of a band wide at every width, so eight columns fill a desktop figure and keep a gap at 200% zoom.
   const bar = (i: number, s: number) => {
     const h = Math.max(0.004, 1 - y(s));
-    return <rect x={pc(x(i + 0.2))} width={pc(0.6 / bands.length)} y={pc(1 - h)} height={pc(h)} rx={2} />;
+    return <rect x={pc(x(i + 0.2))} width={pc(0.6 / bands.length)} y={pc(1 - h)} height={pc(h)} />;
   };
   const plot = (
     <Plot>
@@ -289,7 +302,7 @@ export function OverDouble({ min, max, ticks, typical, half, under, label }: {
     <Plot>
       <rect className="ruler-track" x="0" y={line} width="100%" height={1} />
       {under ? <rect className="ruler-shade" x="0" y={line} width={pc(zero)} height={4} transform="translate(0 -1.5)" /> : null}
-      <rect className="half-of-them" x={pc(x(half.lo))} y={line} width={pc(x(half.hi) - x(half.lo))} height={10} rx={5} transform="translate(0 -4.5)" />
+      <rect className="half-of-them" x={pc(x(half.lo))} y={line} width={pc(x(half.hi) - x(half.lo))} height={10} transform="translate(0 -4.5)" />
       {under ? <text className="viz-label is-sm" x="0" y={18}><tspan x="0">{under}</tspan><tspan x="0" dy={16}>under double</tspan></text> : null}
       <circle className="m-ink" cx={pc(zero)} cy={line} r={5} />
       <circle className="m-signal" cx={pc(x(typical.value))} cy={line} r={7} />
