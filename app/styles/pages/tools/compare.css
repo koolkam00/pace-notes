@@ -198,9 +198,11 @@ div.cmp-state p { margin: 0; }
   .cmp-near.is-side dd { margin: 0; }
   /* 24 px of air over its words (the 48 px target holds 15 of it). */
   .cmp-else.is-side .cmp-door { margin-top: 9px; }
-  /* Under both columns: the badge and the disclaimer at the left, the share row from the answer column's left edge. */
-  .cmp-foot { grid-area: foot; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--cmp-gap); align-items: center; margin-top: 32px; }
-  .cmp-evidence { justify-content: flex-start; gap: 0 var(--s-5); border-top: 0; }
+  /* Under both columns, one ruled row as under every figure (share.css): the badge and the disclaimer at the left, the
+     share verbs at the right end. */
+  .cmp-foot { grid-area: foot; display: flex; align-items: center; justify-content: space-between; column-gap: var(--s-5); margin-top: 32px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .cmp-evidence { justify-content: flex-start; gap: 0 var(--s-5); min-height: 52px; border-top: 0; }
+  .cmp-foot > .share-row { flex: none; border: 0; }
   /* The choices, open in the column under the row they change. */
   .cmp-inline { padding: var(--s-4) 0 var(--s-2); border-bottom: 1px solid var(--rule); }
   .cmp-inline .cmp-filters { gap: var(--s-4); padding-top: 0; }

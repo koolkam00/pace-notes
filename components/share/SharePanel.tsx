@@ -2,8 +2,8 @@ import { shareImages } from '@/lib/share-card';
 import ShareRow from './ShareRow.client';
 
 /**
- * Where a page is shared from (the site-ten spec, section 6): the share row alone, on a chart directly under the plot, on
- * a story and a course page after the last beat. Until December 22, 2026 the page's share card stood over the row as a
+ * Where a page is shared from (the site-ten spec, section 6): the share row alone. A course page
+ * has it directly under its opening panel (at the page's foot until December 23, 2026). Until December 22, 2026 the page's share card stood over the row as a
  * picture, with a kicker and a note: a second, smaller copy of the reading the page had just shown. The card is still
  * the picture a link to the page carries (its og:image) and what "Save image" hands over (lib/share-card.ts;
  * scripts/build-chart-cards.cjs draws it). A page whose card is withdrawn with its reading, or that has no card, offers

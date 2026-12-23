@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import EndStrip from '@/components/EndStrip';
 import Arrow from '@/components/ui/Arrow';
 import { UnitLink as Link } from '@/components/UnitsProvider';
@@ -8,13 +7,14 @@ import type { ShapeNeighbour } from '@/lib/course-page';
  * A course page's foot: doors to the courses paced most like this one, each with the line of its
  * pace 5K by 5K over this course's in grey, one height scale for all of them, so the row shows what the heading says (until
  * December 22, 2026 it printed the course's sustained slowdowns, another measure; the site-ten review, round 3), then the end strip every page closes on (the way back, "All courses", and "Was this useful?"), in the
- * #other-courses section that keeps the page's `related` id. The page's share row (`children`) stands between the doors and the strip. A course without neighbours (fewer than five editions, a
+ * #other-courses section that keeps the page's `related` id. The page's share row stood here until December 23, 2026, about
+ * 5,000 px down; it is under the page's first panel now (SharePanel; the site-ten review, round 4). A course without neighbours (fewer than five editions, a
  * results page, a page that lists its editions) has the strip alone. Until December 22, 2026 it closed on the next chapter's
  * card, which sent a reader comparing races into a chapter on weather (the site-ten review, round 2); the three names were
  * a sentence at the end of #pacing.
  */
 const W = 112, H = 36;
-export default function CourseOthers({ display, curve = [], alike = [], children }: { display?: string; /** This course's pace by section against its own average. */ curve?: number[]; alike?: ShapeNeighbour[]; children?: ReactNode }) {
+export default function CourseOthers({ display, curve = [], alike = [] }: { display?: string; /** This course's pace by section against its own average. */ curve?: number[]; alike?: ShapeNeighbour[] }) {
   const all = [curve, ...alike.map((r) => r.curve)].flat();
   const lo = Math.min(...all), hi = Math.max(...all);
   // Slower is up, as on the page's own shape chart.
@@ -32,7 +32,6 @@ export default function CourseOthers({ display, curve = [], alike = [], children
         ))}
         </ul>
       </div> : null}
-      {children}
       <EndStrip back={{ href: '/courses', label: 'All courses' }} />
     </section>
   );
