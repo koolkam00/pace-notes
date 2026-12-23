@@ -179,8 +179,8 @@ const SEX_WORDS: Record<CompareSex, string> = { all: 'everyone', women: 'women',
 export const ageWords = (age: CompareAge) => AGE_WORDS[age];
 export const sexWords = (sex: CompareSex) => SEX_WORDS[sex];
 const agesWords = (age: CompareAge) => (age === 'all' ? AGE_WORDS[age] : `ages ${AGE_WORDS[age]}`);
-/** The group in the "Compared with" row: over every race, one line in parts that never break inside ("All races", "· women", "· ages 40 to 49"). */
-export const groupParts = (sex: CompareSex, age: CompareAge): string[] => ['All races', `· ${SEX_WORDS[sex]}`, `· ${agesWords(age)}`];
+/** The group in the "Compared with" row: over every race, one line in parts that never break inside ("All races ·", "women ·", "ages 40 to 49"). */
+export const groupParts = (sex: CompareSex, age: CompareAge): string[] => ['All races ·', `${SEX_WORDS[sex]} ·`, agesWords(age)];
 /** The second line under a chosen race's name: "Women, ages 40 to 49", "Everyone, all ages". */
 export const whoLine = (sex: CompareSex, age: CompareAge) => `${SEX_WORDS[sex][0].toUpperCase()}${SEX_WORDS[sex].slice(1)}, ${agesWords(age)}`;
 /** What follows "of {n} recorded": "marathon finishes", "Boston Marathon finishes by women aged 40 to 49". */

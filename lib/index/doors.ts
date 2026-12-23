@@ -1,8 +1,8 @@
 /**
  * The doors at the foot of the index pages (components/ui/Doors.tsx): each list's name and one short line of what is
- * behind it. Every count is read here from what the page lists; none is typed. The Courses door gives the menu's own words for it ("63 races", lib/menu.ts),
- * so one place has one size on every page (December 23, 2026, review round 4: it said "804 marathons", the length of the
- * search list on /courses). scripts/verify-index.cjs recounts them.
+ * behind it. Every count is read here from what the page lists; none is typed. The Courses door gives the menu's own words for it ("804 marathons", lib/menu.ts),
+ * the number the search on /courses opens with, so one place has one size at every door and on arrival (December 23,
+ * 2026, review round 5; "63 races", those with a page of their own, for a round before). scripts/verify-index.cjs recounts them.
  */
 import { CHAPTERS, listedAnalyses, livePages } from '@/lib/chapters';
 import { CATALOG } from '@/lib/charts-server';
