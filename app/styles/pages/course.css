@@ -91,7 +91,7 @@
 
 /* Pacing: the dumbbell rows, a glyph beside each type's name; the name column as wide as its longest name ("Fast-start
    fader"), the track taking the rest of the width, so a few points' gap still reads at desktop width. */
-/* Under 600 px each type is two lines: its name, its shape in words and the two shares, then the track the full width, so a
+/* In a narrow column each type is two lines: its name, its shape in words and the two shares, then the track the full width, so a
    point is as wide as it can be; the two courses' names stand over them, each with its dot. */
 .types-head { display: grid; grid-template-columns: minmax(0, 1fr) 5.75rem; text-align: right; margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
 .types-head .is-here { font-weight: 600; color: var(--ink); }
@@ -105,8 +105,9 @@
 .viz-frame.course-types .dumbbell-value.is-else { font-weight: 500; color: var(--ink-3); }
 .course-table .is-count small { font-size: var(--t-label); color: var(--ink-3); }
 .course-types .dumbbell-label small { display: block; font-size: var(--t-label); font-weight: 400; color: var(--ink-3); }
-@media (min-width: 600px) {
-  .types-head, .viz-frame.course-types .dumbbell-rows li { display: grid; grid-template-columns: 17rem minmax(0, 1fr) 8rem 6.5rem; gap: 0; align-items: center; }
+/* One line from 480 px of the chart's own column, so the 7fr column of a 900 px screen keeps two (December 23, 2026). */
+@container (min-width: 480px) {
+  .types-head, .viz-frame.course-types .dumbbell-rows li { display: grid; grid-template-columns: 14rem minmax(0, 1fr) 5rem 5.75rem; gap: 0; align-items: center; }
   .types-head span { grid-column: 4; text-align: right; }
   .types-head .is-here { grid-column: 3; }
   .viz-frame.course-types .dumbbell-rows li { padding: 8px 0; }
