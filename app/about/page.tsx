@@ -1,9 +1,9 @@
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import Arrow from '@/components/ui/Arrow';
 import { CHAPTERS } from '@/lib/chapters';
+import { door } from '@/lib/index/doors';
 import { getInsightsManifest } from '@/lib/insights-server';
 import { finishesM } from '@/lib/nuggets';
-import { countWord } from '@/lib/nuggets/format';
 import { pageMetadata } from '@/lib/seo';
 import { toolBySlug, toolHref } from '@/lib/tools/registry';
 import { halfLive } from '@/components/half/HalfWays';
@@ -18,7 +18,9 @@ type Way = { href: string; name: string; line: string };
 
 /**
  * The ways in as index rows (December 22, 2026: the goal had been the bold line and the page it opens small grey print):
- * the page's own name, then what a visitor came to do. The tools' names come
+ * the page's own name, then what is behind it
+ * (December 23, 2026: "Running a half marathon" under "Half marathon" said the title twice), in the words of the index
+ * pages' doors where they have one (lib/index/doors.ts). The tools' names come
  * from lib/tools/registry.ts and the runner search's from lib/chapters.ts ("Find a runner", the menu's name); a tool whose data file is not in the verified
  * manifest drops out, as on /tools. "Half marathon", "Research" and "Open data" are the menu's names.
  */
@@ -30,12 +32,12 @@ function ways(): Way[] {
   };
   const runners = CHAPTERS.flatMap((c) => c.pages).find((p) => p.href === '/runners');
   return [
-    tool('plan', 'Planning your next marathon'),
-    tool('course-chooser', 'Choosing which marathon to run'),
-    runners ? { href: runners.href, name: runners.title, line: 'Looking back at a race you ran' } : null,
-    { href: '/research', name: 'Research', line: `Seeing how marathons unfold, in ${countWord(CHAPTERS.length)} chapters` },
-    halfLive() ? { href: '/half', name: 'Half marathon', line: 'Running a half marathon' } : null,
-    { href: '/methodology#downloads', name: 'Open data', line: 'Using the data yourself' },
+    tool('plan', 'Splits and a pace card for your goal'),
+    tool('course-chooser', door('chooser').line),
+    runners ? { href: runners.href, name: runners.title, line: door('runners').line } : null,
+    { href: '/research', name: 'Research', line: door('research').line },
+    halfLive() ? { href: '/half', name: 'Half marathon', line: door('half').line } : null,
+    { href: '/methodology#downloads', name: 'Open data', line: 'Every race record and the code, to download' },
   ].filter((w): w is Way => !!w);
 }
 

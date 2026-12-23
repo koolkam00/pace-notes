@@ -80,7 +80,7 @@ const TABLE = [
 const RECORD_OFFERS = { report: 'Full race report', own_pacing: 'Own pacing only', no_report: 'No pacing report', listed: 'Listed, not compared' };
 const NO_REPORT = {
   duplicate: 'duplicate of another record', missing_checkpoints: 'checkpoint times missing', times_out_of_order: 'times out of order',
-  outside_bounds: 'outside the pace bounds', finish_time_only: null, held_for_review: null, not_analysed: 'race not analysed for pacing',
+  outside_bounds: 'outside the pace bounds', finish_time_only: null, held_for_review: null, not_analysed: 'race not analyzed for pacing' /* American spelling, as the rest of the site (December 23, 2026) */,
   copy_edition: 'copy of another year’s field',
 };
 /** What a row prints: [offer, options, words]. */
@@ -896,7 +896,7 @@ function main() {
   ok(at('<MethodsTiers />') > at('<Definition id="evidence"') && at('<MethodsTiers />') < at('<Definition id="percentiles"') && at('<Definition id="evidence"') > 0, 'the two definitions sit beside the evidence badges in Part 2');
 
   // Copy editions (December 23, 2026): Part 1 gives one count of the editions set aside as copies, in Coverage and under
-  // Copy editions alike, recounted from the race list's edition file (the two had said "2" and "No edition").
+  // #copy-editions ("Race results listed twice" since review round 5) alike, recounted from the race list's edition file (the two had said "2" and "No edition").
   const part1 = html(require(path.join(ROOT, 'components/methods/MethodsData.tsx')).default, {}).replace(/<!-- -->/g, '');
   const [csvHead, ...csvRows] = read('public/data/races/editions.csv').trim().split('\n').map((line) => line.trim());
   ok(csvHead.split(',').includes('review'), 'editions.csv has the review column');
