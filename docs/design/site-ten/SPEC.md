@@ -435,3 +435,12 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *Openers:* a story's figure and words stand left and its small chart right from 900 px, as on /slowdown; only a plot with its own readout runs full width. /finish-times opens on its 99 dots, those past 4:00 orange with their share.
 - *Rail and beats:* one 2 px bar marks the current row, the page's own until its first beat (no opener is a beat of its own, /half aside, which has no page row); beats stand 64 to 96 px apart (`--beat-gap`) on every page.
 - *Numbers:* every figure in the figure face is tabular and lining, with a half-size sign (%, ×) from 28 px up.
+
+**December 23, 2026 (review round 4, section 8).** Compare your finish. Where a line here and one above disagree, this is what is built.
+
+- *The door* follows the last line of the left column (24 px), and spare height falls under it; at the foot of the column it stood alone under a hole.
+- *A time faster than every recorded finish* has a sentence in place of the share ("No recorded marathon is this fast.") and a door to `/half`.
+- *At an end of the scale* one counted sentence stands where the course line does ("{n} recorded finishes took 6:30 or longer.").
+- *The course sentence* keeps each share on one line with its course: "The same 4:00 is ahead of / 86% of finishes in Los Angeles / and 29% in Valencia."
+- *The bracket* is "Middle 50% of finishes, {3:41} to {4:52}", with no tick for the median.
+- *The goal field*, emptied and left, takes its last time back with no message.
