@@ -22,7 +22,7 @@ import { CourseSection, Fact } from './Fact';
  * that have pacing figures. Until then it opened on the chapter's kicker and ended on the next chapter's card, the
  * largest thing on a page that had nothing to do with it.
  */
-export default function CourseEditionList({ course, children }: { course: CourseList; /** The page's share row, under the opener. */ children?: ReactNode }) {
+export default function CourseEditionList({ course, children }: { course: CourseList; /** The page's share row, by the opener's door. */ children?: ReactNode }) {
   const { race, display, slug, listed } = course;
   const years = listed.map((e) => e.year);
   const span = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0] ?? '');
@@ -41,10 +41,9 @@ export default function CourseEditionList({ course, children }: { course: Course
             <p className="hero-dek"><Fact k="rr.total" v={total}>{count(total)}</Fact> recorded results, {listed.length === 1 ? 'one edition' : `${listed.length} editions`}, <span className="nowrap">{span}</span></p>
           </div>
           <p className="course-hero-sentence t-sentence">No pacing figures for this race.</p>
-          <div className="course-top-actions"><Button href="/courses" variant="secondary">Courses with pacing figures</Button></div>
+          <div className="course-top-actions"><Button href="/courses" variant="secondary">Courses with pacing figures</Button>{children}</div>
         </div>
       </section>
-      {children}
       <CourseSection id="editions" beat="Editions" title={`${display}, edition by edition`}>
         <EditionKey model={key} />
         {/* The shared table (app/styles/components/table.css): a tier column is text, so it wraps and aligns left. */}

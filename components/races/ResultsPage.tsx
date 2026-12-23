@@ -92,11 +92,12 @@ export default function ResultsPage({ page }: { page: RacePage }) {
                 selected={latest.year} sideLabel="finishes" label={`Median finish in ${name}, edition by edition, ${medians[0].year} to ${latest.year}`} height={150} heightMd={250} />
             </div>
           ) : null}
-          <div className="course-top-actions"><Button href="/tools/plan" block>Plan any marathon</Button></div>
+          <div className="course-top-actions"><Button href="/tools/plan" block>Plan any marathon</Button>
+            {/* A results page has no card: the row offers Share and Copy link (December 19, 2026). */}
+            <SharePanel path={`/courses/${page.slug}`} title={`${name} | Pace Notes`} label="Share this race" />
+          </div>
         </div>
       </section>
-      {/* A results page has no card: the row offers Share and Copy link (December 19, 2026). */}
-      <SharePanel path={`/courses/${page.slug}`} title={`${name} | Pace Notes`} label="Share this race" />
       <CourseSection id="editions" beat="Editions" title={`${name}, edition by edition`}>
         <EditionKey model={key} />
         {/* On a phone it keeps three columns (year, median finish, finishes), the middle half on a line under the median. */}

@@ -3,6 +3,7 @@ import Arrow from '@/components/ui/Arrow';
 import Button from '@/components/ui/Button';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { Elevation } from '@/components/story/Units';
+import SharePanel from '@/components/share/SharePanel';
 import { SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { getNugget } from '@/lib/nuggets';
 import { heroKeyLead, profileUnderWater } from '@/lib/nuggets/courses';
@@ -67,9 +68,11 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
           </div>
         ) : null}
         {/* #plan, the page's call to action (its `cta` id): the planner for this course, which carries the pace band and
-            the splits; the other tools are in the menu. */}
+            the splits; the other tools are in the menu. The share row stands by it, inside the panel it shares (December
+            23, 2026, review round 5: between the panel and the tabs it read as a second row of tabs). */}
         <div id="plan" tabIndex={-1} className="course-top-actions" data-track-section="cta">
           <Button href={planHref(city) ?? '/tools/plan'} block>Plan your {display}</Button>
+          <SharePanel path={`/courses/${page.slug}`} title={`${race} | Pace Notes`} label="Share this course" />
         </div>
         {/* The two races under one label: under the dek from 900 px, after the action on a phone, where the first screen
             keeps to one reading. The years with results that are not counted are #slowdown's note, under the strip that

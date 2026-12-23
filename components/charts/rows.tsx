@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import type { BarsSpec, DumbbellSpec, PyramidSpec, RangeSpec, SlopeSpec, StackedSpec, Tone } from '@/lib/charts/spec';
 import {
-  T, Txt, clearOfRing, isTall, isWide, namesInRow, roomRight, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, figureText, type Ctx,
+  T, Txt, clearOfRing, isTall, isWideCard, isWide, namesInRow, roomRight, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, figureText, type Ctx,
 } from './kit';
 import { PRINTED_MAX } from '@/lib/charts/walk';
 
@@ -42,13 +42,14 @@ const insideText = (t: Tone) => (t === 'signal' ? 'cx-inside is-on-signal' : STR
  * is no readout to say them again. Up to four stand 48 units tall under their names; five or six, or bars either side
  * of zero, keep their names in the gutter. A portrait share card draws its two or three bars the same way (`isTall`): the
  * bars fill the room the words leave, where two short bars had stood in the middle of an empty half card (December 23,
- * 2026; the site-ten review, round 4).
+ * 2026; the site-ten review, round 4). A wide card does the same since round 5: two 50 px bars in the middle of its right
+ * half were two dashes in a message.
  */
 function FewBars(s: BarsSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx), n = s.rows.length, wide = isWide(ctx);
   const texts = s.rows.map((r) => valueText(r.value, s.fmt, ctx));
-  const over = n <= 4 && s.rows.every((r) => r.value >= 0), card = isTall(ctx);
-  const size = over ? (wide ? 43 : 30) : wide ? 26 : 20;
+  const over = n <= 4 && s.rows.every((r) => r.value >= 0), small = isWideCard(ctx), card = isTall(ctx) || small;
+  const size = small ? 25 : over ? (wide ? 43 : 30) : wide ? 26 : 20;
   // On a wide canvas two to four bars share at least 350 units, so the plot stands as tall as the words beside it.
   const rh = card ? clamp(Math.floor((ctx.fit! - 6) / n), 62, 104) : over ? (wide ? clamp(Math.round(350 / n), 92, 150) : 92) : wide ? 60 : 50, bar = card ? clamp(rh - 38, 26, 58) : over ? Math.min(80, rh - 44) : wide ? 38 : 28;
   const top = s.ref?.label ? 24 : 2;
@@ -88,7 +89,7 @@ function FewBars(s: BarsSpec, ctx: Ctx): Drawn {
 
 export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
   if (ctx.page && s.rows.length <= PRINTED_MAX) return FewBars(s, ctx);
-  if (isTall(ctx) && s.rows.length <= 3 && !s.ref && s.rows.every((r) => r.value >= 0)) return FewBars(s, ctx);
+  if ((isTall(ctx) || isWideCard(ctx)) && s.rows.length <= 3 && !s.ref && s.rows.every((r) => r.value >= 0)) return FewBars(s, ctx);
   const W = widthOf(ctx);
   const n = s.rows.length;
   // A page's bars print their values large and have no readout (December 23, 2026: up to twelve, six until then).
