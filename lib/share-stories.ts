@@ -91,15 +91,30 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
       }),
     };
   },
-  'final-kick': () => {
+  // The page's own chart (components/story/bodies/KickBody.tsx): the minutes later at every pace through 20K, and the
+  // figure as the one orange line across them. Until December 23, 2026 the card drew two finish times a row whose
+  // printed gaps (16, 18, 21 and 23 minutes) contradicted the 20 over them (the site-ten review, round 4).
+  'final-kick': (n) => {
     const { cost } = readInsight<Kick>('kick.json');
-    const rows = cost.bands.filter((b) => [180, 210, 240, 270].includes(b.lo_min)).map((b) => ({ label: `${b.label.split('–')[0]} pace`, a: b.other_finish_s, b: b.slowdown_finish_s, tone: 'signal' as Tone }));
+    const bands = cost.bands.filter((b) => b.slowdown_n >= 100 && b.other_n >= 100), half = (bands[1].lo_min - bands[0].lo_min) / 2;
+    const points = bands.map((b) => [(b.lo_min + half) * 60, b.slowdown_finish_s - b.other_finish_s] as [number, number]);
+    const all = v(n, 'median_gap_s'), top = Math.max(600, Math.ceil(Math.max(...points.map((p) => p[1])) / 600) * 600);
+    const x = { min: points[0][0], max: points[points.length - 1][0] };
+    const byGap = [...points].sort((a, b) => a[1] - b[1]), ends = [byGap[0], byGap[byGap.length - 1]];
     return {
       sentence: 'later at the finish with a sustained slowdown than without one, after the same pace through 20K.',
-      art: chart('Median finish with and without a sustained slowdown, by the pace held to 20K', {
-        form: 'dumbbell', rows, x: { min: 11000, max: 19000, fmt: 'hm', ticks: [10800, 14400, 18000] }, fmt: 'hm', a: 'without', b: 'with', gap: 'dmins',
-        key: [{ label: 'Without', tone: 'quiet', mark: 'ring' }, { label: 'With a slowdown', tone: 'signal', mark: 'dot' }],
+      art: chart('Minutes later at the finish after a sustained slowdown, by the pace held through 20K, and across every pace', {
+        form: 'lines',
+        series: [{ label: 'Minutes later', points, tone: 'ink', area: true, labelAt: 'none' }, ...ends.map((p) => ({ label: 'End of the range', points: [p], tone: 'ink' as const, labelAt: 'none' as const, dots: true }))],
+        x: { ...x, fmt: 'hm', ticks: [10800, 14400, 18000, 21600].filter((t) => t >= x.min && t <= x.max), title: 'Pace through 20K, as a finish time' },
+        y: { min: 0, max: top, fmt: 'mins', ticks: Array.from({ length: top / 600 + 1 }, (_, i) => i * 600).filter((t) => Math.abs(t - all) > 120) },
+        // The range's two ends, each on its own point, as on the page.
+        notes: ends.map(([px, py], i) => ({ x: px, y: py, text: `+${Math.round(py / 60)}`, tone: 'ink' as 'ink' | 'signal', anchor: i ? 'middle' as 'middle' | 'end' : 'start' as 'middle' | 'end' | 'start', dx: i ? 0 : 6, dy: i ? -10 : 18 }))
+          // The line's name stands under it at the right, where the curve is above it.
+          .concat([{ x: x.max, y: all, text: `+${Math.round(all / 60)} min overall`, tone: 'signal', anchor: 'end', dx: -4, dy: 17 }]),
+        refs: [{ axis: 'y', value: all, tone: 'signal' }],
       }),
+      wide: { xTitle: 'Pace through 20K' },
     };
   },
   'who-holds-pace': (n) => {

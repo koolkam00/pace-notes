@@ -3,9 +3,16 @@ import { joinRanges } from '@/components/ui/keepTogether';
 import type { ShareCardModel } from '@/lib/share-card';
 import { SHARE_HOST } from '@/lib/share-card';
 
+/** Words that never part at a line's end: a number and its verb ("20% did"), two times of one range, a place's name. */
+const tied = (text: string) => text
+  .replace(/(\d[%×]?) (did|were|had|min|minutes|seconds|races|editions|points)\b/g, '$1\u00a0$2')
+  .replace(/(\d:\d\d) (to|and|or) (?=\d:\d\d)/g, '$1\u00a0$2\u00a0')
+  .replace(/\b(ages?|at) (?=\d)/g, '$1\u00a0')
+  .replace(/\b(New|Gold|Big) (?=(York|Coast|Sur)\b)/g, '$1\u00a0');
+
 /** A sentence with its one *…* span in italics (the card's figure already carries the orange). */
 function sentence(text: string): ReactNode {
-  return joinRanges(text).split(/(\*[^*]+\*)/).filter(Boolean).map((part, i) => (part.startsWith('*') && part.endsWith('*') && part.length > 2
+  return joinRanges(tied(text)).split(/(\*[^*]+\*)/).filter(Boolean).map((part, i) => (part.startsWith('*') && part.endsWith('*') && part.length > 2
     ? <em key={i}>{part.slice(1, -1)}</em> : <span key={i}>{part}</span>));
 }
 
@@ -24,11 +31,12 @@ export default function ShareCard({ card, shape, art }: { card: ShareCardModel; 
   return (
     <div className={`sc night is-${shape}${card.art ? '' : ' is-bare'}${card.name ? ' is-named' : ''}`} data-card={card.id}>
       <div className="sc-txt">
-        {card.name ? <p className="sc-n">{card.name}</p> : <p className="sc-k">{card.kicker}</p>}
+        {card.name ? <p className="sc-n">{tied(card.name)}</p> : <p className="sc-k">{card.kicker}</p>}
         <p className={`sc-f${f.words ? ' is-words' : ''}${card.second ? ' is-first' : ''}`}><span className="sc-f-big">{signed(f.big)}</span>{f.small ? <span className="sc-f-small">{f.small}</span> : null}</p>
         {card.second ? <p className="sc-f is-second"><span className="sc-f-big">{signed(card.second.big)}</span>{card.second.small ? <span className="sc-f-small">{card.second.small}</span> : null}</p> : null}
         <p className="sc-s">{sentence(card.sentence)}</p>
-        {card.chips.length ? <p className="sc-chips">{card.chips.map((c) => <span key={c} className="sc-chip">{c}</span>)}</p> : null}
+        {/* Its scope as one plain line, large enough to read in a message (two pills of small type until December 23, 2026). */}
+        {card.chips.length ? <p className="sc-scope">{card.chips.map((c) => `${c}.`).join(' ')}</p> : null}
       </div>
       {card.art ? <div className={`sc-art is-${card.art.kind}`}>{art}</div> : null}
       <div className="sc-foot">

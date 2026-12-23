@@ -67,13 +67,9 @@ function useShare({ title, image, imageName }: { title: string; image?: string |
 }
 
 /**
- * The share row (the site-ten spec, section 6), the one form every page shares from: three words in one ruled strip, no
- * icons, across the column on a phone and in cells of 180 px from the column's left edge from 900 px. "Share" hands the page's
- * address to the system share sheet and is left out where the browser has none; "Copy link" copies it and says "Link
- * copied" for two seconds; "Save image" saves the page's card (a phone's share sheet puts it in Photos, a desktop
- * downloads it) and says "Saving", then "Saved". A page whose card is withdrawn passes no image and the row offers the
- * first two. What is shared is the address the page already has, without its #fragment: nothing is added to it.
- * Without JavaScript the row is the image link alone (app/layout.tsx NO_SCRIPT_STYLE hides .js-only-act).
+ * The share row (the site-ten spec, section 6; share.css; docs/DESIGN_SYSTEM.md, "Share"), the one form every page
+ * shares from. "Share" is left out where the browser has no share sheet; "Save image" where the page has no card. What
+ * is shared is the page's address without its #fragment. Without JavaScript the row is the image link alone.
  */
 export default function ShareRow({ title, image, imageName }: {
   /** The page's title, for the share sheet. */
@@ -84,7 +80,7 @@ export default function ShareRow({ title, image, imageName }: {
 }) {
   const { sheet, copy, save, copyWords, saveWords, said, onShare, onCopy, onSave } = useShare({ title, image, imageName });
   return (
-    <div className="share-row" data-share-row>
+    <div className={sheet || image ? 'share-row' : 'share-row is-lone'} data-share-row>
       {sheet ? <button type="button" className="share-verb js-only-act" onClick={onShare}>Share</button> : null}
       <button type="button" className={`share-verb js-only-act${copy === 'done' ? ' is-done' : ''}`} onClick={onCopy}>{copyWords}</button>
       {image ? <a className={`share-verb${save === 'done' ? ' is-done' : ''}`} href={image} download={imageName} aria-disabled={save === 'busy' || undefined} onClick={onSave}>{saveWords}</a> : null}
