@@ -7,7 +7,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** The words of the Top 100 pacing charts (second batch). */
 export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
   'where-slowdowns-began': {
-    title: 'Most sustained slowdowns began at 30K or later',
+    title: 'Most slowdowns began at 30K or later',
     takeaway: (v) => ({
       guard: n(v.late) > 0.5 && Math.abs(n(v.late) + n(v.early) - 1) < 1e-6 && n(v.early) < n(v.late),
       headline: `*${pct(n(v.late))}* of sustained slowdowns began at 30K or 35K; the other ${pct(n(v.early))} began at 20K or 25K.`,
@@ -15,7 +15,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'quickest-and-slowest-5k': {
-    title: 'The slowest 5K usually came at 35–40K',
+    title: 'The slowest 5K was usually 35–40K',
     takeaway: (v) => ({
       guard: n(v.slow) > 0.5 && n(v.quick) > 0.5,
       // The before-15K share is in words: its three drawn bars print 34%, 27% and 18%, so a whole percent (80%) would not add up.
@@ -32,7 +32,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'slowest-5k-after-20k': {
-    title: 'After 20K, nearly every finish slowed somewhere',
+    title: 'Nearly every finish slowed after 20K',
     takeaway: (v) => ({
       guard: n(v.any_slower) > 0.95 && n(v.med) > 0.08,
       headline: `The typical finish’s slowest 5K after 20K was *${pct(n(v.med))}* slower than its 5–20K pace.`,
@@ -40,7 +40,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'steady-before-20k': {
-    title: 'Slowing before 20K went with later slowdowns',
+    title: 'Early slowing went with late slowdowns',
     takeaway: (v) => ({
       guard: n(v.faster) < n(v.steady) && n(v.steady) < n(v.drift2) && n(v.drift2) < n(v.drift4) && n(v.drift4) < n(v.drift)
         && n(v.drift) > 2 * n(v.steady) && n(v.n_min) >= 100,
@@ -49,7 +49,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'most-ran-second-5k-quicker': {
-    title: 'At 6:00+, few ran a quicker second 5K',
+    title: 'Few at 6:00+ ran a quicker second 5K',
     takeaway: (v) => ({
       guard: n(v.slower_5_6) > 0.5 && n(v.slower_6) > 0.5 && n(v.peak) - n(v.slow) > 0.3,
       headline: `Only *${pct(n(v.slow))}* of 6:00+ finishes ran the second 5K quicker than the first; among 3:00–3:30 finishes, ${pct(n(v.peak))}.`,
@@ -68,7 +68,7 @@ export const CHARTS_PACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'middle-split-orders-the-field': {
-    title: 'The 25–30K split best matches the finish order',
+    title: '25–30K matches the finish order best',
     takeaway: (v) => ({
       guard: [n(v.s0), n(v.s5), n(v.s10), n(v.s15), n(v.s20), n(v.s30), n(v.s35), n(v.s40)].every((x) => x < n(v.s25))
         && n(v.s25) - n(v.s35) > 0.2 && n(v.mid_beats_late) === n(v.editions) && n(v.editions) >= 100 && n(v.n_min) >= 1000,

@@ -133,6 +133,7 @@
   --s-8: 64px;
   --s-9: 96px;
   --s-10: 128px;
+  --title-gap: 12px;                /* from an H1 to the line under it, on every page (December 23, 2026: it was 6, 8, 12 or 16) */
   --beat-gap: clamp(64px, 12vw, 96px); /* 120 px at a desktop until December 23, 2026: with a figure's own margins it left half-empty screens */
   --head-gap: 20px;
   --figure-gap: 16px;

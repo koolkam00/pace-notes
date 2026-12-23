@@ -9,7 +9,7 @@ const hm = (s: number | string) => time(n(s), 'h:mm');
 /** The words of the Top 100 charts' pacing batch one. */
 export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
   'even-pace-1-in-13': {
-    title: 'Even pace is rare, and rarer in slower finishes',
+    title: 'Even pace is rarer in slower finishes',
     takeaway: (v) => ({
       guard: n(v.share) < 0.12 && n(v.sub3) > 3 * n(v.share) && n(v.slow) < n(v.share) && n(v.n_slow) >= 100,
       headline: `*${shareText(n(v.sub3))}* of finishes under 3:00 kept every 5K within ${pct(n(v.tol))} of their average pace; ${pct(n(v.share), 1)} of all finishes did, ${pct(n(v.slow), 1)} at 6:00+.`,
@@ -41,7 +41,7 @@ export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'slowed-in-every-5k': {
-    title: 'A third of finishes slowed every 5K after 20K',
+    title: 'A third slowed in every 5K after 20K',
     takeaway: (v) => ({
       guard: n(v.share) > 0.29 && n(v.share) < 0.37 && n(v.peak) > n(v.share) && n(v.peak_hi) < 30000
         && n(v.sub3) < n(v.peak) && n(v.slow6) < n(v.peak),

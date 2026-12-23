@@ -57,6 +57,12 @@ const extent = (series: { points: [number, number][] }[], invert?: boolean): [nu
 };
 
 /**
+ * The charts of two ends whose reading is the first one: chart 2's figure is women's 21%, so the women's end is the
+ * filled orange one and the men's the open grey one (December 23, 2026: the orange stood on the men's).
+ */
+export const READING_FIRST: ReadonlySet<string> = new Set(['women-slow-down-less']);
+
+/**
  * A Top 100 chart's glyph: the marks of the spec its page draws (lib/charts/page.ts: the chart's own while its guard
  * holds, the neutral one otherwise), with nothing added and nothing left out but the words. The tones are the chart's
  * own, set for a picture this small (December 22, 2026):
@@ -70,8 +76,10 @@ const extent = (series: { points: [number, number][] }[], invert?: boolean): [nu
  * Null for a form with nothing to compare (a figure alone): a block of colour is not a picture.
  */
 export function chartGlyph(spec: ChartSpec, { held = true, slug = '', source }: { held?: boolean; slug?: string; /** The chart's own spec, its tones on. */ source?: ChartSpec } = {}): Glyph | null {
-  const glyph = drawnFrom(spec);
-  if (!glyph) return null;
+  const drawn = drawnFrom(spec);
+  if (!drawn) return null;
+  // The filled end is the reading's: the chart's first end where the reading is on it.
+  const glyph: Glyph = READING_FIRST.has(slug) && drawn.kind === 'dumbbell' ? { ...drawn, rows: drawn.rows.map((r) => ({ ...r, a: r.b, b: r.a })) } : drawn;
   if (!held) return referenced(quieted(glyph), source ? drawnFrom(source) : null);
   return shareOfWhole(spec) ?? (SEVERAL_READINGS.has(slug) ? glyph : oneReading(glyph));
 }

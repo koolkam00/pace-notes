@@ -1,3 +1,4 @@
+import { TYPE_LOOKS } from '@/lib/pacing-type';
 import TypeGlyph from '@/components/viz/TypeGlyph';
 import { AxisTitle } from '@/components/viz/FrameHead';
 import { linear, pc } from '@/components/viz/scale';
@@ -18,15 +19,6 @@ import { CourseSection, Fact, Said } from './Fact';
  * above: "Cliff 5%" beside two dots on top of each other had left a first reader without the type, the measure or the
  * other number.
  */
-/** Each type's shape in plain words, from its published profile and description (archetypes.json `profile`, `blurb`). */
-const LOOKS: Record<string, string> = {
-  metronome: 'Even all the way',
-  'gentle-fader': 'A little slower late',
-  'late-fader': 'Quick to 25K, slower after',
-  'early-drifter': 'Slows from 10K on',
-  cliff: 'Very slow from 35K',
-  'fast-start-fader': 'Fast, then slows sharply',
-};
 /** Two dots closer than this many px on a 300 px track would cover each other. */
 const TOUCH = 12 / 300;
 export default function CoursePacing({ page }: { page: CoursePageData }) {
@@ -47,12 +39,12 @@ export default function CoursePacing({ page }: { page: CoursePageData }) {
         <ul className="dumbbell-rows" role="img" aria-label={`The six pacing types in ${display}, each against the other courses: ${archetypes.map((a, i) => `${a.name} ${Math.round(types.shares[i] * 100)}% against ${Math.round(elsewhere[i] * 100)}%`).join(', ')}`}>
           {archetypes.map((a, i) => {
             const on = a.slug === named;
-            if (!LOOKS[a.slug]) throw new Error(`CoursePacing: no words for the pacing type ${a.slug}.`);
+            if (!TYPE_LOOKS[a.slug]) throw new Error(`CoursePacing: no words for the pacing type ${a.slug}.`);
             const xa = x(elsewhere[i]), xb = x(types.shares[i]);
             const part = Math.abs(xb - xa) < TOUCH ? 5 : 0;
             return (
               <li key={a.slug} className={on ? 'is-highlight' : undefined}>
-                <span className="dumbbell-label"><TypeGlyph profile={a.profile} domain={domain} /><span>{a.name}<small>{LOOKS[a.slug]}</small></span></span>
+                <span className="dumbbell-label"><TypeGlyph profile={a.profile} domain={domain} /><span>{a.name}<small>{TYPE_LOOKS[a.slug]}</small></span></span>
                 <svg className="dumbbell-track" width="100%" height="28" aria-hidden="true" focusable="false">
                   <rect className="grid-line" x="0" y="13.5" width="100%" height="1" />
                   {part ? null : <rect className={on ? 'dumbbell-gap is-signal' : 'dumbbell-gap'} x={pc(Math.min(xa, xb))} y="13" width={pc(Math.abs(xb - xa))} height="2" />}

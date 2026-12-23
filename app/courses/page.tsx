@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Elevation, Temperature, TemperatureRange } from '@/components/story/Units';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { ColumnHeads, columnRows } from '@/components/course/CourseColumns';
-import CourseRowsProvider from '@/components/course/CourseRows.client';
+import CourseRowsProvider, { RowsOf } from '@/components/course/CourseRows.client';
 import CourseSort, { type SortKey } from '@/components/course/CourseSort.client';
 import { Fact } from '@/components/course/Fact';
 import { SlowdownTerm } from '@/components/tools/EvidenceTag';
@@ -140,8 +140,9 @@ export default function CoursesPage() {
   // are, with the race's reading where race.reading's guard holds and "No median" where it does not.
   const results = [...resultsPages().values()].map((r) => ({ page: r, name: raceDisplayName(r), reading: getNugget('race.reading', { city: r.label }) }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const resultsRows = results.map(({ page: r, name, reading }) => (
-    <li key={r.slug}>
+  const resultsRows = results.map(({ page: r, name, reading }) => ({
+    id: r.slug,
+    node: (
       <Link href={`/courses/${r.slug}`} className="course-index-row" data-course-results="">
         <span className="course-index-name">{name}</span>
         {/* Where, and the years its page lists; what each year's results are, its page says (December 22, 2026). */}
@@ -152,8 +153,8 @@ export default function CoursesPage() {
           <span className="f-reading">{reading.guard && reading.figure ? <><Fact k={`reading@${r.slug}`} v={Number(reading.values.median_s)}>{reading.figure.value}</Fact><span className="sr-only"> median finish</span></> : <small className="course-index-none">No median</small>}</span>
         </span>
       </Link>
-    </li>
-  ));
+    ),
+  }));
   // A course whose page lists its editions and prints no finish time: named under "Every marathon", not in a list of figures.
   const without = [...lists].sort((a, b) => a.city.localeCompare(b.city));
   const withPage = Number(getNugget('courses.pages').values.pages);
@@ -168,7 +169,7 @@ export default function CoursesPage() {
   };
   const total = Number(index.values.races), places = Object.fromEntries(racePlaces());
   return (
-    <CourseRowsProvider rows={rows}>
+    <CourseRowsProvider rows={[...rows, ...resultsRows]}>
     <div className="courses-page index-page">
       <JsonLd data={[pageCrumbs('/courses', 'Courses'), list]} />
       <header className="index-hero">
@@ -180,7 +181,7 @@ export default function CoursesPage() {
         <RaceFinder mode="search" sha={directorySha()} total={count(total)} series={seriesNames()} places={places} />
       </section>
       <section className="courses-list" id="pages" aria-labelledby="pages-title">
-        <h2 id="pages-title" className="courses-h2">{count(pages.length)} courses with full pacing</h2>
+        <h2 id="pages-title" className="courses-h2">{count(pages.length)} races with pace at every 5K</h2>
         <CourseSort initial="az" orders={orders} keys={keys} heads={heads} foot={few} footTitle="Fewer than three years"
           options={[{ value: 'az', label: 'A–Z' }, { value: 'slowdown', label: 'Sustained slowdown' }, { value: 'climb', label: 'Climb' }, { value: 'finishes', label: 'Finishes' }, { value: 'temp', label: 'Start temperature' }]} />
       </section>
@@ -196,7 +197,7 @@ export default function CoursesPage() {
           </summary>
           <div className="values-body">
             <ColumnHeads label="Median finish" />
-            <ol className="course-index is-results" data-sort="reading" style={columnRows(results.length)}>{resultsRows}</ol>
+            <ol className="course-index is-results" data-sort="reading" style={columnRows(results.length)}><RowsOf ids={resultsRows.map((r) => r.id)} /></ol>
           </div>
         </details>
         <OpenWide id="finish-times-by-year" />

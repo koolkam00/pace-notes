@@ -7,7 +7,7 @@ const minutes = (s: number | string) => Math.round(n(s) / 60);
 /** The words of the racing charts (second batch). */
 export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
   'ahead-at-20k-gone-by-40k': {
-    title: 'The 3:59 crowd banked minutes, then spent them',
+    title: 'The 3:59 crowd spent its early lead',
     takeaway: (v) => ({
       guard: n(v.peak) > 180 && n(v.ahead40) < 90 && n(v.ahead40) > 0,
       headline: `Finishes of 3:59 were a median *${minutes(v.peak)} minutes* ahead of 4:00 splits at ${v.peak_mat}, and only ${Math.round(n(v.ahead40))} seconds ahead at 40K.`,
@@ -40,7 +40,7 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
   },
   'order-shuffled-faster-after-20k': {
     pageNotes: () => [], // the sentence says it on the page, and the bar's value stands there
-    title: 'The fewest place changes come just before 20K',
+    title: 'Places change least just before 20K',
     takeaway: (v) => ({
       guard: v.low_section === '15–20K' && n(v.ratio) > 1.2 && n(v.above1) >= 0.9 * n(v.eds),
       headline: `Finishes changed places least during 15–20K, then *${ratio(n(v.ratio), 1)}* as much during 30–35K, more in ${n(v.above1)} of ${n(v.eds)} editions.`,
@@ -56,7 +56,7 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'warm-mornings-reshuffle': {
-    title: 'Warmest mornings: often more late place changes',
+    title: 'Warm mornings: more late place changes',
     takeaway: (v) => ({
       guard: n(v.warm_count) >= 0.5 * n(v.cities) && n(v.cool_count) === 0 && n(v.level_count) === n(v.cities) - n(v.warm_count) && n(v.cities) >= 10,
       headline: `In *${n(v.warm_count)} of ${n(v.cities)}* races compared, more of the order changed after 20K on the warmest morning than on the coolest.`,

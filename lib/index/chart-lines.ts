@@ -6,7 +6,8 @@
  *
  * Every number is read from the chart's values, as the takeaway reads it. scripts/verify-index.cjs holds each line to
  * its takeaway: a number here that neither the takeaway nor the chart's table states fails the check, and scripts/verify-charts.cjs recounts
- * the takeaways. Kept outside lib/charts, whose words the share cards print.
+ * the takeaways. A line names its subject unless the title over it does ("had one" after a title with no "slowdown" in it
+ * was a first-time reader's puzzle: December 23, 2026). Kept outside lib/charts, whose words the share cards print.
  */
 import { shareText } from '@/lib/charts/share';
 import { count, countWord, pct, ratio } from '@/lib/nuggets/format';
@@ -22,8 +23,8 @@ export const CHART_LINE_MAX = 84;
 
 export const CHART_LINES: Record<string, (v: V) => string> = {
   'minute-before-the-hour': (v) => `The minute before 3:00 has *${ratio(n(v.ratio), 2)}* as many as the minute after`,
-  'women-slow-down-less': (v) => `At the same finish times, *${pct(n(v.w))}* of women’s finishes had one, ${pct(n(v.m))} of men’s`,
-  'second-20k-rarely-quicker': (v) => `*${shareText(n(v.all))}* of finishes did; under 3:00, ${shareText(n(v.sub3))}`,
+  'women-slow-down-less': (v) => `Sustained slowdowns at the same finish times: *${pct(n(v.w))}* of women’s finishes, ${pct(n(v.m))} of men’s`,
+  'second-20k-rarely-quicker': (v) => `*${shareText(n(v.all))}* of finishes ran the second 20K quicker than the first; under 3:00, ${shareText(n(v.sub3))}`,
   'same-second-different-20k': (v) => `Level at the finish, a median *${min(v.gap)} minutes* apart at 20K`,
   'slowdowns-run-in-streaks': (v) => `Linked by name: after three slowdowns, *${pct(n(v.three))}* had a fourth; after none, ${pct(n(v.none))}`,
   'every-race-has-its-minute': (v) => `Berlin’s busiest minute was just before 4:00 in *${n(v.bk)} of ${n(v.bn)}* editions`,
@@ -41,12 +42,12 @@ export const CHART_LINES: Record<string, (v: V) => string> = {
   'sub-3-went-mainstream': (v) => `Up in all eight big races, to a median *${ratio(n(v.ratio), 1)}* the 2013–19 share`,
   'age-barely-shows-until-45': (v) => `The median was *${min(v.d1)} minutes* slower at 45 than 25, ${min(v.d2)} more by 65`,
   'same-20k-different-finish': (v) => `Those who ran the first 5K 8%+ quicker finished *${min(v.gap)} minutes later*`,
-  'matched-at-every-mat': (v) => `In step, within 5 seconds at every mat: *${shareText(n(v.slow))}* at 5:30–6:00, ${shareText(n(v.fast))} under 3:00`,
+  'matched-at-every-mat': (v) => `Within 5 seconds of another at every 5K: *${shareText(n(v.slow))}* at 5:30–6:00, ${shareText(n(v.fast))} under 3:00`,
   'only-1-in-20-under-3': (v) => `*${pct(n(v.sub3))}* under 3:00, and another ${pct(n(v.sub3to4))} from 3:00 to 4:00`,
   'most-records-appear-once': (v) => `They are ${pct(n(v.rec3), 1)} of records linked by name, *${pct(n(v.held3), 1)}* of finishes`,
   'boston-packed-front-long-back': (v) => `The back of the field is *${ratio(n(v.ratio), 1)} as far* from the median as the front`,
   'sixties-beat-the-young-median': (v) => `*${pct(n(v.m6064))}* came in under the younger men’s median`,
-  'when-the-front-1-percent-finish': (v) => `By then, only *${pct(n(v.past30))}* of finishes had reached 30K`,
+  'when-the-front-1-percent-finish': (v) => `When the quickest 1% had finished, only *${pct(n(v.past30))}* had reached 30K`,
   'quickest-and-slowest-5k': (v) => `*About ${Math.round(n(v.slow) * 10)} in 10* ran it there; about ${Math.round(n(v.quick) * 10)} in 10 ran their quickest before 15K`,
   'new-york-2021-returners': (v) => `Linked by name: *${pct(n(v.r21))}* had been back within five years; in a typical year, ${pct(n(v.usual))}`,
   'seventy-plus-under-four': (v) => `*${count(n(v.u4))}* of ${count(n(v.n70))} finishes at 70 or older, and ${count(n(v.u5))} under 5:00`,
@@ -56,11 +57,11 @@ export const CHART_LINES: Record<string, (v: V) => string> = {
   'mens-median-on-the-mark': (v) => `*${pct(n(v.men_under4), 1)}* of men’s finishes, ${pct(n(v.all_under4), 1)} of all`,
   'even-pace-1-in-13': (v) => `*${shareText(n(v.sub3))}* of finishes under 3:00 kept an even pace; of all finishes, ${shareText(n(v.share))}`,
   'how-spread-out-each-race-is': (v) => `The middle half of its finishes spanned *${min(v.top_iqr)} minutes*; in ${v.low}, ${min(v.low_iqr)}`,
-  'pairs-in-step-split-up': (v) => `Of pairs in step, within 5 seconds through 20K, *${shareText(n(v.apart25))}* were apart by 25K`,
+  'pairs-in-step-split-up': (v) => `Of quick pairs within 5 seconds through 20K, *${shareText(n(v.apart25))}* were apart by 25K`,
   'sub-3-not-only-for-the-young': (v) => `*${pct(n(v.m40))}* of men’s came at a recorded age of 40+`,
   'quicker-every-time': (v) => `${pct(n(v.dec), 1)} of records linked by name did it, *${ratio(n(v.vs_random), 1)}* as many as in a random order`,
   'later-slowdowns-up-front': (v) => `In the front fifth of the field, *${pct(n(v.front35))}* began only at 35K; in the back fifth, ${pct(n(v.back35))}`,
-  'leads-overturned': (v) => `*${pct(n(v.p20))}* of those pairs finished in the reverse order; under 1 minute apart, ${pct(n(v.p20_1))}`,
+  'leads-overturned': (v) => `*${pct(n(v.p20))}* of pairs that far apart at 20K finished in reverse; under 1 minute apart, ${pct(n(v.p20_1))}`,
   'women-median-matches-older-men': (v) => `The median man of 50–54 was ahead of the median woman of 30–34 in *all ${count(n(v.eds))} editions*`,
   'quick-double-mostly-slower': (v) => `Under 3:30, linked by name: *${pct(n(v.dbl))}* ran the second quicker; a year on, ${pct(n(v.yr))}`,
   'boston-slowest-before-35k': (v) => `*${pct(n(v.b))}* of Boston’s finishes, against ${pct(n(v.typ))} across all races`,
@@ -79,7 +80,7 @@ export const CHART_LINES: Record<string, (v: V) => string> = {
   'long-back-of-the-field': (v) => `They came *${min(v.back)} minutes* after the median; the quickest 1%, ${min(v.front)} before it`,
   'women-at-the-front-grew': (v) => `From ${shareText(n(v.first))} of those finishes in ${v.y0} to *${shareText(n(v.last))}* in ${v.y1}`,
   'slowed-in-every-5k': (v) => `*${pct(n(v.peak))}* of 4:00–4:30 finishes did, and ${pct(n(v.slow6))} at 6:00+`,
-  'younger-finishes-slowed-more': (v) => `At 4:00–4:30, ${pct(n(v.young))} of men’s finishes under 30 did, *${pct(n(v.old))}* at 70–79`,
+  'younger-finishes-slowed-more': (v) => `At 4:00–4:30, ${pct(n(v.young))} of men’s finishes under 30 slowed down, *${pct(n(v.old))}* at 70–79`,
   'front-settles-early': (v) => `Only *${pct(n(v.d20))}* were near their final place at 20K; by 35K, ${pct(n(v.d35))} were`,
   'kick-just-under-the-mark': (v) => `*${pct(n(v.a))}* of 2:59 finishes sped up after 40K, ${pct(n(v.b))} of 3:00 finishes`,
   'cooler-mornings-more-even-pacing': (v) => `Fewer finishes held an even pace on warmer mornings in *${count(n(v.lower_clear))} of ${count(n(v.races))}* races`,
@@ -97,9 +98,9 @@ export const CHART_LINES: Record<string, (v: V) => string> = {
   'in-step-once-in-step-again': (v) => `Linked by name: again within 5 seconds all race in *${pct(n(v.again))}* of later editions`,
   'front-of-the-field-is-younger': (v) => `The quickest 1% had a median recorded age of *${n(v.top1)}*; all men’s, ${n(v.all)}`,
   'seconds-before-the-mark': (v) => `The last ten seconds held *${pct(n(v.drop))} fewer* finishes than the first ten of 2:59`,
-  'steady-before-20k': (v) => `*${pct(n(v.drift))}* had one when 15–20K was 6%+ slower than 5–10K, ${pct(n(v.steady))} when within 2%`,
-  'new-york-2006-vs-2025': (v) => `Among finishes at 53 or older it doubled, *from ${pct(n(v.a53))} to ${pct(n(v.b53))}*`,
-  'steady-climbers-twice-fallers': (v) => `*${pct(n(v.up))}* gained places at every mat after 20K; ${pct(n(v.down))} lost places at every mat`,
+  'steady-before-20k': (v) => `15–20K 6%+ slower than 5–10K: *${pct(n(v.drift))}* slowed down later; within 2%, ${pct(n(v.steady))}`,
+  'new-york-2006-vs-2025': (v) => `Women’s share at 53 or older doubled, *from ${pct(n(v.a53))} to ${pct(n(v.b53))}*`,
+  'steady-climbers-twice-fallers': (v) => `*${pct(n(v.up))}* gained places at every mat after 20K; ${pct(n(v.down))} lost places at each`,
   'same-race-different-year': (v) => `${v.race}’s share ran *from ${pct(n(v.lo))} to ${pct(n(v.hi))}* across editions`,
   'mornings-vary-by-year': (v) => `Start temperatures spread wider between years in *${n(v.wider) === n(v.races) ? `each of ${count(n(v.races))}` : `${count(n(v.wider))} of ${count(n(v.races))}`} races*`,
   'a-year-apart': (v) => `Only *${pct(n(v.within))}* came within 5 minutes of the finish before, in records linked by name`,
@@ -108,17 +109,17 @@ export const CHART_LINES: Record<string, (v: V) => string> = {
   'climb-a-loose-guide': (v) => `Hilly Boston’s share of slowdowns was *${pts(v.gap)} points below* flat Gold Coast’s`,
   'where-the-slow-day-happened': (v) => `Linked by name: *${pct(n(v.pooled))}* of the gap to a slowest finish opened after 20K`,
   'even-ten-minute-marks': (v) => `Finishes fell *${ratio(n(v.ten), 2)}* as sharply past marks like 3:10 as past nearby minutes`,
-  'even-pace-paradox': (v) => `*${pct(n(v.women), 1)}* of women’s finishes were even-paced, against ${pct(n(v.men), 1)} of men’s`,
+  'even-pace-paradox': (v) => `At the same finish times, *${pct(n(v.women), 1)}* of women’s finishes were even-paced, ${pct(n(v.men), 1)} of men’s`,
   'new-york-sped-up-at-25k': (v) => `*${pct(n(v.ny))}* ran it at least 2% quicker than 20–25K; in the typical race, ${pct(n(v.typ))}`,
   'same-records-years-later': (v) => `Linked by name, first seen at 50–59: *${min(v.fifties)} minutes* slower; at 18–29, ${min(v.young)} quicker`,
   'slowest-5k-after-20k': (v) => `The slowest 5K after 20K was typically *${pct(n(v.med))} slower* than early pace`,
   'womens-share-by-finish-time': (v) => `*${pct(n(v.sub3))}* of finishes under 3:00 were women’s, and over half from 5:15 to 6:15`,
   'how-a-race-spreads-out': (v) => `By 40K the middle 80% spanned *${min(v.extra)} minutes more* than the first-5K rate would give`,
   'men-bunch-at-round-marks': (v) => `For each man just after 3:00, *${n(v.men).toFixed(2)}* came in the minute before; for women, ${n(v.women).toFixed(2)}`,
-  'five-races-in-same-share': (v) => `Linked by name: ${shareText(n(v.first))} of first finishes had one, *${shareText(n(v.fifth))}* of fifth finishes`,
+  'five-races-in-same-share': (v) => `Linked by name: ${shareText(n(v.first))} of first finishes had a sustained slowdown, *${shareText(n(v.fifth))}* of fifth`,
   'womens-share-by-city': (v) => `*${pct(n(v.top))}* in ${v.top_city}, ${pct(n(v.low))} in ${v.low_city}`,
-  'warm-mornings-reshuffle': (v) => `More of the order changed after 20K than on the coolest in *${count(n(v.warm_count))} of ${count(n(v.cities))}* races`,
-  'most-ran-second-5k-quicker': (v) => `Only *${pct(n(v.slow))}* of 6:00+ finishes ran it quicker; at 3:00–3:30, ${pct(n(v.peak))} did`,
+  'warm-mornings-reshuffle': (v) => `The order changed more after 20K on the warmest than the coolest in *${count(n(v.warm_count))} of ${count(n(v.cities))}* races`,
+  'most-ran-second-5k-quicker': (v) => `Only *${pct(n(v.slow))}* of 6:00+ finishes ran a quicker second 5K; at 3:00–3:30, ${pct(n(v.peak))} did`,
   'second-20k-quicker-by-city': (v) => `*${pct(n(v.top))}* in ${v.top_city}, ${pct(n(v.ny))} in New York`,
   'every-new-york-in-the-data': (v) => `*${count(n(v.all16))}* records linked by name finished ${n(v.top)}+ of ${n(v.n_eds)}`,
 };

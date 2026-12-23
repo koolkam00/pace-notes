@@ -75,7 +75,7 @@ export default function ReplayFrame({ race, clock, finished, view, poster, canva
               drawn, not only counted (the sample need not hold the winner, whose lane is the top one). */}
           {moment && view === 'field' ? (
             <span className={`replay-first${momentOn ? '' : ' is-off'}`} style={{ left: `${(fieldX(MARATHON) * 100).toFixed(2)}%`, top: `${(FIELD_BOX.top * 100).toFixed(2)}%` }} aria-hidden="true">
-              <s /><b>1st</b>
+              <s /><b>First finisher</b>
             </span>
           ) : null}
           {mark && view === 'field' ? (
@@ -92,7 +92,7 @@ export default function ReplayFrame({ race, clock, finished, view, poster, canva
       {view === 'field' ? (
         <div className="replay-mats" aria-hidden="true">
           {[0, 10, 20, 30].map((km) => <span key={km} style={{ left: `${(fieldX(km) * 100).toFixed(2)}%` }}>{km ? `${km}K` : 'Start'}</span>)}
-          <span className="is-finish">Finish</span>
+          <span className="is-finish" style={{ '--at': `${(fieldX(MARATHON) * 100).toFixed(2)}%` } as CSSProperties}>Finish</span>
         </div>
       ) : null}
       {moment ? <p className={`replay-moment${momentOn ? '' : ' is-off'}`}>{typeof moment === 'string' ? withEm(moment) : <ByUnits mi={withEm(moment.mi)} km={withEm(moment.km)} />}</p> : null}

@@ -18,7 +18,7 @@ export const CHARTS_COURSES_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'every-race-has-its-minute': {
-    title: 'The finish rush lands just before round times',
+    title: 'Races peak just before round times',
     takeaway: (v) => ({
       guard: n(v.bk) >= 0.7 * n(v.bn) && n(v.vk) >= 0.7 * n(v.vn) && n(v.vn) >= 3 && n(v.n_min) >= 100,
       headline: `Berlin's busiest finish minute fell *just before ${time(n(v.bmark), 'h:mm')}* in ${n(v.bk)} of ${n(v.bn)} editions, Valencia's just before ${time(n(v.vmark), 'h:mm')} in ${n(v.vk)} of ${n(v.vn)}.`,
@@ -34,7 +34,7 @@ export const CHARTS_COURSES_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'how-spread-out-each-race-is': {
-    title: 'Of seven races, London’s finishes spread widest',
+    title: 'London’s field spread widest of seven',
     takeaway: (v) => ({
       guard: n(v.top_iqr) > 1.5 * n(v.low_iqr),
       headline: `In the typical edition, the middle half of finishes spanned *${minutes(v.top_iqr)} minutes* in ${v.top}, against only ${minutes(v.low_iqr)} in ${v.low}.`,
@@ -42,7 +42,7 @@ export const CHARTS_COURSES_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'races-that-warmed-up': {
-    title: 'More warming after the start, more slowdowns',
+    title: 'More warming, more slowdowns',
     takeaway: (v) => ({
       guard: n(v.gap) > 0.03 && n(v.most) > 0.02 && n(v.least) < -0.02 && n(v.most) === n(v.high) && n(v.least) === n(v.low),
       headline: `At similar start temperatures, sustained slowdown ran *${points(v.most)} above* the race’s usual share on days warming most, ${Math.round(Math.abs(n(v.least)) * 100)} below on days warming least.`,

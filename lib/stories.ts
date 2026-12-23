@@ -133,7 +133,7 @@ export const STORIES: StoryDefinition[] = [
     get seoDescription() {
       const types = pacingTypes();
       const top = getNugget('types.top');
-      const lead = top.guard ? `${Math.round(Number(top.values.share) * 100)}% of finishes were ${top.values.first}s or ${top.values.second}s: ` : '';
+      const lead = top.guard ? `${top.figure?.value}% of finishes ${(top.key ?? '').replace(/\u00a0/g, ' ')}: ` : '';
       return `${lead}${types ? `${types} ` : ''}pacing types from 5 km splits, and which one your splits match.`.replace(/^./, (c) => c.toUpperCase());
     } },
   { slug: 'round-numbers', file: 'finish-times.json', number: '02', kicker: 'Round numbers',

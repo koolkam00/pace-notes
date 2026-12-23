@@ -7,7 +7,7 @@ import type { Metadata } from 'next';
 import { getInsightsManifest } from './insights-server';
 import { absoluteUrl, assertCleanPath, movedTo, sitemapEntries } from './seo-routes';
 import { DEFAULT_OG_IMAGE, ogImageFor } from './og-paths';
-import { chapterNumber, placeOf } from './chapters';
+import { chapterLine, placeOf } from './chapters';
 
 export { SITE_URL, absoluteUrl } from './seo-routes';
 export { DEFAULT_OG_IMAGE } from './og-paths';
@@ -140,12 +140,12 @@ export function breadcrumbs(items: Crumb[]) {
 }
 
 /**
- * The chapter crumb of a page in the race (the redesign spec, section 6.8): "Chapter 06 · The finish line", linked to the
+ * The chapter crumb of a page in the race (the redesign spec, section 6.8): "Chapter 6 · The finish line", linked to the
  * contents, where every chapter is listed (a breadcrumb URL cannot carry the chapter's #anchor). Null outside the race.
  */
 export function chapterCrumb(path: string): Crumb | null {
   const place = placeOf(path);
-  return place ? [`Chapter ${chapterNumber(place.chapter)} · ${place.chapter.title}`, '/research'] : null;
+  return place ? [chapterLine(place.chapter), '/research'] : null;
 }
 
 /**

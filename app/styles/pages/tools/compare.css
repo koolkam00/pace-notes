@@ -2,7 +2,7 @@
    share, then the crowd it stands in. Every class here is prefixed cmp-. Imported by app/tools/compare/layout.tsx. */
 
 /* ---------- The page: the title, then the field, with nothing between ---------- */
-.cmp-page .tool-header { gap: var(--s-2); padding-bottom: var(--s-3); }
+.cmp-page .tool-header { padding-bottom: var(--s-3); }
 .cmp-root.tool-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .cmp-root > *, .cmp-side > * { min-width: 0; }
 /* Under 900 px the side column is no box of its own; its second copy of the course sentence and door is the one after the answer. */

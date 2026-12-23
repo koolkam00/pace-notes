@@ -17,7 +17,7 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'younger-finishes-slowed-more': {
-    title: "Older men's finishes slowed down less often",
+    title: 'Older men had fewer slowdowns',
     takeaway: (v) => ({
       guard: n(v.young) > n(v.old) + 0.08 && n(v.mono_cols) >= n(v.cols) - 1 && n(v.mono_signal) === 1,
       headline: `Among men's 4:00–4:30 finishes, the sustained slowdown share fell from ${pct(n(v.young))} under 30 to *${pct(n(v.old))}* at 70–79.`,
@@ -33,12 +33,12 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'sixties-beat-the-young-median': {
-    title: "Men's 60–64: over a fifth beat the 25–34 median",
+    title: 'At 60–64, a fifth beat the young median',
     // The title while the guard fails (November 14, 2026: it fails on the combined release; the reading and its
     // guard are unchanged and return when the data meet them).
     neutral: "Men's finishes against the 25–34 median",
     takeaway: (v) => ({
-      // The title says "over a fifth": the guard holds the share between a fifth and a quarter.
+      // The title says "a fifth": the guard holds the share between a fifth and a quarter.
       // November 19, 2026 (pace-notes-marathon-half-20261113-1113): the exact-age races are six, not five: Los Angeles and
       // Oklahoma City record exact ages and Auckland has no counted edition. The pin moves to the count the data give
       // (lead's ruling on the eleven fallbacks: a typed count, not a judgment of the claim); the headline names the races
@@ -51,7 +51,7 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'even-pace-paradox': {
-    title: 'At the same finish time, more women pace evenly',
+    title: 'Women pace evenly more often than men',
     takeaway: (v) => ({
       guard: n(v.ratio) > 1.5 && n(v.weight) >= 100 && n(v.women_pooled) < n(v.men_pooled),
       headline: `At the same finish time, *${pct(n(v.women), 1)}* of women's finishes were even-paced against ${pct(n(v.men), 1)} of men's.`,
