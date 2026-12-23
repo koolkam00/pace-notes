@@ -554,7 +554,7 @@ for (const page of pages) {
       for (const at of used) if (at.startsWith('/og/charts/') && !WORDS_CARDS.has(at)) fail('share-card', where, `its share card is withdrawn, but its image is ${at}`);
     }
   }
-  // Every other page under /courses (a course that lists its editions, a results page) has no card and still ends on
+  // Every other page under /courses (a course that lists its editions, a results page) has no card and still has
   // the share row, with no image to save (December 19, 2026: 37 of 63 course pages had no way to send the page).
   else if (/^\/courses\/[^/]+$/.test(page.path) && !page.notFound && page.html.includes('class="course-page')) {
     const rows = (page.html.match(/data-share-row/g) || []).length;
@@ -569,6 +569,20 @@ for (const page of pages) {
     const saves = [...page.html.matchAll(/<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '').join(', ');
     if (saves !== want) fail('share-card', where, `"Save image" links ${saves || 'nothing'}, not ${want || 'nothing'}`);
   }
+  // 2026-12-23, review round 4: a course page is shared from directly under its opening panel, not from 5,000 px down.
+  if (/^\/courses\/[^/]+$/.test(page.path) && !page.notFound && page.html.includes('class="course-page')) {
+    const beats = [...page.html.matchAll(/<section class="([^"]*)"/g)].map((m) => m[1]);
+    const at = beats.indexOf('share');
+    if (at < 1 || !/\bcourse-top\b/.test(beats[at - 1])) fail('share-card', where, 'its share row does not stand directly under the opening panel');
+  }
+  // The row to the tables at a page's foot says how many there are, in the words of the fold it opens (2026-12-23).
+  const jump = /<a class="frame-act is-jump" href="#tables">(.*?)<svg/.exec(page.html);
+  const fold = /<details class="values all-numbers[^"]*"[^>]*><summary><span>(.*?)<\/span><span class="values-glyph"/.exec(page.html);
+  if (jump) {
+    const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!fold) fail('share-card', where, 'its "Table" row leads to no fold of tables');
+    else if (words(jump[1]) !== words(fold[1])) fail('share-card', where, `its table row reads "${words(jump[1])}" and the fold at its foot "${words(fold[1])}"`);
+  } else if (fold && /class="page-acts"/.test(page.html) && !/^\/analyses\//.test(page.path)) fail('share-card', where, 'folds its tables at its foot, but the row under its figure does not lead there');
   for (const [key, want] of [['og:image:width', '1200'], ['og:image:height', '630']]) {
     for (const value of page.social[key] || []) if (value !== want) fail('og-image', where, `${key} is ${value}, not ${want}`);
   }

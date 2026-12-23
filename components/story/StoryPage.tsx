@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { joinRanges } from '@/components/ui/keepTogether';
 import Reading, { type Figure } from '@/components/ui/Reading';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
@@ -81,7 +81,10 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
   // next card; an analysis or an explainer drawn with this shell has no tool row. Its row of actions stands under its
   // lead figure (StoryHero).
   const story = path.startsWith('/stories/') ? STORIES.find((s) => `/stories/${s.slug}` === path) : undefined;
-  const body = <>{children}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} />{story ? <RelatedTool slug={story.slug} /> : null}</>;
+  // The row under the opener names how many tables the fold at the foot holds.
+  const tables = numbers.filter(Boolean).length;
+  const flow = Children.map(children, (c) => (isValidElement(c) && c.type === StoryHero ? cloneElement(c as ReactElement<{ tables?: number }>, { tables }) : c));
+  const body = <>{flow}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} />{story ? <RelatedTool slug={story.slug} /> : null}</>;
   return (
     <div className={`story-page with-rail${className ? ` ${className}` : ''}`} {...readingAttrs(path)}>
       <ChapterRail path={path} />
@@ -100,7 +103,7 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
  * place (the pacing types' continuation of the home page's guess). With no figure, sentence or instrument (the race
  * replay, whose replay is its reading), the hairline under the H1 goes too, so the H1 sits straight over the children.
  */
-export function StoryHero({ path, title, dek, figure, figures, variant, unitLine, sentence, instrument, fallback, stacked = false, label = 'The reading', id, crumbs, children }: {
+export function StoryHero({ path, title, dek, figure, figures, variant, unitLine, sentence, instrument, fallback, stacked = false, label = 'The reading', id, crumbs, tables, children }: {
   path: string; title: ReactNode; dek?: ReactNode; figure?: Figure; figures?: [Figure, Figure]; variant?: 'figure' | 'pair';
   unitLine?: ReactNode; sentence?: ReactNode; instrument?: ReactNode; fallback?: boolean;
   /** The instrument runs under the figure across the whole column at every width, as on a phone: a scale (a ruler, a
@@ -112,6 +115,8 @@ export function StoryHero({ path, title, dek, figure, figures, variant, unitLine
   id?: string;
   /** The crumbs over the H1: the page's chapter (ChapterCrumbs) by default; a page off the chain (/half) passes its own. */
   crumbs?: ReactNode;
+  /** How many tables the page's fold holds: StoryPage passes it, never a page. */
+  tables?: number;
   children?: ReactNode;
 }) {
   const bare = !figure && !figures && !sentence && !instrument;
@@ -126,7 +131,7 @@ export function StoryHero({ path, title, dek, figure, figures, variant, unitLine
         variant={variant ?? (figures ? 'pair' : 'figure')} figure={figure} figures={figures} unitLine={unitLine}
         sentence={sentence} instrument={instrument} fallback={fallback} stacked={stacked} />
       {children}
-      {shared ? <PageActions path={path} title={shared} /> : null}
+      {shared ? <PageActions path={path} title={shared} tables={tables} /> : null}
     </section>
   );
 }

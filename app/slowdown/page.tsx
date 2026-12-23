@@ -74,7 +74,7 @@ export default function Page() {
             figure={onset.figure ? { ...onset.figure } : undefined}
             unitLine={<>of the {count(total)} <Link href={onset.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdowns</Link></>}
             instrument={<ShareBar segments={segments} labels="each" title="Where they began, share of all sustained slowdowns" label={barLabel} />} />
-          <PageActions path={PATH} title="Sustained slowdown in the marathon" />
+          <PageActions path={PATH} title="Sustained slowdown in the marathon" tables={first ? 1 : 0} />
         </section>
         {first ? (
           <Beat id="history" track="chapter-1" label="Earlier best" title={history}>

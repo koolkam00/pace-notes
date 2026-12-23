@@ -359,8 +359,16 @@
 .frame-kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 .frame-kicker a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .frame-axis-title { margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
-/* The table's row: its own rule over it, the share row's rule under it; the plus sign at the right end. */
-.page-acts { max-width: var(--measure-figure); margin-top: var(--s-4); }
+/* The table's row: its own rule over it, the share row's rule under it; the plus sign at the right end on a phone. From
+   900 px it is the one row of the frame's actions, the share verbs at its right end (share.css) and the mark beside its
+   words. A row that leads to the tables at the page's foot has a down arrow in place of the plus. */
+.page-acts { display: grid; grid-template-columns: minmax(0, 1fr); max-width: var(--measure-figure); margin-top: var(--s-4); }
+.page-acts > .is-lone { grid-area: 1 / 1; justify-self: end; z-index: 1; }
+.page-acts > .frame-act { margin-top: 0; }
+.page-acts > .frame-act:has(~ .is-lone) { border-bottom: 1px solid var(--rule); }
+.page-acts > .share-row:first-child { justify-self: stretch; }
+.frame-act .arrow-icon { flex: none; margin-left: 8px; color: var(--ink-3); }
+.frame-act:hover .arrow-icon { color: var(--ink); }
 .frame-act {
   display: flex; align-items: center; width: 100%; min-height: 52px; margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; text-align: left; cursor: pointer;
   font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1.2; color: var(--ink); white-space: nowrap; text-decoration: none;
@@ -455,9 +463,11 @@
   .viz-frame .cframe-readout { border-bottom: 0; }
   .viz-frame .cframe-readout .readout-value:not(.is-long) { font-size: 3rem; }
   .cframe-fig, .cframe-fig.is-still { grid-column: 2; grid-row: 1 / span 3; margin-top: 12px; }
-  .cframe-wrap > .frame-act { grid-column: 2; grid-row: 4; margin-top: 14px; }
+  .cframe-wrap > .frame-act, .cframe-wrap > .frame-act ~ .share-row { grid-column: 2; grid-row: 4; margin-top: 14px; }
+  .frame-act { border-bottom: 1px solid var(--rule); }
+  .frame-act .frame-glyph { margin-left: 10px; }
+  .page-acts > .frame-act, .page-acts > .frame-act ~ .share-row { grid-area: 1 / 1; }
   .cframe-wrap > .frame-table { grid-column: 2; grid-row: 5; }
-  .cframe-wrap > .share-row { grid-column: 2; grid-row: 6; }
 }
 @media (min-width: 1180px) { .cframe-title { font-size: 2.25rem; } }
 /* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */

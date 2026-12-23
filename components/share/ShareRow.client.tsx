@@ -68,7 +68,8 @@ function useShare({ title, image, imageName }: { title: string; image?: string |
 
 /**
  * The share row (the site-ten spec, section 6), the one form every page shares from: three words in one ruled strip, no
- * icons, across the column on a phone and in cells of 180 px from the column's left edge from 900 px. "Share" hands the page's
+ * icons, across the column on a phone; from 900 px plain words in one ruled row, at the right end of the table's row where
+ * the page has one. One verb alone is a word with no strip round it (share.css). "Share" hands the page's
  * address to the system share sheet and is left out where the browser has none; "Copy link" copies it and says "Link
  * copied" for two seconds; "Save image" saves the page's card (a phone's share sheet puts it in Photos, a desktop
  * downloads it) and says "Saving", then "Saved". A page whose card is withdrawn passes no image and the row offers the
@@ -84,7 +85,7 @@ export default function ShareRow({ title, image, imageName }: {
 }) {
   const { sheet, copy, save, copyWords, saveWords, said, onShare, onCopy, onSave } = useShare({ title, image, imageName });
   return (
-    <div className="share-row" data-share-row>
+    <div className={sheet || image ? 'share-row' : 'share-row is-lone'} data-share-row>
       {sheet ? <button type="button" className="share-verb js-only-act" onClick={onShare}>Share</button> : null}
       <button type="button" className={`share-verb js-only-act${copy === 'done' ? ' is-done' : ''}`} onClick={onCopy}>{copyWords}</button>
       {image ? <a className={`share-verb${save === 'done' ? ' is-done' : ''}`} href={image} download={imageName} aria-disabled={save === 'busy' || undefined} onClick={onSave}>{saveWords}</a> : null}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Arrow from '@/components/ui/Arrow';
 import Button from '@/components/ui/Button';
 import { EditionKey, editionKey, RowTags } from './EditionKey';
@@ -21,7 +22,7 @@ import { CourseSection, Fact } from './Fact';
  * that have pacing figures. Until then it opened on the chapter's kicker and ended on the next chapter's card, the
  * largest thing on a page that had nothing to do with it.
  */
-export default function CourseEditionList({ course }: { course: CourseList }) {
+export default function CourseEditionList({ course, children }: { course: CourseList; /** The page's share row, under the opener. */ children?: ReactNode }) {
   const { race, display, slug, listed } = course;
   const years = listed.map((e) => e.year);
   const span = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0] ?? '');
@@ -43,6 +44,7 @@ export default function CourseEditionList({ course }: { course: CourseList }) {
           <div className="course-top-actions"><Button href="/courses" variant="secondary">Courses with pacing figures</Button></div>
         </div>
       </section>
+      {children}
       <CourseSection id="editions" beat="Editions" title={`${display}, edition by edition`}>
         <EditionKey model={key} />
         {/* The shared table (app/styles/components/table.css): a tier column is text, so it wraps and aligns left. */}

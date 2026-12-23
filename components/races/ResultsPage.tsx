@@ -95,6 +95,8 @@ export default function ResultsPage({ page }: { page: RacePage }) {
           <div className="course-top-actions"><Button href="/tools/plan" block>Plan any marathon</Button></div>
         </div>
       </section>
+      {/* A results page has no card: the row offers Share and Copy link (December 19, 2026). */}
+      <SharePanel path={`/courses/${page.slug}`} title={`${name} | Pace Notes`} label="Share this race" />
       <CourseSection id="editions" beat="Editions" title={`${name}, edition by edition`}>
         <EditionKey model={key} />
         {/* On a phone it keeps three columns (year, median finish, finishes), the middle half on a line under the median. */}
@@ -126,8 +128,7 @@ export default function ResultsPage({ page }: { page: RacePage }) {
           <Button href="/runners" variant="secondary" arrow="right">Find a runner’s results</Button>
         </div>
       </section>
-      {/* A results page has no card: the row offers Share and Copy link (December 19, 2026). */}
-      <CourseOthers><SharePanel path={`/courses/${page.slug}`} title={`${name} | Pace Notes`} label="Share this race" /></CourseOthers>
+      <CourseOthers />
     </div>
   );
 }

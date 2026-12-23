@@ -229,12 +229,9 @@
 .course-door:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .course-door:hover .door-go { transform: translateX(3px); color: var(--ink); }
 .course-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-/* The page's share row closes the foot's list, with the same air over it as under it (components/share/SharePanel.tsx). */
-.course-foot > .share { margin: var(--s-6) 0; }
 @media (min-width: 900px) {
   .course-foot { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: var(--s-8); align-items: start; }
   .course-foot > .course-h2 { max-width: none; font-size: var(--t-sentence); line-height: 1.22; letter-spacing: -.012em; }
-  .course-foot > .share { grid-column: 2; }
   .course-doors-note { margin-top: 0; }
   .course-foot .end-strip { grid-column: 1 / -1; }
 }
