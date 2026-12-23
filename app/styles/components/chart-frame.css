@@ -472,7 +472,6 @@
   .cframe-wrap > .frame-table { grid-column: 2; grid-row: 6; }
   .cframe-wrap > .share-row { grid-column: 2; grid-row: 7; }
 }
-@media (min-width: 1180px) { .cframe-title { font-size: 1.9375rem; } }
-@media (min-width: 1360px) { .cframe-title { font-size: 2.125rem; } }
+@media (min-width: 1180px) { .cframe-title { font-size: clamp(1.9375rem, 2.4vw, 2.125rem); } }
 /* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */
 @container (max-width: 239.98px) { .viz-frame .cframe-readout.has-steps { flex-wrap: wrap; } }
