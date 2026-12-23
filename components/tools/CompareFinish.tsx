@@ -45,6 +45,11 @@ function useFile<T>(name: string | null, sha: string | null) {
   return { data: current?.data ?? null, error: current?.error ?? null, retry };
 }
 
+/** From the ring's centre to a share's words (compare.css, .cmp-you-faster). */
+const LABEL_OFF = 16;
+/** A race's name longer than this many letters may break inside: whole, it would leave "finishes." alone on a phone's last line. */
+const LONG_NAME = 24;
+
 /** The crowd: every finish minute of the picture as a step area, the faster side quiet, the slower side ink, a ring at the time. */
 function Crowd({ dist, minute, said, hint, onPick }: { dist: CompareDist; minute: number; said: string; hint: boolean; onPick: (minute: number) => void }) {
   const drawn = useMemo(() => drawnOf(dist), [dist]);
@@ -84,6 +89,19 @@ function Crowd({ dist, minute, said, hint, onPick }: { dist: CompareDist; minute
     if (!box || box.width <= 0) return;
     onPick(Math.round(from + Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * span));
   };
+  // Each share stands on its own side of the ring while its words fit there; where one does not, both stand on the open side.
+  // The widths are read from the page, so the rule holds at every screen and text size.
+  const quickLabel = useRef<HTMLElement>(null), slowLabel = useRef<HTMLElement>(null);
+  const [room, setRoom] = useState({ plot: 350, quick: 70, slow: 80 });
+  useEffect(() => {
+    const parts = [plot.current, quickLabel.current, slowLabel.current];
+    if (typeof ResizeObserver !== 'function') return;
+    const seen = new ResizeObserver(() => { const [p, a, b] = parts.map((el) => el?.offsetWidth ?? 0); setRoom({ plot: p, quick: a, slow: b }); });
+    parts.forEach((el) => { if (el) seen.observe(el); });
+    return () => seen.disconnect();
+  }, []);
+  const px = (x / 100) * room.plot;
+  const near = pinned ?? (px < room.quick + LABEL_OFF ? 'left' : room.plot - px < room.slow + LABEL_OFF ? 'right' : null);
   const press = useRef<{ x: number; live: boolean } | null>(null);
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button > 0) return;
@@ -125,13 +143,13 @@ function Crowd({ dist, minute, said, hint, onPick }: { dist: CompareDist; minute
           </svg>
           <span className="cmp-needle" style={{ left: `${x}%` }} aria-hidden="true" />
           {/* The ring always stands on its needle: at either edge it overhangs the picture by its radius, inside the page's
-              gutter. Near an edge both shares stand on its open side; with the ring pinned at an edge, the share with nothing drawn is left out. */}
-          <span className={`cmp-you${pinned ? ` is-pinned-${pinned}` : ''}${x < 27 ? ' is-near-left' : ''}${x > 73 ? ' is-near-right' : ''}`} style={{ '--x': `${x}%` } as CSSProperties} aria-hidden="true">
+              gutter. Where a share has no room on its side both stand on the open one; with the ring pinned at an edge, the share with nothing drawn is left out. */}
+          <span className={`cmp-you${pinned ? ` is-pinned-${pinned}` : ''}${near ? ` is-near-${near}` : ''}`} style={{ '--x': `${x}%` } as CSSProperties} aria-hidden="true">
             <i className="cmp-ring" />
             <span className="cmp-you-pair">
-              <b className="cmp-you-faster">{pctWords(s.rest)} faster</b>
+              <b className="cmp-you-faster" ref={quickLabel}>{pctWords(s.rest)} faster</b>
               <i className="cmp-you-dot">·</i>
-              <b className="cmp-you-slower">{pctWords(s.pct)} slower</b>
+              <b className="cmp-you-slower" ref={slowLabel}>{pctWords(s.pct)} slower</b>
             </span>
           </span>
         </div>
@@ -226,6 +244,11 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   const of = s ? `of ${count(s.n)} recorded ${groupFinishes(raceName, sex, age)}.` : '';
   const said = none ? `${kicker}. ${none}` : s ? `${kicker} ${pctWords(s.pct)} ${of}` : '';
 
+  // Text the field cannot use leaves the answer at the last time it could: the message names that time, and the answer goes quiet.
+  const [held, setHeld] = useState(false);
+  const onProblem = useCallback((message: string | null) => setHeld(message !== null), []);
+  const stale = held && minute !== null;
+
   // The hint beside the picture's title goes once the picture has moved the time.
   const [dragged, setDragged] = useState(false);
   const pickMinute = (m: number) => { setDragged(true); setGoal(m * 60); };
@@ -314,11 +337,11 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   );
   // "over 99%" goes to the next line whole.
   const whole = (words: string) => words.replace(/ /g, '\u00a0');
-  const wholeAges = (words: string) => words.replace(/\d+ to \d+/, whole);
-  // A race's name goes to the next line whole ("of 257,269 recorded / Boston Marathon finishes."), and wraps only where it is wider than its column.
+  const wholeAges = (words: string) => words.replace(/aged \d+ (to \d+|and over)/, whole);
+  // A race's name goes to the next line whole ("of 257,269 recorded / Boston Marathon finishes."); a long one breaks inside.
   const named = (words: string) => {
     const i = raceName ? words.indexOf(raceName) : -1;
-    return raceName && i >= 0 ? <>{words.slice(0, i)}<span className="cmp-name">{raceName}</span>{wholeAges(words.slice(i + raceName.length))}</> : wholeAges(words);
+    return raceName && i >= 0 ? <>{words.slice(0, i)}<span className={raceName.length > LONG_NAME ? undefined : 'cmp-name'}>{raceName}</span>{wholeAges(words.slice(i + raceName.length))}</> : wholeAges(words);
   };
   // The neighbours: a ruled pair under the picture on a phone, two ruled rows in the left column from 900 px.
   const neighbours = (place: 'side' | 'flow') => (pair ? (
@@ -340,10 +363,12 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   );
 
   return (
-    <div className="cmp-root tool-workspace">
+    <div className={`cmp-root tool-workspace${stale ? ' is-held' : ''}`}>
       <div className="cmp-side">
         <form className="cmp-form no-print" onSubmit={(e) => e.preventDefault()} aria-label="Your finish">
-          <GoalField className="cmp-goal" label="Marathon finish time" value={goal} onChange={setGoal} result="comparison" rejected={goal === null ? q.t : ''} />
+          <GoalField className="cmp-goal" label="Marathon finish time" value={goal} onChange={setGoal} rejected={goal === null ? q.t : ''} onProblem={onProblem}
+            hint={goal !== null && goal % 60 && minute !== null ? `Compared at ${clock(minute)}, the whole minute` : undefined}
+            problemWords={minute === null ? undefined : `Enter ${fmtGoal(PLAN_GOAL_MIN_S)} to ${fmtGoal(PLAN_GOAL_MAX_S)}. Still showing ${clock(minute)}.`} />
           <div className="cmp-among">
             <p><span>Compared with</span>{raceName ? <><b>{raceName}</b><small>{whoLine(sex, age)}</small></> : <b>{groupParts(sex, age).map((part, k) => <Fragment key={part}>{k ? ' ' : ''}<i>{part}</i></Fragment>)}</b>}</p>
             {wide
@@ -367,7 +392,6 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
                 <p className={`cmp-fig${s.pct.bound ? ' has-bound' : ''}`}>{s.pct.bound ? <span className="cmp-fig-bound">{s.pct.bound}</span> : null}<span className="cmp-fig-value">{s.pct.value}<small>%</small></span></p>
                 <p className="t-sentence cmp-of">{named(of)}</p>
               </div>}
-              {goal % 60 ? <p className="cmp-whole">Compared at the whole minute, {clock(minute)}.</p> : null}
             </div>
             <Crowd dist={dist} minute={minute} said={said} hint={!dragged} onPick={pickMinute} />
             {neighbours('flow')}

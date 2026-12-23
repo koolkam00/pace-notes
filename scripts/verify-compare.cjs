@@ -398,6 +398,15 @@ for (const file of ['app/tools/compare/page.tsx', 'components/tools/CompareFinis
   assert.match(component, /const pair = Boolean\(s && !none && \(quicker \|\| slower\) && !\[quicker, slower\]\.every\(\(n\) => !n \|\| samePct\(n\.pct, s\.pct\)\)\);/, 'The pair is left out when it repeats the figure');
   assert.match(component, /return at\.faster && at\.slower \? \{ minute: m, pct: at\.pct \} : null;/, 'No neighbour at a time with every finish on one side');
   assert.match(component, /title: TITLE, kicker, none,/); assert.match(component, /\{none \? <Link className="cmp-door" href="\/half">/);
+  // 2026-12-23 (review round 5): a share changes sides only where its words do not fit, on the page and in the image; the
+  // message names the time still shown and the answer goes quiet; seconds are explained in the hint, over the picture no more;
+  // no group's words break inside an age band, and no line starts with a separator.
+  assert.match(component, /px < room\.quick \+ LABEL_OFF \? 'left' : room\.plot - px < room\.slow \+ LABEL_OFF \? 'right' : null/, 'A share stays on its own side while it fits');
+  assert.match(fs.readFileSync(path.join(root, 'lib/tools/compare-image.ts'), 'utf8'), /nx - left < width\(parts\[0\]\) \+ off\) .*\n.*right - nx < width\(parts\[1\]\) \+ off\)/, 'The image has the same rule');
+  assert.match(component, /Still showing \$\{clock\(minute\)\}\./); assert.match(component, /stale \? ' is-held' : ''/);
+  assert.match(component, /`Compared at \$\{clock\(minute\)\}, the whole minute`/); assert.ok(!component.includes('cmp-whole'));
+  for (const age of C.COMPARE_AGES.slice(1)) assert.match(C.groupFinishes(null, 'women', age), /aged \d+ (to \d+|and over)$/, `${age}: words the page keeps on one line`);
+  for (const sex of C.COMPARE_SEXES) for (const age of C.COMPARE_AGES) assert.ok(C.groupParts(sex, age).every((part) => !part.startsWith('·')), `${sex}.${age}: no line starts with a dot`);
   assert.ok(!/trackAnalytics|posthog/i.test(component), 'The page sends no event of its own');
   // Review round 1 (2026-12-19): a race with no age band says so in the age choice's place; the picture is a slider
   // whose value text is the answer; the image is made in the browser by a module the page loads on the first press and

@@ -159,22 +159,23 @@ export async function renderCompareImage(m: CompareImage): Promise<Blob> {
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(nx, ry + ring); ctx.lineTo(nx, bottom); ctx.stroke();
   ctx.beginPath(); ctx.arc(nx, ry, ring, 0, 2 * Math.PI); ctx.fillStyle = c.night; ctx.fill(); ctx.lineWidth = 5; ctx.stroke();
-  // As on the page: a share each side of the ring, both on its open side near an edge, and one alone when it is pinned there.
-  const share = (at - from) / span, quiet = `400 28px ${SANS}`, strong = `600 28px ${SANS}`;
+  // As on the page: a share each side of the ring, both on its open side where one has no room on its own, and one alone when it is pinned there.
+  const quiet = `400 28px ${SANS}`, strong = `600 28px ${SANS}`;
   const parts = [
     ...(m.minute < from ? [] : [{ text: m.faster, font: m.minute > to ? strong : quiet, fill: m.minute > to ? c.ink : c.ink2 }]),
     ...(m.minute > to ? [] : [{ text: m.slower, font: strong, fill: c.ink }]),
   ];
+  const width = (p: { text: string; font: string }) => { ctx.font = p.font; return ctx.measureText(p.text).width; };
   const say = (list: typeof parts, from0: number, ends: boolean) => {
-    const width = (p: { text: string; font: string }) => { ctx.font = p.font; return ctx.measureText(p.text).width; };
     const run = list.flatMap((p, i) => (i ? [{ text: ' · ', font: quiet, fill: c.ink2 }, p] : [p]));
     let tx = ends ? from0 - run.reduce((sum, p) => sum + width(p), 0) : from0;
     ctx.textAlign = 'left';
     for (const p of run) { const w = width(p); ctx.fillStyle = p.fill; ctx.fillText(p.text, tx, ry + 10); tx += w; }
   };
-  if (share < 0.27) say(parts, nx + ring + 14, false);
-  else if (share > 0.73) say(parts, nx - ring - 14, true);
-  else { say(parts.slice(0, 1), nx - ring - 14, true); say(parts.slice(1), nx + ring + 14, false); }
+  const off = ring + 14;
+  if (m.minute < from || nx - left < width(parts[0]) + off) say(parts, nx + off, false);
+  else if (m.minute > to || right - nx < width(parts[1]) + off) say(parts, nx - off, true);
+  else { say(parts.slice(0, 1), nx - off, true); say(parts.slice(1), nx + off, false); }
 
   // The address and the reminder.
   ctx.strokeStyle = c.rule;

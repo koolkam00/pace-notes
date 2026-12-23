@@ -22,7 +22,7 @@ export const GOAL_FIELD_HINT = GOAL_HINT;
  */
 export default function GoalField({ label = 'Goal time', note = 'hours : minutes', hint = GOAL_FIELD_HINT, result, ...rest }: {
   label?: ReactNode; note?: ReactNode; hint?: ReactNode;
-} & Pick<TimeFieldProps, 'value' | 'onChange' | 'id' | 'className' | 'error' | 'rejected' | 'result' | 'onProblem' | 'onEditing'>
+} & Pick<TimeFieldProps, 'value' | 'onChange' | 'id' | 'className' | 'error' | 'rejected' | 'result' | 'problemWords' | 'onProblem' | 'onEditing'>
   & Partial<Pick<TimeFieldProps, 'context' | 'min' | 'max' | 'format' | 'stepStart' | 'step' | 'stepNames'>>) {
   return (
     <TimeField big label={label} note={note} hint={hint} result={result} {...MARATHON_GOAL} format={fmtGoal} stepStart={4 * 3600}
