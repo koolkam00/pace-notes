@@ -177,6 +177,13 @@ assert.equal(index.groups, Object.keys(all.groups).length + all.races.reduce((su
   assert.deepEqual([C.widerLine(wide, false, 'all', 'all', 240), C.widerLine(wide, true, 'men', 'all', 240), C.widerLine(wide, true, 'all', 'all', 100)], [null, null, null]);
   assert.equal(C.groupFinishes('Boston Marathon', 'women', '70-89'), 'Boston Marathon finishes by women aged 70 and over');
   assert.equal(C.groupFinishes(null, 'all', '18-29'), 'marathon finishes by runners aged 18 to 29');
+  // 2026-12-23 (review round 4): with no finish faster the answer is a sentence, never "faster than 100%": "this fast" only
+  // when the group has no finish in that minute either. At an end of the scale the group's own finishes past the time are counted.
+  assert.deepEqual([C.noneFaster(dist, 99, null, 'all', 'all'), C.noneFaster(dist, 120, null, 'all', 'all'), C.noneFaster(dist, 121, null, 'all', 'all')], ['No recorded marathon is this fast.', 'No recorded marathon is faster than 2:00.', null]);
+  assert.deepEqual([C.noneFaster(dist, 99, 'Boston Marathon', 'all', 'all'), C.noneFaster(dist, 99, null, 'women', '40-49')], ['No recorded Boston Marathon finish is this fast.', 'No recorded finish by women aged 40 to 49 is this fast.']);
+  assert.deepEqual([C.endLine(dist, 99, null, 'all', 'all'), C.endLine(dist, 121, null, 'all', 'all'), C.endLine(dist, 300, 'Boston Marathon', 'women', 'all')],
+    [null, '2 recorded finishes were faster than 2:01.', '1 recorded Boston Marathon finish by women took 5:00 or longer.']);
+  assert.equal(C.endLine({ n: 1200, after: 0, bins: dist.bins.map((_, i) => (i === 30 ? 1200 : 0)) }, 480, null, 'all', 'all'), 'No recorded finish took 8:00 or longer.');
   // The course line's guard: two different races whose displayed shares differ, neither at an end of the scale.
   const two = { first_minute: 90, races: [{ id: 'a', city: 'A', counts: [[1000]] }, { id: 'b', city: 'B', counts: [[1000]] }], courses: { races: ['a', 'b'], rows: [[0, 800, 1, 300], [0, 1000, 1, 300], [0, 800, 1, 796], [0, 800, 0, 800], [0, 999, 1, 300]] } };
   assert.deepEqual(C.courseLine(two, 90), { hi: { city: 'A', pct: { value: 80, bound: null } }, lo: { city: 'B', pct: { value: 30, bound: null } } });
@@ -283,7 +290,8 @@ if (!skipRecords) {
     figure: `${share(example)}`,
     of: `of ${int(N)} recorded marathon finishes.`,
     faster: `${100 - share(example)}% faster`, slower: `${share(example)}% slower`,
-    middle: `Middle half, ${quart(25)} to ${quart(75)}`,
+    // 2026-12-23 (review round 4): it read "Middle half", which on a site with half marathons names a race.
+    middle: `Middle 50% of finishes, ${quart(25)} to ${quart(75)}`,
     // 2026-12-22 (review round 3): one count for both ends, short enough for one line on a phone; it read "The 2 finishes
     // before 2:00 and the 28,911 from 7:00 on are counted, not drawn.".
     cap: `Also counted: ${int(before + from7)} finishes ${before ? 'outside 2:00 to 7:00' : 'from 7:00 on'}.`,
@@ -306,11 +314,31 @@ if (!skipRecords) {
     }
   }));
   assert.ok(wider > 0); ok();
+  // 2026-12-23 (review round 4): the sentence at an end of the scale and the one in the figure's place, recounted from the
+  // records for every all-races group at every minute the field takes: exactly one of the two, by whether a finish is faster.
+  let noneAt = 0;
+  C.COMPARE_SEXES.forEach((sex, si) => C.COMPARE_AGES.forEach((age, ai) => {
+    const values = Float64Array.from(allCells[si * 7 + ai]).sort(), g = all.groups[`${sex}.${age}`];
+    const by = C.groupFinishes(null, sex, age).replace('marathon finishes', '');
+    for (let minute = FIRST; minute <= LAST + 1; minute++) {
+      const slower = slowerFrom(values, minute), faster = values.length - slower, where = `${sex}.${age} at ${clock(minute)}`;
+      const none = C.noneFaster(g, minute, null, sex, age), end = C.endLine(g, minute, null, sex, age);
+      if (!faster) {
+        noneAt++;
+        assert.equal(none, `No recorded ${sex === 'all' && age === 'all' ? 'marathon' : `finish${by}`} is ${values[0] < (minute + 1) * 60 ? `faster than ${clock(minute)}` : 'this fast'}.`, where); assert.equal(end, null, where);
+        continue;
+      }
+      assert.equal(none, null, where);
+      const slow = slower <= faster, count = slow ? slower : faster, noun = count < 2 ? 'finish' : 'finishes';
+      assert.equal(end, `${count ? int(count) : 'No'} recorded ${noun}${by} ${slow ? `took ${clock(minute)} or longer` : `${count === 1 ? 'was' : 'were'} faster than ${clock(minute)}`}.`, where);
+    }
+  }));
+  assert.ok(noneAt > 0); ok();
   // The helpers give the same words.
   const dist = all.groups['all.all'], s = C.standing(dist, example), mid = C.middleHalf(dist), line = C.courseLine(all, example);
   assert.equal(`${s.pct.value}`, expected.figure); assert.equal(s.pct.bound, null);
   assert.equal(`${C.pctWords(s.rest)} faster`, expected.faster); assert.equal(`${C.pctWords(s.pct)} slower`, expected.slower);
-  assert.equal(`Middle half, ${C.clock(mid.q25)} to ${C.clock(mid.q75)}`, expected.middle);
+  assert.equal(`Middle ${C.MIDDLE_SHARE}% of finishes, ${C.clock(mid.q25)} to ${C.clock(mid.q75)}`, expected.middle);
   assert.deepEqual(C.undrawn(dist), { before, after: from7 });
   assert.equal(`The same ${C.clock(example)} is ahead of ${C.pctWords(line.hi.pct)} of finishes in ${line.hi.city} and ${C.pctWords(line.lo.pct)} in ${line.lo.city}.`, expected.courses);
   // The /tools row and the home page quote the same share for the same time (lib/index/rows.ts shareAfterGoal).
@@ -365,6 +393,11 @@ for (const file of ['app/tools/compare/page.tsx', 'components/tools/CompareFinis
   assert.match(component, /aria-live="polite" aria-atomic="true"/, 'The answer is announced whole');
   // The floor's number is method text and lives on /methodology (rule 15; verify-tools); the sheet only says why a choice is off.
   assert.match(component, /const UNDER = 'Too few finishes';/); assert.equal(MIN, 100, 'The floor the data applies');
+  // 2026-12-23 (review round 4): the neighbours are left out wherever each repeats the figure's share, bounded or not, and
+  // where the sentence stands in the figure's place; that sentence is the image's too, and its door is the half marathon's.
+  assert.match(component, /const pair = Boolean\(s && !none && \(quicker \|\| slower\) && !\[quicker, slower\]\.every\(\(n\) => !n \|\| samePct\(n\.pct, s\.pct\)\)\);/, 'The pair is left out when it repeats the figure');
+  assert.match(component, /return at\.faster && at\.slower \? \{ minute: m, pct: at\.pct \} : null;/, 'No neighbour at a time with every finish on one side');
+  assert.match(component, /title: TITLE, kicker, none,/); assert.match(component, /\{none \? <Link className="cmp-door" href="\/half">/);
   assert.ok(!/trackAnalytics|posthog/i.test(component), 'The page sends no event of its own');
   // Review round 1 (2026-12-19): a race with no age band says so in the age choice's place; the picture is a slider
   // whose value text is the answer; the image is made in the browser by a module the page loads on the first press and

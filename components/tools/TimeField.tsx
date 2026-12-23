@@ -137,7 +137,10 @@ export default function TimeField({
 
   const send = (s: number | null) => { if (s !== seen.current) { seen.current = s; onChange(s); } };
   const reading = read(text);
-  const usable = reading.problem === null || (optional && reading.problem === 'empty');
+  // The goal field emptied is not a wrong entry: its time stays in use, shown as the placeholder, and comes back when the
+  // field is left (review of December 23, 2026). Text that cannot be read, or lies outside the range, still has the message.
+  const kept = (problem: string | null) => big && !optional && value !== null && problem === 'empty';
+  const usable = reading.problem === null || (optional && reading.problem === 'empty') || kept(reading.problem);
   // The goal field's message is the range alone, on one line: the answer under it already names the time it shows
   // (the site-ten spec, section 2; review of December 19, 2026).
   const problem = usable ? null : timeProblem({ what: pace ? 'pace' : 'time', min, max, format: formatRange ?? show, result, kept: value !== null && !big });
@@ -149,7 +152,7 @@ export default function TimeField({
     if (!own) return;
     window.clearTimeout(commitTimer.current);
     const r = read(typed);
-    if (r.seconds !== null) { setText(show(r.seconds)); setOwn(false); send(r.seconds); } else if (optional && r.problem === 'empty') send(null);
+    if (r.seconds !== null) { setText(show(r.seconds)); setOwn(false); send(r.seconds); } else if (kept(r.problem) && value !== null) { setText(show(value)); setOwn(false); } else if (optional && r.problem === 'empty') send(null);
   };
   const press = (delta: number) => {
     window.clearTimeout(commitTimer.current);
