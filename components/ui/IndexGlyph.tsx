@@ -75,7 +75,7 @@ function draw(g: Glyph): JSX.Element {
         {g.ref !== undefined ? <path className="ig-needle" d={`M${r(x(g.ref))} 0V${H}`} /> : null}</>;
     }
     case 'stack': {
-      const n = g.rows.length, full = Math.max(...g.rows.map((row) => row.reduce((a, b) => a + b, 0)), 1e-9), gap = n > 3 ? 2 : 4, each = Math.min(BAR + gap, (H - 2) / n), top = (H - each * n) / 2;
+      const n = g.rows.length, full = Math.max(...g.rows.map((row) => row.reduce((a, b) => a + b, 0)), 1e-9), gap = n > 3 ? 2 : 4, each = Math.min(BAR + gap, (H - 2) / n), top = n === 1 ? 2 - gap / 2 : (H - each * n) / 2; // one bar hangs from the top, level with the title's first line
       const marks = g.rows.flatMap((row, i) => {
         let at = 0;
         return row.map((v, k) => { const x0 = (at / full) * W; at += v; const w = (v / full) * W; return { tone: g.tones[k], d: w > 0.4 ? rect(x0 + 0.5, top + i * each + gap / 2, Math.max(0.5, w - 1), each - gap) : '' }; });

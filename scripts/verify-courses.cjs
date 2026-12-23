@@ -1580,21 +1580,22 @@ if (html) {
     const secondWant = [...resultsNamed].map((r) => ({ key: r.name, slug: r.slug })).sort((a, b) => a.key.localeCompare(b.key)).map((r) => r.slug);
     check(JSON.stringify(secondOrder) === JSON.stringify(secondWant), where, `the second list is not the results pages, A–Z: ${secondOrder.join(', ')}`);
     // The counts the page prints are the lists' own rows, and they add up to every race with a page. 2026-12-22: the headings
-    // say how many and what of in words ("26 courses, start to finish"; "Full course pages 26" named our templates), and
+    // say how many and what their pages hold (2026-12-23: "26 courses with full pacing"; "start to finish" did not say what sets them apart), and
     // the dek says what a page shows, so it holds no count.
     const h2s = [...markup(full).matchAll(/<h2[^>]*class="courses-h2"[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => textOf(m[1]).replace(/\s+/g, ' ').trim());
     const everyRace = F.count(N.getNugget('courses.index').values.races);
-    check(JSON.stringify(h2s) === JSON.stringify([`${order.length} courses, start to finish`, `${secondOrder.length} more races and their median finish`, `Every marathon ${everyRace}`]), where, `the lists' headings read ${JSON.stringify(h2s)}; their rows ${order.length}, ${secondOrder.length} and ${everyRace}`);
+    check(JSON.stringify(h2s) === JSON.stringify([`${order.length} courses with full pacing`, `${secondOrder.length} more races with finish times`, `Every marathon ${everyRace}`]), where, `the lists' headings read ${JSON.stringify(h2s)}; their rows ${order.length}, ${secondOrder.length} and ${everyRace}`);
     check(order.length + secondOrder.length + LIST_CITIES.length === RACE_PAGES.length, where, `the lists hold ${order.length} + ${secondOrder.length} and ${LIST_CITIES.length} without finish times of ${RACE_PAGES.length} pages`);
     // The figure has a label in the words of its sort at the head of every column (three in the markup, the style sheet shows
     // as many as there are columns; read out once), and no chapter plate or reading bar. 2026-12-22: one label over the
     // last of three columns left two unlabelled; "sustained slowdown" links its definition in the line over the list.
-    check(/<p class="course-index-head"><span>Median finish<\/span><span aria-hidden="true">Median finish<\/span><span aria-hidden="true">Median finish<\/span><\/p>/.test(markup(full)), where, 'no label at the head of each column over the median finish');
+    // 2026-12-23: and what the small line counts at the left ("10 years" alone read as the race's age), on both lists.
+    check((markup(full).match(/<p class="course-index-head"><span><i>Years of results<\/i> <b>Median finish<\/b><\/span><span aria-hidden="true"><i>Years of results<\/i> <b>Median finish<\/b><\/span><span aria-hidden="true"><i>Years of results<\/i> <b>Median finish<\/b><\/span><\/p>/g) ?? []).length === 2, where, 'no label at the head of each column of both lists over the years and the median finish');
     check(!/data-reading=|class="chapter-end"|reading-crumbs/.test(markup(full)), where, 'an index page carries the chapter plate, the reading bar or the chapter foot');
-    // 2026-12-22 (round 3): a course without a route leaves its slot empty: letters are not a shape, and none is invented.
+    // 2026-12-23: a course without a route says so in the picture's place (the slot was empty and read as a picture that failed to load); none is invented, so a course has the words exactly when it has no route.
     for (const city of PAGE_CITIES) {
       const cell = /<span class="course-index-face">([\s\S]*?)<\/span><span class="course-index-name">/.exec(rows.get(slugOf(city)) ?? '')?.[1];
-      check(cell === '' || /^<svg\b[^>]*class="route-face/.test(cell ?? ''), where, `the ${city} row's face is neither its route nor empty: ${String(cell).slice(0, 80)}`);
+      check(geometry.some((g) => g.city === city) ? /^<svg\b[^>]*class="route-face/.test(cell ?? '') : cell === '<small class="course-index-none">No map</small>', where, `the ${city} row's face is neither its route nor "No map": ${String(cell).slice(0, 80)}`);
     }
     check(!/<ol class="course-index is-foot"/.test(markup(full)), where, 'the A–Z list sets the fewer-edition courses apart');
     const fewMarked = [...(index?.[1] ?? '').matchAll(/<li class="is-few"><a\b[^>]*href="\/courses\/([^"?#]+)/g)].map((m) => m[1]).sort();

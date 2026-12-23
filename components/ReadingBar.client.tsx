@@ -83,7 +83,7 @@ export default function ReadingBar() {
   return (
     <div ref={bar} className="reading-bar" aria-hidden="true">
       <div className="container reading-bar-row">
-        <span className="reading-bar-place">{page.marker ? <span className="marker-badge">{page.marker}</span> : null}<span className="reading-bar-short">{page.short}</span></span>
+        <span className="reading-bar-place">{page.marker ? <span className={`marker-badge${isNaN(+page.marker) ? '' : ' is-no'}`}>{page.marker}</span> : null}<span className="reading-bar-short">{page.short}</span></span>
         <span ref={left} className="reading-bar-left" />
       </div>
       <span className="reading-bar-line">
