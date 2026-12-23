@@ -535,7 +535,7 @@ function ResultCard({ match, units, tUnit, hw, centre, winText, refText, refTone
     const other = refTone === 'Reference window' ? `${refText} mornings` : refTone.toLowerCase();
     figure = (
       <>
-        <span>{pctShare(row.sd)}</span>
+        <span>{pctShare(row.sd).slice(0, -1)}<span className="big-number-unit is-sign">%</span></span>
         {/* "Yours" is the visitor's own forecast: the example's morning is named by its temperature (critic round 5). */}
         <small>of finishes at {inBand} had a <SlowdownTerm /> on mornings like {isExample ? yourTemp : 'yours'}{ref && !same ? <>; {pctShare(ref.sd)} on {other}</> : null}.</small>
       </>

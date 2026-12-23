@@ -52,6 +52,14 @@
   .qrace-body.has-cutoffs > #standards { grid-column: 2; grid-row: 1 / span 3; }
 }
 
+/* The sentence, then its strip's readout: 24 px, as on a chart page. */
+.qrace-cutoffs > .viz-frame { margin-top: var(--s-2); }
+
+/* On a phone the badge and the date share the first line and the race's own page stands straight under them, its 44 px
+   target holding the air. */
+@media (max-width: 599.98px) {
+  .qrace-provenance { row-gap: 0; }
+}
 /* On a phone each fact sits under its name, left-aligned: several are phrases, not figures. */
 @media (max-width: 599.98px) {
   .qrace-glance > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }

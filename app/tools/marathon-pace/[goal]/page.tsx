@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { PILEUP_RATIO } from '@/lib/tools/goal-facts';
 import { notFound } from 'next/navigation';
-import ChainFrame from '@/components/ChainFrame';
 import ChartFrame from '@/components/viz/ChartFrame';
 import Plot, { Baseline } from '@/components/viz/Plot';
 import Axis from '@/components/viz/Axis';
@@ -201,9 +200,10 @@ export default function GoalPacePage({ params }: { params: { goal: string } }) {
   const pileup = bunching ? pileupFigure(minute, bunching) : null;
   const halfBefore = halfBeforeFor(minute);
 
-  // In the chain's frame (the chapter rail from 1180 px), as every page with a chapter crumb is (critic round 5).
+  // A tool page like the others, under its parent's name, the pace chart (December 23, 2026, review round 5: the chapter
+  // rail beside it said the page was a research chapter while the header and the way back said Tools).
   return (
-    <ChainFrame path={goalPagePath(minute)}><div className="tool-page goal-pace-page">
+    <div className="tool-page goal-pace-page">
       {/* No header badge: the splits card is a plain calculation, and the observed beats below carry the one badge. */}
       <ToolPageHeader path={goalPagePath(minute)} title={`${label} marathon pace`}
         trail={[['Marathon pace chart', '/tools/marathon-pace-chart'], [`${label} marathon pace`]]}
@@ -214,6 +214,6 @@ export default function GoalPacePage({ params }: { params: { goal: string } }) {
         <GoalPaceBody goal={minute} observed={observed} bunching={bunching} peers={peers} pileup={pileup?.figure ?? null} pileupTable={pileup?.table ?? null} how="/methodology#tools-goal-pages" halfBefore={halfBefore ? <HalfBefore goal={halfBefore} /> : null} />
       </div>
       <ToolEnd path={goalPagePath(minute)} />
-    </div></ChainFrame>
+    </div>
   );
 }

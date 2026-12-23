@@ -39,13 +39,13 @@ type Ctx = CanvasRenderingContext2D;
 
 /**
  * Text with tracking, drawn glyph by glyph so every browser spaces it the same (canvas letter-spacing is not in every
- * Safari). `fixed` gives every digit one advance, the widest digit's, and any other sign (the colon) its own, narrower
+ * Safari). `colon` is the room added on either side of a clock's colon. `fixed` gives every digit one advance, the widest digit's, and any other sign (the colon) its own, narrower
  * one: lining figures that hold their columns. Set from the left, the first digit's ink starts at `x`, under its heading.
  */
-function tracked(ctx: Ctx, text: string, x: number, y: number, tracking: number, align: 'left' | 'right' = 'left', fixed = false): number {
+function tracked(ctx: Ctx, text: string, x: number, y: number, tracking: number, align: 'left' | 'right' = 'left', fixed = false, colon = 0): number {
   const digit = fixed ? Math.max(...'0123456789'.split('').map((d) => ctx.measureText(d).width)) : 0;
   const chars = Array.from(text);
-  const widths = chars.map((c) => (fixed && /\d/.test(c) ? digit : ctx.measureText(c).width));
+  const widths = chars.map((c) => (fixed && /\d/.test(c) ? digit : ctx.measureText(c).width + (c === ':' ? 2 * colon : 0)));
   const total = widths.reduce((a, b) => a + b, 0) + tracking * (chars.length - 1);
   let at = align === 'right' ? x - total : x - (chars.length ? (widths[0] - ctx.measureText(chars[0]).width) / 2 : 0);
   ctx.textAlign = 'left';
@@ -75,7 +75,7 @@ export function drawPaceCard(ctx: Ctx, model: PaceCardModel, look: CardLook): vo
   ctx.font = `500 36px ${SANS}`;
   const unitW = ctx.measureText(`/${model.unit}`).width + 8;
   ctx.font = `660 76px ${FIGURE}`;
-  const avgW = tracked(ctx, model.average, RIGHT - unitW, HEAD_Y + 110, -2.3, 'right');
+  const avgW = tracked(ctx, model.average, RIGHT - unitW, HEAD_Y + 110, -.8, 'right', false, 2);
   ctx.fillStyle = c.ink2;
   ctx.font = `500 36px ${SANS}`;
   ctx.textAlign = 'right';
@@ -112,7 +112,9 @@ export function drawPaceCard(ctx: Ctx, model: PaceCardModel, look: CardLook): vo
 
   model.rows.forEach((row, i) => {
     const y = mid(i);
-    if (i < last && !model.rows[i + 1].half) { ctx.fillStyle = c.rule; ctx.fillRect(LEFT, top + (i + 1) * ROW_H - 2, RIGHT - LEFT, 2); }
+    // Beside a pace column halfway is a lighter marker inside its stretch; with none it is a row like the others.
+    const light = row.half && !model.even;
+    if (i < last && !(model.rows[i + 1].half && !model.even)) { ctx.fillStyle = c.rule; ctx.fillRect(LEFT, top + (i + 1) * ROW_H - 2, RIGHT - LEFT, 2); }
     // The mat's mark on the line: a tick, an open ring at halfway, a filled dot at the finish.
     if (row.half || row.finish) {
       ctx.beginPath();
@@ -124,21 +126,22 @@ export function drawPaceCard(ctx: Ctx, model: PaceCardModel, look: CardLook): vo
       ctx.fillStyle = c.ink;
       ctx.fillRect(LEFT, y - 2.5, 31, 5);
     }
-    ctx.fillStyle = row.half ? c.ink2 : c.ink;
-    ctx.font = row.half ? `500 42px ${SANS}` : `650 50px ${SANS}`;
+    ctx.fillStyle = light ? c.ink2 : c.ink;
+    ctx.font = light ? `500 42px ${SANS}` : `650 50px ${SANS}`;
     ctx.textAlign = 'left';
-    ctx.fillText(row.name, NAME_X + (row.half ? 24 : 0), y + (row.half ? 15 : 18));
+    ctx.fillText(row.name, NAME_X + (light ? 24 : 0), y + (light ? 15 : 18));
     if (row.pace) {
       ctx.fillStyle = c.ink2;
       ctx.font = `500 42px ${SANS}`;
       tracked(ctx, row.pace, PACE_X, y + 15, -1, 'left', true);
     }
-    ctx.fillStyle = row.finish ? c.signal : row.half ? c.ink2 : c.ink;
+    ctx.fillStyle = row.finish ? c.signal : light ? c.ink2 : c.ink;
     // One figure, each digit on its own advance, set to the right edge (December 22, 2026, review round 3: every digit on
-    // the widest one's advance left "2:21:42" and "56:01" in loose pieces round each 1).
-    const size = (model.even ? 96 : 82) * (row.half ? .78 : 1);
-    ctx.font = `${row.half ? 560 : 660} ${size}px ${FIGURE}`;
-    tracked(ctx, row.clock, RIGHT, y + size * .354, -size * .03, 'right');
+    // the widest one's advance left "2:21:42" and "56:01" in loose pieces round each 1). Tracked as the page's table is,
+    // with room at the colons, for a glance at arm's length (review round 5: -3% closed a clock into one block).
+    const size = (model.even ? 96 : 82) * (light ? .78 : 1);
+    ctx.font = `${light ? 560 : 660} ${size}px ${FIGURE}`;
+    tracked(ctx, row.clock, RIGHT, y + size * .354, -size * .01, 'right', false, size * .03);
   });
 
   // Foot: the mark and the address, centred.

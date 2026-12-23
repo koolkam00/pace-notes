@@ -564,3 +564,5 @@ Word for word, in "Components" ("Share", "The share cards" and "Compare your fin
 > The portrait card has one sentence size, 60 px, and one step down, 52 px, for a sentence that would run past four lines; the drawing gives way (to four fifths of its size), then the figure. No label may stand on another, on a dot or on a line of data:
 >
 > set the page's name in the H1's cut from the top left,
+
+Changed on December 23, 2026 (review round 5 of the site-ten programme, the planner and the tools): a goal page is a tool page under the marathon pace chart, with no chapter rail, so `components/ChainFrame.tsx` is gone and only stories, analyses and the chapter hubs carry the rail; a `.term-link` in a tool page keeps a 1 px dotted underline at every type size; a percent sign beside a figure is `.big-number-unit.is-sign` in a tool's panel too.
