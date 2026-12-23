@@ -2,7 +2,7 @@ import { UnitLink as Link } from '@/components/UnitsProvider';
 import PlanFormUnits from './PlanFormUnits';
 import MyRace from '@/components/tools/MyRace';
 import Arrow from '@/components/ui/Arrow';
-import { HOME_GOAL_PROBLEM } from '@/lib/home';
+import { HOME_GOAL_PROBLEMS } from '@/lib/home';
 
 export type HomeCourse = { slug: string; city: string };
 
@@ -46,7 +46,7 @@ export default function HomeDoors({ courses, goal, goalSeconds }: { courses: Hom
             <input id="home-plan-goal" name="goal" inputMode="decimal" autoComplete="off" spellCheck={false} enterKeyHint="go" defaultValue={goal} placeholder={goal} />
           </div>
         </div>
-        <PlanFormUnits goalSeconds={goalSeconds} problemWords={HOME_GOAL_PROBLEM} />
+        <PlanFormUnits goalSeconds={goalSeconds} problemWords={HOME_GOAL_PROBLEMS} />
       </form>
       <ul className="home-door-others">
         <li><Link href="/runners" className="home-door home-door-link">Find a runner<Arrow /></Link></li>
