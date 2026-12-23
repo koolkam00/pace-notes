@@ -252,7 +252,7 @@ function checkTable(slug, table, plot, units) {
   if (drawnShares) drawnShares.forEach((v, i) => { const said = table.rows[i][heads.length - 1]; if (v > 0) ok(!/^0(\.0+)?%$/.test(said), `${where}: ${v} prints as ${said}`); });
   if (plot.form === 'histogram' && ['dmins', 'dpct'].includes(plot.x.fmt)) {
     // Read back, an edge is the bin's own: minutes and seconds, or percent.
-    const back = (t) => { const s = t.replace(/\u2212/g, '-').replace(/ min$/, ''), sign = s.startsWith('-') ? -1 : 1, x = s.replace(/^[+-]/, ''); return sign * (plot.x.fmt === 'dpct' ? Number(x.replace('%', '')) / 100 : x.includes(':') ? Number(x.split(':')[0]) * 60 + Number(x.split(':')[1]) : Number(x) * 60); };
+    const back = (t) => { const s = t.replace(/\u2212/g, '-').replace(/ min$/, ''), sign = s.startsWith('-') ? -1 : 1, x = s.replace(/^[+-]/, ''); return sign * (plot.x.fmt === 'dpct' ? Number(x.replace('%', '')) / 100 : x.includes(':') ? x.split(':').reduce((t, p) => t * 60 + Number(p), 0) : Number(x) * 60); };
     plot.bins.forEach((b, i) => ok(Math.abs(back(table.rows[i][0]) - b.x0) < 1e-6 && Math.abs(back(table.rows[i][1]) - b.x1) < 1e-6, `${where}: "${table.rows[i][0]} to ${table.rows[i][1]}" is not the bin ${b.x0} to ${b.x1}`));
   }
 }
@@ -377,7 +377,7 @@ for (const c of scope(catalog)) {
         // 2026-12-23: found by the column's own head. The table leaves out a series that only marks the drawing and lists age
         // and time bands in their order, so a column's place is no longer its series' place.
         const named = plot.series.find((se) => m.cmp.rest === ` ${otherWords(words.page, se.label)}` && se !== mainSeries(plot));
-        const column = named ? table.columns.findIndex((col) => col.label === named.label) : -1;
+        const column = named ? table.columns.findIndex((col) => typo(col.label) === typo(named.label)) : -1;
         ok(column > 0 && row[column] === m.cmp.lead, `${where}: the comparison's ${m.cmp.lead}${m.cmp.rest} is not that series' number in its row`);
       } else if (m.cmp && form === 'dumbbell') {
         ok(m.cmp.lead === row[1] && m.figure === row[2] && m.cmp.rest === ` ${words.page.read.other}`, `${where}: the comparison's ${m.cmp.lead} is not the row's other value`);

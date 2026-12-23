@@ -195,15 +195,16 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
         const lit = r.tone === 'signal';
         const xa = x(r.a), xb = x(r.b);
         const dir = Math.sign(xb - xa) || 1;
+        // An arrow shorter than its head and its start's dot shrinks both, the head over the dot (chart 84's Boston on a phone).
+        const head = clamp(Math.abs(xb - xa), 5.5, 8);
         return (
           <g key={r.label}>
             <Txt x={0} y={cy + 5} cls={`cx-label ${textTone(r.tone)}`}>{r.label}</Txt>
             {s.arrow ? (
               <g>
-                {/* The start's dot under the arrow, smaller where the two would cover each other (chart 84's Boston on a phone). */}
                 <circle className="tf-quiet" cx={r1(xa)} cy={r1(cy)} r={r1(clamp(Math.abs(xb - xa) - 8, 3, 4.5))} />
-                <line className={`cx-stem ${lit ? 'ts-signal' : 'ts-ink2'}`} x1={r1(xa)} x2={r1(xb - dir * 6)} y1={r1(cy)} y2={r1(cy)} />
-                <path className={lit ? 'tf-signal' : 'tf-ink2'} d={`M${r1(xb)} ${r1(cy)}L${r1(xb - dir * 8)} ${r1(cy - 5)}L${r1(xb - dir * 8)} ${r1(cy + 5)}Z`} />
+                <line className={`cx-stem ${lit ? 'ts-signal' : 'ts-ink2'}`} x1={r1(xa)} x2={r1(xb - dir * (head - 2))} y1={r1(cy)} y2={r1(cy)} />
+                <path className={lit ? 'tf-signal' : 'tf-ink2'} d={`M${r1(xb)} ${r1(cy)}L${r1(xb - dir * head)} ${r1(cy - head * 0.625)}L${r1(xb - dir * head)} ${r1(cy + head * 0.625)}Z`} />
               </g>
             ) : (
               <g>

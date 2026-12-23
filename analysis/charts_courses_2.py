@@ -191,7 +191,7 @@ def downhill_start_quick_first_5k(c):
                     next_fall=min(above, default=0.0), r=sh(rr), cities=len(pts), n_min=min(p['total'] for p in pts)),
         plot=dict(form='scatter', called='Race', points=points,
                   x=dict(min=-0.022, max=0.016, fmt='dpct', say='dpct1', head='First 5K gradient', ticks=[-0.02, -0.01, 0, 0.01], title='Net gradient of the first 5K: downhill ← → uphill'),
-                  notes=[dict(x=top_up['x'], y=top_up['y'], text='highest {v}', value=top_up['y'], fmt='share', tone='signal', anchor='start', dx=6, dy=16)],
+                  notes=[dict(x=top_up['x'], y=top_up['y'], text='highest {v}', value=top_up['y'], fmt='share', tone='signal', anchor='start', dx=6, dy=-22)],
                   y=dict(min=0, max=0.8, fmt='share', ticks=[0, 0.2, 0.4, 0.6, 0.8], title='quickest 5K first', head='Quickest 5K was the first'),
                   fit=dict(x0=lo, y0=sh(a + b * lo), x1=hi, y1=sh(a + b * hi))),
         cohort_n=n, editions_n=int(len(np.unique(c.edition[c.shape_keep & np.isin(c.city, [c.cities.index(p['city']) for p in pts])]))), weighting='pooled',
