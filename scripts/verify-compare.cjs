@@ -396,6 +396,7 @@ for (const file of ['app/tools/compare/page.tsx', 'components/tools/CompareFinis
   // 2026-12-23 (review round 4): the neighbours are left out wherever each repeats the figure's share, bounded or not, and
   // where the sentence stands in the figure's place; that sentence is the image's too, and its door is the half marathon's.
   assert.match(component, /const pair = Boolean\(s && !none && \(quicker \|\| slower\) && !\[quicker, slower\]\.every\(\(n\) => !n \|\| samePct\(n\.pct, s\.pct\)\)\);/, 'The pair is left out when it repeats the figure');
+  assert.match(component, /return at\.faster && at\.slower \? \{ minute: m, pct: at\.pct \} : null;/, 'No neighbour at a time with every finish on one side');
   assert.match(component, /title: TITLE, kicker, none,/); assert.match(component, /\{none \? <Link className="cmp-door" href="\/half">/);
   assert.ok(!/trackAnalytics|posthog/i.test(component), 'The page sends no event of its own');
   // Review round 1 (2026-12-19): a race with no age band says so in the age choice's place; the picture is a slider

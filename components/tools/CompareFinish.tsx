@@ -215,7 +215,9 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
     if (!dist || minute === null) return null;
     const m = minute + delta;
     if (m * 60 < PLAN_GOAL_MIN_S || m * 60 > PLAN_GOAL_MAX_S) return null;
-    return { minute: m, pct: standing(dist, m).pct };
+    // A neighbour with every finish on one side of it ("faster than 100%", a time nobody ran) has nothing to tell.
+    const at = standing(dist, m);
+    return at.faster && at.slower ? { minute: m, pct: at.pct } : null;
   };
   const quicker = near(-NEIGHBOUR_MIN), slower = near(NEIGHBOUR_MIN);
   // Where every neighbour repeats the figure above them ("2%" three times, "under 1%" three times) the pair is left out.
@@ -332,7 +334,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
         <p className="t-sentence cmp-courses">The same {clock(minute)} is ahead of <span className="cmp-name">{pctWords(line.hi.pct)} of finishes in {line.hi.city}</span> <span className="cmp-name">and {pctWords(line.lo.pct)} in {line.lo.city}.</span></p>
       ) : wider || end ? <p className="t-sentence cmp-courses">{named(wider ?? end ?? '')}</p> : null}
       {place === 'side' ? neighbours('side') : null}
-      {none ? <Link className="cmp-door" href="/half"><span>Ran a half? See half-marathon finish times</span><Arrow /></Link>
+      {none ? <Link className="cmp-door" href="/half"><span>Ran a half? See half-marathon times</span><Arrow /></Link>
         : goal !== null ? <Link className="cmp-door" href={`/tools/plan?${planned ? `course=${planned.id}&` : ''}goal=${fmtGoal(goal)}`}><span>Plan {planned ? planned.city : 'a race'} at {fmtGoal(goal)}</span><Arrow /></Link> : null}
     </div>
   );

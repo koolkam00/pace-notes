@@ -39,8 +39,8 @@
 .cmp-fig.has-bound { display: flex; align-items: baseline; gap: 8px; margin-left: 0; }
 .cmp-fig-bound { font-family: var(--serif); font-size: var(--t-sentence); font-weight: 440; line-height: 1; letter-spacing: -.01em; color: var(--ink); }
 .cmp-of { margin: 0; max-width: 17em; color: var(--ink); font-variant-numeric: lining-nums; }
-/* No finish is faster: the answer is a sentence, at the title's size, in the figure's place. */
-.cmp-none { margin: 14px 0 0; max-width: 13em; font-family: var(--serif); font-optical-sizing: auto; font-size: var(--t-title); font-weight: 440; line-height: 1.1; letter-spacing: -.015em; color: var(--ink); text-wrap: balance; font-variant-numeric: lining-nums; }
+/* No finish is faster: the answer is a sentence in the figure's place, larger than the page's sentences and smaller than its title. */
+.cmp-none { margin: 12px 0 0; max-width: 15em; font-family: var(--serif); font-optical-sizing: auto; font-size: clamp(1.75rem, 1.5rem + 1.4vw, 2.75rem); font-weight: 440; line-height: 1.15; letter-spacing: -.015em; color: var(--ink); text-wrap: balance; font-variant-numeric: lining-nums; }
 .cmp-whole { margin: var(--s-2) 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .cmp-state { margin: 0; padding: var(--s-5) 0; color: var(--ink-2); }
 div.cmp-state { display: grid; gap: var(--s-3); justify-items: start; }
@@ -103,7 +103,7 @@ div.cmp-state p { margin: 0; }
 .cmp-courses { margin: 0 0 6px; max-width: 22em; color: var(--ink); font-variant-numeric: lining-nums; text-wrap: balance; }
 /* Words that go to the next line whole (a share with its course, a race's name) and wrap only where they are wider than the column. */
 .cmp-name { display: inline-block; }
-.cmp-door { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: var(--ink); font-size: 1rem; font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; }
+.cmp-door { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: var(--ink); font-size: 1rem; font-weight: 600; text-decoration: none; }
 .cmp-door:hover span { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .cmp-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .cmp-door .arrow-icon { transition: transform var(--d-release) var(--spring); }
@@ -183,6 +183,7 @@ div.cmp-state p { margin: 0; }
   .cmp-else.is-side { display: block; margin-top: 32px; }
   .cmp-else.is-flow, .cmp-near.is-flow { display: none; }
   .cmp-fig { font-size: 9.5rem; }
+  .cmp-none { margin-top: 20px; }
   .cmp-chart { --cmp-plot: 240px; }
   .cmp-crowd { margin-top: 28px; }
   .cmp-courses { margin-bottom: 0; }
