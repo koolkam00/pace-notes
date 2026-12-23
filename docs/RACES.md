@@ -338,10 +338,10 @@ input or an audit script changes, and review the notes when its list moves; run 
 - Tier words come from the code through `lib/tiers.ts`, and a list row's tier text from its `tierLine(race.tiers)`;
   a tier label links to `/methodology#edition-tiers`. No official count, coverage, note or reason on any page but
   `/methodology`.
-- A reading's sentence says "a typical year"; the tier its years share is said once, as its badge in the page's meta
-  line (`readingYears` in `lib/nuggets/courses.ts`), and the sentence over the line says how many of the race's years it
-  rests on where that is not all of them (December 22, 2026; the replaced words are at the end of this file). Years of
-  two tiers would show no badge there; each year's own label is in the table.
+- A reading's sentence says "a typical year"; a tier that every listed edition carries is said once, as its badge in the
+  page's meta line (December 23, 2026), and the sentence over the line says how many of the race's years it
+  rests on where that is not all of them (December 22, 2026; the replaced words are at the end of this file). Editions
+  of two tiers show no badge there; each year's own label is in the table.
 - A `null` reading is the fallback: no reading in any slot. Each sentence about a reading or an edition number is a
   nugget with its own guard and recount, as on every other page.
 - A reading may rest on years timed differently: `timing` counts them by class. Years whose class is `gun` or
@@ -406,3 +406,7 @@ Replaced on December 22, 2026 in "What a page builder must know", word for word:
 > - A reading's years are named in the tier words (review m1, November 20, 2026): "verified year" where every one
 >   is plainly verified, "year (verified, weaker source)" where every one is a weaker-source stamp, both counted where
 >   they mix (`readingYears`, `verifiedYearWords` in `lib/nuggets/courses.ts`).
+
+### Replaced on December 23, 2026 (the finishing pass: the tier's badge on a results page)
+
+In "What a page builder must know", word for word: "the tier its years share is said once, as its badge in the page's meta line (`readingYears` in `lib/nuggets/courses.ts`), and the sentence" and "Years of two tiers would show no badge there; each year's own label is in the table." The badge stood under "44 editions" of which 36 are not verified.

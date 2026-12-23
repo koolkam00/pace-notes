@@ -111,7 +111,7 @@ export default function CourseElevation({ page }: { page: CoursePageData }) {
       against={vs ? others : undefined}
       blocksTitle={vs ? `Pace of ${goal} finishes against all courses, %. Plus is slower.` : undefined}
       sections={sectionsFor(units)}
-      label={`${display}: elevation on the height scale every course shares${vs ? `, with each 5K's pace near ${goal} against the same 5K on all courses combined` : ''}`} height={120} heightMd={190} />
+      label={`${display}: elevation on the height scale every course shares${vs ? `, with each 5K's pace against ${others}` : ''}`} height={120} heightMd={190} />
   );
   return (
     <CourseSection id="elevation" track="chapter-3" beat="Elevation" title={<Said nugget={n} />}>

@@ -346,6 +346,12 @@
 /* On a results page two labels stack in a narrow cell, so the finishes at the table's right edge are never cut (December 23, 2026). */
 .results-page .course-table td.is-text .tier-tags { flex-wrap: wrap; width: auto; max-width: 170px; }
 .results-page .course-table td.is-text :is(.tier-badge, .tier-chip) { white-space: nowrap; }
+/* Stacked labels keep their 44 px reach clear of the rows above and below. */
+.results-page .course-table td.is-text .tier-tags:has(> :nth-child(2)) { padding-block: 5px; }
+/* Between the phone's stacked rows and the wide page a course's edition table wraps its labels too, inside its box. */
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .course-numbers .course-table td.edition-status .tier-tags { flex-wrap: wrap; width: auto; }
+}
 /* At the narrowest phone the sticky year column would sit over the first label of a row as the table scrolls, taking its
    44 px reach: the column scrolls with the table there. */
 @media (max-width: 299.98px) {
