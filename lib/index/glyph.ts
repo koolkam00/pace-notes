@@ -73,7 +73,18 @@ export function chartGlyph(spec: ChartSpec, { held = true, slug = '', source }: 
   const glyph = drawnFrom(spec);
   if (!glyph) return null;
   if (!held) return referenced(quieted(glyph), source ? drawnFrom(source) : null);
-  return SEVERAL_READINGS.has(slug) ? glyph : oneReading(glyph);
+  return shareOfWhole(spec) ?? (SEVERAL_READINGS.has(slug) ? glyph : oneReading(glyph));
+}
+
+/**
+ * Two shares of which the other is too small to draw beside the reading (chart 74: under a pixel, so the picture was one
+ * orange block): the reading as its part of the whole, one bar split in two (December 23, 2026).
+ */
+function shareOfWhole(spec: ChartSpec): Glyph | null {
+  if (spec.form !== 'columns' || spec.fmt !== 'share' || spec.cols.length !== 2) return null;
+  const read = spec.cols.find((c) => c.tone === 'signal'), other = spec.cols.find((c) => c.tone !== 'signal');
+  if (!read || !other || other.value >= read.value / 96) return null;
+  return { kind: 'stack', rows: [[read.value, 1 - read.value]], tones: ['signal', 'quiet'] };
 }
 
 const quiet = <T extends { tone: GlyphTone }>(marks: T[]): T[] => marks.map((m) => ({ ...m, tone: 'quiet' as GlyphTone }));
@@ -122,8 +133,7 @@ function drawnFrom(spec: ChartSpec): Glyph | null {
       if (!spec.compare?.length) return null;
       return { kind: 'bars', values: spec.compare.map((c) => c.value), tones: spec.compare.map((c) => glyphTone(c.tone)) };
     case 'columns':
-      // Two values are two bars, as every other chart of two (December 23, 2026: chart 74's columns were one block left of
-      // the middle and a sliver on an empty line).
+      // Two values are two bars, as every other chart of two (December 23, 2026).
       if (spec.cols.length === 2) return { kind: 'bars', values: spec.cols.map((c) => c.value), tones: spec.cols.map((c) => glyphTone(c.tone)) };
       return { kind: 'cols', values: spec.cols.map((c) => c.value), tones: spec.cols.map((c) => glyphTone(c.tone)), max: spec.y.max };
     case 'histogram': {

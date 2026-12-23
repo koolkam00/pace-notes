@@ -19,7 +19,7 @@
 .info-section:last-child { padding-bottom: 0; }
 .info-h2 { margin: 0 0 var(--s-3); font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440; font-size: 1.625rem; line-height: 1.15; letter-spacing: -.012em; color: var(--ink); }
 .info-section > p { max-width: var(--measure); }
-.info-section p, .info-section li { margin: 0; font-size: var(--t-body); line-height: 1.6; color: var(--ink-2); }
+.info-section p, .info-section li { margin: 0; font-size: var(--t-body); line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
 .info-section p + p, .info-section p + ul, .info-section ul + p { margin-top: var(--s-3); }
 .info-section a:not([class]) { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: .18em; }
 .info-section a:not([class]):hover { text-decoration-color: currentColor; }

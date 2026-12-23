@@ -580,7 +580,11 @@ catalog.forEach((item, i) => {
     ok(norm(text(r.line)) !== norm(r.title), `${where}: the line is not the title again`);
     ok(!r.glyph || glyphs.signalMarks(r.glyph) === 0, `${where}: and its drawing marks no reading`);
   }
-  const tones = wantTones(spec, words.guard), values = specValues(spec);
+  // 2026-12-23: of two shares where the other would be under a pixel beside the reading (74: 30% against 0.02%), the
+  // picture is the reading as its part of the whole; two bars drew one orange block.
+  const lone = words.guard && spec.form === 'columns' && spec.fmt === 'share' && spec.cols.length === 2 && Math.min(...specValues(spec)) * 96 < Math.max(...specValues(spec));
+  if (lone) { eq(r.glyph.kind, 'stack', `${where}: a part of a whole`); eq(specTones(spec)[specValues(spec).indexOf(Math.max(...specValues(spec)))], 'signal', `${where}: the larger share is the reading`); }
+  const tones = lone ? ['signal', 'quiet'] : wantTones(spec, words.guard), values = lone ? [Math.max(...specValues(spec)), 1 - Math.max(...specValues(spec))] : specValues(spec);
   const marks = { total: tones.length, signal: tones.filter((t) => t === 'signal').length };
   ok(tones && values, `${where}: this script counts the ${spec.form} form`);
   eq(r.theme, item.theme, `${where}: its topic`);
