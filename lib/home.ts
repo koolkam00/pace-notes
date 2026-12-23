@@ -7,8 +7,9 @@
  * - the "Plan a race" row: the same pace, in the visitor's units ("9:09 per mile for 4:00"; December 22, 2026, review
  *   round 3: it counted the 28 courses the form offers, three rows over the 63 races of the Courses row, and nothing
  *   said why the two differ);
- * - the "Find a runner" row: "since" and the year of the earliest race the name search holds (runners/editions.json.gz;
- *   December 22, 2026: the row repeated the count of the title and the dek);
+ * - the "Find a runner" row: the year of the earliest race the name search holds, over "earliest results"
+ *   (runners/editions.json.gz; December 22, 2026: the row repeated the count of the title and the dek; December 23, 2026,
+ *   review round 4: "since 1972" over "race results" read back to front);
  * - "finish after 4:00": one minus the finishes in the minutes before that goal (finish-times.json, one-minute bins),
  *   over every eligible finish;
  * - the races (those with a page of their own, public/data/races/pages.json: the count and the noun the
@@ -47,8 +48,15 @@ export function evenPace(goalSeconds: number, units: UnitSystem): string {
   return `${Math.floor(s / 60)}:${two(s % 60)}`;
 }
 
-/** The home form's words for a goal it cannot read: the planner's hint, then the range ("Type 4, 345 or 3:59:30, from 1:30 to 8:00."). */
-export const HOME_GOAL_PROBLEM = `${GOAL_HINT}, from ${goalLabel(PLAN_GOAL_MIN_S)} to ${goalLabel(PLAN_GOAL_MAX_S)}.`;
+/**
+ * The home form's words for a goal it does not send, each led by its reason (December 23, 2026, review round 4: one
+ * sentence held both, so 1:00, a time it had read, was told how to type a time): a time it read outside the planner's
+ * range ("Goals run from 1:30 to 8:00."), and text it cannot read as a time (the planner's hint, "Type 4, 345 or 3:59:30.").
+ */
+export const HOME_GOAL_PROBLEMS = {
+  range: `Goals run from ${goalLabel(PLAN_GOAL_MIN_S)} to ${goalLabel(PLAN_GOAL_MAX_S)}.`,
+  unread: `${GOAL_HINT}.`,
+} as const;
 
 export type HomeFinding = {
   number: number; total: number; theme: string; href: string;
