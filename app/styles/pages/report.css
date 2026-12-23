@@ -63,7 +63,8 @@
 @media (max-width: 359.98px) {
   .lap-head, .lap-rows li { grid-template-columns: 2.5rem 3.5rem 4.25rem minmax(0, 1fr); column-gap: 6px; }
   /* The narrowest phones keep the zero line and leave its name to the caption: "5–20K" ran past the card (December 23, 2026). */
-  .lap-head-bar > span { font-size: 0; }
+  .lap-head-bar > span { visibility: hidden; }
+  .lap-head-bar > span::before { visibility: visible; }
   .lap-list.by-section .lap-head, .lap-list.by-section .lap-rows li { grid-template-columns: 4.75rem 3.25rem 4rem minmax(0, 1fr); column-gap: 6px; }
   .lap-mat, .lap-split { font-size: .875rem; }
   .lap-pace { font-size: .8125rem; }
