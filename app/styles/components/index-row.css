@@ -18,8 +18,8 @@
 }
 .irow.has-lead { grid-template-columns: 32px minmax(0, 1fr) 96px; grid-template-areas: "lead title glyph" ". line glyph"; column-gap: var(--s-3); }
 /* A chart's number: 36 px holds three figures, so 1 and 100 keep one column. Its title keeps 214 px, room for two lines:
-   where the row is narrow (a small phone, three columns on a small desktop) the picture gives way, 96 px down to 68. */
-.irow.has-lead.is-no { grid-template-columns: 36px minmax(0, 1fr) clamp(80px, 100% - 250px, 108px); column-gap: 0; }
+   where the row is narrow (a small phone, three columns on a small desktop) the picture gives way, 96 px down to 62. */
+.irow.has-lead.is-no { grid-template-columns: 36px minmax(0, 1fr) clamp(74px, 100% - 250px, 108px); column-gap: 0; }
 .irow.has-lead.is-no .iglyph { width: calc(100% - var(--s-3)); height: auto; aspect-ratio: 2; }
 /* A title of two lines (a chart's: up to 47 characters) stands beside its glyph and the line runs under both. */
 .irow.is-under { grid-template-areas: "title glyph" "line line"; grid-template-rows: auto auto; row-gap: 6px; }

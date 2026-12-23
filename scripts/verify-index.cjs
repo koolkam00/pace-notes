@@ -654,7 +654,11 @@ ok(!/ChapterCrumbs|MarkerBadge/.test(read('components/tools/ToolShell.tsx')), 'a
 ok(!/Plan your race/.test(read('lib/tools/registry.ts') + read('lib/chapters.ts') + read('components/SiteNav.tsx') + read('app/(home)/page.tsx') + read('lib/nuggets/tools.ts')), 'the planner has one name, "Plan a race"');
 {
   const css = read('app/styles/components/index-row.css');
-  ok(/\.irow-title \{[^}]*text-wrap: pretty/.test(css) && !/\.irow-title[^{]*\{[^}]*text-wrap: balance/.test(css), 'a row\'s title is never balanced into short lines');
+  // 2026-12-23 (review round 5): a chart's title alone is balanced: it is written for two lines and none may end on one word
+  // (lint-layout.cjs check 14 measures both). Every other row's title stays as it was.
+  const chartTitle = '.irow.is-no .irow-title { text-wrap: balance; }';
+  ok(css.includes(chartTitle), 'a chart\'s title is balanced over its two lines');
+  ok(/\.irow-title \{[^}]*text-wrap: pretty/.test(css) && !/\.irow-title[^{]*\{[^}]*text-wrap: balance/.test(css.replace(chartTitle, '')), 'no other row\'s title is balanced into short lines');
   ok(/\.iglyph \{[^}]*width: 96px; height: 48px/.test(css), 'the glyph is 96 × 48');
   // 2026-12-22: every list reads across a grid, so the rows on one line start level and share their height (the CSS columns
   // of December 19 let each column drift).
