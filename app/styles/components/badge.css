@@ -113,3 +113,7 @@ dt .tier-quiet { font-weight: 600; color: var(--ink); }
 .tier-plain :is(.tier-badge, .tier-chip, .tier-quiet) { font: inherit; color: inherit; }
 .tier-plain .tier-badge::before { content: none; }
 .tier-plain .tier-tags > * + *::before, .tier-plain > * + *::before { content: ' · '; }
+/* In an edition table's key (EditionKey) the label is a word of the sentence, underlined as a link, not the rows' pill or tick (December 23, 2026). */
+.edition-key :is(.tier-badge, .tier-chip) { padding: 0; border: 0; border-radius: 0; font: inherit; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: .22em; }
+.edition-key .tier-badge::before { content: none; }
+.edition-key :is(.tier-badge, .tier-chip):hover { text-decoration-color: currentColor; }

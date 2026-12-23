@@ -347,10 +347,15 @@
 .results-page .course-table td.is-text .tier-tags { flex-wrap: wrap; width: auto; max-width: 170px; }
 .results-page .course-table td.is-text :is(.tier-badge, .tier-chip) { white-space: nowrap; }
 /* Stacked labels keep their 44 px reach clear of the rows above and below. */
-.results-page .course-table td.is-text .tier-tags:has(> :nth-child(2)) { padding-block: 5px; }
+@media (min-width: 600px) {
+  .results-page td.edition-status .tier-tags > :first-child:not(:last-child) { margin-top: 5px; }
+  .results-page td.edition-status .tier-tags > :last-child:not(:first-child) { margin-bottom: 5px; }
+}
 /* Between the phone's stacked rows and the wide page a course's edition table wraps its labels too, inside its box. */
 @media (min-width: 600px) and (max-width: 899.98px) {
   .course-numbers .course-table td.edition-status .tier-tags { flex-wrap: wrap; width: auto; }
+  .course-numbers td.edition-status .tier-tags > :first-child:not(:last-child) { margin-top: 5px; }
+  .course-numbers td.edition-status .tier-tags > :last-child:not(:first-child) { margin-bottom: 5px; }
 }
 /* At the narrowest phone the sticky year column would sit over the first label of a row as the table scrolls, taking its
    44 px reach: the column scrolls with the table there. */
@@ -364,10 +369,6 @@
    lead decisions D48 and D53). */
 .edition-key { margin: 0 0 var(--s-3); max-width: var(--measure); font-family: var(--sans); font-size: var(--t-small); line-height: 1.6; color: var(--ink-2); }
 .edition-key-item { display: flex; flex-wrap: wrap; align-items: center; column-gap: .25em; min-height: 44px; }
-/* Its label is a word of the sentence, underlined as a link, not the rows' pill or tick (December 23, 2026). */
-.edition-key :is(.tier-badge, .tier-chip) { padding: 0; border: 0; border-radius: 0; font: inherit; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: .22em; }
-.edition-key .tier-badge::before { content: none; }
-.edition-key :is(.tier-badge, .tier-chip):hover { text-decoration-color: currentColor; }
 /* The label and its ", except" never part at a line break (lead decision D53); the label itself may wrap at its spaces
    inside a narrow phone, and the years after the head wrap as words. */
 .edition-key-head { display: inline-flex; flex-wrap: nowrap; align-items: center; max-width: 100%; min-width: 0; }
