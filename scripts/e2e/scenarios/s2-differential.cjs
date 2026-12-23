@@ -44,8 +44,8 @@ const CASES = {
   // courses are ones the page never names by itself (the method note names screened and duplicated editions' courses).
   'plan': { path: '/tools/plan', needles: { A: ['Berlin'], B: ['Rotterdam'] }, async drive(page, v, log) {
     await step(log, 'course', () => page.selectOption('#plan-course', v === V.A ? 'berlin' : 'rotterdam'));
-    // 2026-12-22 (review round 2): one goal field, labelled "Goal time", on every goal tool.
-    await step(log, 'goal', () => type(page, label(page, 'Goal time'), v.hm));
+    // 2026-12-22 (review round 2): one goal field on every goal tool. 2026-12-23 (round 5): the planner's says the distance.
+    await step(log, 'goal', () => type(page, label(page, 'Marathon goal time'), v.hm));
   } },
   'plan-url': { path: v => `/tools/plan?course=${v === V.A ? 'berlin' : 'rotterdam'}&goal=${v.hm}`, needles: { A: ['Berlin'], B: ['Rotterdam'] } },
   'course-chooser': { path: '/tools/course-chooser', async drive(page, v, log) {

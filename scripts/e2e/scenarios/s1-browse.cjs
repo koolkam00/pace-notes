@@ -360,7 +360,8 @@ async function goalRetype(h) {
     await page.goto(SITE + route, { waitUntil: 'load' });
     await page.waitForTimeout(1200);
     // 2026-12-22 (review round 2): one goal field, labelled "Goal time", on all four.
-    const field = page.getByLabel('Goal time', { exact: true }).first();
+    // 2026-12-23 (review round 5): the planner's says the distance, "Marathon goal time".
+    const field = page.getByLabel(route === '/tools/plan' ? 'Marathon goal time' : 'Goal time', { exact: true }).first();
     await field.scrollIntoViewIfNeeded({ timeout: 8000 });
     await field.click({ timeout: 8000 });
     await page.keyboard.press('End');
