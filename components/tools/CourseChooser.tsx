@@ -273,7 +273,7 @@ export default function CourseChooser({ sha, screened }: {
                   <h2 className="cc-pair" id="course-chooser-title">
                     {/* Fewest first, as the strip under them runs. */}
                     <span className="cc-pair-line">Of finishes on {goalText} pace through 20K</span>
-                    {[ends.lo, ends.hi].map((e) => <span key={e.course.slug} className="cc-pair-item"><b>{pctText(e.row.under)}</b><span>made it in {displayCity(e.course.city)}</span></span>)}
+                    {[ends.lo, ends.hi].map((e) => <span key={e.course.slug} className="cc-pair-item"><b>{pctText(e.row.under).slice(0, -1)}<span className="big-number-unit is-sign">%</span></b><span>made it in {displayCity(e.course.city)}</span></span>)}
                   </h2>
                 ) : (
                   <h2 className="tool-reading-figure course-chooser-title" id="course-chooser-title">

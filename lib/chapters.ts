@@ -243,6 +243,9 @@ export function placeOf(path: string): Place | null {
   return null;
 }
 
+/** One goal's pace (/tools/marathon-pace/4-00): pages under the marathon pace chart. */
+const GOAL_PAGES = '/tools/marathon-pace/';
+
 export type Next = { page: ChapterPage; chapter: Chapter; opensChapter: boolean };
 
 /** The first built page after `chapter` (the next chapter's opener), or null after the last. */
@@ -257,13 +260,16 @@ function opener(after: Chapter): Next | null {
 /**
  * The page after this one. The last page of a chapter leads to the next chapter's first page (`opensChapter`, so the
  * card shows that chapter's lead). A child (a course page, the report, an also-in-this-chapter tool) leads to the next
- * chapter, or after the last chapter to its finish line. /tools/plan, the journey's finish, returns null.
+ * chapter, or after the last chapter to its finish line; a goal's pace leads to its own chapter's opener, the round
+ * numbers story its pile-up is about (December 23, 2026). /tools/plan, the journey's finish, returns null.
  */
 export function nextOf(path: string): Next | null {
   const place = placeOf(path);
   if (!place) return null;
   const { chapter } = place;
   if ('child' in place) {
+    const first = livePages(chapter)[0];
+    if (first && cleanPath(path).startsWith(GOAL_PAGES)) return { page: first, chapter, opensChapter: false };
     const next = opener(chapter);
     if (next) return next;
     const last = lastOf(livePages(chapter));
@@ -279,13 +285,14 @@ export type Parent = { href: string; label: string };
 /**
  * The page above this one, for the foot link with the left arrow (December 22, 2026: on some pages it had been the page
  * before in the chain, which a visitor from the menu or a search had never seen). A page of the research goes back to
- * the contents, a course page to its hub, the race report to the runner search, a tool to every tool (the planner is a row
+ * the contents, a course page to its hub, the race report to the runner search, one goal's pace to the pace chart, a tool to every tool (the planner is a row
  * of that list too); any other place the menu names (/runners, /courses) has none, nor has a page outside the race. The next card carries the sequence.
  */
 export function parentOf(path: string): Parent | null {
   const place = placeOf(path);
   const here = cleanPath(path);
   if (!place) return null;
+  if (here.startsWith(GOAL_PAGES)) return { href: '/tools/marathon-pace-chart', label: 'Marathon pace chart' };
   if (here.startsWith('/tools/')) return { href: '/tools', label: 'All tools' };
   if (PLACES.some((p) => p.href === here)) return null;
   if (here === '/report') return PLACES.find((p) => p.href === '/runners') ?? null;

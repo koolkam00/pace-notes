@@ -564,6 +564,8 @@ Word for word, in "Components" ("Share", "The share cards" and "Compare your fin
 >
 > set the page's name in the H1's cut from the top left,
 
+Changed on December 23, 2026 (review round 5 of the site-ten programme, the planner and the tools): a goal page is a tool page under the marathon pace chart, with no chapter rail, so `components/ChainFrame.tsx` is gone and only stories, analyses and the chapter hubs carry the rail; a `.term-link` in a tool page keeps a 1 px dotted underline at every type size; a percent sign beside a figure is `.big-number-unit.is-sign` in a tool's panel too.
+
 Replaced on December 23, 2026 (review round 5, the home form and the search's row), word for word. In the home page's pieces: "one line in the same colour stands right under the field, ending where the goal's cell ends, until the goal is typed again. It leads with the reason: "Goals run from 1:30 to 8:00." for a time outside the range, "Type 4, 345 or 3:59:30." for text that is no time. The button and the doors step down 16 px for it and the hero's foot gives the 16 px up, so nothing under the hero moves (December 23, 2026, review round 4)."; "the year of its earliest race over "earliest results"".
 
 Replaced on December 23, 2026 (review round 5), word for word. In the home page's pieces: "and the races are counted once, as "races", the menu's noun." In the info pages: "an H1, one dek, then short sections" and "the page's name in the reading face over what a visitor came to do".

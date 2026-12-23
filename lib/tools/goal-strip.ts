@@ -26,7 +26,10 @@ export function goalSpread(rows: CourseGoalRow[], listed: Iterable<string>, minu
 /** The strip's line on the narrowest phone (320 px wide) and a label's width per character, both in px, measured. */
 const LINE = 260, CHAR = 7.8, INSET = 14;
 /** How near an axis number's middle (a share of the line) the pooled share's tick would touch the number. */
-export const STRIP_STRIKE = 18 / LINE;
+const STRIP_STRIKE = 18 / LINE;
+/** How an axis number stands clear of the pooled share's tick: beside it, on its own side of it, or as it is (''). */
+export const stripNumber = (v: number, rest: number | null, top: number): '' | 'is-before' | 'is-after' =>
+  (rest === null || Math.abs(v - rest) / top >= STRIP_STRIKE ? '' : v < rest || v >= top ? 'is-before' : 'is-after');
 
 /** How a label hangs on its mark: over its middle, ending on it, or starting on it (RacePlan's `.is-end`, `.is-start`). */
 export type StripSide = '' | 'is-end' | 'is-start';

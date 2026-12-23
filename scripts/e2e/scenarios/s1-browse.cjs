@@ -360,7 +360,8 @@ async function goalRetype(h) {
     await page.goto(SITE + route, { waitUntil: 'load' });
     await page.waitForTimeout(1200);
     // 2026-12-22 (review round 2): one goal field, labelled "Goal time", on all four.
-    const field = page.getByLabel('Goal time', { exact: true }).first();
+    // 2026-12-23 (review round 5): the planner's says the distance, "Marathon goal time".
+    const field = page.getByLabel(route === '/tools/plan' ? 'Marathon goal time' : 'Goal time', { exact: true }).first();
     await field.scrollIntoViewIfNeeded({ timeout: 8000 });
     await field.click({ timeout: 8000 });
     await page.keyboard.press('End');
@@ -400,6 +401,38 @@ async function compareFoot(h) {
   await run.close();
   h.check('Compare your finish, scrolled to the foot at 1000, 1200 and 1440 px, choices shut and open: both columns end above the badge and share row',
     seen.every((r) => r.scrolled > 0 && r.parts > 20 && r.choices === r.open && r.lowest <= r.foot), seen);
+}
+
+// The race plan, scrolled from its top to its foot (review round 5, December 23, 2026): the left column is sticky inside the
+// two columns' grid, and slid over the data panel while the panel stood in that grid. In both split lists, with the
+// panel's fold shut and open, the left column and the panel never meet at any position.
+async function planColumns(h) {
+  const run = await h.run('plan columns', DESKTOP);
+  const page = await run.newPage();
+  const seen = [];
+  for (const width of [1200, 1440]) for (const list of ['Every 5K', 'Every mile']) for (const open of [false, true]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(SITE + '/tools/plan?goal=4:00&course=boston', { waitUntil: 'load' });
+    await page.waitForSelector('.plan-data .plan-asrun', { timeout: 30000 });
+    await page.locator('.plan-view-btn', { hasText: list }).click();
+    if (open) await page.locator('.plan-asrun > summary').click();
+    await page.waitForTimeout(400);
+    seen.push(await page.evaluate(async ({ width, list, open }) => {
+      const column = document.querySelector('.plan-col'), panel = document.querySelector('.plan-data-slot');
+      let met = 0, stops = 0;
+      for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight; y += 80) {
+        scrollTo(0, y);
+        await new Promise((done) => requestAnimationFrame(done));
+        const a = column.getBoundingClientRect(), b = panel.getBoundingClientRect();
+        if (a.bottom > b.top && a.top < b.bottom && a.right > b.left && a.left < b.right) met++;
+        stops++;
+      }
+      return { width, list, open, stops, met, folded: !document.querySelector('.plan-asrun').open, sticky: getComputedStyle(column).position };
+    }, { width, list, open }));
+  }
+  await run.close();
+  h.check('The race plan, scrolled from top to foot at 1200 and 1440 px, both split lists, the fold shut and open: the sticky column never meets the data panel',
+    seen.every((r) => r.stops > 5 && r.met === 0 && r.sticky === 'sticky' && r.folded === !r.open), seen);
 }
 
 // Every page whose text changes with the units has the header's working switch (lib/unit-preference.ts; the build stops
@@ -697,5 +730,6 @@ module.exports = {
     { name: 'methods link two folds deep', weight: 6, run: methodsDeepLink },
     { name: 'goal retype', weight: 8, run: goalRetype },
     { name: 'compare at the foot', weight: 6, run: compareFoot },
+    { name: 'plan columns', weight: 8, run: planColumns },
   ],
 };
