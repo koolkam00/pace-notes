@@ -155,7 +155,7 @@ export function downhillOpeningFrom(groups: AllFinisherGroup[], bands: OpeningBa
     // A null reads as one: the key says the share was the same either way.
     // A subject and the null said plainly (round 6: "opened over 5% fast, downhill start or not" had neither),
     // and what "fast" is measured against (December 23, 2026: "opened over 5% fast" named no comparison).
-    key: pct(a.share) === pct(b.share) ? 'of finishes ran the first 5K over 5% faster than the next 15K, with or without a downhill start' : 'of finishes ran the first 5K over 5% faster than the next 15K: downhill-start courses · every other course',
+    key: pct(a.share) === pct(b.share) ? 'of finishes ran the first 5K over 5% faster than the next 15K, downhill start or not' : 'of finishes ran the first 5K over 5% faster than the next 15K: downhill-start courses · every other course',
   };
 }
 

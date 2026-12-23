@@ -351,7 +351,7 @@ export function ageAcrossFrom(a: Pick<LinkedAge, 'bands' | 'min_pairs'>): Nugget
     id: 'age.across', page: `${AGE_PATH}#across`, denominator: 'records',
     values: { bands: rows.length },
     guard,
-    headline: 'From 45, the same men slowed *more per year* than men of different ages suggest.',
+    headline: 'From 45, the same men slowed *more* than men of different ages.',
     fallback: 'Recorded men: pairs of recorded marathons, and men of different ages.',
     figure: null,
   };
