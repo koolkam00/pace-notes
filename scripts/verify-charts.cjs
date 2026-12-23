@@ -189,8 +189,10 @@ const { chartRings } = require(path.join(root, 'components/charts/ChartSvg.tsx')
 // 2026 the page drew a night card, which is now only the image), as text and markup.
 // Since December 19, 2026 the frame's H1 is the takeaway sentence (the title names the chart in the tab, the hub and the
 // pager), and the drawing is `state.drawing`: the plot with the page's own direct labels where the chart's words give them.
+const { HEAD_MAX, PAGE_HEADS } = require(path.join(root, 'lib/charts/text/page-heads.ts'));
+for (const slug of Object.keys(PAGE_HEADS)) assert.ok(catalog.some((c) => c.slug === slug), `Page headlines: no chart ${slug}`);
 const drawn = (c, state) => renderToStaticMarkup(React.createElement(ChartFrame.default, { number: c.number, total: catalog.length, theme: THEME_NAMES[c.theme],
-  takeaway: state.words.plain, body: React.createElement(ChartFrame.ChartBody, { spec: state.plot, drawing: state.drawing, label: state.words.plain, units: 'mi', plain: !state.words.guard, words: state.words.page, reading: accentOf(state.words.headline) }) }));
+  takeaway: state.words.lead.replace(/\*/g, ''), dek: state.words.dek, body: React.createElement(ChartFrame.ChartBody, { spec: state.plot, drawing: state.drawing, label: state.words.plain, units: 'mi', plain: !state.words.guard, words: state.words.page, reading: accentOf(state.words.lead) }) }));
 const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
 const titles = new Set(), descriptions = new Set();
 // Every chart carries its page words (lib/charts/page-words.ts, December 22, 2026): one axis title, over its plot, that
@@ -223,6 +225,8 @@ function heatmapReads(slug, spec) {
     cellsMeasured++;
   }
 }
+// The numbers of a sentence, each as its value, so "15.0%" and "15%" are one and a range's two ends are two.
+const numbersIn = (text) => (text.replace(/\u2060/g, '').match(/\d[\d,.:½]*/g) || []).map((x) => x.replace(/,(?=\d{3})/g, '').replace(/[.,:]+$/, '')).map((x) => (/^[\d.]+$/.test(x) ? String(Number(x)) : x));
 // The charts whose takeaway's guard does not hold on these values. They are in the fallback state (AGENTS rule 13): a
 // guard is never loosened to keep a headline, and no slot may still state the reading it rejected. Each slot the words
 // and the drawing feed is checked here; the card and the caption are checked against the files below.
@@ -239,7 +243,22 @@ for (const c of scope(catalog)) {
   // 2026-12-19: the expectation moved with the page. The H1 was the title with the takeaway as a dek under it; the frame
   // now sets the takeaway sentence itself as its one headline (the site-ten spec, sections 0.5 and 4), so the reading's
   // number is printed once over the readout. Exactly one H1, and it is the takeaway (the fallback sentence when the guard fails).
-  ok((html.match(/<h1[\s>]/g) || []).length === 1 && textOf(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)[1]).trim() === words.plain, `${c.slug}: the page's one H1 is the takeaway sentence`);
+  ok((html.match(/<h1[\s>]/g) || []).length === 1 && textOf(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)[1]).trim() === words.lead.replace(/\*/g, ''), `${c.slug}: the page's one H1 is the page headline`);
+  // 2026-12-23 (round 4): the H1 is the page's own short headline (lib/charts/text/page-heads.ts), since the whole takeaway
+  // ran to four to seven lines: one claim, one accent, at most HEAD_MAX characters, and a dek with the rest. Nothing in
+  // either is new: every number stands in the takeaway, which the recounts below hold to the data, and a chart of linked
+  // records says so in one of the two. In the fallback state the H1 is the fallback sentence and there is no dek.
+  if (words.guard) {
+    const said = `${words.lead} ${words.dek ?? ''}`.replace(/\*/g, '');
+    ok(words.lead.replace(/\*/g, '').length <= HEAD_MAX, `${c.slug}: the page headline is ${words.lead.replace(/\*/g, '').length} characters (at most ${HEAD_MAX}, three lines)`);
+    ok((words.lead.match(/\*/g) || []).length === 2 && !(words.dek ?? '').includes('*'), `${c.slug}: the page headline has the one *…* accent`);
+    const missing = numbersIn(said).filter((x) => !numbersIn(words.plain).includes(x));
+    ok(missing.length === 0, `${c.slug}: a number of the page headline or its dek is not in the takeaway (${missing.join(', ')})`);
+    ok(!/linked by name/i.test(words.plain) || /linked by name/i.test(said), `${c.slug}: the page headline and its dek leave out "linked by name"`);
+    ok(!/\b(because|caused?|due to|thanks to|leads? to|led to)\b/i.test(said), `${c.slug}: the page headline claims a cause (${said})`);
+    for (const [re, what] of BANNED) ok(!re.test(said), `${c.slug} page headline: ${what}: ${said}`);
+    ok(!RELEASE_LABEL.test(said), `${c.slug} page headline: an internal export label`);
+  } else ok(words.lead === words.fallback && words.dek === undefined && !/cframe-dek/.test(html), `${c.slug}: in the fallback state the page headline is the fallback sentence, with no dek`);
   // 2026-12-22: one axis title over the plot, in the chart's page words.
   ok((html.match(/class="frame-axis-title"/g) || []).length === 1 && textOf(/class="frame-axis-title"[^>]*>([\s\S]*?)<\/p>/.exec(html)[1]).replace(/\u2060/g, '').trim() === words.page.axis, `${c.slug}: the plot stands under its one axis title`);
   if (state.plot.form === 'heatmap') heatmapReads(c.slug, state.plot);
@@ -281,12 +300,13 @@ for (const c of scope(catalog)) {
     // the card's, so the rings are checked on each of them, in the page's drawing mode.
     // 2026-12-22: the readout speaks in the chart's phrases, and a chart whose few marks are all printed on the drawing
     // (six bars or columns or fewer, a big figure's bars) has none, though its drawing still knows where each mark is.
-    const reading = accentOf(words.headline);
+    const reading = accentOf(words.lead);
     const walk = walkOf(state.plot, units, words.page, { plain: !words.guard, reading }), table = tableOf(state.plot, units, words.page);
     const ringSets = PAGE_CANVAS.map((cv) => chartRings(state.drawing, units, true, cv.w, true));
     const plot = state.plot, form = plot.form;
     const listed = form === 'bars' ? plot.rows.length : form === 'columns' ? plot.cols.length : 0;
-    const expected = ['histogram', 'dumbbell', 'range', 'lines'].includes(form) || listed > 6;
+    // 2026-12-23 (round 4): twelve for bars in rows, which print a name and a value on every line; six for columns.
+    const expected = ['histogram', 'dumbbell', 'range', 'lines'].includes(form) || listed > (form === 'bars' ? 12 : 6);
     ok((walk !== null) === expected, `${c.slug}: a readout exactly where the drawing does not print every mark`);
     if (!walk) { ok(!/cframe-readout/.test(html), `${c.slug}: a readout in the markup of a chart with none`); continue; }
     ok(walk.marks.length >= 2 && walk.start >= 0 && walk.start < walk.marks.length, `${c.slug}: a first mark among the readout's marks`);

@@ -101,6 +101,13 @@ export function ms(seconds: number): string {
   return `${sign}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** A gap in words' units, "4 min 19 s": a gap set as "4:19" beside finish times such as 4:00 read as a time of day or a finish. */
+export function minSec(seconds: number): string {
+  if (!finite(seconds)) return '—';
+  const s = Math.round(Math.abs(seconds)), m = Math.floor(s / 60), r = s % 60;
+  return [m ? `${m}\u00a0min` : '', r || !m ? `${r}\u00a0s` : ''].filter(Boolean).join('\u00a0');
+}
+
 /** A time in the style a sentence needs. */
 export function time(seconds: number, style: 'h:mm' | 'h:mm:ss' | 'm:ss' = 'h:mm:ss'): string {
   if (style === 'h:mm') return hm(seconds / 60);

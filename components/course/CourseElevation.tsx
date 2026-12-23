@@ -78,14 +78,15 @@ export default function CourseElevation({ page }: { page: CoursePageData }) {
   const said = vs && to > from ? [paceWords(vs[from]), paceWords(vs[to])] : null;
   const stretch = (units: UnitSystem) => (to > from ? {
     label: sectionLabel(SECTION_BOUNDS[from][0], SECTION_BOUNDS[to][1]), climb: climbText(Number(n.values.gain_m), units),
-    ...(said ? { said: said[0] === said[1] ? said[0] : said.join(', then '), after: said.includes('level') ? ' against the same 5Ks on every course' : ' than the same 5Ks on every course' }
+    // Each 5K by its name, then its pace (December 23, 2026, review round 4: "3% slower, then 4% slower than the same 5Ks").
+    ...(said ? { said: `${sectionLabel(...SECTION_BOUNDS[from])} ${said[0]}, ${sectionLabel(...SECTION_BOUNDS[to])} ${said[1]}`, after: said.includes('level') ? ' against every course' : ' than on every course' }
       : terrain ? { said: climbText(terrain[from].loss_m + terrain[to].loss_m, units) } : {}),
   } : undefined);
   const chart = (units: UnitSystem) => (
     <ElevationPace km={km} metres={g.elevation_m} relief={relief} fit heights={heights(units)} title={`Height, ${units === 'mi' ? 'ft' : 'm'}`} stretch={stretch(units)} lead="climb" focus={from} focusTo={to} initial={from}
       readoutKeys={vs ? ['Climbing', `Pace against the same 5K on every course, ${goal} finishes`] : ['Climbing', 'Descent']}
       against={vs ? 'the same 5K on every course' : undefined}
-      blocksTitle={vs ? 'Pace against other courses, %' : undefined}
+      blocksTitle={vs ? 'Pace against every course, % (+ slower)' : undefined}
       sections={sectionsFor(units)}
       label={`${display}: elevation on the height scale every course shares${vs ? `, with each 5K's pace near ${goal} against the same 5K on every course` : ''}`} height={120} heightMd={190} />
   );

@@ -59,7 +59,7 @@ export default function RaceToRaceBody() {
         columns={[{ key: 'r', label: 'Race', text: true }, { key: 'v', label: 'Reading' }, { key: 'i', label: 'Interval' }, { key: 'w', label: 'Verdict', text: true }, { key: 'e', label: 'Years' }, { key: 'f', label: 'Results' }]}
         rows={readings.map((x) => [name(x), x.row.verdict ? signedPct(x.row.reading_pct) : '—', `${signedPct(x.row.lo_pct)} to ${signedPct(x.row.hi_pct)}`, x.row.verdict ? WORDS[x.row.verdict] : 'No reading', String(x.row.editions), count(x.row.finishes)])} />,
     ]}>
-      <StoryHero path={RACES_PATH} title={story.heading ?? story.title} stacked
+      <StoryHero path={RACES_PATH} title={story.heading ?? story.title}
         figure={faster.figure ? { ...faster.figure } : undefined} fallback={!faster.guard}
         unitLine={faster.guard
           ? <>races where runners whose <Link href={LINKED_HREF} className="term-link">records are linked by name</Link> finished faster than at the other races of the same years</>

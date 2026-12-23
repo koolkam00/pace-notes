@@ -73,10 +73,6 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   const start = initial ?? focus ?? 0;
   const last = focus !== undefined && focusTo !== undefined && sections[focusTo] && focusTo >= focus ? focusTo : focus ?? 0;
   const labelRight = !!sections[start] && x((sections[start].startKm + sections[start].endKm) / 2) < 0.5;
-  // The scale's labels stand at the end of the plot where the profile meets fewer of them, never where the needle opens.
-  const met = (from: number, to: number) => (heights ?? []).filter((h) => line.some(([px, py]) => px >= from && px <= to && Math.abs(py - (y(h.value) - 9 / (height * share))) * height * share < 11)).length;
-  const opensAt = sections[start] ? x((sections[start].startKm + sections[last > start ? last : start].endKm) / 2) : 0.5;
-  const heightSide = opensAt < 0.1 ? 'right' : opensAt > 0.9 || met(0, 0.1) <= met(0.9, 1) ? 'left' : 'right';
   const plot = (
     <Plot paths={(
       <>
@@ -87,7 +83,10 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
       {/* The wash stays inside the plot: under a labelled top line it starts there, not above it. */}
       {focus !== undefined && sections[focus] ? <rect className="a-signal" x={pc(x(sections[focus].startKm))} width={pc(x(sections[last].endKm) - x(sections[focus].startKm))} y={reliefLabel ? pc(top) : '0'} height={reliefLabel ? pc(1 - top) : '100%'} /> : null}
       {/* The top line's label hides below the plot width it fits (200% zoom); the chart's name keeps the relief. */}
-      {heights?.length ? <Gridlines max={heights.length} side={heightSide} lines={heights.map((h) => ({ y: y(h.value), label: h.label }))} /> : null}
+      {/* A height scale's labels stand in a gutter at the plot's left, level with their lines, where no part of the profile
+          runs through them (chart-frame.css .has-gutter; December 23, 2026, review round 4: inside the plot the line and
+          the fill ran through "250" and "0"). */}
+      {heights?.length ? <Gridlines max={heights.length} part="lines" lines={heights.map((h) => ({ y: y(h.value) }))} /> : null}
       {reliefLabel ? <Gridlines lines={[{ y: top }]} /> : null}
       {/* On the side away from where the needle opens, so the needle never runs through it (critic round 5: a flat
           course opened on 5–10K, under a label at the left). */}
@@ -132,8 +131,8 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
       ...(against && lead === 'climb' ? { after: stops.map((s) => s.after) } : {}) }],
   };
   return (
-    <ChartFrame className="elevation-pace" label={label} height={Math.round(height * share)} heightMd={Math.round(heightMd * share)}
-      scrub={<Scrubber points={points} initial={opens} title={title ? <AxisTitle>{title}</AxisTitle> : undefined} detents={[...new Set([opens, ...(spot < 0 && focus !== undefined ? [focus] : [])])]} label={label} axis={axis} stepName="section">{plot}</Scrubber>}
+    <ChartFrame className={`elevation-pace${heights?.length ? ' has-gutter' : ''}`} label={label} height={Math.round(height * share)} heightMd={Math.round(heightMd * share)}
+      scrub={<Scrubber points={points} initial={opens} title={title ? <AxisTitle>{title}</AxisTitle> : undefined} detents={[...new Set([opens, ...(spot < 0 && focus !== undefined ? [focus] : [])])]} label={label} axis={axis} stepName="section">{plot}{heights?.map((h) => <span key={h.value} className="height-label" aria-hidden="true" style={{ top: pc(y(h.value)) }}>{h.label}</span>)}</Scrubber>}
       values={values}
     />
   );

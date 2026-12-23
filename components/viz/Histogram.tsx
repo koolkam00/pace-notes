@@ -100,10 +100,10 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
     };
     ratioLayer = (
       <g data-layer="ratio" className="is-off">
-        {/* One gridline, 1.5×, labelled on the right where the towers are short, and naming its base ("1.5× the
+        {/* One gridline, 1.5×, labelled on the right where the towers are short, and naming its base ("1.5×
             curve"), so the solid line the towers grow from reads as the curve itself (the key's line) without a label
             of its own: at either end of that line a tower ran through one (round 5). */}
-        <Gridlines side="right" lines={[{ y: ry(hi >= 1.5 ? 1.5 : hi), label: `${(hi >= 1.5 ? 1.5 : hi).toFixed(1)}× the curve` }]} />
+        <Gridlines side="right" lines={[{ y: ry(hi >= 1.5 ? 1.5 : hi), label: `${(hi >= 1.5 ? 1.5 : hi).toFixed(1)}× expected` }]} />
         <svg className="viz-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">
           <path className="a-silhouette" d={stepPath(ratios.map((r) => ({ x: x(r.x), y: ry(r.r) })), w, ry(1))} />
         </svg>

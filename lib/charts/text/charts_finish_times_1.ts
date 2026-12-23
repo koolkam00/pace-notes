@@ -19,10 +19,12 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
       if (!before || !after) return [];
       const left = Math.max(...plot.bins.slice(Math.max(0, i - 8), i).map((b) => b.v)), level = before.v > left * 1.04;
       return [
-        // Level with its own bar's top where it stands clear of the bars at its left, else over the tallest of them.
-        { x: before.x0, y: level ? before.v : Math.max(left, before.v), text: 'minute before', tone: 'signal', anchor: 'end', dx: -4, dy: level ? 4 : -7 },
+        // Level with its own bar's top where it stands clear of the bars at its left, else over the tallest of them with
+        // a line down to its own bar (December 23, 2026: at 4:00 and 5:00 it sat on a taller bar and named that one).
+        level ? { x: before.x0, y: before.v, text: 'minute before', tone: 'signal', anchor: 'end', dx: -4, dy: 4 }
+          : { x: (before.x0 + before.x1) / 2, y: Math.max(left, before.v), to: before.v, text: 'minute before', tone: 'signal', anchor: 'end', dx: 1, dy: -22, leader: true },
         // Over the bars at its right, on two lines, with a line down to its own bar (December 22, 2026: it ran into them on a phone).
-        { x: (after.x0 + after.x1) / 2, y: Math.max(...plot.bins.slice(i + 1, i + 8).map((b) => b.v)), to: after.v, text: 'minute\nafter', tone: 'ink', anchor: 'start', dx: -3, dy: -26, leader: true },
+        { x: (after.x0 + after.x1) / 2, y: Math.max(...plot.bins.slice(i + 1, i + 8).map((b) => b.v)), to: after.v, text: 'minute\nafter', tone: 'ink', anchor: 'start', dx: -3, dy: -39, leader: true },
       ];
     },
   },

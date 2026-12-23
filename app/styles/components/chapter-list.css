@@ -77,8 +77,10 @@
 .rail-also .rail-beats .rail-link { padding-left: 38px; }
 .rail-beats { margin: 0 0 var(--s-2); }
 .rail-beats .rail-link { min-height: 44px; padding-left: 26px; font-size: var(--t-label); font-weight: 400; }
-.rail-beats .rail-link[aria-current] { color: var(--ink); }
-.rail-beats .rail-link[aria-current]::before { content: ''; flex: none; width: 6px; height: 6px; margin: 0 8px 0 -14px; border-radius: 50%; background: var(--ink); }
+/* One marker for where the reader is, on every rail: the 2 px bar on the rail's line. It stands at the page's row until a
+   beat of it is in view, then at that beat (December 23, 2026: the beats had a dot, so /slowdown showed both at once). */
+.rail-beats .rail-link[aria-current] { border-left-color: var(--ink); color: var(--ink); }
+@supports selector(:has(a)) { .rail-pages li:has(> .rail-beats [aria-current]) > .rail-link[aria-current="page"] { border-left-color: transparent; } }
 @media (min-width: 1180px) {
   .chapter-rail { display: block; }
   /* The rail beside the page names the chapter (its marker, number and title), so the crumb above the H1 does not say

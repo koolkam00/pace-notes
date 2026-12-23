@@ -171,6 +171,23 @@ for (const g of GROUPS) {
   assert.equal(got[49], summary.groups[g].median, `${g}: the signal dot is the median`);
   assert.deepEqual([got[24], got[74]], [0.25, 0.75].map((p) => summary.groups[g].percentiles.find((x) => x.p === p).minute), `${g}: the labelled dots are the quartiles`);
 }
+// The opener's share past the hour its H1 names (December 23, 2026: the dots over 4:00 in orange, with their share):
+// recounted from the histogram and the cohort's total, printed beside the dots, and as many orange dots as it says.
+{
+  const seen = (m) => hist.filter((r) => r.minute < m).reduce((s, r) => s + r.all, 0);
+  const hour = Math.floor(summary.groups.all.median / 60) * 60;
+  const share = 1 - seen(hour) / totals.all;
+  const orange = H.percentileMinutes(summary.bins.map((b) => ({ minute: b.minute, n: b.all })), totals.all).filter((m) => m >= hour).length;
+  assert.ok(Math.abs(orange - share * 100) <= 1, `The opener's orange dots (${orange}) are the share over the hour (${(share * 100).toFixed(1)}%)`);
+  const built = path.join(root, 'out/finish-times.html');
+  if (fs.existsSync(built)) {
+    const html = fs.readFileSync(built, 'utf8');
+    const small = html.match(/<g class="pd-phone">[\s\S]*?<\/g>\s*<g class="pd-wide">/)?.[0] ?? '';
+    assert.equal((small.match(/<circle class="m-signal"/g) ?? []).length, orange, 'The built opener draws the finishes past the hour in the signal');
+    assert.equal(small.match(/class="pd-share">([^<]+)</)?.[1], `${Math.round(share * 100)}%`, 'The built opener prints the recounted share past the hour');
+    assert.ok(small.includes(`>over ${Math.floor(hour / 60)}:00<`), 'The built opener names the hour the share is past');
+  }
+}
 // The eras: the averages the page marks are the means of the fully covered courses' own changes.
 {
   const e = courses.years.eras;

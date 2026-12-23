@@ -1212,6 +1212,35 @@ if (opt.html) {
       const tenths = (v) => Math.round(Number(v.replace('%', '').replace('−', '-').replace('+', '')) * 10);
       for (const r of rows) ok(tenths(r[hi]) - tenths(r[mi]) === tenths(r[di]), `${route}: ${r[0]} ${r[1]}: Half ${r[hi]} minus Marathon ${r[mi]} is the printed gap ${r[di]}`);
     }
+    // The charts' own figures, recounted from the published files (December 23, 2026, review round 4): the opening
+    // histogram's two shares add to 100; each round time's extra finishes are its count less the whole expected count, so
+    // the column and the two counts of the line over it add up, with 2:00's the tallest while its column is the signal;
+    // and the change of pace names its median and the two sides of level, one hundred between them.
+    if (route === '/half') {
+      const opener = elements(html, /id="finish-times"/)[0];
+      const faster = Math.round(pacing ? pacing.overall.faster * 100 : NaN), median = Math.round(pacing ? pacing.overall.median * 100 : NaN);
+      const under = /(\d+)% under 2:00/.exec(opener ? textOf(opener.html).replace(/\s+/g, ' ') : ''), rest = /(\d+)% at 2:00 or over/.exec(opener ? textOf(opener.html) : '');
+      const share2 = field.under.find((u) => u.s === 7200).all;
+      ok(rest && Number(rest[1]) === 100 - Math.round(share2 * 100) && (!under || Number(under[1]) + Number(rest[1]) === 100), `${route}: the opening histogram's share at 2:00 or over is one hundred less the share under it (${rest && rest[0]})`);
+      const extra = elements(html, /class="[^"]*\bhalf-extra\b/)[0];
+      const shown = extra ? [...extra.html.matchAll(/<text\b[^>]*class="viz-label[^"]*"[^>]*>([+−][\d,]+)<\/text>/g)].map((m) => m[1]) : [];
+      const want = field.marks.map((m) => m.minute_before - Math.round(m.expected_minute_before));
+      eq(shown, want.map((v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toLocaleString('en-US')}`), `${route}: the extra finishes over the round times' columns`);
+      const lit = extra ? [...extra.html.matchAll(/half-extra-bar (m-signal|m-context)/g)].map((m) => m[1] === 'm-signal') : [];
+      const two = field.marks.findIndex((m) => m.minutes === 120);
+      ok(lit.length === want.length && lit.every((on, i) => !on || (i === two && want.every((v, j) => j === i || v < want[i]))), `${route}: the signal column is 2:00's, and the tallest`);
+      const change = elements(html, /id="pace"/)[0];
+      const words = change ? textOf(change.html).replace(/\s+/g, ' ') : '';
+      if (/the typical half\D/.test(words) && /class="half-typical"/.test(change.html)) {
+        ok(words.includes(`${median}% slower, the typical half`) && words.includes(`${faster}% faster`) && words.includes(`${100 - faster}% slower`), `${route}: the change of pace names its median (${median}%) and the shares either side of level (${faster}%, ${100 - faster}%)`);
+        // The shares divide at the ink line at 0%, not at the orange median (December 23, 2026): the line stands left of
+        // the median and each share is written outside it, the faster one left and the slower one right.
+        const place = (re) => Number(re.exec(change.html)?.[1]);
+        const level = place(/class="half-level" x="([\d.]+)%"/), middle = place(/class="half-typical" x="([\d.]+)%"/);
+        const left = place(new RegExp(`x="([\\d.]+)%"[^>]*>${faster}% faster<`)), right = place(new RegExp(`x="([\\d.]+)%"[^>]*>${100 - faster}% slower<`));
+        ok(left < level && level < middle && middle < right, `${route}: the shares stand either side of the line at no change (${left} < ${level} < ${middle} < ${right})`);
+      }
+    }
     // The same-city beat names each city alone: how many years a row pools is coverage, said on /methodology only
     // (AGENTS.md rule 15; November 4, 2026: round 2 had put "6 years" under each city and "Oslo over 6 years" in the
     // chart's label).

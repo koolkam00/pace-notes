@@ -2,10 +2,11 @@
    Spec section 3.5: crumbs, H1, the question dek, a hairline, the figure, its unit line, the sentence, a small instrument
    (at most 120 px) and an optional foot. From 900 px the figure sits beside the sentence (5/12 and 7/12). */
 
-/* ---------- Big number: the reading figure, Bricolage 660 at every size, proportional, never wrapping ---------- */
+/* ---------- Big number: the reading figure, Bricolage 660 at every size, tabular lining figures (one "1" on the site: the
+   proportional face has another, without its foot; December 23, 2026), never wrapping ---------- */
 .big-number {
   display: inline-flex; align-items: baseline; gap: .04em;
-  font-family: var(--figure); font-weight: 660; font-variant-numeric: proportional-nums; font-feature-settings: normal;
+  font-family: var(--figure); font-weight: 660; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: normal;
   line-height: .86; letter-spacing: -.035em; white-space: nowrap; color: var(--ink);
 }
 .big-number.is-xl { font-size: var(--t-figure-xl); }
@@ -60,6 +61,7 @@
 .reading-figure { display: grid; justify-items: start; gap: var(--s-2); }
 .reading-figure .big-number { margin-left: -.04em; }
 .reading-unit-line { margin: 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.reading-unit-line .unit-more { display: block; margin-top: var(--s-2); }
 .reading-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin-top: var(--s-5); }
 .reading-sentence { margin: 0; max-width: 34rem; }
 .reading-instrument { max-width: 34rem; max-height: 120px; overflow: visible; }

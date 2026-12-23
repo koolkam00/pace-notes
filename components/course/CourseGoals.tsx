@@ -5,6 +5,7 @@ import { LEAD_GOAL } from '@/lib/nuggets/courses';
 import { pct } from '@/lib/nuggets/format';
 import { goalText, type CoursePageData } from '@/lib/course-page';
 import { planHref } from '@/lib/tools/links';
+import { AxisTitle } from '@/components/viz/FrameHead';
 import { CourseSection, CourseTable, Fact, Said } from './Fact';
 
 /** A goal the course chooser publishes no row for. */
@@ -14,7 +15,8 @@ export const GOAL_GAP = 'Too few finishes at this pace.';
  * "#goals": five goal times from 3:00 to 5:00, one row each, as the section's chart: of finishes on that goal's pace
  * through 20K here, the share that made the goal (a bar, the lead goal in signal), and across the other courses (a
  * short ink tick across the bar; until December 19, 2026 an open ring, which read as a handle to drag and is the
- * reader's mark everywhere else), the first tick named "elsewhere". The bars run to the next round ten above the largest share (a
+ * reader's mark everywhere else). The chart is titled with what it measures, and the title names the tick (December 23,
+ * 2026, review round 4: "elsewhere" stood squeezed under the first bar). The bars run to the next round ten above the largest share (a
  * 30% share runs to 40%, so no bar fills its track and reads as all), its end labelled under them. Each row
  * opens the race planner for this course at its goal, its arrow at the row's end. The rest of each row's numbers are in
  * "All numbers".
@@ -25,11 +27,10 @@ export default function CourseGoals({ page }: { page: CoursePageData }) {
   if (!goals.length) return null;
   const most = Math.round(Math.max(...goals.flatMap((g) => [g.row?.under ?? 0, g.every?.under ?? 0])) * 100);
   const top = (Math.floor(most / 10) + 1) / 10;
-  // The first tick is named, so the bars need no key (review round 2, December 22, 2026).
-  const first = goals.find((g) => g.row && g.every)?.goal;
   const at = (share: number) => `${Math.min(100, (share / top) * 100).toFixed(1)}%`;
   return (
     <CourseSection id="goals" track="chapter-6" beat="Goals" title={<Said nugget={n} />}>
+      <AxisTitle>Share of on-pace finishes that made each goal.{goals.some((g) => g.row && g.every) ? <>{' '}<span className="nowrap">Line: elsewhere.</span></> : null}</AxisTitle>
       <CourseTable id="goals-caption" captionHidden className="course-goals-table" caption={`Of finishes on each goal's pace through 20K in the ${race}, the share that made the goal`}>
         <thead className="sr-only"><tr><th scope="col">Goal</th><th scope="col">Made the goal, out of 100 (the other courses ticked)</th><th scope="col">Made the goal</th><td /></tr></thead>
         <tbody>
@@ -41,7 +42,6 @@ export default function CourseGoals({ page }: { page: CoursePageData }) {
                   <td className="goal-bar" aria-hidden="true">
                     <span style={{ width: `max(4px, ${at(row.under)})` }} />
                     {every ? <i className="goal-every" style={{ left: at(every.under) }} /> : null}
-                    {goal === first ? <em className={`goal-name${every!.under / top > 0.75 ? ' is-end' : ''}`} style={{ left: at(every!.under) }}>elsewhere</em> : null}
                   </td>
                   <td className="goal-value"><Fact k={`g.under.r@${goal}`} v={row.under}>{pct(row.under)}</Fact></td>
                 </>
