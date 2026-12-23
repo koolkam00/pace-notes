@@ -153,8 +153,8 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       const v = n.values as { goal?: number; mat?: number; band?: number; p10?: number; p50?: number; p90?: number; spread?: number };
       const ok = n.guard && [v.goal, v.mat, v.band, v.p10, v.p50, v.p90, v.spread].every((x) => Number.isFinite(x));
       return {
-        // What the tool shows, at the mat its example runner is on; the glyph draws the example's window.
-        line: { mi: [Number.isFinite(v.mat) ? `Type your time at ${v.mat}K and see when others with that time finished` : short] },
+        // For someone following a runner, not the runner mid-race (December 23, 2026); the glyph draws the example's window.
+        line: { mi: ['Following someone? Type their last split and see when others on that pace finished'] },
         // A fan from the mat to the finish: the window is the span at its right edge.
         glyph: ok ? { kind: 'fan', from: v.mat! / MARATHON_KM, at: v.band!, lo: v.p10!, mid: v.p50!, hi: v.p90!, y: [v.band!, v.p90!], tone: 'signal' } : null,
       };
@@ -219,7 +219,7 @@ export function goalPaceRow(): ToolRow {
   const first = GOAL_PAGE_MINUTES[0], last = GOAL_PAGE_MINUTES[GOAL_PAGE_MINUTES.length - 1];
   return {
     key: 'goal-pace', href: goalPagePath(GOAL), title: 'Pace for one goal', group: 'reference',
-    line: { mi: [`Even splits beside recorded ones: ${GOAL_PAGE_MINUTES.length} goals, ${goalLabel(first)} to\u00a0${goalLabel(last)}`] },
+    line: { mi: [`Even splits, and how recorded finishes held up: ${GOAL_PAGE_MINUTES.length} goals, ${goalLabel(first)} to\u00a0${goalLabel(last)}`] },
     glyph: run && run.length > MATS_KM.length - 1 ? { kind: 'cols', values: run.slice(0, MATS_KM.length).map((v) => even - v), tones: MATS_KM.map(() => 'ink' as GlyphTone) } : null,
   };
 }

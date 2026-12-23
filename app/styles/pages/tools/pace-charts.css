@@ -37,18 +37,13 @@
 /* The dots stand clear of the sentence's own underline. */
 .goal-pace-slowdown .dot-grid { margin-top: var(--s-2); }
 /* From 900 px a goal page is a tool page: its title at the page's edge, the even pace across the page (the figure at the
-   left, the nine times at the right), then the beats two to a row. The half before stands last: across the page, its
-   heading at the left and its lines at the right, or beside the slowdown where the goal has no pile-up beat. */
+   left, the nine times at the right), then the beats two to a row. The half before stands last, one block: across the page,
+   or beside the slowdown where the goal has no pile-up beat. */
 @media (min-width: 900px) {
   .goal-pace-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-8); max-width: none; }
   .goal-pace-stack > * { grid-column: 1 / -1; }
   .goal-pace-stack > .goal-pace-bunching, .goal-pace-stack > .goal-pace-slowdown, .goal-pace-stack > .goal-pace-band + .goal-pace-slowdown + .goal-pace-half { grid-column: auto; align-content: start; }
   .goal-pace-headline { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--s-7); align-items: center; padding: 28px; }
-  .goal-pace-bunching + .goal-pace-slowdown + .goal-pace-half { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-8); }
-  .goal-pace-bunching + .goal-pace-slowdown + .goal-pace-half > * { grid-column: 2; }
-  .goal-pace-bunching + .goal-pace-slowdown + .goal-pace-half > .goal-pace-half-tags { grid-column: 1; grid-row: 1; }
-  .goal-pace-bunching + .goal-pace-slowdown + .goal-pace-half > .goal-pace-half-kicker { grid-column: 1; grid-row: 2; }
-  .goal-pace-bunching + .goal-pace-slowdown + .goal-pace-half > .tool-nugget-text { grid-column: 1; grid-row: 3; }
 }
 
 @media print {

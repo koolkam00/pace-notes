@@ -18,7 +18,7 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
     title: 'Mid-field places settle late',
     takeaway: (v) => ({
       guard: n(v.d35) > n(v.d20) + 0.3,
-      headline: `At 20K, only *${pct(n(v.d20))}* of mid-field finishes were already near their final place; by 35K, ${pct(n(v.d35))} were.`,
+      headline: `At 20K, only *${pct(n(v.d20))}* of mid-field finishes were within 5 places per 100 of where they finished; by 35K, ${pct(n(v.d35))} were.`,
       fallback: 'How settled each part of the field was at every mat.',
     }),
   },

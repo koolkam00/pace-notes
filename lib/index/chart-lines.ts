@@ -40,7 +40,7 @@ export const CHART_LINES: Record<string, (v: V) => string> = {
   'one-hour-holds-half': (v) => `*${pct(n(v.share))}* landed between 3:34 and 4:34`,
   'downhill-start-quick-first-5k': (v) => `It was quickest for *${pct(n(v.uphill_max))}* at most; on downhill starts, for ${pct(n(v.falling_median))}`,
   'sub-3-went-mainstream': (v) => `Up in all eight big races, to a median *${ratio(n(v.ratio), 1)}* the 2013–19 share`,
-  'age-barely-shows-until-45': (v) => `The median was *${min(v.d1)} minutes* slower at 45 than 25, ${min(v.d2)} more by 65`,
+  'age-barely-shows-until-45': (v) => `The median was *${min(v.d1)} minutes* slower at 43–47 than 23–27, ${min(v.d2)} more by 63–67`,
   'same-20k-different-finish': (v) => `Those who ran the first 5K 8%+ quicker finished *${min(v.gap)} minutes later*`,
   'matched-at-every-mat': (v) => `Within 5 seconds of another at every 5K: *${shareText(n(v.slow))}* at 5:30–6:00, ${shareText(n(v.fast))} under 3:00`,
   'only-1-in-20-under-3': (v) => `*${pct(n(v.sub3))}* under 3:00, and another ${pct(n(v.sub3to4))} from 3:00 to 4:00`,

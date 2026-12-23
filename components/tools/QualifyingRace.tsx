@@ -132,6 +132,8 @@ export default function QualifyingRace({ s }: { s: Standard }) {
 
         <section className="qrace-section qrace-rules" id="rules" aria-labelledby="qrace-rules-title">
           <h2 className="tool-panel-title" id="qrace-rules-title">Meeting the standard is not entry by itself</h2>
+          {/* Above the fold, which nothing follows: under it, the places read as the closed row's content (December 23, 2026). */}
+          {s.key === 'nyc' ? <NycPool s={s} /> : null}
           {/* How entry works and the applications fold with the other rules (round 6: about 120 words of prose before the
               page's lesson). */}
           <details className="tool-more qrace-more-rules">
@@ -139,6 +141,7 @@ export default function QualifyingRace({ s }: { s: Standard }) {
             <div className="tool-more-body">
               <h3>Entry</h3>
               <p>{s.entry}</p>
+              {s.nyrrMarathonDate ? <p>The only NYRR marathon in the {year} window is the {s.nyrrMarathonDate.slice(0, 4)} TCS New York City Marathon on {fmtDate(s.nyrrMarathonDate)}.</p> : null}
               <h3>Applications</h3>
               <p>{s.applications?.note ?? 'Application dates for this edition were not listed when checked.'}</p>
               <h3>Qualifying window</h3>
@@ -155,7 +158,6 @@ export default function QualifyingRace({ s }: { s: Standard }) {
               ) : null}
             </div>
           </details>
-          {s.key === 'nyc' ? <NycPool s={s} /> : null}
         </section>
       </div>
 
@@ -166,19 +168,18 @@ export default function QualifyingRace({ s }: { s: Standard }) {
   );
 }
 
-/** New York's capped pool for non-NYRR times: the published cut-offs, past years only. */
+/** New York's places for times from other marathons: the published cut-offs, past years only. */
 function NycPool({ s }: { s: Standard }) {
   const pools = s.poolHistory ?? [];
-  const nyrr = s.nyrrMarathonDate;
   return (
     <>
-      {nyrr ? <p>The only NYRR marathon in the {raceYear(s)} window is the {nyrr.slice(0, 4)} TCS New York City Marathon on {fmtDate(nyrr)}. Times from other marathons go to the capped pool.</p> : null}
+      <p>Times from other marathons compete for a limited number of places, fastest first.</p>
       {pools.length ? (
         <>
-          <h3 id="pool">Past <span className="nowrap">cut-offs</span> in the capped pool</h3>
+          <h3 id="pool">Past <span className="nowrap">cut-offs</span> for those places</h3>
           <div className="tool-table-wrap">
             <table className="tool-table qrace-table qrace-pool-table">
-              <caption>How far under their standard non-NYRR qualifiers had to be, as reported by NYRR. Past cut-offs are not a forecast.</caption>
+              <caption>How far qualifiers from other marathons had to be under their standard, as reported by NYRR. Past cut-offs are not a forecast.</caption>
               <thead><tr><th scope="col">Race year</th><th scope="col">Cut-off under the standard</th><th scope="col">Accepted</th></tr></thead>
               <tbody>
                 {[...pools].reverse().map((p) => (
@@ -215,6 +216,9 @@ function BostonCutoffs() {
       </p>
       <YearStrip label={`Boston cut-offs from ${first} to ${last}: how far under their standard accepted qualifiers had to be, from ${fmtMargin(lowest.cutoff)} to ${fmtMargin(highest.cutoff)}.`}
         editions={rows.map((c) => ({ year: c.year, value: c.cutoff, display: fmtMargin(c.cutoff), side: [grouped(c.notAccepted)] }))}
+        axisTitle="Minutes under the standard needed, by race year"
+        // A light line every two minutes, the largest cut-off's own label above the last.
+        grid={Array.from({ length: Math.floor(highest.cutoff / 120) }, (_, i) => ({ value: (i + 1) * 120, label: String((i + 1) * 2) }))}
         sideLabels={['Not accepted']} selected={latest.year} signal extremeLabel={(p) => `${p.year} · ${p.display}`}
         values={(
           <Values id="qrace-cutoff-values" caption="Cut-off: how far under their standard accepted qualifiers had to be, with the field and the qualifiers not accepted, as announced by the B.A.A." count={years.length}>

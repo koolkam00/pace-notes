@@ -26,7 +26,7 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     title: 'Both quick and slow finishers repeat',
     takeaway: (v) => ({
       guard: n(v.front) > 0.5 && n(v.back) > 0.5 && n(v.cross) < 0.05,
-      headline: `In records linked by name, *${pct(n(v.front))}* of quickest-fifth finishes were followed by another in the quickest fifth.`,
+      headline: `In records linked by name, after a quickest-fifth finish, *${pct(n(v.front))}* of next finishes were in the quickest fifth again.`,
       fallback: 'The fifth of the field by finish time of each finish, and of the next finish in the same record linked by name.',
     }),
   },
@@ -63,7 +63,7 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     takeaway: (v) => ({
       guard: n(v.up) >= 0.75 * n(v.races) && n(v.c1) > n(v.c0) + 0.05 && n(v.c1_year) - n(v.c0_year) >= 10,
       headline: `Women’s share of finishes rose in ${count(n(v.up))} of ${count(n(v.races))} races whose editions span 10+ years; in Copenhagen, from ${pct(n(v.c0))} in ${n(v.c0_year)} to *${pct(n(v.c1))}* in ${n(v.c1_year)}.`,
-      fallback: 'Women’s share of finishes, in each race’s first and latest edition.',
+      fallback: 'Women’s share of finishes, in each race’s earliest and latest edition here.',
     }),
   },
   'five-races-in-same-share': {

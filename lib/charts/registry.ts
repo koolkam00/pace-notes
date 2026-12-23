@@ -74,9 +74,10 @@ export function highLinksReading(item: CatalogItem, file: ChartFile): { guard: b
 export function chartWords(item: CatalogItem, file: ChartFile): ChartWords {
   const text = CHART_TEXT[item.slug];
   if (!text) throw new Error(`No words registered for chart ${item.slug}.`);
-  const page = PAGE_WORDS[item.slug];
-  if (!page) throw new Error(`No page words for chart ${item.slug} (lib/charts/page-words.ts).`);
+  const own = PAGE_WORDS[item.slug];
+  if (!own) throw new Error(`No page words for chart ${item.slug} (lib/charts/page-words.ts).`);
   const t = text.takeaway(file.values);
+  const page = t.guard ? own : { ...own, ...own.plain };
   const fallback = typo(t.fallback);
   const headline = t.guard ? typo(t.headline) : fallback;
   const plain = plainOf(headline);
