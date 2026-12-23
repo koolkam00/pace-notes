@@ -425,3 +425,12 @@ Dated notes of where the built page differs from the sections above, which stay 
 - *Strip:* what it plots is its title, courses are filled quiet dots (an open ring is the reader's own mark, 0.2), the average's tick runs down to its label, and "Not a prediction." stands alone under it.
 - *Pace card:* clocks in proportional figures, the first column "Distance", and a save button that names the look.
 - *Foot:* the shared one, two ruled rows and the end strip.
+
+**December 23, 2026 (review round 4, section 8).** Compare your finish. Where a line here and one above disagree, this is what is built.
+
+- *The door* follows the last line of the left column (24 px), and spare height falls under it; at the foot of the column it stood alone under a hole.
+- *A time faster than every recorded finish* has a sentence in place of the share ("No recorded marathon is this fast.") and a door to `/half`.
+- *At an end of the scale* one counted sentence stands where the course line does ("{n} recorded finishes took 6:30 or longer.").
+- *The course sentence* keeps each share on one line with its course: "The same 4:00 is ahead of / 86% of finishes in Los Angeles / and 29% in Valencia."
+- *The bracket* is "Middle 50% of finishes, {3:41} to {4:52}", with no tick for the median.
+- *The goal field*, emptied and left, takes its last time back with no message.
