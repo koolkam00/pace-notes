@@ -44,7 +44,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     takeaway: (v) => ({
       guard: n(v.share) >= 0.5 && n(v.share) < 0.55 && n(v.share) > 3 * n(v.chance) && n(v.men) > 3 * n(v.men_chance) && n(v.women) > 3 * n(v.women_chance) && n(v.gap3) > 3 * n(v.chance),
       headline: `*${pct(n(v.share))}* of editions paced most like another edition of the same race; a random pick would give ${pct(n(v.chance))}.`,
-      fallback: "How similar each edition's pace profile is to other editions of the same race.",
+      fallback: "How alike each race's pace profiles are, edition to edition.",
     }),
   },
   'late-climber-came-in-first': {

@@ -89,6 +89,14 @@ function rowsOf(node: ReactNode): string {
   return typeof n === 'number' ? `${n.toLocaleString('en-US')} ${n === 1 ? 'row' : 'rows'}` : '';
 }
 
+/** What a page's fold of tables is called and holds: "Tables 3", or a lone table by its rows, "Table 9 rows" (the chart pages' form). */
+export type TablesNote = { word: 'Table' | 'Tables'; note: string };
+export function tablesNote(tables: ReactNode[]): TablesNote | null {
+  const list = tables.filter(Boolean);
+  if (!list.length) return null;
+  return list.length === 1 ? { word: 'Table', note: rowsOf(list[0]) } : { word: 'Tables', note: String(list.length) };
+}
+
 /**
  * "Tables 5" (the redesign spec, section 00, cut 7, the course pages' pattern): a page's tables in one disclosure at
  * its foot, each with its caption, instead of a Values row under every chart. Pass the tables as `<Values bare …/>`
@@ -96,14 +104,15 @@ function rowsOf(node: ReactNode): string {
  */
 export function AllNumbers({ tables, id = 'all-numbers', className, how }: { tables: ReactNode[]; id?: string; className?: string; how?: string }) {
   const list = tables.filter(Boolean);
-  if (!list.length) return null;
+  const said = tablesNote(list);
+  if (!said) return null;
   // The methods door is one visible line under the fold (December 19, 2026: inside the closed fold nobody met it), so
   // a reader of the findings is one tap from how they were measured without opening the tables.
   return (
     <>
       <details className={`values all-numbers${className ? ` ${className}` : ''}`} id={id}>
         <summary>
-          <span>{list.length === 1 ? 'Table' : <>Tables<span className="values-count"> {list.length}</span></>}</span>
+          <span>{said.word}{said.note ? <span className="values-count"> {said.note}</span> : null}</span>
           <span className="values-glyph" aria-hidden="true" />
         </summary>
         <div className="values-body all-numbers-body" id="tables">{list.map((t, i) => <Fragment key={i}>{t}</Fragment>)}</div>

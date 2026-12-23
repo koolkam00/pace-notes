@@ -831,7 +831,7 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
           const yp = y(paces[i]);
           const top = Math.min(yp, yB);
           const h = Math.max(Math.abs(yp - yB), 2);
-          return <rect key={i} className={`split-check-bar is-${toneOf(reading, i)}`} x={x(a) + gap} y={top} width={Math.max(1, x(b) - x(a) - 2 * gap)} height={h} rx={2} />;
+          return <rect key={i} className={`split-check-bar is-${toneOf(reading, i)}`} x={x(a) + gap} y={top} width={Math.max(1, x(b) - x(a) - 2 * gap)} height={h} />;
         })}
         <line className="split-check-base" x1={m.l} x2={m.l + iw} y1={yB} y2={yB} />
         <line className="split-check-threshold" x1={x(20)} x2={m.l + iw} y1={yT} y2={yT} />

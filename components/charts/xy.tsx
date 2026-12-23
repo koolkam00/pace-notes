@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 import type { Axis, Band, ColumnsSpec, HistogramSpec, LinesSpec, MultiplesSpec, Ref, RidgelineSpec, ScatterSpec, StripSpec } from '@/lib/charts/spec';
 import {
-  Notes, T, Txt, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
+  Notes, T, Txt, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, figureText, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
 } from './kit';
 import { fmt } from '@/lib/charts/fmt';
 import type { Drawn } from './rows';
@@ -222,8 +222,8 @@ export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
         const print = (show === 'all' || (show === 'toned' && c.tone && c.tone !== 'quiet')) && (few || tw(text, T.value, 'i600') <= slot * 2 - 4);
         return (
           <g key={`${c.label}-${i}`}>
-            <rect className={fillOf(tone)} x={r1(cx(i) - bw / 2)} y={r1(Math.min(y, zero))} width={r1(bw)} height={r1(Math.max(0.8, Math.abs(zero - y)))} rx={bw > 8 ? 1.5 : 0} />
-            {print ? <Txt x={cx(i)} y={c.value >= 0 ? y - (few ? 9 : 6) : y + (few ? size + 2 : 17)} size={few ? (own ? Math.min(size, 20) : size) : undefined} cls={few ? `cx-figure ${textTone(tone === 'quiet' ? undefined : tone)}` : `cx-value ${textTone(tone)}`} anchor="middle" halo>{text}</Txt> : null}
+            <rect className={fillOf(tone)} x={r1(cx(i) - bw / 2)} y={r1(Math.min(y, zero))} width={r1(bw)} height={r1(Math.max(0.8, Math.abs(zero - y)))} rx={bw > 8 && !ctx.page ? 1.5 : 0} />
+            {print ? <Txt x={cx(i)} y={c.value >= 0 ? y - (few ? 9 : 6) : y + (few ? size + 2 : 17)} size={few ? (own ? Math.min(size, 20) : size) : undefined} cls={few ? `cx-figure ${textTone(tone === 'quiet' ? undefined : tone)}` : `cx-value ${textTone(tone)}`} anchor="middle" halo>{few ? figureText(text, size) : text}</Txt> : null}
           </g>
         );
       })}

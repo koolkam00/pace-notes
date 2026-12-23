@@ -37,7 +37,7 @@ export default function CourseEditionList({ course }: { course: CourseList }) {
         <div className="course-top-grid">
           <div className="course-top-head">
             <h1 className="course-title t-title">{race}</h1>
-            <p className="hero-dek">{listed.length === 1 ? `One edition, ${span}` : `${listed.length} editions, ${span}`}{'\u00a0· '}<Fact k="rr.total" v={total}>{count(total)}</Fact> recorded results</p>
+            <p className="hero-dek"><Fact k="rr.total" v={total}>{count(total)}</Fact> recorded results, {listed.length === 1 ? 'one edition' : `${listed.length} editions`}, <span className="nowrap">{span}</span></p>
           </div>
           <p className="course-hero-sentence t-sentence">No pacing figures for this race.</p>
           <div className="course-top-actions"><Button href="/courses" variant="secondary">Courses with pacing figures</Button></div>

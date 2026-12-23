@@ -10,7 +10,7 @@
 .cc-pair { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); justify-content: start; gap: var(--s-4) 0; margin: 0; font: inherit; }
 .cc-pair-item { display: grid; align-content: start; gap: 6px; min-width: 0; padding-right: var(--s-6); }
 .cc-pair-item + .cc-pair-item { padding: 0 0 0 var(--s-6); border-left: 1px solid var(--rule); }
-.cc-pair-item b { font-family: var(--figure); font-size: var(--t-figure-l); font-weight: 660; line-height: .9; letter-spacing: -.03em; font-variant-numeric: proportional-nums; color: var(--ink); white-space: nowrap; }
+.cc-pair-item b { font-family: var(--figure); font-size: var(--t-figure-l); font-weight: 660; line-height: .9; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap; }
 .cc-pair-item > span { font-size: 1rem; font-weight: 600; line-height: 1.25; color: var(--ink); }
 .cc-pair-line { grid-column: 1 / -1; font-size: 1.0625rem; font-weight: 500; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
 @media (max-width: 299.98px) {

@@ -522,6 +522,29 @@ async function courseBack(h, device) {
   h.check('page views: the course page, the planner, the course page again', JSON.stringify(paths) === JSON.stringify(['/courses/boston', '/tools/plan', '/courses/boston']), paths);
 }
 
+// "Tables" under a page's lead figure takes the reader to the fold at the page's foot on the first click: until December
+// 23, 2026 the fold opened far below and the page did not move until a second click (components/viz/TablesRow.client.tsx).
+async function tablesRow(h) {
+  const run = await h.run('the Tables row', PHONE);
+  const page = await run.newPage();
+  for (const route of ['/stories/courses', '/finish-times', '/slowdown', '/stories/who-holds-pace']) {
+    await page.goto(SITE + route, { waitUntil: 'load' });
+    await page.waitForTimeout(800);
+    const row = page.locator('main a.frame-act', { hasText: /^Tables?/ }).first();
+    await row.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => scrollY);
+    await row.click();
+    await page.waitForTimeout(1000);
+    const after = await page.evaluate(() => {
+      const fold = document.getElementById('all-numbers') || document.getElementById('tables');
+      const el = fold && (fold.querySelector('summary') || fold);
+      return { y: scrollY, top: el ? el.getBoundingClientRect().top : null, open: !!fold && fold.open !== false, focus: !!fold && fold.contains(document.activeElement) };
+    });
+    h.check(`${route}: the first click on "Tables" scrolls to the open tables and focuses them`, after.y > before && after.open && after.focus && after.top > -2 && after.top < 700, { before, ...after });
+  }
+  await run.close();
+}
+
 // The Menu's Open data (components/SiteNav.tsx) goes to How we know's Downloads: from another page, and from
 // /methodology itself, where no path changes and the menu closes on the click (components/MenuSheet.tsx). Followed by
 // keyboard, the focus stays with Downloads, so the next Tab is a link inside it, not the top of the page; and the
@@ -668,6 +691,7 @@ module.exports = {
     { name: 'keypad colon', weight: 8, run: keypad },
     { name: 'units switch', weight: 12, run: unitSwitch },
     { name: 'course page Back', weight: 8, run: h => courseBack(h, PHONE) },
+    { name: 'Tables row', weight: 6, run: tablesRow },
     { name: 'Menu Open data', weight: 8, run: menuOpenData },
     { name: 'Menu Back', weight: 8, run: menuBack },
     { name: 'methods link two folds deep', weight: 6, run: methodsDeepLink },

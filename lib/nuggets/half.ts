@@ -501,16 +501,14 @@ export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLin
   const fieldSlide = `Step from ${clock(first)} to ${clock(last)}, ${step} minutes at a time.`;
   const pairs = side.map((h) => [at('F', h), at('M', h)] as const);
   const lower = pairs.length === 2 && pairs.every(([pf, pm]) => !!pf && !!pm && pf.sus < pm.sus);
-  // Beat 2: whether 2:00 holds the most finishes over the curve of the five marks.
-  const excess = (m: HalfField['marks'][number]) => m.minute_before - m.expected_minute_before;
-  const most = !!two && field.marks.every((m) => m === two || excess(m) < excess(two));
   const rangeLead = w && halfRangeFrom(linked).guard ? `The typical one took ${clock(w.q[9])}.` : null;
   const faster = halfPaceFasterFrom(pacing), pb = halfPaceBands(pacing);
   return {
     fieldUnit: `The typical half took ${clock(field.quantiles.all.p50)}. For women it was ${clock(field.quantiles.F.p50)}, for men ${clock(field.quantiles.M.p50)}.`,
     slide: fieldSlide,
     under: `Recorded women’s: ${pct(u.F)}. Men’s: ${pct(u.M)}. ${fieldSlide}`,
-    crowd: two ? `${count(two.minute_before)} finishes came in at ${clock(two.minutes * 60 - 60)}, where the minutes around it suggest about ${count(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.` : null,
+    // The expected count is the table's whole number, so the two here differ by the chart's own "+2,979".
+    crowd: two ? `${count(two.minute_before)} finishes at ${clock(two.minutes * 60 - 60)}, about ${count(Math.round(two.expected_minute_before))} expected.` : null,
     women: halfWomenFrom(women).guard ? `Under 1:30, ${pct(women.median_share[0])} were. In the marathon, women’s finishes are the majority only from ${clock(women.marathon.cross_s)}.` : null,
     cities: halfCitiesFrom(women).guard ? `Women’s share of finishes was typically ${pct(s.half_median)} in the half and ${pct(s.marathon_median)} in the marathon.` : null,
     range: w && slide ? (rangeLead ? `${rangeLead} ${slide}` : slide) : null,

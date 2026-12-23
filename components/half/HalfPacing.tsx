@@ -18,8 +18,8 @@ const change = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v * 100).toFixed
  * one unit: the header's unit switch sits over this copy (December 19, 2026).
  *
  * The heading is half.pace (its neutral line when the guard fails); the dek is half.paceFaster's sentence and the two
- * finish bands half.paceBands may name, each only while its own guard holds; the histogram names the share faster only
- * with that guard and is quiet without it; the table lists the published finish bands and marks no row. Nothing renders
+ * finish bands half.paceBands may name, each only while its own guard holds; the histogram marks the typical change, with
+ * the share either side of zero, only while both guards hold and is quiet otherwise; the table lists the published finish bands and marks no row. Nothing renders
  * while the family is left out under a builder floor (no pacing.json in the manifest).
  *
  * Its table is one of the page's tables (HalfPacingTable; December 22, 2026: until then a second fold under the page's
@@ -40,7 +40,7 @@ export default function HalfPacing() {
     <div className="half-pacing" data-half-scope="usable">
       <Beat id="pace" track="chapter-5" label="Pacing" title={pace}
         dek={<>{said ? `${said} ` : null}<span className="reading-dek-tags"><ScopeTag /></span></>}>
-        <ChangeHistogram hist={h} faster={faster.guard ? pct(o.faster) : null} label={label} />
+        <ChangeHistogram hist={h} typical={pace.guard ? { value: o.median, text: `${pct(o.median)} slower` } : null} faster={faster.guard ? pct(o.faster) : null} label={label} />
       </Beat>
     </div>
   );

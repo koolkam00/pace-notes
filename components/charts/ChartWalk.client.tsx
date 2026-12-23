@@ -92,7 +92,7 @@ export default function ChartWalk({ walk, layers, label, axis }: {
       <div className="readout has-steps cframe-readout">
         <div className="readout-text" aria-hidden="true">
           <span className="readout-key">{mark.label}</span>
-          <span className="cframe-val"><span className="readout-value">{mark.figure}</span>{mark.unit ? <span className="cframe-unit">{mark.unit}</span> : null}</span>
+          <span className="cframe-val"><span className="readout-value">{mark.figure.split(/(?=[%×]$)/).map((t, i) => (i ? <span key={i} className="big-number-unit is-sign">{t}</span> : t))}</span>{mark.unit ? <span className="cframe-unit">{mark.unit}</span> : null}</span>
           {mark.cmp ? <span className={`cframe-cmp${mark.cmp.lit ? ' is-lit' : ''}`}>{mark.cmp.before ? `${mark.cmp.before} ` : null}<b>{mark.cmp.lead}</b>{mark.cmp.rest}</span> : null}
         </div>
         <Steppers name={walk.step} onStep={(by) => go(index + by, true)} atStart={index === 0} atEnd={index === n - 1} />
