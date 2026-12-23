@@ -108,8 +108,9 @@ function OpeningCurve() {
         follow: 'finish',
       }}
       label={`The finish against same-pace finishes, by first-5K pace; the best average finishes went with a first 5K ${plateau && plateau.bins.length > 1 ? `${plateau.from}–${plateau.to}% slower, within ${Math.round(plateau.spread)} seconds of each other` : openingWords(best.lo)}`}
-      // The curve's own twin, 1% bin by bin, as the readout reads it (the explorer below gives the six wider bands).
-      values={<Values id="sp-curve-values" how={HOW} caption="Against the same race and 5–20K pace, by first 5K"
+      // The curve's own twin, 1% bin by bin, its two ends in the caption (a reader whose first 5K was faster still finds
+      // no row here), as the readout reads it (the explorer below gives the six wider bands).
+      values={<Values id="sp-curve-values" how={HOW} caption={`Against the same race and 5–20K pace, first 5K up to ${-curve[0].lo}% faster or ${curve[curve.length - 1].lo + 1}% slower`}
         columns={[{ key: 'b', label: 'First 5K', text: true }, { key: 'f', label: 'At the finish' }, { key: 'a', label: 'After 20K' }, { key: 's', label: 'Sustained slowdown' }]}
         rows={curve.map((c) => [capitalize(openingWords(c.lo)), gap(c.finish_s), gap(c.after20_s), pct(c.slowdown)])} reading={bestI} />}
       height={220} heightMd={280} />

@@ -151,6 +151,30 @@ for (const slug of [...TEN_ANALYSES.map(item => item.slug), 'downhill-start']) {
     const dek = /<p class="reading-dek">([\s\S]*?)<\/p>/.exec(html)[1];
     assert.ok(!n.guard || (dek.includes(` ${Math.floor(gap / 60)}:${String(gap % 60).padStart(2, '0')} behind`) && dek.includes(`${Math.round(100 * (42.195 - 20) / 42.195)}% of the distance`)), `${slug}: the dek gives the gap and the distance left`);
   }
+  if (slug === 'downhill-start') {
+    // 2026-12-23: the dek names every course the figure counts. Read off a table that leaves out a course with too few
+    // editions, it had named two of three and fallen back.
+    const { downhillCourses, courseName } = require('../lib/nuggets/analyses.ts');
+    const { getAllFinisherContextStart } = require('../lib/all-finisher-context-server.ts');
+    const af = getAllFinisherContextStart('downhill'), k = getNugget('downhill.opening').values.courses;
+    const held = new Set(af.initial.downhill.filter((g) => g.terrain === 'downhill').flatMap((g) => g.edition_indices));
+    const names = [...new Set(af.edition_labels.filter((e) => held.has(e.index)).map((e) => e.city))];
+    assert.deepEqual([...downhillCourses(af.initial.downhill, af.edition_labels)].sort(), names.sort(), `${slug}: the downhill-start courses, recounted`);
+    const dek = /<p class="reading-dek">([\s\S]*?)<\/p>/.exec(html)[1].replace(/<[^>]+>/g, '');
+    const missing = names.map(courseName).filter((c) => !dek.includes(c));
+    assert.ok(names.length === k && !missing.length, `${slug}: the dek names the ${k} courses the figure counts (missing: ${missing.join(', ') || 'none'}; ${names.length} in the data)`);
+  }
+  if (slug === 'finding-improvement') {
+    const n = getNugget('kick.recurrence');
+    assert.ok(html.includes(`<strong>${Math.round(100 * n.values.expected)} of 100</strong> at the same race and pace`), `${slug}: the second grid's caption is the comparison (2026-12-23: moved out of the heading)`);
+  }
+  if (slug === 'starting-pace') {
+    // 2026-12-23: the table's caption says how far its rows reach, read from the bins.
+    const bins = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/data/insights/kick.json'), 'utf8')).bank.curve.filter((c) => c.n >= 100).map((c) => c.lo);
+    assert.ok(html.includes(`first 5K up to ${-Math.min(...bins)}% faster or ${Math.max(...bins) + 1}% slower`), `${slug}: the caption's ends are the bins'`);
+  }
+  // 2026-12-23: the answer takes no row in the rail: the page's own name is current while it is on screen, as on a story.
+  assert.doesNotMatch(html, /id="answer"[^>]*data-beat/, `${slug}: the answer is no beat of the rail`);
   if (slug === 'checkpoint') {
     // 2026-12-23: the dots' two parts are counted under them and add up to the hundred drawn.
     const ends = /<span class="dot-grid-ends">([\s\S]*?)<\/figcaption>/.exec(hero)[1];

@@ -38,7 +38,9 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'minute-before-the-hour': (v) => ({ sentence: `as many finishes in the minute before ${v.mark ?? '3:00'} as in the minute after.` }),
   'shared-second': (v) => ({ sentence: `of finishes in fields of ${count(n(v.big_min))}+ shared their exact recorded second with another.` }),
   'seconds-before-the-mark': () => ({ sentence: 'finishes in the last ten seconds before 3:00 than in the first ten seconds of 2:59.' }),
-  'a-year-apart': (v) => ({ sentence: `of finishes came within ${mins(v.tol)} minutes of the one about a year before, in records linked by name.`, wide: { notes: [0], xTitle: '← quicker · slower →' } }),
+  'a-year-apart': (v) => ({ sentence: `of finishes came within ${mins(v.tol)} minutes of the one about a year before, in records linked by name.`, wide: { notes: [0], xTitle: '← quicker · slower →' },
+    // The second value stands a line lower, clear of the first.
+    plot: notes((note, i) => (i === 1 ? { ...note, y: 0.044 } : note)) }),
   'ten-minutes-many-places': (v) => ({ sentence: `of every ${count(n(v.scale))} finishes in a big field came in the ten minutes around 4:00. Around 2:30, just ${count(n(v.w230))}.` }),
   'same-four-hours-different-place': (v) => ({ sentence: `of Washington’s finishes were behind a 4:00. In Valencia, only ${pct(n(v.val))} were.` }),
   'only-1-in-20-under-3': (v) => ({ sentence: `of finishes came in under 3:00, and another ${pct(n(v.sub3to4))} under 4:00.` }),

@@ -65,12 +65,13 @@ export function bandColumns(groups: AllFinisherGroup[], units: UnitSystem, { id,
   const steady = bands.filter((g) => g.edition_n >= 5);
   const low = (steady.length >= 2 ? steady : bands).reduce<AllFinisherGroup | undefined>((a, b) => (!a || b.slowdown_pct < a.slowdown_pct ? b : a), undefined);
   const focus = bands.find((g) => g.id === subject) ?? low;
-  const top = Math.ceil(Math.max(...bands.map((g) => g.slowdown_pct)) / 10) * 10 + 5;
+  // The next five points above the tallest column.
+  const top = Math.floor(Math.max(...bands.map((g) => g.slowdown_pct)) / 5) * 5 + 5;
   return {
     kicker: `Finishes with a sustained slowdown, by start temperature, ${units === 'mi' ? '°F' : '°C'}`,
     chart: (
-      <Columns items={bands.map((g) => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: pct(g.slowdown_pct / 100), tone: g === focus ? 'signal' : g.edition_n < 5 ? 'hollow' : 'ink' }))}
-        max={top} keys={bands.some((g) => g.edition_n < 5) ? [{ label: 'Fewer than five races', mark: 'hollow' }] : undefined}
+      <Columns items={bands.map((g) => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: pct(g.slowdown_pct / 100), tone: g === focus ? 'signal' : g.edition_n < 5 ? 'hollow' : 'quiet' }))}
+        max={top} fill keys={bands.some((g) => g.edition_n < 5) ? [{ label: 'Fewer than five races', mark: 'hollow' }] : undefined}
         label={`Sustained slowdown by start temperature, from ${bands.map((g) => `${bandWordsOf(g, units)} ${pct(g.slowdown_pct / 100)}`).join(', ')}${low ? `; the fewest at ${bandWordsOf(low, units)}` : ''}${focus && focus !== low ? `; following ${bandWordsOf(focus, units)}` : ''}`} />
     ),
     values: (

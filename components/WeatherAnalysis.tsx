@@ -5,16 +5,16 @@ import { withEm } from './ui/withEm';
 import Values from './ui/Values';
 import Axis from './viz/Axis';
 import { linear, pc } from './viz/scale';
-import { medianChange, slowingPair, weatherLabel, weatherNumber } from '@/lib/weather-display';
+import { medianChange, slowingPair, weatherLabel, weatherNumber, weatherUnit, weatherValue } from '@/lib/weather-display';
+import type { UnitSystem } from '@/lib/units';
 import type { NuggetText } from '@/lib/nuggets/types';
 import type { WeatherCandidate, WeatherDefinition, WeatherEvidence } from '@/lib/weather-types';
 
 const EXPOSURE: Record<WeatherCandidate['id'], string> = { warming: 'Temperature rise in the first four hours', wind: 'Wind speed near the scheduled start', humidity: 'Dew point near the scheduled start' };
-/** The two race days compared, in the exposure's own words (the H1 names them in the reader's units, once). */
-const SIDES: Record<WeatherCandidate['id'], [string, string]> = {
-  warming: ['A smaller rise', 'A larger rise'],
-  wind: ['Lighter wind', 'Stronger wind'],
-  humidity: ['A drier start', 'A more humid start'],
+/** The two race days compared, each by the value the tab's H1 gives it, in the reader's units ("A 5°F rise", "10 mph wind"). */
+const side = (value: number, id: WeatherCandidate['id'], units: UnitSystem) => {
+  const said = `${weatherNumber(weatherValue(value, id, units), 0)}${id === 'wind' ? ' ' : ''}${weatherUnit(id, units)}`;
+  return id === 'warming' ? `${/^(8|11|18)/.test(said) ? 'An' : 'A'} ${said} rise` : id === 'wind' ? `${said} wind` : `A ${said} dew point`;
 };
 /** The table's short column name for each exposure; the caption says it in full. */
 const SHORT: Record<WeatherCandidate['id'], string> = { warming: 'Rise', wind: 'Wind', humidity: 'Dew point' };
@@ -47,13 +47,14 @@ export default function WeatherAnalysis({ candidate, evidence, sentence, how }: 
   const x = linear([0, top]);
   const ticks = Array.from({ length: top / 4 + 1 }, (_, i) => i * 4);
   const heading = EXPOSURE[candidate.id];
-  const [smaller, larger] = SIDES[candidate.id];
+  const smaller = side(exposure.q25, candidate.id, units), larger = side(exposure.q75, candidate.id, units);
   const rows = [
     { key: 'base', label: smaller, value: base, text: `${Math.round(base)}%`, tone: 'quiet' },
     { key: 'with', label: larger, value: pair.with, text: `about ${Math.round(pair.with)}%`, tone: isNull ? 'quiet' : 'signal', range: [pair.low, pair.high] as const },
   ];
-  // The interval's ends in plain words, in percent; its level (a method choice) is on /methodology.
-  const label = `${heading}. Second 20K slower than the first: ${smaller.toLowerCase()}, ${one(base)}; ${larger.toLowerCase()}, about ${one(pair.with)}, between ${one(pair.low)} and ${one(pair.high)}.`;
+  // The interval's ends in plain words, in percent; its level (a method choice) is on /methodology, so the key says "Interval" alone.
+  const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+  const label = `${heading}. Second 20K slower than the first: ${low(smaller)}, ${one(base)}; ${low(larger)}, about ${one(pair.with)}, between ${one(pair.low)} and ${one(pair.high)}.`;
   return <div className="analysis-layout weather-effect">
     {text ? <p className="weather-sentence t-sentence">{withEm(text)}</p> : null}
     {/* On paper, its "All numbers" under it (AnswerCard's rule). */}
@@ -77,6 +78,7 @@ export default function WeatherAnalysis({ candidate, evidence, sentence, how }: 
             ))}
           </div>
           <Axis ticks={ticks.map((t) => ({ x: x(t), label: `${t}%` }))} />
+          <ul className="viz-key" aria-hidden="true"><li><i className="effect-key" />Interval</li></ul>
         </figure>
       </div>
       <div className="answer-values">

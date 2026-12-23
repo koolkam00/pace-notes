@@ -33,11 +33,13 @@ const R = 5;
 const STEP = 11;
 /** The pick ring's reach round the dot it opens on (20 px across, plus its 2 px line). */
 const RING = 12;
+/** One row of names, px. */
+const ROW = 15;
 
 /** Where `named` labels are placed: a plot this wide (they hide on narrower ones, and below a 900 px screen). */
 const WIDE = 720;
 
-export default function DotStrip({ items, domain, ticks, label, readoutKey, readoutUnit, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, namePicks = false, signalEnds = false, endsBeside = false }: {
+export default function DotStrip({ items, domain, ticks, label, readoutKey, readoutUnit, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, namePicks = false, signalEnds = false }: {
   items: StripItem[]; domain?: [number, number]; ticks: { value: number; label: string }[]; label: string;
   /** The value axis's title in words, above the plot. */
   axisTitle?: ReactNode;
@@ -49,8 +51,6 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   namePicks?: boolean;
   /** The two ends are the reading (the range a heading names): their dots and names in the signal. */
   signalEnds?: boolean;
-  /** An end too near the subject for a label of its own over its dot is named on its far side where that is clear. */
-  endsBeside?: boolean;
   /** Name the subject on its dot too, extreme or not (it then never hides under the pick ring). */
   labelSubject?: boolean;
   /**
@@ -79,14 +79,17 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   const x = linear(domain ?? extent(sorted.map((s) => s.value)));
   // Stack at the reference width: each dot takes the lowest level with no neighbour within a dot's width. The subject
   // goes first, on the axis, and keeps the room of the ring it opens with (12 px round it), so no neighbour sits under
-  // the ring; the rest stack above it.
+  // the ring; the rest stack above it. A named end goes last, on top of its neighbours, so its leader ends on its own dot
+  // (December 23, 2026: Copenhagen's and Valencia's ran through the dots stacked over them).
   const levels: number[] = new Array(sorted.length).fill(0);
   const placed: { px: number; level: number; subject: boolean }[] = [];
-  const order = sorted.map((s, i) => i).sort((a, b) => (subjectOnTop ? -1 : 1) * (Number(!!sorted[b].subject) - Number(!!sorted[a].subject)) || a - b);
+  const ends = labelExtremes ? stripExtremes(sorted) : null;
+  const isNamedEnd = (i: number) => Number(!!ends && !sorted[i].subject && ends.some((e) => e === sorted[i]));
+  const order = sorted.map((s, i) => i).sort((a, b) => isNamedEnd(a) - isNamedEnd(b) || (subjectOnTop ? -1 : 1) * (Number(!!sorted[b].subject) - Number(!!sorted[a].subject)) || a - b);
   for (const i of order) {
     const s = sorted[i];
     const px = x(s.value) * REF_WIDTH;
-    let level = 0;
+    let level = isNamedEnd(i) ? 1 + Math.max(-1, ...placed.filter((p) => Math.abs(p.px - px) < R * 2 + 1).map((p) => p.level)) : 0;
     // Clear of every dot on its own level, and of the subject's ring at any level (by the distance between centres).
     const clash = (lv: number) => placed.some((p) => (p.level === lv && Math.abs(p.px - px) < R * 2 + 1)
       || (p.subject && !subjectOnTop && Math.hypot(p.px - px, (lv - p.level) * STEP) < RING + R + 1));
@@ -99,15 +102,13 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   const base = 1 - 10 / height;
   const yOf = (level: number) => base - (level * STEP) / height;
   const subject = sorted.findIndex((s) => s.subject);
-  const ends = labelExtremes ? stripExtremes(sorted) : null;
   // The readout above the plot names the dot the strip opens on (the subject, else the lowest), and the ring sits on it,
   // so that dot carries no label of its own: the labels name the extremes it is not. With a prompt the strip opens on
   // nothing, so both extremes carry their labels, in one treatment. labelSubject names the subject too, extreme or not.
   const opened = prompt ? -1 : Math.max(0, subject);
   const labelled = new Set<number>([...(ends ? ends.map((e) => sorted.indexOf(e)) : []), ...(labelSubject && subject >= 0 ? [subject] : [])].filter((i) => namePicks || i !== opened || (labelSubject && i === subject)));
   const pxOf = (i: number) => x(sorted[i].value) * REF_WIDTH;
-  // The subject's own label wins: an extreme within one label's width of it is left to the readout, so neither label's
-  // leader climbs through the other (critic round 5: Hamburg's leader ran through "Valencia" beside it).
+  // An end within one label's width of the subject is placed by the search below, around the subject's own name.
   const beside: number[] = [];
   if (labelSubject && subject >= 0) {
     for (const i of [...labelled]) {
@@ -118,7 +119,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   }
   // A label rises above the tallest stack under its own width (at the narrowest phone), on a leader down to its dot
   // when it had to climb, so a stacked neighbour never hides it.
-  const raised = new Map<number, number>(), bare = new Set<number>();
+  const raised = new Map<number, number>();
   const lift = (i: number) => {
     if (raised.has(i)) return raised.get(i)!;
     const reach = textWidth(sorted[i].label, 13) + 6;
@@ -131,32 +132,49 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   const lab: LabelItem[] = [...labelled].map((i) => ({ id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(lift(i)), priority: i === subject ? 3 : sorted[i].subject ? 2 : 1, tone: sorted[i].subject || isEnd(i) ? 'signal' : 'ink', size: i === subject ? 14 : 13, gap: i === subject ? RING + 2 : namePicks ? 14 : 10, prefer: 'above' as const, ...((i === subject && labelSubject) ? {} : { at: i }) }));
   const avoid = sorted.map((s, i) => ({ x: x(s.value), y: yOf(levels[i]), r: R }));
   const labels = placeLabels(lab, { height, avoid });
-  // An extreme too near the subject for a label over its own dot (with `endsBeside`) takes one on the side away from the
-  // subject: its text ends (or starts) over its dot, over every dot under it and clear of the subject's name and leader,
-  // or it is left to the readout. Clear at the narrowest phone, it is clear wider: the gaps only grow.
-  for (const i of endsBeside ? beside : []) {
-    const left = sorted[i].value < sorted[subject].value, w = textWidth(sorted[i].label, 13);
-    // Where that side runs off the plot it is centred on its dot instead (New York City's page: "Los Angeles" passed the
-    // right edge at every width; December 23, 2026).
-    const inside = left ? pxOf(i) + R - w >= 0 : pxOf(i) - R + w <= REF_WIDTH;
-    const x1 = !inside ? pxOf(i) + w / 2 : left ? pxOf(i) + R : pxOf(i) - R + w, x0 = x1 - w;
-    const over = Math.max(...placed.filter((p) => p.px > x0 - R - 1 && p.px < x1 + R + 1).map((p) => p.level));
-    const taken = [...labels.filter((l) => l.minWidth !== null).map((l) => labelBox(l, REF_WIDTH, height, 2)), { x0: pxOf(subject) - 3, x1: pxOf(subject) + 3, y0: 0, y1: height }];
-    // Over another dot it stands one level higher, so its leader shows whose name it is; where that spot is taken it
-    // stands on the dots themselves, with no leader (a 2 px stub would be all that showed).
-    for (const level of over > levels[i] ? [over + 1, over] : [over]) {
-      const own: PlacedLabel = { id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(level), priority: 1, tone: 'ink', size: 13, at: i, anchor: !inside ? 'middle' : left ? 'end' : 'start', dx: !inside ? 0 : left ? R : -R, dy: -10, minWidth: 240 };
-      const box = labelBox(own, REF_WIDTH, height, 2);
-      if (box.x0 < 0 || box.x1 > REF_WIDTH || box.y0 < 0 || taken.some((b) => box.x0 < b.x1 && b.x0 < box.x1 && box.y0 < b.y1 && b.y0 < box.y1)) continue;
-      labels.push(own);
-      labelled.add(i);
-      raised.set(i, level);
-      if (level === over) bare.add(i);
-      break;
+  // An end near the subject, or one the placement above found no room for, is never dropped (December 23, 2026: it was left
+  // to the readout, so a course page named one end of the strip). It takes the first clear place over its dot: centred,
+  // on either side, then a row up and two; where the subject's name leaves none, that name moves aside or up
+  // in turn. A name never covers a dot, another name or another name's leader. Clear at the narrowest phone, it is clear
+  // wider: the gaps only grow.
+  type Spot = { label: PlacedLabel; level: number; box: Box; lead: Box };
+  const leadOf = (i: number, level: number, W: number): Box => ({ x0: x(sorted[i].value) * W - 1.5, x1: x(sorted[i].value) * W + 1.5, y0: yOf(level) * height - R - 2, y1: yOf(levels[i]) * height });
+  const spotsOf = (i: number, W: number): Spot[] => {
+    const own = i === subject, size = own ? 14 : 13, gap = own ? RING + 2 : 10, w = textWidth(sorted[i].label, size), at = x(sorted[i].value) * W;
+    // Away from the other of the two first: over its dot, then beside its own leader.
+    const left = own ? beside.some((j) => pxOf(j) > pxOf(i)) : subject >= 0 && pxOf(subject) > pxOf(i);
+    const sides = [R, 0, -3].flatMap((k) => (left ? [at + k - w, at - k] : [at - k, at + k - w]));
+    const starts = [Math.min(Math.max(at - w / 2, 0), W - w), ...sides].filter((x0) => x0 >= 0 && x0 + w <= W);
+    return [0, ROW / STEP, (2 * ROW) / STEP].flatMap((up) => starts.map((x0) => {
+      const over = Math.max(levels[i], ...sorted.map((o, j) => ({ px: x(o.value) * W, level: levels[j] })).filter((p) => p.px > x0 - R - 1 && p.px < x0 + w + R + 1).map((p) => p.level));
+      const level = over + up, middle = Math.abs(x0 - (at - w / 2)) < 0.01;
+      const label: PlacedLabel = { id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(level), priority: own ? 3 : 1, tone: sorted[i].subject || isEnd(i) ? 'signal' : 'ink', size, ...(own ? {} : { at: i }), anchor: middle ? 'middle' : 'start', dx: middle ? 0 : x0 - at, dy: -gap, minWidth: W > REF_WIDTH ? W : 240 };
+      return { label, level, box: labelBox(label, W, height, 2), lead: leadOf(i, level, W) };
+    })).filter((o) => o.box.y0 >= 0);
+  };
+  const cross = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const clear = (a: Spot, b: Spot) => !cross(a.box, b.box) && !cross(a.box, b.lead) && !cross(a.lead, b.box);
+  const homeless = [...labelled].filter((i) => i !== subject && labels.find((l) => l.id === String(i))?.minWidth === null);
+  for (const i of [...beside, ...homeless]) {
+    let found: { end: Spot; own?: Spot } | null = null;
+    // Where two neighbours by the plot's edge leave no room at the narrowest phone, from the next width up (320 px).
+    for (const W of [REF_WIDTH, 320]) {
+      const shown = labels.filter((l) => l.minWidth !== null && l.id !== String(i)).map((l): Spot => ({ label: l, level: lift(Number(l.id)), box: labelBox(l, W, height, 2), lead: leadOf(Number(l.id), lift(Number(l.id)), W) }));
+      const mine = shown.find((o) => o.label.id === String(subject)), rest = shown.filter((o) => o !== mine);
+      for (const own of mine ? [mine, ...spotsOf(subject, W).filter((o) => rest.every((r) => clear(o, r)))] : [undefined]) {
+        const end = spotsOf(i, W).find((o) => [...rest, ...(own ? [own] : [])].every((r) => clear(o, r)));
+        if (end) { found = { end, own: own === mine ? undefined : own }; break; }
+      }
+      if (found) break;
     }
+    if (!found) continue;
+    const put = (j: number, o: Spot) => { const at = labels.findIndex((l) => l.id === String(j)); if (at >= 0) labels.splice(at, 1); labels.push(o.label); labelled.add(j); raised.set(j, o.level); };
+    put(i, found.end);
+    // The subject's own name shows at every width.
+    if (found.own) put(subject, { ...found.own, label: { ...found.own.label, minWidth: 240 } });
   }
   const shownAt = (i: number) => labels.find((l) => l.id === String(i))?.minWidth ?? null;
-  const leaders = [...labelled].filter((i) => !bare.has(i) && lift(i) > levels[i] && shownAt(i) !== null).map((i) => ({ i, cls: widthClass(shownAt(i)), y0: yOf(lift(i)) - (R + 2) / height, y1: yOf(levels[i]) - (R + 2) / height }));
+  const leaders = [...labelled].filter((i) => lift(i) > levels[i] && shownAt(i) !== null).map((i) => ({ i, cls: widthClass(shownAt(i)), y0: yOf(lift(i)) - (R + 2) / height, y1: yOf(levels[i]) - (R + 2) / height }));
   const heightMd = Math.round(height * mdScale);
   // Greedy placement depends on the order: the labels are placed left to right and right to left, and the pass that
   // names more of them is kept.
@@ -167,7 +185,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
    * that finds no room is left out. The dots are kept 8 px round, the largest page CSS draws them.
    */
   function placeNamed(ids: string[], dir: 1 | -1) {
-    const W = WIDE, H = heightMd, size = 13, ROW = 15;
+    const W = WIDE, H = heightMd, size = 13;
     const px = sorted.map((s, i) => ({ x: x(s.value) * W, y: yOf(levels[i]) * H }));
     const hit = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
     const taken: Box[] = [

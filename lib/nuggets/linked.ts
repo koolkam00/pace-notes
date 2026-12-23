@@ -104,7 +104,8 @@ export function yearsTitleFrom(e: Pick<LinkedEditions, 'summary'>, c: Pick<Linke
 /**
  * The years story's reading, counted from the verdicts beside it (decision D47, review round, November 20, 2026): the
  * share of all the race-years read that are fast or slow years, with how many read as usual years and how many could
- * not be called either way. It replaced a share of point readings beyond 2%, a bar the verdicts do not use (121 of 443,
+ * not be called either way. The key says what was compared (December 23, 2026: "of race-years were fast or slow years for
+ * linked runners" took two readings to follow). It replaced a share of point readings beyond 2%, a bar the verdicts do not use (121 of 443,
  * eight of them with no verdict). Guard: the years story's own, and the four counts add up to the readings.
  */
 export function yearsCalledFrom(e: Pick<LinkedEditions, 'summary'>, c: Pick<LinkedChecks, 'slowdown'>): Nugget {
@@ -115,10 +116,10 @@ export function yearsCalledFrom(e: Pick<LinkedEditions, 'summary'>, c: Pick<Link
     id: 'years.called', page: YEARS_PATH, denominator: 'records', term: LINKED_TERM,
     values: { fast, slow, usual, no_verdict: none, editions: total, share },
     guard,
-    headline: `For runners whose records are linked by name, *${pct(share)}* of race-years were fast or slow years against the race’s other years.`,
-    fallback: `${count(total)} race-years, each read against the race’s other years, for records linked by name.`,
-    figure: guard ? { value: pct(share).replace('%', ''), unit: '%', sr: spokenPct(share) } : { value: count(total), sr: `${count(total)} race-years` },
-    key: guard ? 'of race-years were fast or slow years for linked runners' : 'race-years read for linked runners',
+    headline: `For runners whose records are linked by name, *${pct(share)}* of the race years compared were fast or slow against the race’s other years.`,
+    fallback: `${count(total)} race years, each read against the race’s other years, for records linked by name.`,
+    figure: guard ? { value: pct(share).replace('%', ''), unit: '%', sr: spokenPct(share) } : { value: count(total), sr: `${count(total)} race years` },
+    key: guard ? 'of the race years compared were fast or slow for runners linked by name' : 'race years compared for runners linked by name',
   };
 }
 
@@ -223,7 +224,7 @@ export function bestsTitleFrom(b: Pick<LinkedBests, 'by_recorded_attempt'>): Nug
     id: 'bests.title', page: BESTS_PATH, denominator: 'records',
     values: { from_attempt: k },
     guard: t.holds,
-    headline: `From the ${ordinal(k)} recorded marathon on, a recorded best came *less often* than order alone.`,
+    headline: `From the ${ordinal(k)} recorded marathon on, a recorded best came *less often* than in random order.`,
     fallback: 'Recorded bests',
     figure: null,
   };
@@ -241,10 +242,10 @@ export function bestsTurnFrom(b: Pick<LinkedBests, 'by_recorded_attempt'>): Nugg
     id: 'bests.turn', page: `${BESTS_PATH}#later`, denominator: 'records', term: LINKED_TERM,
     values: { from_attempt: k, share: a?.share ?? NaN, shuffled: a?.shuffled_share ?? NaN, results: a?.results ?? NaN, recorded_bests: a?.recorded_bests ?? NaN },
     guard,
-    headline: `For runners whose records are linked by name, *${pct(a?.share ?? NaN)}* of ${ordinal(k)} recorded marathons were a recorded best, against ${pct(a?.shuffled_share ?? NaN)} by order alone.`,
+    headline: `For runners whose records are linked by name, *${pct(a?.share ?? NaN)}* of ${ordinal(k)} recorded marathons were a recorded best, against ${pct(a?.shuffled_share ?? NaN)} in random order.`,
     fallback: `${count(total)} recorded marathons after a first, for records linked by name.`,
     figure: guard ? { value: pct(a!.share).replace('%', ''), unit: '%', sr: spokenPct(a!.share) } : { value: count(total), sr: `${count(total)} recorded marathons` },
-    key: guard ? `of ${ordinal(k)} recorded marathons were a recorded best, against ${pct(a!.shuffled_share)} by order alone` : 'recorded marathons after a first, read for linked runners',
+    key: guard ? `of ${ordinal(k)} recorded marathons were a recorded best, against ${pct(a!.shuffled_share)} in random order` : 'recorded marathons after a first, read for linked runners',
   };
 }
 
@@ -257,7 +258,7 @@ export function bestsSecondFrom(b: Pick<LinkedBests, 'by_recorded_attempt'>): Nu
     id: 'bests.second', page: BESTS_PATH, denominator: 'records', term: LINKED_TERM,
     values: { share, shuffled: a?.shuffled_share ?? NaN, results: a?.results ?? NaN, recorded_bests: a?.recorded_bests ?? NaN },
     guard,
-    headline: `For runners whose records are linked by name, *${pct(share)}* of second recorded marathons were faster than the first, against ${pct(a?.shuffled_share ?? NaN)} by order alone.`,
+    headline: `For runners whose records are linked by name, *${pct(share)}* of second recorded marathons were faster than the first, against ${pct(a?.shuffled_share ?? NaN)} in random order.`,
     fallback: `${count(a?.results ?? NaN)} second recorded marathons, for records linked by name.`,
     figure: Number.isFinite(share) ? { value: pct(share).replace('%', ''), unit: '%', sr: spokenPct(share) } : null,
     key: 'of second recorded marathons were faster than the first recorded one',
@@ -281,7 +282,7 @@ export function bestsLaterFrom(b: Pick<LinkedBests, 'by_recorded_attempt'>): Nug
     id: 'bests.later', page: `${BESTS_PATH}#later`, denominator: 'records',
     values: { attempt: LATER_ATTEMPT, share: a?.share ?? NaN, shuffled: a?.shuffled_share ?? NaN, results: a?.results ?? NaN, recorded_bests: a?.recorded_bests ?? NaN },
     guard,
-    headline: `Of ${ordinal(LATER_ATTEMPT)} recorded marathons, *${pct(a?.share ?? NaN)}* were bests, against ${pct(a?.shuffled_share ?? NaN)} by order alone.`,
+    headline: `Of ${ordinal(LATER_ATTEMPT)} recorded marathons, *${pct(a?.share ?? NaN)}* were bests, against ${pct(a?.shuffled_share ?? NaN)} in random order.`,
     fallback: 'Recorded bests, marathon by recorded marathon.',
     figure: null,
   };
@@ -338,8 +339,8 @@ export function ageFiftyFrom(a: Pick<LinkedAge, 'bands'>): Nugget {
 }
 
 /**
- * #across: from 45 on, following the same recorded men shows a steeper yearly change than comparing different men of
- * the same age (the cross-section). Guard: every stated band from 45 holds both the men's pairs and the men's
+ * #across: from 45 on, following the same recorded men shows a steeper yearly change than comparing men of
+ * different ages (the cross-section: each age’s men are other men, so "different men of the same age" misnamed it). Guard: every stated band from 45 holds both the men's pairs and the men's
  * cross-section, and in each the pairs' median is above the cross-section's slope. Men only: the contract reads the
  * men's where the sexes may differ.
  */
@@ -350,8 +351,8 @@ export function ageAcrossFrom(a: Pick<LinkedAge, 'bands' | 'min_pairs'>): Nugget
     id: 'age.across', page: `${AGE_PATH}#across`, denominator: 'records',
     values: { bands: rows.length },
     guard,
-    headline: 'From 45, recorded men slowed *more per year* than different men suggest.',
-    fallback: 'Recorded men: pairs of recorded marathons and different men of the same age.',
+    headline: 'From 45, the same men slowed *more* than men of different ages.',
+    fallback: 'Recorded men: pairs of recorded marathons, and men of different ages.',
     figure: null,
   };
 }

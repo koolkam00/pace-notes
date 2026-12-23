@@ -293,8 +293,8 @@ export function Scatter(s: ScatterSpec, ctx: Ctx): Drawn {
       <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={s.y.title} gutter={gut} />
       <Refs refs={s.refs} xs={xs} ys={ys} b={b} ctx={ctx} />
       {s.fit ? <line className="cx-fit" x1={r1(xs(s.fit.x0))} y1={r1(ys(s.fit.y0))} x2={r1(xs(s.fit.x1))} y2={r1(ys(s.fit.y1))} /> : null}
-      {/* The line's name over its upper end, clear of the last dots. */}
-      {s.fit?.label ? <Txt x={xs(s.fit.x1)} y={ys(s.fit.y1) - 8} cls="cx-tick is-quiet" anchor="end" halo>{s.fit.label}</Txt> : null}
+      {/* The line's name over its upper end, clear of the last dots; a share card has no room clear of them. */}
+      {ctx.page && s.fit?.label ? <Txt x={xs(s.fit.x1)} y={ys(s.fit.y1) - 8} cls="cx-tick is-quiet" anchor="end" halo>{s.fit.label}</Txt> : null}
       {order.map(({ p, i }) => <circle key={i} className={`cx-dot ${fillOf(p.tone)}`} cx={r1(xs(p.x))} cy={r1(ys(p.y))} r={p.r ?? 3.5} />)}
       {labels.map((l) => <Txt key={l.t} x={l.x} y={l.y} cls={`cx-tick is-label ${textTone(l.tone as never)}`} anchor={l.anchor} halo>{l.t}</Txt>)}
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />

@@ -40,8 +40,8 @@ export default function GettingOlderBody() {
       <Values key="bands" bare id="go-bands" caption="Change per year from one recorded marathon to the next, linked runners with three or more who kept racing (plus is slower)"
         columns={[{ key: 'a', label: 'Age', text: true }, { key: 'm', label: 'Per year' }, { key: 's', label: 'One race' }, { key: 'p', label: 'Pairs' }]}
         rows={age.bands.map((b) => [words(b), b.verdict ? signedPct(b.median_pct_per_year) : '—', b.verdict ? signedPct(b.same_race.median_pct_per_year) : '—', count(b.pairs)])} />,
-      <Values key="men" bare id="go-men" caption="Recorded men: the same men a year later, and different men of the same age"
-        columns={[{ key: 'a', label: 'Age', text: true }, { key: 'f', label: 'Same men' }, { key: 'x', label: 'Different men' }]}
+      <Values key="men" bare id="go-men" caption="Recorded men: the same men a year later, and men of different ages"
+        columns={[{ key: 'a', label: 'Age', text: true }, { key: 'f', label: 'Same men' }, { key: 'x', label: 'Men of different ages' }]}
         rows={men.map((b) => [words(b), signedPct(b.by_sex.M!.median_pct_per_year), signedPct(b.cross_section.M!.pct_per_year)])} />,
       <Values key="again" bare id="go-again" caption="Recorded at another marathon within two years (Again), by age at the race, against the other finishes of the same races (Others); the gap in points"
         columns={[{ key: 'a', label: 'Age', text: true }, { key: 's', label: 'Again' }, { key: 'e', label: 'Others' }, { key: 'd', label: 'Gap' }, { key: 'n', label: 'Finishes' }]}
@@ -69,16 +69,16 @@ export default function GettingOlderBody() {
             label={`Typical change per year from one recorded marathon to the next, by age, linked runners who kept racing: ${bands.map((b) => `${words(b)} ${signedPct(b.median_pct_per_year)}`).join(', ')}.`} />
         ) : undefined} />
 
-      <Beat id="across" track="chapter-1" label="Same men, different men" title={across}
-        dek="Recorded men, per year of age: the same men a year later, and different men of the same age.">
+      <Beat id="across" track="chapter-1" label="Same men, different ages" title={across}
+        dek="Recorded men, per year of age: the same men a year later, and men of different ages.">
         <Dumbbell rows={men.map((b) => ({ id: String(b.age_from), label: words(b), a: b.cross_section.M!.pct_per_year, b: b.by_sex.M!.median_pct_per_year,
           aText: signedPct(b.cross_section.M!.pct_per_year), bText: signedPct(b.by_sex.M!.median_pct_per_year),
           display: `${signedPct(b.cross_section.M!.pct_per_year)} · ${signedPct(b.by_sex.M!.median_pct_per_year)}` }))}
           // Half a step past the last tick, so the last row's value has its room on a phone; a little before 0, so the first row's has.
           domain={[-0.9, Math.ceil(Math.max(...men.map((b) => b.by_sex.M!.median_pct_per_year))) + 0.5]}
           ticks={[0, 1, 2, 3].filter((t) => t <= Math.ceil(Math.max(...men.map((b) => b.by_sex.M!.median_pct_per_year)))).map((t) => ({ value: t, label: t === 0 ? '0%' : `+${t}%` }))}
-          keyLabels={{ a: 'Different men', b: 'Same men' }} direct axisTitle="Slower per year of age"
-          label={`Recorded men per year of age, different men against the same men: ${men.map((b) => `${words(b)} ${signedPct(b.cross_section.M!.pct_per_year)} against ${signedPct(b.by_sex.M!.median_pct_per_year)}`).join('; ')}.`} />
+          keyLabels={{ a: 'Men of different ages', b: 'Same men' }} direct axisTitle="Slower per year of age"
+          label={`Recorded men per year of age, men of different ages against the same men: ${men.map((b) => `${words(b)} ${signedPct(b.cross_section.M!.pct_per_year)} against ${signedPct(b.by_sex.M!.median_pct_per_year)}`).join('; ')}.`} />
       </Beat>
 
       <Beat id="again" track="chapter-2" label="Recorded again" title={byAge}
