@@ -87,7 +87,6 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
           runs through them (chart-frame.css .has-gutter; December 23, 2026, review round 4: inside the plot the line and
           the fill ran through "250" and "0"). */}
       {heights?.length ? <Gridlines max={heights.length} part="lines" lines={heights.map((h) => ({ y: y(h.value) }))} /> : null}
-      {heights?.map((h) => <text key={h.value} className="tick grid-label" x="0" dx={-8} y={pc(y(h.value))} dy={4} textAnchor="end">{h.label}</text>)}
       {reliefLabel ? <Gridlines lines={[{ y: top }]} /> : null}
       {/* On the side away from where the needle opens, so the needle never runs through it (critic round 5: a flat
           course opened on 5–10K, under a label at the left). */}
@@ -133,7 +132,7 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   };
   return (
     <ChartFrame className={`elevation-pace${heights?.length ? ' has-gutter' : ''}`} label={label} height={Math.round(height * share)} heightMd={Math.round(heightMd * share)}
-      scrub={<Scrubber points={points} initial={opens} title={title ? <AxisTitle>{title}</AxisTitle> : undefined} detents={[...new Set([opens, ...(spot < 0 && focus !== undefined ? [focus] : [])])]} label={label} axis={axis} stepName="section">{plot}</Scrubber>}
+      scrub={<Scrubber points={points} initial={opens} title={title ? <AxisTitle>{title}</AxisTitle> : undefined} detents={[...new Set([opens, ...(spot < 0 && focus !== undefined ? [focus] : [])])]} label={label} axis={axis} stepName="section">{plot}{heights?.map((h) => <span key={h.value} className="height-label" aria-hidden="true" style={{ top: pc(y(h.value)) }}>{h.label}</span>)}</Scrubber>}
       values={values}
     />
   );

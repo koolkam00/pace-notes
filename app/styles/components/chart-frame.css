@@ -288,10 +288,11 @@
 /* ---------- Elevation and pace blocks ---------- */
 /* A block is as wide as its section, with a floor (24 px, or a ninth of the row at 200% zoom) the 5 km blocks give up
    for the 2.2 km last one, so its number always fits inside it. */
-/* A titled height scale's labels in their own gutter: the plot, its blocks and its axis start past it, the titles on the
+/* A titled height scale's labels in their own gutter: the plot, its blocks and its axis start past it, the title on the
    frame's edge (ElevationPace `heights`). */
 .viz-frame.has-gutter .scrub-area { padding-left: 40px; }
-.viz-frame.has-gutter :is(.frame-axis-title, .pace-blocks-title) { margin-left: -40px; }
+.viz-frame .height-label { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); font-size: var(--t-tick); font-weight: 500; line-height: 1; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+.viz-frame.has-gutter .frame-axis-title { margin-left: -40px; }
 .viz-frame .pace-blocks { container: pace-row / inline-size; display: flex; gap: 2px; margin-top: 6px; }
 .viz-frame .pace-block { container: pace-block / inline-size; display: flex; align-items: center; justify-content: center; flex-basis: 0; min-width: min(24px, calc((100% - 16px) / 9)); height: 28px; border-radius: 3px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 /* The blocks are ink tints (one hue, the site-ten spec, section 0.2; until December 22, 2026 a blue-to-crimson ramp, which

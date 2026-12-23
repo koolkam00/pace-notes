@@ -9,7 +9,7 @@ const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
 
 type Pt = [number, number];
 /** The px a wide screen's route leaves free at its sides (course.css), so a name fits beside either end. */
-const WIDE_SIDE = 96;
+const WIDE_SIDE = 100;
 /** A name's box from its mark, in px, and its leader (none where the box stands beside the mark). */
 type Spot = { x: number; y: number; len: number; turn: number };
 const NAME_H = 12;
@@ -50,8 +50,9 @@ function nameSpot(pts: Pt[], grounds: Ground[], at: Pt, w: number): Spot {
       && !blocked.some(([ox, oy, ow, oh]) => bx < ox + ow + 3 && bx + w + 3 > ox && by < oy + oh + 2 && by + NAME_H + 2 > oy)
       && !dots.some(([px, py]) => px > bx - 4 && px < bx + w + 4 && py > by - 4 && py < by + NAME_H + 4);
   };
-  const right = at[0] >= 0.5, beside = { x: right ? 15 : -15 - w, y: -NAME_H / 2, len: 0, turn: 0 };
-  let found: Spot | null = drawn.every(clearAt(beside.x, beside.y)) ? beside : null;
+  // Level with the mark, or up to 5 px off it where a corner label or the line needs that much.
+  const beside = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5].map((d) => ({ x: at[0] >= 0.5 ? 15 : -15 - w, y: d - NAME_H / 2, len: 0, turn: 0 }));
+  let found: Spot | null = beside.find((b) => drawn.every(clearAt(b.x, b.y))) ?? null;
   for (let use = drawn.length; use > 0 && !found; use -= 1) {
     let best = Infinity;
     // The box's near side stands 14 px or more from the mark's centre: 9 px clear of a 10 px mark.

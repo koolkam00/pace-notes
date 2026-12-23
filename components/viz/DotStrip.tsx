@@ -139,7 +139,9 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   for (const i of endsBeside ? beside : []) {
     const left = sorted[i].value < sorted[subject].value, w = textWidth(sorted[i].label, 13);
     const x1 = left ? pxOf(i) + R : pxOf(i) - R + w, x0 = x1 - w;
-    const level = Math.max(...placed.filter((p) => p.px > x0 - R - 1 && p.px < x1 + R + 1).map((p) => p.level));
+    const over = Math.max(...placed.filter((p) => p.px > x0 - R - 1 && p.px < x1 + R + 1).map((p) => p.level));
+    // Over another dot it stands one level higher, so its leader shows whose name it is.
+    const level = over > levels[i] ? over + 1 : over;
     const own: PlacedLabel = { id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(level), priority: 1, tone: 'ink', size: 13, at: i, anchor: left ? 'end' : 'start', dx: left ? R : -R, dy: -10, minWidth: 240 };
     const box = labelBox(own, REF_WIDTH, height, 2);
     const taken = [...labels.filter((l) => l.minWidth !== null).map((l) => labelBox(l, REF_WIDTH, height, 2)), { x0: pxOf(subject) - 3, x1: pxOf(subject) + 3, y0: 0, y1: height }];

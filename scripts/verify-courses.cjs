@@ -1142,7 +1142,7 @@ if (html) {
       // 2026-12-22 (the site-ten review, round 3): the route's climb and descent are the hero's (checked below), so #elevation repeats no total.
       // Its profile has a height scale, titled, and the readout opens on the stretch the heading names, its own climb.
       check(!/<dl class="course-totals"|Whole route/.test(sectionOf(body, 'elevation') ?? ''), where, '#elevation repeats the route\'s totals');
-      check(/<p class="frame-axis-title">Height, ft<\/p>/.test(sectionOf(body, 'elevation') ?? '') && ((sectionOf(body, 'elevation') ?? '').match(/class="tick grid-label/g) ?? []).length >= 2, where, 'the elevation profile has no titled height scale');
+      check(/<p class="frame-axis-title">Height, ft<\/p>/.test(sectionOf(body, 'elevation') ?? '') && ((sectionOf(body, 'elevation') ?? '').match(/class="height-label"/g) ?? []).length >= 2, where, 'the elevation profile has no titled height scale'); // 2026-12-23: its labels stand in a gutter beside the plot (site-ten review, round 4)
       {
         const n = N.getNugget('course.climb', { city }), stretch = /\*([^*]+)\*: ([\d,]+ ft)/.exec(n.headline.mi);
         const el = sectionOf(body, 'elevation') ?? '';

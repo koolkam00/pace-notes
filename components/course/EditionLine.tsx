@@ -24,7 +24,7 @@ import { yearPad, yearTicks } from '@/components/viz/YearStrip';
  * open ink ring, as every selection does (December 23, 2026, review round 4: until then whichever edition the readout
  * opened on was orange, a selection in the reading's colour). A sentence that sets the first editions against the last
  * has both averages drawn (`averages`): a bar across each set's years at its average, the first in ink and the last in
- * signal, each labelled with its time on its outer side, over the editions in grey. The other edition the sentence names is labelled in one format, on a leader where
+ * signal, each labelled with its time on its outer side (its inner, where that is nearer), over the editions in grey. The other edition the sentence names is labelled in one format, on a leader where
  * the editions crowd it, and hides while the needle sits on it. Scrub the years: each edition's median and finishes.
  */
 /** The average of a set of editions, drawn as a bar across their years ("Last three: 3:35"). */
@@ -113,11 +113,16 @@ export default function EditionLine({ points, selected, reading, averages = [], 
   // the line within its width; the first starts at its bar's left end, the last ends short of the needle at its right.
   const AVG = 13;
   averages.forEach((a, k) => {
-    const up = averages.every((o) => o.seconds <= a.seconds), end = k > 0;
+    let up = averages.every((o) => o.seconds <= a.seconds);
+    const end = k > 0;
     const w = (textWidth(a.text, AVG) + 4) / REF_WIDTH, off = end ? -9 : 0;
     const x1 = end ? x(a.to) + off / REF_WIDTH : x(a.from) + w, x0 = x1 - w;
     const near = [...dots, ...along].filter((d) => d.x > x0 - 6 / REF_WIDTH && d.x < x1 + 6 / REF_WIDTH).map((d) => d.y + ((up ? -1 : 1) * d.r) / height);
-    const edge = up ? Math.min(y(a.seconds), ...near) : Math.max(y(a.seconds), ...near);
+    const over = Math.min(y(a.seconds), ...near), under = Math.max(y(a.seconds), ...near);
+    // The inner side where it is 12 px nearer the bar and the scale has the room (Chicago's 2008 stood between them).
+    if (!up && (under - y(a.seconds) - (y(a.seconds) - over)) * height > 12) up = true;
+    else if (up && (y(a.seconds) - over - (under - y(a.seconds))) * height > 12 && (1 - under) * height > 24) up = false;
+    const edge = up ? over : under;
     placed.push({ id: `avg${k}`, text: a.text, x: end ? x(a.to) : x(a.from), y: edge, dx: off, dy: up ? -8 : 8 + AVG * 0.78, anchor: end ? 'end' : 'start', priority: 3, size: AVG, tone: a.reading ? 'signal' : 'ink', minWidth: 0 });
   });
   // The edition's label as the gridline labels keep clear of it: its rows (plot fractions) and its left edge at any plot

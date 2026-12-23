@@ -521,7 +521,7 @@
 .cinst-ring, .cprof-ring, .cprof-needle, .cprof-thumb { transition: left 180ms var(--ease-out), top 180ms var(--ease-out); }
 .cinst.is-dragging .cinst-ring, .cinst.is-dragging .cprof-ring, .cinst.is-dragging .cprof-needle, .cinst.is-dragging .cprof-thumb { transition: none; }
 @media (prefers-reduced-motion: reduce) { .cinst-ring, .cprof-ring, .cprof-needle, .cprof-thumb { transition: none; } }
-.cinst-totals { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cinst-totals { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cinst-totals b { font-weight: 650; color: var(--ink); }
 @media (forced-colors: active) { .cinst-ring, .cprof-ring, .cinst-mark { border-color: CanvasText; } .cprof-thumb { background: CanvasText; } }
 
@@ -556,7 +556,7 @@
   @supports (width: 1cqw) { .cinst-name { left: clamp(50% - 50cqw, var(--x) + var(--wx), 50% + 50cqw - var(--nw)); } }
   .cinst-leader { width: var(--wl); transform: rotate(var(--wa)) translateX(8px); }
   /* Room at its sides for a name beside either end (lib/course-route-names.ts WIDE_SIDE). */
-  .cinst-route-box { width: min(100% - 96px, calc(var(--route-h) * var(--ratio, 2))); }
+  .cinst-route-box { width: min(100% - 100px, calc(var(--route-h) * var(--ratio, 2))); }
   .cinst, .cinst-route-box.is-tall { --route-h: 190px; --run: 2.5; --end: 10px; }
   .cprof { height: 240px; }
   /* Without an instrument the reading takes the width. */
