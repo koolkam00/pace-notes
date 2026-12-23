@@ -174,7 +174,7 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   // 2026-12-23: what the tool is for, where the pace was measured, and the two ends by the name of their course (a bare
   // range with 4:00 twice took two readings).
   const ends = [...at4].sort((a, b) => b.under - a.under), top = ends[0], low = ends.at(-1);
-  eq(text(r.line.mi), `Compare races: of finishes on 4:00 pace through 20K, ${pct(top.under)} made it in ${top.city}, ${pct(low.under)} in ${low.city}`, 'chooser: the line');
+  eq(text(r.line.mi), `Of finishes on 4:00 pace through 20K, ${pct(top.under)} made it in ${top.city}, ${pct(low.under)} in ${low.city}`, 'chooser: the line');
   eq(bold(r.line.mi), [pct(Math.max(...shares)), pct(Math.min(...shares))], 'chooser: the highest and the lowest course');
   ok(top.under > ends[1].under && low.under < ends.at(-2).under, 'chooser: one course at each end');
   near(r.glyph.rows[0].map((d) => d.v), shares, 'chooser: one dot a course');

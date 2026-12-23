@@ -121,7 +121,7 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       const at = (share: number) => rows.find((r) => r.under === share)!.city;
       return {
         // What the tool is for, then its two ends by name (December 23, 2026: a bare range said neither).
-        line: { mi: [`Compare races: of finishes on ${g} pace through 20K, `, { b: pct(hi) }, ` made it in ${at(hi)}, `, { b: pct(lo) }, ` in ${at(lo)}`] },
+        line: { mi: [`Of finishes on ${g} pace through 20K, `, { b: pct(hi) }, ` made it in ${at(hi)}, `, { b: pct(lo) }, ` in ${at(lo)}`] },
         // Every course a dot; the highest share the line names is lit.
         glyph: { kind: 'dots', rows: [shares.map((v) => ({ v, tone: (v === hi ? 'signal' : 'quiet') as GlyphTone }))], min: 0, max: hi },
       };
