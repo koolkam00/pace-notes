@@ -5,7 +5,7 @@ import Arrow from '@/components/ui/Arrow';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { runnerHandoffHref } from '@/lib/analytics-policy';
 import { linkQuietWords, recordWords, type NoReportReason, type RecordOffer } from '@/lib/tiers';
-import { NO_FINISH, POINTS_KM, TIERS, displayName, raceFinish, raceTitle, runnerDuration, runnerLink, type RunnerEdition, type RunnerManifest, type RunnerRace } from '@/lib/runner-search';
+import { NO_FINISH, POINTS_KM, TIERS, displayName, raceFinish, raceTitle, runnerDuration, runnerLink, searchWords, type RunnerEdition, type RunnerManifest, type RunnerProfile, type RunnerRace } from '@/lib/runner-search';
 
 // One recorded result as the runner pages show it (split out of components/RunnerSearch.tsx for lookup version 2): its
 // race and year, its finish, its edition's labels, its link's confidence and its recorded details. The tier and link
@@ -34,6 +34,23 @@ export function tidyRace(name: string): string {
 /** An edition's race as its rows name it, without the year. */
 export const editionRace = (edition: Pick<RunnerEdition, 'city' | 'distance'>): string => edition.distance === 'marathon' && edition.city === 'New York' ? 'New York City' : tidyRace(raceTitle(edition.city));
 export const editionLabel = (edition: Pick<RunnerEdition, 'city' | 'year' | 'distance'>): string => `${editionRace(edition)} ${edition.year}`;
+/**
+ * The name forms on record, in order. Forms that differ only in word order, case, accents or a trailing code ("Smith,
+ * Anne", "Anne Smith · GBR") are one form: the first is kept, and each record's own spelling stays in its details.
+ */
+export function nameForms(names: readonly string[]): string[] {
+  const seen = new Set<string>();
+  return names.map(displayName).filter(name => {
+    const key = searchWords(name.replace(/ · [^·]*$/, '')).slice().sort().join(' ') || name;
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+}
+/** A profile's names: of the runner's own results, or the spelling of the row that opened it. */
+export const profileNames = (profile: RunnerProfile, opened: string): string[] => {
+  const own = new Set(profile.races.filter(race => !race.possible).map(race => race.name));
+  return nameForms(own.size ? profile.names.filter(name => own.has(name)) : [opened]);
+};
 /** The distance in a row's own words. */
 export const distanceWords = (distance: RunnerRace['distance'], count = 1): string => `${distance === 'marathon' ? 'marathon' : 'half marathon'}${count === 1 ? '' : 's'}`;
 /** A record's finish as recorded, in the page's one clock; a result without one says so. */

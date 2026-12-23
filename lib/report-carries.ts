@@ -7,6 +7,6 @@ import type { ReportGender } from './report-shared';
  */
 export function shareCarries(link: string | null, record: boolean, gender: ReportGender = 'all'): string {
   const names = record ? ' The image also names the race and year. Neither carries a name.' : ' Neither it nor the image carries a name.';
-  return link ? `The link carries only the times${link.includes('&course=') ? ' and the course' : ''}${gender === 'all' ? '' : `, and the ${gender} comparison`}.${names}`
+  return link ? `The link carries only the times${link.includes('&course=') ? ' and the course' : ''}${gender === 'all' ? '' : `, and the ${gender}’s comparison`}.${names}`
     : `The image carries the times${record ? ' and names the race and year' : ''}. It never carries a name.`;
 }

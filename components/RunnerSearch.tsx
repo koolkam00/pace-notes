@@ -18,14 +18,16 @@ import {
   loadRunnerManifest, loadRunnerProfile, normalizeRunnerName, raceFinish, searchRunnerNames,
   type RunnerManifest, type RunnerMatch, type RunnerProfile, type RunnerRace, type RunnerSearchAllow, type RunnerSearchResult,
 } from '@/lib/runner-search';
-import ProfileView, { nameForms, profileNames } from './runner/ProfileView';
-import { CompareDoor, EditionLabels, NO_COPIES, RecordedDetails, analysed, finishLabel, raceLabel, whyNoPacing } from './runner/records';
+import { CompareDoor, EditionLabels, NO_COPIES, RecordedDetails, analysed, finishLabel, nameForms, profileNames, raceLabel, whyNoPacing } from './runner/records';
 
 // The record pieces moved to components/runner/ with lookup version 2; they are still reached from here by the verifiers
-// that render them. What a search lists is loaded with the first search, not with the page (its first-load budget).
+// that render them. What a search lists, and a profile's races, are loaded with the first search, not with the page (its first-load budget).
 export { RunnerRecordDetails, RecordedDetails } from './runner/records';
 const loadResults = () => import('./runner/SearchResults');
-const SearchResults = lazy(() => loadResults().catch(() => ({ default: () => <p className="runner-note" role="alert">The list didn’t load. Reload the page to try again.</p> })));
+const loadProfile = () => import('./runner/ProfileView');
+const failed = () => ({ default: () => <p className="runner-note" role="alert">The list didn’t load. Reload the page to try again.</p> });
+const SearchResults = lazy(() => loadResults().catch(failed));
+const ProfileView = lazy(() => loadProfile().catch(failed));
 /** A row's identity on the page (as matchKey in runner/SearchResults.tsx): its profile and its spelling. */
 const matchKey = (row: RunnerMatch): string => `${row.shard}:${row.position}:${row.name}`;
 
@@ -163,7 +165,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
     const controller = new AbortController(); searchController.current = controller;
     setAside(); setProfile(null); setOpened(null); setProfileLoading(null); setProfileError(''); setResult(null); setAllow(kept?.runnerAllow ?? {}); setMoreLoading(false); setPage(0); setFilter(''); setBackTo(null); setConfirmed(null); setReporting(null); setSearchError(''); setListOpen(true); setFormOpen(false);
     if (!normalizeRunnerName(value)) { setSearched(''); setSearchLoading(false); return; }
-    void loadResults().catch(() => {});
+    void loadResults().catch(() => {}); void loadProfile().catch(() => {});
     setSearched(value.trim()); setSearchLoading(true);
     trackAnalytics('runner_search_submitted', {});
     try {
@@ -280,7 +282,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
   const noMatch = !!manifest && !!searched && !searchLoading && !searchError && !!result && !matches.length;
   const possibleSelected = selected.filter(race => race.possible).length;
   const selectionCount = !selected.length ? '' : `${count(selected.length)} ${selected.length === 1 ? 'race' : 'races'} selected${possibleSelected ? ` · includes ${possibleMatchCount(possibleSelected, count)} you selected` : ''}`;
-  /** A search pressed for: the name stays in this history entry, never in the address (see savedRunnerQuery). Repeating a search adds no entry. */
+  /** A search pressed for: the name stays in this history entry, never in the address (see saved). Repeating a search adds no entry. */
   const submit = (typed: string) => {
     // An empty search says so at the field it asks for, and leaves what is on screen alone.
     if (!normalizeRunnerName(typed)) { setNameError(true); document.getElementById('runner-name')?.focus(); return; }
@@ -362,7 +364,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
         page={page} onPage={setPage} filter={filter} onFilter={setFilter} loadingKey={profileLoading} back={backTo} onOpen={row => void openProfile(row)} onNarrow={narrow} onMore={step => void loadMore(step)} />
     </Suspense></section>}
     {profileError && <div className="runner-error" role="alert"><p>{profileError} Select the match again to retry.</p></div>}
-    <div id="runner-profile" className="ph-no-capture">{manifest && profile && opened && <ProfileView profile={profile} manifest={manifest} opened={opened.name} copyEditions={copyEditions} selected={selectedKeys} onToggle={toggleRace} />}</div>
+    <div id="runner-profile" className="ph-no-capture">{manifest && profile && opened && <Suspense fallback={null}><ProfileView profile={profile} manifest={manifest} opened={opened.name} copyEditions={copyEditions} selected={selectedKeys} onToggle={toggleRace} /></Suspense>}</div>
     {searched && matches.length > 0 && !searchLoading && !searchError && !selected.length && !profile && starts}
     </div>
     {manifest && selected.length > 0 && !noMatch && !folded && (<section className="runner-selection ph-no-capture" aria-labelledby="runner-selection-title"><h2 id="runner-selection-title" className="sr-only">{selectionCount}</h2><ul className="runner-chips">{selected.map(race => <li key={race.key}><span>{raceLabel(race, manifest)} · {finishLabel(race)}{race.possible ? <small> · {inline(POSSIBLE_MATCH)}</small> : null}</span><button type="button" onClick={() => toggleRace(race)} aria-label={`Remove ${race.name}, ${raceLabel(race, manifest)}, record ${race.key}`}><span aria-hidden="true" className="runner-chip-x" /></button></li>)}</ul>{possibleSelected ? <p className="runner-note runner-selection-note">Includes {possibleMatchCount(possibleSelected, count)} you selected.</p> : null}<div className="runner-selection-actions">{confirmed
