@@ -377,8 +377,8 @@
 .frame-act small { margin-left: 6px; font-size: var(--t-label); font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 /* The table's plus sign, a minus while it is open. */
 .frame-glyph { position: relative; flex: none; width: 14px; height: 14px; margin-left: auto; margin-right: 2px; }
-.frame-glyph::before, .frame-glyph::after { content: ''; position: absolute; left: 0; top: 50%; width: 14px; height: 1.5px; margin-top: -.75px; border-radius: 1px; background: currentColor; }
-.frame-glyph::after { transform: rotate(90deg); }
+.frame-glyph::before, .frame-glyph::after { content: ''; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; background: currentColor; }
+.frame-glyph::after { left: 6px; top: 0; width: 2px; height: 14px; }
 [aria-expanded="true"] > .frame-glyph::after { display: none; }
 .frame-act:hover { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .25em; }
 .frame-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }

@@ -24,16 +24,8 @@
 .half-page .tool-handoffs li { margin: 0; border-bottom: 1px solid var(--rule); }
 .half-page .tool-handoffs li > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); min-height: 52px; padding: 12px 0; color: var(--ink); text-decoration: none; }
 .half-page .tool-handoffs li > a:hover { text-decoration: none; }
-.half-page .tool-handoffs li > a:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .2em; }
 .half-page .tool-handoffs li > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.half-page .tool-handoff-text { display: grid; gap: 2px; min-width: 0; }
-.half-page .tool-handoffs b { font-size: 1rem; font-weight: 600; line-height: 1.3; }
-.half-page .tool-handoff-text > span { font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
-.half-page .tool-handoffs .arrow-icon { width: 18px; height: 18px; color: var(--ink); transition: transform var(--d-release) var(--spring); }
-.half-page .tool-handoffs li > a:hover .arrow-icon { transform: translateX(3px); }
-@media (prefers-reduced-motion: reduce) {
-  .half-page .tool-handoffs .arrow-icon { transition: none; }
-}
+.half-page .tool-handoff-text { display: grid; gap: 4px; min-width: 0; }
 
 /* ---------- The figures (components/half/HalfCharts.tsx) ---------- */
 /* A round time's interval: a line through its dot in the dot's own tone, a step lighter so the dot reads first. */

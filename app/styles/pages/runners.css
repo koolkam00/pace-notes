@@ -98,11 +98,9 @@
 .runner-rows > li { margin: 0; border-bottom: 1px solid var(--rule); }
 .runner-start, .runner-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-4); align-items: center; min-height: 64px; padding: 12px 0; color: var(--ink); text-decoration: none; }
 a.runner-start, a.runner-row { grid-template-areas: 'title arrow' 'text arrow'; }
-a.runner-start b, a.runner-row b { grid-area: title; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
-a.runner-start > span, a.runner-row > span { grid-area: text; margin-top: 2px; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
-a.runner-start .arrow-icon, a.runner-row .arrow-icon { grid-area: arrow; width: 18px; height: 18px; transition: transform var(--d-quick) var(--ease-out); }
-a.runner-start:hover b, a.runner-row:hover b { text-decoration: underline; text-underline-offset: .2em; }
-a.runner-start:hover .arrow-icon, a.runner-row:hover .arrow-icon { transform: translateX(3px); }
+a.runner-start b, a.runner-row b { grid-area: title; }
+a.runner-start > span, a.runner-row > span { grid-area: text; margin-top: 4px; }
+a.runner-start .arrow-icon, a.runner-row .arrow-icon { grid-area: arrow; }
 a.runner-start:focus-visible, a.runner-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 /* ---------- Matches ---------- */
 .runner-results { margin-top: var(--s-6); }
@@ -116,7 +114,7 @@ a.runner-start:focus-visible, a.runner-row:focus-visible { outline: 2px solid va
 .runner-match strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .runner-match small { display: block; font-weight: 400; margin-top: 2px; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
 .runner-match-action { display: inline-flex; flex: none; align-items: center; gap: 6px; font-size: var(--t-small); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.runner-match-action .arrow-icon { width: 16px; height: 16px; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
+.runner-match-action .arrow-icon { width: 18px; height: 18px; color: var(--ink-3); transition: transform var(--d-quick) var(--ease-out); }
 .runner-match:hover .arrow-icon, .runner-match[aria-expanded='true'] .arrow-icon { color: var(--ink); }
 .runner-match:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .runner-match:hover .arrow-icon { transform: translateX(3px); }

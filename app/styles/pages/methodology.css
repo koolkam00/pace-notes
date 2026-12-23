@@ -5,14 +5,27 @@
 
 .methods-page { padding: var(--head-top) 0 0; }
 .methods-flow { min-width: 0; max-width: var(--measure-figure); }
-.methods-page [id] { scroll-margin-top: calc(var(--header-h) + 48px + var(--s-4)); }
+/* Where a link lands. The bars over the page are --methods-bars: the header (away on a phone once the reader has gone
+   down the page: --tabs-land, which MethodsHash sets) and, under 1180 px, the 48 px tabs. The page's own scroll-padding
+   (base.css: the header and 16 px) is taken back, so what a rule adds up to is what stands there. A part's kicker lands
+   24 px under the bars, its own space over it taken off; a topic's rule lands on their edge, so its words stand 20 to
+   24 px under it and nothing of the part's heading shows (December 23, 2026: a term had stood third on the screen under a
+   cut heading). */
+.methods-page { --tabs-land: var(--header-h); --part-pad: var(--s-8); --methods-bars: calc(var(--tabs-land) + 48px); --methods-land: calc(var(--methods-bars) - var(--header-h) - 16px); }
+.methods-page [id] { scroll-margin-top: calc(var(--methods-land) + var(--s-4)); }
+.methods-page .methods-part { scroll-margin-top: calc(var(--methods-land) + var(--s-5) - var(--part-pad)); }
+.methods-page :is(.fold, .methods-definition)[id] { scroll-margin-top: calc(var(--methods-land) - 1px); }
+
+/* No line of a paragraph ends on one word alone. */
+.methods-page :is(p, dd) { text-wrap: pretty; }
 
 /* ---------- The opener ---------- */
 .methods-hero { display: grid; gap: var(--s-3); max-width: var(--measure); }
-.methods-dek { margin: 0; max-width: 32rem; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.methods-dek { margin: 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
 /* The short version under the dek (app/methodology/page.tsx): four facts, each linking to the topic that holds its
    detail. The list is /privacy's (.info-facts, info.css). */
 .methods-short { max-width: var(--measure); margin-top: var(--s-5); }
+.methods-short .info-facts li { text-wrap: pretty; }
 .methods-short .info-facts a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: .18em; }
 .methods-short .info-facts a:hover { text-decoration-color: currentColor; }
 
@@ -20,7 +33,9 @@
 .methods-page .course-toc { margin-top: var(--s-5); }
 
 /* ---------- A part: its kicker, heading and lead, then its rows ---------- */
-.methods-part { padding-top: var(--s-8); }
+.methods-part { padding-top: var(--part-pad); }
+/* The first part stands close under the tabs it belongs to. */
+@media (max-width: 899.98px) { .methods-page .course-toc + .methods-part { --part-pad: var(--s-6); } }
 .methods-part[tabindex="-1"]:focus { outline: none; }
 .methods-part-head { display: grid; gap: var(--s-2); max-width: var(--measure); margin-bottom: var(--s-5); }
 .methods-part-head .t-h2 { margin: 0; }
@@ -30,6 +45,8 @@
 
 /* The topics are folds (app/styles/pages/info.css); the part's rows are divided by its hairlines. */
 .methods-rows > .fold { border-top: 0; }
+/* Rows that open after a note, not after the part's heading, open on a rule of their own. */
+.methods-rows > .methods-part-note + .fold { margin-top: var(--s-5); border-top: 1px solid var(--rule); }
 /* A part's own sub-folds (Downloads) keep the hairline under each row, like every other fold. */
 .methods-rows > .fold.is-sub { border-bottom: 1px solid var(--rule); }
 .methods-rows > .fold.is-sub > summary { min-height: 56px; }
@@ -88,8 +105,10 @@
 @media (min-width: 600px) { .methods-types { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* The evidence badges: each glyph and word, then what it means. */
-.methods-badges { display: grid; gap: var(--s-3); margin: 0; }
-.methods-badges div { display: grid; gap: 2px; }
+/* 24 px between items and 6 px from a label to its words, measured from a pill's edge (December 23, 2026: 12 px made a pill
+   read as the end of the paragraph over it). */
+.methods-badges { display: grid; gap: var(--s-5); margin: 0; }
+.methods-badges div { display: grid; gap: 6px; }
 .methods-badges dt { margin: 0; }
 .methods-badges dd { margin: 0; max-width: var(--measure); font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }
 
@@ -146,18 +165,17 @@
   .methods-types { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 900px) {
-  .methods-part { padding-top: var(--s-9); }
+  .methods-page { --part-pad: var(--s-9); }
 }
 @media (min-width: 1180px) {
   .methods-page > .methods-rail { display: block; margin-top: 0; }
   .methods-page .course-toc { display: none; }
-  .methods-page [id] { scroll-margin-top: calc(var(--header-h) + 24px); }
+  .methods-page { --methods-bars: var(--header-h); }
 }
 
 /* The research questions' shared rules: numbered once, each question naming the numbers it follows. */
 .fold-body ol.methods-rules { margin: var(--s-3) 0 0; padding-left: 1.4em; }
 .fold-body ol.methods-rules li + li { margin-top: var(--s-2); }
-.fold-body ol.methods-rules li { scroll-margin-top: calc(var(--header-h) + 16px); }
 .fold-body ol.methods-rules + .fold.is-sub { margin-top: var(--s-4); }
 /* A list of labels that stays open (Link confidence) keeps its last line off the hairline of the fold under it. */
 .methods-badges + .fold.is-sub { margin-top: var(--s-5); }
