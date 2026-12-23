@@ -342,7 +342,7 @@ const RECOUNT = {
 const FIGURE = {
   'field.median': (v) => hm(v.median_min),
   'kick.bank': (v) => clock(Math.round(v.finish_s)),
-  'types.top': () => { const s = insights('archetypes.json').archetypes.map((a) => a.share).sort((a, b) => b - a); return pct(s[0] + s[1]); },
+  'types.top': () => { const s = insights('archetypes.json').archetypes.map((a) => a.share).sort((a, b) => b - a); return pct((Math.round(s[0] * 100) + Math.round(s[1] * 100)) / 100); } /* 2026-12-23: the two shares as printed, added up */,
   'checkpoint.under': (v) => pct(v.share),
   'slowdown.onset': (v) => pct(v.late / v.total),
   // 2026-12-22: against the minute after the mark, chart 1's reading (it was against the expected count, 1.62×, so one site gave two figures for one finding).

@@ -379,7 +379,7 @@ export function nuggetLine(id: NuggetId): IndexLine | null {
     }
     case 'types.top':
       // What the two commonest types are (lib/pacing-type.ts), while they are these two.
-      return new Set([v.first, v.second, 'Metronome', 'Gentle fader']).size === 2 ? [{ b: pct(num(v.share)) }, ' of finishes held an even pace or slowed gently'] : null;
+      return new Set([v.first, v.second, 'Metronome', 'Gentle fader']).size === 2 ? [{ b: pct(num(v.shown)) }, ' of finishes held an even pace or slowed gently'] : null;
     case 'round.top':
       return [{ b: `${num(v.times_after).toFixed(2)}×` }, ` as many finishes in the minute before ${v.mark} as in the minute after`];
     case 'years.called':

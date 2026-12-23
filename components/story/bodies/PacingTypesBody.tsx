@@ -9,7 +9,7 @@ import Values from '@/components/ui/Values';
 import TypeRiver from '../charts/TypeRiver';
 import { Beat, Moved, Say, StoryHero, StoryPage, rich } from '../StoryPage';
 import { WhichArchetype } from '../ArchetypeStory';
-import { classifyTimes, parseClock } from '@/lib/pacing-type';
+import { TYPE_LOOKS, classifyTimes, parseClock } from '@/lib/pacing-type';
 
 const PATH = '/stories/pacing-types';
 /** The mat times the type finder opens on: an even-ish 3:51 that fades late. */
@@ -63,7 +63,7 @@ export default function PacingTypesBody() {
           <ul className={`type-legend${lead.guard ? ' has-lead' : ''}`} aria-label={`The ${types.length} pacing types and their shares of finishes`}>
             {ranked.map((t) => { const named = lead.guard && (t.name === lead.values.first || t.name === lead.values.second); return (
               <li key={t.slug} className={named ? 'is-lead' : undefined}>
-                <TypeGlyph profile={t.profile} domain={domain} named={named} /><span>{t.name}</span><b>{pct(t.share)}</b>
+                <TypeGlyph profile={t.profile} domain={domain} named={named} /><span>{t.name}<small>{TYPE_LOOKS[t.slug]}</small></span><b>{pct(t.share)}</b>
               </li>
             ); })}
           </ul>
@@ -77,7 +77,7 @@ export default function PacingTypesBody() {
       </Beat>
 
       {/* The women-and-men beat is chapter 07's: an old link to it lands on this line, which shows only then. */}
-      <Moved id="gender" href="/stories/who-holds-pace">Women and men, at the same finish times, are now chapter 07: Who holds pace.</Moved>
+      <Moved id="gender" href="/stories/who-holds-pace">Women and men, at the same finish times, are now chapter 7: Who holds pace.</Moved>
 
       <Beat id="you" track="chapter-2" label="Your type" title={rich(youTitle)} dek={youDek} aliases={['habits']}>
         <WhichArchetype initial={EXAMPLE}
