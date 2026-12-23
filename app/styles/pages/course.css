@@ -207,13 +207,13 @@
 .course-table-wrap { position: relative; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .course-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* A wide table shows an edge at the right while it has more to scroll to: a shade fixed to the region's edge, and a
-   cover of paper that rides at the table's own end and hides the shade once the reader gets there. No script. The cover
-   overlaps the shade by a pixel at both ends: rounded to device pixels it fell one row short, a 12 px hairline over the
-   first table (December 23, 2026, review round 5). */
+   cover of paper that rides at the table's own end and hides the shade once the reader gets there. No script. The shade
+   stops 2 px inside the cover at both ends: rounded to device pixels the cover fell one row short, a 12 px hairline over
+   the first table (December 23, 2026, review round 5). */
 .course-numbers .course-table-wrap {
   background:
-    linear-gradient(to left, var(--paper) 40%, transparent) 100% -1px / 32px calc(100% + 2px) no-repeat local,
-    linear-gradient(to left, var(--rule-strong), transparent) 100% 0 / 12px 100% no-repeat scroll;
+    linear-gradient(to left, var(--paper) 40%, transparent) 100% 0 / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--rule-strong), transparent) 100% 2px / 12px calc(100% - 4px) no-repeat scroll;
 }
 .course-table { border-collapse: collapse; font-family: var(--sans); font-size: .875rem; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--ink); }
 .course-numbers .course-table, .results-page .course-table { min-width: 100%; }
@@ -314,7 +314,7 @@
 /* Where the two labels stand on lines of their own, their 44 px targets do too. */
 @media (max-width: 359.98px) { .results-page .hero-dek { row-gap: 20px; } }
 /* The labels keep one line together, under the meta line from 900 px. */
-.results-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.results-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 20px 8px; }
 @media (min-width: 900px) { .results-tags { flex-basis: 100%; } }
 .results-line-title { margin: 0 0 var(--s-4); max-width: 34rem; font-family: var(--sans); font-size: 1.0625rem; font-weight: 550; line-height: 1.4; letter-spacing: 0; color: var(--ink-2); text-wrap: balance; }
 .results-line-title em { font-style: normal; font-weight: 650; color: var(--ink); }
@@ -332,6 +332,9 @@
 #numbers-editions:focus { outline: none; }
 /* The year's verdict for linked runners (components/races/LinkedYear.tsx): quiet words, under one line saying the links are by name. */
 .course-table td.linked-year { color: var(--ink-2); white-space: nowrap; }
+/* The link to why a verdict was reviewed keeps a 44 px hit area in its row. */
+.linked-year-review { position: relative; }
+.linked-year-review::after { content: ''; position: absolute; inset: calc(50% - 22px) 0; }
 /* The last column, words after a count, stands clear of it. */
 @media (min-width: 600px) { .course-numbers .course-table.has-linked :is(th, td):last-child { padding-left: 32px; } }
 .linked-year-note { margin: var(--s-2) 0 var(--s-4); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
@@ -448,6 +451,7 @@
 /* The term's link keeps a 44 px reach on its two lines (it measured 42). */
 .course-top .course-hero-key .term-link { padding-block: 2px; }
 /* A course with no pacing figures (CourseEditionList): what it holds, the missing pacing in one line, its two doors. */
+@media (max-width: 239.98px) { .course-top.is-list .big-number { font-size: 3.75rem; } }
 .course-list-note { margin: var(--s-3) 0 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); }
 .course-top.is-list .course-top-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--s-5); }
 .course-top.is-list .course-top-actions .btn { display: inline-flex; width: auto; }

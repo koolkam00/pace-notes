@@ -132,15 +132,18 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   // or it is left to the readout. Clear at the narrowest phone, it is clear wider: the gaps only grow.
   for (const i of endsBeside ? beside : []) {
     const left = sorted[i].value < sorted[subject].value, w = textWidth(sorted[i].label, 13);
-    const x1 = left ? pxOf(i) + R : pxOf(i) - R + w, x0 = x1 - w;
+    // Where that side runs off the plot it is centred on its dot instead (New York City's page: "Los Angeles" passed the
+    // right edge at every width; December 23, 2026).
+    const inside = left ? pxOf(i) + R - w >= 0 : pxOf(i) - R + w <= REF_WIDTH;
+    const x1 = !inside ? pxOf(i) + w / 2 : left ? pxOf(i) + R : pxOf(i) - R + w, x0 = x1 - w;
     const over = Math.max(...placed.filter((p) => p.px > x0 - R - 1 && p.px < x1 + R + 1).map((p) => p.level));
     const taken = [...labels.filter((l) => l.minWidth !== null).map((l) => labelBox(l, REF_WIDTH, height, 2)), { x0: pxOf(subject) - 3, x1: pxOf(subject) + 3, y0: 0, y1: height }];
     // Over another dot it stands one level higher, so its leader shows whose name it is; where that spot is taken it
     // stands on the dots themselves, with no leader (a 2 px stub would be all that showed).
     for (const level of over > levels[i] ? [over + 1, over] : [over]) {
-      const own: PlacedLabel = { id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(level), priority: 1, tone: 'ink', size: 13, at: i, anchor: left ? 'end' : 'start', dx: left ? R : -R, dy: -10, minWidth: 240 };
+      const own: PlacedLabel = { id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(level), priority: 1, tone: 'ink', size: 13, at: i, anchor: !inside ? 'middle' : left ? 'end' : 'start', dx: !inside ? 0 : left ? R : -R, dy: -10, minWidth: 240 };
       const box = labelBox(own, REF_WIDTH, height, 2);
-      if (box.x0 < 0 || box.y0 < 0 || taken.some((b) => box.x0 < b.x1 && b.x0 < box.x1 && box.y0 < b.y1 && b.y0 < box.y1)) continue;
+      if (box.x0 < 0 || box.x1 > REF_WIDTH || box.y0 < 0 || taken.some((b) => box.x0 < b.x1 && b.x0 < box.x1 && box.y0 < b.y1 && b.y0 < box.y1)) continue;
       labels.push(own);
       labelled.add(i);
       raised.set(i, level);
