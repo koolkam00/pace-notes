@@ -1,6 +1,6 @@
 import { Elevation } from '@/components/story/Units';
 import { EditionKey, editionKey, RowTags, rowHasTags } from './EditionKey';
-import { clock, count, goalText, minutes, pct, routeClimb, shortDate, type CoursePageData } from '@/lib/course-page';
+import { clock, count, goalText, minutes, pct, profilesPart, routeClimb, shortDate, type CoursePageData } from '@/lib/course-page';
 import { sectionLabel } from '@/lib/nuggets/format';
 import { FINISHES_ALL_SPLITS, profileUnderWater } from '@/lib/nuggets/courses';
 import { SECTION_BOUNDS, signedPct } from '@/lib/viz/format';
@@ -30,13 +30,16 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
   const wet = profileUnderWater(page);
   const climb = wet ? null : routeClimb(page);
   const curve = s.curve?.length === 9 ? s.curve : null;
-  const sections = terrain && (!wet || curve) ? terrain : null;
+  // Nor where the supplied route and the corrected profile the hero draws part on the biggest climb (profilesPart).
+  const noClimb = wet || profilesPart(page);
+  const sections = terrain && (!noClimb || curve) ? terrain : null;
   const byYear = new Map(weather.map((w) => [w.year, w]));
   const rows = new Map(editions.map((e) => [e.year, e]));
   // The year's verdict for linked runners, a column only where some year has one.
   const linked = hasLinkedYears(page.city, listed.map((l) => l.year));
   // A label true of most editions is said once, above the table, with the years it is not true of (lead decision D48).
   const key = editionKey(listed);
+  const status = listed.some((l) => rowHasTags(l, key));
   // The page's methods close its numbers, so the closing row is the way back alone (as on a story).
   const how = howWeKnowOf(`/courses/${page.slug}`);
   // The race days: every counted edition with a date or a morning's weather.
@@ -62,7 +65,7 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
         </CourseTable>
         <div className="edition-table" id="numbers-editions" tabIndex={-1}>
         {/* The heading stands over the key, so the table's own caption (the same words) is spoken only. */}
-        <h3 className="course-table-title">Edition by edition</h3>
+        <h3 className="course-table-title">{listed.length === 1 ? `The ${listed[0].year} edition` : 'Edition by edition'}</h3>
         <EditionKey model={key} />
         {/* The results, then the race days, each a table of its own: thirteen columns in one ran off every screen, and on a phone
             each edition became up to ten facts over six ragged lines, no value under the year before's (December 23, 2026,
@@ -70,7 +73,7 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
             their own under its figures (course.css .is-lined). */}
         <CourseTable id="numbers-editions-caption" caption={`${display}, edition by edition`} captionHidden className={`is-lined is-results${linked ? ' has-linked' : ''}`}>
           <thead>
-            <tr><th scope="col">Year</th><th scope="col" className="is-text">Status</th><th scope="col">Median finish</th><th scope="col">Sustained slowdown</th><th scope="col">{FINISHES_ALL_SPLITS}</th><th scope="col">Recorded results</th>{linked ? <LinkedYearHead /> : null}</tr>
+            <tr><th scope="col">Year</th>{status ? <th scope="col" className="is-text">Status</th> : null}<th scope="col">Median finish</th><th scope="col">Sustained slowdown</th><th scope="col">{FINISHES_ALL_SPLITS}</th><th scope="col">Recorded results</th>{linked ? <LinkedYearHead /> : null}</tr>
           </thead>
           <tbody>
             {listed.map((l) => {
@@ -83,7 +86,7 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
                       keeps its figures; any other prints its recorded results and dashes. Each linked label keeps its own
                       44 px hit area. The medians and shares are of the finishes with all nine checkpoints (courses.json);
                       the recorded results are every row the release holds (the race directory). */}
-                  <td className="is-text edition-status" data-empty={rowHasTags(l, key) ? undefined : ''}><RowTags row={l} model={key} /></td>
+                  {status ? <td className="is-text edition-status" data-empty={rowHasTags(l, key) ? undefined : ''}><RowTags row={l} model={key} /></td> : null}
                   <td>{e ? <Fact k={`median@${e.year}`} v={e.median_s}>{clock(e.median_s)}</Fact> : '—'}</td>
                   <td>{e ? <Fact k={`sd@${e.year}`} v={e.slowdown}>{pct(e.slowdown)}</Fact> : '—'}</td>
                   <td>{e ? <Fact k={`n@${e.year}`} v={e.n}>{count(e.n)}</Fact> : '—'}</td>
@@ -121,12 +124,12 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
         ) : null}
         {sections ? (
           <CourseTable id="numbers-sections-caption" caption="5K by 5K">
-            <thead><tr><th scope="col">Section</th>{wet ? null : <><th scope="col">Climb</th><th scope="col">Descent</th></>}<th scope="col" className="nowrap">Pace vs. avg.</th></tr></thead>
+            <thead><tr><th scope="col">Section</th>{noClimb ? null : <><th scope="col">Climb</th><th scope="col">Descent</th></>}<th scope="col" className="nowrap">Pace vs. avg.</th></tr></thead>
             <tbody>
               {sections.map((t, i) => (
                 <tr key={i}>
                   <th scope="row">{sectionLabel(...SECTION_BOUNDS[i])}</th>
-                  {wet ? null : (
+                  {noClimb ? null : (
                     <>
                       <td><Fact k={`t.gain@${i}`} v={t.gain_m}><Elevation metres={t.gain_m} /></Fact></td>
                       <td><Fact k={`t.loss@${i}`} v={t.loss_m}><Elevation metres={t.loss_m} /></Fact></td>

@@ -82,8 +82,8 @@ function nameSpot(pts: Pt[], grounds: Ground[], at: Pt, w: number): Spot {
 type Name = { text: string; style: Record<string, string> };
 /** The names of the route's ends, each placed three times: for a phone's box (at the narrowest phone, 360 px), at 200% zoom and for a wide screen's (course.css picks one). */
 function placeNames(pts: Pt[], ratio: number, joined: boolean, open: Pt | null): Name[] {
-  const start = pts[0], finish = pts[pts.length - 1], mid: Pt = [(start[0] + finish[0]) / 2, (start[1] + finish[1]) / 2];
-  const list: [string, number, Pt][] = joined ? [['Start and finish', 87, mid]] : [['Start', 28, start], ['Finish', 34, finish]];
+  const start = pts[0], finish = pts[pts.length - 1];
+  const list: [string, number, Pt][] = joined ? [['Start and finish', 87, finish]] : [['Start', 28, start], ['Finish', 34, finish]];
   const place = (boxOf: (ratio: number, room: number) => Pt, rooms: number[]) => {
     // Every mark keeps its own ground clear of the names.
     const grounds = rooms.map((room) => { const box = boxOf(ratio, room); return { box, room, taken: [start, finish, ...(open ? [open] : [])].map(([x, y], i) => { const half = i > 1 ? 11 : 5; return [x * box[0] - half, y * box[1] - half, half * 2, half * 2] as [number, number, number, number]; }) }; });
@@ -100,7 +100,11 @@ function placeNames(pts: Pt[], ratio: number, joined: boolean, open: Pt | null):
 }
 
 export type RouteEnds = { oneMark: boolean; names: Name[] };
-/** Start and finish within 24 px of each other on a phone (a loop) have one name; within 10 px they are one mark too. */
+/**
+ * Start and finish within 10 px of each other on a phone, where the two marks touch, are one mark with one name. Two marks
+ * drawn apart are named apart: until December 23, 2026 ends up to 24 px apart shared a name whose leader ended on the bare
+ * route between them (Madrid, Barcelona).
+ */
 export function routeEnds(route: Pt[], routeKm?: number[], openAt = 0): RouteEnds {
   const { pts, ratio } = routeBox(route);
   const start = pts[0], finish = pts[pts.length - 1];
@@ -109,5 +113,5 @@ export function routeEnds(route: Pt[], routeKm?: number[], openAt = 0): RouteEnd
   const at = routeKm ? openAt * routeKm[routeKm.length - 1] : 0, i = routeKm ? routeKm.findIndex((k) => k >= at) : -1;
   const t = routeKm && i > 0 ? (at - routeKm[i - 1]) / Math.max(1e-9, routeKm[i] - routeKm[i - 1]) : 0;
   const open: Pt | null = i > 0 ? [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t] : null;
-  return { oneMark: apart < 10, names: placeNames(pts, ratio, apart < 24, open) };
+  return { oneMark: apart < 10, names: placeNames(pts, ratio, apart < 10, open) };
 }

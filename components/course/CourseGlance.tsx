@@ -9,7 +9,7 @@ import { elevationAt } from '@/lib/course-profile';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { sectionLabel } from '@/lib/nuggets/format';
 import { SECTION_BOUNDS } from '@/lib/viz/format';
-import { CourseSection, Said } from './Fact';
+import { CourseSection, keptHyphens, Said } from './Fact';
 import { joinRanges } from '@/components/ui/keepTogether';
 
 /**
@@ -124,7 +124,8 @@ type GlanceId = 'course.start' | 'course.late' | 'course.signature';
  * #elevation's finding is the same 5K (its biggest climb is 0–5K), so one 5K never reads as two different climbs a
  * screen apart; the signature row stays out where it would be about the same stretch as another row (the first 5K
  * beside the start row; a section next to the slowest 5K beside the late row), since two big section names that close
- * read as a contradiction. Exported for the page's contents row, and recounted by scripts/verify-courses.cjs.
+ * read as a contradiction. Since December 23, 2026 the start row never stands alone: with no pace curve to draw the section
+ * was one 90 px sparkline in an empty column (Sydney), of the descent the hero's profile already shows. Exported for the page's contents row, and recounted by scripts/verify-courses.cjs.
  */
 export function glanceRows(page: CoursePageData): GlanceId[] {
   const { city, sections, summary: s } = page;
@@ -135,8 +136,11 @@ export function glanceRows(page: CoursePageData): GlanceId[] {
   });
   const sig = s.signature_section ? sections.indexOf(s.signature_section) : -1;
   const slowest = s.slowest_section ? sections.indexOf(s.slowest_section) : -1;
-  if (ids.includes('course.signature') && ((ids.includes('course.late') && Math.abs(sig - slowest) <= 1) || (ids.includes('course.start') && sig === 0))) {
-    ids = ids.filter((id) => id !== 'course.signature');
+  if (ids.includes('course.signature') && ids.includes('course.late') && Math.abs(sig - slowest) <= 1) ids = ids.filter((id) => id !== 'course.signature');
+  if (ids.includes('course.start')) {
+    // The start row stands only beside a pace curve of another stretch.
+    const beside = ids.filter((id) => id !== 'course.start' && !(id === 'course.signature' && sig === 0));
+    ids = beside.length ? ['course.start', ...beside] : ids.filter((id) => id !== 'course.start');
   }
   return ids.slice(0, 3);
 }
@@ -147,7 +151,7 @@ export default function CourseGlance({ page }: { page: CoursePageData }) {
   const typicalCurve = readInsight<Courses>('courses.json').typical_curve;
   const curve = s.curve?.length === 9 ? s.curve : null;
   if (!ids.length) return null;
-  const kept = display.replace(/ /g, '\u00a0');
+  const kept = keptHyphens(display.replace(/ /g, '\u00a0'));
   const single = ids.length === 1 ? getNugget(ids[0], { city }) : null;
   const rows: Row[] = ids.map((id) => {
     const n = getNugget(id, { city }) as CourseNugget;
