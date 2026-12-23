@@ -94,7 +94,7 @@ def ahead_at_20k_gone_by_40k(c):
                               tone='signal', anchor='middle', dy=-12),
                          dict(x=8, y=0, text='{v} at 40K', value=sh(q[0.5][7]), fmt='delta', tone='ink',
                               anchor='end', dx=-6, dy=20),
-                         dict(x=sh(POINTS[pk] / 5 - 0.5), y=sh(0.6 * q[0.25][pk] + 0.4 * q[0.5][pk]), text='middle half',
+                         dict(x=sh(POINTS[pk] / 5 - 0.95), y=sh(0.65 * q[0.25][pk - 1] + 0.35 * q[0.5][pk - 1]), text='middle half',
                               tone='quiet', anchor='middle', dy=5),
                          dict(x=0.6, y=0, text='4:00 splits', tone='quiet', anchor='start', dy=20)]),
         cohort_n=n, editions_n=int(len(np.unique(c.edition[keep]))), weighting='pooled',

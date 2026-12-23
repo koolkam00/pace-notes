@@ -58,7 +58,3 @@
   .with-rail { --measure-figure: 100%; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; }
   .with-rail > .rail { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100vh - var(--header-h) - 48px); margin-top: var(--head-top); overflow: auto; }
 }
-
-/* The chain's frame for a page without a shell of its own (components/ChainFrame.tsx: the chain's tools and /runners):
-   the same rail and content column as a story or an analysis. */
-.chain-flow { min-width: 0; }
