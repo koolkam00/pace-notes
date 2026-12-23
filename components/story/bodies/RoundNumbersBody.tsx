@@ -70,8 +70,8 @@ export default function RoundNumbersBody() {
   const scaleTop = topRow ? Math.ceil(Math.max(topRow.minute_before, after) / 5000) * 5000 : 0;
   const instrument = top.guard && topRow && scaleTop > 0 ? (
     <Ruler min={0} max={scaleTop} ticks={[0, scaleTop / 2, scaleTop].map((v) => ({ value: v, label: count(v) }))}
-      marks={[{ value: after, kind: 'compare', label: `${top.values.mark} ${count(after)}` },
-        { value: topRow.minute_before, kind: 'reading', label: `${hm(topMinute)} ${count(topRow.minute_before)}` }]}
+      marks={[{ value: after, kind: 'compare', label: `${count(after)} at ${top.values.mark}` },
+        { value: topRow.minute_before, kind: 'reading', label: `${count(topRow.minute_before)} at ${hm(topMinute)}` }]}
       label={`${binKey(topMinute)}: ${count(topRow.minute_before)} finishes, against ${count(after)} in the minute after.`} />
   ) : undefined;
 
@@ -100,7 +100,7 @@ export default function RoundNumbersBody() {
               lens={{ label: 'Show', ...LENS }} lensControl={false} ratioAt={ratioAt}
               // Named on the plot, no key (the site-ten spec, 0.5): the reading's minute and the busiest one by their
               // marks, the curve on its own line. No name says a colour: "Dark:" named the light bars at night (2026-12-22).
-              axisTitle="Finishes in each minute" ratioTitle={'Finishes in each minute, as times what is expected'}
+              axisTitle="Finishes in each minute" ratioTitle={'Finishes in each minute, against what is expected'}
               labels={[{ x: topMinute, text: `minute before ${top.values.mark}`, tone: 'signal', lines: ['minute', `before ${top.values.mark}`] },
                 ...(before.has(bins[busiestAt].x) && busiestAt !== topAt ? [{ x: bins[busiestAt].x, text: `minute before ${before.get(bins[busiestAt].x)}`, tone: 'ink' as const }] : [])]}
               curveLabel={{ x: 316, text: 'expected' }}

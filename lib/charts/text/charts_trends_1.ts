@@ -63,7 +63,7 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
     takeaway: (v) => ({
       guard: n(v.up) >= 0.75 * n(v.races) && n(v.c1) > n(v.c0) + 0.05 && n(v.c1_year) - n(v.c0_year) >= 10,
       headline: `Women’s share of finishes rose in ${count(n(v.up))} of ${count(n(v.races))} races whose editions span 10+ years; in Copenhagen, from ${pct(n(v.c0))} in ${n(v.c0_year)} to *${pct(n(v.c1))}* in ${n(v.c1_year)}.`,
-      fallback: 'Women’s share of finishes in each race’s earliest and latest edition.',
+      fallback: 'Women’s share of finishes, in each race’s first and latest edition.',
     }),
   },
   'five-races-in-same-share': {

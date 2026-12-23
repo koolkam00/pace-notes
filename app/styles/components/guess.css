@@ -70,6 +70,8 @@
 .guess-mark-label.is-compare.is-right { transform: translateX(-5px); }
 .guess-mark-label.is-compare.is-left { transform: translateX(calc(-100% + 5px)); }
 @supports selector(:has(a)) { .guess-ruler:has(.is-compare) { height: 100px; } }
+/* At 200% zoom a comparison's words take two lines at the end of the scale they would run past. */
+@media (max-width: 299.98px) { .guess-mark-label.is-compare { width: min-content; min-width: 6rem; white-space: normal; } .guess-mark-label.is-compare.is-right { transform: translateX(-50%); } }
 .guess-mark-label.at-start { transform: translateX(-6px); }
 .guess-mark-label.at-end { transform: translateX(calc(-100% + 6px)); }
 

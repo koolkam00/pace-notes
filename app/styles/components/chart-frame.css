@@ -384,8 +384,8 @@
 .viz-frame.cframe { max-width: none; }
 /* The headline is the finding: one claim with one figure, its accent the italic phrase in the signal ink (the site-ten
    spec, sections 0.5 and 4), at most three lines. One size on every chart's page: 26 px on a phone, a section's H2 size
-   while the frame has the whole of a wider window (it stayed 26 px on a tablet until December 23, 2026), 32 to 34 px in
-   the desktop's column. */
+   while the frame has the whole of a wider window (it stayed 26 px on a tablet until December 23, 2026), 28 to 34 px in
+   the desktop's column, as wide as three lines of it need. */
 .cframe-title {
   margin: 2px 0 0; font-family: var(--serif); font-weight: 440; font-optical-sizing: auto; font-size: 1.625rem; line-height: 1.18;
   letter-spacing: -.015em; color: var(--ink); text-wrap: pretty;
@@ -429,7 +429,8 @@
 /* Context bars stand back on the page and the one comparator takes full ink (the spec's drawing s4); the image keeps
    the series' softer comparator and its full context tone. */
 /* Opaque, so no gridline shows through a bar. */
-.cframe .cx rect.tf-quiet { fill: color-mix(in srgb, var(--mark-quiet) 62%, var(--paper)); }
+.cframe .cx rect.tf-quiet { fill: var(--mark-quiet); }
+@supports (color: color-mix(in srgb, red, blue)) { .cframe .cx rect.tf-quiet { fill: color-mix(in srgb, var(--mark-quiet) 62%, var(--paper)); } }
 .cframe .cx rect.tf-ink { fill: var(--ink); }
 /* The evidence badge in a frame's kicker row is a 44 px target in its own box, not only in its hit area. */
 .frame-head a.evidence-badge { display: inline-flex; align-items: center; min-height: 44px; }
@@ -460,10 +461,10 @@
 /* From 900 px (1180 px until December 22, 2026, round 3) the words stand in a column of 320 to 400 px at the left and the plot, its axis title over it and its actions
    under it, takes the rest of the window. The frame's own boxes step aside so the page's grid places their parts. */
 @media (min-width: 900px) {
-  .cframe-wrap { display: grid; grid-template-columns: clamp(320px, 30vw, 420px) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
+  .cframe-wrap { display: grid; grid-template-columns: clamp(340px, 31vw, 440px) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
   .viz-frame.cframe, .cframe-walk { display: contents; }
   .cframe-wrap > * > .frame-head, .cframe-title, .cframe-dek, .viz-frame .cframe-readout { grid-column: 1; }
-  .cframe-title { font-size: 2rem; line-height: 1.14; }
+  .cframe-title { font-size: 1.75rem; line-height: 1.15; }
   .viz-frame .cframe-readout { border-bottom: 0; }
   .viz-frame .cframe-readout .readout-value:not(.is-long) { font-size: 3rem; }
   .cframe-fig, .cframe-fig.is-still { grid-column: 2; grid-row: 1 / span 4; margin-top: 12px; }
@@ -471,6 +472,7 @@
   .cframe-wrap > .frame-table { grid-column: 2; grid-row: 6; }
   .cframe-wrap > .share-row { grid-column: 2; grid-row: 7; }
 }
-@media (min-width: 1180px) { .cframe-title { font-size: 2.125rem; } }
+@media (min-width: 1180px) { .cframe-title { font-size: 1.9375rem; } }
+@media (min-width: 1360px) { .cframe-title { font-size: 2.125rem; } }
 /* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */
 @container (max-width: 239.98px) { .viz-frame .cframe-readout.has-steps { flex-wrap: wrap; } }

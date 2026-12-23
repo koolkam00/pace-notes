@@ -160,7 +160,7 @@ export function ExtraColumns({ marks, signal, label }: { marks: HalfRoundMark[];
           <g key={m.mark}>
             <rect className={`half-extra-bar ${cls}`} x={pc(x(i + 0.2))} width={pc(0.6 / marks.length)} y={pc(Math.min(y(v), y(0)))} height={pc(Math.abs(y(0) - y(v)))} />
             <rect className="half-interval" x={cx} width={1.5} transform="translate(-.75 0)" y={pc(y(hi))} height={pc(y(lo) - y(hi))} />
-            <text className={`viz-label${m.minutes === signal ? ' is-signal' : ' is-sm'}`} x={cx} y={pc(y(hi))} dy={-7} textAnchor="middle" style={m.minutes === signal ? { fontSize: 16 } : undefined}>{v < 0 ? '−' : '+'}{count(Math.abs(v))}</text>
+            <text className={`viz-label${m.minutes === signal ? ' is-signal' : ' is-sm'}`} x={cx} y={pc(y(hi))} dy={-7} textAnchor="middle" style={m.minutes === signal ? { fontSize: 16 } : undefined}>{`${v < 0 ? '−' : '+'}${count(Math.abs(v))}`}</text>
           </g>
         );
       })}

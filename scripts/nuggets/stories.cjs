@@ -282,7 +282,7 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq(n.guard, Math.abs(b.ghost_s[b.ghost_s.length - 1]) < 30 && gap >= 60, 'holds.ghost: "finished together" within 30 seconds');
     // The band is the frame, the gap at its widest mat the finding; the meeting at the line (true by construction) is
     // never told as a result.
-    if (n.guard) ok(core.sentenceOf(n).replace(/\u00a0/g, ' ').startsWith(`Finishing in ${b.label}, recorded men were *${Math.floor(Math.round(gap) / 60)} min ${Math.round(gap) % 60 ? `${Math.round(gap) % 60} s` : ''}`.trimEnd()) && !/gave it all back/.test(core.sentenceOf(n)), 'holds.ghost: the band frames the gap');
+    if (n.guard) ok(core.sentenceOf(n).replace(/\u00a0/g, ' ').includes(`, recorded men running ${b.label} were *${`${Math.floor(Math.round(gap) / 60)} min ${Math.round(gap) % 60 ? `${Math.round(gap) % 60} s` : ''}`.trimEnd()}* ahead.`) && !/gave it all back/.test(core.sentenceOf(n)), 'holds.ghost: the band frames the gap');
   };
   R['holds.title'] = (n) => {
     const o = demo.overall;
