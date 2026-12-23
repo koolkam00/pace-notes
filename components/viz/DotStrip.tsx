@@ -37,7 +37,7 @@ const RING = 12;
 /** Where `named` labels are placed: a plot this wide (they hide on narrower ones, and below a 900 px screen). */
 const WIDE = 720;
 
-export default function DotStrip({ items, domain, ticks, label, readoutKey, readoutUnit, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, keepEnds = false, endsBeside = false, lesser = 'hollow', lesserLabel }: {
+export default function DotStrip({ items, domain, ticks, label, readoutKey, readoutUnit, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, keepEnds = false, endsBeside = false }: {
   items: StripItem[]; domain?: [number, number]; ticks: { value: number; label: string }[]; label: string;
   /** The value axis's title in words, above the plot. */
   axisTitle?: ReactNode;
@@ -48,12 +48,6 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   keepEnds?: boolean;
   /** An end too near the subject for a label of its own over its dot is named on its far side where that is clear. */
   endsBeside?: boolean;
-  /** How an item with too few editions (`hollow`) is drawn: a hollow dot, or (`small`) a smaller quiet dot, where an
-   *  open ring must stay the reader's own mark (the course pages; the site-ten spec, section 0.2). */
-  lesser?: 'hollow' | 'small';
-  /** What the lesser dots have in common ("fewer than three years"), said on one line under the strip ("Small dots: fewer
-   *  than three years"), never on one of them: there it read as that dot's name (December 23, 2026, review round 4). */
-  lesserLabel?: string;
   /** Name the subject on its dot too, extreme or not (it then never hides under the pick ring). */
   labelSubject?: boolean;
   /**
@@ -211,7 +205,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
       {leaders.map((l) => <rect key={`ld${l.i}`} className={`leader ${l.cls}`.trim()} data-scrub-i={labelSubject && l.i === subject ? undefined : l.i} x={pc(x(sorted[l.i].value))} width={1} transform="translate(-0.5 0)" y={pc(l.y0)} height={pc(Math.max(0, l.y1 - l.y0))} />)}
       {wide.map((n) => <rect key={`nl${n.i}`} className="leader w720 md-only" data-scrub-i={n.i} x={pc(x(sorted[n.i].value))} width={1} transform="translate(-0.5 0)" y={pc(n.y0)} height={pc(Math.max(0, n.y1 - n.y0))} />)}
       {sorted.map((s, i) => (
-        <circle key={s.id} className={s.subject ? 'm-signal' : s.hollow ? (lesser === 'small' ? 'm-context is-lesser' : 'm-hollow') : 'm-context'} cx={pc(x(s.value))} cy={pc(yOf(levels[i]))} r={s.hollow && !s.subject && lesser === 'small' ? 3.5 : R} />
+        <circle key={s.id} className={s.subject ? 'm-signal' : s.hollow ? 'm-hollow' : 'm-context'} cx={pc(x(s.value))} cy={pc(yOf(levels[i]))} r={R} />
       ))}
       <Annotation labels={labels} />
       {wide.length ? <g className="md-only"><Annotation labels={wide.map((n) => n.label)} /></g> : null}
@@ -224,16 +218,15 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
     values: sorted.map((s) => s.display), unit: readoutUnit,
     side: readoutKey ? [{ label: readoutKey, values: sorted.map((s) => s.detail ?? ''), after: ` ${readoutKey.toLowerCase()}` }] : undefined,
   };
-  const lesserNote = lesserLabel && sorted.some((s) => s.hollow && !s.subject) ? <span className="strip-note">Small dots: {lesserLabel}</span> : null;
   const axis = <Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} />;
   return (
     <ChartFrame className={`dot-strip${subject >= 0 ? ' has-subject' : ''}`} label={label} height={height} heightMd={heightMd}
       scrub={<Scrubber mode="pick" points={points} initial={Math.max(0, subject)} label={label} axis={axis} prompt={prompt} stepName="dot" title={axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : undefined}>{plot}</Scrubber>}
       keys={[
         ...(prompt && subject >= 0 && !labelSubject ? [{ label: sorted[subject].label, mark: 'dot' as const, tone: 'signal' as const }] : []),
-        ...(keyLabels && sorted.some((s) => s.hollow) ? [...(keyLabels.filled ? [{ label: keyLabels.filled, mark: 'dot' as const, tone: 'quiet' as const }] : []), { label: keyLabels.hollow, mark: lesser === 'small' ? 'small' as const : 'hollow' as const }] : []),
+        ...(keyLabels && sorted.some((s) => s.hollow) ? [...(keyLabels.filled ? [{ label: keyLabels.filled, mark: 'dot' as const, tone: 'quiet' as const }] : []), { label: keyLabels.hollow, mark: 'hollow' as const }] : []),
       ]}
-      caption={hint || lesserNote ? <>{hint}{lesserNote}</> : undefined}
+      caption={hint}
       values={values}
     />
   );

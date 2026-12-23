@@ -3,7 +3,8 @@ import ShareRow from './ShareRow.client';
 
 /**
  * Where a page is shared from (the site-ten spec, section 6): the share row alone. A course page
- * has it directly under its opening panel (at the page's foot until December 23, 2026). Until December 22, 2026 the page's share card stood over the row as a
+ * has it on the first line of its night panel, at the right of the way back (CourseBack; December 23, 2026, review round 5:
+ * a group there, not a section of its own). Until December 22, 2026 the page's share card stood over the row as a
  * picture, with a kicker and a note: a second, smaller copy of the reading the page had just shown. The card is still
  * the picture a link to the page carries (its og:image) and what "Save image" hands over (lib/share-card.ts;
  * scripts/build-chart-cards.cjs draws it). A page whose card is withdrawn with its reading, or that has no card, offers
@@ -19,8 +20,8 @@ export default function SharePanel({ path, title, label = 'Share' }: {
 }) {
   const images = shareImages(path);
   return (
-    <section className="share" aria-label={label} data-share={images ? 'card' : 'link'}>
+    <div role="group" className="share" aria-label={label} data-share={images ? 'card' : 'link'}>
       <ShareRow title={title} image={images?.save ?? null} imageName={images?.name} />
-    </section>
+    </div>
   );
 }

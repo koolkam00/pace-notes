@@ -60,17 +60,22 @@ export const OPEN_RISE_FT = 50;
 const OPEN_MILES: [number, number] = [14, 24];
 
 /**
- * The place the instrument opens on, a whole mile: the highest mile mark from 14 to 24 (the first of equals) where it
- * stands 50 ft or more over the course's median height, else mile 13. Until December 22, 2026 it opened on the top of the
- * steepest late mile, or the highest late sample, whatever its height, so a flat course (Chicago at 26.1, Paris at 25.5)
- * opened with its marker on the finish and nothing to see there (the site-ten review, round 2).
+ * The place the instrument opens on, a whole mile where the ground does something: the highest mile mark from 14 to 24 (the
+ * first of equals) where it stands 50 ft or more over the course's median height and its own mile is not level; else the
+ * end of the steepest mile, up or down, from mile 2 to 24 (the first of equals); else, on a course whose every one of those miles
+ * is level (Chicago), the start. Until December 23, 2026 the second choice was mile 13, whatever it was like: London, Berlin
+ * and Prague opened on "level over the last mile", and Chicago's ring stood against its start mark (the site-ten review,
+ * round 5). Until December 22 it was the top of the steepest late mile, or the highest late sample (round 2).
  */
 export function openingKm(p: CourseProfile): number {
   const at = (mile: number) => elevationAt(p, mile * KM_PER_MILE);
+  const steep = (mile: number) => Math.abs(gradeBehind(p, mile * KM_PER_MILE, KM_PER_MILE) ?? 0);
   const sorted = [...p.m].sort((a, b) => a - b), median = sorted[sorted.length >> 1];
-  let best = OPEN_MILES[0];
-  for (let mile = OPEN_MILES[0] + 1; mile <= OPEN_MILES[1]; mile += 1) if (at(mile) > at(best) + 1e-9) best = mile;
-  return (at(best) - median >= OPEN_RISE_FT * M_PER_FT ? best : 13) * KM_PER_MILE;
+  let high = OPEN_MILES[0], most = 2;
+  for (let mile = OPEN_MILES[0] + 1; mile <= OPEN_MILES[1]; mile += 1) if (at(mile) > at(high) + 1e-9) high = mile;
+  if (at(high) - median >= OPEN_RISE_FT * M_PER_FT && steep(high) >= LEVEL_PCT) return high * KM_PER_MILE;
+  for (let mile = 3; mile <= OPEN_MILES[1]; mile += 1) if (steep(mile) > steep(most)) most = mile;
+  return steep(most) >= LEVEL_PCT ? most * KM_PER_MILE : 0;
 }
 
 /**

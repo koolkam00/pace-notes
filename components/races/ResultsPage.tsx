@@ -1,12 +1,10 @@
 import BigNumber from '@/components/ui/BigNumber';
 import Button from '@/components/ui/Button';
-import Arrow from '@/components/ui/Arrow';
 import { SplitTierTag, TierTag } from '@/components/ui/TierTag';
 import { EditionKey, editionKey, RowTags, rowHasTags } from '@/components/course/EditionKey';
 import HowLink from '@/components/ui/HowLink';
-import { UnitLink as Link } from '@/components/UnitsProvider';
 import CourseOthers from '@/components/course/CourseOthers';
-import SharePanel from '@/components/share/SharePanel';
+import CourseBack from '@/components/course/CourseBack';
 import { hasLinkedYears, LinkedYearCell, LinkedYearHead, LinkedYearNote } from './LinkedYear';
 import EditionLine from '@/components/course/EditionLine';
 import { CourseSection, CourseTable, Fact, Said } from '@/components/course/Fact';
@@ -54,6 +52,9 @@ export default function ResultsPage({ page }: { page: RacePage }) {
   const shown = race.editions.filter((e) => e.review !== 'copy');
   const medians = shown.filter((e): e is typeof e & { median_s: number; finishes: number } => typeof e.median_s === 'number' && typeof e.finishes === 'number');
   const latest = medians[medians.length - 1];
+  // The line opens on the latest year whose median is not the figure beside it, so one time is never printed twice in large
+  // figures (Big Sur: 4:33 and 4:33; review round 5, December 23, 2026).
+  const opened = [...medians].reverse().find((e) => finishMinute(e.median_s) !== (reading.guard ? reading.figure?.value : undefined)) ?? latest;
   const lined = medians.length >= RESULTS_LINE_MIN;
   const finishTimesOnly = page.with_checkpoint_times === 0;
   // The one tier the reading's years share (none where they differ: each year's own label is in the table).
@@ -73,11 +74,12 @@ export default function ResultsPage({ page }: { page: RacePage }) {
     <div className="course-page results-page" data-race-page="results">
       <JsonLd data={pageCrumbs(`/courses/${page.slug}`, name, { parents: [['Courses', '/courses']] })} />
       <section className={`night course-top${lined ? '' : ' is-plain'}`} data-track-section="hero">
-        <p className="course-back-row"><Link href="/courses" className="course-back"><Arrow dir="left" />Courses</Link></p>
+        {/* A results page has no card: its row offers Share and Copy link (December 19, 2026). */}
+        <CourseBack slug={page.slug} race={name} label="Share this race" />
         <div className="course-top-grid">
           <div className="course-top-head">
             <h1 className="course-title t-title">{name}</h1>
-            <p className="hero-dek">{/* Its place only where the race's name does not say it already ("Athens Marathon"). */}<span>{place && !name.includes(place) ? <>{place}{' · '}</> : null}<Said nugget={dek} /></span>{tier ? <>{' '}<TierTag tier={tier} /></> : null}{finishTimesOnly ? <>{' '}<SplitTierTag splitTier={SPLIT_TIERS[1]} /></> : null}</p>
+            <p className="hero-dek">{/* Its place only where the race's name does not say it already ("Athens Marathon"). */}<span>{place && !name.includes(place) ? <>{place}{' · '}</> : null}<Said nugget={dek} /></span>{tier || finishTimesOnly ? <>{' '}<span className="results-tags">{tier ? <TierTag tier={tier} /> : null}{tier && finishTimesOnly ? ' ' : null}{finishTimesOnly ? <SplitTierTag splitTier={SPLIT_TIERS[1]} /> : null}</span></> : null}</p>
           </div>
           {reading.guard && reading.figure ? (
             <div className="course-hero-figure">
@@ -89,14 +91,12 @@ export default function ResultsPage({ page }: { page: RacePage }) {
             <div id="finish-times" tabIndex={-1} className="course-top-inst results-line" data-track-section="chapter-2">
               <h2 className="results-line-title"><Said nugget={range} /></h2>
               <EditionLine points={medians.map((e) => ({ year: e.year, seconds: e.median_s, display: finishMinute(e.median_s), side: count(e.finishes) }))}
-                selected={latest.year} sideLabel="finishes" label={`Median finish in ${name}, edition by edition, ${medians[0].year} to ${latest.year}`} height={150} heightMd={250} />
+                selected={opened.year} sideLabel="finishes" axisTitle="Median finish, each edition" label={`Median finish in ${name}, edition by edition, ${medians[0].year} to ${latest.year}`} height={150} heightMd={250} />
             </div>
           ) : null}
           <div className="course-top-actions"><Button href="/tools/plan" block>Plan any marathon</Button></div>
         </div>
       </section>
-      {/* A results page has no card: the row offers Share and Copy link (December 19, 2026). */}
-      <SharePanel path={`/courses/${page.slug}`} title={`${name} | Pace Notes`} label="Share this race" />
       <CourseSection id="editions" beat="Editions" title={`${name}, edition by edition`}>
         <EditionKey model={key} />
         {/* On a phone it keeps three columns (year, median finish, finishes), the middle half on a line under the median. */}

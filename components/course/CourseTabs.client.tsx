@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 /**
  * The pinned tabs of a course page and of How we know (CourseToc): one link per section, the section the reader is in marked `aria-current`. The
  * server marks the first; the browser follows the scroll (the last section whose top has passed the upper third of the
- * screen) and, on a phone, keeps the current tab in view in its own sideways-scrolling row (the row alone moves, never
+ * screen; none once the last one's foot has) and, on a phone, keeps the current tab in view in its own sideways-scrolling row (the row alone moves, never
  * the page). While the row has more to its right it carries `data-more`, which fades its trailing edge (course.css).
  * No value leaves the page.
  */
@@ -24,8 +24,10 @@ export default function CourseTabs({ sections }: { sections: [string, string][] 
         const top = document.getElementById(id)?.getBoundingClientRect().top;
         if (top !== undefined && top <= line) at = id;
       }
+      // Past the last section (the tables, the doors, the foot) no tab is current.
+      if ((document.getElementById(sections[sections.length - 1]?.[0])?.getBoundingClientRect().bottom ?? line) < line) at = '';
       // A last section shorter than the screen never reaches the line: at the page's foot it is the one in view.
-      if (window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) at = sections[sections.length - 1]?.[0];
+      else if (window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) at = sections[sections.length - 1]?.[0];
       setCurrent(at);
     };
     const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(read); };

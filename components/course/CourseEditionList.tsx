@@ -1,12 +1,10 @@
-import type { ReactNode } from 'react';
-import Arrow from '@/components/ui/Arrow';
 import Button from '@/components/ui/Button';
 import { EditionKey, editionKey, RowTags } from './EditionKey';
 import HowLink from '@/components/ui/HowLink';
-import { UnitLink as Link } from '@/components/UnitsProvider';
 import { howWeKnowOf } from '@/lib/chapters';
 import type { CourseList } from '@/lib/course-page';
 import { count } from '@/lib/course-page';
+import CourseBack from './CourseBack';
 import { CourseSection, Fact } from './Fact';
 
 /**
@@ -19,10 +17,13 @@ import { CourseSection, Fact } from './Fact';
  * Since December 19, 2026 (the site-ten review, round 1) its top is the course page's own (the way back "Courses", the
  * H1, one line of what there is: the editions, their years and their recorded results, a neutral count summed from
  * the table), the sentence across the width (the spec's state for a course with no profile) and one door, the courses
- * that have pacing figures. Until then it opened on the chapter's kicker and ended on the next chapter's card, the
+ * that have pacing figures. Since December 23, 2026 (review round 5) it leads with what the page holds, the recorded
+ * results as its figure, in the panel's second column on a wide screen; the missing pacing is one small line under it, and
+ * a second door opens the runner search, which holds these results. (Until then the page's largest words were "No pacing
+ * figures for this race.") Before December 19 it opened on the chapter's kicker and ended on the next chapter's card, the
  * largest thing on a page that had nothing to do with it.
  */
-export default function CourseEditionList({ course, children }: { course: CourseList; /** The page's share row, under the opener. */ children?: ReactNode }) {
+export default function CourseEditionList({ course }: { course: CourseList }) {
   const { race, display, slug, listed } = course;
   const years = listed.map((e) => e.year);
   const span = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0] ?? '');
@@ -34,17 +35,25 @@ export default function CourseEditionList({ course, children }: { course: Course
   return (
     <>
       <section className="night course-top is-plain is-list" data-track-section="hero" data-course-list="">
-        <p className="course-back-row"><Link href="/courses" className="course-back"><Arrow dir="left" />Courses</Link></p>
+        <CourseBack slug={slug} race={race} />
         <div className="course-top-grid">
           <div className="course-top-head">
             <h1 className="course-title t-title">{race}</h1>
-            <p className="hero-dek"><Fact k="rr.total" v={total}>{count(total)}</Fact> recorded results, {listed.length === 1 ? 'one edition' : `${listed.length} editions`}, <span className="nowrap">{span}</span></p>
+            <p className="hero-dek">{listed.length === 1 ? 'one edition' : `${listed.length} editions`}, <span className="nowrap">{span}</span></p>
           </div>
-          <p className="course-hero-sentence t-sentence">No pacing figures for this race.</p>
-          <div className="course-top-actions"><Button href="/courses" variant="secondary">Courses with pacing figures</Button></div>
+          <div className="course-list-lead">
+            <div className="course-hero-figure">
+              <span className="big-number is-l is-night"><Fact k="rr.total" v={total}>{count(total)}</Fact></span>
+              <p className="course-hero-key">recorded results</p>
+            </div>
+            <p className="course-list-note">No pacing figures for this race.</p>
+            <div className="course-top-actions">
+              <Button href="/runners" variant="secondary">Find a runner’s results</Button>
+              <Button href="/courses" variant="secondary">Courses with pacing figures</Button>
+            </div>
+          </div>
         </div>
       </section>
-      {children}
       <CourseSection id="editions" beat="Editions" title={`${display}, edition by edition`}>
         <EditionKey model={key} />
         {/* The shared table (app/styles/components/table.css): a tier column is text, so it wraps and aligns left. */}

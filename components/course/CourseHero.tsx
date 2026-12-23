@@ -1,7 +1,5 @@
 import BigNumber from '@/components/ui/BigNumber';
-import Arrow from '@/components/ui/Arrow';
 import Button from '@/components/ui/Button';
-import { UnitLink as Link } from '@/components/UnitsProvider';
 import { Elevation } from '@/components/story/Units';
 import { SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { getNugget } from '@/lib/nuggets';
@@ -10,6 +8,8 @@ import { count, courseInstrument, routeClimb, type CoursePageData } from '@/lib/
 import { MARATHON_KM } from '@/lib/course-profile';
 import { planHref } from '@/lib/tools/links';
 import { routeEnds } from '@/lib/course-route-names';
+import CourseBack from './CourseBack';
+import CourseFinishTimes, { timesOnTop } from './CourseFinishTimes';
 import CourseInstrument from './CourseInstrument.client';
 import { Fact, Said } from './Fact';
 
@@ -20,7 +20,8 @@ import { Fact, Said } from './Fact';
  * under course.slowdown's own figure), then the route instrument: the outline tied to a scrubbable elevation profile
  * (CourseInstrument, with the route's climb and descent under it), and the page's one primary action, the planner for
  * this course (#plan, its `cta` id). A course without a route, or whose only profile reads the water under a bridge,
- * has no instrument and the reading takes the width.
+ * has no instrument: its median finish, edition by edition, stands there instead (#finish-times; until December 23, 2026
+ * that side of a wide screen was empty), or with too few editions for that the reading takes the width.
  *
  * The climb and descent are the page's one pair (routeClimb: the sums of the route's nine 5 km sections), printed
  * nowhere on a profile under water. The sentence that says how far the share ran edition by edition, and the year strip
@@ -39,10 +40,11 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
   // The finishes are the counted editions' (countedEditions adds them up to the total, or the build stops); the line
   // counts those editions only where they are the ones the figure averages.
   const finishes = page.counted.editions === s.editions ? `${count(s.finishes)} finishes, ` : '';
+  const times = timesOnTop(page);
   const standing = getNugget('course.standing', { city });
   return (
-    <section className={`night course-top${inst ? '' : ' is-plain'}`} data-track-section="hero">
-      <p className="course-back-row"><Link href="/courses" className="course-back"><Arrow dir="left" />Courses</Link></p>
+    <section className={`night course-top${inst || times ? '' : ' is-plain'}`} data-track-section="hero">
+      <CourseBack slug={page.slug} race={race} />
       <div className="course-top-grid">
         <div className="course-top-head">
           <h1 className="course-title t-title">{race}</h1>
@@ -65,7 +67,7 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
                 </p>
               ) : null} />
           </div>
-        ) : null}
+        ) : times ? <CourseFinishTimes page={page} top /> : null}
         {/* #plan, the page's call to action (its `cta` id): the planner for this course, which carries the pace band and
             the splits; the other tools are in the menu. */}
         <div id="plan" tabIndex={-1} className="course-top-actions" data-track-section="cta">

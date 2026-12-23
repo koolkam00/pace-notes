@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, typ
 import { useUnits } from '@/components/UnitsProvider';
 import Steppers from '@/components/viz/Steppers';
 import { elevationAt, heightScale, lastPlace, MARATHON_KM, placeAt, placeKm, placeReading, placeValue, scaleMetres, type CourseProfile } from '@/lib/course-profile';
-import { routeBox } from '@/lib/course-route-box';
+import { NARROW_ROUTE, routeBox } from '@/lib/course-route-box';
 import type { RouteEnds } from '@/lib/course-route-names';
 import type { UnitSystem } from '@/lib/units';
 
@@ -31,6 +31,9 @@ import type { UnitSystem } from '@/lib/units';
  * Later that day (review round 3): the readout says what it reads ("Elevation at mile 21"), the grade names the stretch
  * it covers and that stretch is shaded under the line, and the height scale is titled, with its foot where that is not
  * zero ("from 500 ft": Chicago's flat line stands on 500 ft of scale, not on the sea).
+ *
+ * December 23, 2026 (review round 5): the north mark stands beside "Route", clear of the finish's name; at the start, where
+ * a course that is level throughout opens, the whole outline is inked, since none of it is behind the reader yet.
  */
 type Props = {
   route: [number, number][]; routeKm: number[]; routeLen: number;
@@ -121,10 +124,10 @@ export default function CourseInstrument({ route, routeKm, routeLen, ends, profi
       <div className="cinst-route" aria-hidden="true">
         <span className="cinst-corner is-route">Route</span>
         <span className="cinst-corner is-north"><svg viewBox="0 0 8 10" width="8" height="10" focusable="false"><path d="M4 9.5V1M1 4l3-3 3 3" /></svg>N</span>
-        <div className={`cinst-route-box${box.ratio < 1.8 ? ' is-tall' : ''}`} style={{ '--ratio': box.ratio.toFixed(4) } as CSSProperties}>
+        <div className={`cinst-route-box${box.ratio < NARROW_ROUTE ? ' is-narrow' : box.ratio < 1.8 ? ' is-tall' : ''}`} style={{ '--ratio': box.ratio.toFixed(4) } as CSSProperties}>
           <svg viewBox={`0 0 ${VB} ${VH.toFixed(1)}`} preserveAspectRatio="none" focusable="false">
             <path className="cinst-route-all" d={d(box.pts)} vectorEffect="non-scaling-stroke" />
-            <path className="cinst-route-run" d={d([...box.pts.slice(0, here.i + 1), here.p])} vectorEffect="non-scaling-stroke" />
+            <path className="cinst-route-run" d={d(at ? [...box.pts.slice(0, here.i + 1), here.p] : box.pts)} vectorEffect="non-scaling-stroke" />
           </svg>
           {ends.oneMark ? <i className="cinst-mark is-both" style={{ left: pc(finish[0]), top: pc(finish[1]) }} /> : (
             <>
