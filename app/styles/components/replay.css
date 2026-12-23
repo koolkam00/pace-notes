@@ -27,6 +27,8 @@
 
 /* The canvas box: fixed height, the poster under the canvas, the canvas fading in over it. */
 .hero-replay .replay-box { position: relative; height: var(--replay-h); overflow: hidden; background: var(--night); }
+/* The first finisher's name stands over the top lane, past the box's edge on a phone. */
+.hero-replay .replay-box.is-field { overflow: visible; }
 .hero-replay .replay-box.is-route { --replay-h: clamp(300px, 90vw, 520px); }
 /* The route view takes the course's own shape (--route-aspect, width to height), between 160 and 520 px tall. */
 @supports (aspect-ratio: 1) {
@@ -84,7 +86,8 @@
 .hero-replay .replay-mats span { position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; color: var(--night-ink-3); }
 .hero-replay .replay-mats span:first-child { transform: none; }
 /* Centred under the dashed line it names, as the other mats are; at 200% zoom it ends at the plot's edge. */
-@media (max-width: 299.98px) { .hero-replay .replay-mats span.is-finish { right: 0; left: auto !important; transform: none; } }
+.hero-replay .replay-mats span.is-finish { left: var(--at); }
+@media (max-width: 299.98px) { .hero-replay .replay-mats span.is-finish { right: 0; left: auto; transform: none; } }
 
 /* The moment: the flag frame's sentence, two lines reserved; while the race runs on it steps down to --night-ink-3
    (5.4:1, a solid colour, never a partial fade), so the space keeps its words and nothing moves. */

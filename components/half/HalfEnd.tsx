@@ -26,7 +26,7 @@ export default function HalfEnd() {
     <div className="chapter-end half-end" data-track-section="related">
       {/* The way on to the race list: a door as the methods line over it is, its name and what it holds (December 23,
           2026: the sentence before the link said the link's words twice). */}
-      <p className="values-how is-door half-races-door"><Link href="/half/races" className="values-how-link"><span>Half marathon races<small>Every race, year by year</small></span><Arrow /></Link></p>
+      <p className="half-races-door"><Link href="/half/races" className="half-races-door-link"><span>Half marathon races<small>Every race, year by year</small></span><Arrow /></Link></p>
       {story && href && page && storyPublished(story) ? (
         <nav className="chapter-next half-pagination" aria-label="Next page">
           {/* The kicker names the chapter the story opens and the title is the story's name in the chain, so the card

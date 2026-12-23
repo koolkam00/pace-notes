@@ -100,7 +100,7 @@ export const CHART_LINES: Record<string, (v: V) => string> = {
   'seconds-before-the-mark': (v) => `The last ten seconds held *${pct(n(v.drop))} fewer* finishes than the first ten of 2:59`,
   'steady-before-20k': (v) => `15–20K 6%+ slower than 5–10K: *${pct(n(v.drift))}* slowed down later; within 2%, ${pct(n(v.steady))}`,
   'new-york-2006-vs-2025': (v) => `Women’s share at 53 or older doubled, *from ${pct(n(v.a53))} to ${pct(n(v.b53))}*`,
-  'steady-climbers-twice-fallers': (v) => `*${pct(n(v.up))}* gained places at every 5K after 20K; ${pct(n(v.down))} lost places at each`,
+  'steady-climbers-twice-fallers': (v) => `*${pct(n(v.up))}* gained places at every mat after 20K; ${pct(n(v.down))} lost places at each`,
   'same-race-different-year': (v) => `${v.race}’s share ran *from ${pct(n(v.lo))} to ${pct(n(v.hi))}* across editions`,
   'mornings-vary-by-year': (v) => `Start temperatures spread wider between years in *${n(v.wider) === n(v.races) ? `each of ${count(n(v.races))}` : `${count(n(v.wider))} of ${count(n(v.races))}`} races*`,
   'a-year-apart': (v) => `Only *${pct(n(v.within))}* came within 5 minutes of the finish before, in records linked by name`,

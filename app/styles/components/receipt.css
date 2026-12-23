@@ -3,7 +3,8 @@
    2026: it was a night card with the result last). Direction is carried by the words, never by colour. */
 
 .receipt-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
-.receipt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+/* The result hangs a hair left of the column so its first figure's stem stands on the edge; the box holds it. */
+.receipt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); margin-left: -4px; padding-left: 4px; }
 .receipt-side { min-width: 0; max-width: 34rem; }
 .receipt-lines { display: grid; margin: 0; }
 .receipt-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px var(--s-4); padding: 14px 0; border-bottom: 1px solid var(--rule); }
