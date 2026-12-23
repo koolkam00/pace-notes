@@ -56,19 +56,19 @@
 .runner-example-sentence { margin: var(--s-3) 0 0; max-width: 30rem; font-family: var(--serif); font-weight: 440; font-size: 1.125rem; line-height: 1.35; color: var(--ink); text-wrap: pretty; }
 .runner-example-sentence em { color: var(--signal-ink); }
 .runner-example-rows { margin: 0; padding: 0; list-style: none; }
-.runner-example-axis, .runner-example-rows li { display: grid; grid-template-columns: 5rem 3rem minmax(0, 1fr); align-items: center; column-gap: var(--s-2); height: 24px; margin: 0; font-size: var(--t-label); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
+.runner-example-rows li { display: grid; grid-template-columns: 5rem 3rem minmax(0, 1fr); align-items: center; column-gap: var(--s-2); height: 24px; margin: 0; font-size: var(--t-label); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
 .runner-example-rows li > span:first-child { font-weight: 600; color: var(--ink-2); }
-/* The pace the bars run from is a line down the rows, named over it as the real list's head is. */
+/* The pace the bars run from is a line down the rows. */
 .runner-example-rows i { position: relative; height: 24px; }
-.runner-example-rows i::before, .runner-example-axis span::before { content: ''; position: absolute; left: var(--zero); top: 0; bottom: 0; width: 1px; background: var(--ink-3); }
+.runner-example-rows i::before { content: ''; position: absolute; left: var(--zero); top: 0; bottom: 0; width: 1px; background: var(--ink-3); }
 .runner-example-rows b { position: absolute; top: 6px; height: 12px; background: var(--mark-quiet); }
 .runner-example-rows .is-lit b { background: var(--signal); }
-.runner-example-axis { margin: var(--s-4) 0 0; font-size: .75rem; line-height: 1.3; font-weight: 600; color: var(--ink-3); }
-.runner-example-axis span { grid-column: 3; position: relative; padding: 2px 0 6px calc(var(--zero) + 6px); }
+/* What the bars say, over them, ending at the card's edge as the bars do: one line at every width. */
+.runner-example-axis { margin: var(--s-4) 0 6px; text-align: right; font-size: .75rem; line-height: 1.3; font-weight: 600; color: var(--ink-3); }
 .runner-example-axis .arrow-icon { width: 12px; height: 12px; margin-left: 4px; vertical-align: -1px; }
 
 /* Small text shared by the page: help lines and notes under a heading. */
-.runner-note { margin: var(--s-2) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
+.runner-note { margin: var(--s-2) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }
 .runner-status { margin-top: var(--s-4); }
 .runner-h { margin: 0; font-family: var(--serif); font-weight: 440; font-size: var(--t-sentence); line-height: 1.25; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
 .runner-h:focus, .runner-reading h2:focus { outline: none; }
@@ -138,7 +138,7 @@ a.runner-start:focus-visible, a.runner-row:focus-visible { outline: 2px solid va
 .runner-nomatch { margin-top: var(--s-5); }
 
 /* ---------- A profile's races ---------- */
-.runner-profile { margin-top: var(--s-7); scroll-margin-top: calc(var(--header-h) + var(--s-5)); }
+.runner-profile { margin-top: var(--s-5); scroll-margin-top: calc(var(--header-h) + var(--s-5)); }
 .runner-races { margin: var(--s-4) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .runner-race { margin: 0; border-bottom: 1px solid var(--rule); }
 .runner-race-row { display: flex; align-items: flex-start; gap: var(--s-3); min-height: 56px; padding: 12px 0; color: var(--ink); }
