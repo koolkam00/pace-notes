@@ -717,6 +717,9 @@ export function exactName(row: Pick<RunnerMatch, 'name'>, typed: readonly string
   return typed.length > 0 && words.length === typed.length && typed.every(token => words.includes(token));
 }
 
+/** A race's title as the page shows and sorts it: Cowtown's yearly ones ("45h The Cowtown Marathon, Half Marathon, Ultra & …") as its name. The record's own title stays in its details. */
+export const raceTitle = (city: string): string => city.replace(/^\d+\w+ The (Cowtown Marathon).*/, '$1');
+
 /**
  * The rows in the order the page lists them. With the typed query, the rows whose name is exactly what was typed come
  * first (M7, November 20, 2026: a common name's exact rows had come after every longer variant). Then, in each of the
@@ -731,7 +734,7 @@ export function sortMatches(rows: RunnerMatch[], manifest: Pick<RunnerManifest, 
   const typed = query === undefined ? [] : queryTokens(query, 1);
   const keyed = rows.map(row => {
     const edition = row.edition === null ? null : manifest.editions[row.edition];
-    return { row, exact: exactName(row, typed) ? 0 : 1, possible: onlyPossible(row) ? 1 : 0, name: normalizeName(displayName(row.name)), results: matchResults(row), race: edition ? edition.city : '', year: edition ? edition.year : row.lastYear };
+    return { row, exact: exactName(row, typed) ? 0 : 1, possible: onlyPossible(row) ? 1 : 0, name: normalizeName(displayName(row.name)), results: matchResults(row), race: edition ? raceTitle(edition.city) : '', year: edition ? edition.year : row.lastYear };
   });
   keyed.sort((a, b) => a.exact - b.exact || a.possible - b.possible || (a.exact ? 0 : b.results - a.results) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || b.results - a.results || (a.race < b.race ? -1 : a.race > b.race ? 1 : 0) || b.year - a.year ||
     a.row.shard - b.row.shard || a.row.position - b.row.position || (a.row.name < b.row.name ? -1 : a.row.name > b.row.name ? 1 : 0));

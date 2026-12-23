@@ -184,11 +184,15 @@ export function filterRows(rows: readonly RunnerMatch[], typed: string, editions
 /** More matches than one page: the results offer a field for the race or the year. */
 export const FILTER_ABOVE = RUNNER_PAGE_SIZE;
 
+// The opened profile's races come in this script too (RunnerSearch): one request, and no module of its own.
+export { default as ProfileView } from './ProfileView';
+
 /**
  * What a search found: how many, the race filter where they fill more than a page, the rows and their pages, and what
  * could not be listed. The race or year typed filters the rows already on this device as it is typed: it is a typed
- * value, so it goes in no address, no history entry and no event (AGENTS rule 18). `page` and `filter` are kept by the
- * page, so the way back from a profile returns to the same rows, with `back` (the row that was opened) in focus.
+ * value, so it goes in no address and no event (AGENTS rule 18); this tab's own history entry keeps it once a row is
+ * opened, as it keeps the search (RunnerSearch). `page` and `filter` are kept by the page, so the way back from a
+ * profile returns to the same rows, with `back` (the row that was opened) in focus.
  */
 export default function SearchResults({ result, searched, manifest, focusFirst, busy, moreLoading, narrowing, beginnings, page, onPage, filter, onFilter, loadingKey, back, onOpen, onNarrow, onMore }: {
   result: RunnerSearchResult; searched: string; manifest: RunnerManifest; focusFirst: boolean; busy: boolean; moreLoading: boolean; narrowing: boolean; beginnings: boolean;

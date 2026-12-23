@@ -25,6 +25,8 @@ const LONG_CITY = 13;
  * lib/replay-policy.ts); the course and goal go only into the planner's address, which analytics never keeps.
  * Over the form, a visitor who planned a race on this device before sees it offered back as one line ("Your race",
  * components/tools/MyRace.tsx; masked in recordings too), and the replay gives up the line's height on a short screen.
+ * The browser restores neither field on Back (`autoComplete` off on the form as on the goal): it had brought back the course
+ * alone, "Boston" beside a 4:00 the visitor never typed, under "Your race: Boston, 3:45" (December 23, 2026).
  * The section has no heading of its own (review round 1: a hidden "Three ways to start" and "Plan a race" came before the
  * visible "What do you want to do?" and its own "Plan a race" row): the form is named by its label.
  */
@@ -33,7 +35,7 @@ export default function HomeDoors({ courses, goal, goalSeconds }: { courses: Hom
     <section className="home-doors" data-track-section="paths">
       {/* A race planned before on this device, offered back (lib/tools/my-race.ts): no room is taken without one. */}
       <MyRace tone="night" />
-      <form className="home-door home-plan" action={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/tools/plan`} method="get" aria-label="Plan a race">
+      <form className="home-door home-plan" action={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/tools/plan`} method="get" autoComplete="off" aria-label="Plan a race">
         <div className="home-plan-fields">
           <div className="home-plan-field is-course">
             <label htmlFor="home-plan-course">Course</label>

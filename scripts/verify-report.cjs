@@ -306,6 +306,21 @@ ok();
   assert.ok('unavailable' in small.record.placement && 'unavailable' in small.record.late && small.record.weather.unavailable === 'Not available for this edition.' && small.record.climb.unavailable === 'Not available for this edition.', 'small or missing groups say so, with no data-screen reason (method copy)');
   ok(20);
 
+  // What the link and the image carry, one sentence in the share sheet and under a runner's record (December 23, 2026):
+  // it names what is in them, so each case is held to the link's keys and to the image's own title.
+  const { shareCarries } = require('../lib/report-carries.ts');
+  const COURSE = '/report?s=1&course=Boston', TIMES = '/report?s=1';
+  assert.deepEqual([shareCarries(COURSE, true), shareCarries(COURSE, false), shareCarries(TIMES, true), shareCarries(COURSE + '&g=M', true, 'women'), shareCarries(null, true), shareCarries(null, false)], [
+    'The link carries only the times and the course. The image also names the race and year. Neither carries a name.',
+    'The link carries only the times and the course. Neither it nor the image carries a name.',
+    'The link carries only the times. The image also names the race and year. Neither carries a name.',
+    'The link carries only the times and the course, and the women’s comparison. The image also names the race and year. Neither carries a name.',
+    'The image carries the times and names the race and year. It never carries a name.',
+    'The image carries the times. It never carries a name.']);
+  assert.match(report.reportLines(recorded, 'mi').race, /Lakeside.*2021/, 'the image of a recorded race names the race and its year');
+  for (const file of ['components/report/ReportActions.tsx', 'components/runner/RaceShare.tsx']) assert.match(fs.readFileSync(path.join(ROOT, file), 'utf8'), /shareCarries\(link, /, `${file} says it with the one sentence`);
+  ok(4);
+
   // One line of year context from the linked-records family (lib/linked-server.ts, under its own guard): the page's
   // table holds exactly the editions the helper reads, with the helper's words; the card prints the selected edition's
   // line only, and nothing for an edition without a verdict or for a typed report; the image never carries it.

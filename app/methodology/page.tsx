@@ -139,7 +139,7 @@ export default function MethodologyPage() {
         </Topic>
         <Topic id="additional-data" title="Data that could strengthen the study">
           <p>Start with dated course routes, hourly weather and start times. These are proposed sources for extending and checking the dataset; listing one here does not mean it has already been joined.</p>
-          {half ? <p>For the half marathon, pace after 10K and race-morning weather wait on better records: a valid 10 km mat in more verified results, and half results placed and timed correctly enough to match weather to them. Neither is shown yet.</p> : null}
+          {half ? <p>For the half marathon, race-morning weather waits on half results placed and timed correctly enough to match weather to them.</p> : null}
           {additions.map((item) => <section key={item.name}>
             <h4>{item.name}</h4>
             <p>{item.fields} {item.benefit}</p>
