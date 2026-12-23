@@ -3,11 +3,12 @@ import { LINKED_BY_NAME, linkedEditionReading } from '@/lib/linked-server';
 
 /**
  * The year's verdict from the linked-records family, as one quiet column of an edition
- * table on a course page and a results page (November 19, 2026). The guard is lib/linked-server.ts's
+ * table in a course page's "All numbers" (November 19, 2026; until December 23, 2026 on the results pages too, where "Fast
+ * year" stood beside medians it seemed to deny). The guard is lib/linked-server.ts's
  * (`linkedEditionReading`, recounted in scripts/nuggets/linked.cjs); a year without a verdict prints a dash, and a table
  * where no year was fast or slow has no column at all (since December 22, 2026: until then a race whose every verdict was
  * "a usual year" gave the column to a run of the same words). An edition a written review released from the hold links
- * to that review. The page says once, under the table, that the records are linked by name.
+ * to that review. The page says once, under the table, what the verdict compares and that the records are linked by name.
  */
 
 /** The verdict under a column that already says whose it is (until December 23, 2026 "A slow year for linked runners" there). */
@@ -31,4 +32,4 @@ export function LinkedYearCell({ label, year }: { label: string; year: number })
 }
 
 /** The one line a page with a verdict says about it, under its table. */
-export const LinkedYearNote = () => <p className="course-note linked-year-note">Linked runners: {LINKED_BY_NAME}.</p>;
+export const LinkedYearNote = () => <p className="course-note linked-year-note">Linked runners: the same runners here against their other years, {LINKED_BY_NAME}.</p>;

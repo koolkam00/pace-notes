@@ -8,7 +8,7 @@
  * source policy holds or the duplicate-edition screen copies. scripts/nuggets/courses.cjs recounts every one from the raw
  * files for every course, and checks that its guard and sentence follow.
  */
-import { courseInstrument, coursePage, coursePages, displayCity, finishMinute, heldEditions, type CoursePageData } from '@/lib/course-page';
+import { biggestClimb, courseInstrument, coursePage, coursePages, displayCity, finishMinute, heldEditions, profilesPart, type CoursePageData } from '@/lib/course-page';
 import { racePageByLabel, racePages, raceFile, raceFileByLabel, raceSummary } from '@/lib/races-server';
 import type { RaceFile, RacePage } from '@/lib/races-types';
 import { readInsight } from '@/lib/insights-server';
@@ -36,8 +36,6 @@ export const MIN_EDITIONS = 3;
  */
 export const NET_MIN_M = 30;
 export const CLIMB_MIN_M = 30;
-/** Two neighbouring 5K climbs within 10% of each other are one stretch: the heading names the pair, never a near tie. */
-export const CLIMB_TIE = 0.9;
 /**
  * A route profile from a terrain model records the water under a bridge, not its deck (lib/terrain-reading.ts): where it
  * does, its climbs are not ranked and its start is not described: the sections still give each 5K's numbers, but no
@@ -301,16 +299,20 @@ function courseSlowdown(ctx?: NuggetContext): Nugget {
   const named = (year: number) => !!page && !held.has(`${page.city}|${year}`);
   const guard = !!s && Number.isFinite(share) && s.editions >= 2 && pct(lo) !== pct(hi) && lo < hi && named(loYear) && named(hiYear);
   const years = s?.years ?? [];
+  // Every kept year that prints an end's share is named with it, as the median heading names its ends; past three, the first
+  // and how many more (December 23, 2026: "45% (2013)" at Rotterdam left out 2018, which prints 45% too).
+  const yearsAt = (v: number) => (page?.editions ?? []).filter((e) => named(e.year) && pct(e.slowdown) === pct(v)).map((e) => e.year);
+  const yearsText = (v: number) => { const ys = yearsAt(v); return ys.length > 3 ? `${ys[0]} and ${ys.length - 1} other years` : yearList(ys); };
   // The high end's morning, against every other morning the policy keeps (strictly warmer or cooler than all of them).
   const mornings = weatherShown(page) ? page!.weather.filter((e) => named(e.year)) : [];
   const own = mornings.find((e) => e.year === hiYear);
   const rest = mornings.filter((e) => e.year !== hiYear);
-  const end = guard && own && rest.length ? (rest.every((e) => e.temp < own.temp) ? 'warmest' : rest.every((e) => e.temp > own.temp) ? 'coolest' : '') : '';
+  const end = guard && own && rest.length && yearsAt(hi).length === 1 ? (rest.every((e) => e.temp < own.temp) ? 'warmest' : rest.every((e) => e.temp > own.temp) ? 'coolest' : '') : '';
   return {
     id: 'course.slowdown', page: `/courses/${courseSlug(page?.city ?? city)}`, denominator: 'course', term: TERM,
     values: { city: page?.city ?? city, share, lo, hi, lo_year: loYear, hi_year: hiYear, editions: s?.editions ?? 0, morning: end === 'warmest' ? 1 : end === 'coolest' ? -1 : 0 },
     guard,
-    headline: `Edition by edition, between ${pct(lo)} (${loYear}) and *${pct(hi)}* (${hiYear})${end ? `, its ${end} morning` : ''}.`,
+    headline: `Edition by edition, between ${pct(lo)} (${yearsText(lo)}) and *${pct(hi)}* (${yearsText(hi)})${end ? `, its ${end} morning` : ''}.`,
     fallback: years.length > 1 ? `Every ${city} edition, ${years[0]} to ${years[years.length - 1]}.` : years.length ? `The ${years[0]} edition.` : `${city}, edition by edition.`,
     figure: shareFigure(share), key: `${heroKeyLead(s?.editions ?? 0, years[0])} sustained slowdown`,
   };
@@ -339,7 +341,7 @@ function courseStart(ctx?: NuggetContext): CourseNugget {
   const has = Number.isFinite(net);
   const guard = has && Math.abs(net) >= NET_MIN_M && !profileUnderWater(page);
   const word = net < 0 ? 'lower' : 'higher';
-  const unit = (u: 'mi' | 'km') => (u === 'mi' ? `${ft(net)} ft` : `${metres(net)} m`);
+  const unit = (u: 'mi' | 'km') => (u === 'mi' ? `${ft(net)}\u00a0ft` : `${metres(net)}\u00a0m`);
   return {
     id: 'course.start', page: `/courses/${page?.slug ?? ''}#at-a-glance`, denominator: 'none',
     values: { net_m: net },
@@ -533,27 +535,26 @@ function courseTimes(ctx?: NuggetContext): Nugget {
 /**
  * #elevation: the 5K section with the most climbing on the supplied route. Where its neighbour climbs within 10% of it,
  * the two are one stretch ("25–35K: 333 ft"), both washed, so the heading never names a winner by a few metres. A
- * profile that reads the water under a bridge ranks no climb (profileUnderWater).
+ * profile that reads the water under a bridge ranks no climb (profileUnderWater), nor does one that parts from the
+ * corrected profile the page's top draws on that very climb (profilesPart; December 23, 2026).
  */
 function courseClimb(ctx?: NuggetContext): Nugget {
   const page = pageFor(ctx);
   const t = page?.terrain ?? null;
   const i = t ? t.reduce((b, s, j) => (s.gain_m > t[b].gain_m ? j : b), 0) : -1;
   const top = t && i >= 0 ? t[i].gain_m : NaN;
-  const wet = profileUnderWater(page);
-  const guard = Number.isFinite(top) && top >= CLIMB_MIN_M && !wet;
-  const next = t && i >= 0 ? [i - 1, i + 1].filter((j) => j >= 0 && j < t.length).reduce<number>((b, j) => (b < 0 || t[j].gain_m > t[b].gain_m ? j : b), -1) : -1;
-  const pair = guard && next >= 0 && t![next].gain_m >= CLIMB_TIE * top;
-  const from = pair ? Math.min(i, next) : i, to = pair ? Math.max(i, next) : i;
-  const gain = pair ? t![from].gain_m + t![to].gain_m : top;
+  const wet = profileUnderWater(page), parts = !!page && profilesPart(page);
+  const guard = Number.isFinite(top) && top >= CLIMB_MIN_M && !wet && !parts;
+  const [from, to] = guard && t ? biggestClimb(t) : [i, i];
+  const gain = guard && to > from ? t![from].gain_m + t![to].gain_m : top;
   const name = from >= 0 ? sectionLabel(SECTION_KM[from][0], SECTION_KM[to][1]) : '—';
-  const unit = (u: 'mi' | 'km', m = gain) => (u === 'mi' ? `${ft(m)} ft` : `${metres(m)} m`);
+  const unit = (u: 'mi' | 'km', m = gain) => (u === 'mi' ? `${ft(m)}\u00a0ft` : `${metres(m)}\u00a0m`);
   return {
     id: 'course.climb', page: `/courses/${page?.slug ?? ''}#elevation`, denominator: 'none',
-    values: { section: from, section_to: to, gain_m: gain, under_water: wet ? 1 : 0 },
+    values: { section: from, section_to: to, gain_m: gain, under_water: wet ? 1 : 0, profiles_part: parts ? 1 : 0 },
     guard,
     headline: both((u) => `The biggest climb is *${name}*: ${unit(u)}.`),
-    fallback: both((u) => (wet ? 'The route, start to finish.' : Number.isFinite(top) ? `No ${stretchOf(i)} climbs more than ${unit(u, top)}.` : 'The route, start to finish.')),
+    fallback: both((u) => (wet || parts ? 'The route, start to finish.' : Number.isFinite(top) ? `No ${stretchOf(i)} climbs more than ${unit(u, top)}.` : 'The route, start to finish.')),
     figure: null,
   };
 }
@@ -621,12 +622,15 @@ function courseAmong(ctx?: NuggetContext): Nugget {
   // The accent never breaks across lines ("20% in Valencia" stays together).
   const nb = (t: string) => t.replace(/ /g, '\u00a0');
   const at = (o: (typeof set)[number] | undefined, own: boolean) => (own ? `*${nb(`${share} in ${name}`)}*` : o ? `${pct(o.slowdown)} in ${displayCity(o.city)}` : '');
-  const range = `Across ${set.length} courses, sustained slowdowns run from ${at(lo, isLow)} to ${at(hi, isHigh)}.`;
+  const range = `Across ${set.length}${solid ? '' : ' other'} courses, sustained slowdowns run from ${at(lo, isLow)} to ${at(hi, isHigh)}.`;
+  // A course outside the set may print a share outside the set's range: the sentence says so, rather than "from 20% to 53%"
+  // and "sits at 18%" in one breath (December 23, 2026).
+  const beyond = solid || !s || !lo || !hi ? '' : printed(s.slowdown) < printed(lo.slowdown) ? 'lower' : printed(s.slowdown) > printed(hi.slowdown) ? 'higher' : '';
   return {
     id: 'course.among', page: `/courses/${page?.slug ?? ''}#slowdown`, denominator: 'course',
     values: { share: s?.slowdown ?? NaN, higher, lower, courses: n, editions: s?.editions ?? 0, middle: middle ? 1 : 0, set: set.length, lowest: lo?.slowdown ?? NaN, highest: hi?.slowdown ?? NaN },
     guard,
-    headline: isLow || isHigh ? range : `${range} ${name}${solid ? '' : `, from ${s?.editions === 1 ? 'one year' : `${countWord(s?.editions ?? 0)} years`},`} sits at *${share}*.`,
+    headline: isLow || isHigh ? range : `${range} ${name}${solid ? '' : `, from ${s?.editions === 1 ? 'one year' : `${countWord(s?.editions ?? 0)} years`},`} ${beyond ? `is ${beyond} still at` : 'sits at'} *${share}*.`,
     fallback: `${name} beside every course.`,
     figure: null,
   };

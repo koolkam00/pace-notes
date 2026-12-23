@@ -179,7 +179,11 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       const kept = shown ? courses.weather.editions.filter((e) => e.city === city && !held.has(`${city}|${e.year}`)) : [];
       const own = kept.find((e) => e.year === hi.year), rest = kept.filter((e) => e.year !== hi.year);
       const end = guard && own && rest.length ? (rest.every((e) => e.temp < own.temp) ? 'warmest' : rest.every((e) => e.temp > own.temp) ? 'coolest' : '') : '';
-      if (guard) step(() => eq(said(n), `Edition by edition, between ${whole(lo.slowdown)} (${lo.year}) and ${whole(hi.slowdown)} (${hi.year})${end ? `, its ${end} morning` : ''}.`, `course.slowdown (${city}): the sentence names the range, low end first, in no time order`));
+      // 2026-12-23 (the site-ten finishing pass): an end names every kept year that prints its share (past three, the first and how
+      // many more), as the median heading does; a shared high end claims no morning.
+      const tied = (v) => cells.filter((x) => !held.has(`${city}|${x.year}`) && whole(x.slowdown) === whole(v)).map((x) => x.year);
+      const yearsOf = (v) => { const ys = tied(v); return ys.length > 3 ? `${ys[0]} and ${ys.length - 1} other years` : ys.join(', ').replace(/, (\d+)$/, ' and $1'); };
+      if (guard) step(() => eq(said(n), `Edition by edition, between ${whole(lo.slowdown)} (${yearsOf(lo.slowdown)}) and ${whole(hi.slowdown)} (${yearsOf(hi.slowdown)})${end && tied(hi.slowdown).length === 1 ? `, its ${end} morning` : ''}.`, `course.slowdown (${city}): the sentence names the range, low end first, in no time order`));
     }
 
     // At a glance (1): the first 5K's net, only from 30 m either way. 2026-12-22 (the site-ten review, round 3): read off the corrected
@@ -194,7 +198,7 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       step(() => ok(Number.isNaN(net) ? Number.isNaN(n.values.net_m) : Math.abs(n.values.net_m - net) < 1e-9, `course.start (${city}) recounts the first 5K's net`));
       step(() => eq(n.guard, Number.isFinite(net) && Math.abs(net) >= 30 && !underWater(city), `course.start (${city}): guard (30 m net, and no bridge read as water)`));
       step(() => eq(!!n.figure, n.guard, `course.start (${city}): a figure only for a start that drops or climbs`));
-      if (n.guard) step(() => eq(said(n), `The first 5K ends ${ft(net)} ${net < 0 ? 'lower' : 'higher'} than it starts.`, `course.start (${city}): the sentence`));
+      if (n.guard) step(() => eq(said(n).replace(/\u00a0/g, ' '), `The first 5K ends ${ft(net)} ${net < 0 ? 'lower' : 'higher'} than it starts.`, `course.start (${city}): the sentence`));
       else if (Number.isFinite(net)) step(() => eq(said(n), 'The first 5K is flat.', `course.start (${city}): a flat start says so`));
     }
 
@@ -327,13 +331,27 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
         let best = 0;
         for (let i = 1; i < 9; i++) if (t[i].gain_m > t[best].gain_m) best = i;
         const wet = underWater(city);
-        step(() => eq(n.guard, t[best].gain_m >= 30 && !wet, `course.climb (${city}): guard (a climb from 30 m, and no bridge read as water)`));
         // A neighbour within 10% of the biggest climb makes the two one stretch, named and summed.
         const near = [best - 1, best + 1].filter((j) => j >= 0 && j < 9).sort((a, b) => t[b].gain_m - t[a].gain_m)[0];
+        // 2026-12-23 (the site-ten finishing pass): no climb is named where the course's corrected profile, which the page's top
+        // draws, climbs a fifth more or less over that stretch, both profiles read every 0.5 km (Madrid: 272 ft against 189).
+        const strip = route.route.length >= 2 ? corrected.find((x) => x.city === city)?.strip : null;
+        const two = t[near].gain_m >= 0.9 * t[best].gain_m, k0 = (two ? Math.min(best, near) : best) * 5, k1 = Math.min(42.195, (two ? Math.max(best, near) : best) * 5 + 5);
+        const climbed = (m, step, len) => {
+          const read = (km) => { const at = Math.min(m.length - 1, (km * len) / 42.195 / step), j = Math.floor(at); return m[j] + ((m[j + 1] ?? m[j]) - m[j]) * (at - j); };
+          const parts = Math.round((k1 - k0) / 0.5);
+          let up = 0;
+          for (let j = 0; j < parts; j++) up += Math.max(0, read(k0 + ((k1 - k0) * (j + 1)) / parts) - read(k0 + ((k1 - k0) * j) / parts));
+          return up;
+        };
+        const fixed = strip ? climbed(strip.m, strip.step_km, 42.195) : NaN;
+        const apart = !!strip && Math.abs(climbed(route.elevation_m, route.elevation_step_km, route.distance_km) - fixed) > 0.2 * fixed;
+        step(() => eq(n.guard, t[best].gain_m >= 30 && !wet && !apart, `course.climb (${city}): guard (a climb from 30 m, no bridge read as water, and a corrected profile that shows it)`));
+        if (apart) step(() => eq(said(n), 'The route, start to finish.', `course.climb (${city}): two profiles apart name no climb`));
         const pair = n.guard && t[near].gain_m >= 0.9 * t[best].gain_m;
         const a = pair ? Math.min(best, near) : best, b = pair ? Math.max(best, near) : best;
         const name = a === b ? sectionName(a) : `${MATS[a][0]}–${b === 8 ? 'finish' : `${MATS[b][1]}K`}`;
-        if (n.guard) step(() => eq(said(n), `The biggest climb is ${name}: ${ft(pair ? t[a].gain_m + t[b].gain_m : t[best].gain_m)}.`, `course.climb (${city}): the sentence`));
+        if (n.guard) step(() => eq(said(n).replace(/\u00a0/g, ' '), `The biggest climb is ${name}: ${ft(pair ? t[a].gain_m + t[b].gain_m : t[best].gain_m)}.`, `course.climb (${city}): the sentence`));
         if (wet) step(() => eq(said(n), 'The route, start to finish.', `course.climb (${city}): a profile under water ranks no climb`));
       } else step(() => eq(n.guard, false, `course.climb (${city}): no route, no climb`));
     }
@@ -377,8 +395,11 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       const set = (solidSelf ? [...others, c] : others).sort((a, b) => a.slowdown - b.slowdown), first = set[0], last = set[set.length - 1];
       const ends = solidSelf ? [first, last].map((o) => whole(o.slowdown) === whole(c.slowdown)) : [false, false];
       const place = (o, own) => `${whole(o.slowdown)} in ${named(own ? city : o.city)}`;
-      const range = `Across ${set.length} courses, sustained slowdowns run from ${place(first, ends[0])} to ${place(last, ends[1])}.`;
-      const want = ends.some(Boolean) ? range : `${range} ${named(city)}${solidSelf ? '' : `, from ${c.editions === 1 ? 'one year' : 'two years'},`} sits at ${whole(c.slowdown)}.`;
+      // 2026-12-23 (the site-ten finishing pass): a course outside the set is set beside "other" courses, and a printed share outside
+      // their printed range says so ("is lower still at 18%").
+      const beyond = solidSelf ? '' : printed(c.slowdown) < printed(first.slowdown) ? 'is lower still at' : printed(c.slowdown) > printed(last.slowdown) ? 'is higher still at' : '';
+      const range = `Across ${set.length}${solidSelf ? '' : ' other'} courses, sustained slowdowns run from ${place(first, ends[0])} to ${place(last, ends[1])}.`;
+      const want = ends.some(Boolean) ? range : `${range} ${named(city)}${solidSelf ? '' : `, from ${c.editions === 1 ? 'one year' : 'two years'},`} ${beyond || 'sits at'} ${whole(c.slowdown)}.`;
       step(() => eq([n.values.set, n.values.lowest, n.values.highest], [set.length, first.slowdown, last.slowdown], `course.among (${city}): the range recounts over ${set.length} courses`));
       if (n.guard) step(() => eq(said(n).replace(/\u00a0/g, ' '), want, `course.among (${city}): the sentence`));
       // The line under the hero's figure (2026-12-22 (the site-ten review, round 2)): the same count, only for a course with three editions itself.
