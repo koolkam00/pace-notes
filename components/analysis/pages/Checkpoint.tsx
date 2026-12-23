@@ -2,11 +2,11 @@ import DotGrid from '@/components/viz/DotGrid';
 import LineProfile from '@/components/viz/LineProfile';
 import Values from '@/components/ui/Values';
 import CheckpointExplorer from '@/components/CheckpointExplorer';
-import AnalysisShell, { AnswerCard, Beat, ExploreBeat } from '../Shell';
+import AnalysisShell, { Beat, ExploreBeat } from '../Shell';
 import { getCheckpointCurve, getCheckpointDefault } from '@/lib/analysis-server';
 import { getPersonalSummary } from '@/lib/personalized-data';
 import { getNugget } from '@/lib/nuggets';
-import { clock, hm, pct } from '@/lib/nuggets/format';
+import { clock, hm, pct, spokenTime } from '@/lib/nuggets/format';
 import { howWeKnowOf } from '@/lib/chapters';
 
 const PATH = '/analyses/checkpoint';
@@ -21,24 +21,17 @@ export default function Checkpoint() {
   const row = getCheckpointDefault();
   const even = Math.round((v.goal_min * 60 * v.mat_km) / 42.195);
   const lit = Math.round(v.share * 100);
-  const answer = (
-    <AnswerCard kicker={`On even ${hm(v.goal_min)} pace at ${v.mat_km}K`}>
-      <div className="answer-dots">
-        <DotGrid lit={lit} label={`${lit} of 100 finishes on even ${hm(v.goal_min)} pace at ${v.mat_km}K got under ${hm(v.goal_min)}`} />
-        {/* The H1 gives the share; the card names its dots once (round 6: "14 of 100" said the H1's 14% again). */}
-        <p className="answer-dots-label dot-grid-key"><span><i className="is-signal" />Under {hm(v.goal_min)}</span><span><i />Not under</span></p>
-      </div>
-      {/* The group's 2-minute window at the mat is the dek's; the card gives even pace exactly and where they finished. */}
-      <dl className="answer-cells">
-        <div><dt>Even pace at {v.mat_km}K</dt><dd>{clock(even)}</dd></div>
-        <div><dt>Median finish</dt><dd>{clock(v.median_s)}</dd></div>
-      </dl>
-    </AnswerCard>
+  // A story's opener (December 23, 2026: it was a night card whose label, swatches and cells said the H1 again): where
+  // these finishes came in is the figure, the H1's share the dots beside it, each part counted under the end it fills.
+  const dots = (
+    <DotGrid lit={lit} className="is-band" label={`${lit} of 100 finishes on even ${hm(v.goal_min)} pace at ${v.mat_km}K got under ${hm(v.goal_min)}`}
+      caption={<span className="dot-grid-ends"><span><b>{lit}</b> under {hm(v.goal_min)}</span><span><b>{100 - lit}</b> not</span></span>} />
   );
   return (
     // The dek qualifies the H1 (critic round 4: a question dek the H1 had already answered): the group passed the mat in
     // the 2-minute window that holds even pace, on every course.
-    <AnalysisShell path={PATH} title={under} dek={`Finishes passing ${v.mat_km}K in ${hm(v.band_min)}–${hm(v.band_min + 2)}, every course.`} answer={answer}>
+    <AnalysisShell path={PATH} title={under} dek={`Finishes passing ${v.mat_km}K in ${hm(v.band_min)}–${hm(v.band_min + 2)}, every course.`}
+      figure={{ value: clock(v.median_s), sr: spokenTime(v.median_s), size: 'm' }} unitLine={`median finish, from even pace at ${v.mat_km}K (${clock(even)})`} instrument={dots}>
       <Beat id="cushion" track="chapter-1" label="The cushion" title={cushion}><Cushion goal={v.goal_min} mat={v.mat_km} /></Beat>
       <ExploreBeat track="chapter-2">
         <CheckpointExplorer summary={summary} initial={row ? { row, checkpoint: v.mat_km, elapsed: even } : null} />
@@ -70,10 +63,11 @@ function Cushion({ goal, mat }: { goal: number; mat: number }) {
   return (
     <LineProfile x={xs} xDomain={[d0, d1]} yDomain={[0, 100]}
       layers={[{ id: 'c', label: 'Under the goal', series: [{ id: 's', values: curve.map((p) => p.share * 100) }] }]}
-      refs={[{ value: 50, dashed: true, label: 'half' }]}
+      refs={[{ value: 50, dashed: true, label: '50%' }]}
       washes={evenI >= 0 ? [{ from: evenMin, to: evenMin }] : []}
       xTicks={[...ticks.map((t) => ({ value: t, label: hm(t) })), ...(evenI >= 0 ? [{ value: evenMin, label: 'even' }] : [])].sort((a, b) => a.value - b.value)}
-      yTicks={[{ value: 100, label: '100%' }]}
+      title={`Share that finished under ${hm(goal)}, by time at ${mat}K`}
+      yTicks={[{ value: 0, label: '0%' }, { value: 100, label: '100%' }]}
       // No detents: each draws a dot on the axis, and the 2-minute bins' centres never sit on a labelled tick (even pace
       // falls inside a bin), so a snap dot would read as a tick off its own label. The needle opens on the finding.
       // On the plot's own x scale; a dot marks where the needle meets the curve, as on starting pace's scrubber.

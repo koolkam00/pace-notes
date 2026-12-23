@@ -20,7 +20,7 @@
 .methods-page :is(p, dd) { text-wrap: pretty; }
 
 /* ---------- The opener ---------- */
-.methods-hero { display: grid; gap: var(--s-2); max-width: var(--measure); }
+.methods-hero { display: grid; gap: var(--title-gap); max-width: var(--measure); }
 .methods-dek { margin: 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
 /* The short version under the dek (app/methodology/page.tsx): four facts, each linking to the topic that holds its
    detail. The list is /privacy's (.info-facts, info.css). */

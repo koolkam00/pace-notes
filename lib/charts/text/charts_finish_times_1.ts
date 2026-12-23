@@ -37,7 +37,7 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'seconds-before-the-mark': {
-    title: 'The crowd thins in the last seconds before 3:00',
+    title: 'The crowd thins just before 3:00',
     takeaway: (v) => ({
       guard: n(v.drop) > 0.1,
       headline: `The last ten seconds before 3:00 held *${pct(n(v.drop))} fewer* finishes than the first ten seconds of 2:59.`,
@@ -45,7 +45,7 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'a-year-apart': {
-    title: 'A year apart, most finishes moved 5+ minutes',
+    title: 'A year on, most moved 5+ minutes',
     takeaway: (v) => ({
       guard: n(v.within) < 0.5 && n(v.within_ny) < 0.5 && n(v.tol) === 300 && n(v.n) >= 100,
       headline: `For records linked by name about a year apart, only *${pct(n(v.within))}* of finishes came within ${Math.round(n(v.tol) / 60)} minutes of the one before.`,
@@ -53,7 +53,7 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'kick-just-under-the-mark': {
-    title: 'Kicks spike just before 3:00, 3:30 and 4:00',
+    title: 'Late kicks spike just before round times',
     takeaway: (v) => ({
       guard: n(v.a) > n(v.b) + 0.04 && n(v.a) > n(v.a0) + 0.04 && n(v.a) > n(v.b1) + 0.1 && n(v.n_min) >= 100
         && n(v.a) > n(v.near3) && n(v.peak330) > n(v.near330) && n(v.peak4) > n(v.near4),
@@ -62,7 +62,7 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'ten-minutes-many-places': {
-    title: 'Ten minutes are worth far more places at 4:00',
+    title: 'Ten minutes mean more places at 4:00',
     takeaway: (v) => ({
       guard: n(v.w4) > 10 * n(v.w230) && n(v.lo4) > n(v.hi3) && n(v.eds) >= 20 && n(v.scale) === 40000 && n(v.size_min) === 30000,
       headline: `In the typical edition of ${count(n(v.size_min))}+ finishes, the ten minutes around 4:00 held *${count(n(v.w4))}* of every ${count(n(v.scale))}; around 2:30, just ${count(n(v.w230))}.`,
@@ -70,7 +70,7 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
     }),
   },
   'same-four-hours-different-place': {
-    title: 'Same 4:00, very different place in the field',
+    title: 'Same 4:00, a very different place',
     takeaway: (v) => ({
       guard: n(v.wash) > 0.6 && n(v.val) < 0.4,
       headline: `A 4:00 finish was ahead of *${pct(n(v.wash))}* of Washington’s finishes but only ${pct(n(v.val))} of Valencia’s.`,

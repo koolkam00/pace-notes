@@ -232,15 +232,20 @@ export function typesTopFrom(types: Pick<Archetypes['archetypes'][number], 'name
   const [a, b] = [...types].sort((x, y) => y.share - x.share);
   const share = a && b ? a.share + b.share : NaN;
   const names = a && b ? `${typeName(a.name)}s or ${typeName(b.name)}s` : '';
+  // The figure is the sum of the two shares as the list beside it prints them (30% and 29% are 59%; the raw sum rounds
+  // to 58%: two numbers on one screen must add up; December 23, 2026).
+  const shown = a && b ? (Math.round(a.share * 100) + Math.round(b.share * 100)) / 100 : NaN;
+  // What the two are, in plain words, while they are these two; any other pair is named.
+  const plain = new Set([a?.name, b?.name, 'Metronome', 'Gentle fader']).size === 2;
   return {
     id: 'types.top', page: '/stories/pacing-types', denominator: 'shape',
-    values: { first: a?.name ?? '', first_share: a?.share ?? NaN, second: b?.name ?? '', second_share: b?.share ?? NaN, share, types: types.length },
+    values: { first: a?.name ?? '', first_share: a?.share ?? NaN, second: b?.name ?? '', second_share: b?.share ?? NaN, share, shown, types: types.length },
     guard: Number.isFinite(share) && share > 0.5 && share < 1,
     // The reading is the accent (round 4: the one story H1 without one), the pair the figure under it counts.
-    headline: `Most finishes were *${names}*.`,
+    headline: plain ? 'Most finishes held an *even pace or slowed gently*.' : `Most finishes were *${names}*.`,
     fallback: types.length ? `${capitalize(countWord(types.length))} ways to run *the same race*.` : 'Ways to run the same race.',
-    figure: shareFigure(share),
-    key: `were ${names}`,
+    figure: shareFigure(shown),
+    key: plain ? 'held an even pace or slowed gently' : `were ${names}`,
   };
 }
 

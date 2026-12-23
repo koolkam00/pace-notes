@@ -46,12 +46,12 @@ export default function StartingPace() {
         { label: 'First 5K', key: `${side(open)} runners with the same 5–20K pace`, value: ms(Math.abs(open)), sr: `${spokenTime(Math.abs(open))} ${side(open)} runners with the same 5–20K pace` },
         { label: 'From 5K on', key: `${after > 0 ? 'behind' : 'ahead of'} them`, value: ms(Math.abs(after)), sr: `${spokenTime(Math.abs(after))} ${after > 0 ? 'behind' : 'ahead of'} them` },
       ]}
-      result={{ label: 'At the finish', value: `${ms(total)} behind`, sr: `${spokenTime(total)} behind`, fallback: bank.guard ? undefined : `Finished ${ms(Math.abs(total))} ${total > 0 ? 'behind' : 'ahead'}` }}
+      result={{ label: 'at the finish', value: `${ms(total)} behind`, sr: `${spokenTime(total)} behind`, fallback: bank.guard ? undefined : `Finished ${ms(Math.abs(total))} ${total > 0 ? 'behind' : 'ahead'}` }}
       goal={edge !== null ? <GoalLine band={said} edge={edge} /> : undefined} />
   ) : null;
   return (
     // The dek is the band's sustained slowdowns against the same race and pace (the term linked here, once, under the H1).
-    <AnalysisShell path={PATH} title={bank} answer={answer}
+    <AnalysisShell path={PATH} title={bank} beside answer={answer}
       dek={bank.guard && Number(v.slowdown) > Number(v.expected)
         ? <>Of these finishes, {pct(Number(v.slowdown))} had a <Link href={bank.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdown</Link>, against {pct(Number(v.expected))} at the same race and pace.</>
         : definition.title}>

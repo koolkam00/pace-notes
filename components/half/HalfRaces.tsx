@@ -34,17 +34,16 @@ export default function HalfRaces() {
 
         {/* The search first, then the short list as rows, each race's years in a fold (review round M8, November 20, 2026:
             every year of the 33 listed races printed before the only search box made the page 29.6 phone screens). */}
-        <section id="all" className="beat story-beat" aria-labelledby="all-title" data-beat="Every race">
-          <div className="beat-head">
-            <h2 id="all-title" className="t-h2 story-beat-title">Every race</h2>
-          </div>
+        {/* One row under the H1, which already says what is searched (December 23, 2026: an "Every race" heading over a
+            field, a button and a link down the left third left the right half of a desktop screen empty). */}
+        <section id="all" className="beat story-beat" aria-label="Every race" data-beat="Every race">
           <div className="js-only"><HalfRacesAll sha={manifest.files['directory.json'].sha256} total={summary.races.total.toLocaleString('en-US')} /></div>
-          <p className="story-way arrow-line"><a href={dataHref('half/races/editions.csv')} download="pace-notes-half-marathon-races.csv">The whole list as a table (CSV)</a></p>
+          <p className="half-races-csv arrow-line"><a href={dataHref('half/races/editions.csv')} download="pace-notes-half-marathon-races.csv">The whole list as a table (CSV)</a></p>
         </section>
 
         <section id="listed" className="beat story-beat" aria-labelledby="listed-title" data-beat="Listed in full">
           <div className="beat-head">
-            <h2 id="listed-title" className="t-h2 story-beat-title">Listed in full</h2>
+            <h2 id="listed-title" className="index-group-title">Listed in full</h2>
             <p className="story-beat-dek">Races with {directory.full_list.min_verified_editions === 3 ? 'three' : directory.full_list.min_verified_editions} or more years labeled <TierTag tier="stamped" link={false} />. Open a race for its years.</p>
           </div>
           <div className="half-race-folds">{full.map((race) => <RaceFold key={race.label} race={race} codes={directory.codes} />)}</div>

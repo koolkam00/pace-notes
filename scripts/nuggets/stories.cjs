@@ -106,11 +106,15 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq([n.values.first, n.values.second], [sorted[0].name, sorted[1].name], 'types.top: the two commonest types');
     close(n.values.share, share, 'types.top recounts their share together');
     eq(n.guard, share > 0.5 && share < 1, 'types.top: "most" needs more than half');
-    eq(n.figure.value, String(Math.round(share * 100)), 'types.top: the figure');
+    // 2026-12-23: the figure is the two shares as the page prints them, added up (30% and 29% stood beside a 58%).
+    eq(n.figure.value, String(Math.round(sorted[0].share * 100) + Math.round(sorted[1].share * 100)), 'types.top: the figure is the sum of the two shares shown');
     // Each name is held on one line (a no-break space inside it), so "Gentle / faders" never splits in a heading.
     const nb = (name) => name.replace(/ /g, '\u00a0');
-    if (n.guard) has(n, `were *${nb(sorted[0].name)}s or ${nb(sorted[1].name)}s*.`, 'types.top names both types, the reading as its accent');
-    eq(n.key, `were ${nb(sorted[0].name)}s or ${nb(sorted[1].name)}s`, 'types.top: the key names both types');
+    // 2026-12-23: in plain words while the two are the even one and the gentle fade ("Metronomes or Gentle faders" are
+    // names a first-time reader has not met); any other pair is named.
+    const plain = [sorted[0].name, sorted[1].name].sort().join() === 'Gentle fader,Metronome', named = `were ${nb(sorted[0].name)}s or ${nb(sorted[1].name)}s`;
+    if (n.guard) has(n, plain ? 'Most finishes held an *even pace or slowed gently*.' : `Most finishes ${named.replace('were ', 'were *')}*.`, 'types.top says both types, the reading as its accent');
+    eq(n.key, plain ? 'held an even pace or slowed gently' : named, 'types.top: the key says both types');
   };
 
   R['types.river'] = (n) => {

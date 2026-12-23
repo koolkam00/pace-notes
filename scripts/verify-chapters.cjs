@@ -59,7 +59,6 @@ const routes = require(path.join(root, 'lib/seo-routes.ts'));
 
 // Pages in the sitemap that the spec merges into another page (section 2.1); the package named removes them.
 const MERGING = { '/analyses/warming-and-pacing': 'WP3 (into /analyses/race-day-weather#warming)', '/analyses/wind-and-pacing': 'WP3 (into /analyses/race-day-weather#wind)' };
-const MARKERS = ['START', '5K', '10K', 'HALF', '30K', 'FINISH', '07', '08', '09', '10', '11', '12'];
 
 // ---------- 1. Unit tests ----------
 const href = (next) => next && next.page.href;
@@ -137,14 +136,17 @@ test('howWeKnowOf and readingAttrs', () => {
   assert.equal(C.howWeKnowOf('/report'), '/methodology#race-report');
   assert.equal(C.howWeKnowOf('/methodology'), null);
   assert.equal(C.howWeKnowOf('/stories/half-to-full'), '/methodology#story-half-to-full');
-  assert.deepEqual(C.readingAttrs('/stories/round-numbers'), { 'data-reading': '', 'data-marker': 'FINISH', 'data-short': 'Round numbers' });
-  assert.deepEqual(C.readingAttrs('/courses/boston', 'Boston'), { 'data-reading': '', 'data-marker': '08', 'data-short': 'Boston' });
+  assert.deepEqual(C.readingAttrs('/stories/round-numbers'), { 'data-reading': '', 'data-short': 'Round numbers' });
+  assert.deepEqual(C.readingAttrs('/courses/boston', 'Boston'), { 'data-reading': '', 'data-short': 'Boston' });
   assert.deepEqual(C.readingAttrs('/methodology', 'Methods'), { 'data-reading': '', 'data-short': 'Methods' });
 });
 test('the registry\'s shape', () => {
   assert.equal(C.CHAPTERS.length, 12);
-  assert.deepEqual(C.CHAPTERS.map((c) => c.marker), MARKERS);
-  assert.deepEqual(C.CHAPTERS.map((c) => c.id), C.CHAPTERS.map((c) => `chapter-${C.chapterNumber(c)}`));
+  // 2026-12-23: every chapter by its number, 1 to 12, with no leading zero (six had plates START to FINISH and six had
+  // 07 to 12: two numbering systems in one list); the ids keep two figures, as links to /research#chapter-06 do.
+  assert.ok(C.CHAPTERS.every((c) => !('marker' in c)));
+  assert.deepEqual(C.CHAPTERS.map((c) => C.chapterLine(c)), C.CHAPTERS.map((c, i) => `Chapter ${i + 1} · ${c.title}`));
+  assert.deepEqual(C.CHAPTERS.map((c) => c.id), C.CHAPTERS.map((c) => `chapter-${C.chapterNumber(c).padStart(2, '0')}`));
   assert.deepEqual(C.CHAPTERS.map((c) => c.n), C.CHAPTERS.map((_, i) => i + 1));
   assert.deepEqual([...new Set(C.CHAPTERS.map((c) => c.part))], [1, 2, 3]);
   assert.ok(C.CHAPTERS.every((c, i) => i === 0 || c.part >= C.CHAPTERS[i - 1].part), 'parts in order');
@@ -483,14 +485,14 @@ test('ChapterEnd: the finish card on /tools/plan, no tracking or feedback when a
   assert.match(plan, /is-finish/);
   // The way on from the finish (round 3): back to the start of the race, chapter 01, and on to a past race.
   assert.ok([C.chapterHref(C.CHAPTERS[0]), '/runners'].every((h) => hrefs(plan).includes(h)), hrefs(plan).join(' '));
-  assert.match(plan, /Back to the gun · Chapter 01 /);
+  assert.match(plan, /Back to the gun · Chapter 1 /);
   assert.equal(render('components/ChapterEnd.tsx', { path: '/methodology', feedback: false }), '');
 });
 test('ChapterRail marks the current page', () => {
   const html = render('components/ChapterRail.tsx', { path: '/analyses/starting-pace' });
   const current = [...html.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]).filter((a) => /aria-current="page"/.test(a));
   assert.deepEqual(current.map((a) => /href="([^"]*)"/.exec(a)[1]), ['/analyses/starting-pace']);
-  assert.match(html, /Chapter 02/);
+  assert.match(html, /<p class="rail-chapter t-kicker">Chapter 2<\/p>/);
   assert.equal(render('components/ChapterRail.tsx', { path: '/about' }), '');
 });
 test('ChapterList: compact without readings or ids, expanded with ids and every page, full with readings', () => {
@@ -523,17 +525,15 @@ test('ChapterCrumbs', () => {
   const { ChapterCrumbs } = require(path.join(root, 'components/ui/ChapterHeader.tsx'));
   const crumbs = (props) => renderToStaticMarkup(React.createElement(ChapterCrumbs, props));
   const text = (html) => html.replace(/<span class="sr-only">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '');
-  // A race chapter: its distance marker, then "Chapter 06 · The finish line" (the number kept whole), and no page count
+  // Every chapter alike: "Chapter 6 · The finish line" (the number kept whole), and no page count
   // (the rail, the menu and the next card say where a page sits).
   const html = crumbs({ path: '/stories/round-numbers' });
   assert.match(html, /href="\/research#chapter-06"/);
-  assert.match(html, /<span class="crumb-number">Chapter 06\u00a0·<\/span> <span class="crumb-title">The finish line<\/span>/);
+  assert.match(html, /<span class="crumb-number">Chapter 6\u00a0·<\/span> <span class="crumb-title">The finish line<\/span>/);
   assert.doesNotMatch(html, /crumb-place|Page \d/);
-  assert.equal(text(html), 'FINISHChapter 06\u00a0· The finish line');
-  // A chapter after the finish shows its number once, on the badge; screen readers still hear "Chapter 08".
+  assert.equal(text(html), 'Chapter 6\u00a0· The finish line');
   const course = crumbs({ path: '/courses/boston', place: 'Courses' });
-  assert.equal(text(course), '08Where you runCourses');
-  assert.match(course, /<span class="sr-only">Chapter 08 · <\/span>Where you run/);
+  assert.equal(text(course), 'Chapter 8\u00a0· Where you runCourses');
   assert.doesNotMatch(crumbs({ path: '/runners', place: false }), /crumb-place/);
 });
 

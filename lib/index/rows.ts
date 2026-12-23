@@ -52,7 +52,6 @@ const GOAL = EXAMPLE_PROFILE.goal;
 const g = hm(GOAL);
 
 type FinishTimes = { analysis_n: number; histogram: { minute: number; all: number }[]; marks: { minutes: number; minute_before: number }[] };
-type Courses = { typical_curve: number[]; courses: { city: string; curve?: number[]; shape_editions?: number }[] };
 type Archetypes = { archetypes: { name: string; share: number }[] };
 
 const optional = <T,>(name: string): T | null => {
@@ -128,7 +127,7 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
     }
     case 'pace-band':
       return {
-        line: { mi: ['A wristband to print with every 5K time'] },
+        line: { mi: ['A printable wristband, every 5K'] },
         glyph: { kind: 'band', cuts: MATS_KM.map((km) => km / MARATHON_KM), ring: HALF_KM / MARATHON_KM },
       };
     case 'predictor': {
@@ -145,7 +144,7 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       const ok = n.guard && Number.isFinite(v.sd) && Number.isFinite(v.ref_sd);
       return {
         // Both mornings the glyph draws: the warm one's share, and the cool one's beside it.
-        line: { mi: ok ? [{ b: pct(v.sd!) }, ` of finishes at ${g} pace had a sustained slowdown on a warm morning, ${pct(v.ref_sd!)} on a cool one`] : [short] },
+        line: { mi: ok ? [{ b: pct(v.sd!) }, ` of finishes at ${g} pace had a sustained slowdown on a warm morning, `, { b: pct(v.ref_sd!) }, ' on a cool one'] : [short] },
         glyph: ok ? { kind: 'bars', values: [v.sd!, v.ref_sd!], tones: ['signal', 'ink'] } : null,
       };
     }
@@ -200,7 +199,7 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
  */
 const chartRow = (key: string, href: string, title: string, chart: typeof MARATHON_CHART): ToolRow => ({
   key, href, title, group: 'reference',
-  line: { mi: [`Every 5K time for ${chart.goals.length} goals, ${goalLabel(chart.goals[0])} to ${goalLabel(chart.goals[chart.goals.length - 1])}`] },
+  line: { mi: [`${chart.goals.length} goals, ${goalLabel(chart.goals[0])} to\u00a0${goalLabel(chart.goals[chart.goals.length - 1])}, every\u00a05K`] },
   glyph: {
     kind: 'lines', series: chart.goals.filter((goal) => goal % 30 === 0).map((goal) => ({ points: [[0, 0], [chart.km, goal]] as [number, number][], tone: 'ink' as GlyphTone })),
     x: [0, chart.km], y: [0, chart.goals[chart.goals.length - 1]], zero: 0,
@@ -220,7 +219,7 @@ export function goalPaceRow(): ToolRow {
   const first = GOAL_PAGE_MINUTES[0], last = GOAL_PAGE_MINUTES[GOAL_PAGE_MINUTES.length - 1];
   return {
     key: 'goal-pace', href: goalPagePath(GOAL), title: 'Pace for one goal', group: 'reference',
-    line: { mi: [`Even 5K splits beside recorded finishes, for ${GOAL_PAGE_MINUTES.length} goals from ${goalLabel(first)} to ${goalLabel(last)}`] },
+    line: { mi: [`Even splits beside recorded ones: ${GOAL_PAGE_MINUTES.length} goals, ${goalLabel(first)} to\u00a0${goalLabel(last)}`] },
     glyph: run && run.length > MATS_KM.length - 1 ? { kind: 'cols', values: run.slice(0, MATS_KM.length).map((v) => even - v), tones: MATS_KM.map(() => 'ink' as GlyphTone) } : null,
   };
 }
@@ -294,13 +293,9 @@ export function chapterGlyph(chapter: Pick<Chapter, 'lead'>): Glyph | null {
       return bins.length === 40 ? { kind: 'cols', values: bins.map((b) => b.all), tones: bins.map((b) => (b.minute === mark - 1 ? 'signal' : b.minute === mark ? 'ink' : 'quiet')) } : null;
     }
     case 'holds.gender': return allFinite(num(v.women), num(v.men)) ? { kind: 'dumbbell', rows: [{ a: num(v.men), b: num(v.women), tone: 'signal' }], min: 0, max: 0.5, base: true } : null;
-    case 'courses.named': {
-      const courses = readInsight<Courses>('courses.json');
-      const curves = courses.courses.map((c) => c.curve).filter((c): c is number[] => Array.isArray(c) && c.length > 0);
-      const all = curves.flat();
-      return curves.length ? { kind: 'lines', series: curves.map((c) => ({ points: c.map((y, i) => [i, y] as [number, number]), tone: 'quiet' as GlyphTone })), x: [0, curves[0].length - 1], y: [Math.max(...all), Math.min(...all)], zero: 0 } : null;
-    }
-    // Two bars: the pairs whose warmer year had more sustained slowdowns, and the other pairs.
+    // The reading and what chance would give, as two bars (December 23, 2026: every course's curve drawn over the others
+    // said nothing of either share).
+    case 'courses.named': return allFinite(num(v.share), num(v.chance)) ? { kind: 'bars', values: [num(v.share), num(v.chance)], tones: ['signal', 'quiet'] } : null;
     case 'weather.pairs': return allFinite(num(v.warmer_more), num(v.total)) ? { kind: 'bars', values: [num(v.warmer_more), num(v.total) - num(v.warmer_more)], tones: ['signal', 'quiet'] } : null;
     case 'years.called': {
       // The fast years at one end and the slow ones at the other, the usual years and those with no verdict between them.
@@ -386,7 +381,7 @@ export function nuggetLine(id: NuggetId): IndexLine | null {
     }
     case 'types.top':
       // What the two commonest types are (lib/pacing-type.ts), while they are these two.
-      return new Set([v.first, v.second, 'Metronome', 'Gentle fader']).size === 2 ? [{ b: pct(num(v.share)) }, ' of finishes held an even pace or slowed gently'] : null;
+      return new Set([v.first, v.second, 'Metronome', 'Gentle fader']).size === 2 ? [{ b: pct(num(v.shown)) }, ' of finishes held an even pace or slowed gently'] : null;
     case 'round.top':
       return [{ b: `${num(v.times_after).toFixed(2)}×` }, ` as many finishes in the minute before ${v.mark} as in the minute after`];
     case 'years.called':

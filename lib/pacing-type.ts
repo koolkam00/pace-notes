@@ -39,3 +39,13 @@ export function classifyTimes(times: (number | null)[], c: Classifier): { rel: n
   const dist = c.centroids.map((cent) => cent.reduce((s, cv, i) => s + (xv[i] - cv) ** 2, 0));
   return { rel, best: dist.indexOf(Math.min(...dist)) };
 }
+
+/** What each type looks like, in plain words, under its name wherever a list names the six (a course page, the types' own story). */
+export const TYPE_LOOKS: Record<string, string> = {
+  metronome: 'Even all the way',
+  'gentle-fader': 'A little slower late',
+  'late-fader': 'Quick to 25K, slower after',
+  'early-drifter': 'Slows from 10K on',
+  cliff: 'Very slow from 35K',
+  'fast-start-fader': 'Fast, then slows sharply',
+};

@@ -154,7 +154,7 @@ export default function HalfBody() {
         {/* The way on to the marathon's round times, a pointer with no figure of its own (spec 3.4), as the half story's
             line to this page is (post-merge review, round 3, October 31, 2026: a marathoner asking "is 2:00 like 4:00?"
             had no way there but the menu). */}
-        {roundNumbers ? <p className="story-way arrow-line">Round times in the marathon: <Link href={storyHref(roundNumbers)}><ArrowTail text="Round numbers" /></Link></p> : null}
+        {roundNumbers ? <p className="story-way arrow-line"><Link href={storyHref(roundNumbers)}><ArrowTail text="Round numbers in the marathon" /></Link></p> : null}
       </Beat>
 
       {bands ? (

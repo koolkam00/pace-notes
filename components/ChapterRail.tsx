@@ -1,4 +1,3 @@
-import MarkerBadge from './ui/MarkerBadge';
 import ChapterLink from './ChapterLink';
 import RailBeats from './RailBeats.client';
 import { chapterNumber, cleanPath, livePages, placeOf } from '@/lib/chapters';
@@ -28,10 +27,7 @@ export default function ChapterRail({ path }: { path: string }) {
   return (
     <aside className="rail chapter-rail">
       <nav aria-label={menuPlace ? chapter.title : `Chapter ${chapterNumber(chapter)}`}>
-        {/* The chapter's number shows once: a chapter after the finish has it on its badge (as in ChapterCrumbs). */}
-        {menuPlace ? null : <p className="rail-chapter"><MarkerBadge marker={chapter.marker} />{chapter.marker === chapterNumber(chapter)
-          ? <span className="sr-only">Chapter {chapterNumber(chapter)}</span>
-          : <span className="t-kicker">Chapter {chapterNumber(chapter)}</span>}</p>}
+        {menuPlace ? null : <p className="rail-chapter t-kicker">Chapter {chapterNumber(chapter)}</p>}
         <p className="rail-title">{chapter.title}</p>
         <ol className="rail-pages">
           {/* The chapter's hub (Every course) after its chain: the course pages' parent, reached from the rail. */}

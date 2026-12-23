@@ -9,20 +9,17 @@ import { CHAPTERS, listedAnalyses, livePages } from '@/lib/chapters';
 import { CATALOG } from '@/lib/charts-server';
 import { THEME_NAMES } from '@/lib/charts/types';
 import { menuHints } from '@/lib/menu';
-import { countWord } from '@/lib/nuggets/format';
 
 export type DoorKey = 'charts' | 'half' | 'stories' | 'analyses' | 'research' | 'plan' | 'runners' | 'courses' | 'chooser' | 'compare';
 export type Door = { href: string; label: string; line: string };
 
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 export function door(key: DoorKey): Door {
   switch (key) {
-    case 'charts': return { href: '/charts', label: `Top ${CATALOG.length} charts`, line: `One picture each, in ${countWord(Object.keys(THEME_NAMES).length)} topics` };
+    case 'charts': return { href: '/charts', label: `Top ${CATALOG.length} charts`, line: `One picture each, in ${Object.keys(THEME_NAMES).length} topics` };
     case 'half': return { href: '/half', label: 'Half marathon', line: 'Finish times, who runs it and at what pace' };
-    case 'stories': return { href: '/stories', label: 'All stories', line: `${capital(countWord(CHAPTERS.flatMap(livePages).filter((p) => p.kind === 'story' || p.kind === 'explainer').length))} data stories, in race order` };
-    case 'analyses': return { href: '/analyses', label: 'All analyses', line: `${capital(countWord(listedAnalyses().length))} to set to your course and time` };
-    case 'research': return { href: '/research', label: 'Research', line: `The race, start to finish, in ${countWord(CHAPTERS.length)} chapters` };
+    case 'stories': return { href: '/stories', label: 'All stories', line: `${CHAPTERS.flatMap(livePages).filter((p) => p.kind === 'story' || p.kind === 'explainer').length} data stories, in race order` };
+    case 'analyses': return { href: '/analyses', label: 'All analyses', line: `${listedAnalyses().length} charts you can set to your course and time` };
+    case 'research': return { href: '/research', label: 'Research', line: `The race, start to finish, in ${CHAPTERS.length} chapters` };
     case 'plan': return { href: '/tools/plan', label: 'Plan a race', line: 'Splits and a pace card for your course and goal' };
     case 'runners': return { href: '/runners', label: 'Find a runner', line: 'Look back at a race you ran' };
     case 'courses': return { href: '/courses', label: 'Courses', line: `${menuHints().courses}, year by year` };

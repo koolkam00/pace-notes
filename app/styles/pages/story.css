@@ -72,6 +72,8 @@
 .type-legend { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 16px; max-width: 20rem; margin: 0; padding: 0; list-style: none; }
 .type-legend li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: var(--t-small); line-height: 1.25; color: var(--ink-2); }
 .type-legend li span { min-width: 0; }
+/* What the shape looks like, under its name (lib/pacing-type.ts TYPE_LOOKS, the course pages' words). */
+.type-legend li small { display: block; font-size: var(--t-label); font-weight: 400; line-height: 1.3; color: var(--ink-3); }
 .type-legend li b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 /* The H1's two types, in ink among the six; the other four step back. */
 .type-legend.has-lead li:not(.is-lead) { color: var(--ink-3); }
@@ -118,21 +120,6 @@
 
 /* The waffle sits on the column's left edge like every other figure on a story, not centred in it. */
 .story-beat .viz-frame.waffle .viz-plot { margin-inline: 0; }
-
-/* 100 finishes as a band across the column: 20 by 5 on a phone, 25 by 4 from 900 px, the dots about 12 px, so 84 lit
-   dots read as a share and never as a black slab (round 5: ten by ten at 23 px was the heaviest ink on the page). Under
-   300 px (200% zoom) ten by ten. */
-.story-beat .dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 5px; width: 100%; max-width: 22rem; }
-.story-beat .dot-grid.is-band .dot-grid-dots li { width: 100%; height: auto; aspect-ratio: 1; }
-/* Its two counts stand under the ends of the band they name. */
-.story-beat .dot-grid.is-band .dot-grid-caption { max-width: 22rem; }
-@media (min-width: 900px) { .story-beat .dot-grid.is-band .dot-grid-caption { max-width: 30rem; } }
-@media (max-width: 299.98px) {
-  .story-beat .dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(10, minmax(0, 1fr)); }
-}
-@media (min-width: 900px) {
-  .story-beat .dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 7px; max-width: 30rem; }
-}
 
 
 /* The field as 99 finishes and the eras' two rows: phone dots, and from 900 px larger dots across the story's measure.

@@ -1,7 +1,7 @@
-import ArrowTail from '@/components/ui/ArrowTail';
+import Arrow from '@/components/ui/Arrow';
 import EndStrip from '@/components/EndStrip';
 import { UnitLink as Link } from '@/components/UnitsProvider';
-import { CHAPTERS, chapterNumber } from '@/lib/chapters';
+import { CHAPTERS, chapterLine } from '@/lib/chapters';
 import { settledReadingOf } from '@/lib/nuggets';
 import { countWord } from '@/lib/nuggets/format';
 import { STORIES, storyHref, storyPublished } from '@/lib/stories';
@@ -24,14 +24,15 @@ export default function HalfEnd() {
   const reading = story && page && storyPublished(story) ? settledReadingOf(page.nugget) : null;
   return (
     <div className="chapter-end half-end" data-track-section="related">
-      {/* The way on to the race list: a pointer with no figure of its own. */}
-      <p className="story-way arrow-line">Every half marathon race, year by year: <Link href="/half/races"><ArrowTail text="Half marathon races" /></Link></p>
+      {/* The way on to the race list: a door as the methods line over it is, its name and what it holds (December 23,
+          2026: the sentence before the link said the link's words twice). */}
+      <p className="half-races-door"><Link href="/half/races" className="half-races-door-link"><span>Half marathon races<small>Every race, year by year</small></span><Arrow /></Link></p>
       {story && href && page && storyPublished(story) ? (
         <nav className="chapter-next half-pagination" aria-label="Next page">
           {/* The kicker names the chapter the story opens and the title is the story's name in the chain, so the card
               never names one page twice (review, October 30, 2026: the story's title over its chain name read as the
               same words twice since the H1 fell back to the title). */}
-          <HalfNext href={href} kicker={chapter ? `Chapter ${chapterNumber(chapter)} · ${chapter.title}` : 'Next'} title={page.short}
+          <HalfNext href={href} kicker={chapter ? chapterLine(chapter) : 'Next'} title={page.short}
             reading={reading ? { ...reading, key: reading.key ?? chapter?.key } : null} />
         </nav>
       ) : null}

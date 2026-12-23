@@ -438,7 +438,7 @@
 .course-back .arrow-icon { width: 16px; height: 16px; color: var(--ink-3); }
 .course-back:hover { color: var(--ink); text-decoration: none; }
 .course-top .course-title { margin: 0; max-width: none; }
-.course-top .hero-dek { margin: 6px 0 0; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.course-top .hero-dek { margin: var(--title-gap) 0 0; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; text-wrap: pretty; }
 .course-top-notes { margin-top: var(--s-4); }
 .course-top .hero-dek.course-series { margin-top: var(--s-2); font-size: var(--t-small); }
 /* On a screen too narrow for the figure and its key side by side (200% zoom) the key goes under the figure. */
@@ -451,7 +451,7 @@
 /* The term's link keeps a 44 px reach on its two lines (it measured 42). */
 .course-top .course-hero-key .term-link { padding-block: 2px; }
 /* A course with no pacing figures (CourseEditionList): what it holds, the missing pacing in one line, its two doors. */
-@media (max-width: 239.98px) { .course-top.is-list .big-number { font-size: 3.75rem; } .course-page h2.course-h2 { font-size: 1.3125rem; } }
+@media (max-width: 299.98px) { .course-top.is-list .big-number { font-size: 3.75rem; } .course-page h2.course-h2 { font-size: 1.3125rem; } }
 .course-list-note { margin: var(--s-3) 0 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); }
 .course-top.is-list .course-top-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--s-5); }
 .course-top.is-list .course-top-actions .btn { display: inline-flex; width: auto; }
@@ -562,7 +562,7 @@
   .course-top-inst { grid-area: inst; margin-top: 0; padding-top: 0; border-top: 0; }
   .course-top-actions { grid-area: actions; margin: 36px 0 0; }
   .course-top-actions .btn { display: inline-flex; width: auto; padding-inline: 40px; }
-  .course-top .hero-dek { margin-top: 12px; font-size: 1.0625rem; }
+  .course-top .hero-dek { font-size: 1.0625rem; }
   /* The figure and its sentence as one block, three lines of words level with the numerals, in the 5fr column (December 23,
      2026, review round 5: at 8 rem the sentence broke into four short lines and stood over the figure). */
   .course-top .course-hero-figure .big-number { font-size: clamp(5.5rem, 7.8vw, 7rem); }

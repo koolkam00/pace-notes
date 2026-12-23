@@ -7,7 +7,7 @@ const minutes = (s: number | string) => `${Math.round(n(s) / 60)} minutes`;
 /** The words of the Top 100 charts, finish times (second batch). */
 export const CHARTS_FINISH_TIMES_2_TEXT: Record<string, ChartText> = {
   'men-bunch-at-round-marks': {
-    title: 'At 3:00, men’s finishes bunch more than women’s',
+    title: 'At 3:00, men bunch more than women',
     takeaway: (v) => ({
       guard: n(v.men) > n(v.women) + 0.2 && n(v.women) > 1.1 && n(v.men4) > n(v.women4) && n(v.n_min) >= 100,
       headline: `Men's finishes in the minute before 3:00 outnumbered the minute after *${ratio(n(v.men), 2)}*; women's, ${ratio(n(v.women), 2)}.`,
@@ -36,7 +36,7 @@ export const CHARTS_FINISH_TIMES_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'even-ten-minute-marks': {
-    title: 'Ten-minute marks like 3:10 bunch finishes too',
+    title: 'Marks like 3:10 bunch finishes too',
     takeaway: (v) => ({
       guard: n(v.ten) > 1.1 && n(v.ten) > n(v.ten_late) + 0.1 && n(v.at310) > 1.1,
       headline: `Finishes dropped *${ratio(n(v.ten), 2)}* as sharply across marks like 3:10 as across nearby minutes; from 4:10 to 5:50, ${ratio(n(v.ten_late), 2)}.`,
@@ -60,7 +60,7 @@ export const CHARTS_FINISH_TIMES_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'quick-double-mostly-slower': {
-    title: 'Two marathons in 3 weeks: second often slower',
+    title: 'A marathon 3 weeks on is often slower',
     takeaway: (v) => ({
       // Under half quicker within three weeks (and most slower), well over half a year on at the same race pairs; every
       // group holds 100+ pairs. Until November 5, 2026 the band was singled out because its gap was over 1.5× any other

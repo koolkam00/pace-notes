@@ -56,10 +56,10 @@ export default function WeatherAnalysis({ candidate, evidence, sentence, how }: 
   const label = `${heading}. Second 20K slower than the first: ${smaller.toLowerCase()}, ${one(base)}; ${larger.toLowerCase()}, about ${one(pair.with)}, between ${one(pair.low)} and ${one(pair.high)}.`;
   return <div className="analysis-layout weather-effect">
     {text ? <p className="weather-sentence t-sentence">{withEm(text)}</p> : null}
-    {/* The night card holds the answer only; its "All numbers" sits on paper under it (AnswerCard's rule). */}
+    {/* On paper, its "All numbers" under it (AnswerCard's rule). */}
     <div className="answer-stack">
-      <div className="answer-card night effect-card">
-        <p className="answer-kicker t-kicker">Second 20K slower than the first</p>
+      <div className="answer-card effect-card">
+        <p className="answer-kicker frame-axis-title">Second 20K slower than the first</p>
         <figure className="viz viz-frame effect-bars">
           <div className="effect-bars-plot" role="img" aria-label={label}>
             {rows.map((row) => (
