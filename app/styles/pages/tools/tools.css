@@ -425,9 +425,7 @@
 /* ---------- A marathon goal page's "The half before" (records linked by name; components/tools/GoalPace.tsx) ---------- */
 /* When the badge and the chip wrap onto two lines, 24 px between them keeps their 44 px hit areas apart. */
 .goal-pace-half-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 24px var(--s-3); }
-.goal-pace-half-kicker { font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
-.goal-pace-half-lines { max-width: var(--measure); font-size: var(--t-small); line-height: 1.6; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.goal-pace-half-not { font-size: var(--t-small); font-weight: 600; line-height: 1.5; color: var(--ink); }
+.goal-pace-half-lines { max-width: 44ch; font-family: var(--serif); font-optical-sizing: auto; font-size: var(--t-sentence); font-weight: 440; line-height: 1.28; letter-spacing: -.01em; color: var(--ink-2); text-wrap: pretty; }
 .goal-pace-half-more { font-size: var(--t-small); line-height: 1.5; }
 
 /* ---------- The splits table: the race plan's and the pace calculator's one list of rows ---------- */

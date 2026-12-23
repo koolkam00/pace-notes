@@ -75,7 +75,8 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
   },
   'in-step-once-in-step-again': {
     // The title says it in plain words (December 22, 2026; it was "In step once, often in step again", which a list of titles left a reader to decode).
-    title: 'Pairs in step once are often in step again',
+    // December 23, 2026: "Some pairs", since 30% is not "often".
+    title: 'Some pairs in step once are in step again',
     takeaway: (v) => ({
       guard: n(v.n_later) >= 100 && n(v.again) >= 0.2 && n(v.again4) >= 0.2 && n(v.ctrl_later) >= 100 && n(v.again) > 20 * n(v.ctrl_again) && n(v.ctrl_again) < n(v.under),
       headline: `Two records linked by name ran in step once, within 5 seconds at every mat. In *${pct(n(v.again))}* of the later editions both finished, they did again.`,

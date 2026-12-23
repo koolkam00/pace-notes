@@ -24,6 +24,8 @@ export type ReadWords = {
 export type PageWords = {
   /** What the plot shows, in words with its unit: above the plot, left-aligned, and the caption of its table. */
   axis: string;
+  /** The axis title and the value column while the takeaway's guard does not hold, where the drawing then shows another quantity (lib/charts/registry.ts). */
+  plain?: { axis: string; value: string };
   /** The two ends of a chart whose rows run along a scale, said over its first row and under its last. */
   ends?: [string, string];
   /** The table's first column, where its cells name groups. */
@@ -41,7 +43,7 @@ export type PageWords = {
 
 export const PAGE_WORDS: Record<string, PageWords> = {
   'minute-before-the-hour': { axis: 'Marathon finishes in each minute', read: { label: 'Finished in {}', unit: 'finishes', other: 'in the next minute' } },
-  'women-slow-down-less': { axis: 'Share of finishes with a sustained slowdown, by finish time', group: 'Finish time', read: { label: 'Finished in {}', unit: 'of men’s finishes', other: 'of women’s' }, names: { All: 'All finish times' } },
+  'women-slow-down-less': { axis: 'Share of finishes with a sustained slowdown, by finish time', group: 'Finish time', read: { label: 'Finished in {}', unit: 'of men’s finishes', other: 'of women’s' }, names: { 'Same finish': 'At the same finish time' } },
   'second-20k-rarely-quicker': { axis: 'Share of finishes with a quicker second 20K', group: 'Finishes', value: 'Second 20K quicker' },
   'same-second-different-20k': { axis: 'Share of pairs, by the gap between their 20K splits (minutes:seconds)', read: { label: '20K splits {} apart', unit: 'of pairs' } },
   'slowdowns-run-in-streaks': { axis: 'Share of 4th finishes with a sustained slowdown, by how many of the first three had one', group: 'First three finishes', value: '4th with a sustained slowdown' },
@@ -62,7 +64,7 @@ export const PAGE_WORDS: Record<string, PageWords> = {
   'same-20k-different-finish': { axis: 'Finish time, by how the first 5K compared with 5–20K pace', group: 'First 5K', read: { label: 'First 5K {}', unit: 'median finish', before: 'middle half' }, names: { 'Steady (±1%)': 'First 5K steady (±1%)' } },
   'matched-at-every-mat': { axis: 'Share of finishes in step with another at every mat, by finish time', group: 'Finish time', value: 'In step at every mat', read: { label: '{} finishes', unit: 'in step with another at every mat', other: 'of {} finishes' }, names: { 'All finishes': 'All finishes' } },
   'only-1-in-20-under-3': { axis: 'Finishes by finish time: each square is 1 in 100', group: 'Finish time', value: 'Share of finishes' },
-  'most-records-appear-once': { axis: 'Records linked by name with three or more finishes', group: 'Counted by', value: 'Share' },
+  'most-records-appear-once': { axis: 'Records linked by name with three or more finishes', group: 'Counted by', value: 'Share', plain: { axis: 'All marathon finishes, grouped by name', value: 'Records' } },
   'boston-packed-front-long-back': { axis: 'Minutes from the median finish, in each race’s typical edition', group: 'Race', read: { unit: 'at the 90th percentile', other: 'at the 10th' } },
   'sixties-beat-the-young-median': { axis: 'Share of men’s finishes quicker than the men’s 25–34 median, by recorded age', group: 'Recorded age', value: 'Under the 25–34 median', read: { label: 'Recorded age {}', unit: 'under the men’s 25–34 median', other: 'at {}' } },
   'when-the-front-1-percent-finish': { axis: 'Share of finishes past each mat by the time the quickest 1% had finished, in the typical edition', group: 'Mat', value: 'Already past it' },
@@ -81,7 +83,7 @@ export const PAGE_WORDS: Record<string, PageWords> = {
   'later-slowdowns-up-front': { axis: 'Sustained slowdowns in each fifth of the field at 20K, by where they began', group: 'Place at 20K' },
   'leads-overturned': { axis: 'Share of pairs that finished in the reverse order, by their gap at 20K, in the typical edition', ends: ['Closest at 20K', 'Furthest apart at 20K'], group: 'Gap at 20K', value: 'Finished in reverse order', read: { label: '{} apart at 20K', unit: 'finished in the reverse order', other: 'when {} apart' } },
   'women-median-matches-older-men': { axis: 'Minutes the men’s median was ahead of the women’s 30–34 median, one dot an edition', group: 'Recorded age' },
-  'quick-double-mostly-slower': { axis: 'Share of pairs whose second finish was quicker, by the first finish', group: 'First finish', read: { label: 'First finish {}', unit: 'quicker within three weeks', other: 'a year on' } },
+  'quick-double-mostly-slower': { axis: 'Share of pairs whose second finish was quicker, by the average of the two', group: 'Average of the two', read: { label: 'Pairs averaging {}', unit: 'quicker within three weeks', other: 'a year on' } },
   'boston-slowest-before-35k': { axis: 'Share of finishes whose slowest 5K was 30–35K', group: 'Race', value: 'Slowest at 30–35K' },
   'time-in-hand-for-4': { axis: 'Share that finished under 4:00, by minutes ahead of (+) or behind (−) 4:00 splits', read: { label: '{} against 4:00 splits at 20K', unit: 'finished under 4:00', other: 'with the same margin at 40K' }, names: { '+0:00': 'On 4:00 splits at 20K', '0:00': 'On 4:00 splits at 20K' } },
   'even-pacing-rose-since-2019': { axis: 'Share of finishes with every 5K within 3% of their average pace', group: 'Race', read: { unit: 'in 2022–25', other: 'in 2013–19' } },
@@ -96,7 +98,9 @@ export const PAGE_WORDS: Record<string, PageWords> = {
   'three-hour-crowd-at-20k': { axis: 'How many more finishes were on 2:59 splits than on 3:00 splits', group: 'Mat', value: '2:59 over 3:00 splits', read: { label: 'At {}', unit: 'on 2:59 splits than on 3:00 splits', other: 'at {}' }, names: { Finish: 'At the finish' }, says: { Finish: 'the finish' } },
   'each-race-keeps-its-profile': { axis: 'Share of editions paced most like another edition of the same race', group: 'Editions', value: 'Matched their own race' },
   'long-back-of-the-field': { axis: 'How far each part of the field was from the median finish, in the typical edition', group: 'Part of the field', value: 'From the median' },
-  'women-at-the-front-grew': { axis: 'Women’s share of finishes under 3:30, edition by edition', read: { unit: 'women, in Berlin', other: 'in {}' } },
+  // `start: Infinity` is no point of the line, so the readout opens on its last one (lib/charts/walk.ts): the latest
+  // edition, which the headline names. Without it the readout opened on the first, the 6% of 2005.
+  'women-at-the-front-grew': { axis: 'Women’s share of finishes under 3:30, edition by edition', read: { unit: 'women, in Berlin', other: 'in {}', start: Infinity } },
   'slowed-in-every-5k': { axis: 'Share of finishes with each 5K after 20K slower than the one before, by finish time', group: 'Finish time', value: 'Slowed in every 5K', read: { label: '{} finishes', unit: 'slowed in every 5K after 20K', other: 'of {} finishes' } },
   'younger-finishes-slowed-more': { axis: 'Share of men’s finishes with a sustained slowdown, by recorded age', read: { label: 'Recorded age {}', unit: 'of 4:00–4:30 finishes', other: 'of {} finishes' }, names: { '<30': 'Recorded age under 30' } },
   'front-settles-early': { axis: 'Share of finishes already near their final place, at each mat', group: 'Finishing place' },
@@ -109,7 +113,7 @@ export const PAGE_WORDS: Record<string, PageWords> = {
   'finishing-kick-by-city': { axis: 'Share of finishes that sped up after 40K: typical edition, and lowest to highest', group: 'Race', read: { unit: 'in the typical edition', before: 'from', other: 'across editions' } },
   'quicker-finishes-more-repeatable': { axis: 'Share of next finishes within 2% of the one before, by the earlier finish', group: 'Earlier finish', value: 'Within 2%' },
   'ten-minutes-many-places': { axis: 'Finishes in the ten minutes around each mark, for every 40,000 in the field', group: 'Around', value: 'Of every 40,000' },
-  'in-step-and-close-in-age': { axis: 'How often pairs in step at every mat were that close in age, against pairs level only at the finish', read: { label: 'Recorded ages {} years apart', unit: 'as often' }, names: { 0: 'The same recorded age', 1: 'Recorded ages 1 year apart' } },
+  'in-step-and-close-in-age': { axis: 'How often pairs in step at every mat were that close in age, against pairs level only at the finish, by years apart', read: { label: 'Recorded ages {} years apart', unit: 'as often' }, names: { 0: 'The same recorded age', 1: 'Recorded ages 1 year apart' } },
   'kick-but-not-early-pace': { axis: 'Share of finishes whose pace after 40K was quicker, by finish time', group: 'Finish time', read: { label: '{} finishes', unit: 'quicker than 35–40K', other: 'quicker than 5–20K' }, names: { 'All finishes': 'All finishes' } },
   'women-move-up-after-20k': { axis: 'Share of woman–man pairs with the woman ahead at each mat, in the typical edition', read: { label: 'At {}', unit: 'of pairs, the woman ahead', start: 7.439 }, stops: ['5K', '10K', '15K', '20K', '25K', '30K', '35K', '40K', 'Finish'], names: { Finish: 'At the finish' } },
   'wind-about-the-same': { axis: 'Sustained slowdown share against the race’s usual', group: 'Morning', value: 'Against the race’s usual' },
@@ -120,7 +124,7 @@ export const PAGE_WORDS: Record<string, PageWords> = {
   'new-york-2006-vs-2025': { axis: 'Women’s share of New York finishes, by recorded age', group: 'Recorded age', read: { label: 'Recorded age {}', unit: 'women in 2025', other: 'in 2006' } },
   'steady-climbers-twice-fallers': { axis: 'Finishes by whether they gained or lost places at every mat after 20K: each square is 1 in 100', group: 'After 20K', value: 'Share of finishes' },
   'same-race-different-year': { axis: 'Sustained slowdown share: typical edition, and lowest to highest', group: 'Race', read: { unit: 'in the typical edition', before: 'from', other: 'across editions' } },
-  'mornings-vary-by-year': { axis: 'Warmest minus coolest start across a race’s editions, against the gap between races', group: 'Race', value: 'Times the gap between races', read: { unit: 'the gap between races' } },
+  'mornings-vary-by-year': { axis: 'Warmest minus coolest start across a race’s editions', group: 'Race', value: 'Warmest minus coolest' },
   'a-year-apart': { axis: 'Share of pairs, by how much slower (+) or quicker (−) the next finish was', read: { label: 'Next finish {}', unit: 'of pairs' } },
   'order-shuffled-faster-after-20k': { axis: 'How much finishes changed places in each 5K, against 15–20K', group: '5K', value: 'Times the 15–20K change', read: { label: 'During {}', unit: 'the changes of 15–20K', other: 'in {}' } },
   'womens-share-rose-in-most-races': { axis: 'Women’s share of finishes, earliest edition to latest', group: 'Race', read: { unit: 'women in the latest edition', other: 'in the earliest' } },

@@ -52,11 +52,11 @@ const paceText = (sPerKm: number, units: UnitSystem) => `${formatDuration(perUni
 const unitWord = (units: UnitSystem) => (units === 'mi' ? 'mile' : 'km');
 const other = (units: UnitSystem): UnitSystem => (units === 'mi' ? 'km' : 'mi');
 
-/** The dek under the H1 (ToolPageHeader wraps it): what the page sets the even-pace splits beside. Its numbers are on the night card below. */
+/** The dek under the H1 (ToolPageHeader wraps it): the splits, and what the open page says of recorded finishes. Its numbers are on the night card below. */
 export function GoalPaceDek({ goal, observed }: { goal: number; observed: GoalObserved | null }) {
   const label = goalLabel(goal);
   // No count here: the page's counts of finishes just under the goal are in its beats below.
-  return <>The even-pace splits for a {label} marathon{observed ? <>, beside what finishes just under {label} actually ran</> : null}.</>;
+  return <>The even-pace splits for a {label} marathon{observed ? <>, and how finishes just under {label} held up</> : null}.</>;
 }
 
 /** Everything below the header of a goal page. Static HTML in miles; redrawn in km once the units preference is read. */
@@ -131,7 +131,7 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
           {bunching ? null : <EvidenceTag kind="data" />}
           <h2 className="tool-nugget-text" id="goal-pace-slowdown-title">{uneven
             ? <>Finishes just under {label} didn’t run even: <em>{pct(observed.sd)}</em> had a <SlowdownTerm />.</>
-            : <>Of finishes just under {label}, only <em>{pct(observed.sd)}</em> had a <SlowdownTerm />.</>}</h2>
+            : <>Of finishes just under {label}, <em>{pct(observed.sd)}</em> had a <SlowdownTerm />.</>}</h2>
           {/* The share on 100 dots. The two groups mat by mat (with and without a sustained slowdown) are the pace band's
               chart, one tap on; here they are a table in All numbers, so the two pages never draw the same chart. */}
           <DotGrid lit={Math.round(observed.sd * 100)} label={`Of 100 finishes from ${span}, ${Math.round(observed.sd * 100)} had a sustained slowdown. ${groupText ?? ''} ${gapText ?? ''}`.trim()} />
