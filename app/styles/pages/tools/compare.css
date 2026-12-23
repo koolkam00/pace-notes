@@ -162,10 +162,6 @@ div.cmp-state p { margin: 0; }
   .cmp-fig { margin-bottom: 0; }
   .cmp-of { padding-bottom: 10px; }
 }
-/* On a tablet the group's row ends where the goal field above it does (480 px, goal-field.css), so the form has one right edge. */
-@media (min-width: 600px) and (max-width: 899.98px) {
-  .cmp-among { max-width: 480px; }
-}
 
 /* ---------- Desktop: the title over both columns, which start at the height the planner's do, with no rule over them; the
    inputs at the left, the answer at the right, and the badge and the share row under them. Nothing here is

@@ -4,7 +4,8 @@
  * can never differ. Nothing is sent anywhere: the picture is made and saved on the device.
  *
  * Every measure below is in image pixels. The content sits between y 540 and y 1700, clear of a lock screen's clock
- * above and its two buttons below. Ten rows: 5K to 40K with halfway, then the finish; halfway has no pace.
+ * above and its two buttons below. Ten rows: 5K to 40K with halfway, then the finish; halfway has no pace, so it is set
+ * as a lighter marker inside its stretch, as in the page's table (December 23, 2026).
  * At even pace (`model.even`) the average in the head is every row's pace, so the pace column is left out and the clocks
  * are larger (December 22, 2026, review round 2).
  * The two looks are fixed palettes, the site's night and paper tokens (app/styles/tokens.css; scripts/verify-tools.cjs
@@ -28,7 +29,7 @@ const SERIF = '"Fraunces Variable", Georgia, serif';
 const SANS = '"Inter Variable", -apple-system, "Segoe UI", Roboto, sans-serif';
 const FIGURE = `"Bricolage Grotesque Variable", ${SANS}`;
 /** The faces the card sets, for document.fonts.load before drawing: a canvas never waits for a web font. */
-export const CARD_FONTS = [`440 76px ${SERIF}`, `660 82px ${FIGURE}`, `660 96px ${FIGURE}`, `650 50px ${SANS}`, `600 28px ${SANS}`, `500 42px ${SANS}`];
+export const CARD_FONTS = [`440 76px ${SERIF}`, `660 82px ${FIGURE}`, `660 96px ${FIGURE}`, `560 72px ${FIGURE}`, `650 50px ${SANS}`, `600 28px ${SANS}`, `500 42px ${SANS}`];
 
 const LEFT = 72, RIGHT = CARD_W - 72;
 const HEAD_Y = 540, COLS_Y = 708, ROWS_Y = 756, ROW_H = 88, FOOT_Y = 1668;
@@ -111,33 +112,33 @@ export function drawPaceCard(ctx: Ctx, model: PaceCardModel, look: CardLook): vo
 
   model.rows.forEach((row, i) => {
     const y = mid(i);
-    if (i < last) { ctx.fillStyle = c.rule; ctx.fillRect(LEFT, top + (i + 1) * ROW_H - 2, RIGHT - LEFT, 2); }
+    if (i < last && !model.rows[i + 1].half) { ctx.fillStyle = c.rule; ctx.fillRect(LEFT, top + (i + 1) * ROW_H - 2, RIGHT - LEFT, 2); }
     // The mat's mark on the line: a tick, an open ring at halfway, a filled dot at the finish.
     if (row.half || row.finish) {
       ctx.beginPath();
       ctx.arc(LINE_X, y, row.half ? 13 : 15.5, 0, Math.PI * 2);
       ctx.fillStyle = row.half ? c.bg : c.ink;
       ctx.fill();
-      if (row.half) { ctx.strokeStyle = c.ink; ctx.lineWidth = 5; ctx.stroke(); }
+      if (row.half) { ctx.strokeStyle = c.ink2; ctx.lineWidth = 5; ctx.stroke(); }
     } else {
       ctx.fillStyle = c.ink;
       ctx.fillRect(LEFT, y - 2.5, 31, 5);
     }
-    ctx.fillStyle = c.ink;
-    ctx.font = `650 50px ${SANS}`;
+    ctx.fillStyle = row.half ? c.ink2 : c.ink;
+    ctx.font = row.half ? `500 42px ${SANS}` : `650 50px ${SANS}`;
     ctx.textAlign = 'left';
-    ctx.fillText(row.name, NAME_X, y + 18);
+    ctx.fillText(row.name, NAME_X + (row.half ? 24 : 0), y + (row.half ? 15 : 18));
     if (row.pace) {
       ctx.fillStyle = c.ink2;
       ctx.font = `500 42px ${SANS}`;
       tracked(ctx, row.pace, PACE_X, y + 15, -1, 'left', true);
     }
-    ctx.fillStyle = row.finish ? c.signal : c.ink;
+    ctx.fillStyle = row.finish ? c.signal : row.half ? c.ink2 : c.ink;
     // One figure, each digit on its own advance, set to the right edge (December 22, 2026, review round 3: every digit on
     // the widest one's advance left "2:21:42" and "56:01" in loose pieces round each 1).
-    const size = model.even ? 96 : 82;
-    ctx.font = `660 ${size}px ${FIGURE}`;
-    tracked(ctx, row.clock, RIGHT, y + (model.even ? 34 : 29), -size * .03, 'right');
+    const size = (model.even ? 96 : 82) * (row.half ? .78 : 1);
+    ctx.font = `${row.half ? 560 : 660} ${size}px ${FIGURE}`;
+    tracked(ctx, row.clock, RIGHT, y + size * .354, -size * .03, 'right');
   });
 
   // Foot: the mark and the address, centred.

@@ -145,29 +145,60 @@ export function goalSpread(rows: CourseGoalRow[], listed: Iterable<string>, minu
   return { rows: at, top, others };
 }
 
-/** The strip's line on a phone (px) and a label's width per character, for deciding which names clear each other. */
-const STRIP_PX = 320, LABEL_PX = 7;
-/** How near an axis number's middle (a share of the line) the other courses' leader would run through the number. */
-export const STRIP_STRIKE = 15 / STRIP_PX;
+/** The strip's line on the narrowest phone (320 px wide) and a label's width per character, both in px, measured. */
+const LINE = 260, CHAR = 7.8, INSET = 14;
+/** How near an axis number's middle (a share of the line) the pooled share's tick would touch the number. */
+export const STRIP_STRIKE = 18 / LINE;
+
+/** How a label hangs on its mark: over its middle, ending on it, or starting on it (RacePlan's `.is-end`, `.is-start`). */
+export type StripSide = '' | 'is-end' | 'is-start';
+const SIDES: StripSide[] = ['', 'is-end', 'is-start'];
+type Box = [number, number];
+/** A label's two ends in px, its mark at `x` (a share of the line). Exported for scripts/verify-tools.cjs. */
+export function stripBox(x: number, text: string, side: StripSide): Box {
+  const w = text.length * CHAR, at = x * LINE;
+  const a = side === 'is-start' ? at - 7 : side === 'is-end' ? at + 7 - w : at - w / 2;
+  return [a, a + w];
+}
+const inside = ([a, z]: Box) => a >= -INSET && z <= LINE + INSET;
+/** The first way to hang a label that keeps it inside the strip. */
+export const stripSide = (x: number, text: string): StripSide => SIDES.find((s) => inside(stripBox(x, text, s))) ?? '';
+/** A course's name with its share, as the strip writes it. */
+export const stripText = (r: { city: string; under: number }) => `${r.city} ${Math.round(r.under * 100)}%`;
+
+/** A name over the strip's line; `up` when it stands a row higher, on a leader down to its dot. */
+export interface StripName { city: string; under: number; side: StripSide; up: boolean }
 /**
- * The names over the strip's line besides the reading's: the lowest and the highest course, each only where its name
- * clears the reading's (else the strip's words alone name it). Always over the line: under the axis is the other courses'
- * share (December 22, 2026, review round 3; a name that did not clear had gone under the axis). The chosen course is the
- * reading and is never named twice. Judged at a phone's width, so a choice never changes with the window.
+ * The names over the strip's line: the chosen course's (`side`, how it hangs) and, besides it, the lowest and the
+ * highest course's. Each stands over its own dot where it clears the names already placed, else a row higher on a leader
+ * that runs down past them (December 23, 2026, review round 4: a name that did not clear was dropped, so the course a
+ * reader most wants, the highest, was an unnamed dot). A leader never runs through a name; where it would whichever way
+ * the names hang, that course goes unnamed and the strip's label alone says it. Judged at the narrowest phone, so a
+ * choice never changes with the window.
  */
-export function stripPlaces({ spread, chosen, reading }: { spread: GoalSpread; chosen: string | null; reading: number | null }): { city: string; under: number }[] {
+export function stripPlaces({ spread, chosen }: { spread: GoalSpread; chosen: string | null }): { side: StripSide; names: StripName[] } {
   const { rows, top } = spread;
-  // A name near an end of the line is held inside it, as GoalStrip anchors it.
-  const box = (v: number, name: string): [number, number] => {
-    const x = Math.min(v, top) / top, w = (`${name} ${Math.round(v * 100)}%`.length * LABEL_PX + 8) / STRIP_PX;
-    return x < 0.2 ? [x, x + w] : x > 0.8 ? [x - w, x] : [x - w / 2, x + w / 2];
-  };
-  const taken = reading === null ? [] : [box(reading, chosen ?? 'All courses')];
-  return [rows[0], rows[rows.length - 1]].filter((r) => {
-    if (r.city === chosen) return false;
-    const at = box(r.under, r.city);
-    if (!taken.every(([a, z]) => at[1] <= a || at[0] >= z)) return false;
-    taken.push(at);
-    return true;
-  }).map((r) => ({ city: r.city, under: r.under }));
+  const mine = rows.find((r) => r.city === chosen);
+  const ends = [rows[0], rows[rows.length - 1]].filter((r) => r !== mine);
+  let best: { side: StripSide; names: StripName[] } = { side: '', names: [] };
+  for (const side of mine ? SIDES : SIDES.slice(0, 1)) {
+    const own = mine ? [stripBox(mine.under / top, stripText(mine), side)] : [];
+    if (!own.every(inside)) continue;
+    const taken: Box[][] = [own, []];
+    const names: StripName[] = [];
+    for (const r of ends) {
+      const x = r.under / top;
+      const find = (row: number) => SIDES.find((s) => {
+        const b = stripBox(x, stripText(r), s);
+        return inside(b) && taken[row].every((t) => b[1] + 8 <= t[0] || b[0] >= t[1] + 8) && (!row || taken[0].every((t) => x * LINE < t[0] - 3 || x * LINE > t[1] + 3));
+      });
+      const low = find(0), at = low ?? find(1);
+      if (at === undefined) continue;
+      taken[low === undefined ? 1 : 0].push(stripBox(x, stripText(r), at));
+      names.push({ city: r.city, under: r.under, side: at, up: low === undefined });
+    }
+    if (!best.names.length || names.length > best.names.length) best = { side, names };
+    if (names.length === ends.length) break;
+  }
+  return best;
 }

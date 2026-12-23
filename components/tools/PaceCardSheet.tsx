@@ -130,7 +130,7 @@ export default function PaceCardSheet({ open, onClose, model }: { open: boolean;
     <Sheet id="pace-card" title="Your pace card" open={open} onClose={onClose} className="pace-card-sheet">
       <div className="tool-results pace-card" data-not-edit="">
         <div className="pace-card-words">
-          <p className="pace-card-dek">For your lock screen: find the next distance, read the clock.</p>
+          <p className="pace-card-dek">For your lock screen: find the next distance, see the race time to be on.</p>
           {wide ? null : (
             <div className="pace-card-look">
               <span id="pace-card-look-label">Look</span>

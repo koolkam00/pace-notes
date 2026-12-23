@@ -403,11 +403,6 @@ export default function QualifyingChecker() {
 
   const more = useSecondary(<>
     <div className="qualifying-secondary" onChangeCapture={() => setInteracted(true)} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) setInteracted(true); }}>
-          <label className="tool-check qualifying-remember">
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} aria-labelledby={`${ids}-remember`} aria-describedby={`${ids}-birth-note`} />
-              {/* The checkbox is named by its own words; the note under them is its description, never read twice. */}
-              <span><span id={`${ids}-remember`}>Remember my date of birth on this device</span><small id={`${ids}-birth-note`}>It never goes into links or analytics.</small></span>
-          </label>
           <details className="qualifying-more">
             <summary>
               Course and entry details
@@ -493,6 +488,12 @@ export default function QualifyingChecker() {
                 {!birthOk ? 'Enter your date of birth: each race works out your age group differently.' : orderError}
               </p>
             ) : null}
+            {/* Under the date it keeps (December 23, 2026: on a phone it came after the result). */}
+            <label className="tool-check qualifying-remember">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} aria-labelledby={`${ids}-remember`} aria-describedby={`${ids}-birth-note`} />
+                {/* The checkbox is named by its own words; the note under them is its description, never read twice. */}
+                <span><span id={`${ids}-remember`}>Remember my date of birth on this device</span><small id={`${ids}-birth-note`}>It never goes into links or analytics.</small></span>
+            </label>
           </div>
           {more.inside}
         </form>

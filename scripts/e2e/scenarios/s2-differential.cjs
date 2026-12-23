@@ -106,15 +106,15 @@ const CASES = {
   'calculator-half': { path: '/tools/pace-calculator?d=half', async drive(page, v, log) {
     await step(log, 'half time', () => type(page, label(page, 'Time'), '1:45:00'));
     await page.waitForTimeout(1200);
-    await step(log, 'handoff', async () => { const link = page.locator('.tool-handoffs a:has-text("Finish-time predictor")'); await link.waitFor({ timeout: 5000 }); const href = await link.getAttribute('href'); if (href !== '/tools/predictor?d=half&t=1:45:00') throw new Error(`href ${href}`); });
+    await step(log, 'handoff', async () => { const link = page.locator('.pace-calculator-door a:has-text("Predict a marathon")'); await link.waitFor({ timeout: 5000 }); const href = await link.getAttribute('href'); if (href !== '/tools/predictor?d=half&t=1:45:00') throw new Error(`href ${href}`); });
   } },
   // The result's next step opens the planner with a time worked out from the typed one in its address: that page must
-  // record it no more than a time typed there. (The pace calculator's one row since the redesign's section 00: the
-  // predictor's next card is the planner itself, so it carries no row.)
+  // record it no more than a time typed there. (The pace calculator's one door: the
+  // predictor's next card is the planner itself, so it carries none.)
   'calculator-handoff': { path: '/tools/pace-calculator', async drive(page, v, log) {
     await step(log, 'time', () => type(page, label(page, 'Time'), v.marathon));
     await page.waitForTimeout(1200);
-    await step(log, 'planner', async () => { await page.locator('.tool-handoffs a:has-text("Plan this goal")').click(); await page.waitForURL(/\/tools\/plan\?goal=\d:\d\d$/); });
+    await step(log, 'planner', async () => { await page.locator('.pace-calculator-door a:has-text("Plan a race at")').click(); await page.waitForURL(/\/tools\/plan\?goal=\d:\d\d$/); });
     await page.waitForTimeout(2000); await wiggle(page, 5);
   } },
   'weather-match': { path: '/tools/weather-match', async drive(page, v, log) {

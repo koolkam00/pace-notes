@@ -823,6 +823,7 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
           ) : null}
           <RaceTimeField id={`${uid}-t1`} label="Finish time" large value={race1.ok ? t1 : null} rejected={race1.ok ? '' : q.t} km={dist1.km} error={race1Error} onEditing={setTyping}
             onChange={(s) => { if (s !== null) { setConverted(null); setQ({ t: fmtTime(s) }); } }} hint={timeHint} />
+          {/* What to predict stands over the card it changes, at every width (December 23, 2026: on a phone it came after it). */}
           <div className="tool-field predictor-target">
             <span className="tool-label" aria-hidden="true">Predict</span>
             {/* The recent race's own distance is not a prediction, so it is not offered (a greyed option read as broken). */}
@@ -832,9 +833,8 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
           {more.inside}
         </form>
 
-        {/* The race and what to predict from it (December 23, 2026, review round 4: on a phone the switch stood under the card
-            it changes), then its range; the optional second race and training follow the card on a phone and the race in
-            the left column from 900 px. */}
+        {/* The race first (the site-ten spec, section 10, item 4), then its range; the optional second race and training
+            follow the card on a phone and the race in the left column from 900 px. */}
         <div className={`tool-results tool-answer${held ? ' predictor-held' : ''}`} aria-busy={held ? true : undefined}>
           {!est ? (
             <p className="tool-empty">{emptyText}</p>
