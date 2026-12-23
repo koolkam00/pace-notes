@@ -121,7 +121,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   }
   // A label rises above the tallest stack under its own width (at the narrowest phone), on a leader down to its dot
   // when it had to climb, so a stacked neighbour never hides it.
-  const raised = new Map<number, number>();
+  const raised = new Map<number, number>(), bare = new Set<number>();
   const lift = (i: number) => {
     if (raised.has(i)) return raised.get(i)!;
     const reach = textWidth(sorted[i].label, 13) + 6;
@@ -140,20 +140,22 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
     const left = sorted[i].value < sorted[subject].value, w = textWidth(sorted[i].label, 13);
     const x1 = left ? pxOf(i) + R : pxOf(i) - R + w, x0 = x1 - w;
     const over = Math.max(...placed.filter((p) => p.px > x0 - R - 1 && p.px < x1 + R + 1).map((p) => p.level));
-    // Over another dot it stands one level higher, so its leader shows whose name it is.
-    const level = over > levels[i] ? over + 1 : over;
-    const own: PlacedLabel = { id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(level), priority: 1, tone: 'ink', size: 13, at: i, anchor: left ? 'end' : 'start', dx: left ? R : -R, dy: -10, minWidth: 240 };
-    const box = labelBox(own, REF_WIDTH, height, 2);
     const taken = [...labels.filter((l) => l.minWidth !== null).map((l) => labelBox(l, REF_WIDTH, height, 2)), { x0: pxOf(subject) - 3, x1: pxOf(subject) + 3, y0: 0, y1: height }];
-    if (box.x0 < 0 || box.y0 < 0 || taken.some((b) => box.x0 < b.x1 && b.x0 < box.x1 && box.y0 < b.y1 && b.y0 < box.y1)) continue;
-    labels.push(own);
-    labelled.add(i);
-    raised.set(i, level);
+    // Over another dot it stands one level higher, so its leader shows whose name it is; where that spot is taken it
+    // stands on the dots themselves, with no leader (a 2 px stub would be all that showed).
+    for (const level of over > levels[i] ? [over + 1, over] : [over]) {
+      const own: PlacedLabel = { id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(level), priority: 1, tone: 'ink', size: 13, at: i, anchor: left ? 'end' : 'start', dx: left ? R : -R, dy: -10, minWidth: 240 };
+      const box = labelBox(own, REF_WIDTH, height, 2);
+      if (box.x0 < 0 || box.y0 < 0 || taken.some((b) => box.x0 < b.x1 && b.x0 < box.x1 && box.y0 < b.y1 && b.y0 < box.y1)) continue;
+      labels.push(own);
+      labelled.add(i);
+      raised.set(i, level);
+      if (level === over) bare.add(i);
+      break;
+    }
   }
-  // A leader goes with its label: none for a label the placement dropped, and hidden at the widths its label hides at
-  // (a leader left under another dot's label read as pointing at that dot; WP9 round 4).
   const shownAt = (i: number) => labels.find((l) => l.id === String(i))?.minWidth ?? null;
-  const leaders = [...labelled].filter((i) => lift(i) > levels[i] && shownAt(i) !== null).map((i) => ({ i, cls: widthClass(shownAt(i)), y0: yOf(lift(i)) - (R + 2) / height, y1: yOf(levels[i]) - (R + 2) / height }));
+  const leaders = [...labelled].filter((i) => !bare.has(i) && lift(i) > levels[i] && shownAt(i) !== null).map((i) => ({ i, cls: widthClass(shownAt(i)), y0: yOf(lift(i)) - (R + 2) / height, y1: yOf(levels[i]) - (R + 2) / height }));
   const heightMd = Math.round(height * mdScale);
   // Greedy placement depends on the order: the labels are placed left to right and right to left, and the pass that
   // names more of them is kept.
