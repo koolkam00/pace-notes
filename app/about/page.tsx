@@ -47,7 +47,7 @@ function ways(): Way[] {
  * counted without a new id. How it is made says when it began and that it has no ads (the owner's choice, October 22,
  * 2026). "Request an analysis" is a link in the text, not a second button beside the footer's. Ends on that link: the ways in are at the
  * top, so no line under a rule repeats one of them (December 22, 2026). From 900 px each section is its heading at the left and its text at the
- * right (.is-sections), the title and its line the first of them, so both columns are used to the foot.
+ * right (.is-sections), under the title and its line, which span the page as on every index page (December 23, 2026).
  */
 export default function AboutPage() {
   return <article className="info-page is-sections">
@@ -64,7 +64,7 @@ export default function AboutPage() {
       </section>
       <section className="info-section" aria-labelledby="about-why">
         <h2 id="about-why" className="info-h2">Why it exists</h2>
-        <p>Runners choose a pace, a goal and a course with little to go on. A finish time says how a race ended, not how it unfolded. Pace Notes shows what happened, mat by mat, so you can make your own plan.</p>
+        <p>Runners choose a pace, a goal and a course with little to go on. A finish time says how a race ended, not how it unfolded. Pace Notes shows what happened, 5K by 5K, so you can make your own plan.</p>
         <p>It describes past races. It is not a training plan or a promise of a result.</p>
       </section>
       <section className="info-section" aria-labelledby="about-how">

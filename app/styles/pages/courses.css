@@ -12,9 +12,12 @@
 .course-sort-bar { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
 .course-sort-bar .chips { flex: 1 1 auto; min-width: 0; }
 .course-sort-label { flex: none; font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
-/* The label at the head of each column: the figure's name, over the figures, on the list's own columns. */
+/* The head of each column, on the list's own columns: what the small line counts at the left, the figure's name over the
+   figures. */
 .course-index-head { display: grid; grid-template-columns: minmax(0, 1fr); margin: var(--s-3) 0 6px; font-family: var(--sans); font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
-.course-index-head > span { text-align: right; }
+.course-index-head > span { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); }
+.course-index-head i { font-style: normal; font-weight: 400; }
+.course-index-head b { font-weight: inherit; text-align: right; }
 .course-index-head > span + span { display: none; }
 /* The line over a list: what its figure is. */
 .course-index-key { margin: var(--s-3) 0 0; max-width: 54rem; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
@@ -30,6 +33,8 @@
 .course-index-row:hover { text-decoration: none; }
 .course-index-row:hover .course-index-name { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
 .course-index-face { grid-area: face; display: block; width: 44px; height: 44px; color: var(--ink-2); }
+/* No route: said in the picture's place. */
+.course-index-face small { display: grid; align-content: center; width: min-content; height: 100%; margin: 0 auto; font-size: .75rem; line-height: 1.25; text-align: center; }
 .course-index-face .route-face { width: 44px; height: 44px; }
 /* At 44 px the route's line is the face: a fine 1.4 px line (non-scaling), so a twisting route stays a drawing and never
    clots into a scribble, without the hero's start and finish marks. */
@@ -62,7 +67,7 @@
   .course-index { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows-2, 1), auto); column-gap: var(--s-7); }
   .course-index li { display: grid; }
   .course-index-head { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
-  .course-index-head > span:nth-child(2) { display: inline; }
+  .course-index-head > span:nth-child(2) { display: flex; }
 }
 @media (min-width: 900px) {
   .course-index, .course-index-head { column-gap: 56px; }
@@ -73,7 +78,7 @@
 @media (min-width: 1180px) {
   .course-index { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows-3, 1), auto); }
   .course-index-head { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .course-index-head > span:nth-child(3) { display: inline; }
+  .course-index-head > span:nth-child(3) { display: flex; }
   .course-index-name { font-size: 1.25rem; }
 }
 @media (max-width: 299.98px) {
@@ -87,8 +92,20 @@
 /* Each list under its own heading, its count beside it in small. */
 .courses-h2 { margin: 0 0 var(--s-3); max-width: var(--measure); font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: 1.625rem; font-weight: 440; line-height: 1.2; letter-spacing: -.012em; color: var(--ink); }
 .courses-n { margin-left: 4px; font-family: var(--sans); font-size: .9375rem; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums lining-nums; color: var(--ink-3); }
-/* The second list folds on a phone: its heading is the fold's line, under the one rule that closes the list above. */
+/* The second list folds on a phone: its heading is the fold's line, ruled above and, while closed, below, with a 20 px
+   plus on its first line. From 900 px it stands open as a plain section, with no mark and nothing to press (December 23,
+   2026: a stray dash stood at the far right of the page). */
 .courses-by-year { margin-top: var(--s-7); }
+.courses-results:not([open]) { border-bottom: 1px solid var(--rule); }
+.courses-results > summary { align-items: flex-start; }
+.courses-results .values-glyph { width: 20px; height: 20px; margin-top: calc((1.625rem * 1.2 - 20px) / 2); }
+.courses-results .values-glyph::before, .courses-results .values-glyph::after { width: 20px; }
+@media (min-width: 900px) {
+  .courses-by-year { margin-top: var(--s-8); }
+  .courses-results.values[open] { border-top: 0; }
+  .courses-results[open] > summary { padding-top: 0; pointer-events: none; }
+  .courses-results[open] .values-glyph { display: none; }
+}
 .courses-results.values { margin-top: 0; }
 .courses-results > summary .courses-h2 { margin: 0; }
 .courses-results > summary { padding: var(--s-3) 0; }
@@ -129,11 +146,17 @@
 /* A race with a page: its name in ink with an arrow, a 44 px target that takes the row's padding. */
 a.race-row-name { justify-self: start; display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; margin: -12px 0; font-weight: 600; color: var(--ink); text-decoration: none; }
 a.race-row-name:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
-.race-row-go { flex: none; color: var(--ink-3); }
+/* The whole row opens the page, and its arrow stands at the row's right edge, as a door's does (December 23, 2026: it
+   followed the name, at a different place on every row). */
+.race-row.has-page { position: relative; padding-right: 32px; }
+a.race-row-name::after { content: ''; position: absolute; inset: 0; }
+.race-row-go { position: absolute; right: 0; top: 50%; translate: 0 -50%; color: var(--ink-3); }
+.race-row.has-page:hover .race-row-go { color: var(--ink); }
 .race-row-meta { font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); overflow-wrap: anywhere; }
 .race-finder-more { margin-top: var(--s-4); }
 @media (min-width: 900px) {
   .race-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: stretch; }
+  .race-finder-found .course-index-head { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* The course rows of a search stand on the same two columns as the plain rows under them. */
   .race-finder-found .course-index { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; }
 }

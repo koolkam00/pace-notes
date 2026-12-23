@@ -2,6 +2,7 @@
 
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CourseRows } from '@/components/course/CourseRows.client';
+import { ColumnHeads } from '@/components/course/CourseColumns';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import Arrow from '@/components/ui/Arrow';
 import { dataFetch } from '@/lib/data-fetch';
@@ -73,7 +74,7 @@ function RaceRow({ race, series, city, search }: { race: DirectoryRace; series?:
   const years = series && series.length > 1 ? series.map((s) => s.years).join(' and ') : race.years[0] === race.years[1] ? String(race.years[0]) : `${race.years[0]}–${race.years[1]}`;
   const at = city ?? race.place, place = at && at !== name ? at : null;
   return (
-    <li className="race-row">
+    <li className={`race-row${race.slug ? ' has-page' : ''}`}>
       {race.slug ? <Link href={`/courses/${race.slug}`} className="race-row-name">{name}<Arrow className="race-row-go" /></Link> : <span className="race-row-name">{name}</span>}
       <span className="race-row-meta">
         {place ? <>{place}{' · '}</> : null}{years}{' · '}{race.results === 1 ? '1 result' : `${whole.format(race.results)} results`}{search && !race.slug ? ' · no course page yet' : null}
@@ -121,7 +122,7 @@ export default function RaceFinder({ mode, sha, total, series = {}, places = {} 
   const count = <p className="field-hint race-finder-count" role="status">{matches.length === 0 ? `No marathon called “${query.trim()}” here. Try the city name.` : matches.length === 1 ? '1 marathon' : `${whole.format(matches.length)} marathons`}{matches.length > shown.length ? `, the first ${whole.format(shown.length)} shown` : ''}</p>;
   const mapped = search ? shown.filter(full) : [], plain = shown.filter((race) => !mapped.includes(race));
   const rows = <>
-    {mapped.length ? <ol className="course-index" data-sort="az">{mapped.map((race) => <li key={race.label}>{(full(race) || { node: null }).node}</li>)}</ol> : null}
+    {mapped.length ? <><ColumnHeads label="Median finish" n={Math.min(mapped.length, 2)} /><ol className="course-index" data-sort="az">{mapped.map((race) => <li key={race.label}>{(full(race) || { node: null }).node}</li>)}</ol></> : null}
     {plain.length ? <ol className="race-rows">{plain.map((race) => <RaceRow key={race.label} race={race} series={series[race.label]} city={places[race.label]} search={search} />)}</ol> : null}
   </>;
   const more = matches.length > shown.length ? <button type="button" className="btn btn-secondary is-compact race-finder-more" onClick={() => setLimit(limit + STEP)}>Show {Math.min(STEP, matches.length - shown.length)} more</button> : null;
@@ -136,6 +137,17 @@ export default function RaceFinder({ mode, sha, total, series = {}, places = {} 
   }, [searching]);
   const clear = () => { setQuery(''); setLimit(SEARCH_STEP); box.current?.focus(); };
 
+  /** Nothing matched: back to the page, at its list of every marathon, opened. */
+  const browse = () => {
+    setQuery('');
+    requestAnimationFrame(() => {
+      const list = document.getElementById('every-race');
+      list?.querySelector<HTMLElement>('.race-finder-all')?.click();
+      list?.scrollIntoView();
+      list?.focus({ preventScroll: true });
+    });
+  };
+
   if (search) {
     return (
       <div className="race-finder is-search ph-no-capture">
@@ -148,7 +160,7 @@ export default function RaceFinder({ mode, sha, total, series = {}, places = {} 
           </div>
         </div>
         {failed}
-        {searching ? (directory ? <div className="race-finder-found">{count}{rows}{more}{matches.length ? null : <button type="button" className="btn btn-secondary is-compact" onClick={clear}>Clear search</button>}</div> : state === 'loading' ? <p className="field-hint">Loading the list…</p> : null) : null}
+        {searching ? (directory ? <div className="race-finder-found">{count}{rows}{more}{matches.length ? null : <button type="button" className="btn btn-secondary is-compact" onClick={browse}>Browse all {total} marathons</button>}</div> : state === 'loading' ? <p className="field-hint">Loading the list…</p> : null) : null}
       </div>
     );
   }

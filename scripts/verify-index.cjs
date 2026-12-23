@@ -169,9 +169,14 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
 }
 { // Course chooser: the lowest and highest share under the goal among the courses published at 4:00.
   const r = row('course-chooser');
-  const shares = insights('tools/course-goal.json').rows.filter((x) => x.goal === GOAL).map((x) => x.under);
+  const at4 = insights('tools/course-goal.json').rows.filter((x) => x.goal === GOAL), shares = at4.map((x) => x.under);
   ok(shares.length >= 3, 'chooser: courses at 4:00');
-  eq(bold(r.line.mi), [pct(Math.min(...shares)), pct(Math.max(...shares))], 'chooser: the lowest and the highest course');
+  // 2026-12-23: what the tool is for, where the pace was measured, and the two ends by the name of their course (a bare
+  // range with 4:00 twice took two readings).
+  const ends = [...at4].sort((a, b) => b.under - a.under), top = ends[0], low = ends.at(-1);
+  eq(text(r.line.mi), `Compare races: of finishes on 4:00 pace through 20K, ${pct(top.under)} made it in ${top.city}, ${pct(low.under)} in ${low.city}`, 'chooser: the line');
+  eq(bold(r.line.mi), [pct(Math.max(...shares)), pct(Math.min(...shares))], 'chooser: the highest and the lowest course');
+  ok(top.under > ends[1].under && low.under < ends.at(-2).under, 'chooser: one course at each end');
   near(r.glyph.rows[0].map((d) => d.v), shares, 'chooser: one dot a course');
   // 2026-12-22: filled dots, the highest course (the line's larger figure) in orange, dots that would overlap standing above
   // and below one another (open rings on the axis read as one grey scribble).
@@ -222,8 +227,8 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   // 2026-12-19: a fan from the mat to the finish, the window the span at its right edge (it was a line with a dot, the
   // predictor's mark in orange), and the line is one sentence that ends on the figure.
   eq(r.glyph, { kind: 'fan', from: v.mat / KM, at: v.band, lo: v.p10, mid: v.p50, hi: v.p90, y: [v.band, v.p90], tone: 'signal' }, 'projector: the fan opens at the mat and ends on the window');
-  // 2026-12-22: the line says what the tool shows, at its example's mat; the window is the glyph's.
-  eq(text(r.line.mi), `Where runners level with you at ${v.mat}K finished`, 'projector: the line');
+  // 2026-12-23: the line says what goes in and what comes out, at the example's mat (the line before it misparsed); the window is the glyph's.
+  eq(text(r.line.mi), `Type your time at ${v.mat}K and see when others with that time finished`, 'projector: the line');
   eq(drawn(r.glyph).tones, { quiet: 0, ink: 0, signal: 1 }, 'projector: the window is the one orange mark');
 }
 { // Split check: the example race, section by section, against its own average pace.
@@ -246,12 +251,16 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   // 2026-12-19: the example goal as an even-pace line over the mats (it was a row of ticks, a picture of nothing).
   eq(r.glyph, { kind: 'lines', series: [{ points: [[0, 0], [KM, GOAL]], tone: 'ink' }], x: [0, KM], y: [0, GOAL], ticks: MATS }, 'calculator: 4:00 at an even pace, a tick at each mat');
 }
-{ // Qualifying checker: the youngest band of each race's standards.
+{ // Qualifying checker: one race's standards, a step an age group (2026-12-23: every race's youngest band as dots said nothing of standards or age).
   const r = row('qualifying');
   const { STANDARDS } = require('../lib/tools/qualifying.ts');
   eq(text(r.line.mi), `Your time against the standards of ${STANDARDS.length} races, for your age`, 'qualifying: the races with standards');
-  eq(r.glyph.rows.map((g) => g.map((d) => d.v)), [STANDARDS.map((s) => s.bands[0].men), STANDARDS.map((s) => s.bands[0].women)], 'qualifying: the men\'s and the women\'s standard of each race\'s first band');
-  ok(STANDARDS.every((s) => s.bands[0].min === Math.min(...s.bands.map((b) => b.min))), 'qualifying: the first band is the youngest');
+  const { bands } = STANDARDS[0], starts = bands.map((b) => b.min), close = 2 * starts.at(-1) - starts.at(-2);
+  ok(starts.every((v, i) => !i || v === bands[i - 1].max + 1), 'qualifying: each age group starts where the one before it ends');
+  const want = (of) => bands.flatMap((b, i) => [[starts[i], b[of]], [starts[i + 1] ?? close, b[of]]]);
+  eq(r.glyph.series, [{ points: want('women'), tone: 'quiet' }, { points: want('men'), tone: 'ink' }], 'qualifying: the first race\'s standards by age, the women\'s and the men\'s, the last group as wide as the one before it');
+  const all = bands.flatMap((b) => [b.men, b.women]);
+  eq([r.glyph.kind, r.glyph.x, r.glyph.y], ['lines', [starts[0], close], [Math.min(...all), Math.max(...all)]], 'qualifying: from the quickest standard to the slowest, over every age');
 }
 { // The pace charts: how many goals each lists, and its half-hour goals as even-pace lines.
   const charts = require('../lib/tools/pace-chart.ts');
@@ -388,7 +397,7 @@ for (const chapter of CHAPTERS) {
   // 2026-12-22: four more readings are sentences of their own (their keys left the reader to decode them). Each states the
   // figure its nugget prints, recounted here.
   const SENTENCES = {
-    'kick.bank': (v) => { const t = Math.round(v.finish_s); return [`Runners who opened over 10% quicker than their 5–20K pace finished ${Math.floor(t / 60)} min ${t % 60} s behind others at that pace`, [`${Math.floor(t / 60)} min ${t % 60} s`]]; },
+    'kick.bank': (v) => { const t = Math.round(v.finish_s); return [`The fastest openers finished ${Math.floor(t / 60)} min ${t % 60} s behind others at the same pace`, /* 2026-12-23: the band's threshold is the chapter's */ [`${Math.floor(t / 60)} min ${t % 60} s`]]; },
     'types.top': () => { const f = FIGURE['types.top'](); return [`${f} of finishes held an even pace or slowed gently`, [f]]; },
     'round.top': (v) => { const f = FIGURE['round.top'](v); return [`${f} as many finishes in the minute before ${hm(v.minutes)} as in the minute after`, [f]]; },
     'years.called': (v) => { const f = FIGURE['years.called'](v); return [`In ${f} of race years, runners linked by name were clearly quicker or slower than usual`, [f]]; },
@@ -432,7 +441,8 @@ for (const chapter of CHAPTERS) {
     ok(!/chapter-pages/.test(entry), `${chapter.id}: one door, and the chapter's other pages under it`);
     // 2026-12-22: each of them on a line of its own, no commas (a comma stood alone where the one line broke).
     if (/chapter-also/.test(entry)) eq((/<ul>(.*?)<\/ul>/.exec(entry.slice(entry.indexOf('chapter-also')))[1].match(/<li><a\b[^>]*class="chapter-page-link"[^>]*>[^<]*<\/a><\/li>/g) || []).length, (entry.match(/class="chapter-page-link"/g) || []).length, `${chapter.id}: a line each`);
-    ok(entry.includes(`>${chapter.marker}</span>`), `${chapter.id}: its marker`);
+    // 2026-12-23: a place on the race is a plate, a number after the finish a plain numeral.
+    ok(entry.includes(`class="marker-badge${/^\d\d$/.test(chapter.marker) ? ' is-no' : ''}" aria-hidden="true">${chapter.marker}</span>`), `${chapter.id}: its marker`);
     eq((entry.match(/<svg class="iglyph"/g) || []).length, n.guard && reading ? 1 : 0, `${chapter.id}: one glyph while the guard holds, none otherwise`);
     const own = rows.chapterLine(chapter);
     if (reading && own) eq([...entry.matchAll(/<b class="irow-figure">([^<]*)<\/b>/g)].map((m) => m[1]), bold(own), `${chapter.id}: its figures in ink`);
@@ -643,6 +653,7 @@ ok(!/Plan your race/.test(read('lib/tools/registry.ts') + read('lib/chapters.ts'
   // of December 19 let each column drift).
   ok(/@media \(min-width: 1180px\) \{\s*\.irows\.is-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/.test(css) && !/is-flow/.test(css) && !/columns: [23];/.test(css), 'three columns on a desktop, read across');
   ok(/\.irows > li \{ display: grid;/.test(css), 'a row fills its cell, so the rules of one line meet');
+  ok(/\.iglyph \{[^}]*align-self: start/.test(css) && !/\.iglyph[^{]*\{[^}]*align-self: center/.test(css), 'the glyph hangs from the title, never from the middle of the words'); // 2026-12-23
   ok(/\.door \{[^}]*min-height: 56px/.test(css), 'a door is a 56 px row');
   ok(/\.chart-filter-chip \{[^}]*min-height: 44px/.test(css), 'a topic chip is a 44 px target');
   ok(/\.irow \{[^}]*min-height: 84px/.test(css), 'a row is a tap target of 84 px or more');
@@ -713,7 +724,8 @@ if (process.argv.includes('--build')) {
       eq(/<svg class="iglyph"[\s\S]*<\/svg>/.exec(built[i])?.[0] ?? null, r.glyph ? markup(r.glyph) : null, `/charts ${r.number}: its glyph`);
     });
     // 2026-12-19: the line for a series with a chart in the fallback state no longer says a chart is a picture.
-    ok(plain(html).includes(chartRows.every((r) => r.guard) ? 'One hundred findings, one picture each.' : 'One hundred pictures of how marathons are run.'), '/charts: "findings" only while every chart states one');
+    // 2026-12-23: the count last, so the line fits a phone (it broke after "One hundred pictures of").
+    ok(plain(html).includes(chartRows.every((r) => r.guard) ? 'One hundred findings, one picture each.' : `How marathons are run, in ${chartRows.length} pictures.`), '/charts: "findings" only while every chart states one');
     // The topics: one radio each with its count, "All" chosen, and every row carries its topic for the style sheet.
     const chips = [...html.matchAll(/<label class="chart-filter-chip"><input type="radio" name="chart-topic"([^>]*)\/?>(?:<!-- -->)?<span>([^<]*)<\/span><i>(\d+)<\/i><\/label>/g)].map((m) => [/value="([^"]*)"/.exec(m[1])[1], m[2], Number(m[3]), /checked/.test(m[1])]);
     const themes = topics;

@@ -122,6 +122,9 @@ function drawnFrom(spec: ChartSpec): Glyph | null {
       if (!spec.compare?.length) return null;
       return { kind: 'bars', values: spec.compare.map((c) => c.value), tones: spec.compare.map((c) => glyphTone(c.tone)) };
     case 'columns':
+      // Two values are two bars, as every other chart of two (December 23, 2026: chart 74's columns were one block left of
+      // the middle and a sliver on an empty line).
+      if (spec.cols.length === 2) return { kind: 'bars', values: spec.cols.map((c) => c.value), tones: spec.cols.map((c) => glyphTone(c.tone)) };
       return { kind: 'cols', values: spec.cols.map((c) => c.value), tones: spec.cols.map((c) => glyphTone(c.tone)), max: spec.y.max };
     case 'histogram': {
       // A value the chart marks along its axis (a median, a mark on the clock) is the needle.

@@ -8,7 +8,8 @@
 .irows { margin: 0; padding: 0; list-style: none; }
 .irows.irows > li { display: grid; grid-template-columns: minmax(0, 1fr); margin: -1px 0 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); min-width: 0; }
 
-/* The words start at the row's top, so the rows on one line start level; the glyph stands beside their middle. */
+/* The words start at the row's top, so the rows on one line start level; the glyph hangs from the top of the title's
+   capitals, whatever the line under it runs to (December 23, 2026: centred on the words, it moved row by row). */
 .irow {
   display: grid; grid-template-columns: minmax(0, 1fr) 96px; grid-template-areas: "title glyph" "line glyph";
   grid-template-rows: auto 1fr; align-items: start; align-content: start; column-gap: var(--s-4); row-gap: 4px;
@@ -22,7 +23,7 @@
 /* A title of two lines (a chart's: up to 47 characters) stands beside its glyph and the line runs under both. */
 .irow.is-under { grid-template-areas: "title glyph" "line line"; grid-template-rows: auto auto; row-gap: 6px; }
 .irow.is-under.has-lead { grid-template-areas: "lead title glyph" ". line line"; }
-.irow.is-under .iglyph { align-self: start; }
+.irow.is-under .iglyph { margin-top: 0; }
 .irow:hover { color: var(--ink); text-decoration: none; }
 .irow:hover .irow-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .16em; }
 .irow:active { background-color: var(--paper-sunk); }
@@ -49,7 +50,7 @@
 .irow.is-plain.has-lead { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: "lead title" ". line"; }
 
 /* ---------- The glyph ---------- */
-.iglyph { grid-area: glyph; align-self: center; justify-self: end; display: block; width: 96px; height: 48px; overflow: visible; }
+.iglyph { grid-area: glyph; align-self: start; justify-self: end; display: block; width: 96px; height: 48px; margin-top: calc(var(--title) * .26); overflow: visible; }
 .ig-signal { fill: var(--signal); }
 .ig-ink { fill: var(--ink); }
 .ig-quiet { fill: var(--mark-quiet); }
