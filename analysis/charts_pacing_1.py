@@ -153,7 +153,7 @@ def two_ways(c):
     early = sh(float(np.mean(first)))
     rest_max = sh(max(abs(p[1]) for p in a))
     ys = [p[1] for p in a + b]
-    # Slower is up; room under the lowest point for the note at the dip.
+    # Slower is up.
     lo, hi = 0.05 * np.floor(min(ys) / 0.05) - 0.05, 0.05 * np.ceil(max(ys) / 0.05)
     return dict(
         values=dict(early=early, early_min=sh(min(first)), early_max=sh(max(first)), rest_max=rest_max, tol=0.05,
@@ -164,9 +164,10 @@ def two_ways(c):
                   x=dict(min=-0.4, max=8.4, fmt='int', cats=list(SECTIONS), ticks=[0, 4, 7]),
                   y=dict(min=float(round(lo, 2)), max=float(round(hi, 2)), fmt='dpct', ticks=[-0.1, 0, 0.1, 0.2],
                          title='slower than average'),
-                  # The reading under the slowdown line's early dip.
-                  notes=[dict(x=1, y=b[1][1], text='{v} quicker to 15K', value=early, fmt='share', tone='signal',
-                              anchor='start', dx=-6, dy=30)]),
+                  # The reading under the slowdown line's first three sections, on a bracket that spans them: the figure is
+                  # their mean, and a note under one point read as that point's own value (December 23, 2026).
+                  notes=[dict(x=0, y=min(p[1] for p in b[:3]), span=[0, 2], text='about {v} quicker to 15K', value=early,
+                              fmt='share', tone='signal', anchor='start', dx=8, dy=30)]),
         cohort_n=n, editions_n=editions_in(c, keep), weighting='pooled',
         method=f'Finishes of 3:59:00–3:59:59 in {screened(c, n)}, split by whether a sustained slowdown was recorded; '
                'lines are the median pace of each section against the finish\'s own average pace.',

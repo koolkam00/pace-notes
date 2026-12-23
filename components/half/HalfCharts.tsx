@@ -4,7 +4,7 @@ import Axis from '@/components/viz/Axis';
 import Plot, { Baseline, Gridlines, RefLine } from '@/components/viz/Plot';
 import Annotation from '@/components/viz/Annotation';
 import { REF_WIDTH, placeLabels, textWidth, type LabelItem, type PlacedLabel } from '@/components/viz/labels';
-import { linePath, linear, niceTicks, pc, stepEdge, stepPath, yScale } from '@/components/viz/scale';
+import { linePath, linear, niceTicks, pc, stepPath, yScale } from '@/components/viz/scale';
 import { count, hm } from '@/lib/nuggets/format';
 import type { HalfField, HalfPacingHist, HalfRoundMark } from '@/lib/half-types';
 
@@ -39,7 +39,7 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
    * of `at` divide at an ink line of their own, each beside its own flank: set either side of the orange line they read
    * as the shares either side of the reading, which for a median are half and half.
    */
-  typical?: { x: number; text: [string, string]; at: number; left: string; right: string } | null; ticks: { x: number; label: string; minor: boolean; first?: boolean }[];
+  typical?: { x: number; text: [string, string]; at: number; left: [string, string]; right: [string, string] } | null; ticks: { x: number; label: string; minor: boolean; first?: boolean }[];
   axisTitle: string; label: string; height: number; heightMd: number;
 }) {
   // A ninth of the plot is kept free at the left, so the scale's labels ("0" above all) never sit on the bins; at the
@@ -74,7 +74,7 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
   ) : typical ? (() => {
     const zero = x(typical.at), line = x(typical.x), peak = Math.min(...pts.map((p) => p.y));
     // Each share stands clear of the bins, outside the flank that is half as tall as the peak, at one height.
-    const tall = pts.filter((_, i) => counts[i] >= max / 2), beside = y(max * 0.58);
+    const tall = pts.filter((_, i) => counts[i] >= max / 2), beside = y(max * 0.74);
     return (
       <g className="viz-annotations">
         <rect className="half-level" x={pc(zero)} width={1} y={pc(peak)} height={pc(1 - peak)} transform="translate(-0.5 0)" />
@@ -82,8 +82,10 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
         <rect className="half-typical" x={pc(line)} width={2} y={pc(peak)} height={12} transform="translate(-1 -12)" />
         <text className="viz-label is-signal w240" x={pc(line)} y={pc(peak)} dy={-18} style={{ fontSize: 16 }} textAnchor="middle">{typical.text.join(', ')}</text>
         <text className="viz-label is-signal to-240" y={pc(peak)} textAnchor="middle"><tspan x={pc(line)} dy={-34}>{typical.text[0]}</tspan><tspan x={pc(line)} dy={16}>{typical.text[1]}</tspan></text>
-        <text className="viz-label is-sm w240" x={pc(tall[0].x)} y={pc(beside)} dx={-10} textAnchor="end">{typical.left}</text>
-        <text className="viz-label is-sm w240" x={pc(tall[tall.length - 1].x + w)} y={pc(beside)} dx={10}>{typical.right}</text>
+        {/* Two lines each at every width: whose share it is, then what they did (December 23, 2026: "28% faster" beside
+            "3% slower" read as a pace, and it is a share of halves). */}
+        <text className="viz-label is-sm w240" y={pc(beside)} textAnchor="end">{typical.left.map((t, i) => <tspan key={t} x={pc(tall[0].x)} dx={-10} dy={i ? 16 : 0}>{t}</tspan>)}</text>
+        <text className="viz-label is-sm w240" y={pc(beside)}>{typical.right.map((t, i) => <tspan key={t} x={pc(tall[tall.length - 1].x + w)} dx={10} dy={i ? 16 : 0}>{t}</tspan>)}</text>
       </g>
     );
   })() : null;
@@ -92,7 +94,6 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
       <Gridlines lines={lines} max={lines.length} part="lines" />
       <svg className="viz-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">
         <path className="a-silhouette" d={stepPath(pts, w)} />
-        <path className="a-edge" d={stepEdge(pts, w)} />
         {under.length ? <path className="half-under" d={stepPath(under, w)} /> : null}
       </svg>
       <Gridlines lines={lines} max={lines.length} part="labels" />
@@ -139,7 +140,7 @@ export function ChangeHistogram({ hist, typical, faster, label, height = 170, he
   const ticks = Array.from({ length: Math.max(0, Math.floor((hi - 1 - first) / 10) + 1) }, (_, i) => first + i * 10)
     .map((k) => ({ x: k, label: points(k), minor: k % 20 !== 0, first: k === 0 }));
   return <Silhouette lo={lo} counts={counts} mark={null} name={null}
-    typical={typical && faster ? { x: typical.value * 100, text: [typical.text, 'the typical half'], at: 0, left: `${faster} faster`, right: `${100 - Number(faster.replace('%', ''))}% slower` } : null} ticks={ticks} label={label} height={height} heightMd={heightMd}
+    typical={typical && faster ? { x: typical.value * 100, text: [typical.text, 'the typical half'], at: 0, left: [`${faster} of halves`, 'sped up'], right: [`${100 - Number(faster.replace('%', ''))}% of halves`, 'slowed'] } : null} ticks={ticks} label={label} height={height} heightMd={heightMd}
     axisTitle={`Results at each change of pace after 10K, ${points(lo)} to ${points(hi - 1)}`} />;
 }
 
@@ -183,7 +184,7 @@ export function ExtraColumns({ marks, signal, label }: { marks: HalfRoundMark[];
 /**
  * /half's women's share by finish band: one column per 15-minute band on a zero baseline, the 50% rule named on the
  * left (where the early bands stand short of it), the band the sentence names in signal, the later ones (also over
- * half) a step up from quiet in the mid tone, so the one signal reads first in both themes, the earlier ones quiet. The
+ * half) and the earlier ones in the one context grey, on either side of the rule. The
  * ticks sit on the band edges, as a histogram's do, so the first column reads as under 1:30 and the last as 3:00 and
  * over. The first, the signal and the last columns carry their values at every width.
  */
@@ -196,7 +197,7 @@ export function ShareColumns({ bands, shares, signal, label, format, values }: {
   const x = linear([0, bands.length]);
   // No signal (signal < 0: the page's sentence about the crossing has fallen back) draws every column quiet, so the
   // chart never marks a band its heading does not name.
-  const tone = (i: number) => (signal < 0 ? 'quiet' : i === signal ? 'signal' : i > signal ? 'over' : 'quiet');
+  const tone = (i: number) => (signal >= 0 && i === signal ? 'signal' : 'quiet');
   const last = bands.length - 1;
   const labels: PlacedLabel[] = [0, signal, last].filter((i, k, a) => i >= 0 && a.indexOf(i) === k).map((i) => ({
     id: `b${i}`, text: format(shares[i]), x: x(i + 0.5), y: y(shares[i]), priority: 3, tone: i === signal ? 'signal' as const : 'ink' as const,
@@ -213,7 +214,7 @@ export function ShareColumns({ bands, shares, signal, label, format, values }: {
       <Gridlines lines={[{ y: half, label: '50%' }]} side="left" />
       {shares.map((s, i) => {
         const t = tone(i);
-        const cls = t === 'signal' ? 'm-signal' : t === 'over' ? 'm-context' : 'm-quiet';
+        const cls = t === 'signal' ? 'm-signal' : 'm-quiet';
         return (
           <g key={i} className={`column ${cls}`}>
             {bar(i, s)}

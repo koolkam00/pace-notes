@@ -24,7 +24,7 @@ export const CHART_LINE_MAX = 84;
 export const CHART_LINES: Record<string, (v: V) => string> = {
   'minute-before-the-hour': (v) => `The minute before 3:00 has *${ratio(n(v.ratio), 2)}* as many as the minute after`,
   'women-slow-down-less': (v) => `Sustained slowdowns at the same finish times: *${pct(n(v.w))}* of women’s finishes, ${pct(n(v.m))} of men’s`,
-  'second-20k-rarely-quicker': (v) => `*${shareText(n(v.all))}* of finishes ran 20–40K quicker than 0–20K; under 3:00, ${shareText(n(v.sub3))}`,
+  'second-20k-rarely-quicker': (v) => `*${shareText(n(v.all))}* of finishes ran the second 20K quicker than the first; under 3:00, ${shareText(n(v.sub3))}`,
   'same-second-different-20k': (v) => `Level at the finish, a median *${min(v.gap)} minutes* apart at 20K`,
   'slowdowns-run-in-streaks': (v) => `Linked by name: after three slowdowns, *${pct(n(v.three))}* had a fourth; after none, ${pct(n(v.none))}`,
   'every-race-has-its-minute': (v) => `Berlin’s busiest minute was just before 4:00 in *${n(v.bk)} of ${n(v.bn)}* editions`,
@@ -84,7 +84,7 @@ export const CHART_LINES: Record<string, (v: V) => string> = {
   'front-settles-early': (v) => `Only *${pct(n(v.d20))}* were near their final place at 20K; by 35K, ${pct(n(v.d35))} were`,
   'kick-just-under-the-mark': (v) => `*${pct(n(v.a))}* of 2:59 finishes sped up after 40K, ${pct(n(v.b))} of 3:00 finishes`,
   'cooler-mornings-more-even-pacing': (v) => `Fewer finishes held an even pace on warmer mornings in *${count(n(v.lower_clear))} of ${count(n(v.races))}* races`,
-  'new-york-got-younger': (v) => `Under 30, ${pct(n(v.u06))} to *${pct(n(v.u25))}*; at 60+, ${pct(n(v.o06))} to ${pct(n(v.o25))}`,
+  'new-york-got-younger': (v) => `Under 30, ${pct(n(v.u0))} to *${pct(n(v.u1))}*; at 60+, ${pct(n(v.o0))} to ${pct(n(v.o1))}`,
   'gap-widest-at-the-front': (v) => `Women’s finishes were *${shareText(n(v.front))} slower* than men’s near the front, ${shareText(n(v.back))} near the back`,
   'two-ways-to-run-359': (v) => `Those that slowed ran their first 15K about *${pct(n(v.early))} quicker* than their average`,
   'slowing-that-still-gained': (v) => `Up to *${shareText(n(v.back))}* slower after 20K from the back tenth; from the front tenth, ${shareText(n(v.front))}`,

@@ -49,6 +49,7 @@
   --rule: #DCD3C2;                  /* hairlines and gridlines */
   --rule-strong: #C9BFAB;           /* axis baseline, input borders */
   --mark-quiet: #857F73;            /* context marks: 3.50:1 on paper */
+  --context: #B0AA9F;               /* bars, columns and areas that are not the reading: --mark-quiet at 62% over the page, 2.0:1 */
   --fill-quiet: #C9BFAB;            /* silhouettes and tracks, only with a 1.5 px --mark-quiet edge */
   --signal: #E5461A;                /* the reading: the finding mark, the needle, the reader's ring. 3.54:1 */
   --signal-ink: #B4380D;            /* italic accent words and text in the signal role. 5.26:1 */
@@ -71,6 +72,7 @@
   /* ---------- Night (the race and the answer) ---------- */
   --night-ink-3: #8E897E;
   --night-mark-quiet: #6B7180;
+  --night-context: #484D58;
   --night-fill-quiet: #2A303B;
   --night-signal: #FF6A3D;          /* also the replay's dots at sustained-slowdown pace */
   --night-signal-ink: #FF7A50;
@@ -218,6 +220,7 @@
   --ink-2: var(--night-ink-2);
   --ink-3: var(--night-ink-3);
   --mark-quiet: var(--night-mark-quiet);
+  --context: var(--night-context);
   --fill-quiet: var(--night-fill-quiet);
   --signal: var(--night-signal);
   --signal-ink: var(--night-signal-ink);
@@ -245,6 +248,7 @@
   --ink-2: #CFC9BD;
   --ink-3: #A39D91;
   --mark-quiet: #7A808C;
+  --context: #525760;
   --fill-quiet: #2E3440;
   --signal: #FF6A3D;
   --signal-ink: #FF8A63;
@@ -286,6 +290,7 @@
     --ink-2: #CFC9BD;
     --ink-3: #A39D91;
     --mark-quiet: #7A808C;
+    --context: #525760;
     --fill-quiet: #2E3440;
     --signal: #FF6A3D;
     --signal-ink: #FF8A63;

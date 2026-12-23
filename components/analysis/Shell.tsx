@@ -7,6 +7,7 @@ import ChapterEnd from '@/components/ChapterEnd';
 import PageActions from '@/components/share/PageActions';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { keepTogether } from '@/components/ui/keepTogether';
+import { bindUnits, emClass } from '@/components/ui/bind';
 import { readingAttrs } from '@/lib/chapters';
 import { sentenceOf, settledReadingOf, textFor, type Nugget, type NuggetText } from '@/lib/nuggets';
 import { NULL_FINDINGS } from '@/lib/nuggets/analyses';
@@ -45,12 +46,12 @@ function run(text: string, link: { href?: string; done: boolean }): ReactNode {
 
 /** A sentence with its one *…* accent as <em>, its ranges unbroken and, given `term`, its first use of the term linked. */
 function sentence(s: string, plain: boolean, term?: string, quiet = false): ReactNode {
-  const m = /^([\s\S]*?)\*([^*]+)\*([\s\S]*)$/.exec(s);
-  const parts = m ? [{ t: m[1] }, { t: m[2], em: !plain }, { t: m[3] }] : [{ t: s.replace(/\*/g, '') }];
+  const m = /^([\s\S]*?)\*([^*]+)\*([\s\S]*)$/.exec(bindUnits(s));
+  const parts = m ? [{ t: m[1] }, { t: m[2], em: !plain }, { t: m[3] }] : [{ t: bindUnits(s).replace(/\*/g, '') }];
   const link = { href: term, done: false };
   return <>{parts.map((p, i) => {
     const node = run(p.t, link);
-    return p.em ? <em key={i} className={quiet ? 'is-null' : undefined}>{node}</em> : <Fragment key={i}>{node}</Fragment>;
+    return p.em ? <em key={i} className={quiet ? 'is-null' : emClass(p.t)}>{node}</em> : <Fragment key={i}>{node}</Fragment>;
   })}</>;
 }
 

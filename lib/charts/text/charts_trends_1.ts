@@ -77,8 +77,8 @@ export const CHARTS_TRENDS_1_TEXT: Record<string, ChartText> = {
   'new-york-got-younger': {
     title: 'New York’s under-30 and 60+ shares rose',
     takeaway: (v) => ({
-      guard: n(v.u25) > n(v.hi_early) + 0.04 && n(v.o25) > n(v.o06),
-      headline: `From 2006 to 2025, the under-30s’ share of New York finishes rose from ${pct(n(v.u06))} to *${pct(n(v.u25))}*, and the over-60s’ from ${pct(n(v.o06))} to ${pct(n(v.o25))}.`,
+      guard: n(v.u1) > n(v.hi_early) + 0.04 && n(v.o1) > n(v.o0) + 0.01,
+      headline: `From ${n(v.y0)} to ${n(v.y1)}, the under-30s’ share of New York finishes rose from ${pct(n(v.u0))} to *${pct(n(v.u1))}*, and the over-60s’ from ${pct(n(v.o0))} to ${pct(n(v.o1))}.`,
       fallback: 'The share of New York finishes with a recorded age under 30 and at 60 or older, year by year.',
     }),
   },

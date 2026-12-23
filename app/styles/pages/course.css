@@ -64,7 +64,7 @@
 .glance-start { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 .glance-signal { fill: none; stroke: var(--signal); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .glance-axis { fill: var(--rule-strong); }
-.glance-bar { fill: var(--mark-quiet); }
+.glance-bar { fill: var(--context); }
 .glance-bar.is-signal { fill: var(--signal); }
 .glance-typical { fill: none; stroke: var(--mark-quiet); stroke-width: 1.4; stroke-dasharray: 3 3; }
 .glance-course { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }

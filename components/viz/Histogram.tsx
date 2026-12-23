@@ -76,7 +76,6 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
       {grid.length ? <Gridlines lines={grid} side="right" /> : null}
       <svg className="viz-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">
         <path className="a-silhouette" d={stepPath(bins.map((b) => ({ x: x(b.x), y: y(b.n) })), w)} />
-        <path className="a-edge" d={stepEdge(bins.map((b) => ({ x: x(b.x), y: y(b.n) })), w)} />
         {curve ? <path className="l-ink2" d={curve.map((c, i) => `${i ? 'L' : 'M'}${u(x(c.x + 0.5))} ${u(y(c.v))}`).join('')} /> : null}
       </svg>
       {marks.filter((m) => m !== reading).map((m) => column(m, 'm-ink'))}

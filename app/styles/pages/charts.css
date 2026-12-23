@@ -140,6 +140,8 @@
 .cx-ridge.is-signal { fill: var(--signal); fill-opacity: .22; }
 .cx-leader { stroke: var(--ink-3); stroke-width: 1px; }
 .cx-leader.is-signal { stroke: var(--signal); }
+.cframe .cx .cx-bracket, .cx .cx-bracket { fill: none; stroke: var(--ink); stroke-width: 1.5px; }
+.cframe .cx .cx-bracket.is-signal, .cx .cx-bracket.is-signal { stroke: var(--signal); }
 .cx-leader.is-ink { stroke: var(--ink); }
 .cx-unlit { fill-opacity: .9; }
 

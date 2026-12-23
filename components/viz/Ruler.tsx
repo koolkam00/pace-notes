@@ -26,7 +26,9 @@ const TIGHT = 46;
 const TIGHT_TRACK = 38;
 const SIZE = 13;
 
-export default function Ruler({ min, max, ticks, marks, label, className, band }: {
+export default function Ruler({ min, max, ticks, marks, label, className, band, axisTitle }: {
+  /** What the scale measures, over the figure as every chart's title is. */
+  axisTitle?: string;
   min: number; max: number; ticks: { value: number; label: string }[]; marks: RulerMark[]; label: string; className?: string;
   /** A range drawn on the line under the marks (lo and hi on the scale's own values), named above its middle when it has
    *  a label (in quiet ink: the reading keeps the one accent). */
@@ -58,7 +60,7 @@ export default function Ruler({ min, max, ticks, marks, label, className, band }
     return { key: `b${i}`, lines, f, left, fit, quiet: m.kind === 'typical' };
   });
   return (
-    <ChartFrame className={`ruler${tight ? ' is-tight' : ''}${className ? ` ${className}` : ''}`} label={label} height={height} heightMd={height}
+    <ChartFrame className={`ruler${tight ? ' is-tight' : ''}${className ? ` ${className}` : ''}`} label={label} height={height} heightMd={height} axisTitle={axisTitle}
       plot={(
         <Plot>
           <rect className="ruler-track" x="0" y={pc(TRACK_Y)} width="100%" height="1" />

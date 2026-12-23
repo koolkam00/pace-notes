@@ -310,7 +310,8 @@ module.exports = function half({ json, eq, ok, core }) {
     {
       const b = bandsFrom120(pacing), a = b[0], z = b[b.length - 1];
       const say = bandsGuard(pacing) && Math.round(z.median * 100) > Math.round(a.median * 100);
-      eq(d.paceBands, say ? `The slower the finish, the larger the change: about ${pct(a.median)} for finishes of ${bandWords(a.lo_s, pacing.rules.band_s)}, about ${pct(z.median)} for ${bandWords(z.lo_s, pacing.rules.band_s)}.` : null,
+      // 2026-12-23: the sentence that named the direction went (the two figures say it), and "slower" says which way.
+      eq(d.paceBands, say ? `About ${pct(a.median)} slower for finishes of ${bandWords(a.lo_s, pacing.rules.band_s)}, about ${pct(z.median)} for ${bandWords(z.lo_s, pacing.rules.band_s)}.` : null,
         'half deks: the pacing surface, the two finish bands only under half.paceBands');
       for (const t of [d.paceFaster, d.paceBands]) ok(!/sustained slowdown|halfway|half-way|second half|first half|\bsplits?\b|marathon/i.test(t || ''), `half deks: the pacing dek names a half of the race, a split or the marathon: ${t}`);
     }

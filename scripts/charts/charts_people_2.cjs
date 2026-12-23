@@ -45,7 +45,7 @@ module.exports = {
       n += m.length + w.length; eds++;
     }
     const med = gaps.map((g) => H.median(g));
-    const labels = ['1st', '5th', '10th', '25th', '50th', '75th', '90th'];
+    const labels = ['1% in', '5% in', '10% in', '25% in', '50% in', '75% in', '90% in'];
     return {
       values: { front: med[1], back: med[6], mid: med[4], first: med[0], p10: med[2], p25: med[3], p75: med[5],
         front_max: Math.max(...med.slice(0, 3)), rest_max: Math.max(...med.slice(3)), eds, wider_eds: wider, wider_share: wider / eds },

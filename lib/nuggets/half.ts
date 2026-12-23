@@ -468,8 +468,8 @@ export type HalfDeks = {
   guessMore: string | null;
   /**
    * The pacing surface's dek, in two parts, each only while its guard holds: the share that ran the last 11.1 km faster
-   * (half.paceFaster's sentence) and the first and last published finish bands from 1:20 on ("The slower the finish,
-   * the larger the change: about 1% for finishes of 1:20 to 1:39, about 12% for 3:00 to 3:19."; half.paceBands, and
+   * (half.paceFaster's sentence) and the first and last published finish bands from 1:20 on ("About 1% slower for
+   * finishes of 1:20 to 1:39, about 12% for 3:00 to 3:19."; half.paceBands, and
    * only while the last band's printed median is the larger). Null without the family or under a failed guard.
    */
   paceFaster: string | null;
@@ -528,7 +528,7 @@ export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLin
       : `After a ${clock(pf!.h)} half: ${pct(pf!.sus)} against ${pct(pm!.sus)}.`)).join(' ') : null,
     paceFaster: faster.guard ? String(faster.headline).replace(/\*/g, '') : null,
     paceBands: pacing && pb.guard && pb.first && pb.last && Math.round(pb.last.median * 100) > Math.round(pb.first.median * 100)
-      ? `The slower the finish, the larger the change: about ${pct(pb.first.median)} for finishes of ${paceBandLabel(pb.first.lo_s, pacing.rules.band_s)}, about ${pct(pb.last.median)} for ${paceBandLabel(pb.last.lo_s, pacing.rules.band_s)}.`
+      ? `About ${pct(pb.first.median)} slower for finishes of ${paceBandLabel(pb.first.lo_s, pacing.rules.band_s)}, about ${pct(pb.last.median)} for ${paceBandLabel(pb.last.lo_s, pacing.rules.band_s)}.`
       : null,
   };
 }

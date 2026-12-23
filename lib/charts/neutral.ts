@@ -78,7 +78,8 @@ export function neutralSpec(spec: ChartSpec): ChartSpec {
     case 'waffle':
       return { ...base, parts: categoryTones(base.parts) };
     case 'big':
-      return { ...base, plain: true, compare: base.compare?.map((c) => ({ ...c, tone: 'ink' as Tone })) };
+      return { ...base, plain: true, // A bar of all finishes beside one group's is the ground the group is read on, so it takes the context grey.
+        compare: base.compare?.map((c) => ({ ...c, tone: (/^All\b/.test(c.label) ? 'quiet' : 'ink') as Tone })) };
     case 'flow':
       return { ...base, highlight: undefined };
     case 'strip':

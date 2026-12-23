@@ -133,7 +133,7 @@
 .effect-row-head b { font-size: 1.0625rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 .effect-row.is-signal .effect-row-head b { color: var(--signal-ink); }
 .effect-track { position: relative; height: 26px; }
-.effect-bar { position: relative; display: block; height: 100%; background: var(--mark-quiet); }
+.effect-bar { position: relative; display: block; height: 100%; background: var(--context); }
 .effect-row.is-signal .effect-bar { background: var(--signal); }
 .effect-range { position: absolute; top: 12px; height: 2px; background: var(--ink); }
 .effect-range::before, .effect-range::after { content: ""; position: absolute; top: -6px; width: 2px; height: 14px; background: var(--ink); }

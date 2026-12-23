@@ -36,13 +36,13 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
   // Every finish as 99 finishes: the 1st to the 99th percentile of all finishes.
   const centiles = (g: typeof FINISH_GROUPS[number]) => percentileMinutes(summary.bins.map((b) => ({ minute: b.minute, n: b[g] })), groups[g].total);
   const minutes = centiles('all');
-  // Each of the 99 dots is a hundredth of the field, said as a count (to the nearest hundred) in the key; the median's
+  // Each of the 99 dots is a hundredth of the field, said with its count (to the nearest hundred) in the title over the plot; the median's
   // tick stands at the median itself, the opener's figure, not at its column's centre.
   const each = Math.round(groups.all.total / 100 / 100) * 100;
   const under = groups.all.under.find((u) => u.minute === hourMark)?.share;
   const over = title.guard && under !== undefined ? pct(1 - under) : null;
   const layer = { minutes, over: over ? { minute: hourMark, text: [over, `over ${hm(hourMark)}`] as [string, string] } : null,
-    mark: { index: 49, text: 'Median', at: medianAll }, each: `Each dot ≈ ${count(each)} finishes` };
+    mark: { index: 49, text: 'Median', at: medianAll } };
   const dLo = Math.floor(minutes[0] / 30) * 30;
   const dHi = Math.ceil(minutes[98] / 30) * 30;
   const dotTicks = [];
@@ -99,7 +99,7 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
         figure={median.figure ? { ...median.figure } : undefined} fallback={!median.guard}
         unitLine={<>{median.key}{middle.guard ? <span className="unit-more">{plain(sentenceOf(middle))}</span> : null}</>}
         instrument={(
-          <PercentileDots layer={layer} domain={[dLo, dHi]} ticks={dotTicks} axisTitle="99 finishes, one at each percentile, by finish time"
+          <PercentileDots layer={layer} domain={[dLo, dHi]} ticks={dotTicks} axisTitle={`Finish times. Each dot is about 1 in 100 finishes, some ${count(each)}.`}
             label={`99 finishes, one at each percentile from the 1st to the 99th. ${over ? `${over} of all finishes took ${hm(hourMark)} or longer; the` : 'The'} median is ${hm(minutes[49])}, and the middle half ran from ${hm(minutes[24])} to ${hm(minutes[74])}.`} />
         )} />
 
@@ -115,7 +115,7 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
           clock: a median at 3:59:56 is "3:59", never a rounded "4:00". */}
       <Beat id="by-race" track="chapter-2" label="Course by course" title={byRace} dek="Each course’s median across its editions, three or more.">
         <DotStrip items={drawn.map((c) => ({ id: c.city, label: c.city, value: c.median_s, display: finishMinute(c.median_s), detail: count(c.finishes) }))}
-          domain={[t0, t1]} ticks={stripTicks} readoutKey="Finishes" readoutUnit="median finish" hint="Choose a dot to read its course." mdScale={1.4} headroom={28} keepEnds
+          domain={[t0, t1]} ticks={stripTicks} readoutKey="Finishes" readoutUnit="median finish" hint="Choose a dot to read its course." mdScale={1.4} headroom={32} namePicks signalEnds={byRace.guard}
           axisTitle="Median finish time, one dot for each course"
           label={`Median finish of ${drawn.length} courses with three or more editions, ranked; choose a dot to read it`} />
         <HalfWay className="story-way" lead="Ran a half?">The half marathon</HalfWay>

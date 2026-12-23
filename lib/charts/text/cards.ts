@@ -53,7 +53,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
 
   // Pacing
   'same-20k-different-finish': (v) => ({ sentence: `at the finish after a first 5K ${pct(n(v.cut))}+ quicker than the pace to 20K that followed, on the same 20K split.` }),
-  'second-20k-rarely-quicker': () => ({ sentence: 'of finishes ran 20–40K quicker than 0–20K.' }),
+  'second-20k-rarely-quicker': () => ({ sentence: 'of finishes ran the second 20K quicker than the first.' }),
   'two-ways-to-run-359': () => ({ sentence: 'than their own average pace for the first 15K: finishes of 3:59 with a sustained slowdown.', wide: { yTitle: 'slower', notes: [] },
     // A band under the lowest point holds its label, clear of the axis.
     plot: (spec) => (spec.form === 'lines' ? { ...spec, y: { ...spec.y, min: -0.26 } } : spec) }),
@@ -105,7 +105,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'ahead-at-20k-gone-by-40k': (v) => ({ figure: big(`${mins(v.peak)}`, 'minutes ahead'), sentence: `of even 4:00 pace at ${v.peak_mat}: the typical 3:59 finish.`,
     // The names under the even-pace line keep a band of their own over the axis; the small card leaves 40K to the drawing.
     wide: { notes: [0, 2, 3] },
-    plot: (spec) => (spec.form === 'lines' ? { ...spec, y: { ...spec.y, min: -190 }, notes: spec.notes?.map((note) => (note.text === 'median {v}' ? { ...note, text: '{v}' } : note.text === 'middle half' ? { ...note, y: 312 } : note)) } : spec) }),
+    plot: (spec) => (spec.form === 'lines' ? { ...spec, y: { ...spec.y, min: -190 }, notes: spec.notes?.map((note) => (note.text === 'median {v}' ? { ...note, text: '{v}' } : note)) } : spec) }),
   'front-settles-early': (v) => ({ sentence: `of mid-field finishes were already near their final place at 20K. By 35K, ${pct(n(v.d35))} were.` }),
   'same-second-different-20k': () => ({ sentence: 'apart at 20K: the median for two finishes recorded in the same second of one race.' }),
   'three-hour-crowd-at-20k': () => ({ sentence: 'finishes were on 2:59 splits than on 3:00 splits at 20K, long before the line.' }),
@@ -127,7 +127,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'sub-3-not-only-for-the-young': (v) => ({ sentence: `of men’s finishes under 3:00 came at age 40 or older, ${six(v)}.`, wide: { yTitle: '' } }),
   'women-beat-the-median-man': () => ({ sentence: 'of women’s finishes beat the median men’s finish, in the typical edition.' }),
   'new-york-2006-vs-2025': (v) => ({ figure: big(pct(n(v.b53))), sentence: `of New York’s finishes at 53 or older were women’s in 2025, about double the ${pct(n(v.a53))} of 2006.` }),
-  'gap-widest-at-the-front': (v) => ({ figure: big(pct(n(v.front), 1), 'slower'), sentence: 'than men’s: women’s finishes at the 5th percentile of a typical edition.' }),
+  'gap-widest-at-the-front': (v) => ({ figure: big(pct(n(v.front), 1), 'slower'), sentence: 'than men’s: women’s finishes, 5% of the way into the field of a typical edition.' }),
   'younger-finishes-slowed-more': (v) => ({ sentence: `of men’s 4:00–4:30 finishes at ages 70–79 had a sustained slowdown. Under 30, ${pct(n(v.young))} did.`,
     // The first share stands over its point and the last over the line's name, in the line's colour.
     plot: notes((note) => (note.value === undefined ? note : { ...note, tone: 'signal', anchor: 'start', dx: note.x === 0 ? 4 : 6, dy: note.x === 0 ? -12 : -13 })) }),
@@ -150,7 +150,9 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   'five-races-in-same-share': (v) => (pct(n(v.first), 1) === pct(n(v.fifth), 1)
     ? { figure: { big: 'The same share', words: true }, sentence: `of first and of fifth finishes had a sustained slowdown, ${pct(n(v.fifth), 1)} of each, in records linked by name.` }
     : { sentence: `of fifth finishes had a sustained slowdown, against ${pct(n(v.first), 1)} of first ones, in records linked by name.` }),
-  'new-york-got-younger': (v) => ({ sentence: `of New York’s finishes had a recorded age under 30 in 2025, up from ${pct(n(v.u06))} in 2006.` }),
+  'new-york-got-younger': (v) => ({ sentence: `of New York’s finishes had a recorded age under 30 in ${n(v.y1)}, up from ${pct(n(v.u0))} in ${n(v.y0)}.`,
+    // The last 60+ figure sits closer under its dot, clear of the axis.
+    plot: notes((note, i) => (i === 3 ? { ...note, dy: 18 } : note)) }),
   'women-at-the-front-grew': (v) => ({ sentence: `of Berlin’s finishes under 3:30 were women’s in ${v.y1}, up from ${pct(n(v.first), 1)} in ${v.y0}.`,
     plot: notes((note, i) => (i === 0 ? { ...note, dy: -9 } : note)) }),
   'quicker-finishes-more-repeatable': (v) => ({ sentence: 'of finishes after one under 3:00 came within 2% of it, in records linked by name.' }),

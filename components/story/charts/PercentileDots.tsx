@@ -24,8 +24,6 @@ export type DotLayer = {
   /** The named dot (the median) and its label, in ink; `at` is its true value, where its tick stands (a dot sits at its
    *  column's centre, a few px from the value it stands for, and the ruler above names the same value). */
   mark: { index: number; text: string; at?: number };
-  /** What one dot stands for, in the key ("Each dot ≈ 38,700 finishes"). */
-  each?: string;
 };
 
 /** Dot radius and stack step, px, and the narrowest plot width each size is drawn at (labels are placed for it). */
@@ -114,7 +112,6 @@ export default function PercentileDots({ layer, domain, ticks, label, values, ax
   return (
     <ChartFrame className="percentile-dots" label={label} height={heightOf('phone')} heightMd={heightOf('wide')}
       plot={plot} axis={<Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} />} axisTitle={axisTitle}
-      keys={layer.each ? [{ label: layer.each, mark: 'none' }] : undefined}
       values={values} />
   );
 }

@@ -56,7 +56,10 @@
 .viz-frame .l-quiet { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5; stroke-linejoin: round; }
 .viz-frame .l-signal { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .viz-frame .l-dash { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 4 4; }
-.viz-frame .a-silhouette { fill: var(--fill-quiet); }
+/* The one context grey of bars and areas, --context (December 23, 2026: a histogram in a paler fill with a darker outline,
+   columns in the mark itself and chart bars in a tint of it were three greys): opaque, so no gridline shows through. The
+   scale, the printed values and the table carry the reading; a dot or a line, which has only itself, keeps --mark-quiet. */
+.viz-frame .a-silhouette { fill: var(--context); }
 .viz-frame .a-edge { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5; stroke-linejoin: round; }
 /* A band's two strengths: --band-wash, and --band-wash-thin where it rests on few finishes (LineProfile band.faint), so a
    noisy edge stays quiet; a chart may set both (the half profile does, for contrast in dark mode). The stretch between
@@ -75,6 +78,7 @@
 /* Marks drawn as shapes */
 .viz-frame .m-quiet { fill: var(--fill-quiet); stroke: var(--mark-quiet); stroke-width: 1.5; }
 .viz-frame .m-context { fill: var(--mark-quiet); }
+.viz-frame rect.m-context, .viz-frame rect.m-quiet { fill: var(--context); stroke: none; }
 .viz-frame .m-ink { fill: var(--ink); }
 .viz-frame .m-signal { fill: var(--signal); }
 .viz-frame .histo-tower { stroke: var(--paper); stroke-width: 0; }
@@ -137,7 +141,7 @@
 .viz-frame .viz-key-mark.is-band { width: 18px; height: 10px; border-radius: 2px; background: var(--fill-quiet); box-shadow: inset 0 0 0 1.5px var(--mark-quiet); }
 .viz-frame .viz-key-mark.is-band.is-signal { background: var(--signal-wash); box-shadow: inset 0 0 0 1px var(--signal); }
 .viz-frame .viz-key-mark.is-band.is-quiet { background: var(--paper-sunk); box-shadow: none; }
-.viz-frame .viz-key-mark.is-rest { background: var(--mark-quiet); box-shadow: none; }
+.viz-frame .viz-key-mark.is-rest { background: var(--context); box-shadow: none; }
 /* A LineProfile wash keyed with the plot's own fill and strength (no edge: the plot's wash has none). */
 .viz-frame .viz-key-mark.is-wash, .viz-frame .viz-key-mark.is-wash-thin { position: relative; width: 18px; height: 10px; border-radius: 2px; background: none; box-shadow: none; }
 .viz-frame .viz-key-mark.is-wash::before, .viz-frame .viz-key-mark.is-wash-thin::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); opacity: var(--band-wash, .1); }
@@ -247,10 +251,10 @@
 .viz-frame.share-bar .share-bar-swatch { flex: none; width: 10px; height: 10px; }
 /* Labels under: a thin data bar, each segment named under its own end (the first at the left, the last at the right). */
 .viz-frame.share-bar.is-under .share-bar-track { height: 12px; }
-.viz-frame.share-bar.is-under .is-quiet { background: var(--mark-quiet); box-shadow: none; }
+.viz-frame.share-bar.is-under .is-quiet { background: var(--context); box-shadow: none; }
 /* The reader's own share in ink (a ring or ink is you; orange is a reading): the rest is the quiet fill. */
 .viz-frame.share-bar .is-ink { background: var(--ink); color: var(--paper); }
-.viz-frame.share-bar.is-each .is-quiet { background: var(--mark-quiet); box-shadow: none; }
+.viz-frame.share-bar.is-each .is-quiet { background: var(--context); box-shadow: none; }
 .viz-frame.share-bar .share-bar-each { display: flex; gap: 2px; margin: 8px 0 0; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
 .viz-frame.share-bar .share-bar-each > span { flex-basis: 0; display: flex; justify-content: flex-end; min-width: 2px; }
 .viz-frame.share-bar .share-bar-each > span:first-child { justify-content: flex-start; }
@@ -327,8 +331,8 @@
 .viz-frame .column-foot { stroke: none; }
 .viz-frame .ref-line.is-signal { stroke: var(--signal); stroke-width: 1.5; }
 /* A quiet column is drawn as the ink and signal ones are, flat and square on the baseline (December 22, 2026: its edge
-   had rounded the feet and run under the baseline), in the quiet mark itself, 3:1 on the paper without an edge. */
-.viz-frame .column.m-quiet { fill: var(--mark-quiet); stroke: none; }
+   had rounded the feet and run under the baseline), in the one context grey. */
+.viz-frame .column.m-quiet, .viz-frame .column.m-context { fill: var(--context); stroke: none; }
 
 /* ---------- Steppers: previous and next mark (components/viz/Steppers.tsx) ---------- */
 .readout-steps { flex: none; display: inline-flex; gap: 8px; }
@@ -434,8 +438,7 @@
 /* Context bars stand back on the page and the one comparator takes full ink (the spec's drawing s4); the image keeps
    the series' softer comparator and its full context tone. */
 /* Opaque, so no gridline shows through a bar. */
-.cframe .cx rect.tf-quiet { fill: var(--mark-quiet); }
-@supports (color: color-mix(in srgb, red, blue)) { .cframe .cx rect.tf-quiet { fill: color-mix(in srgb, var(--mark-quiet) 62%, var(--paper)); } }
+.cframe .cx rect.tf-quiet { fill: var(--context); }
 .cframe .cx rect.tf-ink { fill: var(--ink); }
 /* The evidence badge in a frame's kicker row is a 44 px target in its own box, not only in its hit area. */
 .frame-head a.evidence-badge { display: inline-flex; align-items: center; min-height: 44px; }
@@ -478,6 +481,7 @@
   .frame-act .frame-glyph { margin-left: 10px; }
   .frame-act .frame-down { margin-left: 8px; }
   .page-acts > .frame-act, .page-acts > .frame-act ~ .share-row { grid-area: 1 / 1; }
+  .page-acts > .frame-act ~ .share-row { justify-self: end; }
   .cframe-wrap > .frame-table { grid-column: 2; grid-row: 6; }
 }
 /* An analysis's table folds inside its answer, so its row and the verbs are two elements; from 900 px, while the fold is

@@ -138,8 +138,26 @@ export function yLabelBoxes(a: Axis, ticks: number[], at: (v: number) => number,
   });
 }
 
-export function Notes({ notes, px, ctx, avoid }: {
+/**
+ * A note's baseline clear of the horizontal lines behind it (gridlines and reference lines, `ys`): a line of its text
+ * never shares a height with one, which read as struck through (December 23, 2026: "+0:45 at 40K" on the dashed 4:00
+ * line of chart 14, "minute before" on a gridline of chart 1). A note under its mark steps down past the line, any other up.
+ */
+export function clearOfLines(base: number, dy: number, lines: number, ys: number[]): number {
+  let y = base;
+  for (let pass = 0; pass < 6; pass++) {
+    const hit = ys.find((g) => Array.from({ length: lines }, (_, k) => y + k * 17).some((t) => g > t - T.note + 1 && g < t + 4));
+    if (hit === undefined) return y;
+    const under = Array.from({ length: lines }, (_, k) => y + k * 17).findIndex((t) => hit > t - T.note + 1 && hit < t + 4);
+    y = dy >= 12 ? hit + T.note - under * 17 : hit - 5 - (lines - 1) * 17;
+  }
+  return base;
+}
+
+export function Notes({ notes, px, ctx, avoid, rules }: {
   notes?: Note[]; px: (n: Note) => [number, number] | null; ctx: Ctx;
+  /** The heights of the horizontal lines behind the notes, on a chart's page: no note sits on one (clearOfLines). */
+  rules?: number[];
   /** Text the notes must stay clear of (the value labels on the gridlines): a note that would touch one slides past it. */
   avoid?: Avoid[];
 }) {
@@ -151,9 +169,9 @@ export function Notes({ notes, px, ctx, avoid }: {
         if (!p) return null;
         const [x, y] = p;
         let tx = x + (n.dx ?? 0);
-        const ty = y + (n.dy ?? -10);
         const text = n.value !== undefined && n.fmt ? n.text.replace('{v}', fmt(n.value, n.fmt, ctx.units)) : n.text;
         const lines = text.split('\n');
+        const ty = ctx.page && rules?.length ? clearOfLines(y + (n.dy ?? -10), n.dy ?? -10, lines.length, rules) : y + (n.dy ?? -10);
         const anchor = n.anchor ?? 'middle';
         // On a card no note runs past the drawing's right edge, the card's margin.
         if (!ctx.page) { const w = Math.max(...lines.map((l) => tw(l, T.note, 'i600'))); tx = Math.min(tx, widthOf(ctx) - 2 - (anchor === 'start' ? w : anchor === 'middle' ? w / 2 : 0)); }
@@ -172,8 +190,11 @@ export function Notes({ notes, px, ctx, avoid }: {
         }
         // On a chart's page a note in ink names the comparison mark, so it reads in full ink beside the signal's label.
         const cls = `cx-note${n.tone === 'signal' ? ' is-signal' : n.tone === 'quiet' ? ' is-quiet' : n.tone === 'ink' && ctx.page ? ' is-strong' : ''}`;
+        // A note about a stretch of the plot has a bracket over it, or under it where the note stands below the marks.
+        const span = n.span && [px({ ...n, x: n.span[0] })![0], px({ ...n, x: n.span[1] })![0]];
         return (
           <g key={i}>
+            {span ? <path className={`cx-bracket${n.tone === 'signal' ? ' is-signal' : ''}`} d={(n.dy ?? 0) > 0 ? `M${r1(span[0])} ${r1(y + 8)}v6H${r1(span[1])}v-6` : `M${r1(span[0])} ${r1(y - 8)}v-6H${r1(span[1])}v6`} /> : null}
             {n.leader && n.to !== undefined
               ? <line className={`cx-leader${n.tone === 'signal' ? ' is-signal' : ' is-ink'}`} x1={r1(x)} x2={r1(x)} y1={r1(ty + (lines.length - 1) * 17 + 5)} y2={r1((px({ ...n, y: n.to })?.[1] ?? y) - 3)} />
               : n.leader ? <line className={`cx-leader${n.tone === 'signal' ? ' is-signal' : ''}`} x1={r1(x)} y1={r1(y)} x2={r1(tx)} y2={r1(ty + (n.dy !== undefined && n.dy > 0 ? -T.note + 2 : 4))} /> : null}

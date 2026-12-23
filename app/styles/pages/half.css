@@ -13,7 +13,7 @@
 /* No figure stands between the line and the chart, so the rule that would part them goes too. */
 .half-page .story-hero-beat .reading-rule { display: none; }
 .half-page .story-hero-beat .reading.is-stacked .reading-main { margin-top: var(--s-6); }
-.half-page .reading-instrument > .share-row { margin-top: var(--s-4); }
+.half-page .reading-instrument > .page-acts { margin-top: var(--s-4); }
 
 /* ---------- The half's tools, under the opening chart ---------- */
 /* The half's tools as plain rows (the tool pages' handoff rows, components/tools/Handoffs.tsx, whose sheet is the tools
@@ -43,9 +43,11 @@
    gives each name a line of its own, the two shares move up beside the city's name (the dense flow puts each row's value
    in the hole its label leaves) and the track takes the whole width below them. */
 .half-cities .viz-frame.dumbbell .dumbbell-rows, .half-cities .viz-frame.dumbbell .dumbbell-axis { grid-template-columns: 5.25rem minmax(0, 1fr); }
-/* Your time: the needle stops on every published mark, so the axis carries no detent dots (they read as data points),
-   and the ring on the axis with its needle is the one mark of where the reader is (no second ring on the curve). */
-.half-page .viz-frame.cdf .scrub-detents, .half-page .viz-frame.cdf .scrub-dot { display: none; }
+/* Your time: the needle stops on every published mark, so the axis carries no detent dots (they read as data points).
+   The reader's place is the open ring on the curve, as on the stories' curves (December 23, 2026), and the needle's foot;
+   the share the heading names keeps its orange dot. */
+.half-page .viz-frame.cdf .scrub-detents { display: none; }
+.half-page .viz-frame.cdf .scrub-dot { visibility: visible; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: transparent; }
 @container (max-width: 299.98px) {
   .half-cities .viz-frame.dumbbell .dumbbell-rows { grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row dense; }
   .half-cities .viz-frame.dumbbell .dumbbell-label { grid-column: 1; }

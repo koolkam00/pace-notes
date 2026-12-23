@@ -343,7 +343,7 @@ if (hasOut) {
     if (!file) continue;
     const head = opener(fs.readFileSync(file, 'utf8'));
     const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(head);
-    const em = h1 && /<em>([\s\S]*?)<\/em>/.exec(h1[1]);
+    const em = h1 && /<em(?:\s[^>]*)?>([\s\S]*?)<\/em>/.exec(h1[1]);
     if (!em) continue;
     const accent = textOf(em[1]).match(NUMBER) || [];
     const after = head.slice(head.indexOf(h1[0]) + h1[0].length);

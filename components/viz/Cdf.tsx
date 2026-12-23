@@ -14,7 +14,9 @@ import { REF_WIDTH, textWidth } from './labels';
  */
 export type CdfPoint = { x: number; share: number };
 
-export default function Cdf({ points, you, youLabel = 'You', ticks, scrub, label, values, height = 200, heightMd = 260, axisTitle }: {
+export default function Cdf({ points, you, youLabel = 'You', ticks, scrub, label, values, height = 200, heightMd = 260, axisTitle, reading }: {
+  /** The x the heading names: an orange dot on the curve that stays while the needle moves. */
+  reading?: number;
   /** The value axis in words, between the readout and the plot. */
   axisTitle?: string;
   points: CdfPoint[]; you?: number;
@@ -25,6 +27,7 @@ export default function Cdf({ points, you, youLabel = 'You', ticks, scrub, label
   const x = linear([points[0].x, points[points.length - 1].x]);
   const y = yScale(0, 1, { top: 0.06 });
   const you_ = you === undefined ? null : points.reduce((b, p) => (Math.abs(p.x - you) < Math.abs(b.x - you) ? p : b));
+  const read_ = reading === undefined ? null : points.find((p) => p.x === reading) ?? null;
   // Paint order: the baseline and the gridlines first, then the curve over them, so where the curve runs along the
   // baseline (the first minutes of the scale) it reads as one solid line, not a light core between two dark edges
   // (round 4 review, October 30, 2026: the baseline was drawn over it).
@@ -39,6 +42,7 @@ export default function Cdf({ points, you, youLabel = 'You', ticks, scrub, label
       <svg className="viz-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">
         <path className="l-ink" d={linePath(points.map((p) => [x(p.x), y(p.share)]))} />
       </svg>
+      {read_ ? <circle className="m-signal is-reading" cx={pc(x(read_.x))} cy={pc(y(read_.share))} r={5.5} /> : null}
       {you_ ? (
         <g>
           {/* The visitor's own time is an orange ring ("You"); a page's example time is an ink ring with its name, so the

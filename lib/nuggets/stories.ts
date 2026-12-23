@@ -627,10 +627,9 @@ export function holdsUnmaskFrom(o: Pick<Demographics['overall'], 'pooled_women_b
     id: 'holds.unmask', page: '/stories/who-holds-pace#unmask', denominator: 'demographics',
     values: { pooled_women: o.pooled_women_block, pooled_men: o.pooled_men_block, women: o.women_block, men: o.men_block, pooled_gap: pooled, matched_gap: matched, ratio: r },
     guard: pooled > 0 && matched > 0 && r >= 2,
-    // One clause that names its measure and its number (round 6: "the gap was three times as wide" switched from the
-    // opener's sustained-slowdown shares to second-20K slowing without saying so): the matched gap, in points, from the
-    // same unrounded value as its bars' label (pointsApart). The ratio to the gap over all finishes is the beat's dek.
-    headline: `Like for like, recorded men’s second 20K slowed *${(Math.round(Math.abs(matched) * 10) / 10).toFixed(1)} points* more.`,
+    // The two bars' own figures (December 23, 2026: "5.6 points more" asked a first-time reader to subtract); the gap
+    // between them is the bracket's label, and what is compared is the beat's dek and the bars' title.
+    headline: `At the same finish time, recorded men slowed *${o.men_block.toFixed(1)}%*, women ${o.women_block.toFixed(1)}%.`,
     fallback: `Second 20K against the first, pooled: women ${signed(o.pooled_women_block)}%, men ${signed(o.pooled_men_block)}%. Same race and finish minute: ${signed(o.women_block)}% and ${signed(o.men_block)}%.`,
     figure: null,
   };
@@ -652,7 +651,8 @@ export function holdsGhostFrom(bands: Pick<Demographics['bands'][number], 'label
     // The selection is the frame and the gap the finding: these finishes share a finish band, so their meeting at the
     // line is true by construction and is never told as a result (round 5: "then gave it all back" read as one). The
     // guard (`together`) keeps the band one whose two groups finished within 30 seconds of each other.
-    headline: b ? `At ${matLabel(mats[k])}, recorded men running ${b.label} were *${minSec(gap)}* ahead.` : '',
+    // Told from the women's side, as the chart's title, scale and readout are (December 23, 2026), in twelve words; the chart's title says behind whom.
+    headline: b ? `At ${matLabel(mats[k])}, women finishing in ${b.label} were *${minSec(gap)}* behind.` : '',
     fallback: b ? `Finishing in ${b.label}: recorded men and women, mat by mat.` : 'Recorded men and women, mat by mat.',
     figure: null,
   };

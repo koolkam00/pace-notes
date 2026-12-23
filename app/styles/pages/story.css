@@ -14,10 +14,14 @@
 .story-hero-beat .reading.is-stacked .reading-instrument { max-width: var(--measure-figure); }
 @media (max-width: 899.98px) { .story-hero-beat .reading-instrument { max-width: none; } }
 .story-hero-beat .reading-instrument > .viz-frame { margin: 0; }
-/* Beside the figure, a small instrument stands at the figure's middle. */
-@media (min-width: 900px) { .story-hero-beat .reading:not(.is-stacked) .reading-main { align-self: center; } }
+/* Beside the figure, the instrument's title starts level with the figure's top (December 23, 2026: centred, it began at a
+   height of its own). */
+@media (min-width: 900px) { .story-hero-beat .reading:not(.is-stacked) .reading-main { align-self: start; } }
 /* An opener whose instrument is its figure (a readout, a chart): it follows the hairline at one gap, 32 px. */
 .story-hero-beat .reading-rule + .reading-main { margin-top: var(--s-2); }
+/* A story that opens on its chart: 16 px from the rule to the chart's title (December 23, 2026: 48 px of nothing). */
+.story-hero-beat .reading.is-stacked .reading-rule { margin-bottom: 0; }
+.story-hero-beat .reading.is-stacked .reading-rule + .reading-main { margin-top: var(--s-4); }
 .story-hero-beat .viz-frame.is-hero .readout-value { font-size: var(--t-figure-l); line-height: .95; }
 .story-hero-beat .viz-frame.is-hero .readout-unit { font-size: 1rem; font-weight: 500; }
 .story-hero-beat .readout-note { margin: 0 0 var(--s-5); max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
@@ -69,7 +73,7 @@
 /* ---------- The six types, beside the pacing-types reading ----------
    One column on a phone, so "Fast-start fader" keeps its line beside its share; three from 600 px, two beside the
    figure from 900 px. */
-.type-legend { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 16px; max-width: 20rem; margin: 0; padding: 0; list-style: none; }
+.type-legend { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
 .type-legend li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: var(--t-small); line-height: 1.25; color: var(--ink-2); }
 .type-legend li span { min-width: 0; }
 /* What the shape looks like, under its name (lib/pacing-type.ts TYPE_LOOKS, the course pages' words). */
@@ -109,18 +113,42 @@
 .viz-frame .era-mean-text { fill: var(--ink-3); }
 .viz-frame .era-mean-text.is-signal { fill: var(--signal-ink); }
 
-.viz-frame .river-stream { fill: var(--fill-quiet); stroke: var(--mark-quiet); stroke-width: 1; }
-.viz-frame .river-seam { fill: none; stroke: var(--mark-quiet); stroke-width: 1; }
+.viz-frame .river-stream { fill: var(--context); }
+.viz-frame .river-seam { fill: none; stroke: var(--paper); stroke-width: 1; }
 .viz-frame .river-on { fill: var(--signal); stroke: var(--paper); stroke-width: 1; }
 /* The named stream's name and share stand on its own orange, in the dark ink in both themes (4.7:1 on it or better). */
 .viz-frame .river-end.is-on { fill: var(--night); }
 .viz-frame .river-end { font-family: var(--sans); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; fill: var(--ink); }
 /* The other streams' one name, on a halo of their own fill, so no seam runs through it. */
-.viz-frame .river-other { paint-order: stroke; stroke: var(--fill-quiet); stroke-width: 5px; stroke-linejoin: round; font-family: var(--sans); font-size: 13px; font-weight: 500; fill: var(--ink); }
+.viz-frame .river-other { paint-order: stroke; stroke: var(--context); stroke-width: 5px; stroke-linejoin: round; font-family: var(--sans); font-size: 13px; font-weight: 500; fill: var(--ink); }
 
 /* The waffle sits on the column's left edge like every other figure on a story, not centred in it. */
 .story-beat .viz-frame.waffle .viz-plot { margin-inline: 0; }
 
+/* Thin bars from one zero (components/story/charts/ShareBars.tsx): the name over the bar, the value at its end. */
+.viz-frame.share-bars .viz-plot { height: auto; }
+.share-bars-rows { display: grid; gap: var(--s-4); }
+.share-bars-row { display: grid; gap: 6px; }
+.share-bars-name { font-size: var(--t-small); font-weight: 600; line-height: 1.3; color: var(--ink); }
+.share-bars-track { display: flex; align-items: center; gap: 10px; }
+.share-bars-track i { flex: none; height: 16px; background: var(--ink); }
+.share-bars-track b { font-size: 1.0625rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
+.share-bars-row.is-signal .share-bars-name { color: var(--signal-ink); }
+.share-bars-row.is-signal i { background: var(--signal); }
+.share-bars-row.is-quiet .share-bars-name { color: var(--ink-2); font-weight: 500; }
+.share-bars-row.is-quiet i { background: var(--context); }
+
+/* A course strip that names its picks (DotStrip `namePicks`): the picked dot's name over its ring, the two ends in the
+   signal inside an open ring, and an end's name away while the picked one would touch it. */
+.viz-frame.dot-strip .pick-label { visibility: hidden; }
+.viz-frame.dot-strip .scrub .pick-label.is-under { visibility: visible; }
+.viz-frame.dot-strip.names-picks .scrub-ring { width: 19px; height: 19px; margin: -9.5px 0 0 -9.5px; background: transparent; box-shadow: none; }
+@supports selector(:has(a)) {
+  .dot-strip.names-picks:has(.pick-label.is-under.over-lo) .strip-end.is-lo, .dot-strip.names-picks:has(.pick-label.is-under.over-hi) .strip-end.is-hi { visibility: hidden; }
+  @media (min-width: 900px) {
+    .dot-strip.names-picks:has(.pick-label.is-under.over-lo:not(.over-lo-md)) .strip-end.is-lo, .dot-strip.names-picks:has(.pick-label.is-under.over-hi:not(.over-hi-md)) .strip-end.is-hi { visibility: visible; }
+  }
+}
 
 /* The field as 99 finishes and the eras' two rows: phone dots, and from 900 px larger dots across the story's measure.
    The course-by-course strip grows its dots with its taller plot (DotStrip mdScale) the same way. */
@@ -144,12 +172,12 @@
 .pair-bar-label { align-self: center; font-size: var(--t-small); color: var(--ink-2); }
 .pair-bar-track { position: relative; align-self: center; height: 24px; background: var(--paper-sunk); }
 .pair-bar-fill { position: absolute; inset: 0 auto 0 0; background: var(--ink); }
-.pair-bars-view:not(.is-highlight) .pair-bar-fill { background: var(--mark-quiet); }
+.pair-bars-view:not(.is-highlight) .pair-bar-fill { background: var(--context); }
 /* The comparison pair is the quiet ghost under the H2's pair: its name and values step back with its bars. */
 .pair-bars-view:not(.is-highlight) .pair-bars-name, .pair-bars-view:not(.is-highlight) .pair-bar-value { color: var(--ink-3); font-weight: 500; }
 .pair-bar-value { align-self: center; font-size: 1.0625rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); }
 .pair-bar-gaprow { grid-column: 2; position: relative; height: 26px; }
-.pair-bar-gap { position: absolute; top: 0; height: 6px; background: var(--mark-quiet); }
+.pair-bar-gap { position: absolute; top: 0; height: 6px; background: var(--context); }
 .pair-bar-gap-label { position: absolute; top: 10px; left: 0; text-align: right; font-size: var(--t-label); font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--ink-2); }
 .pair-bars-view.is-highlight .pair-bar-gap { background: var(--signal); }
 .pair-bars-view.is-highlight .pair-bar-gap-label { color: var(--signal-ink); }
@@ -179,7 +207,7 @@
 .which-bar-plot { position: relative; display: block; height: 150px; margin: 18px 0; }
 /* The average itself: one hairline across the row, a segment under each bar. */
 .which-bar-plot::before { content: ''; position: absolute; inset-inline: 0; top: var(--zero); height: 1px; background: var(--ink-3); }
-.which-bar-plot i { position: absolute; left: 50%; width: min(22px, 62%); min-height: 1px; transform: translateX(-50%); background: var(--mark-quiet); }
+.which-bar-plot i { position: absolute; left: 50%; width: min(22px, 62%); min-height: 1px; transform: translateX(-50%); background: var(--context); }
 .which-bar-plot b { position: absolute; inset-inline: -6px; padding: 2px 0; font-size: 12px; font-weight: 600; line-height: 14px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .which-bars .is-reading i { background: var(--signal); }
 .which-bars .is-reading b { color: var(--signal-ink); }
@@ -298,7 +326,7 @@
 .half-guess-more { max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 /* The opener's strip: the bar that holds half of the marathons, a step stronger than the generic band. */
 .viz-frame.half-over .ruler-track { fill: var(--rule-strong); }
-.viz-frame.half-over .ruler-shade { fill: var(--mark-quiet); }
+.viz-frame.half-over .ruler-shade { fill: var(--context); }
 .viz-frame .half-of-them { fill: var(--mark-quiet); opacity: .45; }
 /* Under the strip: the minutes over double grow with the half (the H1's typical value moves with it). */
 .half-ruler-note { margin: var(--s-2) 0 0; max-width: 34rem; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }

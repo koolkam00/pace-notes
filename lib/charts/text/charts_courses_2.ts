@@ -45,7 +45,7 @@ export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
     },
   },
   'cooler-mornings-more-even-pacing': {
-    title: 'On cooler mornings, more even pacing',
+    title: 'On warmer mornings, less even pacing',
     takeaway: (v) => ({
       guard: n(v.lower_clear) + n(v.same) === n(v.races) && n(v.lower_clear) >= 0.75 * n(v.races) && n(v.same) >= 1 && n(v.races) >= 10,
       headline: `In *${count(n(v.lower_clear))} of ${count(n(v.races))}* races compared, a smaller share of finishes held an even pace on warmer mornings than on cooler ones.`,
