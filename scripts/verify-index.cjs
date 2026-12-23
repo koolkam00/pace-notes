@@ -746,7 +746,8 @@ if (process.argv.includes('--build')) {
     const { countWord } = require('../lib/nuggets/format.ts');
     // 2026-12-22: each door is a name and a short line of what is behind it, its counts recounted here; the charts first.
     // 2026-12-23 (review round 4): the Courses door counts the races with a page, as the menu and the home row do; it gave
-    // the 804 marathons of the search on /courses, a second size for one place.
+    // the 804 marathons of the search on /courses, a second size for one place. Later the same day (review round 5) all
+    // three count the marathons, the number a visitor meets on arrival.
     const word = (n) => countWord(n).replace(/^./, (c) => c.toUpperCase());
     const { listedAnalyses } = require('../lib/chapters.ts');
     const D = {
@@ -757,7 +758,7 @@ if (process.argv.includes('--build')) {
       research: ['/research', 'Research', `The race, start to finish, in ${countWord(CHAPTERS.length)} chapters`],
       plan: ['/tools/plan', 'Plan a race', `Splits and a pace card on ${require('../lib/tools/plan-courses.ts').plannerCourses().length} courses`],
       runners: ['/runners', 'Find a runner', 'Look back at a race you ran'],
-      courses: ['/courses', 'Courses', `${JSON.parse(read('public/data/races/pages.json')).pages.length} races, year by year`],
+      courses: ['/courses', 'Courses', `${JSON.parse(read('public/data/races/directory.json')).races.length.toLocaleString('en-US')} marathons, year by year`],
       chooser: ['/tools/course-chooser', 'Course chooser', 'How your goal pace held up, course by course'],
       compare: ['/analyses/course-comparison', 'Compare the courses', 'Where finishes slowed, course beside course'],
     };

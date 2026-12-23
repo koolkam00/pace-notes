@@ -27,7 +27,7 @@ function storyNotes(file: string, slug: string): ReactNode[] {
     case 'finish-times.json': {
       const data = readInsight<StoryFile & { total_excess_hour_half_hour: number }>(file);
       return [
-        'Quarter-hour marks such as 2:45 and 3:45 sit inside neighbouring marks’ windows, so their smooth curves are less reliable.',
+        'Quarter-hour marks such as 2:45 and 3:45 sit inside neighboring marks’ windows, so their smooth curves are less reliable.',
         'The 40 km comparison is a reference, not a forecast or a measure of intent.',
         'Goals, pacers, pace bands and watches are not recorded. Bunching is consistent with round-number targets but cannot prove why anyone sped up.',
         'The smooth curve and the late-race comparison are fitted from the data, not outcomes any runner would have had.',
@@ -115,7 +115,7 @@ function storyNotes(file: string, slug: string): ReactNode[] {
         'Relative pace mixes terrain, field ability, weather and race behavior.',
         'The same-early-pace comparison weights each edition equally and draws only courses with at least 3 editions and 1,000 finishes in the band. Matching on early pace balances speed, not ability, goals or weather.',
         `The editions whose first 5 km looks inflated (${and([...new Set(data.shape_cohort.start_offset_editions.map((e) => e.city))])}) are left out of every shape statistic.`,
-        `Field size counts eligible finishes with all nine splits, not official finishers, and missing years include coverage gaps as well as cancellations.${getInsightsManifest().duplicate_edition_screen.length ? ' Copy editions are left out.' : ''}`,
+        `Field size counts eligible finishes with all nine splits, not official finishers, and missing years include coverage gaps as well as cancellations.${getInsightsManifest().duplicate_edition_screen.length ? ' An edition that repeats another’s results is left out.' : ''}`,
         `The before-and-after comparison weights each edition equally within 2015–2019 and 2022–2026 and uses the ${n(data.years.eras.high_coverage_courses.length)} courses whose editions in each period average at least ${Math.round(data.years.eras.coverage_rule * 100)}% of raw records eligible. Only the editions the source policy keeps count, so a course can rest on one or two race days in a period. Course mix, entry rules and eligibility shares changed too, so it describes the fields, not why they changed.`,
         'Recorded-gender gaps and changing eligibility shares affect some courses and years.',
         'The course pages use the same fingerprint and race-morning charts.',
