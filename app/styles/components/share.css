@@ -2,16 +2,15 @@
 
 .share-actions { display: grid; gap: 10px; }
 
-/* The share row of a chart, a story and a course page (the site-ten spec, section 6; components/share). On a phone two or
-   three verbs in one ruled strip across the column, under the table's row where there is one. From 900 px one ruled row of
-   52 px across the column: the table's words at its left and the verbs, plain words with air between them, at its right
-   end; the opened table stands under the row. A page with no table has the same row with the verbs from its left edge. A
-   verb alone (Copy link, on a page with no card in a browser with no share sheet) is a word with no strip round it: in
-   the table's row at the right end, else 48 px at the column's left edge. Until December 23, 2026 the verbs stood from
-   900 px in a boxed strip of 180 px cells under a full-width table row, and a lone verb kept a strip of its own: two
-   stacked stubs with two different rules (the site-ten review, round 4). */
+/* The share row, one form on every page (the site-ten spec, section 6; components/share, and a tool's Copy link,
+   components/tools/ui.tsx CopyLink). On a phone a ruled strip across the column, after the table's row where there is one:
+   two or three equal cells, or one across the column where Copy link is alone. From 900 px plain words at the column's
+   right end, in the table's row where there is one, else in a ruled 52 px row of their own; under a tool's panel the words
+   have no rules. A course page's stand in its night panel, on the way back's line (course.css). Until December 23, 2026 a lone verb
+   was a word at the left on one page, at the right over the table's row on another and underlined on a tool, and the row
+   of a page with no table began at the left (review round 5). */
 .share { margin: 0; }
-.share-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.share-row, .tool-share.tool-copy { display: grid; gap: 0; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .share-verb {
   display: flex; align-items: center; justify-content: center; min-height: 56px; min-width: 0; padding: 0 var(--s-2);
   border: 0; border-radius: 0; background: none; cursor: pointer;
@@ -25,20 +24,21 @@
 .share-verb[aria-disabled="true"] { color: var(--ink-3); cursor: default; }
 .share-verb:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 @media (hover: hover) { .share-verb:hover { background: var(--paper-raised); } }
-.tool-copy .share-verb { display: inline-flex; justify-content: flex-start; min-height: 48px; padding: 0; text-align: left; background: none; text-decoration: underline; text-decoration-color: var(--rule-strong); text-decoration-thickness: 1px; text-underline-offset: .3em; }
-.tool-copy .share-verb:hover { background: none; text-decoration-color: currentColor; }
-.tool-copy .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
+/* Copy link beside a tool's own button (components/tools/ui.tsx ShareBar): the word at the row's right end. */
+.share-bar > span.tool-copy { margin-left: auto; }
+span.tool-copy .share-verb { min-height: 48px; padding: 0; font-size: .9375rem; }
+@media (hover: hover) { span.tool-copy .share-verb:hover { background: none; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .25em; } }
+span.tool-copy .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
 /* The line under a runner record's row (components/runner/RaceShare.tsx): what the link and the image carry. */
 .share-note { margin: 10px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
-.share-row.is-lone { border: 0; justify-content: start; grid-auto-columns: auto; }
-.is-lone .share-verb { min-height: 48px; padding: 0; }
 @media (min-width: 900px) {
-  .share-row { justify-content: start; grid-auto-columns: auto; column-gap: var(--s-5); }
-  .share-row .share-verb { min-height: 52px; padding: 0; font-size: .9375rem; }
+  .share-row, .tool-share.tool-copy { justify-content: end; grid-auto-columns: auto; column-gap: var(--s-5); }
+  .tool-share.tool-copy { border: 0; }
+  :is(.share-row, .tool-copy) .share-verb { min-height: 52px; padding: 0; font-size: .9375rem; }
   .share-row .share-verb + .share-verb { border-left: 0; }
-  .share-row .share-verb:hover { background: none; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .25em; }
-  .share-row .share-verb:active { background: none; }
-  .share-row .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
+  :is(.share-row, .tool-copy) .share-verb:hover { background: none; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .25em; }
+  :is(.share-row, .tool-copy) .share-verb:active { background: none; }
+  :is(.share-row, .tool-copy) .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
   /* The table's row and the verbs are one row: they lie in one grid cell, the table's words first, the verbs last. */
   .frame-act ~ .share-row { z-index: 1; border-color: transparent; justify-self: end; }
 }

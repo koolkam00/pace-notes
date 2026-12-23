@@ -606,9 +606,9 @@ function SectionValues({ match, units, centre, hw, winText, refText, refTone }: 
   const { row, ref } = match;
   const showRef = ref !== null && !(centre === REF.c && hw === REF.hw);
   return (
-    <Values bare id="weather-match-sections-values" caption={`Median pace in each section against the same finishes’ 5–20K pace (positive is slower): mornings of ${winText}${showRef ? ` and ${refText}` : ''}`}>
+    <Values bare id="weather-match-sections-values" className="weather-match-sections" caption={`Median pace in each section against the same finishes’ 5–20K pace (positive is slower): mornings of ${winText}${showRef ? ` and ${refText}` : ''}`}>
       <table className="table">
-        <thead><tr><th scope="col">Section</th><th scope="col">Yours</th>{showRef ? <th scope="col">{refTone}</th> : null}</tr></thead>
+        <thead><tr><th scope="col">Section</th><th scope="col">Yours</th>{showRef ? <th scope="col">{refTone.replace(/ (mornings|window)$/, '')}</th> : null}</tr></thead>
         <tbody>
           {row.profile.map((v, i) => (
             <tr key={i}><th scope="row">{secName(i)}</th><td>{signedPct(v)}</td>{showRef ? <td>{signedPct(ref!.profile[i])}</td> : null}</tr>

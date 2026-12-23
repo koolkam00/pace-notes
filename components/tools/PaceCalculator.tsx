@@ -260,15 +260,15 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
                   <details className="tool-more pace-calculator-more no-print" open={diff !== 0 || undefined}>
                     <summary>A faster or slower second half</summary>
                     <div className="tool-more-body">
-                      <label className="pace-calculator-diff">
-                        <span>Second half</span>
-                        <select value={String(diff)} onChange={(e) => setQ({ diff: e.target.value })} aria-label="Second half faster or slower, in total">
+                      <div className="tool-field pace-calculator-diff">
+                        <label htmlFor="pace-calculator-diff">Second half</label>
+                        <select id="pace-calculator-diff" value={String(diff)} onChange={(e) => setQ({ diff: e.target.value })}>
                           {DIFFS.map((v) => <option key={v} value={v}>{v === 0 ? 'Even' : `${v < 0 ? 'Faster' : 'Slower'} by ${Math.abs(v) / 60} min`}</option>)}
                         </select>
-                      </label>
+                      </div>
                     </div>
                   </details>
-                  <Values id="pace-calculator-watch" caption={`If your watch reads the course long, the average pace it shows for ${formatDuration(seconds!, true)}`} count={5}>
+                  <Values id="pace-calculator-watch" label="If your watch reads long" caption={`The average pace it shows for ${formatDuration(seconds!, true)}`}>
                     <table className="table">
                       <thead><tr><th scope="col">Watch reads</th><th scope="col">Average it shows</th></tr></thead>
                       <tbody>

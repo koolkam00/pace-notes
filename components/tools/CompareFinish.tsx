@@ -280,7 +280,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
     try {
       const { renderCompareImage, saveCompareImage } = await import('@/lib/tools/compare-image');
       const blob = await renderCompareImage({
-        title: TITLE, kicker, none, bound: s.pct.bound, value: s.pct.value, sentence: of, faster: `${pctWords(s.rest)} faster`, slower: `${pctWords(s.pct)} slower`,
+        title: TITLE, time: clock(minute), none, bound: s.pct.bound, value: s.pct.value, sentence: `${of.slice(0, -1)} were slower than ${clock(minute)}.`, faster: `${pctWords(s.rest)} faster`, slower: `${pctWords(s.pct)} slower`,
         note: NOT_A_PREDICTION, dist, drawn: drawnOf(dist), minute,
       });
       next = (await saveCompareImage(blob)) ? 'done' : 'idle';

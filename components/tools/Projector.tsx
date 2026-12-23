@@ -645,8 +645,8 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
   const toResult = () => document.getElementById('projector-result')?.scrollIntoView({ block: 'start' });
 
   const prefOptions: { value: Pref; label: string }[] = [
-    { value: 'trend', label: 'The same pace and the same last 5K' }, { value: 'all', label: 'The same pace' },
-    ...(scope === 'all' || pref === 'women' || pref === 'men' ? [{ value: 'women' as Pref, label: 'The same pace, recorded as women' }, { value: 'men' as Pref, label: 'The same pace, recorded as men' }] : []),
+    { value: 'trend', label: 'Same pace and last 5K' }, { value: 'all', label: 'Same pace' },
+    ...(scope === 'all' || pref === 'women' || pref === 'men' ? [{ value: 'women' as Pref, label: 'Same pace, women' }, { value: 'men' as Pref, label: 'Same pace, men' }] : []),
   ];
 
   /* ---------- Results ---------- */

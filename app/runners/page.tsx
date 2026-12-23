@@ -51,16 +51,14 @@ export default function RunnersPage() {
   // Read at build time from the verified story manifest, so the page carries the copy editions and their counts, and the
   // race report's hashes, opening groups and pacing-type cohort.
   return <div className="runner-page">
-    <header className="runner-head"><h1 className="t-title">Find a runner</h1>
-      <p className="runner-dek">Look up any marathon or half finish by name and, where splits were recorded, see how the race was paced.</p></header>
-    <div className="runner-work">
       <RunnerSearch copyEditions={copyEditions()} report={reportData()} wet={wet} years={linkedYears()}
+        head={<header className="runner-head"><h1 className="t-title">Find a runner</h1>
+          <p className="runner-dek">Look up any marathon or half finish by name and, where splits were recorded, see how the race was paced.</p></header>}
         example={<ExampleRace />}
         starts={<nav className="runner-starts" aria-label="Start without a name"><ul className="runner-rows">
-          <li><Link className="runner-start" href="/tools/split-check"><b>Paste your splits</b><span>Have your 5K times? See where the race slowed.</span><Arrow /></Link></li>
+          <li><Link className="runner-start" href="/tools/split-check"><b>Split check</b><span>Paste your 5K times and see where the race slowed.</span><Arrow /></Link></li>
           <li><Link className="runner-start" href="/tools/compare"><b>Compare your finish</b><span>Only know the time? See where it sits.</span><Arrow /></Link></li>
         </ul></nav>} />
-    </div>
     <div className="chapter-end"><EndStrip /></div>
   </div>;
 }
