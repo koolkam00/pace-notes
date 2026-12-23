@@ -336,7 +336,7 @@ async function toolEdits(h) {
   // A result's next step is not an edit, on the tool it leaves or on the one it opens with the time filled in.
   await page.goto(SITE + '/tools/pace-calculator', { waitUntil: 'load' });
   await page.waitForTimeout(1200);
-  await page.locator('.tool-handoffs a:has-text("Plan this goal")').click();
+  await page.locator('.pace-calculator-door a:has-text("Plan a race at")').click();
   await page.waitForURL(/\/tools\/plan\?goal=\d:\d\d$/);
   const handedOn = page.url();
   await page.waitForTimeout(1500);

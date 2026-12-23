@@ -85,7 +85,7 @@ const CHECKS = {
   orphans: 'Every story and analysis page is linked from /research, and every other sitemap page from at least one other page',
   'hub-counts': 'A hub whose line counts its pages ("Ten stories, one finding each.") lists that many and says the same count in its meta description and og:description; the count in the title and descriptions of /analyses and in the label of its share card (the PNG\'s stamp) is the number of analyses it lists',
   'course-elevation': 'A course page names elevation in its title, description and their og/twitter copies exactly when it prints the route\'s climb; the title and descriptions of /courses count the rows it lists and the rows that print a climb, and a row prints a climb exactly when its course page does',
-  'home-form': "The home page's course list (#home-plan-course) has the planner's options (#plan-course), values and names in the same order",
+  'home-form': "The home page's course list (#home-plan-course) has the planner's options (#plan-course), values, names and groups in the same order",
   'title-brand': 'Every title ends " | Pace Notes", or names the brand itself, unless the suffix would take it past 60 characters (one rule for every page: courseTitle() and docs/SEO.md)',
   headers: 'vercel.json sends every address Referrer-Policy strict-origin, X-Content-Type-Options nosniff and the Permissions-Policy of scripts/lib/headers.cjs, which turns off only features no file in app/, components/ or lib/ uses and never clipboard-write or web-share',
   'methods-anchors': 'Every /methodology#<id> link (in the exported HTML, and as a literal in app/, components/ or lib/) and every #<id> link on /methodology names an element id on /methodology',
@@ -1271,14 +1271,15 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 (function checkHomeForm() {
   const options = (pagePath, id) => {
     const select = (byPath.get(pagePath)?.html ?? '').match(new RegExp(`<select\\b[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)</select>`, 'i'));
-    return select ? [...select[1].matchAll(/<option\b([^>]*)>([\s\S]*?)<\/option>/gi)].map((m) => `${attributes(`<option${m[1]}>`).value ?? ''}=${textOf(m[2])}`) : null;
+    // Each group's name is read with the options, in its place (2026-12-23: both lists group the courses by what the paces do there).
+    return select ? [...select[1].matchAll(/<optgroup\b([^>]*)>|<option\b([^>]*)>([\s\S]*?)<\/option>/gi)].map((m) => m[3] === undefined ? `[${attributes(`<optgroup${m[1]}>`).label ?? ''}]` : `${attributes(`<option${m[2]}>`).value ?? ''}=${textOf(m[3])}`) : null;
   };
   const home = options('/', 'home-plan-course');
   const planner = options('/tools/plan', 'plan-course');
   if (!home || !planner) fail('home-form', home ? '/tools/plan' : '/', `no ${home ? '#plan-course' : '#home-plan-course'} select in the export`);
   else if (home.length < 2 || JSON.stringify(home) !== JSON.stringify(planner)) {
     const only = (a, b) => a.filter((option) => !b.includes(option));
-    fail('home-form', '/', `the course list differs from the planner's (home only: ${only(home, planner).join(', ') || 'none'}; planner only: ${only(planner, home).join(', ') || 'none'}; ${home.length} and ${planner.length} options)`);
+    fail('home-form', '/', `the course list differs from the planner's (home only: ${only(home, planner).join(', ') || 'none'}; planner only: ${only(planner, home).join(', ') || 'none'}; ${home.length} and ${planner.length} options and group names)`);
   }
 })();
 

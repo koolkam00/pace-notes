@@ -94,7 +94,7 @@ export default function Page() {
   const { finding, replay } = figures;
   // The planner's own courses (lib/tools/plan-courses.ts), so the form offers exactly what the planner can preset
   // (November 19, 2026; verify-seo home-form).
-  const courses = plannerCourses().map(({ city, slug }) => ({ city, slug }));
+  const courses = plannerCourses().map(({ city, slug, terrain }) => ({ city, slug, hills: Boolean(terrain) }));
   const totals = getNugget('site.totals');
   const title = totals.guard ? totals.headline : totals.fallback;
   const rows: { href: string; title: string; line: string; figure: ReactNode; caption: ReactNode }[] = [

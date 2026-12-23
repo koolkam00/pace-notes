@@ -258,15 +258,8 @@
 .tool-page .tool-text-button:hover { text-decoration-color: currentColor; }
 .tool-page .tool-text-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* ---------- Handoffs: one row per next step ---------- */
-.tool-handoffs { display: grid; gap: var(--s-2); margin: 0; }
+/* A block's small label over its rows (the goal chart's, the qualifying races'). The half page's rows are half.css's. */
 .tool-handoffs-label { margin: 0; font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
-.tool-handoffs ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
-.tool-handoffs li { margin: 0; border-bottom: 1px solid var(--rule); }
-.tool-handoffs li > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); min-height: 52px; padding: 12px 0; color: var(--ink); text-decoration: none; }
-.tool-handoffs li > a:hover { text-decoration: none; }
-.tool-handoffs li > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
-.tool-handoff-text { display: grid; gap: 4px; min-width: 0; }
 
 /* ---------- Disclosures inside a tool (Values-style) ---------- */
 .tool-more { border-top: 1px solid var(--rule); }

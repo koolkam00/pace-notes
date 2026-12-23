@@ -754,13 +754,6 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
   }, [summary, ready]);
 
   const more = useSecondary(<>
-          <div className="tool-field predictor-target">
-            <span className="tool-label" aria-hidden="true">Predict</span>
-            {/* The recent race's own distance is not a prediction, so it is not offered (a greyed option read as broken). */}
-            <Choice label="Distance to predict" value={target.key} onChange={(v) => setQ({ to: v })}
-              options={TARGETS.filter((t) => t.key === target.key || dist1.km === null || Math.abs(dist1.km - t.km) >= 0.05).map((t) => ({ value: t.key, label: t.label }))} />
-          </div>
-
           <details className="predictor-more" open={open2} onToggle={(e) => setOpen2(e.currentTarget.open)}>
             <summary ref={second}>
               Add a second race <span className="predictor-optional">optional</span>
@@ -830,11 +823,18 @@ export default function Predictor({ indexSha, half = null }: { indexSha: string 
           ) : null}
           <RaceTimeField id={`${uid}-t1`} label="Finish time" large value={race1.ok ? t1 : null} rejected={race1.ok ? '' : q.t} km={dist1.km} error={race1Error} onEditing={setTyping}
             onChange={(s) => { if (s !== null) { setConverted(null); setQ({ t: fmtTime(s) }); } }} hint={timeHint} />
+          {/* What to predict stands over the card it changes, at every width (December 23, 2026: on a phone it came after it). */}
+          <div className="tool-field predictor-target">
+            <span className="tool-label" aria-hidden="true">Predict</span>
+            {/* The recent race's own distance is not a prediction, so it is not offered (a greyed option read as broken). */}
+            <Choice label="Distance to predict" value={target.key} onChange={(v) => setQ({ to: v })}
+              options={TARGETS.filter((t) => t.key === target.key || dist1.km === null || Math.abs(dist1.km - t.km) >= 0.05).map((t) => ({ value: t.key, label: t.label }))} />
+          </div>
           {more.inside}
         </form>
 
-        {/* The race first (the site-ten spec, section 10, item 4), then its range; what to predict and the optional second
-            race and training follow the card on a phone and the race in the left column from 900 px. */}
+        {/* The race first (the site-ten spec, section 10, item 4), then its range; the optional second race and training
+            follow the card on a phone and the race in the left column from 900 px. */}
         <div className={`tool-results tool-answer${held ? ' predictor-held' : ''}`} aria-busy={held ? true : undefined}>
           {!est ? (
             <p className="tool-empty">{emptyText}</p>
