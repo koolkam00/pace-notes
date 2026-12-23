@@ -77,6 +77,12 @@ function FindingBars({ finding }: { finding: HomeFinding }) {
 /** "race by race" and "chart by chart" never break inside the phrase. */
 const whole = (line: string) => line.replace(/(\w+) by \1/g, (phrase) => phrase.replace(/ /g, '\u00a0'));
 
+/** A row's title and its arrow, which never leaves the last word: where the title takes two lines the arrow follows it. */
+function RowTitle({ title }: { title: string }) {
+  const at = title.lastIndexOf(' ') + 1;
+  return <span className="home-row-title">{title.slice(0, at)}<span className="home-row-last">{title.slice(at)}<Arrow /></span></span>;
+}
+
 export default function Page() {
   const study = getStudyEvidence();
   const summary = getPersonalSummary();
@@ -91,10 +97,10 @@ export default function Page() {
   const courses = plannerCourses().map(({ city, slug }) => ({ city, slug }));
   const totals = getNugget('site.totals');
   const title = totals.guard ? totals.headline : totals.fallback;
-  const rows: { href: string; title: string; line: string; lead?: string; figure: ReactNode; caption: ReactNode }[] = [
+  const rows: { href: string; title: string; line: string; figure: ReactNode; caption: ReactNode }[] = [
     { href: '/tools/plan', title: 'Plan a race', line: 'Splits and a lock-screen pace card for your course and goal',
       figure: <UnitSentence {...figures.pace} />, caption: <UnitSentence mi={`per mile for ${figures.goal}`} km={`per km for ${figures.goal}`} /> },
-    { href: '/runners', title: 'Find a runner', line: 'Search recorded finishes by name, then read the race back', lead: 'since', figure: String(figures.earliest), caption: 'race results' },
+    { href: '/runners', title: 'Find a runner', line: 'Search recorded finishes by name, then read the race back', figure: String(figures.earliest), caption: 'earliest results' },
     { href: '/tools/compare', title: 'Compare your finish', line: 'See where a time sits among every recorded finish', figure: pct(figures.after), caption: `finish after ${figures.goal}` },
     { href: '/courses', title: 'Courses', line: 'Hills, weather and pacing, race by race', figure: count(figures.races), caption: figures.races === 1 ? 'race' : 'races' },
     { href: '/research', title: 'Research', line: 'The race from start to finish, chart by chart', figure: count(figures.chapters), caption: 'chapters' },
@@ -123,8 +129,8 @@ export default function Page() {
           {rows.map((row) => (
             <li key={row.href}>
               <Link href={row.href} className="home-row">
-                <span className="home-row-text"><span className="home-row-title">{row.title}<Arrow /></span><span className="home-row-line">{whole(row.line)}</span></span>
-                <span className="home-row-figure"><b>{row.lead ? <small>{row.lead} </small> : null}{row.figure}</b><span>{row.caption}</span></span>
+                <span className="home-row-text"><RowTitle title={row.title} /><span className="home-row-line">{whole(row.line)}</span></span>
+                <span className="home-row-figure"><b>{row.figure}</b><span>{row.caption}</span></span>
               </Link>
             </li>
           ))}

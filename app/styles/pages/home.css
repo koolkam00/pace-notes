@@ -128,14 +128,14 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
 .home-plan-field.is-goal:focus-within::after { background: var(--night-ink); }
 /* The cell draws the focus ring, so the control itself needs none of its own. */
 .home-plan select:focus, .home-plan input:focus, .home-plan select:focus-visible, .home-plan input:focus-visible { outline: none; border-color: transparent; box-shadow: none; }
-/* The goal's problem (PlanFormUnits): a status line that is always in the page and never in the layout. It stands where
-   the two doors do, which step aside until the goal is typed again, so the button does not move. The orange is the
-   value's in the field; the words are ink. */
+/* The goal's problem (PlanFormUnits): a status line that is always in the page and in the layout only while it speaks.
+   It stands right under the field, ending where the goal's cell ends, in the rejected value's colour. The button and the
+   doors step down 16 px for it, and the hero's foot gives those 16 px up, so the page below does not move. */
 .home-plan { position: relative; }
-.home-plan-problem { position: absolute; top: calc(100% + 6px); left: 0; right: 0; display: flex; align-items: center; min-height: 44px; margin: 0; font-size: var(--t-small); font-weight: 600; line-height: 1.45; color: var(--night-ink); }
-.home-plan[data-problem] ~ .home-door-others { visibility: hidden; }
+.home-plan-problem { margin: -6px 14px -6px 0; font-size: var(--t-label); font-weight: 600; line-height: 18px; text-align: right; color: var(--night-signal-ink); }
+.home-plan[data-problem] ~ .home-door-others { margin-bottom: -16px; }
 .home-plan-problem:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.home-plan input[aria-invalid='true'] { color: var(--night-signal-ink); }
+.home-plan input[aria-invalid='true'], .home-plan input[aria-invalid='true']::selection { color: var(--night-signal-ink); }
 .home-plan-button { min-height: 56px; margin: 0; }
 .home-plan-button:active:not(:disabled) { transform: scale(.98); transition: transform var(--d-press) var(--ease-out); }
 .home-plan-button:focus-visible { outline-color: var(--focus-night); }
@@ -160,21 +160,22 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
 .home-rows { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--rule); }
 .home-rows li { margin: 0; border-top: 1px solid var(--rule); }
 .home-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); min-height: 84px; padding: 14px 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 84px; padding: 14px 0;
   color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent;
 }
 .home-row-text, .home-row-line, .home-row-figure, .home-row-figure b, .home-row-figure > span { display: block; }
-.home-row-title { display: flex; align-items: center; gap: 8px; font-family: var(--serif); font-size: 1.375rem; font-weight: 440; line-height: 1.15; letter-spacing: -.01em; font-optical-sizing: auto; }
+/* 20 px at 360, 22 from 385: "Compare your finish" and its arrow keep one line beside the figure (review round 4). */
+.home-row-title { display: block; font-family: var(--serif); font-size: clamp(1.25rem, 8vw - .55rem, 1.375rem); font-weight: 440; line-height: 1.15; letter-spacing: -.01em; font-optical-sizing: auto; }
 .home-row-line { margin-top: 3px; font-size: .9375rem; line-height: 1.35; color: var(--ink-3); text-wrap: balance; }
 .home-row-figure { text-align: right; }
 .home-row-figure b { font-family: var(--figure); font-size: 1.5rem; font-weight: 660; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; }
-.home-row-figure small { font-family: var(--sans); font-size: var(--t-label); font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 .home-row-figure > span { margin-top: 4px; font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); white-space: nowrap; }
 .home-row:hover { text-decoration: none; }
 /* Each row is a door: its title ends in the doors' arrow, in grey (never orange), and the whole row answers a touch
    (review round 1: without either, five rows that end in a figure read as a table). The wash runs 8 px past the text
    on each side and the page never widens for it. */
-.home-row-title .arrow-icon { flex: none; width: 15px; height: 15px; color: var(--ink-3); transition: transform var(--d-release) var(--spring); }
+.home-row-last { white-space: nowrap; }
+.home-row-title .arrow-icon { margin-left: 8px; vertical-align: -.06em; width: 15px; height: 15px; color: var(--ink-3); transition: transform var(--d-release) var(--spring); }
 .home-row { position: relative; }
 .home-row::before { content: ''; position: absolute; inset: 0 -8px; border-radius: var(--r-xs); background: var(--signal-wash); opacity: 0; transition: opacity var(--d-press) var(--ease-out); pointer-events: none; }
 .home-row:hover .home-row-title { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .18em; }
@@ -240,6 +241,7 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
   .home-plan-field, .home-plan-field + .home-plan-field { border-radius: 0; }
   .home-plan-field + .home-plan-field { border-left: 0; border-top: 1px solid var(--night-rule-strong); }
   .home-plan-button { min-height: 56px; }
+  .home-plan-problem { margin-right: 0; text-align: left; }
   /* A row's figure goes under its words, and the plot's inner tick names step aside for the ends. */
   .home-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
   .home-row-figure { text-align: left; }
@@ -275,7 +277,7 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
   .home-lower { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 88px; align-items: start; }
   .home-goals { padding-top: 88px; }
   .home-goals h2 { margin-bottom: var(--s-5); }
-  .home-row { min-height: 92px; padding: 18px 0; }
+  .home-row { gap: var(--s-4); min-height: 92px; padding: 18px 0; }
   .home-row-title { font-size: 1.625rem; }
   .home-row-line { font-size: 1.0625rem; }
   .home-row-figure b { font-size: 1.75rem; }
@@ -300,7 +302,8 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
      wide over two links at opposite edges read as a stretched phone page). */
   .home-plan { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
   .home-plan-fields { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-  .home-plan-button { width: auto; padding-inline: 24px; }
+  .home-plan-button { grid-area: 1 / 2; width: auto; padding-inline: 24px; }
+  .home-plan-problem:not(:empty) { grid-area: 2 / 1; margin-block: -8px -6px; }
   .home-door-others { justify-content: flex-start; gap: 0 var(--s-5); }
   .home-finding { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-6); align-items: end; }
   .home-finding-top, .home-finding-foot { grid-column: 1 / -1; }
