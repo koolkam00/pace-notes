@@ -17,6 +17,8 @@
   overscroll-behavior: contain;
 }
 .sheet.is-open .sheet-panel { transform: none; }
+/* The slide overshoots by a few pixels: the panel's ground runs on past the edge it comes from, so no page shows under it. */
+.sheet-panel::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 40px; background: inherit; }
 .sheet-panel:focus { outline: none; }
 .sheet-grip { flex: none; width: 40px; height: 4px; margin: 10px auto 0; border-radius: 4px; background: var(--rule-strong); }
 .sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: 8px var(--gutter) 8px; }
@@ -36,6 +38,7 @@
 
 @media (min-width: 600px) {
   .sheet-panel { top: 0; left: auto; width: min(440px, calc(100vw - 48px)); max-height: none; border-radius: var(--r-lg) 0 0 var(--r-lg); transform: translateX(104%); }
+  .sheet-panel::after { top: 0; bottom: 0; left: 100%; right: auto; width: 40px; height: auto; }
   .sheet-grip { display: none; }
   .sheet-head { padding-top: 20px; padding-inline: 28px; }
   .sheet-body { padding-inline: 28px; }
