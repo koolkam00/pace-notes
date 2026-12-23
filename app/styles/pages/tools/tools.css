@@ -167,7 +167,7 @@
 .tool-ledger dd { margin: 0; font-family: var(--sans); font-size: 1.375rem; font-weight: 600; line-height: 1.1; letter-spacing: -.015em; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; white-space: nowrap; }
 /* Text takes the signal's text twin (5.3:1 on paper); --signal is for marks (the site-ten spec, section 0.2). */
 .tool-ledger dd.is-signal { color: var(--signal-ink); }
-.tool-ledger .tool-ledger-note { grid-column: 1 / -1; font-size: var(--t-label); font-weight: 400; line-height: 1.35; color: var(--ink-3); text-align: left; white-space: normal; }
+.tool-ledger .tool-ledger-note { grid-column: 1 / -1; font-size: var(--t-label); font-weight: 400; line-height: 1.35; color: var(--ink-3); text-align: left; white-space: normal; font-variant-numeric: normal; }
 /* Cells: two or three equal columns divided by hairlines. */
 .tool-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin: 0; padding-top: var(--s-4); border-top: 1px solid var(--rule); }
 .tool-cells > div { min-width: 0; }

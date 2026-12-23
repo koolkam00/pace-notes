@@ -139,16 +139,15 @@ export function SearchMore({ result, searched, busy, onMore }: { result: RunnerS
 }
 
 /**
- * After a search finds no name: three ways on that need no name, then the races the search covers, in one list. The
- * links are fixed addresses, so the search text never travels with them.
+ * After a search finds no name: three ways on that need no name, the first two as the page named them before the search
+ * (December 23, 2026, review round 5: five doors, two of them under other names); the races the search covers are links in
+ * the hint above. The links are fixed addresses, so the search text never travels with them.
  */
 export function NoMatchNext() {
   return <nav className="runner-nomatch runner-nomatch-next" aria-label="Start without a name"><ul className="runner-rows">
-    <li><Link className="runner-row" href="/analyses/finish-time-context"><b>Compare a finish time</b><span>Where a time falls among comparable recorded finishes.</span><Arrow /></Link></li>
-    <li><Link className="runner-row" href="/tools/split-check"><b>Paste your splits</b><span>See how you paced, 5K by 5K.</span><Arrow /></Link></li>
+    <li><Link className="runner-row" href="/tools/compare"><b>Compare your finish</b><span>Only know the time? See where it sits.</span><Arrow /></Link></li>
+    <li><Link className="runner-row" href="/tools/split-check"><b>Split check</b><span>Paste your 5K times and see where the race slowed.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/request-analysis"><b>Ask for your race</b><span>Tell Andrew which race or year is missing.</span><Arrow /></Link></li>
-    <li><Link className="runner-row" href="/courses"><b>The marathons searched</b><span>Every marathon with recorded results, and its years.</span><Arrow /></Link></li>
-    <li><Link className="runner-row" href="/half"><b>Half marathons</b><span>The half marathon results and what they show.</span><Arrow /></Link></li>
   </ul></nav>;
 }
 
@@ -223,7 +222,7 @@ export default function SearchResults({ result, searched, manifest, focusFirst, 
         stored under that one word follow, under their own smaller line (review round 1, December 19, 2026: "3
         matching names" read as the whole answer for a surname 44,365 names hold). */}
     <h2 id="runner-results-title" className="runner-h"><span role="status">{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? `${found} for ${name ?? `“${searched}”`}` : result.more ? 'No name listed yet' : 'No matching recorded name'}</span></h2>
-    {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : deadEnd && !result.capped ? 'Try the spelling on the original result, a surname, or fewer name parts.' : `For “${searched}”.`}</p>}
+    {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : deadEnd && !result.capped ? <>Try the spelling on the original result, a surname, or fewer name parts. See which <Link href="/courses">marathons</Link> and <Link href="/half/races">half marathons</Link> it covers.</> : `For “${searched}”.`}</p>}
     {filterable && <div className="runner-filter ph-no-capture">
       <label htmlFor="runner-filter" className="runner-search-label">Which race or year?</label>
       <input id="runner-filter" className="input" type="search" enterKeyHint="done" autoComplete="off" maxLength={60} value={filter} onChange={event => { onFilter(event.target.value); onPage(0); }} placeholder="Boston 2015" />

@@ -326,7 +326,6 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
   // The field being typed in: changed since it took focus. Cleared when focus leaves it.
   const [typing, setTyping] = useState<number | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [pasteNote, setPasteNote] = useState<string | null>(null);
   // The course slug a link named that this comparison does not have; it falls back to All courses.
@@ -458,8 +457,6 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
     setQ({ course: 'all' });
   }, [ready, knownCourses, q.course, setQ]);
   const droppedCity = droppedCourse ? otherCourses[droppedCourse] ?? null : null;
-  // The comparison options open on arrival when a link chose them, or to say why a linked course was replaced.
-  useEffect(() => { if (droppedCourse) setCompareOpen(true); }, [droppedCourse]);
 
   const indexError = index.error;
   const retryIndex = index.retry;
@@ -515,29 +512,33 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
   const hintId = `${formId}-grid-hint`;
   const gridMessage = hintIssue ?? (!complete ? (entered ? `${entered} of 9 entered. Every mat is needed; gaps are never filled in.` : 'Type or paste your nine mat times.') : null);
 
-  // The comparison's course and recorded gender sit in "All numbers" with the section table: they change the data beat
-  // (never your own reading), so the page keeps one fold under the times and the beat opens on its number.
-  const compareOptions = (
+  // The comparison's course is a word in its own sentence and its recorded gender a switch under it (December 23, 2026,
+  // review round 5: both had been inside a fold named "Table"). They change the data beat, never your own reading.
+  const courseSaid = q.course === 'all' ? 'all courses' : place;
+  const coursePick = (
     <>
-      <div className="tool-field">
-        <label htmlFor={`${formId}-course`}>Compare with finishes on</label>
-        <select id={`${formId}-course`} value={q.course} onChange={(e) => { setDroppedCourse(null); setQ({ course: e.target.value }); }}
-          aria-describedby={`${formId}-course-hint`}>
+      {q.course === 'all' ? 'on ' : 'in '}
+      <span className="mark-pick is-ready split-check-course">
+        <span aria-hidden="true">{courseSaid}</span>
+        <select aria-label="Compare with finishes on" value={q.course} onChange={(e) => { setDroppedCourse(null); setQ({ course: e.target.value }); }}
+          aria-describedby={droppedCourse ? `${formId}-course-hint` : undefined}>
           <option value="all">All courses</option>
           {index.data ? index.data.scopes.filter((s) => s.slug !== 'all').map((s) => <option key={s.slug} value={s.slug}>{s.city ?? s.slug}</option>)
             : q.course !== 'all' ? <option value={q.course}>{q.course}</option> : null}
         </select>
-        <p className={`tool-field-hint${droppedCourse && !droppedCity ? ' is-error' : ''}`} id={`${formId}-course-hint`}>
-          {droppedCity ? `${droppedCity} is not one of the split check’s courses, so you are compared with All courses. Your own sections, slowdown reading and pacing type do not depend on the course.`
-            : droppedCourse ? 'The course in this link is not in the current data, so All courses is shown.'
-            : 'Race not listed? All courses compares you with finishes from other races.'}
-        </p>
-      </div>
-      <div className="tool-field">
-        <span className="tool-label" id={`${formId}-gender`}>Recorded gender <span className="split-check-optional">optional</span></span>
+      </span>
+    </>
+  );
+  const compareOptions = (
+    <div className="split-check-options no-print">
+      {droppedCourse ? <p className={`tool-field-hint${droppedCity ? '' : ' is-error'}`} id={`${formId}-course-hint`}>
+        {droppedCity ? `${droppedCity} is not one of the split check’s courses, so you are compared with all courses.` : 'The course in this link is not in the current data, so all courses are shown.'}
+      </p> : null}
+      <div className="split-check-gender">
+        <span className="tool-label" id={`${formId}-gender`}>Recorded gender</span>
         <div role="group" aria-labelledby={`${formId}-gender`} className="ph-no-capture"><Choice label="Recorded gender" value={gender} onChange={(v) => setQ({ g: v })} options={GENDER_OPTIONS} small /></div>
       </div>
-    </>
+    </div>
   );
   const hasReading = reading && shownTimes && view !== 'l';
   // The race report reads the same times, course and comparison group (none from a runner's record); the made-up example
@@ -609,14 +610,12 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
             sustained slowdown, on 100 dots. Shown from the first paint (a quiet placeholder while the finishes load), so
             nothing below moves. */}
         <div className={`tool-results split-check-results split-check-data${stale ? ' is-stale' : ''}`}>
-          {hasReading || view === 'l' ? <ComparisonPanel comparison={view === 'l' ? { state: 'loading' } : comparison} where={where} genderWord={genderWord} fallbacks={fallbacks} type={type} isExample={isExample} /> : null}
+          {hasReading || view === 'l' ? <ComparisonPanel comparison={view === 'l' ? { state: 'loading' } : comparison} where={where} coursePick={coursePick} options={compareOptions} genderWord={genderWord} fallbacks={fallbacks} type={type} isExample={isExample} /> : null}
         </div>
 
         <div className={`tool-results split-check-results split-check-rest${stale ? ' is-stale' : ''}`}>
           {hasReading ? (
-            <ResultRest times={shownTimes!} reading={reading!} units={units} compareOptions={compareOptions}
-              compareOpen={compareOpen} onCompareToggle={setCompareOpen}
-              isExample={isExample} />
+            <ResultRest times={shownTimes!} reading={reading!} units={units} isExample={isExample} />
           ) : null}
         </div>
       </div>
@@ -661,33 +660,16 @@ export function ResultCard({ reading, units, isExample, finish, report = null }:
   );
 }
 
-/**
- * Everything after the inputs: one "Table" fold (the comparison's course and recorded gender, which change the data
- * beat, then every section as a table), the methods row and the print line. The chapter's next row is the one way forward.
- */
-function ResultRest({ times, reading, units, compareOptions, compareOpen, onCompareToggle, isExample }: {
-  times: number[]; reading: SplitReading; units: UnitSystem;
-  /** The comparison's course and gender controls, first in the fold. */
-  compareOptions: ReactNode;
-  compareOpen: boolean; onCompareToggle: (open: boolean) => void;
-  isExample: boolean;
+/** Everything after the comparison: every section as a table, the methods row and the print line. */
+function ResultRest({ times, reading, units, isExample }: {
+  times: number[]; reading: SplitReading; units: UnitSystem; isExample: boolean;
 }) {
   return (
     <>
-      {/* The site's one fold name and summary (components/ui/Values.tsx), holding the comparison's options and the table. */}
-      <details className="values split-check-compare-options" id="split-check-sections" open={compareOpen || undefined}
-        onToggle={(e) => onCompareToggle(e.currentTarget.open)}>
-        <summary>
-          <span>Table<span className="values-count"> 9 rows</span></span>
-          <span className="values-glyph" aria-hidden="true" />
-        </summary>
-        <div className="values-body split-check-numbers">
-          <div className="split-check-options">{compareOptions}</div>
-          <Values bare id="split-check-sections-table" caption={`Every section: its time, its pace and its difference from your ${BASE} pace (positive is slower)`}>
-            <SectionTable reading={reading} times={times} units={units} />
-          </Values>
-        </div>
-      </details>
+      {/* A row per section, then the 5–20K pace they are measured from and the whole race. */}
+      <Values id="split-check-sections" count={reading.vsBaseline.length + 2} caption={`Every section: its time, its pace and its difference from your ${BASE} pace (positive is slower)`}>
+        <SectionTable reading={reading} times={times} units={units} />
+      </Values>
 
       <HowLink href="/methodology#tools-split-check" door />
 
@@ -871,8 +853,12 @@ function SectionTable({ reading, times, units }: { reading: SplitReading; times:
 /* Comparison with finishes in your window (Pace Notes data)           */
 /* ------------------------------------------------------------------ */
 
-function ComparisonPanel({ comparison, where, genderWord, fallbacks, type, isExample }: {
+function ComparisonPanel({ comparison, where, coursePick, options, genderWord, fallbacks, type, isExample }: {
   comparison: Comparison; where: string; genderWord: string; fallbacks: ReactNode;
+  /** The course, a native select drawn as a word of the sentence ("on all courses"). */
+  coursePick: ReactNode;
+  /** The recorded gender's switch, and why a linked course was replaced. */
+  options: ReactNode;
   /** This race's pacing type, once the types load: one line under the dots. */
   type: TypeResult;
   isExample: boolean;
@@ -881,12 +867,6 @@ function ComparisonPanel({ comparison, where, genderWord, fallbacks, type, isExa
   return (
     <section className={`tool-lead split-check-compare is-${comparison.state}`} id="split-check-compare" aria-labelledby="split-check-compare-title">
       <EvidenceTag kind="data" />
-      {comparison.state === 'loading' ? (
-        <>
-          <p className="tool-lead-title split-check-loading" id="split-check-compare-title"><span className="tool-lead-line">Reading the finishes at your time…</span></p>
-          <DotGrid lit={0} label="Loading the finishes at your time" />
-        </>
-      ) : null}
       {comparison.state === 'off' ? (
         <div className="tool-state is-error split-check-off">
           <p className="tool-panel-title" id="split-check-compare-title">{comparison.message}</p>
@@ -897,16 +877,10 @@ function ComparisonPanel({ comparison, where, genderWord, fallbacks, type, isExa
             </div>
           ) : null}
         </div>
-      ) : null}
-      {comparison.state === 'unavailable' ? (
-        <div className="split-check-unavailable">
-          <p className="tool-panel-title" id="split-check-compare-title">{comparison.title}</p>
-          <p className="tool-note">{comparison.message}</p>
-          {fallbacks ? <div className="tool-share no-print">{fallbacks}</div> : null}
-        </div>
-      ) : null}
-      {ok ? <ComparisonBody ok={ok} where={where} genderWord={genderWord} fallbacks={fallbacks} /> : null}
+      ) : <ComparisonBody comparison={comparison} where={where} coursePick={coursePick} genderWord={genderWord} />}
+      {comparison.state === 'unavailable' && fallbacks ? <div className="tool-share no-print">{fallbacks}</div> : null}
       {type && comparison.state !== 'loading' ? <p className="tool-panel-meta split-check-shape">{isExample ? 'This race’s shape' : 'Your shape'}: <b>{type.name}</b>, like {share(type.arch.share)} of finishes.</p> : null}
+      {options}
     </section>
   );
 }
@@ -921,29 +895,30 @@ const windowEnd = (seconds: number) => formatHM(Math.floor(seconds / 60) * 60);
  * number a reader taps there is the one this page shows. The verdict above says whether this race had one; this says how
  * common it was. The term is linked here, its first use in a sentence on the page.
  */
-function ComparisonBody({ ok, where, genderWord, fallbacks }: {
-  ok: Extract<Comparison, { state: 'ok' }>; where: string; genderWord: string; fallbacks: ReactNode;
+function ComparisonBody({ comparison, where, coursePick, genderWord }: {
+  comparison: Exclude<Comparison, { state: 'off' }>; where: string; coursePick: ReactNode; genderWord: string;
 }) {
-  const { all, held, slow } = ok;
-  const sd = all.sd ?? (slow ? slow.n / all.n : null);
-  const range = `${windowEnd(ok.lo)} to ${windowEnd(ok.hi)}`;
+  const ok = comparison.state === 'ok' ? comparison : null;
+  const sd = ok ? ok.all.sd ?? (ok.slow ? ok.slow.n / ok.all.n : null) : null;
+  const range = ok ? `${windowEnd(ok.lo)} to ${windowEnd(ok.hi)}` : '';
   const recorded = genderWord ? `, recorded as ${genderWord}` : '';
   const lit = sd === null ? 0 : Math.round(sd * 100);
-  // The figure says the share once; the dots draw it, so they carry no caption that says it again (round 6).
+  // One heading and one sentence in every state, so the course's select keeps its place (and the keyboard its focus)
+  // while the finishes of a newly chosen course load. The figure says the share once; the dots draw it, so they carry no
+  // caption that says it again (round 6).
   return (
     <>
-      {sd !== null ? (
-        <>
-          <h2 className="tool-lead-title" id="split-check-compare-title">
-            <BigNumber value={String(lit)} unit="%" size="l" sr={`${lit} percent`} />
-            <span className="tool-lead-line">of finishes from {range} {where}{recorded} had a <SlowdownTerm />.</span>
-          </h2>
-          <DotGrid className="split-check-dots" lit={lit} label={`${lit} of 100 of the ${count(all.n)} finishes from ${range} ${where}${recorded} had a sustained slowdown`} />
-        </>
-      ) : (
-        <p className="tool-nugget-text" id="split-check-compare-title">{count(all.n)} finishes from {range} {where}{recorded}.</p>
-      )}
-      {(!held || !slow) && fallbacks ? <div className="tool-share no-print">{fallbacks}</div> : null}
+      <h2 className="tool-lead-title" id="split-check-compare-title">
+        {sd !== null ? <BigNumber value={String(lit)} unit="%" size="l" sr={`${lit} percent`} /> : comparison.state === 'loading' ? <span className="split-check-loading" aria-hidden="true" /> : null}
+        <span className="tool-lead-line">
+          {ok ? `${sd === null ? `${count(ok.all.n)} ` : 'of '}finishes from ${range} ` : comparison.state === 'unavailable' ? `${comparison.title} Compared ` : 'Reading the finishes at your time '}
+          {coursePick}{recorded}
+          {ok && sd !== null ? <> had a <SlowdownTerm />.</> : comparison.state === 'loading' ? '…' : '.'}
+        </span>
+      </h2>
+      {comparison.state === 'unavailable' ? <p className="tool-note">{comparison.message}</p>
+        : ok && sd === null ? null
+          : <DotGrid className="split-check-dots" lit={lit} label={ok ? `${lit} of 100 of the ${count(ok.all.n)} finishes from ${range} ${where}${recorded} had a sustained slowdown` : 'Loading the finishes at your time'} />}
     </>
   );
 }

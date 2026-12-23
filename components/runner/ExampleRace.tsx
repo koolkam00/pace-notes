@@ -20,7 +20,7 @@ export default function ExampleRace() {
     <figcaption className="runner-example-kicker">What you will see <span>· a made-up race</span></figcaption>
     <p className="runner-example-finish">{formatDuration(times[8], true)}</p>
     <p className="runner-example-sentence"><em>{said.lead} sustained slowdown</em>{said.from} {said.rest}</p>
-    <p className="runner-example-axis" aria-hidden="true">Slower than from 5K to 20K<Arrow /></p>
+    <p className="runner-example-axis" aria-hidden="true"><span>Time</span><span>Slower than the 5K–20K pace<Arrow /></span></p>
     <ol className="runner-example-rows" aria-hidden="true">{reading.vsBaseline.map((v, i) => <li key={i} className={toneOf(reading, i) === 'qualify' ? 'is-lit' : undefined}>
       <span>{sectionLabel(i * 5, i === 8 ? MARATHON_KM : i * 5 + 5)}</span><span>{formatDuration(times[i] - (i ? times[i - 1] : 0))}</span>
       <i><b style={{ left: `${Math.min(at(0), at(v)).toFixed(1)}%`, width: `${Math.max(0.8, Math.abs(at(v) - at(0))).toFixed(1)}%` }} /></i>

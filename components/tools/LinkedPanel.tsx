@@ -99,7 +99,7 @@ export default function LinkedPanel({ sha, seconds, group, onGroup, speakFirst =
     let clear = 0;
     const id = window.setTimeout(() => {
       spoken.current = true;
-      // Led by the words of the badge and chip above it, read from the panel ("Pace Notes data, includes unverified half
+      // Led by the words of the badge and chips under it, read from the panel ("Pace Notes data, includes unverified half
       // results: After a half near 1:40, …"): the predictor's status line speaks the research card's estimate about
       // 0.2 s earlier, and both name a "typical" marathon (post-merge review, round 6, October 31, 2026).
       const tags = Array.from(panel.current?.querySelector('.predictor-linked-tags')?.children ?? [], (t, i) => (i ? t.textContent!.replace(/^./, (c) => c.toLowerCase()) : t.textContent));
@@ -126,15 +126,17 @@ export default function LinkedPanel({ sha, seconds, group, onGroup, speakFirst =
     });
     return () => cancelAnimationFrame(frame);
   }, [group]);
+  // The question, the answer, then what it rests on (December 23, 2026, review round 5: three badges led the panel).
+  const tags = <p className="predictor-linked-tags"><EvidenceTag kind="data" /><ScopeTag /><DistanceTag /></p>;
   return (
     <section className="tool-panel predictor-linked" id="predictor-linked" data-half-scope="linked" aria-labelledby="predictor-linked-title" ref={panel} tabIndex={-1}>
-      <p className="predictor-linked-tags"><EvidenceTag kind="data" /><ScopeTag /><DistanceTag /></p>
+      <p className="tool-panel-kicker">What runners actually ran</p>
       <p className="sr-only" aria-live="polite">{announce}</p>
       <DataState error={error} loading={!error && !tool}>
         {tool && win ? (
           <>
-            <p className="tool-panel-kicker">What runners actually ran</p>
             <p className="tool-nugget-text" id="predictor-linked-title">{withEm(linkedSentence(win, tool.Q, group))}</p>
+            {tags}
             <p className="tool-panel-meta">{linkedText(LINKED_LINE)}</p>
             <FinishStrip q={win.q} Q={tool.Q} marks={win.marks.map(([s, share]) => ({ s, share }))} format={floorHM} domain={domain} bracketName="8 in 10" />
             <p className="predictor-linked-sus">{slowdownText(slowdownSentence(win, group))}</p>
@@ -142,6 +144,7 @@ export default function LinkedPanel({ sha, seconds, group, onGroup, speakFirst =
         ) : tool ? (
           <>
             <p className="tool-state" id="predictor-linked-title">{tooFew}</p>
+            {tags}
             <p className="tool-panel-meta">{linkedText(LINKED_LINE)}</p>
           </>
         ) : null}

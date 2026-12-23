@@ -1,12 +1,11 @@
 'use client';
 
-import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ComponentType, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { matLabel, paceLabel, paceValue, sectionLabel, type UnitSystem } from '@/lib/units';
 import { paceTicks } from '@/lib/pace-ticks';
 import { TIERS, displayName, runnerDuration, runnerMetrics, type RunnerManifest, type RunnerMetrics, type RunnerRace } from '@/lib/runner-search';
 import { UnitLink } from './UnitsProvider';
 import Segmented from './ui/Segmented.client';
-import Arrow from './ui/Arrow';
 import Values from './ui/Values';
 import BigNumber from './ui/BigNumber';
 import LineProfile from './viz/LineProfile';
@@ -124,7 +123,7 @@ export function PacingReadings({ race, metrics, manifest, units, heading: withHe
     {withHeading ? <h3 id={`${id}-title`} className="rc-h">{verdictSentence(metrics)}</h3> : <h3 id={`${id}-title`} className="sr-only">Pace, section by section</h3>}
     {/* The first 5K only where it parted from the early pace by 1% or more: a smaller difference says nothing. In the
         report's words and precision ("6% quicker"), so the two never disagree. */}
-    {Math.abs(opening) >= 0.01 ? <p className="rc-copy">The first 5K was {openingPct(opening)} {opening < 0 ? 'quicker' : 'slower'} than the {joinRanges('5–20K')} pace.</p> : null}
+    <p className="rc-copy">The first 5K was {openingPct(opening) === '0%' ? 'about the same as' : `${openingPct(opening)} ${opening < 0 ? 'quicker' : 'slower'} than`} the {joinRanges('5–20K')} pace.</p>
     <LapList by="section" rows={rows} baseline={paceLabel(metrics.baseline, units)} label={`Pace through ${titleFor(race, manifest)}, each mat against the 5–20K pace${verdict?.slowdown ? `; a sustained slowdown from ${verdict.onsetKm}K` : ''}`}
       caption={lapCaption(verdict)} />
     <details className="values rc-details"><summary><span>Checkpoint readings</span><span className="values-glyph" aria-hidden="true" /></summary>
@@ -305,7 +304,9 @@ function FinishStrip({ rows, focus, manifest, join, label, under, onPick }: { ro
  * progression card, its sentence and the race table went; the table's numbers are in the comparison's All numbers).
  * `wet` names the cities whose route profile reads the water under a bridge: no climb shows for them.
  */
-export default function RunnerContext({ races: selected, manifest, units, copyEditions = NO_COPIES, report, wet = NO_CITIES, years, named = false }: { races: RunnerRace[]; /** The races are of more than one name: each says its own. */ named?: boolean; manifest: RunnerManifest; units: UnitSystem; copyEditions?: readonly CopyEdition[]; report?: ReportData; wet?: readonly string[]; years?: LinkedYears }) {
+export default function RunnerContext({ races: selected, manifest, units, copyEditions = NO_COPIES, report, wet = NO_CITIES, years, named = false, onReport }: { races: RunnerRace[]; /** The races are of more than one name: each says its own. */ named?: boolean; manifest: RunnerManifest; units: UnitSystem; copyEditions?: readonly CopyEdition[]; report?: ReportData; wet?: readonly string[]; years?: LinkedYears;
+  /** Told of the way out of an open report, which the page draws in its one row of ways back; null once none is open. */
+  onReport?: Dispatch<SetStateAction<(() => void) | null>> }) {
   const id = useId();
   // A copy edition repeats another year's field: it is no focus race, comparison, context row or split-check link.
   const races = useMemo(() => selected.filter(race => !isCopyEdition(manifest.editions[race.edition], copyEditions)), [selected, manifest, copyEditions]);
@@ -324,14 +325,14 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
   const [reportPressed, setReportPressed] = useState(false);
   // "Save image" in the record's share row opens the report on its share sheet (components/runner/RaceShare.tsx).
   const [shareAsked, setShareAsked] = useState(false);
-  // Opening the report brings its way back and its top under the header; closing it returns to the analysis's top,
-  // which takes focus (the button pressed has gone).
-  const sectionRef = useRef<HTMLElement>(null), backRef = useRef<HTMLButtonElement>(null);
+  // Opening the report shows the page's top, the way back over the runner's name; closing it returns to the analysis's
+  // top, which takes focus (the button pressed has gone).
+  const sectionRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!reportPressed) return;
-    const target = reportFor === null ? sectionRef.current : backRef.current;
-    target?.scrollIntoView({ block: 'start' });
-    if (reportFor === null) target?.focus({ preventScroll: true });
+    if (reportFor !== null) return window.scrollTo({ top: 0, behavior: 'instant' });
+    sectionRef.current?.scrollIntoView({ block: 'start' });
+    sectionRef.current?.focus({ preventScroll: true });
   }, [reportFor, reportPressed]);
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setFailure(''); setContexts({});
@@ -339,6 +340,11 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
     return () => controller.abort();
   }, [races, manifest, retry]);
   const focus = valid.find(row => row.race.key === focusId) || valid[valid.length - 1];
+  const reporting = reportFor !== null && reportFor === focus?.race.key;
+  useEffect(() => {
+    onReport?.(() => reporting ? () => setReportFor(null) : null);
+    return () => onReport?.(null);
+  }, [reporting, onReport]);
   if (!focus) return null;
   const context = contexts[focus.race.key];
   // The peers open on every eligible finish in the edition, the group the race report places this race in, so the two
@@ -369,14 +375,14 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
   // mat times, the course and the handoff marker; never a name, a record number or a year.
   const recordHref = reportTimes ? reportHref(reportTimes, edition.city) : null;
   const recordLink = recordHref ? runnerHandoffHref(recordHref) : null;
-  const showReport = reportFor === focus.race.key && report && reportTimes && focus.race.counted;
+  const showReport = reporting && report && reportTimes && focus.race.counted;
   // A race is named by its edition and finish, and its runner where the races are of more than one name; the record
   // number is added only where two races would read the same.
   const raceName = ({ race, metrics }: MeasuredRace) => `${titleFor(race, manifest)} · ${runnerDuration(metrics.finish)}${named ? ` · ${displayName(race.name)}` : ''}`;
   const cities = new Set(valid.map(row => manifest.editions[row.race.edition].city)).size > 1;
   const optionText = (row: MeasuredRace, rows: MeasuredRace[]) => rows.filter(other => raceName(other) === raceName(row)).length > 1 ? `${raceName(row)} · record ${row.race.key}` : raceName(row);
   // With the race report open it takes the view's place, whole (its card carries the finish, the sentence and the mats):
-  // one way back above it, at the width /report gives it.
+  // its way back is in the page's one row (RunnerSearch), at the width /report gives it.
   return <section ref={sectionRef} tabIndex={-1} className={`runner-context ph-no-capture${showReport ? ' report-wide' : ''}`} aria-labelledby={`${id}-${showReport ? 'report-title' : 'title'}`}>
     {showReport ? null : <>
     {valid.length > 1 ? <FinishStrip rows={valid} focus={focus.race.key} manifest={manifest} join={!named} label={row => optionText(row, valid)}
@@ -417,7 +423,7 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
       <h3 id={`${id}-report-title`} className={showReport ? 'sr-only' : 'rc-h'}>{titleFor(focus.race, manifest)} on one page, to print or share.</h3>
       {/* Marked for section_viewed: the section tracker watches sections that join the page after it first looked. */}
       {showReport
-        ? <div data-track-section="report"><button ref={backRef} type="button" className="btn btn-tertiary rc-report-back" onClick={() => setReportFor(null)}><Arrow dir="left" />Back to the analysis</button><Suspense fallback={<p className="rc-copy" role="status">Loading the race report…</p>}><RaceReport times={reportTimes} course={courseSlug(edition.city)} gender="all" data={report} level={3}
+        ? <div data-track-section="report"><Suspense fallback={<p className="rc-copy" role="status">Loading the race report…</p>}><RaceReport times={reportTimes} course={courseSlug(edition.city)} gender="all" data={report} level={3}
           record={{ edition: { city: edition.city, year: edition.year, tier: TIERS[edition.tier] }, year: linkedYearOf(years, edition.city, edition.year), context: context && wetFocus ? { ...context, terrain: null } : context ?? null, error: failure || null, lateChange: focus.metrics.lateChange }} focusOnOpen={reportPressed && !shareAsked} openShare={shareAsked} onward={splitHref ? runnerHandoffHref(splitHref) : null} /></Suspense></div>
         : <><button type="button" className="btn btn-secondary" onClick={() => { setShareAsked(false); setReportPressed(true); setReportFor(focus.race.key); }}>Make a race report</button>
           <RaceShare link={recordLink} onImage={() => { setShareAsked(true); setReportPressed(true); setReportFor(focus.race.key); }} /></>}
