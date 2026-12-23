@@ -137,7 +137,7 @@ function useCourseGoal(sha: string | null) {
 
 /**
  * Where each course's share sits between the fewest and the most: one tick per course, the two named on the card in ink
- * (taller), every other one quiet. The names are the card's figures, so the strip carries no labels of its own.
+ * (taller), every other one quiet. The ends are named only: their shares are the card's two figures just above.
  */
 function ShareStrip({ items, goalText }: { items: Item[]; goalText: string }) {
   if (items.length < 2) return null;
@@ -151,7 +151,7 @@ function ShareStrip({ items, goalText }: { items: Item[]; goalText: string }) {
       <div className="cc-strip-track">
         {sorted.map((it) => <i key={it.course.slug} className={it === lo || it === hi ? 'is-end' : undefined} style={{ left: at(it) }} />)}
       </div>
-      <figcaption>{[lo, hi].map((it) => <span key={it.course.slug}>{displayCity(it.course.city)} {pctText(it.row.under)}</span>)}</figcaption>
+      <figcaption>{[lo, hi].map((it) => <span key={it.course.slug}>{displayCity(it.course.city)}</span>)}</figcaption>
     </figure>
   );
 }

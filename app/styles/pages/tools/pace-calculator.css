@@ -1,6 +1,6 @@
 /* The pace calculator (/tools/pace-calculator; the redesign spec, section 7.13): any two of distance, time and pace give
-   the third, read on one night card with the pace in the other unit and the treadmill speed (the solved box stays under
-   it, to solve the other way), then the splits as a lap list (5K mats first), the same pace at other distances and, on
+   the third, read on one night card with the pace in the other unit and the treadmill speed (the solved box is
+   the third field, to solve the other way), then the splits in the race plan's rows (5K mats first), the same pace at other distances and, on
    its own tab, a printable pace chart. A plain calculation from the visitor's inputs, so no evidence badge. Every class
    here is prefixed pace-calculator- or pace-chart-. Imported by app/tools/pace-calculator/layout.tsx. */
 
@@ -23,10 +23,11 @@
 .tool-page .pace-calculator-diff select { min-height: 44px; padding: 0 36px 0 12px; border: 1px solid var(--rule-strong); border-radius: var(--r-sm); background-color: var(--paper-raised); color: var(--ink);
   box-shadow: none; font-family: var(--sans); font-size: 1rem; font-weight: 500; } /* 16 px: a smaller select zooms the page on iOS */
 .tool-page .pace-calculator-diff select:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* Any number of rows: each lap carries its own top rule instead of counting rows. */
-.tool-laps.pace-calculator-laps { grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 0; }
-.tool-laps.pace-calculator-laps li, .tool-laps.pace-calculator-laps li:nth-last-child(-n + 3) { border-top: 1px solid var(--rule); border-bottom: 0; }
-.pace-calculator-split { font-size: .75rem; line-height: 1.3; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* The rows are the shared sheet's (tools.css); here a mat's distance in miles stands beside its name. */
+.pace-calculator-table { margin-top: var(--s-3); }
+.pace-calculator-table tbody th { width: auto; }
+.pace-calculator-table tbody th small { margin-left: var(--s-2); font-size: var(--t-label); font-weight: 450; color: var(--ink-3); }
+.pace-calculator-table td.is-pace { width: 88px; }
 
 /* ---------- Other distances ---------- */
 .pace-calculator-distances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -40,11 +41,7 @@
 .pace-chart-table tr.is-key td, .pace-chart-table tr.is-key th { color: var(--ink); font-weight: 600; }
 
 @media (min-width: 600px) {
-  .tool-laps.pace-calculator-laps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pace-calculator-distances { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
-@media (min-width: 1180px) {
-  .tool-laps.pace-calculator-laps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media print {
   .pace-chart-wrap { -webkit-mask-image: none; mask-image: none; }

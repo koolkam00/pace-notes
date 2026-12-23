@@ -177,7 +177,6 @@ function courseRejected(s: Standard, drop?: Drop): boolean {
 
 type Tone = 'good' | 'bad' | 'warn' | 'muted';
 interface Verdict { tone: Tone; label: string; short: string; route?: string; reason?: string }
-const GLYPH: Record<Tone, string> = { good: '✓', bad: '✕', warn: '!', muted: '–' };
 
 function verdict(r: QualifyResult, opts: { uk: boolean; nyrrGuaranteed: boolean; courseOut: boolean }): Verdict {
   const key = r.standard.key;
@@ -608,7 +607,7 @@ function RaceRows({ items, named, ...rest }: { items: Item[]; named?: string } &
                     {/* The amount, then its direction in words (the bar carries it too): never a sign. */}
                     <b>{m !== null ? <>{marginAmount(m)}<span className="qualifying-race-word"> {Math.round(m) === 0 ? 'on' : marginWord(m)}</span></> : '—'}</b>
                     {m !== null ? <span className="sr-only"> the standard.</span> : null}
-                    <small><span aria-hidden="true">{GLYPH[v.tone]}</span> {v.short.split(' · ').map((part, k) => <Fragment key={part}>{k ? <br /> : null}<span className="nowrap">{part}</span></Fragment>)}</small>
+                    <small>{v.short.split(' · ').map((part, k) => <Fragment key={part}>{k ? <br /> : null}<span className="nowrap">{part}</span></Fragment>)}</small>
                   </span>
                 </summary>
                 <RaceBody it={it} {...rest} />
@@ -668,7 +667,7 @@ function RaceBody({ it, birth, raceDate, seconds, division, drop, dropIgnored, n
   return (
     <div className="qualifying-race-body">
       <div className={`qualifying-verdict is-${v.tone}`}>
-        <p className="qualifying-status"><span className="qualifying-glyph" aria-hidden="true">{GLYPH[v.tone]}</span>{v.label}{r.margin !== null ? <span className="qualifying-margin"> · {marginText(r.margin)}</span> : null}</p>
+        <p className="qualifying-status">{v.label}{r.margin !== null ? <span className="qualifying-margin"> · {marginText(r.margin)}</span> : null}</p>
         {v.route || v.reason || extraNote || notes.length || bostonUnsure || (dropIgnored && usesDrop) ? (
           <ul className="qualifying-verdict-notes">
             {v.route ? <li>{v.route}</li> : null}

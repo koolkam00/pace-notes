@@ -279,7 +279,7 @@ export function evaluate(s: Standard, input: QualifyInput): QualifyResult {
 export const clearedCutoffs = (margin: number) => BOSTON_CUTOFFS.filter((c) => margin >= c.cutoff);
 
 /** The words for how a time is compared with the standard, shared by the checker and the race pages. */
-export const ASSUMED_COMPARISON = '(assumed; not stated by the race)';
+export const ASSUMED_COMPARISON = '(our reading; the race does not state it)';
 export function comparisonText(s: Standard): string {
   if (s.comparison === 'strictly-under') return 'strictly under';
   return s.comparisonStated ? 'at or under' : `at or under ${ASSUMED_COMPARISON}`;
