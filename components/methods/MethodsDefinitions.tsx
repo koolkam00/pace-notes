@@ -151,10 +151,10 @@ export default function MethodsDefinitions() {
       <p>Every section is compared as a pace or weighted by its distance, because the final 2.195 km is shorter than a 5 km section.</p>
     </Definition>
 
-    <Definition id="opening-groups" term="Opening groups" folded
+    <Definition id="opening-groups" term="How starts are grouped by pace" folded
       rule={<p>The first 5K’s pace against the same finish’s 5–20K pace, in six groups from more than 10% faster to more than 5% slower.</p>}>
       <p>The opening compares the first 5 km with the same finish’s 5–20K pace: 100 × (opening pace ÷ 5–20K pace − 1). Negative means faster. The first section is not part of the reference, so the two are compared directly. Six groups split the changes: below −10%, −10% to below −5%, −5% to below −2%, −2% through 2%, above 2% through 5%, and above 5%. Exact decimal timings keep these boundaries without rounding the source times.</p>
-      <p>Opening groups and opening-pace bands describe a start. They do not diagnose overreach.</p>
+      <p>These opening groups and opening-pace bands describe a start. They do not diagnose overreach.</p>
     </Definition>
 
     <Definition id="how-to-read" term="Reading the charts" folded

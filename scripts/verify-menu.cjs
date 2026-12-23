@@ -2,10 +2,10 @@
 'use strict';
 // Checks the site menu's words and counts (lib/menu.ts, lib/menu-places.ts, components/SiteNav.tsx; the site-ten spec, section 9).
 //
-//   1. Each figure in a menu hint is recounted here from the files, without lib/menu.ts: the races from the race directory's pages.json, the chapters from the ids chapter-NN in
+//   1. Each figure in a menu hint is recounted here from the files, without lib/menu.ts: the marathons from the rows of the race directory, the chapters from the ids chapter-NN in
 //      lib/chapters.ts, the charts from the catalog (and one data file per chart) and the tools from the registry (and
 //      one folder under app/tools per tool). menuHints() must give exactly those words. A hint counts what its page
-//      lists, in a runner's noun (December 22, 2026; "race pages" until then): "races" for the races /courses links to, and "tools" for the
+//      lists, in a runner's noun (December 22, 2026; "race pages" until then): "marathons" for the list /courses searches (December 23, 2026, review round 5; "races" for those with a page until then), and "tools" for the
 //      rows of /tools (the registered tools whose data file is in the verified manifest, plus "Compare your finish",
 //      the two pace charts and the goal pages, which have a page under app/tools but no registry entry).
 //   2. The five places and the six smaller links, in order, with the words the spec gives; none is a primary (orange)
@@ -15,7 +15,7 @@
 //      three the menu leads with under 1000 px, and footer.css marks the current page as the menu does.
 //   3. With the export (out/, or --out <folder>; --html requires it): every built page carries that menu once, with the
 //      recounted hints, the Menu button and the credit worded as the site words it; and each count is the one its
-//      page shows: /courses links to that many races (and says so), /tools lists that many rows, and the home
+//      page shows: /courses opens on a search of that many marathons, /tools lists that many rows, and the home
 //      page's Courses row gives the same figure and noun. None of the five places opens on a chapter's number.
 //
 // Usage: node scripts/verify-menu.cjs [--html] [--out <folder>]
@@ -47,12 +47,16 @@ const json = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')
 const count = (n) => n.toLocaleString('en-US');
 
 // ---------- 1. The counts, from the files ----------
+// December 23, 2026 (review round 5): the Courses hint is every marathon of the directory, the number the search on
+// /courses opens with. It was the races with a page (63), which /courses never shows; those are still recounted below
+// against the page's links and lists.
+const marathons = json('public/data/races/directory.json').races.length;
 const races = json('public/data/races/pages.json').pages.length;
 const chapters = new Set(fs.readFileSync(path.join(root, 'lib/chapters.ts'), 'utf8').match(/id: 'chapter-\d\d'/g) ?? []).size;
 const catalog = json('lib/charts/catalog.json');
 const charts = catalog.length;
 const tools = (fs.readFileSync(path.join(root, 'lib/tools/registry.ts'), 'utf8').match(/^\s*\{ slug: '[a-z-]+'/gm) ?? []).length;
-check(races > 0 && chapters > 0 && charts > 0 && tools > 0, `a count is zero: ${JSON.stringify({ races, chapters, charts, tools })}`);
+check(marathons >= races && races > 0 && chapters > 0 && charts > 0 && tools > 0, `a count is zero: ${JSON.stringify({ marathons, races, chapters, charts, tools })}`);
 // The second source of each count that has one: a data file per chart, a folder per tool.
 const chartFiles = catalog.filter((c) => fs.existsSync(path.join(root, 'public/data/charts', `${c.slug}.json`))).length;
 check(chartFiles === charts, `the catalog lists ${charts} charts but ${chartFiles} have a data file in public/data/charts`);
@@ -72,8 +76,9 @@ const EXPECTED = {
   plan: 'Splits and a pace card',
   // December 23, 2026: words, not a figure. The hint was the marathon analyses' finish count, but /runners searches half
   // marathons and uncounted editions too, so the number counted something its page does not list.
-  runners: 'Search results by name',
-  courses: `${count(races)} races`,
+  // Later the same day (review round 5): "Search by name"; "Search results by name" broke the row in two at 360 px.
+  runners: 'Search by name',
+  courses: `${count(marathons)} marathons`,
   research: `${count(chapters)} chapters, ${count(charts)} charts`,
   tools: `${count(toolRows)} tools`,
 };
@@ -139,12 +144,14 @@ if (fs.existsSync(OUT)) {
   // Each count against the page it points to (two numbers for one thing on consecutive screens was a review finding).
   const mainOf = (file) => { const html = fs.readFileSync(path.join(OUT, file), 'utf8'); return html.slice(html.indexOf('<main'), html.indexOf('</main>')); };
   const courseLinks = new Set([...mainOf('courses.html').matchAll(/href="\/courses\/([a-z0-9-]+)"/g)].map((m) => m[1]));
-  check(courseLinks.size === races, `/courses links to ${courseLinks.size} race pages; the menu says ${races}`);
-  // December 22, 2026: the dek says what a race page shows; the two lists' headings carry the counts, and they add up to the menu's.
+  check(courseLinks.size === races, `/courses links to ${courseLinks.size} race pages; the race list has ${races}`);
+  const box = (mainOf('courses.html').match(/placeholder="Search ([\d,]+ marathons)"/) ?? [])[1];
+  check(box === EXPECTED.courses, `/courses opens on a search of "${box}"; the menu says "${EXPECTED.courses}"`);
+  // December 22, 2026: the dek says what a race page shows; the two lists' headings carry the counts, and they add up to the races with a page.
   const lists = [...mainOf('courses.html').matchAll(/<h2[^>]*class="courses-h2"[^>]*>(\d+)(?:<!-- -->)? (?:courses with full pacing|more races with finish times)<\/h2>/g)].map((m) => Number(m[1]));
   // The races whose page has no finish time are links under "Every marathon", outside the two lists (December 22, 2026).
   const without = (mainOf('courses.html').match(/data-course-list=/g) ?? []).length;
-  check(lists.length === 2 && lists[0] + lists[1] + without === races, `/courses heads its two lists of race pages ${lists.join(' and ')}, and links ${without} more; the menu says ${races}`);
+  check(lists.length === 2 && lists[0] + lists[1] + without === races, `/courses heads its two lists of race pages ${lists.join(' and ')}, and links ${without} more; the race list has ${races} pages`);
   // None of the five places opens on a chapter's number, in its rail or over its H1 (December 21, 2026).
   for (const [, href] of MAIN) {
     const top = mainOf(`${href.slice(1)}.html`).split('</h1>')[0].replace(/<script.*?<\/script>/gs, ''); // what is on the screen, not the structured data

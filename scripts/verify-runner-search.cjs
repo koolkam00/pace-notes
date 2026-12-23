@@ -148,7 +148,7 @@ async function units() {
   assert.equal(tag(missing), 'No pacing report: checkpoint times missing');
   assert.equal(tag(race(23, 0, 300, { status: 2, eligible: false, counted: false, reason: 'Duplicate of another recorded race; excluded from analysis.' })), 'No pacing report: duplicate of another record');
   assert.equal(tag(race(23, 0, 300, { status: 5, eligible: false, counted: false, reason: 'Finish or section pace falls outside the study quality bounds.' })), 'No pacing report: outside the pace bounds');
-  assert.equal(tag(race(23, 0, 300, { status: 6, eligible: false, counted: false, reason: 'x' })), 'No pacing report: race not analysed for pacing', 'Status 6 in an edition with splits that is not held');
+  assert.equal(tag(race(23, 0, 300, { status: 6, eligible: false, counted: false, reason: 'x' })), 'No pacing report: race not analyzed for pacing', 'Status 6 in an edition with splits that is not held');
   assert.equal(statusTag({ race: { ...race(23, 0, 300, { status: 6, eligible: false, counted: false, reason: 'x' }), edition: 1 }, manifest: { ...manifest, editions: editions.map(e => e.index === 1 ? { ...e, tier: 3 } : e) } }, []), 'No pacing report', 'A held edition\'s record: the label says why, the row says no report');
   assert.equal(tag(race(24, 5)), null); assert.equal(tag(race(25, 6)), null, 'A gun-time half says so by its label, not a tag');
   assert.equal(statusTag({ race: race(25, 6), manifest: { ...manifest, editions: editions.map(e => e.index === 6 ? { ...e, noComparison: 2, timing: 'chip' } : e) } }, []), 'Listed, not compared', 'A half whose course is suspected short');

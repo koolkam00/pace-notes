@@ -401,7 +401,7 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
       const got = read.times.map((t, i) => (t === null ? null : i === 8 ? 'the finish' : `${CHECKPOINTS[i]}`)).filter(Boolean);
       setPasteNote(`Read ${read.found} of the nine: ${got.join(', ')}${got.includes('the finish') ? '' : ' km'}. Type the rest below.`);
     } else if (read.tokens > 0) {
-      setPasteNote(`Found ${read.tokens} time${read.tokens === 1 ? '' : 's'}, not nine. Paste the nine mat times in order (5 km to the finish), or keep each time on a line with its label (5K, 10K … Finish). Halfway and mile splits are skipped only when labelled.`);
+      setPasteNote(`Found ${read.tokens} time${read.tokens === 1 ? '' : 's'}, not nine. Paste the nine mat times in order (5 km to the finish), or keep each time on a line with its label (5K, 10K … Finish). Halfway and mile splits are skipped only when labeled.`);
     } else {
       setPasteNote('No times found yet. Times look like 25:50 or 1:45:54.');
     }
@@ -817,7 +817,7 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     + `. ${qualifying.length ? `At least 25% slower after 20K: ${qualifying.join(', ')}.` : 'No 5K section after 20K was 25% or more slower.'}`;
   return (
     <div ref={ref} className="split-check-bars">
-      <p className="split-check-axis" aria-hidden="true">Pace per {units === 'mi' ? 'mile' : 'kilometre'}</p>
+      <p className="split-check-axis" aria-hidden="true">Pace per {units === 'mi' ? 'mile' : 'kilometer'}</p>
       <svg width={width} height={H} role="img" aria-label={aria}>
         {ticks.map((v) => (
           <g key={v} className="split-check-gridline">

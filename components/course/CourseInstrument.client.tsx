@@ -142,7 +142,7 @@ export default function CourseInstrument({ route, routeKm, routeLen, ends, profi
           <span className="cinst-value"><b>{reading.value}</b> <span className="cinst-unit">{reading.unit}</span></span>
           {graded ? <span className="cinst-grade">{reading.grade ?? '\u00a0'}</span> : null}
         </div>
-        <Steppers name={u === 'mi' ? 'mile' : 'kilometre'} onStep={(by) => step(by, true)} atStart={at <= 0} atEnd={at >= last} />
+        <Steppers name={u === 'mi' ? 'mile' : 'kilometer'} onStep={(by) => step(by, true)} atStart={at <= 0} atEnd={at >= last} />
       </div>
       <p className="sr-only" aria-live="polite">{said}</p>
       <div className="cprof" role="slider" tabIndex={0} aria-label={`Place on the ${race} course`} aria-orientation="horizontal"
