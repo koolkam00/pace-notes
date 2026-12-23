@@ -128,7 +128,7 @@ def age_barely_shows_until_45(c):
     races, races_n = granular_races(c, sorted(set(int(e) for e in np.unique(c.edition[mw]))))
     values.update(races=races, races_n=int(races_n))
     pm = dict(series[MEN])
-    for a in (38, 58):
+    for a in (44, 58):
         if a not in pm:
             raise ValueError(f"under 100 men's finishes at age {a}")
     return dict(
@@ -139,8 +139,10 @@ def age_barely_shows_until_45(c):
                           dict(label='25 to 45', points=[p for p in series[MEN] if 25 <= p[0] <= 45], tone='signal', width=4, labelAt='none')],
                   x=dict(min=8, max=76, fmt='int', ticks=[20, 30, 40, 50, 60, 70], title='Recorded age'),
                   y=dict(min=12000, max=22800, fmt='hm', ticks=[14400, 18000, 21600]),
-                  notes=[dict(x=38, y=pm[38], text='25→45: {v}', value=values['d1'], fmt='dmins', tone='signal', dy=36, anchor='middle'),
-                         dict(x=58, y=pm[58], text='45→65: {v}', value=values['d2'], fmt='dmins', tone='ink', dx=20, dy=40, anchor='start')]),
+                  # The ages each median pools (two years either side). The first ends left of age 45, where the reader's
+                  # marker line stands.
+                  notes=[dict(x=44, y=pm[44], text='{v} by 43–47', value=values['d1'], fmt='dmins', tone='signal', dx=-2, dy=34, anchor='end'),
+                         dict(x=58, y=pm[58], text='{v} by 63–67', value=values['d2'], fmt='dmins', tone='ink', dx=20, dy=40, anchor='start')]),
         cohort_n=int(mw.sum()), editions_n=int(len(c.granular_age_editions)), weighting='pooled',
         method=(f'Median finish by exact recorded age in the granular-age editions without gender-recording gaps ({finishes(mw.sum())}); '
                 'ages 20 to 75 with at least 100 finishes per age and gender are drawn; the three anchor ages pool two years either side. A cross-section of different finishes at each age, not people ageing.'),
@@ -179,7 +181,7 @@ def women_outnumber_men_mid_20s(c):
                   series=[dict(label="Women's share", points=pts, tone='ink', labelAt='none'),
                           dict(label='Majority', points=inside, tone='signal', width=4, labelAt='none')],
                   x=dict(min=13, max=80, fmt='int', ticks=[20, 30, 40, 50, 60, 70, 80], title='Recorded age'),
-                  y=dict(min=0, max=0.6, fmt='share', ticks=[0, 0.2, 0.4, 0.6], title='women'),
+                  y=dict(min=0, max=0.6, fmt='share', say='share1', ticks=[0, 0.2, 0.4, 0.6], title='women'),
                   refs=[dict(axis='y', value=0.5, label='half', tone='ink')],
                   notes=[dict(x=peak_age, y=peak, text='{v} at ' + str(peak_age), value=peak, fmt='share', tone='signal', dx=22, dy=4, anchor='start')]),
         cohort_n=int(base.sum()), editions_n=int(len(eds)), weighting='pooled',
@@ -243,7 +245,7 @@ def women_slow_down_less(c):
     slow = c.slow[ix].astype(float)
     W, M = g == WOMEN, g == MEN
     fi = c.finish[ix]
-    rows = [dict(label='All', a=sh(wmean(slow[W], wt[W])), b=sh(wmean(slow[M], wt[M])), tone='signal')]
+    rows = [dict(label='Same finish', a=sh(wmean(slow[W], wt[W])), b=sh(wmean(slow[M], wt[M])), tone='signal')]
     for lo, hi, label in BANDS20:
         b = (fi >= lo) & (fi < hi)
         require_cell((b & W & (wt > 0)).sum(), f'women {label}')

@@ -228,6 +228,34 @@ function heatmapReads(slug, spec) {
 // The numbers of a sentence, each as its value, so "15.0%" and "15%" are one and a range's two ends are two.
 const numbersIn = (text) => (text.replace(/\u2060/g, '').match(/\d[\d,.:½]*/g) || []).map((x) => x.replace(/,(?=\d{3})/g, '').replace(/[.,:]+$/, '')).map((x) => (/^[\d.]+$/.test(x) ? String(Number(x)) : x));
 // The deks that may name a value their drawing prints, each with its reason.
+// 2026-12-23: what every chart's table owes a reader who opens it (lib/charts/table.ts): a head on each column that says
+// what it holds, a dot's own name in place of its position, a number in every column, no share printed 0% that is more than
+// nothing, bin edges that are the bins' own, and the parts of a whole with their rest.
+function checkTable(slug, table, plot, units) {
+  const where = `${slug} table (${units})`, heads = table.columns.map((c) => c.label);
+  heads.forEach((h, j) => {
+    ok(typeof h === 'string' && h.trim().length > 0, `${where}: column ${j + 1} has no head`);
+    ok(!/^(point|x|y)$/i.test(h), `${where}: a column is headed "${h}", which names nothing`);
+    ok(table.rows.some((r) => r[j] !== '—'), `${where}: the column "${h}" holds no number`);
+  });
+  ok(new Set(heads).size === heads.length, `${where}: two columns of one name (${heads.join(', ')})`);
+  ok(table.rows.every((r) => r.length === heads.length && r.every((x) => typeof x === 'string' && x.length > 0) && r.some((x, j) => j > 0 && x !== '—')), `${where}: a row with an empty cell or no number`);
+  if (plot.form === 'scatter' || plot.form === 'strip') {
+    const dots = plot.form === 'scatter' ? plot.points : plot.groups.flatMap((g) => g.dots);
+    ok(plot.called === heads[0] && dots.every((d, i) => typeof d.called === 'string' && d.called.length > 0 && table.rows[i][0] === d.called), `${where}: a row that does not carry its dot's name`);
+  }
+  if (plot.form === 'waffle' && plot.rest) {
+    const tenths = table.rows.map((r) => Math.round(Number(r[1].replace('%', '')) * 10));
+    ok(table.rows.length === plot.parts.length + 1 && table.rows[plot.parts.length][0] === plot.rest && tenths.reduce((a, b) => a + b, 0) === 1000, `${where}: the parts and the rest are not 100%`);
+  }
+  const drawnShares = plot.form === 'columns' ? plot.cols.map((x) => x.value) : plot.form === 'bars' ? plot.rows.map((x) => x.value) : plot.form === 'histogram' ? plot.bins.map((x) => x.v) : null;
+  if (drawnShares) drawnShares.forEach((v, i) => { const said = table.rows[i][heads.length - 1]; if (v > 0) ok(!/^0(\.0+)?%$/.test(said), `${where}: ${v} prints as ${said}`); });
+  if (plot.form === 'histogram' && ['dmins', 'dpct'].includes(plot.x.fmt)) {
+    // Read back, an edge is the bin's own: minutes and seconds, or percent.
+    const back = (t) => { const s = t.replace(/\u2212/g, '-').replace(/ min$/, ''), sign = s.startsWith('-') ? -1 : 1, x = s.replace(/^[+-]/, ''); return sign * (plot.x.fmt === 'dpct' ? Number(x.replace('%', '')) / 100 : x.includes(':') ? Number(x.split(':')[0]) * 60 + Number(x.split(':')[1]) : Number(x) * 60); };
+    plot.bins.forEach((b, i) => ok(Math.abs(back(table.rows[i][0]) - b.x0) < 1e-6 && Math.abs(back(table.rows[i][1]) - b.x1) < 1e-6, `${where}: "${table.rows[i][0]} to ${table.rows[i][1]}" is not the bin ${b.x0} to ${b.x1}`));
+  }
+}
 const DEK_REPEATS = { 'gap-widest-at-the-front': 'the other end of the gap the headline names, which says little alone',
   'new-york-sped-up-at-25k': 'the 2% is the margin that counts as sped up, a definition; a race whose own share is 2% only happens to match it' };
 // The charts whose takeaway's guard does not hold on these values. They are in the fallback state (AGENTS rule 13): a
@@ -310,8 +338,14 @@ for (const c of scope(catalog)) {
     const listed = form === 'bars' ? plot.rows.length : form === 'columns' ? plot.cols.length : 0;
     // 2026-12-23 (round 4): twelve for bars in rows, which print a name and a value on every line; six for columns.
     const expected = ['histogram', 'dumbbell', 'range', 'lines'].includes(form) || listed > (form === 'bars' ? 12 : 6);
+    checkTable(c.slug, table, plot, units);
     ok((walk !== null) === expected, `${c.slug}: a readout exactly where the drawing does not print every mark`);
     if (!walk) { ok(!/cframe-readout/.test(html), `${c.slug}: a readout in the markup of a chart with none`); continue; }
+    // 2026-12-23: of several signal rows the readout opens on the one whose two values lie furthest apart (chart 86).
+    if (form === 'dumbbell') {
+      const signal = plot.rows.filter((r) => r.tone === 'signal'), apart = (r) => Math.abs(r.b - r.a);
+      ok(signal.length === 0 ? walk.start === 0 : plot.rows[walk.start].tone === 'signal' && signal.every((r) => apart(r) <= apart(plot.rows[walk.start])), `${c.slug}: the readout opens on the signal row with the widest gap`);
+    }
     ok(walk.marks.length >= 2 && walk.start >= 0 && walk.start < walk.marks.length, `${c.slug}: a first mark among the readout's marks`);
     for (const rings of ringSets) {
       ok(rings && rings.length === walk.marks.length, `${c.slug}: a ring for each of the readout's marks`);
@@ -340,14 +374,18 @@ for (const c of scope(catalog)) {
         ok(plot.y.fmt === 'count' && m.cmp.lead === b.toLocaleString('en-US') && !m.cmp.lit && m.cmp.rest === ` ${words.page.read.other}` && m.figure === a.toLocaleString('en-US'), `${where}: ${m.cmp.lead}${m.cmp.rest} is not the ${b} of the next bar`);
       } else if (m.cmp && form === 'lines') {
         // The other series the line names, by the column of the table that holds its number at this stop.
-        const named = plot.series.findIndex((se) => m.cmp.rest === ` ${otherWords(words.page, se.label)}` && se !== mainSeries(plot));
-        ok(named >= 0 && row[named + 1] === m.cmp.lead, `${where}: the comparison's ${m.cmp.lead}${m.cmp.rest} is not that series' number in its row`);
+        // 2026-12-23: found by the column's own head. The table leaves out a series that only marks the drawing and lists age
+        // and time bands in their order, so a column's place is no longer its series' place.
+        const named = plot.series.find((se) => m.cmp.rest === ` ${otherWords(words.page, se.label)}` && se !== mainSeries(plot));
+        const column = named ? table.columns.findIndex((col) => col.label === named.label) : -1;
+        ok(column > 0 && row[column] === m.cmp.lead, `${where}: the comparison's ${m.cmp.lead}${m.cmp.rest} is not that series' number in its row`);
       } else if (m.cmp && form === 'dumbbell') {
         ok(m.cmp.lead === row[1] && m.figure === row[2] && m.cmp.rest === ` ${words.page.read.other}`, `${where}: the comparison's ${m.cmp.lead} is not the row's other value`);
       } else if (m.cmp && form === 'range') {
         const q = plot.rows[i], half = q.q1 !== undefined && q.q3 !== undefined, { fmt } = require(path.join(root, 'lib/charts/fmt.ts'));
         const [lo, hi] = (half ? [q.q1, q.q3] : [q.lo, q.hi]).map((v) => fmt(v, plot.fmt, units));
-        ok(m.cmp.before === words.page.read.before && m.cmp.lead === lo && m.cmp.rest.startsWith(` to ${hi}`), `${where}: the comparison is not the row's ${half ? 'middle half' : 'two ends'}`);
+        ok(m.cmp.before === words.page.read.before && m.cmp.lead === `${lo} to ${hi}` && m.cmp.rest === (words.page.read.other ? ` ${words.page.read.other}` : ''), `${where}: the comparison is not the row's ${half ? 'middle half' : 'two ends'}`);
+        // 2026-12-23: both ends stand in the bold part ("3:46 to 5:17"); the second had read as the start of the words after it.
         // The phrase says which run it is: "middle half" only where the row holds its quartiles.
         ok((m.cmp.before === 'middle half') === half, `${where}: "${m.cmp.before}" over ${half ? 'quartiles' : 'the two ends'}`);
       } else if (m.cmp) {

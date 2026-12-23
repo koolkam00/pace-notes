@@ -67,20 +67,21 @@ module.exports = {
       if (H.quantileSorted(f, 0.99) - m > m - H.quantileSorted(f, 0.01)) longer++;
     }
     const rows = pcts.map(([p, label], j) => ({ label, value: H.median(dist[j]), tone: p === 0.99 ? 'signal' : p === 0.01 ? 'ink' : 'quiet' }));
-    return { values: { back: rows[0].value, front: rows[1].value, eds_back_longer: longer, eds }, plot: { rows, ref: { value: 0 } }, cohort_n: n };
+    return { values: { back: rows[0].value, front: rows[1].value, eds_back_longer: longer, eds }, plot: { rows }, cohort_n: n };
   },
 
   'even-ten-minute-marks': (C) => {
     const c = minuteCounts(C);
     const marks = (from, to) => { const out = []; for (let k = from; k <= to; k += 10) if (k % 30 !== 0) out.push({ k, v: step(c, k) }); return out; };
     const early = marks(160, 230), late = marks(250, 350);
+    const clock = (k) => `${Math.floor(k / 60)}:${String(k % 60).padStart(2, '0')}`;
     const avg = (xs) => mean(xs.map((d) => d.v));
     return {
       values: { ten: avg(early), ten_late: avg(late), at310: step(c, 190) },
       plot: {
         groups: [
-          { label: 'Marks from 4:10 to 5:50', dots: late.map((d) => ({ v: d.v, tone: 'ink' })) },
-          { label: 'Marks from 2:40 to 3:50', dots: early.map((d) => ({ v: d.v, tone: 'signal' })) },
+          { label: 'Marks from 4:10 to 5:50', dots: late.map((d) => ({ called: clock(d.k), v: d.v, tone: 'ink' })) },
+          { label: 'Marks from 2:40 to 3:50', dots: early.map((d) => ({ called: clock(d.k), v: d.v, tone: 'signal' })) },
         ],
         refs: [{ axis: 'x', value: 1 }],
       },

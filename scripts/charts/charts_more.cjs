@@ -25,7 +25,7 @@ module.exports = {
     const med = (g, a) => { const v = cells.get(`${g}:${a}`); if (!v || v.length < 100) throw new Error(`cell ${g}:${a} under 100`); return H.median(v); };
     const w30 = med(WOMEN, 3), m50 = med(MEN, 7), m55 = med(MEN, 8), m60 = med(MEN, 9);
     // Edition by edition: minutes the men's 50–54 and 55–59 medians were ahead of the women's 30–34 median.
-    const l50 = [], l55 = [];
+    const l50 = [], l55 = [], called = [];
     const races = new Set();
     for (let e = 0; e < C.editions.length; e++) {
       if (C.genderGapEdition[e]) continue;
@@ -41,6 +41,7 @@ module.exports = {
       const wm = H.median(w);
       l50.push(wm - H.median(x));
       l55.push(wm - H.median(y));
+      called.push(`${C.ed.city[e]} ${C.ed.year[e]}`);
     }
     const eds = l50.length;
     return {
@@ -50,8 +51,8 @@ module.exports = {
       },
       plot: {
         groups: [
-          { label: 'Men 50–54', dots: l50.map((v) => ({ v, tone: 'signal' })) },
-          { label: 'Men 55–59', dots: l55.map((v) => ({ v, tone: 'ink' })) },
+          { label: 'Men 50–54', dots: l50.map((v, i) => ({ called: called[i], v, tone: 'signal' })) },
+          { label: 'Men 55–59', dots: l55.map((v, i) => ({ called: called[i], v, tone: 'ink' })) },
         ],
         refs: [{ value: 0 }],
       },
@@ -127,14 +128,15 @@ module.exports = {
     let n = 0;
     for (let e = 0; e < C.editions.length; e++) if (C.edN[e] >= 100 && Number.isFinite(C.ed.temp[e]) && a.spans.has(C.ed.race[e])) n += C.edN[e];
     const meds = [...a.meds.values()];
-    const rows = order.map((c) => ({ label: cityOf.get(c), value: a.spans.get(c) / a.gap, tone: 'signal' }));
+    // The spreads in degrees, straight from the weather evidence's start temperatures (°C).
+    const rows = order.map((c) => ({ label: cityOf.get(c), value: a.spans.get(c), tone: 'signal' }));
     return {
       values: {
         races: a.races.length, wider: [...a.spans.values()].filter((s) => s > a.gap).length, gap: a.gap,
         widest: a.spans.get(order[0]), narrowest: a.spans.get(order[order.length - 1]), coolest_med: Math.min(...meds), warmest_med: Math.max(...meds),
         races5: b.races.length, wider5: [...b.spans.values()].filter((s) => s > b.gap).length, within: variance(dev) / variance(all),
       },
-      plot: { rows, ref: { value: 1 } },
+      plot: { rows, ref: { value: a.gap } },
       cohort_n: n,
     };
   },

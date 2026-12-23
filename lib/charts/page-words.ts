@@ -41,7 +41,7 @@ export type PageWords = {
 
 export const PAGE_WORDS: Record<string, PageWords> = {
   'minute-before-the-hour': { axis: 'Marathon finishes in each minute', read: { label: 'Finished in {}', unit: 'finishes', other: 'in the next minute' } },
-  'women-slow-down-less': { axis: 'Share of finishes with a sustained slowdown, by finish time', group: 'Finish time', read: { label: 'Finished in {}', unit: 'of men’s finishes', other: 'of women’s' }, names: { All: 'All finish times' } },
+  'women-slow-down-less': { axis: 'Share of finishes with a sustained slowdown, by finish time', group: 'Finish time', read: { label: 'Finished in {}', unit: 'of men’s finishes', other: 'of women’s' }, names: { 'Same finish': 'At the same finish time' } },
   'second-20k-rarely-quicker': { axis: 'Share of finishes with a quicker second 20K', group: 'Finishes', value: 'Second 20K quicker' },
   'same-second-different-20k': { axis: 'Share of pairs, by the gap between their 20K splits (minutes:seconds)', read: { label: '20K splits {} apart', unit: 'of pairs' } },
   'slowdowns-run-in-streaks': { axis: 'Share of 4th finishes with a sustained slowdown, by how many of the first three had one', group: 'First three finishes', value: '4th with a sustained slowdown' },
@@ -120,7 +120,7 @@ export const PAGE_WORDS: Record<string, PageWords> = {
   'new-york-2006-vs-2025': { axis: 'Women’s share of New York finishes, by recorded age', group: 'Recorded age', read: { label: 'Recorded age {}', unit: 'women in 2025', other: 'in 2006' } },
   'steady-climbers-twice-fallers': { axis: 'Finishes by whether they gained or lost places at every mat after 20K: each square is 1 in 100', group: 'After 20K', value: 'Share of finishes' },
   'same-race-different-year': { axis: 'Sustained slowdown share: typical edition, and lowest to highest', group: 'Race', read: { unit: 'in the typical edition', before: 'from', other: 'across editions' } },
-  'mornings-vary-by-year': { axis: 'Warmest minus coolest start across a race’s editions, against the gap between races', group: 'Race', value: 'Times the gap between races', read: { unit: 'the gap between races' } },
+  'mornings-vary-by-year': { axis: 'Warmest minus coolest start across a race’s editions, against the gap between races', group: 'Race', value: 'Warmest minus coolest start' },
   'a-year-apart': { axis: 'Share of pairs, by how much slower (+) or quicker (−) the next finish was', read: { label: 'Next finish {}', unit: 'of pairs' } },
   'order-shuffled-faster-after-20k': { axis: 'How much finishes changed places in each 5K, against 15–20K', group: '5K', value: 'Times the 15–20K change', read: { label: 'During {}', unit: 'the changes of 15–20K', other: 'in {}' } },
   'womens-share-rose-in-most-races': { axis: 'Women’s share of finishes, earliest edition to latest', group: 'Race', read: { unit: 'women in the latest edition', other: 'in the earliest' } },

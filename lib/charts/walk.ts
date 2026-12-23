@@ -26,7 +26,7 @@
 import { fmt } from './fmt';
 import { typeset } from './typo';
 import { markName, otherWords, type PageWords } from './page-words';
-import { figureRow, lineXs, stopNames } from './table';
+import { binEdges, cell, figureRow, lineXs, stopNames } from './table';
 import type { Axis, BigSpec, ChartSpec, Fmt, LinesSpec, Series, Tone } from './spec';
 import type { UnitSystem } from '@/lib/units';
 
@@ -34,7 +34,7 @@ export type WalkMark = {
   label: string;
   figure: string;
   unit?: string;
-  /** The comparison line: `lead` is its leading number, `before` the words that open it, `lit` whether the number is the headline's reading. */
+  /** The comparison line: `lead` is its leading number (a range's two ends), `before` the words that open it, `lit` whether the number is the headline's reading. */
   cmp?: { before?: string; lead: string; rest: string; lit?: boolean };
 };
 
@@ -95,7 +95,7 @@ export const bigInBars = (spec: BigSpec) => !!spec.compare && spec.compare.lengt
  */
 export function walkOf(raw: ChartSpec, units: UnitSystem, words: PageWords, { plain = false, reading = '' }: { plain?: boolean; reading?: string } = {}): Walk | null {
   const spec = typeset(raw);
-  const f = (v: number, k: Fmt) => fmt(v, k, units);
+  const f = (v: number, k: Fmt) => cell(v, k, units);
   const say = words.read;
   // The number standing on its own in the accent: "1.73×" in "1.73×", never "3%" in "33%".
   const isReading = (t: string) => !!reading && reading.replace(/[()]/g, '').split(/\s+/).includes(t);
@@ -108,7 +108,7 @@ export function walkOf(raw: ChartSpec, units: UnitSystem, words: PageWords, { pl
       const width = bins[0].x1 - bins[0].x0;
       const minute = TIME.includes(spec.x.fmt) && width === 60;
       const counts = spec.y.fmt === 'count';
-      const names = bins.map((b) => (minute || (spec.x.fmt === 'int' && width === 1) ? at(spec.x, b.x0, units) : `${at(spec.x, b.x0, units)} to ${at(spec.x, b.x1, units)}`));
+      const names = binEdges(spec, units).map(([from, to]) => (minute || (spec.x.fmt === 'int' && width === 1) ? from : `${from} to ${to}`));
       const marks: WalkMark[] = bins.map((b, i) => {
         const next = bins[i + 1];
         return {
@@ -139,7 +139,9 @@ export function walkOf(raw: ChartSpec, units: UnitSystem, words: PageWords, { pl
     case 'dumbbell': {
       const r = need();
       const marks: WalkMark[] = spec.rows.map((q) => ({ label: name(q.label), figure: f(q.b, spec.fmt), unit: r.unit, cmp: { lead: f(q.a, spec.fmt), rest: ` ${r.other}` } }));
-      return done({ step: 'row', start: Math.max(0, spec.rows.findIndex((q) => q.tone === 'signal')), marks, rows: true });
+      // Of several signal rows it opens on the one with the widest gap, the row the sentence is surest to speak of (chart 86).
+      const wide = spec.rows.map((q) => (q.tone === 'signal' ? Math.abs(q.b - q.a) : -1));
+      return done({ step: 'row', start: wide.indexOf(Math.max(...wide)), marks, rows: true });
     }
     case 'range': {
       const r = need();
@@ -147,7 +149,7 @@ export function walkOf(raw: ChartSpec, units: UnitSystem, words: PageWords, { pl
         const half = q.q1 !== undefined && q.q3 !== undefined;
         return {
           label: name(q.label), figure: f(q.mid, spec.fmt), unit: r.unit,
-          cmp: { before: r.before, lead: f(half ? q.q1! : q.lo, spec.fmt), rest: ` to ${f(half ? q.q3! : q.hi, spec.fmt)}${r.other ? ` ${r.other}` : ''}` },
+          cmp: { before: r.before, lead: `${f(half ? q.q1! : q.lo, spec.fmt)} to ${f(half ? q.q3! : q.hi, spec.fmt)}`, rest: r.other ? ` ${r.other}` : '' },
         };
       });
       return done({ step: 'row', start: Math.max(0, spec.rows.findIndex((q) => q.tone === 'signal')), marks, rows: true });
@@ -161,8 +163,8 @@ export function walkOf(raw: ChartSpec, units: UnitSystem, words: PageWords, { pl
       const marks: WalkMark[] = main.points.map(([x, y]) => {
         const other = others.map((s) => ({ s, p: s.points.find((q) => q[0] === x) })).find((o) => o.p);
         return {
-          label: name(names[xs.indexOf(x)]), figure: f(y, spec.y.fmt), unit: r.unit,
-          ...(other?.p ? { cmp: { lead: f(other.p[1], spec.y.fmt), rest: ` ${otherWords(words, other.s.label)}` } } : {}),
+          label: name(names[xs.indexOf(x)]), figure: f(y, spec.y.say ?? spec.y.fmt), unit: r.unit,
+          ...(other?.p ? { cmp: { lead: f(other.p[1], spec.y.say ?? spec.y.fmt), rest: ` ${otherWords(words, other.s.label)}` } } : {}),
         };
       });
       // It opens where the takeaway points: the x its words give, that of the signal note that prints the reading, of

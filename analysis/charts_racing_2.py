@@ -78,8 +78,8 @@ def ahead_at_20k_gone_by_40k(c):
     # Every margin is 0 at the start by definition, so each line leaves the 4:00-splits line there.
     line = lambda p: [[0, 0]] + [[x, sh(y)] for x, y in zip(xs, q[p])]
     series = [
-        dict(label='Upper quartile', points=line(0.75), tone='faint', labelAt='none'),
-        dict(label='Lower quartile', points=line(0.25), tone='faint', labelAt='none'),
+        dict(label='Upper quartile', points=line(0.75), tone='quiet', labelAt='none'),
+        dict(label='Lower quartile', points=line(0.25), tone='quiet', labelAt='none'),
         dict(label='Median', points=line(0.5), tone='signal', dots=True, labelAt='none'),
     ]
     hi = 240 * math.ceil(max(q[0.75]) / 240)
@@ -127,7 +127,7 @@ def front_settles_early(c):
         values=dict(d20=sh(full[2][3]), d35=sh(full[2][6]), d30=sh(full[2][5]), front5=sh(full[0][0]), back5=sh(full[4][0]),
                     front20=sh(full[0][3]), back20=sh(full[4][3])),
         plot=dict(form='heatmap', rows=[label for _, label in TENTHS], cols=[MATS[k] for k in SETTLE_COLS], cells=cells,
-                  fmt='share', domain=[0.2, 1], highlight=[[2, 2]], rowTitle='Finishing place', colTitle='Near the final place at'),
+                  fmt='share', domain=[0.2, 1], highlight=[[2, 2]], rowTitle='Finishing place'),
         cohort_n=n, editions_n=int(len(np.unique(c.edition[keep]))), weighting='pooled',
         method=f'Every finish in start-screened editions of at least 1,000 finishes ({finishes(n)}): its clock place within '
                'the edition at each mat against its place at the finish, counted as near when the two differ by at most 5% '
@@ -346,7 +346,7 @@ def warm_mornings_reshuffle(c):
     for label, pick, tone in (('more on the warmest morning', lambda r: r['more'], 'signal'),
                               ('about the same', lambda r: not r['more'] and not r['less'], 'ink'),
                               ('less on the warmest morning', lambda r: r['less'], 'quiet')):
-        dots = [dict(v=sh(gap(r)), tone=tone) for r in rows if pick(r)]
+        dots = [dict(called=r['city'], v=sh(gap(r)), tone=tone) for r in rows if pick(r)]
         if dots:
             groups.append(dict(label=f"{count_phrase(len(dots), 'race')}: {label}", dots=dots))
     used = [e for r in rows for e in r['eds']]
@@ -361,7 +361,7 @@ def warm_mornings_reshuffle(c):
                     level_count=sum(not r['more'] and not r['less'] for r in rows),
                     up_count=sum(r['b'] > r['a'] for r in rows), cities=len(cities), top_city=top['city'],
                     top_cool=sh(top['a']), top_warm=sh(top['b'])),
-        plot=dict(form='strip', groups=groups, r=7, refs=[dict(axis='x', value=0, tone='quiet')],
+        plot=dict(form='strip', called='Race', groups=groups, r=7, refs=[dict(axis='x', value=0, tone='quiet')],
                   x=dict(min=sh(lo), max=sh(hi), fmt='dpts', ticks=ticks,
                          title='Order changed after 20K, warmest minus coolest')),
         cohort_n=n, editions_n=len(used), weighting='pairs',

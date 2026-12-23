@@ -32,7 +32,7 @@ def women_median_matches_older_men(c):
             require_cell(m.sum(), f'gender {g} age {a}')
             med[(g, a)] = float(median(c.finish[m]))
     w30, m50, m55, m60 = med[(WOMEN, W30)], med[(MEN, M50)], med[(MEN, M55)], med[(MEN, M60)]
-    lead50, lead55 = [], []
+    lead50, lead55, called = [], [], []
     races = set()
     for e in range(len(c.editions)):
         if c.gender_gap_edition[e]:
@@ -47,6 +47,7 @@ def women_median_matches_older_men(c):
         wm = median(w)
         lead50.append(float(wm - median(a50)))
         lead55.append(float(wm - median(a55)))
+        called.append(c.label(e))
     if len(lead50) < 2:
         raise ValueError('too few editions with 100+ finishes in each of the three groups')
     eds = len(lead50)
@@ -55,11 +56,11 @@ def women_median_matches_older_men(c):
                   typ_lead50=sec(median(lead50)), typ_lead55=sec(median(lead55)), min_lead50=sec(min(lead50)),
                   races=int(len(races)))
     # One dot per edition: minutes ahead of that edition's women's 30–34 median (the line at 0 is level with it).
-    groups = [dict(label='Men 50–54', dots=[dict(v=sec(x), tone='signal') for x in lead50]),
-              dict(label='Men 55–59', dots=[dict(v=sec(x), tone='ink') for x in lead55])]
+    groups = [dict(label='Men 50–54', dots=[dict(called=k, v=sec(x), tone='signal') for k, x in zip(called, lead50)]),
+              dict(label='Men 55–59', dots=[dict(called=k, v=sec(x), tone='ink') for k, x in zip(called, lead55)])]
     return dict(
         values=values,
-        plot=dict(form='strip', groups=groups,
+        plot=dict(form='strip', called='Edition', groups=groups,
                   x=dict(min=-900, max=1500, fmt='dmins', ticks=[0, 600, 1200], title="Ahead of the women's 30–34 median"),
                   refs=[dict(axis='x', value=0, tone='ink')],
                   notes=[dict(x=0, row=0, text='all {v} ahead', value=int(eds), fmt='int', tone='signal', dx=-10, anchor='end')]),
@@ -125,8 +126,8 @@ def boston_packed_front_long_back(c):
         values=values,
         plot=dict(form='dumbbell', rows=rows, fmt='dmins', a='10th percentile', b='90th percentile',
                   x=dict(min=-5400, max=7200, fmt='dmins', ticks=[-3600, 3600]),
-                  ref=dict(axis='x', value=0, tone='ink'),
-                  notes=[dict(x=0, row=len(rows) - 1, text='median', tone='ink', dy=32),
+                  ref=dict(axis='x', value=0, tone='ink', label='median', foot=True),
+                  notes=[
                          # The reading: Boston's back trails its median this many times as far as its front leads it.
                          dict(x=sec(drawn['Boston'][1]), row=shown.index('Boston'), text='{v}', value=values['ratio'], fmt='ratio',
                               tone='signal', dx=16, dy=6, anchor='start')]),
@@ -170,17 +171,17 @@ def mornings_vary_by_year(c):
                   races5=int(len(races5)), wider5=int(sum(spans5[x] > gap5 for x in races5)),
                   within=sh(float(np.var(dev) / np.var(allt))))
     n = int(sum(c.ed_n[e] for e in range(len(c.editions)) if c.ed_n[e] >= MIN_CELL and np.isfinite(c.ed_temp_c[e]) and str(c.ed_race[e]) in races))
-    # Each race's spread across its years as a multiple of the gap between the races' typical mornings (the line at 1×).
-    plot_rows = [dict(label=label[x], value=sh(spans[x] / gap), tone='signal') for x in rows]
+    # Each race's spread across its years in degrees, with the gap between the races' typical mornings as the line.
+    plot_rows = [dict(label=label[x], value=sh(spans[x]), tone='signal') for x in rows]
     return dict(
         values=values,
-        plot=dict(form='bars', fmt='ratio2', rows=plot_rows,
-                  x=dict(min=0, max=3, fmt='ratio2'),
-                  ref=dict(axis='x', value=1, label='gap between races', tone='ink')),
+        plot=dict(form='bars', fmt='tspan', rows=plot_rows,
+                  x=dict(min=0, max=20, fmt='tspan'),
+                  ref=dict(axis='x', value=sh(gap), label='{v} between races', fmt='tspan1', tone='ink')),
         cohort_n=n, editions_n=int(sum(len(v) for v in races.values())), weighting='editions-equal',
         method=(f'Start temperature at the scheduled start from the reviewed weather rows, one value per edition (editions with at least 100 '
                 f'finishes), in the {count_phrase(len(races), "race")} with eleven or more such editions: each race\'s warmest minus its coolest '
-                'morning, as a multiple of the gap between the coolest and the warmest race\'s median morning. Races are grouped by '
+                'morning, against the gap between the coolest and the warmest race\'s median morning (the line). Races are grouped by '
                 'race name, so a city that changed race counts as two. These are mostly spring and autumn '
                 f'races in temperate cities. Over the {count_phrase(len(races5), "race")} with five or more editions, differences between years '
                 f'of the same race hold {round(values["within"] * 100)}% of the variance of start temperature.'),

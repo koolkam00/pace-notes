@@ -178,7 +178,9 @@ function cardForm(plot: ChartSpec, figure?: ShareFigure): ChartSpec | null {
       y: { ...plot.y, ticks: plot.y.ticks?.filter((t) => !(t > bin.v && t - bin.v < span * 0.14)) },
       notes: [
         { x: level ? bin.x1 : (bin.x0 + bin.x1) / 2, y: bin.v, text: plot.y.title ? `{v} ${plot.y.title}` : '{v}', value: bin.v, fmt: 'count', tone: 'signal', dy: -12, ...(level ? { anchor: 'end' as const, dx: -4 } : {}) },
-        ...plot.bins.filter((b) => b.tone === 'ink').map((b) => ({ x: b.x0, y: b.v, text: '{v}', value: b.v, fmt: 'count' as const, tone: 'ink' as const, anchor: 'start' as const, dy: -19 })),
+        // The next bar's value stands right of the reading's bar, over the bars it runs across (its own and the few after
+        // it), and the drawing lifts it off a gridline (December 23, 2026: on the 4:00 card it cut into the orange bar).
+        ...plot.bins.flatMap((b, i) => (b.tone !== 'ink' ? [] : [{ x: b.x0, y: Math.max(...plot.bins.slice(i, i + 6).map((q) => q.v)), text: '{v}', value: b.v, fmt: 'count' as const, tone: 'ink' as const, anchor: 'start' as const, dx: 6, dy: -7 }])),
       ],
     };
   }

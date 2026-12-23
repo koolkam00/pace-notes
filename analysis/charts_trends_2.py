@@ -297,11 +297,11 @@ def quicker_second_20k_again(c):
     other = float(quick[b][~qa].sum()) / d_other
     base = float(quick[keep].sum()) / int(keep.sum())
     ratio = after / other
-    compare = [dict(label='After a quicker 20–40K', value=sh(after), tone='ink'), dict(label='After a slower 20–40K', value=sh(other), tone='quiet')]
+    compare = [dict(label='After a quicker 20–40K', value=sh(after), tone='signal'), dict(label='After a slower 20–40K', value=sh(other), tone='quiet')]
     return dict(
         values=dict(after=sh(after), other=sh(other), ratio=sh(ratio), base=sh(base), n_after=d_after, n_other=d_other),
         plot=dict(form='big', value=sh(ratio), fmt='ratio', caption='as often as after a slower 20–40K',
-                  compare=compare, compareFmt='share'),
+                  compare=compare, compareFmt='share1'),
         cohort_n=int(len(a)), editions_n=int(len(np.unique(c.edition[a]))), weighting='pairs',
         method=f'Consecutive finishes of records linked by name, both in editions that pass the start-offset screen ({count_phrase(len(a), "pair")} on different days): '
                'whether the 20–40K took less clock time than the 0–20K, in the first finish and in the next.',

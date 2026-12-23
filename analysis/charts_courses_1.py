@@ -111,10 +111,9 @@ def same_race_warmer_return(c):
                   notes=[dict(x=7, y=warm['med'][7], text='{v} slower', value=warm['med'][7], fmt='share', tone='signal',
                               anchor='middle', dy=-11),
                          dict(x=0, y=0, text='same start', tone='quiet', anchor='start', dx=-6, dy=-30),
-                         dict(x=8, y=warm['med'][8], text='finish {v}', value=warm['fin'], fmt='dpct1', tone='quiet',
-                              anchor='start', dx=14, dy=22),
-                         dict(x=8, y=cool['med'][8], text='finish {v}', value=cool['fin'], fmt='dpct1', tone='quiet',
-                              anchor='start', dx=14, dy=22)]),
+                         # Each on the line under its own series' name.
+                         dict(under='Much warmer', text='finish {v}', value=warm['fin'], fmt='dpct1', tone='quiet'),
+                         dict(under='Much cooler', text='finish {v}', value=cool['fin'], fmt='dpct1', tone='quiet')]),
         cohort_n=n_pairs, editions_n=int(len(np.unique(np.concatenate([ea, eb])))), weighting='pairs',
         method=(f'Records linked by name (candidates, not verified people) returning to the same race 1–2 calendar years later, '
                 f'both finishes in editions that pass the start-offset screen: {count_phrase(n_pairs, "pair")} of consecutive '
@@ -279,7 +278,7 @@ def screened_edition_shares(c):
     return np.where(den >= 100, num / np.maximum(den, 1), np.nan), den
 
 
-WARM_BINS = [('Least', -math.inf, -2), ('Less', -2, -0.5), ('Usual', -0.5, 0.5), ('More', 0.5, 2), ('Most', 2, math.inf)]
+WARM_BINS = [('Least', -math.inf, -2), ('Less', -2, -0.5), ('Middle', -0.5, 0.5), ('More', 0.5, 2), ('Most', 2, math.inf)]
 
 
 def warming_frame(c):
@@ -380,15 +379,15 @@ def climb_a_loose_guide(c):
     points = []
     for city, g, s in pts:
         tone = 'signal' if city == 'Boston' else 'ink' if city == 'Gold Coast' else 'quiet'
-        points.append(dict(x=sec(g), y=sh(s), tone=tone))
+        points.append(dict(called=city, x=sec(g), y=sh(s), tone=tone))
     x0, x1 = 0.0, 300.0
     return dict(
         values=dict(boston=sh(sel['Boston'][2]), gold=sh(sel['Gold Coast'][2]), r=sh(rr), r_lo=sh(lo), r_hi=sh(hi),
                     n_cities=len(pts), gap=sh(sel['Gold Coast'][2] - sel['Boston'][2])),
-        plot=dict(form='scatter', points=points,
-                  x=dict(min=-40, max=350, fmt='elev', title='Total climb on the course'),
-                  y=dict(min=0.2, max=0.55, fmt='share', ticks=[0.3, 0.4, 0.5]),
-                  fit=dict(x0=x0, y0=sh(icpt + slope * x0), x1=x1, y1=sh(icpt + slope * x1)),
+        plot=dict(form='scatter', called='Race', points=points,
+                  x=dict(min=-40, max=350, fmt='elev', title='Total climb on the course', head='Total climb'),
+                  y=dict(min=0.2, max=0.55, fmt='share', ticks=[0.3, 0.4, 0.5], head='Sustained slowdown share'),
+                  fit=dict(x0=x0, y0=sh(icpt + slope * x0), x1=x1, y1=sh(icpt + slope * x1), label='overall trend'),
                   # Both named beside their dots, raised clear of the gridlines (a point label sits on the 30% line).
                   notes=[dict(x=sec(sel[k][1]), y=sh(sel[k][2]), text=k, anchor='start', tone=t, dx=8, dy=-3)
                          for k, t in (('Gold Coast', 'ink'), ('Boston', 'signal'))]

@@ -227,7 +227,7 @@ module.exports = {
       ['about the same', (r) => !r.more && !r.less, 'ink'],
       ['less on the warmest morning', (r) => r.less, 'quiet'],
     ].map(([label, pick, tone]) => {
-      const dots = rows.filter(pick).map((r) => ({ v: gap(r), tone }));
+      const dots = rows.filter(pick).map((r) => ({ called: r.city, v: gap(r), tone }));
       return { label: `${dots.length.toLocaleString('en-US')} ${dots.length === 1 ? 'race' : 'races'}: ${label}`, dots };
     }).filter((g) => g.dots.length);
     return {

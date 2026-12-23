@@ -126,8 +126,7 @@ def long_back_of_the_field(c):
     n = int(sum(int(c.ed_n[e]) for e in eds))
     return dict(
         values=values,
-        plot=dict(form='bars', rows=rows, fmt='mins', x=dict(min=0, max=7200, fmt='mins'),
-                  ref=dict(axis='x', value=0, tone='quiet', label='minutes from the median')),
+        plot=dict(form='bars', rows=rows, fmt='mins', x=dict(min=0, max=7200, fmt='mins')),
         cohort_n=n, editions_n=len(eds), weighting='editions-equal',
         method=f'Each edition with at least 2,000 finishes ({len(eds)} editions, {finishes(n)}): the distance of its 1st, 10th, 25th, 75th, 90th and 99th percentile finishes from its own median, and the median of each distance over those editions; in {longer} of the {len(eds)} editions the 99th percentile sat further from the median than the 1st. Course cut-offs bound the far tail.',
     )
@@ -145,12 +144,12 @@ def even_ten_minute_marks(c):
     late = [dict(v=sh(step(counts, k)), k=k) for k in range(250, 351, 10) if k % 30]
     mean = lambda xs: sh(float(np.mean([d['v'] for d in xs])))
     values = dict(ten=mean(early), ten_late=mean(late), at310=sh(step(counts, 190)))
-    dots = lambda xs, tone: [dict(v=d['v'], tone=tone) for d in xs]
+    dots = lambda xs, tone: [dict(called=f"{d['k'] // 60}:{d['k'] % 60:02d}", v=d['v'], tone=tone) for d in xs]
     groups = [dict(label='Marks from 4:10 to 5:50', dots=dots(late, 'ink')),
               dict(label='Marks from 2:40 to 3:50', dots=dots(early, 'signal'))]
     return dict(
         values=values,
-        plot=dict(form='strip', groups=groups, x=dict(min=0.9, max=1.6, fmt='ratio2', ticks=[1, 1.2, 1.4], title='drop across the mark, against nearby minutes'),
+        plot=dict(form='strip', called='Mark', groups=groups, x=dict(min=0.9, max=1.6, fmt='ratio2', ticks=[1, 1.2, 1.4], title='drop across the mark, against nearby minutes'),
                   refs=[dict(axis='x', value=1, tone='quiet')],
                   notes=[dict(x=values['at310'], row=len(groups) - 1, text='3:10', tone='signal', anchor='middle', dy=19),
                          dict(x=max(d['v'] for d in early) + 0.02, row=len(groups) - 1, text='average {v}', value=values['ten'],
@@ -309,7 +308,7 @@ def quick_double_mostly_slower(c):
         values=values,
         plot=dict(form='dumbbell', rows=rows, fmt='share', a='A year on', b='Within three weeks',
                   x=dict(min=0.3, max=0.75, fmt='share', ticks=[0.4, 0.5, 0.6, 0.7], title='of pairs, the second finish quicker'),
-                  ref=dict(axis='x', value=0.5, label='half', tone='quiet'),
+                  ref=dict(axis='x', value=0.5, tone='quiet'),
                   notes=[dict(x=rows[0]['b'], row=0, text='{v}', value=rows[0]['b'], fmt='share', tone='signal', anchor='end', dx=-11, dy=5),
                          dict(x=rows[0]['a'], row=0, text='{v}', value=rows[0]['a'], fmt='share', tone='ink', anchor='start', dx=11, dy=5)]),
         cohort_n=int(used.sum()), editions_n=int(len(np.unique(c.edition[used]))), weighting='pairs',
