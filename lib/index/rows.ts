@@ -374,8 +374,10 @@ export function nuggetLine(id: NuggetId): IndexLine | null {
       return [{ b: pct(num(v.women)) }, ' of recorded women’s finishes had a sustained slowdown, ', { b: pct(num(v.men)) }, ' of men’s, at the same finish times'];
     case 'kick.bank': {
       // The band's own threshold is the chapter's to give (December 23, 2026: three conditions made five lines on a phone).
+      // Whom they were behind is said by what the two groups share: finishes are matched on their 5–20K pace
+      // (review round 5: "The fastest openers finished … behind others at the same pace" read as a contradiction).
       const s = Math.round(num(v.finish_s)), fastest = /^More than \d+% faster$/.test(String(v.band));
-      return s >= 60 && fastest ? ['The fastest openers finished ', { b: `${Math.floor(s / 60)}\u00a0min ${s % 60}\u00a0s` }, ' behind others at the same pace'] : null;
+      return s >= 60 && fastest ? ['Runners with the fastest first 5K finished ', { b: `${Math.floor(s / 60)}\u00a0min ${s % 60}\u00a0s` }, ' behind others with the same pace from 5K to 20K'] : null;
     }
     case 'types.top':
       // What the two commonest types are (lib/pacing-type.ts), while they are these two.
