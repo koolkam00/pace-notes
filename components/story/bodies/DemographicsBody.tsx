@@ -115,7 +115,7 @@ export default function DemographicsBody() {
           xTicks={[0, 10, 20, 30, MARATHON_KM].map((km) => ({ value: km, label: matLabel(km) }))}
           // The scale from level up, at even minutes under the peak ("0", "2 min", "4 min"), on the left, where the line is
           // still low; the title says what they measure (review, December 23, 2026: one unlabelled line at 4).
-          title="Minutes recorded women were behind, at each mat"
+          title="Minutes recorded women were behind recorded men, at each mat"
           yTicks={Array.from({ length: Math.floor(gapMin[peak] / gapStep) + 1 }, (_, i) => i * gapStep).map((v) => ({ value: v, label: v ? `${v} min` : '0' }))} gridSide="left"
           scrub={{ label: `Finishing in ${band.label}: recorded women behind recorded men, mat by mat`,
             // The mat's gap alone: the finish is level by construction (the band selects it), so it is no reading.

@@ -10,7 +10,7 @@ The minute before 3:00 has 1.73× as many finishes as the minute after.
 
 Chart 1 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/1
 
-## 2. Women’s finishes slowed down far less often
+## 2. Men’s finishes slowed down far more often
 
 At the same finish time, men’s finishes had a sustained slowdown more than twice as often as women’s.
 
@@ -18,7 +18,7 @@ Chart 2 of 100 from Pace Notes. Every chart, its numbers and how it was made: sp
 
 ## 3. Few finishes ran the second 20K quicker
 
-Only 8.7% of finishes ran 20–40K quicker than 0–20K.
+Only 8.7% of finishes ran the second 20K quicker than the first.
 
 Chart 3 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/3
 
@@ -334,7 +334,7 @@ Chart 57 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 Chart 58 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/58
 
-## 59. Younger men’s finishes slowed down more often
+## 59. Older men’s finishes slowed down less often
 
 Among men’s 4:00–4:30 finishes, the sustained slowdown share fell from 52% under 30 to 26% at 70–79.
 
@@ -352,7 +352,7 @@ Chart 60 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 Chart 61 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/61
 
-## 62. On cooler mornings, more even pacing
+## 62. On warmer mornings, less even pacing
 
 In 12 of 14 races compared, a smaller share of finishes held an even pace on warmer mornings than on cooler ones.
 
@@ -360,7 +360,7 @@ Chart 62 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 63. New York’s under-30 and 60+ shares both rose
 
-From 2006 to 2025, the under-30s’ share of New York finishes rose from 15% to 24%, and the over-60s’ from 4% to 7%.
+From 2006 to 2026, the under-30s’ share of New York finishes rose from 15% to 28%, and the over-60s’ from 4% to 6%.
 
 Chart 63 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/63
 
@@ -556,7 +556,7 @@ In 9 of 14 races compared, more of the order changed after 20K on the warmest mo
 
 Chart 97 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/97
 
-## 98. Most 5:00+ finishes ran the second 5K slower
+## 98. At 6:00+, few ran a quicker second 5K
 
 Only 21% of 6:00+ finishes ran the second 5K quicker than the first; among 3:00–3:30 finishes, 63%.
 

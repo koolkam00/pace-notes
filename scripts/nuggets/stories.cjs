@@ -283,7 +283,7 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq(n.guard, Math.abs(b.ghost_s[b.ghost_s.length - 1]) < 30 && gap >= 60, 'holds.ghost: "finished together" within 30 seconds');
     // 2026-12-23: told from the women's side, as the chart's scale and readout are. The band is the frame, the gap at its widest mat the finding; the meeting at the line (true by construction) is
     // never told as a result.
-    if (n.guard) ok(core.sentenceOf(n).replace(/\u00a0/g, ' ').includes(`, recorded women on the way to ${b.label} were *${`${Math.floor(Math.round(gap) / 60)} min ${Math.round(gap) % 60 ? `${Math.round(gap) % 60} s` : ''}`.trimEnd()}* behind men.`) && !/gave it all back/.test(core.sentenceOf(n)), 'holds.ghost: the band frames the gap');
+    if (n.guard) ok(core.sentenceOf(n).replace(/\u00a0/g, ' ').includes(`, women finishing in ${b.label} were *${`${Math.floor(Math.round(gap) / 60)} min ${Math.round(gap) % 60 ? `${Math.round(gap) % 60} s` : ''}`.trimEnd()}* behind.`) && !/gave it all back/.test(core.sentenceOf(n)), 'holds.ghost: the band frames the gap');
   };
   R['holds.title'] = (n) => {
     const o = demo.overall;

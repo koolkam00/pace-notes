@@ -646,8 +646,8 @@ export function holdsGhostFrom(bands: Pick<Demographics['bands'][number], 'label
     // The selection is the frame and the gap the finding: these finishes share a finish band, so their meeting at the
     // line is true by construction and is never told as a result (round 5: "then gave it all back" read as one). The
     // guard (`together`) keeps the band one whose two groups finished within 30 seconds of each other.
-    // Told from the women's side, as the chart's title, scale and readout are (December 23, 2026).
-    headline: b ? `At ${matLabel(mats[k])}, recorded women on the way to ${b.label} were *${minSec(gap)}* behind men.` : '',
+    // Told from the women's side, as the chart's title, scale and readout are (December 23, 2026), in twelve words; the chart's title says behind whom.
+    headline: b ? `At ${matLabel(mats[k])}, women finishing in ${b.label} were *${minSec(gap)}* behind.` : '',
     fallback: b ? `Finishing in ${b.label}: recorded men and women, mat by mat.` : 'Recorded men and women, mat by mat.',
     figure: null,
   };
