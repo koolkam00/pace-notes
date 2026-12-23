@@ -18,7 +18,7 @@ export default function ReportPage() {
   // hashes, the opening groups, the pacing-type cohort and the course names. One race's own sheet, not a chapter to read
   // (December 22, 2026): no chapter line, no rail and no next card, so it starts at the page's left edge and ends on the
   // way back to the search and "Was this useful?". The page's one tracked section is `report` (docs/ANALYTICS.md).
-  return <div className="report-page">
+  return <div className="report-page report-wide">
     <ReportView data={reportData()} />
     <div className="chapter-end"><EndStrip back={parentOf('/report')} /></div>
   </div>;

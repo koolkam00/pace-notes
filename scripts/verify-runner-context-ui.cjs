@@ -121,13 +121,15 @@ const copyManifest = { editions: [{ ...v2, index: 0, context: 0, city: 'Lakeside
 const source = { ...race, id: 31, key: 'f31', edition: 0 }, repeated = { ...race, id: 32, key: 'f32', edition: 1 };
 const screen = [{ city: 'Lakeside', year: 2025, duplicate_of: 2021, eligible_removed: 400, identical_nine_time_twins: 390 }];
 const contextView = copyEditions => render(RunnerContext, { races: [source, repeated], manifest: copyManifest, units: 'mi', copyEditions });
-const focusOptions = html => (html.match(/<select id="[^"]*-focus"[^>]*>([\s\S]*?)<\/select>/)?.[1].match(/<option /g) || []).length;
+// December 23, 2026 (review round 4): the finishes stand on a strip, a button per race, in place of the "Focus race" select; one race has no strip.
+const stripOf = html => html.match(/<div class="rc-strip-row[^"]*"[\s\S]*?<\/div>/)?.[0] ?? '';
+const focusOptions = html => (stripOf(html).match(/<button /g) || []).length;
 const without = contextView([]), withCopy = contextView(screen);
-assert.equal(focusOptions(without), 2); assert.match(without, /<option value="f32" selected="">Lakeside 2025/); assert.match(without, /class="rc-multi"/);
+assert.equal(focusOptions(without), 2); assert.match(stripOf(without), /aria-pressed="true" aria-label="Lakeside 2025/); assert.match(without, /class="rc-multi"/);
 assert.equal(without, render(RunnerContext, { races: [source, repeated], manifest: copyManifest, units: 'mi' }), 'An empty screen leaves the view as it was');
-assert.equal(focusOptions(withCopy), 1, 'One focus option');
-assert.equal((withCopy.match(/<option /g) || []).length, 1, 'No other race to compare with');
-assert.match(withCopy, /<option value="f31" selected="">Lakeside 2021/);
+assert.equal(focusOptions(withCopy), 0, 'One race left: no strip');
+assert.equal((withCopy.match(/<option /g) || []).length, 0, 'No other race to compare with');
+assert.match(withCopy, /class="rc-hero-race">Lakeside 2021/);
 assert.doesNotMatch(withCopy, /2025|record 32|rc-multi/, 'The copy appears nowhere in the view');
 assert.equal((withCopy.match(/split check/g) || []).length, 0, 'No split-check link in the view: the race report\'s share sheet has it');
 assert.equal(render(RunnerContext, { races: [repeated], manifest: copyManifest, units: 'mi', copyEditions: screen }), '', 'A selection of copies alone has no context view');

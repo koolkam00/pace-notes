@@ -1,7 +1,7 @@
 /* The qualifying checker (/tools/qualifying; the redesign spec, section 7.13): a time, division, race date and birth
    date, then how many of six standards it meets on one night card (■ official standards, with the date they were
    checked), one row per race with its margin as a bar that opens to that race's rules and the time to aim for. A
-   verdict is always a word and a glyph as well as a weight, never a colour alone. Every class here is prefixed
+   verdict is always a word as well as a weight, never a colour alone. Every class here is prefixed
    qualifying-. Imported by app/tools/qualifying/layout.tsx. */
 
 .qualifying { min-width: 0; }
@@ -76,7 +76,6 @@
 .qualifying-race-body > * { margin: 0; }
 .qualifying-verdict { display: grid; gap: var(--s-2); }
 .qualifying-status { margin: 0; font-family: var(--serif); font-optical-sizing: auto; font-size: 1.25rem; font-weight: 440; line-height: 1.3; color: var(--ink); }
-.qualifying-glyph { display: inline-block; width: 1.4em; font-family: var(--sans); font-weight: 600; }
 .qualifying-margin { font-family: var(--sans); font-size: 1rem; font-weight: 500; color: var(--ink-2); }
 .qualifying-verdict-notes { display: grid; gap: 6px; margin: 0; padding: 0 0 0 1.1rem; list-style: disc; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); max-width: var(--measure); }
 .qualifying-facts dd.qualifying-entry { color: var(--ink-2); }

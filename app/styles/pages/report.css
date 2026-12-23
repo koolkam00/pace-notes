@@ -37,7 +37,7 @@
 .lap-head, .lap-rows li { display: grid; grid-template-columns: 2.75rem 3.75rem 4.5rem minmax(0, 1fr); align-items: center; column-gap: var(--s-2); }
 .lap-list.no-split .lap-head, .lap-list.no-split .lap-rows li { grid-template-columns: 3.25rem 4.5rem minmax(0, 1fr); }
 /* Named by section ("40K–finish"), the first column takes the longest name. */
-.lap-list.by-section .lap-head, .lap-list.by-section .lap-rows li { grid-template-columns: 5.25rem 3.75rem 4.5rem minmax(0, 1fr); }
+.lap-list.by-section .lap-head, .lap-list.by-section .lap-rows li { grid-template-columns: 5rem 3.5rem 4.25rem minmax(0, 1fr); }
 .lap-head { padding-bottom: 6px; border-bottom: 1px solid var(--rule); font-size: .75rem; font-weight: 600; line-height: 1.3; color: var(--ink-3); }
 .lap-head-bar { position: relative; align-self: stretch; min-width: 0; }
 /* The bar column's head names the zero line, from where it stands. */
@@ -56,13 +56,16 @@
 /* The bars are the reading (orange where the sustained slowdown ran); the paces beside them stay ink, so a long
    slowdown is one orange run of bars, never a column of orange numerals (round 6: twelve orange marks in one chart). */
 .lap-rows li.is-lit .lap-pace { color: var(--ink); font-weight: 600; }
-.lap-list.is-ink .lap-rows li.is-lit i { background: var(--ink); }
-.lap-list.is-ink .lap-rows li.is-lit .lap-pace { color: var(--ink); font-weight: 600; }
+.lap-rows li.is-ink i { background: var(--ink); }
 .lap-caption { margin: var(--s-3) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
 .lap-caption .term-link { color: var(--ink); text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .lap-caption .term-link:hover { text-decoration-style: solid; }
 @media (max-width: 359.98px) {
   .lap-head, .lap-rows li { grid-template-columns: 2.5rem 3.5rem 4.25rem minmax(0, 1fr); column-gap: 6px; }
+  /* The narrowest phones keep the zero line and leave its name to the caption: "5–20K" ran past the card (December 23, 2026). */
+  .lap-head-bar > span { visibility: hidden; }
+  .lap-head-bar > span::before { visibility: visible; }
+  .lap-list.by-section .lap-head, .lap-list.by-section .lap-rows li { grid-template-columns: 4.75rem 3.25rem 4rem minmax(0, 1fr); column-gap: 6px; }
   .lap-mat, .lap-split { font-size: .875rem; }
   .lap-pace { font-size: .8125rem; }
 }
@@ -220,24 +223,25 @@ a.race-report-badge:focus-visible { outline: 2px solid var(--focus); outline-off
 
 /* ---------- /report from 900 px: the lap screen at the left, the tiles and the comparison beside it ----------
    The runner view keeps one column inside its own; print keeps one column (a screen query). */
+/* .report-wide: /report, and a runner record's open report on /runners, which takes the view's place at the same width. */
 @media screen and (min-width: 900px) {
   .report-page { max-width: none; }
-  .report-page .race-report { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr auto; column-gap: var(--s-7); align-items: start; }
+  .report-wide .race-report { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr auto; column-gap: var(--s-7); align-items: start; }
   /* The lap screen stays in view beside the tiles and the comparison as they scroll, so the left column never empties. */
-  .report-page .race-report-screen { grid-column: 1; grid-row: 1 / -1; position: sticky; top: calc(var(--header-h) + var(--s-4)); }
-  .report-page .race-report-stats, .report-page .race-report-block, .report-page .race-report-foot { grid-column: 2; }
-  .report-page .race-report-foot { align-self: end; }
+  .report-wide .race-report-screen { grid-column: 1; grid-row: 1 / -1; position: sticky; top: calc(var(--header-h) + var(--s-4)); }
+  .report-wide .race-report-stats, .report-wide .race-report-block, .report-wide .race-report-foot { grid-column: 2; }
+  .report-wide .race-report-foot { align-self: end; }
   /* Beside the screen the tiles are rows again: the label at the left, the value at the right. */
-  .report-page .race-report-stats { margin-top: 0; grid-template-columns: minmax(0, 1fr); border-bottom: 0; }
-  .report-page .race-report-stat { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label value' 'small extra'; gap: 4px var(--s-4); padding: 14px 0; border-left: 0; border-bottom: 1px solid var(--rule); }
-  .report-page .race-report-stat > strong, .report-page .race-report-stat > .race-report-badge, .report-page .race-report-stat > .tool-state { justify-self: end; text-align: right; }
-  .report-page .race-report-stat > .race-report-badge { margin-top: 0; }
-  .report-page .race-report-stat.is-type > small { padding-right: var(--s-2); }
-  .report-page .race-report-block { margin-top: var(--s-6); }
+  .report-wide .race-report-stats { margin-top: 0; grid-template-columns: minmax(0, 1fr); border-bottom: 0; }
+  .report-wide .race-report-stat { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label value' 'small extra'; gap: 4px var(--s-4); padding: 14px 0; border-left: 0; border-bottom: 1px solid var(--rule); }
+  .report-wide .race-report-stat > strong, .report-wide .race-report-stat > .race-report-badge, .report-wide .race-report-stat > .tool-state { justify-self: end; text-align: right; }
+  .report-wide .race-report-stat > .race-report-badge { margin-top: 0; }
+  .report-wide .race-report-stat.is-type > small { padding-right: var(--s-2); }
+  .report-wide .race-report-block { margin-top: var(--s-6); }
   /* The actions continue the right column (the tiles, the comparison, the foot); the two columns end there, and the
      closing stack spans both, so its card ends on the report's own right edge (round 5: at its own width it lined up
      with nothing above it). */
-  .report-page .race-report-actions { max-width: none; margin-left: calc((100% - var(--s-7)) * 7 / 12 + var(--s-7)); }
+  .report-wide .race-report-actions { max-width: none; margin-left: calc((100% - var(--s-7)) * 7 / 12 + var(--s-7)); }
 }
 
 /* ---------- Print: the card alone, one page, ink on paper ---------- */

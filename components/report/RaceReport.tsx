@@ -17,7 +17,7 @@ import { PACE_BAND_INDEX } from '@/lib/tools/pace-band-data';
 import { formatDuration } from '@/lib/tools/time';
 import { MARATHON_KM, distance, type UnitSystem } from '@/lib/units';
 import { approxWords } from '@/lib/nuggets/format';
-import { timesVerdict, verdictWords } from '@/lib/report-shared';
+import { lapCaption, lapMark, timesVerdict, verdictWords } from '@/lib/report-shared';
 import type { LinkedYear } from '@/lib/report-year';
 import { readSplits } from '@/lib/tools/splits';
 import { sectionLabel } from '@/lib/units';
@@ -152,13 +152,12 @@ export function ReportCard({ id, model, units, level, gender, dropped, retryComp
   const Head: HeadTag = (['h2', 'h3', 'h4'] as const)[level - 1];
   const lines = reportLines(model, units);
   const { slowdown, opening, type, comparison, record } = model;
-  const lit = model.sections.map((s) => s.tone === 'qualify');
   const sr = (s: (typeof lines.sections)[number]) => `${s.label}: ${s.split}, ${s.pace}, ${s.change} against the 5–20K pace`;
   const placement = record?.state === 'ok' ? record.placement : null;
   // The sentence's italic phrase is in signal whichever way the verdict went (December 22, 2026: "No sustained slowdown"
   // was orange and a slowdown plain, so the race where nothing happened looked like the alarming one); a slowdown's rows
   // carry the same reading. Without a record (a typed or shared link) the sentence is the verdict from the times alone.
-  const said = verdictWords(timesVerdict(readSplits(model.times)));
+  const reading = readSplits(model.times), verdict = timesVerdict(reading), said = verdictWords(verdict);
   // The first 5K as the lap list's 0–5K row says it (openingPct, m3, November 20, 2026): level only where
   // that reads 0%, so the card and the row never disagree.
   const even = Number(openingPct(opening.fraction).slice(0, -1)) === 0;
@@ -185,9 +184,9 @@ export function ReportCard({ id, model, units, level, gender, dropped, retryComp
         )}
         {/* Each row names its section ("35–40K", "40K–finish"), the same row names as the runner view's list of the same race
             (December 22, 2026: the last row read "42.2K", in miles too, and nearly touched its split). */}
-        <LapList by="section" rows={lines.sections.map((s, i) => ({ mat: s.label, split: s.split, pace: s.pace, vs: s.vs, lit: lit[i], sr: sr(s) }))}
+        <LapList by="section" rows={lines.sections.map((s, i) => ({ mat: s.label, split: s.split, pace: s.pace, vs: s.vs, lit: lapMark(reading, verdict, i), sr: sr(s) }))}
           baseline={paceText(model.baseline, units)} label={`Each section's split and pace against this race's 5–20K pace${slowdown.yes && slowdown.onsetKm !== null ? `; a sustained slowdown from ${kmText(slowdown.onsetKm)}` : ''}`}
-          caption={slowdown.yes ? 'Highlighted: the sustained slowdown.' : undefined} />
+          caption={lapCaption(verdict)} />
       </div>
 
       <div className="race-report-stats">

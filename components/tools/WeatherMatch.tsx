@@ -359,23 +359,6 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
   const isExample = ready && exampleTemp && exampleDew && exampleGoal;
 
   const more = useSecondary(<>
-          <div className="tool-field weather-match-by">
-            <span className="tool-label" id="weather-match-by">Your pace</span>
-            <div role="group" aria-labelledby="weather-match-by">
-              <Choice label="Enter a goal time or a 5–20 km pace" small value={by} onChange={switchBy} options={[{ value: 'goal', label: 'Goal time' }, { value: 'pace', label: '5–20K pace' }]} />
-            </div>
-          </div>
-          {by === 'goal' ? (
-            // The goal field every goal tool shares.
-            <GoalField value={goalS} result="match" onChange={(s) => { if (s !== null) setQ({ goal: fmtGoal(s) }); }}
-              hint={paceKm !== null ? <>Even pace {yourPace} ({paceText(paceKm, units === 'mi' ? 'km' : 'mi', bandSpan)})</> : GOAL_HINT} />
-          ) : (
-            <TimeField label={`Planned 5–20K pace per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} placeholder={units === 'mi' ? '9:09' : '5:41'}
-              value={paceIn !== null ? paceSeconds(perKm(paceIn, pu), units, bandSpan) : null} result="match"
-              onChange={(s) => { if (s !== null) setQ({ by: 'pace', pace: formatDuration(s), pu: units }); }}
-              hint={paceKm !== null ? <>Held for the whole race: {formatDuration(Math.round(paceKm * MARATHON_KM), true)}</> : `Type ${units === 'mi' ? '909 or 9:09' : '541 or 5:41'}`} />
-          )}
-
           {/* The dew point is one optional row (critic round 4: a fold of its own was one of four on the page); it feeds the
               published-research estimates only, so the match never waits for it. */}
           <div className="tool-field weather-match-dew">
@@ -402,7 +385,7 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
                       : 'Used for the published-research estimates only.'}
             </p>
           </div>
-  </>, 'Your pace and the dew point', 'weather-match-inputs');
+  </>, 'The dew point', 'weather-match-inputs');
 
   return (
     <div className="weather-match">
@@ -440,11 +423,28 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
               </p>
             ) : null}
           </div>
+          <div className="tool-field weather-match-by">
+            <span className="tool-label" id="weather-match-by">Your pace</span>
+            <div role="group" aria-labelledby="weather-match-by">
+              <Choice label="Enter a goal time or a 5–20 km pace" small value={by} onChange={switchBy} options={[{ value: 'goal', label: 'Goal time' }, { value: 'pace', label: '5–20K pace' }]} />
+            </div>
+          </div>
+          {by === 'goal' ? (
+            // The goal field every goal tool shares.
+            <GoalField value={goalS} result="match" onChange={(s) => { if (s !== null) setQ({ goal: fmtGoal(s) }); }}
+              hint={paceKm !== null ? <>Even pace {yourPace} ({paceText(paceKm, units === 'mi' ? 'km' : 'mi', bandSpan)})</> : GOAL_HINT} />
+          ) : (
+            <TimeField label={`Planned 5–20K pace per ${units === 'mi' ? 'mile' : 'kilometre'}`} {...paceRange(units)} placeholder={units === 'mi' ? '9:09' : '5:41'}
+              value={paceIn !== null ? paceSeconds(perKm(paceIn, pu), units, bandSpan) : null} result="match"
+              onChange={(s) => { if (s !== null) setQ({ by: 'pace', pace: formatDuration(s), pu: units }); }}
+              hint={paceKm !== null ? <>Held for the whole race: {formatDuration(Math.round(paceKm * MARATHON_KM), true)}</> : `Type ${units === 'mi' ? '909 or 9:09' : '541 or 5:41'}`} />
+          )}
           {more.inside}
         </form>
 
-        {/* The start temperature first (the site-ten spec, section 10, item 4), then mornings like it; the pace and the dew
-            point refine it, then the races behind it and the published estimates. */}
+        {/* The temperature and the pace, the two values the match reads (December 23, 2026, review round 4: on a phone the
+            pace stood under the card it changes), then mornings like it; the optional dew point follows the card, then the
+            races behind it and the published estimates. */}
         <div className="tool-results tool-answer">
           {error ? (
             <div className="tool-state is-error weather-match-error" role="alert">

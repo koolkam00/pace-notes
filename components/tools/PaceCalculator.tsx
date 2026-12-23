@@ -3,7 +3,6 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { Choice, ShareBar } from '@/components/tools/ui';
-import useSecondary from '@/components/tools/useSecondary';
 import TimeField from '@/components/tools/TimeField';
 import Values from '@/components/ui/Values';
 import Arrow from '@/components/ui/Arrow';
@@ -161,15 +160,6 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
     : distProblem ?? 'Enter two of distance, time and pace to see splits.';
   const settledStatus = useSettled(touched ? status : '', 700);
 
-  const more = useSecondary(<>
-            <TimeField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometre'}${solve === 'pace' ? ' (solved)' : ''}`} solved={solve === 'pace'} {...paceField}
-              value={solve === 'pace' ? (ready ? Math.round(perUnit(paceKm!, units)) : null) : paceUnitS} rejected={solve === 'pace' ? '' : q.p}
-              onChange={(s) => { if (s !== null) edit('pace', { p: formatDuration(s) }); }} result="splits"
-              hint={units === 'mi' ? 'Type 8:45 or 845' : 'Type 5:30 or 530'} placeholder={units === 'mi' ? '8:00' : '5:00'} />
-            {/* The card above gives the pace in the other unit and the treadmill speed. */}
-            {ready ? null : <p className="tool-empty">{solvedOutOfRange ? solvedMessage(km!, units) : 'Enter two of distance, time and pace to see splits.'}</p>}
-  </>, 'Or start from a pace');
-
   return (
     <>
       <p className="sr-only" role="status">{settledStatus}</p>
@@ -177,7 +167,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
         <Choice label="View" value={q.view} onChange={(v) => setQ({ view: v })} options={[{ value: 'calc', label: 'Calculator' }, { value: 'chart', label: 'Pace chart' }]} />
       </div>
       {q.view === 'chart' ? <PaceChart units={units} from={chartFrom} setFrom={setChartFrom} /> : (
-        <div className={`tool-workspace${more.under ? ' has-more' : ''}`}>
+        <div className="tool-workspace">
           <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Pace calculator inputs">
             <h2>Any two of three</h2>
             <div className="tool-field">
@@ -213,12 +203,16 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
               onChange={(s) => { if (s !== null) edit('time', { t: formatDuration(s, true) }); }}
               format={(s) => formatDuration(s, true)} formatRange={(s) => formatDuration(s, s >= 3600)} result="splits"
               hint={timeField.context === 'short' ? 'Type 2230 or 22:30' : 'Type 345 or 3:59:30'} placeholder="4:00:00" />
-            {more.inside}
+            <TimeField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometre'}${solve === 'pace' ? ' (solved)' : ''}`} solved={solve === 'pace'} {...paceField}
+              value={solve === 'pace' ? (ready ? Math.round(perUnit(paceKm!, units)) : null) : paceUnitS} rejected={solve === 'pace' ? '' : q.p}
+              onChange={(s) => { if (s !== null) edit('pace', { p: formatDuration(s) }); }} result="splits"
+              hint={units === 'mi' ? 'Type 8:45 or 845' : 'Type 5:30 or 530'} placeholder={units === 'mi' ? '8:00' : '5:00'} />
+            {ready ? null : <p className="tool-empty">{solvedOutOfRange ? solvedMessage(km!, units) : 'Enter two of distance, time and pace to see splits.'}</p>}
           </form>
 
-          {/* The distance and the time, then the answer (the site-ten spec, section 10, item 4): the third value of
-              the two typed, as a result reading on the night card with the pace in the other unit and the treadmill speed.
-              The pace field follows it, editable, for solving the other way. */}
+          {/* The three fields, then the answer (December 23, 2026, review round 4: on a phone the pace field stood under the
+              card, though "any two of three" asks for it first): the third value of the two typed, on the night card with
+              the pace in the other unit and the treadmill speed. */}
           <div className="tool-results tool-answer">
             {ready ? (
               <section className="tool-reading night pace-calculator-headline" aria-labelledby="pace-calculator-title">
@@ -235,8 +229,6 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
             ) : null}
           </div>
 
-          {more.under}
-
           <div className="tool-results">
             {ready ? (
               <>
@@ -249,22 +241,22 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
                     <Choice label="Split every" small value={interval} onChange={(v) => setQ({ split: v })} options={shownIntervals} />
                   </div>
                   {intervalOptions.length < INTERVALS.length ? <p className="tool-note no-print">Shorter splits are not offered for {fmtDistance(km!, units)}: they would need more than {MAX_ROWS} rows.</p> : null}
-                  <ol className="tool-laps pace-calculator-laps" aria-label={`Elapsed time at each split${diff ? '' : ' at an even pace'}`}>
-                    {rows.map((r, i) => {
-                      // A cell's second line appears only when its pace differs from the average (a faster or slower
-                      // second half), labelled as a pace. At an even pace no cell has one: a short lap's time to halfway
-                      // or the finish read as a stray number.
-                      const len = r.km - (rows[i - 1]?.km ?? 0);
-                      const pace = Math.abs(r.split / len - paceKm!) > 0.5 / (units === 'mi' ? KM_PER_MILE : 1) ? fmtPace(r.split / len, units) : null;
-                      return (
-                        <li key={r.km} className={r.finish ? 'is-finish' : undefined}>
-                          <span>{r.finish ? 'Finish' : r.halfway && r.km === HALF_KM ? 'Half' : r.mat ? `${r.km}K` : fmtDistance(r.km, units)}{units === 'mi' && (r.mat || ((r.halfway || r.finish) && rows.some((x) => x.mat))) ? <small>{(r.km / KM_PER_MILE).toFixed(1)} mi</small> : null}</span>
-                          <b>{formatDuration(r.elapsed, r.elapsed >= 3599.5)}</b>
-                          {pace ? <small className="pace-calculator-split">{pace}</small> : null}
-                        </li>
-                      );
-                    })}
-                  </ol>
+                  {/* The race plan's ruled rows (December 23, 2026, review round 4: a grid of cells here and a table there were
+                      two designs for one list). The pace column appears only when the halves differ; at an even pace the
+                      card's figure is every row's. */}
+                  <table className="plan-splits-table pace-calculator-table">
+                    <caption className="sr-only">Elapsed time at each split{diff ? '' : ' at an even pace'}</caption>
+                    <thead><tr><th scope="col">Distance</th>{diff ? <th scope="col">Pace</th> : null}<th scope="col">Clock</th></tr></thead>
+                    <tbody>
+                      {rows.map((r, i) => (
+                        <tr key={r.km} className={r.finish ? 'is-finish' : undefined}>
+                          <th scope="row">{r.finish ? 'Finish' : r.halfway && r.km === HALF_KM ? 'Half' : r.mat ? `${r.km}K` : fmtDistance(r.km, units)}{units === 'mi' && (r.mat || ((r.halfway || r.finish) && rows.some((x) => x.mat))) ? <small>{(r.km / KM_PER_MILE).toFixed(1)} mi</small> : null}</th>
+                          {diff ? <td className="is-pace">{fmtPace(r.split / (r.km - (rows[i - 1]?.km ?? 0)), units)}</td> : null}
+                          <td className="is-clock">{formatDuration(r.elapsed, r.elapsed >= 3599.5)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                   <details className="tool-more pace-calculator-more no-print" open={diff !== 0 || undefined}>
                     <summary>A faster or slower second half</summary>
                     <div className="tool-more-body">
