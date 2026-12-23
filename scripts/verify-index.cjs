@@ -188,7 +188,7 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
 }
 { // Pace band: the eight mats and the half.
   const r = row('pace-band');
-  eq(text(r.line.mi), 'A wristband to print with every 5K time', 'band: what it makes');
+  eq(text(r.line.mi), 'A printable wristband, every 5K', 'band: what it makes');
   near(r.glyph.cuts, MATS.map((k) => k / KM), 'band: a cut at each mat');
   near(r.glyph.ring, 0.5, 'band: the ring at the half');
 }
@@ -216,7 +216,8 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   eq(r.glyph.tones, ['signal', 'ink'], 'weather: the warm morning is the reading');
   // 2026-12-22: the line states both shares the glyph draws (it left the second bar unnamed).
   eq(text(r.line.mi), `${pct(warm.sd)} of finishes at ${hm(GOAL)} pace had a sustained slowdown on a warm morning, ${pct(ref.sd)} on a cool one`, 'weather: both shares');
-  eq(bold(r.line.mi), [pct(warm.sd)], 'weather: the figure is the warm share');
+  // 2026-12-23: both figures in ink, as the course chooser's two are (one of a pair in bold read as a slip).
+  eq(bold(r.line.mi), [pct(warm.sd), pct(ref.sd)], 'weather: both shares in ink');
   ok(warm.sd > ref.sd && warm.n >= 100 && ref.n >= 100, 'weather: the reading holds, on 100 finishes or more each');
 }
 { // Race-day projector: the middle 80% of finishes on course for the goal at 25K.
@@ -266,8 +267,8 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   const charts = require('../lib/tools/pace-chart.ts');
   for (const [key, chart] of [['marathon-pace-chart', charts.MARATHON_CHART], ['half-marathon-pace-chart', charts.HALF_CHART]]) {
     const r = row(key);
-    // December 22, 2026: "mat by mat" became what the chart gives, a time every 5K; the counts are still recounted.
-    eq(text(r.line.mi), `Every 5K time for ${chart.goals.length} goals, ${hm(chart.goals[0])} to ${hm(chart.goals.at(-1))}`, `${key}: its goals`);
+    // December 23, 2026: the goals, their ends (never parted at a line's end) and what each has, in one short line.
+    eq(text(r.line.mi), `${chart.goals.length} goals, ${hm(chart.goals[0])} to\u00a0${hm(chart.goals.at(-1))}, every\u00a05K`, `${key}: its goals`);
     const lines = chart.goals.filter((goal) => goal % 30 === 0);
     eq(r.glyph.series.map((s) => s.points), lines.map((goal) => [[0, 0], [chart.km, goal]]), `${key}: a line for each half-hour goal`);
     // 2026-12-22: each chart on its own axes (on the marathon's, the half's fan filled a quarter of its box).
@@ -281,7 +282,7 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   const charts = require('../lib/tools/pace-chart.ts');
   eq([r.href, r.group, r.title], [`/tools/marathon-pace/${hm(GOAL).replace(':', '-')}`, 'reference', 'Pace for one goal'], 'goal pages: the row opens the example goal');
   ok(charts.GOAL_PAGE_MINUTES.includes(GOAL), 'goal pages: the example goal has a page');
-  eq(text(r.line.mi), `Even 5K splits beside recorded finishes, for ${charts.GOAL_PAGE_MINUTES.length} goals from ${hm(charts.GOAL_PAGE_MINUTES[0])} to ${hm(charts.GOAL_PAGE_MINUTES.at(-1))}`, 'goal pages: how many, from and to');
+  eq(text(r.line.mi), `Even splits beside recorded ones: ${charts.GOAL_PAGE_MINUTES.length} goals, ${hm(charts.GOAL_PAGE_MINUTES[0])} to\u00a0${hm(charts.GOAL_PAGE_MINUTES.at(-1))}`, 'goal pages: how many, from and to');
   const all = insights('tools/pace-band/all/all.json').groups.all, i = all.g.indexOf(GOAL);
   ok(i >= 0 && all.n[i] >= 100, 'goal pages: the window under the example goal is published, on 100 finishes or more');
   const run = all.s50[i], even = (GOAL * 60) / KM;
@@ -319,8 +320,9 @@ const RECOUNT = {
   // 2026-12-22: on an axis from 0 to 50%, drawn under it.
   'holds.gender': () => { const o = insights('demographics.json').overall; assert.ok(Math.max(o.men_slowdown, o.women_slowdown) <= 0.5); return { kind: 'dumbbell', rows: [{ a: o.men_slowdown, b: o.women_slowdown, tone: 'signal' }], min: 0, max: 0.5, base: true }; },
   'courses.named': () => {
-    const curves = insights('courses.json').courses.map((c) => c.curve).filter((c) => Array.isArray(c) && c.length);
-    return { kind: 'lines', series: curves.map((c) => ({ points: c.map((y, i) => [i, y]), tone: 'quiet' })), x: [0, curves[0].length - 1], y: [Math.max(...curves.flat()), Math.min(...curves.flat())], zero: 0 };
+    // 2026-12-23: the share named right against chance, as two bars (every course's curve in grey stated no reading).
+    const id = insights('courses.json').identification;
+    return { kind: 'bars', values: [id.correct / id.editions_tested, id.chance], tones: ['signal', 'quiet'] };
   },
   'weather.pairs': () => { const p = insights('courses.json').weather.pairs; return { kind: 'bars', values: [p.hotter_slowed_more, p.total - p.hotter_slowed_more], tones: ['signal', 'quiet'] }; },
   'years.called': (v) => ({ kind: 'cols', values: [v.fast, v.usual, v.no_verdict, v.slow], tones: ['signal', 'quiet', 'quiet', 'signal'] }) /* 2026-12-22: fast at one end, slow at the other, the rest between them */,
@@ -379,8 +381,6 @@ for (const chapter of CHAPTERS) {
   eq(years.fast + years.slow + years.usual + years.no_verdict, years.editions, 'chapter 10: the four columns are every race-year');
   const types = insights('archetypes.json').archetypes;
   ok(Math.abs(types.reduce((a, t) => a + t.share, 0) - 1) < 1e-6, 'chapter 03: the six types are every finish');
-  const curves = insights('courses.json');
-  eq(chapterGlyphs['chapter-08']?.series.length ?? 0, nuggets.getNugget('courses.named').guard ? curves.courses.filter((c) => c.curve?.length).length : 0, 'chapter 08: one line for each course with a pacing shape');
 }
 { // No two chapters draw the same picture (2026-12-19: three drew the same square of a hundred).
   const kinds = CHAPTERS.map((c) => JSON.stringify(chapterGlyphs[c.id])).filter((g) => g !== 'null');
@@ -442,7 +442,7 @@ for (const chapter of CHAPTERS) {
     // 2026-12-22: each of them on a line of its own, no commas (a comma stood alone where the one line broke).
     if (/chapter-also/.test(entry)) eq((/<ul>(.*?)<\/ul>/.exec(entry.slice(entry.indexOf('chapter-also')))[1].match(/<li><a\b[^>]*class="chapter-page-link"[^>]*>[^<]*<\/a><\/li>/g) || []).length, (entry.match(/class="chapter-page-link"/g) || []).length, `${chapter.id}: a line each`);
     // 2026-12-23: a place on the race is a plate, a number after the finish a plain numeral.
-    ok(entry.includes(`class="marker-badge${/^\d\d$/.test(chapter.marker) ? ' is-no' : ''}" aria-hidden="true">${chapter.marker}</span>`), `${chapter.id}: its marker`);
+    ok(entry.includes(`class="marker-badge" aria-hidden="true">${CHAPTERS.indexOf(chapter) + 1}</span>`), `${chapter.id}: its marker`);
     eq((entry.match(/<svg class="iglyph"/g) || []).length, n.guard && reading ? 1 : 0, `${chapter.id}: one glyph while the guard holds, none otherwise`);
     const own = rows.chapterLine(chapter);
     if (reading && own) eq([...entry.matchAll(/<b class="irow-figure">([^<]*)<\/b>/g)].map((m) => m[1]), bold(own), `${chapter.id}: its figures in ink`);
@@ -584,7 +584,10 @@ catalog.forEach((item, i) => {
   // picture is the reading as its part of the whole; two bars drew one orange block.
   const lone = words.guard && spec.form === 'columns' && spec.fmt === 'share' && spec.cols.length === 2 && Math.min(...specValues(spec)) * 96 < Math.max(...specValues(spec));
   if (lone) { eq(r.glyph.kind, 'stack', `${where}: a part of a whole`); eq(specTones(spec)[specValues(spec).indexOf(Math.max(...specValues(spec)))], 'signal', `${where}: the larger share is the reading`); }
-  const tones = lone ? ['signal', 'quiet'] : wantTones(spec, words.guard), values = lone ? [Math.max(...specValues(spec)), 1 - Math.max(...specValues(spec))] : specValues(spec);
+  // 2026-12-23: chart 2's reading is its first end, women's (the line's figure): that end is the filled orange one.
+  const first = item.slug === 'women-slow-down-less';
+  if (first) { near(spec.rows[0].a, file.values.w, `${where}: its first end is women's`); near(r.glyph.rows[0].b, file.values.w, `${where}: the orange end is the figure in its line`); }
+  const tones = lone ? ['signal', 'quiet'] : wantTones(spec, words.guard), values = lone ? [Math.max(...specValues(spec)), 1 - Math.max(...specValues(spec))] : first ? spec.rows.flatMap((x) => [x.b, x.a]) : specValues(spec);
   const marks = { total: tones.length, signal: tones.filter((t) => t === 'signal').length };
   ok(tones && values, `${where}: this script counts the ${spec.form} form`);
   eq(r.theme, item.theme, `${where}: its topic`);
@@ -747,17 +750,17 @@ if (process.argv.includes('--build')) {
     // 2026-12-22: each door is a name and a short line of what is behind it, its counts recounted here; the charts first.
     // 2026-12-23 (review round 4): the Courses door counts the races with a page, as the menu and the home row do; it gave
     // the 804 marathons of the search on /courses, a second size for one place.
-    const word = (n) => countWord(n).replace(/^./, (c) => c.toUpperCase());
+    // 2026-12-23: counts are figures in every door (words and figures were mixed), and the Courses door says the menu's words.
     const { listedAnalyses } = require('../lib/chapters.ts');
     const D = {
-      charts: ['/charts', `Top ${chartRows.length} charts`, `One picture each, in ${countWord(new Set(catalog.map((c) => c.theme)).size)} topics`],
+      charts: ['/charts', `Top ${chartRows.length} charts`, `One picture each, in ${new Set(catalog.map((c) => c.theme)).size} topics`],
       half: ['/half', 'Half marathon', 'Finish times, who runs it and at what pace'],
-      stories: ['/stories', 'All stories', `${word(rowsOf(out('stories.html')).length)} data stories, in race order`],
-      analyses: ['/analyses', 'All analyses', `${word(listedAnalyses().length)} to set to your course and time`],
-      research: ['/research', 'Research', `The race, start to finish, in ${countWord(CHAPTERS.length)} chapters`],
+      stories: ['/stories', 'All stories', `${rowsOf(out('stories.html')).length} data stories, in race order`],
+      analyses: ['/analyses', 'All analyses', `${listedAnalyses().length} charts you can set to your course and time`],
+      research: ['/research', 'Research', `The race, start to finish, in ${CHAPTERS.length} chapters`],
       plan: ['/tools/plan', 'Plan a race', `Splits and a pace card on ${require('../lib/tools/plan-courses.ts').plannerCourses().length} courses`],
       runners: ['/runners', 'Find a runner', 'Look back at a race you ran'],
-      courses: ['/courses', 'Courses', `${JSON.parse(read('public/data/races/pages.json')).pages.length} races, year by year`],
+      courses: ['/courses', 'Courses', `${JSON.parse(read('public/data/races/directory.json')).races.length} marathons to search`],
       chooser: ['/tools/course-chooser', 'Course chooser', 'How your goal pace held up, course by course'],
       compare: ['/analyses/course-comparison', 'Compare the courses', 'Where finishes slowed, course beside course'],
     };
@@ -775,13 +778,13 @@ if (process.argv.includes('--build')) {
       for (const [href] of doors) ok(fs.existsSync(path.join(ROOT, 'out', `${href.slice(1)}.html`)), `${file}: the door to ${href} opens a page`);
     }
   }
-  { // /stories and /analyses: the same row as /research (a marker, a serif title, one line with the figure in ink).
+  { // /stories and /analyses: the same row as /research (a serif title, one line with the figure in ink).
     for (const file of ['stories.html', 'analyses.html']) {
       const built = rowsOf(out(file));
       ok(built.length >= 5, `${file}: its rows`);
       for (const r of built) {
         // 2026-12-22: under the contents' three part headings, so a row's title is an h3; the stories carry their reading's glyph.
-        ok((file === 'stories.html' ? /class="irow has-lead is-mat is-wide"/ : /class="irow has-lead is-mat is-plain"/).test(r) && /<h3 class="irow-title">/.test(r) && /class="marker-badge/.test(r), `${file}: an index row with its chapter's marker`);
+        ok((file === 'stories.html' ? /class="irow is-wide"/ : /class="irow is-plain"/).test(r) && /<h3 class="irow-title">/.test(r) && !/class="marker-badge/.test(r), `${file}: an index row, with no chapter number (two pages of one chapter would repeat it)`);
         if (file === 'analyses.html') ok(!/<svg class="iglyph"/.test(r), `${file}: words alone`);
         if (/class="irow-line"/.test(r)) ok(/<b class="irow-figure">/.test(r), `${file}: a line states its figure in ink`);
       }

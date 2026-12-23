@@ -57,7 +57,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'new-york-2021-returners': {
-    title: 'New York 2021 drew more returning runners',
+    title: 'New York 2021 drew more returners',
     takeaway: (v) => ({
       guard: n(v.r21) > n(v.usual) + 0.05,
       headline: `*${pct(n(v.r21))}* of New York 2021 finishes were by records linked by name to a New York finish in the five years before; typically, ${pct(n(v.usual))}.`,
@@ -73,7 +73,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'same-race-different-year': {
-    title: 'Sustained slowdowns swing from year to year',
+    title: 'Slowdowns swing from year to year',
     takeaway: (v) => ({
       guard: n(v.n20) >= n(v.races) / 2 && n(v.hi) - n(v.lo) >= n(v.swing),
       headline: `${v.race}'s sustained slowdown share ran *from ${pct(n(v.lo))} to ${pct(n(v.hi))}* across editions, highest in ${v.hi_year} and lowest in ${v.lo_year}.`,
@@ -81,7 +81,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'just-over-3-then-next': {
-    title: 'After 2:59 or 3:00, the next race goes the same',
+    title: '2:59 or 3:00, the next race is alike',
     takeaway: (v) => ({
       guard: n(v.step) < 1.5 * n(v.mean_step) && n(v.step) <= n(v.max_step),
       headline: `After a 2:59, ${pct(n(v.under))} of records linked by name went under 3:00 next time; after a 3:00, ${pct(n(v.over))}: *no jump at the mark*.`,
@@ -89,7 +89,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'quicker-second-20k-again': {
-    title: 'A quicker second 20K tends to come round again',
+    title: 'A quicker second 20K tends to repeat',
     takeaway: (v) => ({
       guard: n(v.after) > 2 * n(v.other) && n(v.ratio) >= 2,
       headline: `After a quicker 20–40K than 0–20K, records linked by name did it again *${ratio(n(v.ratio), 1)}* as often.`,
@@ -97,7 +97,7 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'same-records-years-later': {
-    title: 'Eight years on, older runners lost more time',
+    title: 'Older runners lost more in 8 years',
     takeaway: (v) => ({
       guard: n(v.gap) > 900 && n(v.gap_early) > 900 && n(v.gap_late) > 900 && n(v.n_young) >= 100 && n(v.n50) >= 100 && n(v.rising) === 1 && n(v.fifties) >= 90 && n(v.young) <= -90,
       headline: `After eight years, records linked by name first seen at 50–59 were *${mins(v.fifties)}* slower; at 18–29, ${mins(v.young)} quicker.`,

@@ -19,7 +19,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { chapterNumber, placeOf } from './chapters';
+import { chapterLine, placeOf } from './chapters';
 import { CATALOG, readChart } from './charts-server';
 import { chartPageState } from './charts/page';
 import { fmt } from './charts/fmt';
@@ -342,7 +342,7 @@ export function storyShareCard(story: StoryDefinition): ShareCardModel | null {
   if (!nugget.guard || !nugget.figure || !own) return null;
   const card = own(nugget);
   return {
-    id: `stories/${story.slug}`, page, kicker: `${place.chapter.title} · Chapter ${chapterNumber(place.chapter)}`,
+    id: `stories/${story.slug}`, page, kicker: chapterLine(place.chapter),
     figure: card.figure ?? nuggetFigure(nugget.figure), ...(card.second ? { second: card.second } : {}), sentence: card.sentence,
     // A half story's figures follow records linked by name through unverified half results: the card says so, as the
     // "From the half" cards do (AGENTS rule 4).

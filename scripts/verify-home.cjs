@@ -66,11 +66,12 @@ ok(figures.after > 0 && figures.after < 1, 'a share');
 // 2026-12-19 (review round 1): the Courses row counts the races with a page, the count and the noun of the menu's
 // Courses row and of /courses; it was the marathons with eligible finishes ("28 courses"), which
 // disagreed with the menu on the same page. 2026-12-22 (review round 3): the noun is "races" in both ("race pages" is
-// a site builder's word).
+// a site builder's word). 2026-12-23 (review round 5): the marathons the search box on /courses names, "804 marathons to
+// search", in the menu, on this page and on the door to it; "63 races" was a number /courses never showed.
 const racePagesFile = json('public/data/races/pages.json').pages;
-eq(figures.races, racePagesFile.length, 'races: the races with a page of their own');
+eq(figures.races, json('public/data/races/directory.json').races.length, 'races: the marathons /courses searches');
 eq(new Set(racePagesFile.map((p) => p.slug)).size, racePagesFile.length, 'each race page once');
-ok(/courses: some\(racePages\(\)\.length, 'race', 'races'\)/.test(read('lib/menu.ts')), 'the menu\'s Courses row counts the same races, with the same noun');
+ok(/courses: some\(raceSummary\(\)\.races\.total\.n, 'marathon', 'marathons'\) \+ ' to search'/.test(read('lib/menu.ts')), 'the menu\'s Courses row counts the same races, with the same noun');
 // 2026-12-22 (review round 3): the Plan a race row gives the example goal's pace, recounted above, and no course count:
 // "28 courses to plan" stood three rows over "63 race pages" and nothing said why they differ. The planner's courses are
 // still recounted, for the form's list (--build): the cities of the course-goal file, those of its screened editions
@@ -196,7 +197,7 @@ if (process.argv.includes('--build')) {
     `${figures.pace.mi} per mile for ${figures.goal}`,
     `${figures.earliest} earliest results`,
     `${pctText} finish after ${figures.goal}`,
-    `Hills, weather and pacing, race by race ${figures.races} races`,
+    `Hills, weather and pacing, race by race ${figures.races} marathons to search`,
     `${figures.chapters} chapters`,
     `${still.race} · race clock`,
     'First finisher', 'At the back', 'since the gun', 'Each dot is a runner, first to finish at the top.', 'Finishes in each minute',
@@ -216,7 +217,7 @@ if (process.argv.includes('--build')) {
   eq((main.match(/class="home-row"/g) || []).length, 5, 'five rows');
   // The same count and noun as the menu's Courses row on the same page (review round 1).
   const menuCourses = (html.match(/<a[^>]*href="\/courses\/?"[^>]*><span class="nav-name">Courses<\/span><span class="nav-hint">([^<]*)<\/span>/) || [])[1];
-  eq(menuCourses, `${figures.races} races`, 'the menu\'s Courses row says what the home row says');
+  eq(menuCourses, `${figures.races} marathons to search`, 'the menu\'s Courses row says what the home row says');
   // One heading before the rows' own: no hidden "ways to start" (review round 1).
   eq([...main.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/g)].map((m) => `${m[1]} ${text(m[2]).trim()}`).slice(1, 3), ['2 What do you want to do?', '2 One finding from the charts'].slice(0, figures.finding ? 2 : 1), 'the headings after the title');
   ok(/<form[^>]*class="home-door home-plan"[^>]*aria-label="Plan a race"/.test(main), 'the form is named by its label');
@@ -229,4 +230,4 @@ if (process.argv.includes('--build')) {
   if (figures.finding) eq((main.match(/<rect\b/g) || []).length, figures.finding.bins.length, 'one bar for each of the chart\'s minutes');
 }
 
-console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.races} races, ${offered.size} courses in the form, races from ${figures.earliest}, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);
+console.log(`verify-home: ${checks} checks; ${thousands(figures.finishes)} finishes, ${figures.pace.mi} per mile for ${figures.goal}, ${Math.round(figures.after * 100)}% after it, ${figures.races} marathons to search, ${offered.size} courses in the form, races from ${figures.earliest}, ${figures.chapters} chapters${figures.finding ? `, chart 1 at ${figures.finding.ratio}×` : ', no finding'}${process.argv.includes('--build') ? ', and the built page' : ''}.`);

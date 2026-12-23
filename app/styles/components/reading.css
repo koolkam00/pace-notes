@@ -29,8 +29,8 @@
 
 /* ---------- The Reading ---------- */
 .reading { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: var(--s-5); }
-/* The crumbs (ChapterCrumbs in components/ui/ChapterHeader.tsx), one treatment on every page in the race: the marker,
-   the chapter and, from 600 px, the place. They wrap between their parts, never inside "Chapter 06" or "Page 1 of 2",
+/* The crumbs (ChapterCrumbs in components/ui/ChapterHeader.tsx), one treatment on every page in the race:
+   the chapter and, from 600 px, the place. They wrap between their parts, never inside "Chapter 6" or "Page 1 of 2",
    and the chapter's own lines are balanced, so no line is one orphan word. The place's "·" is drawn in the 10 px gap
    before it, outside its box: where the place starts a line the dot falls past the left edge and is clipped, so no line
    opens on it (the 3 px of padding, taken back by the margin, keeps focus rings inside the clip). */
@@ -38,7 +38,6 @@
 /* On a phone the H1 begins 12 px under the line's text (layout.css: the two offsets of a page's top). */
 @media (max-width: 899.98px) { .reading-crumbs { margin-bottom: -2px; } }
 .reading-crumbs > * { min-width: 0; }
-.reading-crumbs > .marker-badge { flex: none; }
 .reading-crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
 .reading-crumbs a:hover { color: var(--ink); text-decoration: none; }
 /* A crumb link is as tall as the row, so a row that clips on every side cut the top and bottom off the link's focus
@@ -48,7 +47,7 @@
 .reading-crumbs a:focus-visible { outline-offset: 1px; }
 .reading-crumbs .crumb-text { text-wrap: balance; }
 .reading-crumbs .crumb-number { white-space: nowrap; }
-/* Where the chapter must wrap (a phone at 200% zoom), it breaks after "Chapter 06 ·", and its name stays whole. */
+/* Where the chapter must wrap (a phone at 200% zoom), it breaks after "Chapter 6 ·", and its name stays whole. */
 .reading-crumbs .crumb-title { display: inline-block; }
 .reading-crumbs .crumb-place { position: relative; white-space: nowrap; }
 .reading-crumbs .crumb-place::before { content: "·"; position: absolute; right: calc(100% + 5px); top: 50%; transform: translate(50%, -50%); }

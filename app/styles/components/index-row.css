@@ -1,5 +1,5 @@
 /* The index row (the site-ten spec, section 5; components/ui/IndexRow.tsx): one shape for every list of tools (/tools),
-   chapters (/research) and charts (/charts). A lead (a chapter's marker or a chart's number), a serif title, one line
+   chapters (/research) and charts (/charts). A lead (a chapter's or a chart's number), a serif title, one line
    with the row's figure in ink, and a 96 x 48 glyph drawn from the row's own data. The whole row is the link.
    Site-wide (app/styles/site.css): three hubs share it. */
 
@@ -16,7 +16,7 @@
   min-height: 84px; padding: 18px 0; color: var(--ink); text-decoration: none;
   transition: background-color var(--d-quick) var(--ease-out);
 }
-.irow.has-lead { grid-template-columns: 64px minmax(0, 1fr) 96px; grid-template-areas: "lead title glyph" ". line glyph"; column-gap: var(--s-3); }
+.irow.has-lead { grid-template-columns: 32px minmax(0, 1fr) 96px; grid-template-areas: "lead title glyph" ". line glyph"; column-gap: var(--s-3); }
 /* A chart's number: 44 px holds three figures, so 1 and 100 keep one column. */
 .irow.has-lead.is-no { grid-template-columns: 44px minmax(0, 1fr) calc(96px + var(--s-3)); column-gap: 0; }
 .irow.has-lead.is-no .iglyph { margin-left: var(--s-3); }
@@ -33,8 +33,11 @@
 .irow { --title: 1.375rem; --title-line: 1.2; }
 .irow-lead { grid-area: lead; display: flex; align-items: center; height: calc(var(--title) * var(--title-line)); line-height: 0; }
 .irow.is-no { --title: 1.25rem; }
+/* A chart's title is written for two lines (lib/charts/text) and its lines are of a length, so none ends on one word
+   (December 23, 2026; scripts/design/lint-layout.cjs check 14). */
+.irow.is-no .irow-title { text-wrap: balance; }
 .irow.is-no .irow-lead { font-family: var(--figure); font-size: 1.125rem; font-weight: 660; letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink-3); }
-/* The title wraps as plain text, never balanced: in a narrow column a balanced title broke into three short lines. */
+/* A title wraps as plain text, but for a chart's (above). */
 .irow-title {
   grid-area: title; margin: 0; min-width: 0;
   font-family: var(--serif); font-optical-sizing: auto; font-variation-settings: normal; font-size: var(--title); font-weight: 440; line-height: var(--title-line); letter-spacing: -.01em;
@@ -47,7 +50,6 @@
 
 /* A row with no glyph (the stories and the analyses): the words take the glyph's column. */
 .irow.is-plain { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "line"; }
-.irow.is-plain.has-lead { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: "lead title" ". line"; }
 
 /* ---------- The glyph ---------- */
 .iglyph { grid-area: glyph; align-self: start; justify-self: end; display: block; width: 96px; height: 48px; margin-top: calc(var(--title) * .26); overflow: visible; }
@@ -90,21 +92,22 @@
 
 /* A phone: a chapter's reading has up to a hundred characters, so its glyph steps down and the words keep the column. */
 @media (max-width: 599.98px) {
-  .irow.is-wide.has-lead { grid-template-columns: 62px minmax(0, 1fr) 80px; column-gap: 10px; }
+  .irow.is-wide { grid-template-columns: minmax(0, 1fr) 80px; }
+  .irow.is-wide.has-lead { grid-template-columns: 28px minmax(0, 1fr) 80px; column-gap: 10px; }
   .irow.is-wide .iglyph { width: 80px; height: 40px; }
   /* A hundred charts: less air a row. */
   .irow.is-under { padding: 14px 0; }
 }
 @media (max-width: 359.98px) {
   .irow { grid-template-columns: minmax(0, 1fr) 72px; column-gap: var(--s-3); }
-  .irow.has-lead { grid-template-columns: 62px minmax(0, 1fr) 72px; column-gap: var(--s-2); }
+  .irow.has-lead { grid-template-columns: 28px minmax(0, 1fr) 72px; column-gap: var(--s-2); }
   .irow.has-lead.is-no { grid-template-columns: 40px minmax(0, 1fr) calc(72px + var(--s-2)); }
   .irow.has-lead.is-no .iglyph { margin-left: var(--s-2); }
   .iglyph, .irow.is-wide .iglyph { width: 72px; height: 36px; }
 }
 /* At 200% zoom the glyph leaves the row: the words are the content. */
 @media (max-width: 299.98px) {
-  .irow, .irow.has-lead, .irow.has-lead.is-no, .irow.is-wide.has-lead, .irow.is-plain.has-lead { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "line"; }
+  .irow, .irow.has-lead, .irow.has-lead.is-no, .irow.is-wide.has-lead { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "line"; }
   .irow .iglyph, .irow .irow-lead { display: none; }
 }
 
@@ -129,8 +132,9 @@
   /* The chapters, the stories and the analyses: two, with room for a line of a hundred characters and a larger picture. */
   .irows.is-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .irows.is-grid.is-two .irow { --title: 1.5rem; }
-  .irow.is-wide.has-lead { grid-template-columns: 64px minmax(0, 1fr) 144px; }
-  .irow.is-wide.has-lead .irow-title, .irow.is-wide.has-lead .irow-line { padding-right: var(--s-4); }
+  .irow.is-wide { grid-template-columns: minmax(0, 1fr) 144px; }
+  .irow.is-wide.has-lead { grid-template-columns: 32px minmax(0, 1fr) 144px; }
+  .irow.is-wide .irow-title, .irow.is-wide .irow-line { padding-right: var(--s-4); }
   .irow.is-wide .iglyph { width: 144px; height: 72px; }
 }
 

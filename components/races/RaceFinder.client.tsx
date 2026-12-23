@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CourseRows } from '@/components/course/CourseRows.client';
-import { ColumnHeads } from '@/components/course/CourseColumns';
+import { ColumnHeads, SPLIT_YEARS } from '@/components/course/CourseColumns';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import Arrow from '@/components/ui/Arrow';
 import { dataFetch } from '@/lib/data-fetch';
@@ -15,12 +15,14 @@ import { raceDisplayName, type DirectoryRace, type RaceDirectory } from '@/lib/r
  * digest the build recorded). A row is the race's name (its label where the platform's title misleads: docs/RACES.md
  * rule 6), its place, its years and its recorded results (December 22, 2026: its count of editions and their tier line
  * went; a race's page gives each edition's status); a race with a page is a link with an arrow, any other plain text in
- * a lighter weight. The races with a page come first, then
- * by recorded results, most first (December 19, 2026: A to Z opened the list on names that start with a digit), never
- * by tier (an order by tier would read as a ranking).
+ * a lighter weight. The
+ * order is by recorded results, most first (December 19, 2026: A to Z opened the list on names that start with a digit),
+ * never by tier (an order by tier would read as a ranking).
  *
- * In a search a race with a full course page keeps the row the list below gives it (its route, its name, its median
- * finish), and a race without a page says so (December 22, 2026).
+ * A search lists what opens first (December 23, 2026): the races with a full course page and then those with a results
+ * page, each in the row and under the column heads the page's own lists give it, so every median finish the page prints
+ * shows in the search too; then a page that prints no time; and last, under one line that says so, the races with no page.
+ * Browsing has one order, by recorded results, and the count line names it.
  *
  * Two modes, one file fetched once. `search` (the top of the page): the box, and under it the races that match, none
  * while the box is empty; it fetches when the box takes focus. While the box holds text the page's own lists step
@@ -69,7 +71,7 @@ function loadDirectory(sha256: string): Promise<RaceDirectory> {
 /** Two races under one label (Warsaw), by name and years, as its page names them (review m5, November 20, 2026). */
 export type RaceSeriesNames = Record<string, { name: string; years: string }[]>;
 
-function RaceRow({ race, series, city, search }: { race: DirectoryRace; series?: RaceSeriesNames[string]; city?: string; search: boolean }) {
+function RaceRow({ race, series, city }: { race: DirectoryRace; series?: RaceSeriesNames[string]; city?: string }) {
   const name = series && series.length > 1 ? series.map((s) => s.name).join(' and ') : raceDisplayName(race);
   const years = series && series.length > 1 ? series.map((s) => s.years).join(' and ') : race.years[0] === race.years[1] ? String(race.years[0]) : `${race.years[0]}–${race.years[1]}`;
   const at = city ?? race.place, place = at && at !== name ? at : null;
@@ -77,7 +79,7 @@ function RaceRow({ race, series, city, search }: { race: DirectoryRace; series?:
     <li className={`race-row${race.slug ? ' has-page' : ''}`}>
       {race.slug ? <Link href={`/courses/${race.slug}`} className="race-row-name">{name}<Arrow className="race-row-go" /></Link> : <span className="race-row-name">{name}</span>}
       <span className="race-row-meta">
-        {place ? <>{place}{' · '}</> : null}{years}{' · '}{race.results === 1 ? '1 result' : `${whole.format(race.results)} results`}{search && !race.slug ? ' · no course page yet' : null}
+        {place ? <>{place}{' · '}</> : null}{years}{' · '}{race.results === 1 ? '1 result' : `${whole.format(race.results)} results`}
       </span>
     </li>
   );
@@ -95,9 +97,11 @@ export default function RaceFinder({ mode, sha, total, series = {}, places = {} 
   // Browse mode: whether the visitor asked for every marathon.
   const [all, setAll] = useState(false);
   const search = mode === 'search';
-  // A race with a full course page keeps the row the list below gives it, and comes first.
+  // A race with a page keeps the row the page's own list gives it.
   const courses = useContext(CourseRows);
-  const full = (race: DirectoryRace) => race.page === 'course' && courses.find((c) => c.id === race.slug);
+  const row = (race: DirectoryRace) => (race.slug ? courses.find((c) => c.id === race.slug)?.node : undefined);
+  /** What a race opens on: 0 a course page, 1 a results page, 2 a page with no time to print, 3 nothing. */
+  const rank = (race: DirectoryRace) => (!race.slug ? 3 : !row(race) ? 2 : race.page === 'course' ? 0 : 1);
 
   const open = () => {
     if (directory || state === 'loading') return;
@@ -107,9 +111,9 @@ export default function RaceFinder({ mode, sha, total, series = {}, places = {} 
       .catch((error: unknown) => { setMessage(loadErrorText(error, 'This list could not be loaded.')); setState('error'); });
   };
 
-  const sorted = useMemo(() => (directory ? [...directory.races].sort((a, b) => Number(!!full(b)) - Number(!!full(a)) || Number(!!b.slug) - Number(!!a.slug) || b.results - a.results || sortKey(raceDisplayName(a)).localeCompare(sortKey(raceDisplayName(b))) || a.label.localeCompare(b.label)) : []),
+  const sorted = useMemo(() => (directory ? [...directory.races].sort((a, b) => (search ? rank(a) - rank(b) : 0) || b.results - a.results || sortKey(raceDisplayName(a)).localeCompare(sortKey(raceDisplayName(b))) || a.label.localeCompare(b.label)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [directory, courses]);
+    [directory, courses, search]);
   const index = useMemo(() => sorted.map((race) => fold([raceDisplayName(race), race.label, race.place ?? '', places[race.label] ?? '', ...(race.aliases ?? []), ...(series[race.label] ?? []).map((s) => s.name)].join(' ')).split(' ')), [sorted, series, places]);
   const wanted = fold(query).split(' ').filter(Boolean);
   const matches = useMemo(() => (search && !wanted.length ? [] : sorted.filter((_, i) => matchesWords(index[i], wanted))),
@@ -119,11 +123,16 @@ export default function RaceFinder({ mode, sha, total, series = {}, places = {} 
   const failed = state === 'error'
     ? <p className="field-error" role="alert">{message} <button type="button" className="btn btn-tertiary is-compact" onClick={() => { setState('idle'); open(); }}>Try again</button></p>
     : null;
-  const count = <p className="field-hint race-finder-count" role="status">{matches.length === 0 ? `No marathon called “${query.trim()}” here. Try the city name.` : matches.length === 1 ? '1 marathon' : `${whole.format(matches.length)} marathons`}{matches.length > shown.length ? `, the first ${whole.format(shown.length)} shown` : ''}</p>;
-  const mapped = search ? shown.filter(full) : [], plain = shown.filter((race) => !mapped.includes(race));
-  const rows = <>
-    {mapped.length ? <><ColumnHeads label="Median finish" n={Math.min(mapped.length, 2)} /><ol className="course-index" data-sort="az">{mapped.map((race) => <li key={race.label}>{(full(race) || { node: null }).node}</li>)}</ol></> : null}
-    {plain.length ? <ol className="race-rows">{plain.map((race) => <RaceRow key={race.label} race={race} series={series[race.label]} city={places[race.label]} search={search} />)}</ol> : null}
+  const count = <p className="field-hint race-finder-count" role="status">{matches.length === 0 ? `No marathon called “${query.trim()}” here. Try the city name.` : matches.length === 1 ? '1 marathon' : `${whole.format(matches.length)} marathons${search ? '' : ', most results first'}`}{matches.length > shown.length ? `, the first ${whole.format(shown.length)} shown` : ''}</p>;
+  const group = (n: number) => shown.filter((race) => rank(race) === n);
+  const plainRows = (races: DirectoryRace[]) => (races.length ? <ol className="race-rows">{races.map((race) => <RaceRow key={race.label} race={race} series={series[race.label]} city={places[race.label]} />)}</ol> : null);
+  const ownRows = (races: DirectoryRace[], start: string | undefined, className: string, sort: string) => (races.length ? <><ColumnHeads label="Median finish" start={start} n={Math.min(races.length, 2)} /><ol className={className} data-sort={sort}>{races.map((race) => <li key={race.label}>{row(race)}</li>)}</ol></> : null);
+  const rows = !search ? plainRows(shown) : <>
+    {ownRows(group(0), SPLIT_YEARS, 'course-index', 'az')}
+    {ownRows(group(1), undefined, 'course-index is-results', 'reading')}
+    {plainRows(group(2))}
+    {group(3).length ? <p className="race-rows-label">Results only, no course page yet</p> : null}
+    {plainRows(group(3))}
   </>;
   const more = matches.length > shown.length ? <button type="button" className="btn btn-secondary is-compact race-finder-more" onClick={() => setLimit(limit + STEP)}>Show {Math.min(STEP, matches.length - shown.length)} more</button> : null;
 

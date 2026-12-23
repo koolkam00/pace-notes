@@ -5,16 +5,16 @@
  * - the count in the dek: the eligible finishes of the site.totals nugget;
  * - the pace in the button: an even pace for the example goal over the marathon distance;
  * - the "Plan a race" row: the same pace, in the visitor's units ("9:09 per mile for 4:00"; December 22, 2026, review
- *   round 3: it counted the 28 courses the form offers, three rows over the 63 races of the Courses row, and nothing
+ *   round 3: it counted the 28 courses the form offers, three rows over the races of the Courses row, and nothing
  *   said why the two differ);
  * - the "Find a runner" row: the year of the earliest race the name search holds, over "earliest results"
  *   (runners/editions.json.gz; December 22, 2026: the row repeated the count of the title and the dek; December 23, 2026,
  *   review round 4: "since 1972" over "race results" read back to front);
  * - "finish after 4:00": one minus the finishes in the minutes before that goal (finish-times.json, one-minute bins),
  *   over every eligible finish;
- * - the races (those with a page of their own, public/data/races/pages.json: the count and the noun the
- *   menu's Courses row gives, "63 races", and the number /courses links to; December 19, 2026,
- *   review round 1: the row said 28 courses, the marathons with eligible finishes, beside a menu that said 63 races)
+ * - the marathons /courses searches (public/data/races/summary.json: the count and the noun the menu's Courses row
+ *   gives and the search box at the top of /courses names; December 23, 2026, review round 5: the row and the menu said
+ *   "63 races", a number the page never showed)
  *   and the chapters (lib/chapters.ts);
  * - the finding: chart 1 of the catalog, its ratio and its own bars, shown only while the chart's guard holds;
  * - the replay's still: the edition and the moment of the replay.back nugget (the first finish, and how far the back of
@@ -31,7 +31,7 @@ import { displayCity } from '@/lib/course-page';
 import { insightFileVersion, readInsight } from '@/lib/insights-server';
 import type { ReplayIndex } from '@/lib/insights';
 import { getNugget } from '@/lib/nuggets';
-import { racePages } from '@/lib/races-server';
+import { raceSummary } from '@/lib/races-server';
 import { decodeEditions, type EditionsFile } from '@/lib/runner-search';
 import { GOAL_HINT, PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S } from '@/lib/tools/plan';
 import { KM_PER_MILE, MARATHON_KM, type UnitSystem } from '@/lib/units';
@@ -85,7 +85,7 @@ export type HomeFigures = {
   after: number;
   /** The year of the earliest race in the name search. */
   earliest: number;
-  /** The races with a page of their own. */
+  /** The marathons /courses searches. */
   races: number;
   chapters: number;
   finding: HomeFinding | null;
@@ -144,7 +144,7 @@ export function homeFigures(): HomeFigures {
     pace: { mi: evenPace(HOME_GOAL_S, 'mi'), km: evenPace(HOME_GOAL_S, 'km') },
     after: 1 - sooner / finishes,
     earliest: earliestRace(),
-    races: racePages().length,
+    races: raceSummary().races.total.n,
     chapters: CHAPTERS.length,
     finding: finding(),
     replay: replayStill(),

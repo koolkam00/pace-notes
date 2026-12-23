@@ -1,7 +1,7 @@
 import ArrowTail from '@/components/ui/ArrowTail';
 import EndStrip from '@/components/EndStrip';
 import { UnitLink as Link } from '@/components/UnitsProvider';
-import { CHAPTERS, chapterNumber } from '@/lib/chapters';
+import { CHAPTERS, chapterLine } from '@/lib/chapters';
 import { settledReadingOf } from '@/lib/nuggets';
 import { countWord } from '@/lib/nuggets/format';
 import { STORIES, storyHref, storyPublished } from '@/lib/stories';
@@ -31,7 +31,7 @@ export default function HalfEnd() {
           {/* The kicker names the chapter the story opens and the title is the story's name in the chain, so the card
               never names one page twice (review, October 30, 2026: the story's title over its chain name read as the
               same words twice since the H1 fell back to the title). */}
-          <HalfNext href={href} kicker={chapter ? `Chapter ${chapterNumber(chapter)} · ${chapter.title}` : 'Next'} title={page.short}
+          <HalfNext href={href} kicker={chapter ? chapterLine(chapter) : 'Next'} title={page.short}
             reading={reading ? { ...reading, key: reading.key ?? chapter?.key } : null} />
         </nav>
       ) : null}

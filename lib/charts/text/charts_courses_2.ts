@@ -6,7 +6,7 @@ const n = (v: number | string) => Number(v);
 /** The words of the Top 100 charts module charts_courses_2. */
 export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
   'finishing-kick-by-city': {
-    title: 'Boston had the fewest late kicks of eight races',
+    title: 'Of eight races, Boston kicked least',
     takeaway: (v) => ({
       guard: v.top_city === 'Chicago' && v.bottom_city === 'Boston' && n(v.chi) > n(v.bos) + 0.15 && n(v.chi_low) > n(v.bos_high)
         && n(v.second_low) - n(v.bos) >= 0.04 && n(v.n_min) >= 100,
@@ -25,7 +25,7 @@ export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'boston-slowest-before-35k': {
-    title: 'In Boston the slowest 5K was most often 30–35K',
+    title: 'Boston’s slowest 5K was often 30–35K',
     takeaway: (v) => ({
       guard: n(v.b) > n(v.typ) + 0.15 && n(v.b) > n(v.b_late) && n(v.b) > n(v.b_early) && n(v.b) > n(v.london) && n(v.b) > n(v.berlin),
       headline: `In Boston *${pct(n(v.b))}* of finishes ran their slowest 5K from 30K to 35K, against ${pct(n(v.typ))} across all races.`,
@@ -33,7 +33,7 @@ export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'wind-about-the-same': {
-    title: 'Slowdowns tracked warmth far more than wind',
+    title: 'Slowdowns tracked warmth more than wind',
     takeaway: (v) => {
       const wind = [n(v.calm), n(v.wind_usual), n(v.windy)];
       return {
@@ -67,7 +67,7 @@ export const CHARTS_COURSES_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'new-york-sped-up-at-25k': {
-    title: 'New York stands out for a 25–30K speed-up',
+    title: '25–30K is where New York speeds up',
     takeaway: (v) => ({
       guard: n(v.margin) === 0.02 && n(v.ny) - n(v.next) >= 0.15 && n(v.ny_lo) > n(v.next) && n(v.ny) >= 5 * n(v.typ) && n(v.typ) < 0.1
         && n(v.band_min) > n(v.other_band_max) && n(v.linked_ny) >= 3 * n(v.linked_other)

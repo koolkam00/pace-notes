@@ -2,7 +2,7 @@
 
 import { useContext, useState, type ReactNode } from 'react';
 import { CourseRows } from './CourseRows.client';
-import { ColumnHeads, columnRows } from './CourseColumns';
+import { ColumnHeads, SPLIT_YEARS, columnRows } from './CourseColumns';
 import Chips from '@/components/ui/Chips.client';
 
 /**
@@ -45,7 +45,7 @@ export default function CourseSort({ options, orders, keys, heads, initial = 'az
         <Chips label="Sort the courses by" options={options} value={sort} onChange={(v) => setSort(v)} />
       </div>
       {keys[sort] ? <p className="course-index-key">{keys[sort]}</p> : null}
-      <ColumnHeads label={heads[sort]} start={sort === 'temp' ? null : undefined} />
+      <ColumnHeads label={heads[sort]} start={sort === 'temp' ? null : SPLIT_YEARS} />
       {list(orders[sort].filter((id) => !apart.includes(id)), 'course-index')}
       {apart.length ? <><p className="course-index-foot">{footTitle}</p>{list(apart, 'course-index is-foot')}</> : null}
     </div>

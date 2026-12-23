@@ -1,31 +1,29 @@
 /**
  * The doors at the foot of the index pages (components/ui/Doors.tsx): each list's name and one short line of what is
- * behind it. Every count is read here from what the page lists; none is typed. The Courses door gives the menu's own words for it ("63 races", lib/menu.ts),
- * so one place has one size on every page (December 23, 2026, review round 4: it said "804 marathons", the length of the
- * search list on /courses). scripts/verify-index.cjs recounts them.
+ * behind it. Every count is read here from what the page lists; none is typed. The Courses door gives the menu's own words for it (lib/menu.ts),
+ * so one place has one size on every page, the one its search box names (December 23, 2026). Counts are figures, never
+ * words, in every door ("in 12 chapters" beside "Top 100 charts"). scripts/verify-index.cjs recounts them.
  */
 import { CHAPTERS, listedAnalyses, livePages } from '@/lib/chapters';
 import { CATALOG } from '@/lib/charts-server';
 import { THEME_NAMES } from '@/lib/charts/types';
 import { menuHints } from '@/lib/menu';
-import { count, countWord } from '@/lib/nuggets/format';
+import { count } from '@/lib/nuggets/format';
 import { plannerCourses } from '@/lib/tools/plan-courses';
 
 export type DoorKey = 'charts' | 'half' | 'stories' | 'analyses' | 'research' | 'plan' | 'runners' | 'courses' | 'chooser' | 'compare';
 export type Door = { href: string; label: string; line: string };
 
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 export function door(key: DoorKey): Door {
   switch (key) {
-    case 'charts': return { href: '/charts', label: `Top ${CATALOG.length} charts`, line: `One picture each, in ${countWord(Object.keys(THEME_NAMES).length)} topics` };
+    case 'charts': return { href: '/charts', label: `Top ${CATALOG.length} charts`, line: `One picture each, in ${Object.keys(THEME_NAMES).length} topics` };
     case 'half': return { href: '/half', label: 'Half marathon', line: 'Finish times, who runs it and at what pace' };
-    case 'stories': return { href: '/stories', label: 'All stories', line: `${capital(countWord(CHAPTERS.flatMap(livePages).filter((p) => p.kind === 'story' || p.kind === 'explainer').length))} data stories, in race order` };
-    case 'analyses': return { href: '/analyses', label: 'All analyses', line: `${capital(countWord(listedAnalyses().length))} to set to your course and time` };
-    case 'research': return { href: '/research', label: 'Research', line: `The race, start to finish, in ${countWord(CHAPTERS.length)} chapters` };
+    case 'stories': return { href: '/stories', label: 'All stories', line: `${CHAPTERS.flatMap(livePages).filter((p) => p.kind === 'story' || p.kind === 'explainer').length} data stories, in race order` };
+    case 'analyses': return { href: '/analyses', label: 'All analyses', line: `${listedAnalyses().length} charts you can set to your course and time` };
+    case 'research': return { href: '/research', label: 'Research', line: `The race, start to finish, in ${CHAPTERS.length} chapters` };
     case 'plan': return { href: '/tools/plan', label: 'Plan a race', line: `Splits and a pace card on ${count(plannerCourses().length)} courses` };
     case 'runners': return { href: '/runners', label: 'Find a runner', line: 'Look back at a race you ran' };
-    case 'courses': return { href: '/courses', label: 'Courses', line: `${menuHints().courses}, year by year` };
+    case 'courses': return { href: '/courses', label: 'Courses', line: menuHints().courses };
     case 'chooser': return { href: '/tools/course-chooser', label: 'Course chooser', line: 'How your goal pace held up, course by course' };
     case 'compare': return { href: '/analyses/course-comparison', label: 'Compare the courses', line: 'Where finishes slowed, course beside course' };
   }

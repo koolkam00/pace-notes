@@ -35,11 +35,11 @@ type Readings = { readingOf?: undefined; Figure?: undefined } | { readingOf: Rea
  *   text (round 4: a term link in a row's key was a second tap target). Entries carry their ids (chapter-01 …) for
  *   /research#chapter-06. Two columns on a desktop, so the parts of six, four and two chapters all fill.
  *
- * Every row has one template: the marker, the name (and on the home guide the pages it holds), the reading. No
- * "Chapter 01" kicker: the marker on the course line already says where in the race a chapter is.
+ * Every row has one template: the marker, the name (and on the home guide the pages it holds), the reading. The
+ * marker is the chapter's number, 1 to 12, on every row alike.
  *
  * `PageList` is the contents filtered to one kind of page (/stories, /analyses): the pages in race order, each an index
- * row with its chapter's marker and its reading, under the same three parts.
+ * row with its reading, under the same three parts. No chapter number: two stories of one chapter would repeat it.
  *
  * A server component: the rows are markup, and only the links (ChapterLink, for the goal and the units) hydrate.
  */
@@ -91,7 +91,7 @@ function ExpandedRow({ chapter, readingOf, Figure, glyph, line }: { chapter: Cha
   const key = reading ? reading.key ?? chapter.key : undefined;
   return (
     <ChapterLink href={rowHref(chapter)} match={pagesOf(chapter)} className={indexRowClass({ lead: 'mat', wide: true })} {...(reading && half ? { 'data-half-link': 'linked' } : {})}>
-      <IndexRowBody lead={<MarkerBadge marker={chapter.marker} />} title={chapter.title} heading="h3" glyph={reading ? glyph : null}
+      <IndexRowBody lead={<MarkerBadge n={chapter.n} />} title={chapter.title} heading="h3" glyph={reading ? glyph : null}
         line={reading && line ? line.map((part, i) => (typeof part === 'string' ? <KeyText key={i} text={part} /> : <b key={i} className="irow-figure">{part.b}</b>))
           : reading && Figure ? <><Figure reading={reading} size="s" />{key ? <> <KeyText text={key} /></> : null}</> : chapter.subtitle}
         after={reading && half ? <DistanceTag link={false} className="chapter-distance" /> : null} />
@@ -149,7 +149,7 @@ export default function ChapterList({ variant = 'full', readingOf, Figure, label
               <li className="chapter-row" key={chapter.id}>
                 <ChapterLink href={chapterHref(chapter)} match={pagesOf(chapter)} className="chapter-link"
                   {...(!compact && readingOf && chapter.lead.startsWith('half.') ? { 'data-half-link': 'linked' } : {})}>
-                  <span className="chapter-mark"><MarkerBadge marker={chapter.marker} /></span>
+                  <span className="chapter-mark"><MarkerBadge n={chapter.n} /></span>
                   <span className="chapter-text">
                     <span className="chapter-name">{chapter.title}</span>
                     <span className="chapter-sub">{chapter.subtitle}</span>
@@ -169,7 +169,7 @@ export default function ChapterList({ variant = 'full', readingOf, Figure, label
 /**
  * The contents filtered to one kind of page (and, with `prefix`, one section of the site), in race order (/stories,
  * /analyses): each page an index row (components/ui/IndexRow.tsx, as on /research and /tools, since December 19, 2026),
- * its chapter's marker as the lead, its title, and its reading as one line with the figure in ink, under the contents'
+ * its title, and its reading as one line with the figure in ink, under the contents'
  * three part headings and in its two columns (December 22, 2026: fifteen rows of words in three columns read as a wall).
  * `glyphOf` draws each reading (the stories); without it (the analyses) the rows are words alone, never some drawn and
  * some not. The whole row is the link; its key is plain text, never a second link. They read across, in race order.
@@ -188,15 +188,15 @@ export function PageList({ kind, prefix, readingOf, Figure, lineOf, glyphOf, lab
         <div className="index-group" key={part}>
           <h2 className="index-group-title">{partHeading(part)}</h2>
           <ol className="irows is-grid is-two">
-            {held.map(({ chapter, page }) => {
+            {held.map(({ page }) => {
               const reading = readingOf?.(page.nugget);
               const shown = reading?.key && Figure ? reading : null;
               const half = !!shown && page.nugget.startsWith('half.');
               const own = shown ? lineOf?.(page.nugget) : null;
               return (
                 <li key={page.href} className="page-list-row">
-                  <ChapterLink href={page.href} className={indexRowClass(glyphOf ? { lead: 'mat', wide: true } : { lead: 'mat', plain: true })} {...(half ? { 'data-half-link': 'linked' } : {})}>
-                    <IndexRowBody lead={<MarkerBadge marker={chapter.marker} />} title={page.title} heading="h3" glyph={shown ? glyphOf?.(page.nugget) ?? null : null}
+                  <ChapterLink href={page.href} className={indexRowClass(glyphOf ? { wide: true } : { plain: true })} {...(half ? { 'data-half-link': 'linked' } : {})}>
+                    <IndexRowBody title={page.title} heading="h3" glyph={shown ? glyphOf?.(page.nugget) ?? null : null}
                       line={shown && own ? own.map((part, i) => (typeof part === 'string' ? <KeyText key={i} text={part} /> : <b key={i} className="irow-figure">{part.b}</b>))
                         : shown && Figure ? <><Figure reading={shown} size="s" /> <KeyText text={shown.key!} /></> : null}
                       after={half ? <DistanceTag link={false} className="chapter-distance" /> : null} />
