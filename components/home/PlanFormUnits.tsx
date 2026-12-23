@@ -8,6 +8,9 @@ import { KM_PER_MILE, MARATHON_KM } from '@/lib/units';
 /** The planner's goals, 1:30 to 8:00 (lib/tools/plan.ts PLAN_GOAL_MIN_S and PLAN_GOAL_MAX_S; verify-tools holds the two together). */
 const GOAL = { context: 'marathon', min: 5400, max: 28800 } as const;
 
+/** Why a goal is not sent: a time outside the planner's range, or text that is no time. */
+type Problem = 'range' | 'unread';
+
 /**
  * The home page's course-and-goal form is a plain GET form to /tools/plan, so it works before (and without) the page's
  * JavaScript. Once this has run it adds the things only the browser can do: the visitor's units, as `units=km` when
@@ -20,9 +23,10 @@ const GOAL = { context: 'marathon', min: 5400, max: 28800 } as const;
  * The goal is read before it is sent (December 18, 2026), by the tools' one reader (lib/tools/time.ts readTime, loaded when
  * the field takes focus, so the page does not carry it): "345" goes as goal=3:45, and a goal the planner cannot use
  * (9:00, abc) is not sent at all: the form stays, the field is marked (aria-invalid, described by the message) and the
- * message (`problemWords`, lib/home.ts HOME_GOAL_PROBLEM) shows what can be typed and the range. It takes the place of
- * the two doors under the button until the goal is typed again, so the button never moves (December 22, 2026, review
- * round 3: a line put in over the button pushed it and the page below it down 30 px). Without JavaScript the text goes as typed and the planner reads it the same way.
+ * message (`problemWords`, lib/home.ts HOME_GOAL_PROBLEMS) says why: the range for a time outside it, what can be typed
+ * for text that is no time. It stands right under the field, in the value's colour, until the goal is typed again
+ * (December 23, 2026, review round 4: under the button it was two controls away from what it is about). The button steps
+ * down 16 px for it and the hero's own foot gives that up, so the page below never moves (home.css). Without JavaScript the text goes as typed and the planner reads it the same way.
  * Nothing is read or sent anywhere else.
  *
  * Since December 19, 2026 (the site-ten spec, section 1) it also draws the form's button, "Plan this race · 9:09 /mi":
@@ -32,10 +36,10 @@ const GOAL = { context: 'marathon', min: 5400, max: 28800 } as const;
  * When the field is left, a goal that can be read is rewritten as the clock time it was read as ("345" becomes "3:45"),
  * so the field and the button's pace visibly agree; one that cannot be read stays as typed (review round 1).
  */
-export default function PlanFormUnits({ goalSeconds, problemWords }: { goalSeconds: number; problemWords: string }) {
+export default function PlanFormUnits({ goalSeconds, problemWords }: { goalSeconds: number; problemWords: Record<Problem, string> }) {
   const { units, resolved } = useUnits();
   const field = useRef<HTMLInputElement>(null);
-  const [problem, setProblem] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [seconds, setSeconds] = useState<number | null>(goalSeconds);
   useEffect(() => {
     const form = field.current?.form;
@@ -55,16 +59,16 @@ export default function PlanFormUnits({ goalSeconds, problemWords }: { goalSecon
     type Reader = typeof import('@/lib/tools/time');
     let reader: Reader | null = null;
     const load = () => import('@/lib/tools/time').then((m) => { reader = m; return m; });
-    const mark = (bad: boolean) => {
+    const mark = (bad: Problem | null) => {
       setProblem(bad);
-      form.toggleAttribute('data-problem', bad);
+      form.toggleAttribute('data-problem', bad !== null);
       if (bad) { goal.setAttribute('aria-invalid', 'true'); goal.setAttribute('aria-describedby', 'home-plan-goal-problem'); }
       else { goal.removeAttribute('aria-invalid'); goal.removeAttribute('aria-describedby'); }
     };
     /** True when the goal can go to the planner: empty (its example), or readable, then written as H:MM or H:MM:SS. */
     const check = (m: Reader) => {
-      const { seconds } = m.readTime(goal.value, GOAL);
-      if (seconds === null) { mark(true); goal.focus(); return false; }
+      const { seconds, read } = m.readTime(goal.value, GOAL);
+      if (seconds === null) { mark(read === null ? 'unread' : 'range'); goal.focus(); return false; }
       goal.value = seconds % 60 ? m.formatDuration(seconds, true) : m.formatHM(seconds);
       return true;
     };
@@ -82,7 +86,7 @@ export default function PlanFormUnits({ goalSeconds, problemWords }: { goalSecon
       const read = (m: Reader) => { if (goal.value === now) setSeconds(now.trim() ? m.readTime(now, GOAL).seconds : null); };
       if (reader) read(reader); else load().then(read, () => undefined);
     };
-    const typed = (event: Event) => { keypadInput(goal, event); mark(false); follow(); };
+    const typed = (event: Event) => { keypadInput(goal, event); mark(null); follow(); };
     const warm = () => { void load().catch(() => undefined); };
     const select = () => { goal.select(); };
     /** Leaving the field: what was read is what it shows. */
@@ -113,8 +117,8 @@ export default function PlanFormUnits({ goalSeconds, problemWords }: { goalSecon
   return (
     <>
       <input ref={field} type="hidden" name="units" value="km" disabled={!(resolved && units === 'km')} />
-      {/* Always in the page, so the words are announced the moment they show; it stands in the doors' place (home.css). */}
-      <p className="home-plan-problem" id="home-plan-goal-problem" role="status">{problem ? problemWords : ''}</p>
+      {/* Always in the page, so the words are announced the moment they show; it stands under the field (home.css). */}
+      <p className="home-plan-problem" id="home-plan-goal-problem" role="status">{problem ? problemWords[problem] : ''}</p>
       <button type="submit" className="btn btn-primary is-block home-plan-button">
         {/* One run of text, so the space either side of the dot is the same (a second flex item took the button's gap too). */}
         <span className="home-plan-label">Plan this race{pace ? <span className="home-plan-pace"> ·{' '}{pace} /{units}</span> : null}</span>
