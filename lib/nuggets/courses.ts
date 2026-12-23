@@ -462,6 +462,7 @@ const yearList = (ys: number[]) => (ys.length > 1 ? `${ys.slice(0, -1).join(', '
  * six or more editions whose first three and last three average five minutes or more apart, the trend ("The median
  * Boston finish got 11 minutes quicker, first three editions to last three."); medians that spread under six
  * minutes, the window every one fell in, its ends rounded outward ("Every median finish fell between 4:10 and 4:16.");
+ * (the minutes are those between the two printed averages, which the chart draws);
  * otherwise the range, low end first, accenting the end that is not the hero's edition. A range end another edition
  * shares to the minute names both years. The line opens on the accented end, or on the latest edition other than the
  * hero's. Each named end is a year the source policy neither holds nor copies. Clock times are floored to the minute, as
@@ -496,13 +497,19 @@ function courseTimes(ctx?: NuggetContext): Nugget {
   const opening = accent ?? [...named].reverse().find((e) => e.year !== hero) ?? last;
   const yearsAt = (end: { median_s: number }) => named.filter((e) => at(e) === at(end)).map((e) => e.year);
   const endText = (end: { median_s: number }) => (end === accent ? `*${at(end)}*` : at(end)) + ` in ${yearList(yearsAt(end))}`;
-  const minutes = Math.round(Math.abs(drift) / 60);
+  // The two sets' averages are drawn and printed on the chart, so the minutes between them are the printed ones' (floored
+  // to the minute as every clock time here): New York City's 4:19 and 4:24 are 5 minutes apart, not the 6 the unrounded
+  // averages round to (December 23, 2026, review round 4).
+  const early = trend ? mean(named.slice(0, k)) : NaN, late = trend ? mean(named.slice(-k)) : NaN;
+  const minutes = Math.abs(Math.floor(late / 60) - Math.floor(early / 60));
   const name = page?.display ?? '';
   return {
     id: 'course.times', page: `/courses/${page?.slug ?? ''}#finish-times`, denominator: 'course',
     values: {
       lo_year: lo?.year ?? NaN, lo_s: lo?.median_s ?? NaN, hi_year: hi?.year ?? NaN, hi_s: hi?.median_s ?? NaN, editions: eds.length,
-      steady: steady ? 1 : 0, trend: trend ? 1 : 0, drift_s: drift, accent_year: accent?.year ?? NaN,
+      steady: steady ? 1 : 0, trend: trend ? 1 : 0, drift_s: drift, early_s: early, late_s: late,
+      early_from: trend ? named[0].year : NaN, early_to: trend ? named[k - 1].year : NaN, late_from: trend ? named[named.length - k].year : NaN, late_to: trend ? named[named.length - 1].year : NaN,
+      accent_year: accent?.year ?? NaN,
       // The end the line labels: the other end the range names (with no accent, the low end; the line opens on the latest).
       other_year: ranged && lo && hi ? (other ?? lo).year : NaN, open_year: opening?.year ?? NaN, hero_year: hero ?? NaN,
     },
@@ -696,17 +703,27 @@ function courseWeather(ctx?: NuggetContext): Nugget {
   const heroMorning = w.find((e) => e.year === hero);
   const named = guard && !!heroMorning && (heroMorning.temp >= hot!.temp || heroMorning.temp <= cool!.temp);
   const lead = (rest: string) => (named ? `Apart from ${hero}, ${rest.charAt(0).toLowerCase()}${rest.slice(1)}` : rest);
+  // The sentence says why these two years (December 23, 2026, review round 4: a bare pair of years read as a trend, or as
+  // picked at random): they are the warmest and coldest starts. Only where no other morning on the chart, a held edition's
+  // among them, is as warm or as cold; else the two are told by their temperatures alone.
+  const ends = guard && w.every((e) => e.year === hero || e.year === hot!.year || e.year === cool!.year || (e.temp < hot!.temp && e.temp > cool!.temp));
+  const share = (e: { slowdown: number }) => pct(e.slowdown);
   return {
     id: 'course.weather', page: `/courses/${page?.slug ?? ''}#weather`, denominator: 'course',
-    values: guard ? { hot_year: hot!.year, hot_temp: hot!.temp, hot_share: hot!.slowdown, cool_year: cool!.year, cool_temp: cool!.temp, cool_share: cool!.slowdown, editions: w.length, hero_year: hero ?? NaN, apart: named ? 1 : 0,
+    values: guard ? { hot_year: hot!.year, hot_temp: hot!.temp, hot_share: hot!.slowdown, cool_year: cool!.year, cool_temp: cool!.temp, cool_share: cool!.slowdown, editions: w.length, hero_year: hero ?? NaN, apart: named ? 1 : 0, ends: ends ? 1 : 0,
       // The warmer morning's start is the accent, and its dot the chart's one orange mark.
       accent_year: hot!.year }
       : { editions: w.length, coolest: lo, warmest: hi, hero_year: hero ?? NaN, accent_year: NaN },
     guard,
     // Two mornings whose shares round alike say the share once: the point is that it did not move.
-    headline: guard ? both((u) => lead(same
+    headline: !guard ? '' : ends ? both((u) => {
+      const [h, c] = [`*${temp(hot!.temp, u)}* in ${hot!.year}`, `${temp(cool!.temp, u)} in ${cool!.year}`];
+      if (same) return lead(`The warmest start, ${h}, and the coldest, ${c}: the same ${share(hot!)} had a sustained slowdown.`);
+      return named ? `Apart from ${hero}, the warmest start was ${h}: ${share(hot!)} had a sustained slowdown. The coldest was ${c}: ${share(cool!)}.`
+        : `The warmest start, ${h}: ${share(hot!)} had a sustained slowdown. The coldest, ${c}: ${share(cool!)}.`;
+    }) : both((u) => lead(same
       ? `At *${temp(hot!.temp, u)}* in ${hot!.year} and at ${temp(cool!.temp, u)} in ${cool!.year}, the same ${pct(hot!.slowdown)} had a sustained slowdown.`
-      : `At *${temp(hot!.temp, u)}* in ${hot!.year}, ${pct(hot!.slowdown)} had a sustained slowdown. At ${temp(cool!.temp, u)} in ${cool!.year}, ${pct(cool!.slowdown)}.`)) : '',
+      : `At *${temp(hot!.temp, u)}* in ${hot!.year}, ${pct(hot!.slowdown)} had a sustained slowdown. At ${temp(cool!.temp, u)} in ${cool!.year}, ${pct(cool!.slowdown)}.`)),
     fallback: both((u) => w.length >= 2 ? `Race mornings from ${temp(lo, u)} to ${temp(hi, u)}.` : w.length ? `One race morning: ${temp(lo, u)} at the start.` : 'Race mornings.'),
     figure: null,
   };

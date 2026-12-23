@@ -59,7 +59,7 @@ export default function Columns({ items, max, label, keys, values, height = 180,
         // The data end is rounded; a 3 px square foot over the rounded bottom corners stands the column on the baseline.
         return (
           <g key={c.id} className={`column ${cls}`}>
-            <rect x={pc(x(i + 0.5) - half)} width={pc(2 * half)} y={pc(1 - h)} height={pc(h)} rx={3} />
+            <rect x={pc(x(i + 0.5) - half)} width={pc(2 * half)} y={pc(1 - h)} height={pc(h)} />
             {h > 0.02 && c.tone !== 'hollow' ? <rect className="column-foot" x={pc(x(i + 0.5) - half)} width={pc(2 * half)} transform="translate(0 -3)" y="100%" height={3} /> : null}
           </g>
         );

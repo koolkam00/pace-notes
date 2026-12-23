@@ -49,7 +49,7 @@ const WIDTHS = new Set(['max-width:359.98px', 'max-width:299.98px', 'min-width:6
 const SMALL_TEXT_FILES = new Set(['components/chart-frame.css', 'components/scrubber.css']);
 /** Custom properties components set in a style attribute (stagger index, slider fill, segmented thumb; since 2026-12-22,
  *  --x and --nw, a route end's place and its name's width: CourseInstrument, which course.css keeps inside the column). */
-const LOCAL = new Set(['--i', '--zero', '--fill', '--thumb-x', '--thumb-w', '--x', '--nx', '--ny', '--nw', '--nl', '--na', '--wx', '--wy', '--wl', '--wa', '--bg', '--bg-dark']);
+const LOCAL = new Set(['--i', '--zero', '--fill', '--thumb-x', '--thumb-w', '--x', '--nx', '--ny', '--nw', '--nl', '--na', '--zx', '--zy', '--wx', '--wy', '--wl', '--wa', '--bg', '--bg-dark']);
 const declared = (css) => new Set([...uncomment(css).matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]));
 let TOKENS = null;
 const read = (name) => (fs.existsSync(path.join(STYLES, name)) ? fs.readFileSync(path.join(STYLES, name), 'utf8') : '');

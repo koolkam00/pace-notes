@@ -64,9 +64,9 @@ export default function Waterfall({ steps, total, yTicks = [], xTicks, label, va
       ) : null}
       <Gridlines lines={yTicks.map((t) => ({ y: y(t.value), label: t.label }))} side="right" />
       {bars.map(({ s, i, top, bottom }) => (
-        <rect key={s.id} className={i === big && !washed ? 'm-signal' : s.value >= 0 ? 'm-ink' : 'm-quiet'} x={pc(x(i + 0.18))} width={pc(x(0.64) - x(0))} y={pc(top)} height={pc(Math.max(0.004, bottom - top))} rx={2} />
+        <rect key={s.id} className={i === big && !washed ? 'm-signal' : s.value >= 0 ? 'm-ink' : 'm-quiet'} x={pc(x(i + 0.18))} width={pc(x(0.64) - x(0))} y={pc(top)} height={pc(Math.max(0.004, bottom - top))} />
       ))}
-      <rect className="m-ink waterfall-total" x={pc(x(n - 1 + 0.18))} width={pc(x(0.64) - x(0))} y={pc(Math.min(y(0), y(ends[ends.length - 1])))} height={pc(Math.abs(y(0) - y(ends[ends.length - 1])))} rx={2} />
+      <rect className="m-ink waterfall-total" x={pc(x(n - 1 + 0.18))} width={pc(x(0.64) - x(0))} y={pc(Math.min(y(0), y(ends[ends.length - 1])))} height={pc(Math.abs(y(0) - y(ends[ends.length - 1])))} />
       <RefLine y={y(0)} />
       {washed ? placed.filter((l) => l.id === 'big' && l.minWidth !== null && l.dy < 0).map((l) => {
         const from = l.y + (l.dy + 3) / height, to = bars[big].top - 3 / height;

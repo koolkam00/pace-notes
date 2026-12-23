@@ -108,7 +108,7 @@ export default function GuessFirst({ question, truth, answer, truthLabel, compar
         <div className="guess-ask">
           <div className="guess-readout">
             <label className="guess-readout-key" htmlFor={`${id}-range`}>Your guess</label>
-            <span className="guess-readout-value" aria-hidden="true">{Math.round(guess)}{unit === '%' ? <small className="is-pct">%</small> : <small>of 100</small>}</span>
+            <span className="guess-readout-value" aria-hidden="true">{Math.round(guess)}{unit === '%' ? <span className="big-number-unit is-sign">%</span> : <small>of 100</small>}</span>
           </div>
           {marks === 'dots' ? range : null}
         </div>

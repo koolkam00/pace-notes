@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import YearStrip, { type YearPoint } from '@/components/viz/YearStrip';
 import { getNugget } from '@/lib/nuggets';
 import { pct } from '@/lib/nuggets/format';
@@ -14,7 +15,7 @@ import { Said } from './Fact';
  * neither a sentence nor a strip. The dashed line is said in the axis title and the dashes at the foot on a line under the
  * plot (December 22, 2026, review round 3): a name set on the line itself wiped out the stems it stood on.
  */
-export default function CourseYears({ page }: { page: CoursePageData }) {
+export default function CourseYears({ page, children }: { page: CoursePageData; /** What follows the strip in its row (the years not counted). */ children?: ReactNode }) {
   const { city, display, summary: s, editions } = page;
   const reading = getNugget('course.slowdown', { city });
   const years = s.years;
@@ -44,22 +45,32 @@ export default function CourseYears({ page }: { page: CoursePageData }) {
   // Two editions are two lollipops (their numbers are in "All numbers"): the strip is drawn from three.
   const stripped = editions.length >= 3;
   if (!reading.guard && !stripped) return null;
+  const strip = stripped ? (
+    <div className="course-years-strip">
+      <YearStrip
+        editions={points}
+        selected={opening}
+        valueDomain={valueDomain} average={s.slowdown} hollow={hollow} hollowKey="Year not counted" direct
+        extremeLabel={extremeLabel} labelled={labelled}
+        grid={grid} axisTitle={`Share of finishes with a sustained slowdown, each edition. Dashed: average year, ${pct(s.slowdown)}.`}
+        label={`Sustained slowdown in ${display}, edition by edition, ${span}`} height={132} heightMd={176} signal={reading.guard} />
+      {hollow.length ? <p className="strip-note">{hollow.length > 1 ? 'Dashes: years' : 'Dash: year'} not counted</p> : null}
+    </div>
+  ) : null;
+  // A sentence and its strip are a finding: the section's second row, the sentence at the left as every heading's.
+  if (reading.guard && stripped) {
+    return (
+      <div className="course-second course-years">
+        <h3 className="course-h2 course-hero-sentence"><Said nugget={reading} /></h3>
+        <div className="course-beat-body">{strip}{children}</div>
+      </div>
+    );
+  }
+  // Without a strip (two editions) no mark carries the orange, so the sentence is said plainly.
   return (
-    <div className="course-years">
-      {/* Without a strip (two editions) no mark carries the orange, so the sentence is said plainly. */}
-      {reading.guard ? <p className="course-hero-sentence t-sentence">{stripped || typeof reading.headline !== 'string' ? <Said nugget={reading} /> : reading.headline.replace(/\*/g, '')}</p> : null}
-      {stripped ? (
-        <div className="course-years-strip">
-          <YearStrip
-            editions={points}
-            selected={opening}
-            valueDomain={valueDomain} average={s.slowdown} gaps="not in the data" hollow={hollow} hollowKey="Year not counted" direct
-            extremeLabel={extremeLabel} labelled={labelled}
-            grid={grid} axisTitle={`Share of finishes with a sustained slowdown, each edition. Dashed: average year, ${pct(s.slowdown)}.`}
-            label={`Sustained slowdown in ${display}, edition by edition, ${span}`} height={132} heightMd={176} signal={reading.guard} />
-          {hollow.length ? <p className="strip-note">{hollow.length > 1 ? 'Dashes: years' : 'Dash: year'} not counted</p> : null}
-        </div>
-      ) : null}
+    <div className="course-years is-inline">
+      {reading.guard ? <p className="course-hero-sentence t-sentence">{typeof reading.headline !== 'string' ? <Said nugget={reading} /> : reading.headline.replace(/\*/g, '')}</p> : null}
+      {strip}
     </div>
   );
 }

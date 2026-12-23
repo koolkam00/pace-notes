@@ -71,7 +71,7 @@ export default function PlacesBody() {
       {/* The H1 says the comparison (twice as often), so the reading is the figure and what it counts, and the ruler
           draws the H1: the same gap from 30K (the figure's dot) against from 40K, on a scale that ends at a coin flip.
           With no figure, the sentence stands in. */}
-      <StoryHero path={PATH} title={story.heading ?? story.title} stacked
+      <StoryHero path={PATH} title={story.heading ?? story.title}
         figure={gap.figure ? { ...gap.figure } : undefined} unitLine={gap.figure ? gap.key : undefined} fallback={!gap.guard}
         sentence={gap.figure ? undefined : <Say nugget={gap} />}
         instrument={gap.guard ? (

@@ -17,8 +17,9 @@ import ChartWalk from './ChartWalk.client';
  * (components/charts/ChartPage.tsx). On the page's own ground, in both themes; the night card (components/share/ShareCard.tsx) is the image
  * the page saves and shares, not what it draws.
  *
- * The headline is the finding itself: the takeaway sentence in the serif, its one accent an italic phrase in the signal
- * ink, and the page's only H1 (the site-ten spec, section 0.3: one H1 a page). Until December 19, 2026 the H1 was the
+ * The headline is the finding itself in the serif, one claim with one figure (at most 72 characters since December 23,
+ * 2026, lib/charts/text/page-heads.ts; the whole takeaway ran to seven lines), its one accent an italic phrase in the
+ * signal ink, and the page's only H1 (the site-ten spec, section 0.3: one H1 a page); `dek` says the rest in one line. Until December 19, 2026 the H1 was the
  * chart's title with the takeaway under it as a sans dek, which printed the reading's number a second time beside the
  * readout; the title still names the chart in the browser tab, the hub's rows, the pager and the share card.
  *
@@ -26,13 +27,15 @@ import ChartWalk from './ChartWalk.client';
  * `plain`: the headline then has no italic phrase, the readout no comparison line, and nothing is in the signal ink
  * (AGENTS rule 13). scripts/verify-charts.cjs draws this frame and checks each slot.
  */
-export default function ChartFrame({ number, total, theme, takeaway, body, hub }: {
+export default function ChartFrame({ number, total, theme, takeaway, dek, body, hub }: {
   number: number;
   /** How many charts the catalog holds: read from it, never typed. */
   total: number;
   theme: string;
-  /** The takeaway, rendered (its accent as <em>): the headline. */
+  /** The page's headline, rendered (its accent as <em>): one claim, one figure (lib/charts/text/page-heads.ts). */
   takeaway: ReactNode;
+  /** The line under it: the second figure and the conditions. */
+  dek?: ReactNode;
   /** The readout and the plot: a ChartBody, or both unit versions of one. */
   body: ReactNode;
   /** The hub's address: the chart's place in the kicker links back to it. */
@@ -48,6 +51,7 @@ export default function ChartFrame({ number, total, theme, takeaway, body, hub }
     <figure className="viz viz-frame cframe" data-chart={number}>
       <FrameHead kicker={<>{hub ? <Link href={hub}>{place}</Link> : place}<span className="frame-topic"> · {topic}</span></>} />
       <h1 className="cframe-title">{takeaway}</h1>
+      {dek ? <p className="cframe-dek">{dek}</p> : null}
       {body}
     </figure>
   );
@@ -81,7 +85,9 @@ export function ChartBody({ spec, drawing = spec, label, units = 'mi', plain = f
     return (
       <div className="cframe-fig is-still">
         {title}
+        {words.ends ? <p className="cframe-end">{words.ends[0]}</p> : null}
         <div className="cframe-plot">{layers.map((l) => <div key={l.name} className={`cframe-layer is-${l.name}`}>{l.node}</div>)}</div>
+        {words.ends ? <p className="cframe-end">{words.ends[1]}</p> : null}
       </div>
     );
   }
