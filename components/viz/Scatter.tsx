@@ -6,6 +6,7 @@ import Scrubber from './Scrubber.client';
 import { AxisTitle } from './FrameHead';
 import Annotation from './Annotation';
 import { keepClearOf, LINE_BOX, placeLabels, REF_WIDTH, textWidth, type LabelItem } from './labels';
+import { cloudPlaces } from './labels-cloud';
 import { extent, linear, pc, yScale } from './scale';
 
 /**
@@ -87,7 +88,7 @@ export default function Scatter({ points, xTicks, yTicks, xDomain, yDomain, labe
   // A marked group's dots and their knockout draw over the quiet ones, so each keeps its paper ring whole in a cluster.
   const layers = group ? [points.filter((p) => !p.inPair), points.filter((p) => p.inPair)] : [points];
   const placed = placeLabels(items, { height, avoid: [...avoid, ...along], boxes: gridBoxes, em: LINE_BOX,
-    owners: { dots: points.map((p) => ({ x: x(p.x), y: y(p.y) })), sizes: [[320, height], [360, height], [480, height], [600, heightMd], [720, heightMd], [900, heightMd]].map(([w, h]) => ({ width: w, height: h })) } });
+    places: cloudPlaces(points.map((p) => ({ x: x(p.x), y: y(p.y) })), height, [[320, height], [360, height], [480, height], [600, heightMd], [720, heightMd], [900, heightMd]]) });
   for (const g of grid) keepClearOf(placed, () => gridAt(g), height, LINE_BOX);
   const plot = (
     <Plot>

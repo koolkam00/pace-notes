@@ -13,8 +13,6 @@
 export const REF_WIDTH = 288;
 /** The widths below the reference where a label may stop fitting, narrowest first (classes w240, w288). */
 export const WIDTH_STEPS = [160, 200, 240] as const;
-/** The widths a cloud's label may show from, where the reference has no clear place for it (placeLabels `owners`). */
-const CLOUD_STEPS = [340, 480, 600, 720] as const;
 
 /** Approximate advance widths of Inter at 1 em, by character class; deliberately generous. */
 export function textWidth(text: string, size = 14, weight = 600): number {
@@ -83,7 +81,7 @@ export type Em = { up: number; down: number };
 const GLYPHS: Em = { up: 0.78, down: 0.22 };
 export const LINE_BOX: Em = { up: 0.97, down: 0.25 };
 
-function boxAt(l: LabelItem, anchor: PlacedLabel['anchor'], dx: number, dy: number, width: number, height: number, em: Em = GLYPHS): Box {
+export function boxAt(l: LabelItem, anchor: PlacedLabel['anchor'], dx: number, dy: number, width: number, height: number, em: Em = GLYPHS): Box {
   const size = l.size ?? 14;
   const w = textWidth(l.text, size);
   const ax = l.x * width + dx;
@@ -115,16 +113,16 @@ function candidates(l: LabelItem): { anchor: PlacedLabel['anchor']; dx: number; 
   return order[l.prefer ?? 'above'].flat();
 }
 
+/** The places a label may take, for each width of the plot in turn: the first clear one wins and shows from its width. */
+export type Places = (l: LabelItem, usual: Place[]) => (readonly [number, Place[]])[];
+export type Place = { anchor: PlacedLabel['anchor']; dx: number; dy: number };
 /**
  * Places labels greedily at the reference width and records the narrowest width each still fits. `avoid` lists marks
  * (fractions, with a radius in px) that labels must not cover. `em` measures each label's box (default: its glyphs).
  *
- * `owners`: every dot of a cloud where a label stands free beside its own, and the plot sizes it is drawn at. A place is
- * refused where, at any of those sizes, another dot is nearer the text than the label's own (December 23, 2026: a "2013"
- * stood beside 2011's dot); a label with no such place keeps to the rule at the reference size alone, and one that has none
- * there either shows from the next width that has one (CLOUD_STEPS), or is dropped (the readout names its point).
+ * `places`: a cloud's own places for a label, by plot width (labels-cloud.ts), in place of the ones every chart tries.
  */
-export function placeLabels(items: LabelItem[], bounds: { height: number; width?: number; owners?: { dots: { x: number; y: number }[]; sizes: { width: number; height: number }[] }; avoid?: { x: number; y: number; r: number }[]; boxes?: { x0: number; x1: number; y0: number; y1: number; pad?: number }[]; em?: Em }): PlacedLabel[] {
+export function placeLabels(items: LabelItem[], bounds: { height: number; width?: number; places?: Places; avoid?: { x: number; y: number; r: number }[]; boxes?: { x0: number; x1: number; y0: number; y1: number; pad?: number }[]; em?: Em }): PlacedLabel[] {
   const width = bounds.width ?? REF_WIDTH;
   const { height, em = GLYPHS } = bounds;
   // Marks to keep clear of: dots (a centre and a radius in px) and boxes (bars and stems, in plot fractions).
@@ -136,25 +134,7 @@ export function placeLabels(items: LabelItem[], bounds: { height: number; width?
   const order = [...items].sort((a, b) => b.priority - a.priority);
   for (const l of order) {
     let chosen: (PlacedLabel & { box: Box }) | null = null;
-    const size = l.size ?? 14;
-    // In a cloud a label may also stand close: beside its dot, or over or under it, a step nearer or (past the ring of the
-    // point a chart opens on) a step further.
-    const near = !bounds.owners ? [] : [
-      ...[1, -1].flatMap((dir) => [0, -6, 6].map((n) => ({ anchor: dir > 0 ? 'start' as const : 'end' as const, dx: dir * 12, dy: size * 0.35 + n }))),
-      ...[-8, 8 + size * 0.78, -18, 18 + size * 0.78].flatMap((dy) => [0, 8, -8, 16, -16, 24, -24].map((dx) => ({ anchor: 'middle' as const, dx, dy }))),
-    ];
-    const all = [...candidates(l), ...near];
-    // Its own dot the nearest one to the text, at one size of the plot.
-    const owns = (c: ReturnType<typeof candidates>[number], w: number, h: number) => {
-      const b = boxAt(l, c.anchor, c.dx, c.dy, w, h, em);
-      const from = (d: { x: number; y: number }) => Math.hypot(Math.max(b.x0 - d.x * w, 0, d.x * w - b.x1), Math.max(b.y0 - d.y * h, 0, d.y * h - b.y1));
-      const own = from(l);
-      return bounds.owners!.dots.every((d) => (d.x === l.x && d.y === l.y) || from(d) > own);
-    };
-    // At the reference width; in a cloud, where no place is clear there, from the next width that has one.
-    for (const W of bounds.owners ? [width, ...CLOUD_STEPS] : [width]) {
-      const here = bounds.owners ? all.filter((c) => owns(c, W, height)) : all;
-      const tries = bounds.owners ? [...here.filter((c) => bounds.owners!.sizes.every((s) => s.width < W || owns(c, s.width, s.height))), ...(W === width ? here : [])] : all;
+    for (const [W, tries] of bounds.places?.(l, candidates(l)) ?? [[width, candidates(l)] as const]) {
       const marks = marksAt(W);
       for (const c of tries) {
         const box = boxAt(l, c.anchor, c.dx, c.dy, W, height, em);
