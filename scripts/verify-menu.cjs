@@ -141,7 +141,7 @@ if (fs.existsSync(OUT)) {
   const courseLinks = new Set([...mainOf('courses.html').matchAll(/href="\/courses\/([a-z0-9-]+)"/g)].map((m) => m[1]));
   check(courseLinks.size === races, `/courses links to ${courseLinks.size} race pages; the menu says ${races}`);
   // December 22, 2026: the dek says what a race page shows; the two lists' headings carry the counts, and they add up to the menu's.
-  const lists = [...mainOf('courses.html').matchAll(/<h2[^>]*class="courses-h2"[^>]*>(\d+)(?:<!-- -->)? (?:courses, start to finish|more races and their median finish)<\/h2>/g)].map((m) => Number(m[1]));
+  const lists = [...mainOf('courses.html').matchAll(/<h2[^>]*class="courses-h2"[^>]*>(\d+)(?:<!-- -->)? (?:courses with full pacing|more races with finish times)<\/h2>/g)].map((m) => Number(m[1]));
   // The races whose page has no finish time are links under "Every marathon", outside the two lists (December 22, 2026).
   const without = (mainOf('courses.html').match(/data-course-list=/g) ?? []).length;
   check(lists.length === 2 && lists[0] + lists[1] + without === races, `/courses heads its two lists of race pages ${lists.join(' and ')}, and links ${without} more; the menu says ${races}`);
