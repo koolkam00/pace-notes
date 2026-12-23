@@ -37,7 +37,7 @@ const RING = 12;
 /** Where `named` labels are placed: a plot this wide (they hide on narrower ones, and below a 900 px screen). */
 const WIDE = 720;
 
-export default function DotStrip({ items, domain, ticks, label, readoutKey, readoutUnit, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, keepEnds = false, lesser = 'hollow', lesserLabel }: {
+export default function DotStrip({ items, domain, ticks, label, readoutKey, readoutUnit, values, labelExtremes = true, keyLabels, prompt, labelSubject = false, subjectOnTop = false, hint, named, mdScale = 1, axisTitle, headroom = 44, keepEnds = false, endsBeside = false, lesser = 'hollow', lesserLabel }: {
   items: StripItem[]; domain?: [number, number]; ticks: { value: number; label: string }[]; label: string;
   /** The value axis's title in words, above the plot. */
   axisTitle?: ReactNode;
@@ -46,11 +46,13 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   /** The two ends keep their names while the pick ring stands on them, so the strip never opens with one end named and
    *  the other, the ringed one, bare (/finish-times; the readout names the ringed dot as well). */
   keepEnds?: boolean;
+  /** An end too near the subject for a label of its own over its dot is named on its far side where that is clear. */
+  endsBeside?: boolean;
   /** How an item with too few editions (`hollow`) is drawn: a hollow dot, or (`small`) a smaller quiet dot, where an
    *  open ring must stay the reader's own mark (the course pages; the site-ten spec, section 0.2). */
   lesser?: 'hollow' | 'small';
-  /** What the lesser dots have in common ("fewer than three years"), said on the one of them with the most room, in place
-   *  of a key; at the widths where none has room, one line under the strip says it ("Small dots: fewer than three years"). */
+  /** What the lesser dots have in common ("fewer than three years"), said on one line under the strip ("Small dots: fewer
+   *  than three years"), never on one of them: there it read as that dot's name (December 23, 2026, review round 4). */
   lesserLabel?: string;
   /** Name the subject on its dot too, extreme or not (it then never hides under the pick ring). */
   labelSubject?: boolean;
@@ -109,17 +111,19 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   const pxOf = (i: number) => x(sorted[i].value) * REF_WIDTH;
   // The subject's own label wins: an extreme within one label's width of it is left to the readout, so neither label's
   // leader climbs through the other (critic round 5: Hamburg's leader ran through "Valencia" beside it).
+  const beside: number[] = [];
   if (labelSubject && subject >= 0) {
     for (const i of [...labelled]) {
       if (i === subject) continue;
       const reach = Math.max(textWidth(sorted[i].label, 13), textWidth(sorted[subject].label, 14)) + 8;
-      if (Math.abs(pxOf(i) - pxOf(subject)) < reach) labelled.delete(i);
+      if (Math.abs(pxOf(i) - pxOf(subject)) < reach) { labelled.delete(i); beside.push(i); }
     }
   }
-  let lesserAt: { i: number; y: number; anchor: 'middle' | 'start' | 'end'; cls: string; level: number } | null = null;
   // A label rises above the tallest stack under its own width (at the narrowest phone), on a leader down to its dot
   // when it had to climb, so a stacked neighbour never hides it.
+  const raised = new Map<number, number>(), bare = new Set<number>();
   const lift = (i: number) => {
+    if (raised.has(i)) return raised.get(i)!;
     const reach = textWidth(sorted[i].label, 13) + 6;
     return Math.max(levels[i], ...placed.filter((p) => Math.abs(p.px - pxOf(i)) < reach).map((p) => p.level));
   };
@@ -129,29 +133,29 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
   const lab: LabelItem[] = [...labelled].map((i) => ({ id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(lift(i)), priority: i === subject ? 3 : sorted[i].subject ? 2 : 1, tone: sorted[i].subject ? 'signal' : 'ink', size: i === subject ? 14 : 13, gap: i === subject ? RING + 2 : keepEnds ? 12 : 10, prefer: 'above' as const, ...((i === subject && labelSubject) || keepEnds ? {} : { at: i }) }));
   const avoid = sorted.map((s, i) => ({ x: x(s.value), y: yOf(levels[i]), r: R }));
   const labels = placeLabels(lab, { height, avoid });
-  // The lesser dots' own words: each such dot is tried, at the narrowest width that has room for them over the stacks
-  // under their span, clear of the names and of the names' leaders. They never displace a name.
-  if (lesserLabel) {
-    const w = textWidth(lesserLabel, 12, 500) + 6;
-    search: for (const W of [288, 320, 600]) for (const [i, s] of sorted.entries()) {
-      if (!s.hollow || s.subject || labelled.has(i)) continue;
-      const at = x(s.value) * W;
-      for (const anchor of ['middle', 'start', 'end'] as const) {
-        const x0 = anchor === 'middle' ? at - w / 2 : anchor === 'start' ? at - 5 : at + 5 - w, x1 = x0 + w;
-        if (x0 < 0 || x1 > W) continue;
-        if ([...labelled].some((l) => { const c = x(sorted[l].value) * W, half = textWidth(sorted[l].label, l === subject ? 14 : 13) / 2 + 6; return c + half > x0 && c - half < x1; })) continue;
-        const level = Math.max(...sorted.map((o, n) => (x(o.value) * W > x0 - R && x(o.value) * W < x1 + R ? levels[n] : 0)));
-        const y = base * height - level * STEP - 10;
-        if (y < 12) continue;
-        lesserAt = { i, y: y / height, anchor, cls: W === 288 ? 'w240' : `w${W}`, level };
-        break search;
-      }
+  // An extreme too near the subject for a label over its own dot (with `endsBeside`) takes one on the side away from the
+  // subject: its text ends (or starts) over its dot, over every dot under it and clear of the subject's name and leader,
+  // or it is left to the readout. Clear at the narrowest phone, it is clear wider: the gaps only grow.
+  for (const i of endsBeside ? beside : []) {
+    const left = sorted[i].value < sorted[subject].value, w = textWidth(sorted[i].label, 13);
+    const x1 = left ? pxOf(i) + R : pxOf(i) - R + w, x0 = x1 - w;
+    const over = Math.max(...placed.filter((p) => p.px > x0 - R - 1 && p.px < x1 + R + 1).map((p) => p.level));
+    const taken = [...labels.filter((l) => l.minWidth !== null).map((l) => labelBox(l, REF_WIDTH, height, 2)), { x0: pxOf(subject) - 3, x1: pxOf(subject) + 3, y0: 0, y1: height }];
+    // Over another dot it stands one level higher, so its leader shows whose name it is; where that spot is taken it
+    // stands on the dots themselves, with no leader (a 2 px stub would be all that showed).
+    for (const level of over > levels[i] ? [over + 1, over] : [over]) {
+      const own: PlacedLabel = { id: String(i), text: sorted[i].label, x: x(sorted[i].value), y: yOf(level), priority: 1, tone: 'ink', size: 13, at: i, anchor: left ? 'end' : 'start', dx: left ? R : -R, dy: -10, minWidth: 240 };
+      const box = labelBox(own, REF_WIDTH, height, 2);
+      if (box.x0 < 0 || box.y0 < 0 || taken.some((b) => box.x0 < b.x1 && b.x0 < box.x1 && box.y0 < b.y1 && b.y0 < box.y1)) continue;
+      labels.push(own);
+      labelled.add(i);
+      raised.set(i, level);
+      if (level === over) bare.add(i);
+      break;
     }
   }
-  // A leader goes with its label: none for a label the placement dropped, and hidden at the widths its label hides at
-  // (a leader left under another dot's label read as pointing at that dot; WP9 round 4).
   const shownAt = (i: number) => labels.find((l) => l.id === String(i))?.minWidth ?? null;
-  const leaders = [...labelled].filter((i) => lift(i) > levels[i] && shownAt(i) !== null).map((i) => ({ i, cls: widthClass(shownAt(i)), y0: yOf(lift(i)) - (R + 2) / height, y1: yOf(levels[i]) - (R + 2) / height }));
+  const leaders = [...labelled].filter((i) => !bare.has(i) && lift(i) > levels[i] && shownAt(i) !== null).map((i) => ({ i, cls: widthClass(shownAt(i)), y0: yOf(lift(i)) - (R + 2) / height, y1: yOf(levels[i]) - (R + 2) / height }));
   const heightMd = Math.round(height * mdScale);
   // Greedy placement depends on the order: the labels are placed left to right and right to left, and the pass that
   // names more of them is kept.
@@ -210,8 +214,6 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
         <circle key={s.id} className={s.subject ? 'm-signal' : s.hollow ? (lesser === 'small' ? 'm-context is-lesser' : 'm-hollow') : 'm-context'} cx={pc(x(s.value))} cy={pc(yOf(levels[i]))} r={s.hollow && !s.subject && lesser === 'small' ? 3.5 : R} />
       ))}
       <Annotation labels={labels} />
-      {lesserAt && lesserAt.level > levels[lesserAt.i] ? <rect className={`leader ${lesserAt.cls}`} x={pc(x(sorted[lesserAt.i].value))} width={1} transform="translate(-0.5 0)" y={pc(lesserAt.y + 4 / height)} height={pc(Math.max(0, yOf(levels[lesserAt.i]) - lesserAt.y - 10 / height))} /> : null}
-      {lesserAt ? <text className={`viz-label is-quiet is-sm strip-lesser ${lesserAt.cls}`} x={pc(x(sorted[lesserAt.i].value))} y={pc(lesserAt.y)} dx={lesserAt.anchor === 'start' ? -5 : lesserAt.anchor === 'end' ? 5 : 0} textAnchor={lesserAt.anchor}>{lesserLabel}</text> : null}
       {wide.length ? <g className="md-only"><Annotation labels={wide.map((n) => n.label)} /></g> : null}
     </Plot>
   );
@@ -222,9 +224,7 @@ export default function DotStrip({ items, domain, ticks, label, readoutKey, read
     values: sorted.map((s) => s.display), unit: readoutUnit,
     side: readoutKey ? [{ label: readoutKey, values: sorted.map((s) => s.detail ?? ''), after: ` ${readoutKey.toLowerCase()}` }] : undefined,
   };
-  // Where the lesser dots' own label has no room (or only from 600 px), a line under the strip says what they are.
-  const lesserNote = lesserLabel && lesserAt?.cls !== 'w240' && lesserAt?.cls !== 'w320' && sorted.some((s) => s.hollow && !s.subject)
-    ? <span className={`strip-note${lesserAt ? ' to-600' : ''}`}>Small dots: {lesserLabel}</span> : null;
+  const lesserNote = lesserLabel && sorted.some((s) => s.hollow && !s.subject) ? <span className="strip-note">Small dots: {lesserLabel}</span> : null;
   const axis = <Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} />;
   return (
     <ChartFrame className={`dot-strip${subject >= 0 ? ' has-subject' : ''}`} label={label} height={height} heightMd={heightMd}
