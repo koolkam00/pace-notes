@@ -1638,7 +1638,7 @@ assert.equal(qualifying.ageOn('2000-02-29', '2027-02-28'), 26); assert.equal(qua
   assert.deepEqual(qualifying.STANDARDS.map((s) => [s.key, qualifying.comparisonText(s)]), [['boston', 'at or under (our reading; the race does not state it)'], ['nyc', 'at or under'],
     ['london', 'strictly under'], ['chicago', 'at or under'], ['berlin', 'at or under (our reading; the race does not state it)'], ['sydney', 'at or under (our reading; the race does not state it)']]);
   const raceSource = fs.readFileSync(path.join(__dirname, '..', 'components/tools/QualifyingRace.tsx'), 'utf8');
-  assert.ok(raceSource.includes('`At or under the standard ${ASSUMED_COMPARISON}`') && !/'Under the standard'/.test(raceSource) && checkerSource.includes('{comparisonText(s)}'), 'race pages and checker share the equal-time wording');
+  assert.ok(raceSource.includes("{ value: 'At or under the standard', detail: 'Our reading; the race does not state it.' }") && !/'Under the standard'/.test(raceSource) && checkerSource.includes('{comparisonText(s)}'), 'race pages and checker give the equal-time rule as the race does, or say it is our reading');
   checks += 2;
   // Boston's downhill-index lifetime: both B.A.A. statements, once, in the rules both pages print from `extra`.
   assert.equal(boston.extra.filter((e) => e === qualifying.BOSTON_INDEX_TERM).length, 1);
