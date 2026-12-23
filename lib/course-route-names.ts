@@ -1,4 +1,4 @@
-import { routeBox } from './course-route-box';
+import { NARROW_ROUTE, routeBox } from './course-route-box';
 
 /**
  * Where the names of a route's two ends stand on a course page's instrument (components/course/CourseInstrument.client.tsx).
@@ -14,16 +14,17 @@ const WIDE_SIDE = 100;
 type Spot = { x: number; y: number; len: number; turn: number };
 const NAME_H = 12;
 
-/** The route's box in px in a column `room` px wide: a phone's (course.css `--route-h`: 72 px, 88 px for a tall route) and a wide screen's. */
-const phoneBox = (ratio: number, room: number): Pt => { const H = ratio < 1.8 ? 88 : 72, W = Math.min(room, H * ratio); return [W, W / ratio]; };
-const wideBox = (ratio: number, room: number): Pt => { const W = Math.min(room - WIDE_SIDE, 190 * ratio); return [W, W / ratio]; };
+/** The route's box in px in a column `room` px wide: a phone's (course.css `--route-h`: 72 px, 88 px for a tall route, 132 px for
+ *  a narrow one) and a wide screen's (190 px, 220 px for a narrow one). */
+const phoneBox = (ratio: number, room: number): Pt => { const H = ratio < NARROW_ROUTE ? 132 : ratio < 1.8 ? 88 : 72, W = Math.min(room, H * ratio); return [W, W / ratio]; };
+const wideBox = (ratio: number, room: number): Pt => { const W = Math.min(room - WIDE_SIDE, (ratio < NARROW_ROUTE ? 220 : 190) * ratio); return [W, W / ratio]; };
 /** The columns a spot has to hold in (less the instrument's 8 px either side), px: a 360 px phone and a 195 px screen
  *  (200% zoom), which has a spot of its own; a 1440 px screen and a 900 px one. */
 const PHONE_ROOMS = [312], ZOOM_ROOMS = [147], WIDE_ROOMS = [600, 400];
 
 /**
  * Where a name stands beside its mark: the nearest spot, tried round the mark and then further out, whose box is inside
- * the column and clear of the whole route, of the other marks and names and of the two corner labels, in every one of
+ * the column and clear of the whole route, of the other marks and names and of the corner label, in every one of
  * the boxes the same px offsets are drawn in (until December 22, 2026 only in the widest: at 1024 px "Finish" ran 30 px
  * past the page's column and at 195 px it was cut; the site-ten review, round 3). Where no spot clears them all, the
  * narrow ones give way and course.css keeps the name inside the column. A name never masks the line (it did until December 22, 2026, on a halo of the page): where the nearest clear spot is
@@ -42,7 +43,7 @@ function nameSpot(pts: Pt[], grounds: Ground[], at: Pt, w: number): Spot {
       for (let k = 0; k <= n; k += 1) dots.push([ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n]);
     }
     const side = (room - W) / 2;
-    return { dots, side, W, h, x0: at[0] * W, y0: at[1] * h, blocked: [...taken, [-side - 8, -22, 42, 18], [W + side - 16, -22, 40, 18]] as Ground['taken'] };
+    return { dots, side, W, h, x0: at[0] * W, y0: at[1] * h, blocked: [...taken, [-side - 8, -22, 74, 18]] as Ground['taken'] };
   });
   const clearAt = (x: number, y: number) => ({ dots, side, W, h, x0, y0, blocked }: (typeof drawn)[number]) => {
     const [bx, by] = [x0 + x, y0 + y];

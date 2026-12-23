@@ -264,7 +264,8 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
         const parts = runs.flatMap(([a, b]) => (b - a >= 2 ? [`${a}–${b}`] : b === a ? [String(a)] : [String(a), String(b)]));
         const spans = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
         // 2026-12-22 (the site-ten review, round 3): the line says what the strip's dashes are; each year's tier is in the edition table.
-        step(() => eq(said(n), `Results for ${spans}, not counted here.`, `course.also (${city}): the line`));
+        // 2026-12-23 (the site-ten review, round 5): the years, then that they are not counted; "Results for … here." left "here." alone on a phone.
+        step(() => eq(said(n), `${spans}, not counted.`, `course.also (${city}): the line`));
       }
     }
 

@@ -569,11 +569,12 @@ for (const page of pages) {
     const saves = [...page.html.matchAll(/<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '').join(', ');
     if (saves !== want) fail('share-card', where, `"Save image" links ${saves || 'nothing'}, not ${want || 'nothing'}`);
   }
-  // 2026-12-23, review round 4: a course page is shared from directly under its opening panel, not from 5,000 px down.
+  // 2026-12-23, review round 5: a course page is shared from the first line of its night panel, beside the way back
+  // (CourseBack), on all three templates. In round 4 the row had to stand directly under the panel, on the paper, where it
+  // read as a second row of tabs; before that it was 5,000 px down.
   if (/^\/courses\/[^/]+$/.test(page.path) && !page.notFound && page.html.includes('class="course-page')) {
-    const beats = [...page.html.matchAll(/<section class="([^"]*)"/g)].map((m) => m[1]);
-    const at = beats.indexOf('share');
-    if (at < 1 || !/\bcourse-top\b/.test(beats[at - 1])) fail('share-card', where, 'its share row does not stand directly under the opening panel');
+    const top = /<section class="[^"]*\bcourse-top\b[^"]*"[\s\S]*?<\/section>/.exec(page.html)?.[0] ?? '';
+    if (!/<div class="course-back-row"><a class="course-back" href="\/courses">[\s\S]*?<\/a><div [^>]*class="share"[\s\S]*?data-share-row[\s\S]*?<h1\b/.test(top)) fail('share-card', where, 'its share row does not stand beside the way back, in the opening panel');
   }
   // The row to the tables at a page's foot says how many there are, in the words of the fold it opens (2026-12-23).
   const jump = /<a class="frame-act" href="#tables">(.*?)<svg/.exec(page.html);

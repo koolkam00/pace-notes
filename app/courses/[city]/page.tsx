@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import CourseEditionList from '@/components/course/CourseEditionList';
 import CourseElevation, { elevationShown } from '@/components/course/CourseElevation';
-import CourseFinishTimes, { timesShown } from '@/components/course/CourseFinishTimes';
+import CourseFinishTimes, { timesOnTop, timesShown } from '@/components/course/CourseFinishTimes';
 import CourseGlance, { glanceRows } from '@/components/course/CourseGlance';
 import CourseGoals from '@/components/course/CourseGoals';
 import CourseHero from '@/components/course/CourseHero';
@@ -12,7 +12,6 @@ import CourseSlowdown from '@/components/course/CourseSlowdown';
 import CourseToc from '@/components/course/CourseToc';
 import CourseWeatherByYear, { WEATHER_MIN_MORNINGS } from '@/components/course/CourseWeatherByYear';
 import ResultsPage from '@/components/races/ResultsPage';
-import SharePanel from '@/components/share/SharePanel';
 import { getNugget } from '@/lib/nuggets';
 import { profileUnderWater } from '@/lib/nuggets/courses';
 import { courseDescription, courseList, coursePage, courseRouteSlugs, courseTitle, MAX_DESCRIPTION, MAX_TITLE } from '@/lib/course-page';
@@ -89,8 +88,7 @@ export default function CityPage({ params }: { params: { city: string } }) {
     return (
       <div className="course-page">
         <JsonLd data={pageCrumbs(`/courses/${params.city}`, list.race, { parents: [['Courses', '/courses']] })} />
-        {/* A course that lists its editions has no card: the row offers Share and Copy link (December 19, 2026). */}
-        <CourseEditionList course={list}><SharePanel path={`/courses/${list.slug}`} title={`${list.race} | Pace Notes`} label="Share this course" /></CourseEditionList>
+        <CourseEditionList course={list} />
         <CourseOthers />
       </div>
     );
@@ -99,7 +97,7 @@ export default function CityPage({ params }: { params: { city: string } }) {
   // A section shows only when it has something to show: no heading over an empty chart.
   const glance = glanceRows(page);
   const shown: [string, string, boolean][] = [
-    ['at-a-glance', 'At a glance', glance.length > 0], ['finish-times', 'Finish times', timesShown(page)],
+    ['at-a-glance', 'At a glance', glance.length > 0], ['finish-times', 'Finish times', timesShown(page) && !timesOnTop(page)],
     ['elevation', 'Elevation', elevationShown(page)], ['pacing', 'Pacing', !!page.types], ['slowdown', 'Slowdowns', true], ['goals', 'Goals', page.goals.length > 0],
     // #weather only where its sentence is a finding (a pair of mornings): a span of temperatures is none (round 6).
     ['weather', 'Weather', !!page.hotCool && page.weather.length >= WEATHER_MIN_MORNINGS && getNugget('course.weather', { city: page.city }).guard],
@@ -113,7 +111,8 @@ export default function CityPage({ params }: { params: { city: string } }) {
           page were chrome a single scroll does without). */}
       {sections.length >= 4 ? <CourseToc sections={sections} /> : null}
       <CourseGlance page={page} />
-      <CourseFinishTimes page={page} />
+      {/* On a course with no route to draw, the medians are the panel's own picture (CourseHero). */}
+      {timesOnTop(page) ? null : <CourseFinishTimes page={page} />}
       <CourseElevation page={page} />
       <CoursePacing page={page} />
       <CourseSlowdown page={page} />
