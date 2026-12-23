@@ -109,14 +109,9 @@
 .plan-ground-bar { fill: var(--mark-quiet); }
 .plan-splits-table tr.is-slow .plan-ground-bar { fill: var(--ink); }
 .plan-ground-zero { stroke: var(--rule-strong); stroke-width: 1px; }
-@media (max-width: 359.98px) {
-  .plan-splits-head { flex-wrap: wrap; }
-  .plan-ground svg { width: 36px; }
-  .plan-splits-table tbody th { width: 52px; }
-  .plan-splits-table td.is-clock { width: 88px; }
-}
 /* The narrowest phones: a smaller sliver and a gap between every two columns, the finish clock at its rows' size. */
 @media (max-width: 359.98px) {
+  .plan-splits-head { flex-wrap: wrap; }
   .plan-splits-table :is(th, td) + td, .plan-splits-table thead th + th { padding-left: var(--s-2); }
   .plan-ground { gap: 6px; }
   .plan-ground svg, .plan-splits-table.is-units .plan-ground svg { width: 28px; }
@@ -201,6 +196,8 @@
 /* A phone zoomed to twice its size (195 px wide): the card's unit goes under its figure, the four clocks take two
    rows, the split-list choice takes the line, and the ground keeps its words without its picture. */
 @media (max-width: 299.98px) {
+  .plan-splits-table :is(th, td) + td, .plan-splits-table thead th + th { padding-left: var(--s-1); white-space: normal; }
+  .plan-actions > p { white-space: normal; }
   .plan-headline-big { flex-wrap: wrap; gap: 4px 10px; }
   .plan-headline-figure { font-size: 3.5rem; }
   .plan-headline-unit, .plan-headline-unit b { white-space: nowrap; }

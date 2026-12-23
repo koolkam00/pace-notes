@@ -542,10 +542,11 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
 
   // ---- the planner's splits table, its ground slivers, the pace card and the course strip (the site-ten spec, sections 2
   // and 3; December 18, 2026). Recounted here from the built files, apart from the rules that print them
-  // (lib/tools/plan-splits.ts, lib/tools/plan.ts goalSpread, lib/tools/pace-card.ts).
+  // (lib/tools/plan-splits.ts, lib/tools/goal-strip.ts goalSpread, lib/tools/pace-card.ts).
   {
     const ps = require('../lib/tools/plan-splits.ts');
     const planLib2 = require('../lib/tools/plan.ts');
+    const strip2 = require('../lib/tools/goal-strip.ts');
     const pace = require('../lib/tools/pace.ts');
     const { SplitsTable, GoalStrip } = require('../components/tools/RacePlan.tsx');
     const FT = 0.3048;
@@ -641,7 +642,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     for (let minutes = goals.goals[0]; minutes <= goals.goals[1]; minutes += goals.goal_step_min) {
       const at = goals.rows.filter((r) => r.goal === minutes && listed.includes(r.city) && r.n >= 100).sort((a, b) => a.under - b.under || a.city.localeCompare(b.city));
       for (const city of [null, ...listed]) {
-        const got = planLib2.goalSpread(goals.rows, listed, minutes, city);
+        const got = strip2.goalSpread(goals.rows, listed, minutes, city);
         if (at.length < 2) { assert.equal(got, null); checks++; continue; }
         assert.deepEqual(got.rows.map((r) => r.city), at.map((r) => r.city));
         const top = Math.max(0.1, Math.ceil(at[at.length - 1].under * 10 - 1e-9) / 10);
@@ -655,7 +656,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     assert.ok(spreads > 500, 'The strip was recounted at every goal for every course');
     // As rendered for Boston at 4:00: the reading is Boston's own share, the tick the other courses', each from the file.
     const boston = goals.rows.find((r) => r.goal === 240 && r.city === 'Boston');
-    const spread = planLib2.goalSpread(goals.rows, listed, 240, 'Boston');
+    const spread = strip2.goalSpread(goals.rows, listed, 240, 'Boston');
     const stripHtml = renderToStaticMarkup(React.createElement(GoalStrip, { spread, chosen: 'Boston', pooled: planLib2.goalShare(goals.rows, 240).under, label: 'words', goal: '4:00' }));
     const pc100 = (v) => `${Math.round(v * 100)}%`;
     assert.match(stripHtml, new RegExp(`^<p class="plan-strip-title" aria-hidden="true">Share that made 4:00, course by course</p><div class="plan-strip" role="img" aria-label="words"><div class="plan-strip-names(?: has-up)?" aria-hidden="true"><b class="is-reading[^"]*" style="left:[\\d.]+%">Boston ${pc100(boston.under)}</b>`), 'The strip names the chosen course at its share');
@@ -671,9 +672,9 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     let named = 0, wanted = 0;
     const boxOf = (row, side, top) => { const w = `${row.city} ${Math.round(row.under * 100)}%`.length * 7.8, x = (row.under / top) * 260; const from = side === 'is-start' ? x - 7 : side === 'is-end' ? x + 7 - w : x - w / 2; return { x, from, to: from + w }; };
     for (let minutes = goals.goals[0]; minutes <= goals.goals[1]; minutes += goals.goal_step_min) for (const city of [null, ...listed]) {
-      const sp2 = planLib2.goalSpread(goals.rows, listed, minutes, city); if (!sp2) continue;
+      const sp2 = strip2.goalSpread(goals.rows, listed, minutes, city); if (!sp2) continue;
       const mineRow = sp2.rows.find((r) => r.city === city) ?? null;
-      const places = planLib2.stripPlaces({ spread: sp2, chosen: mineRow ? city : null });
+      const places = strip2.stripPlaces({ spread: sp2, chosen: mineRow ? city : null });
       const ends = [sp2.rows[0], sp2.rows[sp2.rows.length - 1]].filter((r) => r !== mineRow);
       assert.ok(places.names.every((x) => ends.some((r) => r.city === x.city && r.under === x.under)), 'Only the lowest and the highest course are named, at their own shares');
       const boxes = [...(mineRow ? [{ ...boxOf(mineRow, places.side, sp2.top), up: false }] : []), ...places.names.map((x) => ({ ...boxOf(x, x.side, sp2.top), up: x.up }))];
@@ -690,7 +691,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     // An axis number is about 24 px wide and keeps 6 px off the tick, on a 260 px line.
     const axisWant = (top, rest) => Array.from({ length: Math.round(top * 10) + 1 }, (_, i) => i / 10).filter((v) => Math.abs(v - rest) / top * 260 >= 18).map(pc100);
     assert.deepEqual(axisOf(stripHtml), axisWant(spread.top, spread.others.under), 'The axis from 0% in tens, less a number the other courses\' tick would touch');
-    const allSpread = planLib2.goalSpread(goals.rows, listed, 240, null), allUnder = planLib2.goalShare(goals.rows, 240).under;
+    const allSpread = strip2.goalSpread(goals.rows, listed, 240, null), allUnder = planLib2.goalShare(goals.rows, 240).under;
     const allHtml = renderToStaticMarkup(React.createElement(GoalStrip, { spread: allSpread, chosen: null, pooled: allUnder, label: 'words', goal: '4:00' }));
     assert.match(allHtml, new RegExp(`<p class="plan-strip-others" aria-hidden="true"><span class="[^"]* is-reading" style="left:[\\d.]+%">${pc100(allUnder)} on all courses</span></p>`), 'With no course chosen the pooled share is the reading, named under the axis');
     assert.doesNotMatch(allHtml, /on the other courses/); assert.deepEqual(axisOf(allHtml), axisWant(allSpread.top, allUnder));
