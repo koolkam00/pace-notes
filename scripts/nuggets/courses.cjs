@@ -291,7 +291,10 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
         let want, accent = null;
         // 2026-12-22 (the site-ten review, round 3): the finding first; the cohort (finishes with all splits, lead decision D46) is said
         // in the readout beside its count, which scripts/verify-courses.cjs reads.
-        if (Math.abs(drift) >= 300) want = `The median ${courseName} finish got ${Math.round(Math.abs(drift) / 60)} minutes ${drift < 0 ? 'quicker' : 'slower'}, first three editions to last three.`;
+        // 2026-12-23 (the site-ten review, round 4): the chart prints the two averages, so the minutes are the difference of
+        // the two printed times (New York City reads 4:19 and 4:24, 5 minutes, where the unrounded averages gave 6).
+        const printed = (xs) => { const [h, m] = hm(avg(xs)).split(':').map(Number); return h * 60 + m; };
+        if (Math.abs(drift) >= 300) want = `The median ${courseName} finish got ${Math.abs(printed(kept.slice(-3)) - printed(kept.slice(0, 3)))} minutes ${drift < 0 ? 'quicker' : 'slower'}, first three editions to last three.`;
         else if (spread < 360) want = `Every median ${courseName} finish fell between ${hm(lo.median_s)} and ${ceil(hi.median_s)}.`;
         else {
           accent = [lo, hi].find((e) => e.year !== heroYear && e.year !== wxYear) ?? null;
@@ -435,7 +438,15 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
         const named = heroYear !== null && !!own && (own.temp >= hot.temp || own.temp <= cool.temp);
         if (heroYear !== null && Number(hero.values.morning) !== 0) step(() => ok(named, `course.weather (${city}): a hero that names its morning is left out by name`));
         const lead = (rest) => (named ? `Apart from ${heroYear}, ${rest.charAt(0).toLowerCase()}${rest.slice(1)}` : rest);
-        step(() => eq(said(n), lead(same
+        // 2026-12-23 (the site-ten review, round 4): the sentence names the rule that picked the two years, the warmest and the
+        // coldest start, checked against every other morning drawn (held editions too), the year set aside by name excepted.
+        const others = mornings.filter((e) => ![hot.year, cool.year, heroYear].includes(e.year));
+        const ends = others.every((e) => e.temp < hot.temp && e.temp > cool.temp);
+        const [h, c] = [`${degF(hot.temp)} in ${hot.year}`, `${degF(cool.temp)} in ${cool.year}`];
+        if (ends && !named) step(() => ok(!own || (own.temp < hot.temp && own.temp > cool.temp), `course.weather (${city}): "warmest" or "coldest" under a warmer or colder year left unnamed`));
+        step(() => eq(said(n), ends ? (same ? lead(`The warmest start, ${h}, and the coldest, ${c}: the same ${whole(hot.slowdown)} had a sustained slowdown.`)
+          : named ? `Apart from ${heroYear}, the warmest start was ${h}: ${whole(hot.slowdown)} had a sustained slowdown. The coldest was ${c}: ${whole(cool.slowdown)}.`
+            : `The warmest start, ${h}: ${whole(hot.slowdown)} had a sustained slowdown. The coldest, ${c}: ${whole(cool.slowdown)}.`) : lead(same
           ? `At ${degF(hot.temp)} in ${hot.year} and at ${degF(cool.temp)} in ${cool.year}, the same ${whole(hot.slowdown)} had a sustained slowdown.`
           : `At ${degF(hot.temp)} in ${hot.year}, ${whole(hot.slowdown)} had a sustained slowdown. At ${degF(cool.temp)} in ${cool.year}, ${whole(cool.slowdown)}.`), `course.weather (${city}): the sentence`));
         step(() => ok(!(named && same) || said(n).startsWith(`Apart from ${heroYear}, `), `course.weather (${city}): a null under a hero that names its ${Number(hero.values.morning) > 0 ? 'warmest' : 'coolest'} morning says it leaves ${heroYear} out`));

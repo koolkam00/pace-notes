@@ -8,16 +8,18 @@ import { routeBox } from './course-route-box';
 const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
 
 type Pt = [number, number];
+/** The px a wide screen's route leaves free at its sides (course.css), so a name fits beside either end. */
+const WIDE_SIDE = 96;
 /** A name's box from its mark, in px, and its leader (none where the box stands beside the mark). */
 type Spot = { x: number; y: number; len: number; turn: number };
 const NAME_H = 12;
 
 /** The route's box in px in a column `room` px wide: a phone's (course.css `--route-h`: 72 px, 88 px for a tall route) and a wide screen's. */
 const phoneBox = (ratio: number, room: number): Pt => { const H = ratio < 1.8 ? 88 : 72, W = Math.min(room, H * ratio); return [W, W / ratio]; };
-const wideBox = (ratio: number, room: number): Pt => { const W = Math.min(room, 190 * ratio); return [W, W / ratio]; };
+const wideBox = (ratio: number, room: number): Pt => { const W = Math.min(room - WIDE_SIDE, 190 * ratio); return [W, W / ratio]; };
 /** The columns a spot has to hold in (less the instrument's 8 px either side), px: a 360 px phone and a 195 px screen
- *  (200% zoom); a 1440 px screen and a 900 px one. */
-const PHONE_ROOMS = [312, 147], WIDE_ROOMS = [600, 400];
+ *  (200% zoom), which has a spot of its own; a 1440 px screen and a 900 px one. */
+const PHONE_ROOMS = [312], ZOOM_ROOMS = [147], WIDE_ROOMS = [600, 400];
 
 /**
  * Where a name stands beside its mark: the nearest spot, tried round the mark and then further out, whose box is inside
@@ -26,6 +28,9 @@ const PHONE_ROOMS = [312, 147], WIDE_ROOMS = [600, 400];
  * past the page's column and at 195 px it was cut; the site-ten review, round 3). Where no spot clears them all, the
  * narrow ones give way and course.css keeps the name inside the column. A name never masks the line (it did until December 22, 2026, on a halo of the page): where the nearest clear spot is
  * off the mark, a 1 px leader joins them, and a spot whose leader crosses the route costs more.
+ * First of all (December 23, 2026, review round 4) the name is tried beside its mark, level with it, on the side away from
+ * the route, and no spot stands on the place the instrument opens on: Boston's "Finish" stood under the open ring at
+ * mile 21, and read as its name.
  */
 type Ground = { box: Pt; room: number; taken: [number, number, number, number][] };
 function nameSpot(pts: Pt[], grounds: Ground[], at: Pt, w: number): Spot {
@@ -39,7 +44,14 @@ function nameSpot(pts: Pt[], grounds: Ground[], at: Pt, w: number): Spot {
     const side = (room - W) / 2;
     return { dots, side, W, h, x0: at[0] * W, y0: at[1] * h, blocked: [...taken, [-side - 8, -22, 42, 18], [W + side - 16, -22, 40, 18]] as Ground['taken'] };
   });
-  let found: Spot | null = null;
+  const clearAt = (x: number, y: number) => ({ dots, side, W, h, x0, y0, blocked }: (typeof drawn)[number]) => {
+    const [bx, by] = [x0 + x, y0 + y];
+    return !(bx < -side || bx + w > W + side || by < -20 || by + NAME_H > h + 20)
+      && !blocked.some(([ox, oy, ow, oh]) => bx < ox + ow + 3 && bx + w + 3 > ox && by < oy + oh + 2 && by + NAME_H + 2 > oy)
+      && !dots.some(([px, py]) => px > bx - 4 && px < bx + w + 4 && py > by - 4 && py < by + NAME_H + 4);
+  };
+  const right = at[0] >= 0.5, beside = { x: right ? 15 : -15 - w, y: -NAME_H / 2, len: 0, turn: 0 };
+  let found: Spot | null = drawn.every(clearAt(beside.x, beside.y)) ? beside : null;
   for (let use = drawn.length; use > 0 && !found; use -= 1) {
     let best = Infinity;
     // The box's near side stands 14 px or more from the mark's centre: 9 px clear of a 10 px mark.
@@ -50,13 +62,7 @@ function nameSpot(pts: Pt[], grounds: Ground[], at: Pt, w: number): Spot {
         // The box's nearest point stands on the ray, `r` px out; the box grows away from the mark.
         const tx = dx * r, ty = dy * r;
         const x = tx + (Math.abs(dx) < 0.2 ? -w / 2 : dx > 0 ? 0 : -w), y = ty + (Math.abs(dy) < 0.2 ? -NAME_H / 2 : dy > 0 ? 0 : -NAME_H);
-        const clear = drawn.slice(0, use).every(({ dots, side, W, h, x0, y0, blocked }) => {
-          const [bx, by] = [x0 + x, y0 + y];
-          return !(bx < -side || bx + w > W + side || by < -20 || by + NAME_H > h + 20)
-            && !blocked.some(([ox, oy, ow, oh]) => bx < ox + ow + 3 && bx + w + 3 > ox && by < oy + oh + 2 && by + NAME_H + 2 > oy)
-            && !dots.some(([px, py]) => px > bx - 4 && px < bx + w + 4 && py > by - 4 && py < by + NAME_H + 4);
-        });
-        if (!clear) continue;
+        if (!drawn.slice(0, use).every(clearAt(x, y))) continue;
         const { dots, x0, y0 } = drawn[0];
         const len = r > 18 ? r - 9 : 0;
         const crossed = len ? dots.filter(([px, py]) => { const q = (px - x0) * dx + (py - y0) * dy; return q > 9 && q < r && Math.abs((px - x0) * dy - (py - y0) * dx) < 2; }).length : 0;
@@ -72,29 +78,34 @@ function nameSpot(pts: Pt[], grounds: Ground[], at: Pt, w: number): Spot {
 }
 
 type Name = { text: string; style: Record<string, string> };
-/** The names of the route's ends, each placed twice: for a phone's box (at the narrowest phone, 360 px) and for a wide screen's (course.css picks one). */
-function placeNames(pts: Pt[], ratio: number, joined: boolean): Name[] {
+/** The names of the route's ends, each placed three times: for a phone's box (at the narrowest phone, 360 px), at 200% zoom and for a wide screen's (course.css picks one). */
+function placeNames(pts: Pt[], ratio: number, joined: boolean, open: Pt | null): Name[] {
   const start = pts[0], finish = pts[pts.length - 1], mid: Pt = [(start[0] + finish[0]) / 2, (start[1] + finish[1]) / 2];
   const list: [string, number, Pt][] = joined ? [['Start and finish', 87, mid]] : [['Start', 28, start], ['Finish', 34, finish]];
   const place = (boxOf: (ratio: number, room: number) => Pt, rooms: number[]) => {
     // Every mark keeps its own ground clear of the names.
-    const grounds = rooms.map((room) => { const box = boxOf(ratio, room); return { box, room, taken: [start, finish].map(([x, y]) => [x * box[0] - 5, y * box[1] - 5, 10, 10] as [number, number, number, number]) }; });
+    const grounds = rooms.map((room) => { const box = boxOf(ratio, room); return { box, room, taken: [start, finish, ...(open ? [open] : [])].map(([x, y], i) => { const half = i > 1 ? 11 : 5; return [x * box[0] - half, y * box[1] - half, half * 2, half * 2] as [number, number, number, number]; }) }; });
     return list.map(([, w, at]) => nameSpot(pts, grounds, at, w));
   };
-  const narrow = place(phoneBox, PHONE_ROOMS), wide = place(wideBox, WIDE_ROOMS);
+  const narrow = place(phoneBox, PHONE_ROOMS), zoom = place(phoneBox, ZOOM_ROOMS), wide = place(wideBox, WIDE_ROOMS);
   const px = (v: number) => `${v.toFixed(1)}px`;
   return list.map(([text, , at], i) => ({ text, style: {
     '--x': pc(at[0]), top: pc(at[1]), '--nw': `${list[i][1]}px`,
     '--nx': px(narrow[i].x), '--ny': px(narrow[i].y), '--nl': px(narrow[i].len), '--na': `${narrow[i].turn}deg`,
+    '--zx': px(zoom[i].x), '--zy': px(zoom[i].y),
     '--wx': px(wide[i].x), '--wy': px(wide[i].y), '--wl': px(wide[i].len), '--wa': `${wide[i].turn}deg`,
   } }));
 }
 
 export type RouteEnds = { oneMark: boolean; names: Name[] };
 /** Start and finish within 24 px of each other on a phone (a loop) have one name; within 10 px they are one mark too. */
-export function routeEnds(route: Pt[]): RouteEnds {
+export function routeEnds(route: Pt[], routeKm?: number[], openAt = 0): RouteEnds {
   const { pts, ratio } = routeBox(route);
   const start = pts[0], finish = pts[pts.length - 1];
   const [w, h] = phoneBox(ratio, PHONE_ROOMS[0]), apart = Math.hypot((finish[0] - start[0]) * w, (finish[1] - start[1]) * h);
-  return { oneMark: apart < 10, names: placeNames(pts, ratio, apart < 24) };
+  // Where the instrument opens, on the route.
+  const at = routeKm ? openAt * routeKm[routeKm.length - 1] : 0, i = routeKm ? routeKm.findIndex((k) => k >= at) : -1;
+  const t = routeKm && i > 0 ? (at - routeKm[i - 1]) / Math.max(1e-9, routeKm[i] - routeKm[i - 1]) : 0;
+  const open: Pt | null = i > 0 ? [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t] : null;
+  return { oneMark: apart < 10, names: placeNames(pts, ratio, apart < 24, open) };
 }

@@ -41,13 +41,16 @@ export function Said({ nugget }: { nugget: Nugget }) {
  * A course section (the redesign spec, section 4.3, cut under section 00): one finding as its H2, one chart, nothing
  * boxed. Marked for section_viewed with its generic id, and a beat for the reading bar.
  */
-export function CourseSection({ id, track, beat, title, className = '', children }: {
+export function CourseSection({ id, track, beat, title, className = '', children, after }: {
   id: string; track?: TrackedSection; beat: string; title: ReactNode; className?: string; children?: ReactNode;
+  /** A second finding under the same tab: a row of its own in the section's two columns (`.course-second`). */
+  after?: ReactNode;
 }) {
   return (
     <section id={id} tabIndex={-1} className={`course-beat ${className}`.trim()} aria-labelledby={`${id}-title`} data-beat={beat} {...(track ? { 'data-track-section': track } : {})}>
       <h2 id={`${id}-title`} className="course-h2">{title}</h2>
       {children ? <div className="course-beat-body">{children}</div> : null}
+      {after}
     </section>
   );
 }

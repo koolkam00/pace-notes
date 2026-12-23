@@ -740,7 +740,7 @@ const METHOD = [
 // or word is skipped: "source" anywhere else, and "independently verified", still fail.
 const TIER_PHRASE = new RegExp(T.TIER_WORDS.stamped_weaker_source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
 const ownWords = (text) => text.replace(TIER_PHRASE, '');
-const OWN_COPY = /<(p|dl|span|h2)\b[^>]*class="(?:hero-dek|course-hero-key|course-hero-standing|course-hero-sentence t-sentence|course-callout|course-hotcool|course-totals|course-h2|course-row-meta)"[^>]*>([\s\S]*?)<\/\1>/g;
+const OWN_COPY = /<(p|dl|span|h2|h3)\b[^>]*class="(?:hero-dek|course-hero-key|course-hero-standing|course-hero-sentence t-sentence|course-h2 course-hero-sentence|course-callout|course-hotcool|course-totals|course-h2|course-row-meta)"[^>]*>([\s\S]*?)<\/\1>/g;
 const TRACK = { 'at-a-glance': 'chapter-1', 'finish-times': 'chapter-2', elevation: 'chapter-3', pacing: 'chapter-4', slowdown: 'chapter-5', goals: 'chapter-6', weather: 'chapter-7', plan: 'cta', 'other-courses': 'related' };
 
 if (html) {
@@ -801,7 +801,8 @@ if (html) {
     {
       const top = /<section class="night[\s\S]*?<\/section>/.exec(body)?.[0] ?? '';
       check(/^<section class="night course-top is-plain is-list"/.test(top) && /<a class="course-back" href="\/courses">/.test(top), where, 'the top is not the course page\'s own, with its way back to /courses');
-      const wantLine = `${editions.length === 1 ? 'One edition' : `${editions.length} editions`}, ${editions.length > 1 ? `${editions[0].year}–${editions.at(-1).year}` : editions[0].year} · ${F.count(listTotal)} recorded results`;
+      // 2026-12-23 (the site-ten review, round 4): the order and the commas of every course page's line.
+      const wantLine = `${F.count(listTotal)} recorded results, ${editions.length === 1 ? 'one edition' : `${editions.length} editions`}, ${editions.length > 1 ? `${editions[0].year}–${editions.at(-1).year}` : editions[0].year}`;
       const line = textOf(/<p class="hero-dek">([\s\S]*?)<\/p>/.exec(top)?.[1] ?? '').replace(/\u00a0/g, ' ');
       check(line === wantLine, where, `the top's line "${line}" is not "${wantLine}"`);
       const doors = [...top.matchAll(/<a\b([^>]*class="btn[^"]*"[^>]*)>([\s\S]*?)<\/a>/g)].map((m) => [attr(m[1], 'href'), textOf(m[2])]);
@@ -947,13 +948,42 @@ if (html) {
     }
     // The hero's sentence is how far the share ran edition by edition (course.slowdown), shown only when its guard holds;
     // the year strip opens on the edition it accents. Where the course sits among the others is #slowdown's H2.
-    const heroSentence = textOf(/<p class="course-hero-sentence[^"]*"[^>]*>([\s\S]*?)<\/p>/.exec(body)?.[1] ?? '');
+    // 2026-12-23 (the site-ten review, round 4): with its strip it is a second row of #slowdown, under a heading of its own (h3).
+    const heroSentence = textOf(/<(p|h3) class="(?:course-h2 )?course-hero-sentence[^"]*"[^>]*>([\s\S]*?)<\/\1>/.exec(body)?.[2] ?? '');
     const range = N.getNugget('course.slowdown', { city });
     if (range.guard) check(norm(heroSentence) === norm(said('course.slowdown', city)), where, `the hero's sentence "${heroSentence}" is not course.slowdown's`);
-    else check(!body.includes('class="course-hero-sentence'), where, `the hero shows course.slowdown's fallback "${heroSentence}"`);
+    else check(!/class="(?:course-h2 )?course-hero-sentence/.test(body), where, `the hero shows course.slowdown's fallback "${heroSentence}"`);
     const heroFigure = N.getNugget('course.slowdown', { city }).figure;
     const shownFigure = innerText(/<span class="big-number[^"]*"><span aria-hidden="true">([\s\S]*?)<\/span><span class="sr-only">/.exec(/<section class="night[\s\S]*?<\/section>/.exec(body)?.[0] ?? '')?.[1] ?? '');
     check(heroFigure && shownFigure === `${heroFigure.value}${heroFigure.unit}` && shownFigure === F.pct0(f.s.slowdown), where, `the hero figure "${shownFigure}" is not the course's share in whole percent (${F.pct0(f.s.slowdown)})`);
+    check((sectionOf(body, 'slowdown') ?? '').includes('<div class="course-second course-years"><h3 ') === (range.guard && f.cells.length >= 3), where, 'the edition strip is not a second row of #slowdown exactly where it has its sentence');
+    // 2026-12-23 (the site-ten review, round 4): the line of medians draws what its sentence says. A trend has the averages
+    // of its first and last three editions as two bars, each printed with its time, the last in signal; every other line has
+    // none. No edition is orange but the one the sentence accents. The bars are read back off the plot against its own
+    // labelled gridlines, and the two printed times are as many minutes apart as the sentence says.
+    if (want['finish-times']) {
+      const line = sectionOf(body, 'finish-times') ?? '', v = N.getNugget('course.times', { city }).values;
+      // Editions a sentence never names: the policy's list and the suspected copies, as scripts/nuggets/courses.cjs reads them.
+      const heldYears = new Set([...policyKeys, ...(read('public/data/insights/manifest.json').duplicate_edition_screen ?? []).map((e) => key(e.city, e.year))]);
+      const drawnBars = [...line.matchAll(/<rect class="average-bar (m-\w+)" data-years="(\d+)-(\d+)"[^>]*? y="([\d.]+)%"/g)].map((m) => ({ tone: m[1], from: Number(m[2]), to: Number(m[3]), y: Number(m[4]) }));
+      const kept = f.cells.filter((c) => !heldYears.has(key(city, c.year))), mean = (xs) => xs.reduce((a, c) => a + c.median_s, 0) / xs.length;
+      const sets = kept.length >= 6 && Math.abs(mean(kept.slice(-3)) - mean(kept.slice(0, 3))) >= 300 ? [kept.slice(0, 3), kept.slice(-3)] : [];
+      check(JSON.stringify(drawnBars.map((b) => [b.tone, b.from, b.to])) === JSON.stringify(sets.map((s, i) => [i ? 'm-signal' : 'm-ink', s[0].year, s[2].year])), where, `the averages drawn ${JSON.stringify(drawnBars)} are not the first and last three editions'`);
+      const grid = [...line.matchAll(/<text class="tick grid-label[^"]*" x="0" y="([\d.]+)%"[^>]*>(\d):(\d\d)<\/text>/g)].map((m) => [Number(m[1]), Number(m[2]) * 3600 + Number(m[3]) * 60]);
+      if (sets.length) {
+        check(grid.length >= 2, where, 'the averages have no labelled scale to be read on');
+        const [a, b] = [grid[0], grid[grid.length - 1]];
+        drawnBars.forEach((bar, i) => check(Math.abs(a[1] + ((bar.y - a[0]) * (b[1] - a[1])) / (b[0] - a[0]) - mean(sets[i] ?? [])) < 5, where, `the average bar ${bar.from}-${bar.to} is not at ${Math.round(mean(sets[i] ?? []))} s`));
+        const printed = sets.map((s) => { const m = Math.floor(mean(s) / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; });
+        const text = textOf(line);
+        check(text.includes(`First three: ${printed[0]}`) && text.includes(`Last three: ${printed[1]}`), where, `the averages are not printed as ${printed.join(' and ')}`);
+        const min = (t) => Number(t.split(':')[0]) * 60 + Number(t.split(':')[1]);
+        check(new RegExp(`got ${Math.abs(min(printed[1]) - min(printed[0]))} minutes ${min(printed[1]) < min(printed[0]) ? 'quicker' : 'slower'}`).test(text), where, `the sentence and its two averages (${printed.join(', ')}) do not add up`);
+      }
+      const orange = [...line.matchAll(/<circle class="m-signal/g)].length;
+      check(orange === (Number.isFinite(v.accent_year) ? 1 : 0), where, `${orange} orange editions under a sentence that accents ${v.accent_year}`);
+      check(!/gap-tick/.test(line + (sectionOf(body, 'slowdown') ?? '')), where, 'an unexplained tick on a year with no edition');
+    }
     // The figure averages the editions' shares, so its words name the average edition (course.slowdown's key), never a
     // share pooled over every finish.
     const heroKey = norm(textOf(/<p class="course-hero-key"[^>]*>([\s\S]*?)<\/p>/.exec(body)?.[1] ?? ''));
@@ -1247,8 +1277,12 @@ if (html) {
           check(rows.length === 6 && rows.every((row, i) => row.includes(`data-k="ty.share@${i}"`) && row.includes(`data-k="ty.else@${i}"`) && /<small>[^<]+<\/small>/.test(row)), where, 'a pacing row lacks its words or one of its two shares');
         }
       }
-      check(!/class="goal-every"/.test(sectionOf(body, 'goals') ?? '') || (sectionOf(body, 'goals').match(/class="goal-name/g) ?? []).length === 1, where, 'the tick on the goal bars is not named once');
-      { const el = sectionOf(body, 'elevation') ?? ''; check(!/class="pace-val/.test(el) || !/class="pace-blocks-title"/.test(el) || />Pace against other courses, %</.test(el), where, 'the elevation blocks are not titled "Pace against other courses, %"'); check(!/class="pace-val/.test(el) || /class="pace-blocks-title"/.test(el) || !/pace-pct/.test(el), where, 'the elevation blocks carry no line naming their unit'); }
+      // 2026-12-23 (the site-ten review, round 4): the goals chart is titled with what it measures, and its title names the tick
+      // (until then the word stood under the first bar); the elevation blocks are measured against every course, this one in
+      // the pool, and their title says so and which way "+" runs; the small dots are said under the strip, never on one of them.
+      { const goals = sectionOf(body, 'goals') ?? ''; check(!goals || norm(textOf(/<p class="frame-axis-title">([\s\S]*?)<\/p>/.exec(goals)?.[1] ?? '')) === `Share of on-pace finishes that made each goal.${/class="goal-every"/.test(goals) ? ' Line: elsewhere.' : ''}`, where, 'the goals chart is not titled, or its tick not named'); }
+      { const strip = sectionOf(body, 'slowdown') ?? ''; check(!/strip-lesser/.test(strip) && textOf(strip).includes('Small dots: fewer than three years') === /class="m-context is-lesser"/.test(strip), where, 'the small dots are not said on one line under the strip'); }
+      { const el = sectionOf(body, 'elevation') ?? ''; check(!/class="pace-val/.test(el) || !/class="pace-blocks-title"/.test(el) || />Pace against every course, % \(\+ slower\)</.test(el), where, 'the elevation blocks are not titled "Pace against every course, % (+ slower)"'); check(!/class="pace-val/.test(el) || /class="pace-blocks-title"/.test(el) || !/pace-pct/.test(el), where, 'the elevation blocks carry no line naming their unit'); }
       check(!/data-reading/.test(body), where, 'the reading bar is on a course page');
       const also = /<p class="course-also">([\s\S]*?)<\/p>/.exec(sectionOf(body, 'slowdown') ?? '')?.[1] ?? null;
       const n = N.getNugget('course.also', { city });
