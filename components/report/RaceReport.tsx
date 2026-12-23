@@ -239,7 +239,7 @@ function ComparisonBlock({ id, Head, comparison: c, model, gender, dropped, retr
   const at20 = model.times[3];
   const lead = c.state === 'ok' ? c.groups[0] : null;
   // The lesson the rows hold, when they hold it: the finishes that slowed were well ahead at 20K and finished together.
-  const lesson = c.state === 'ok' ? at20Heading(at20, model.finish, c.groups) : null;
+  const lesson = c.state === 'ok' ? at20Heading(at20, c.groups) : null;
   return (
     <section className="race-report-block" aria-labelledby={id}>
       <Head id={id}>{lesson ?? (lead ? `At 20K, ${relation(at20 - lead.at20)} ${groupName(lead)}.` : 'Compared with finishes at this time')}</Head>
@@ -250,7 +250,7 @@ function ComparisonBlock({ id, Head, comparison: c, model, gender, dropped, retr
         <>
           <p>{count(c.n)} {c.label}{c.slowdownShare !== null ? <>: <strong>{shareText(c.slowdownShare)}</strong> had a <Link className="term-link" href={SLOWDOWN_HREF}>sustained slowdown</Link></> : null}.</p>
           <div className="race-report-table">
-            <At20 race={at20} groups={c.groups} lit={lesson ? 'slowdown' : c.groups[0]?.key} finishSaid={!!lesson} />
+            <At20 race={at20} groups={c.groups} lit={lesson ? 'slowdown' : c.groups[0]?.key} />
           </div>
           {c.missing ? <p className="race-report-meta">{c.missing}</p> : null}
         </>
@@ -275,7 +275,7 @@ const hmFloor = (seconds: number) => { const m = Math.floor(seconds / 60); retur
  * under them: groups at the same finish time finish together, which is the point (one was well ahead at 20K). The scale
  * runs a minute or more past the times on whole minutes, its ends labelled.
  */
-function At20({ race, groups, lit, finishSaid = false }: { race: number; groups: ReportGroup[]; lit?: ReportGroup['key']; finishSaid?: boolean }) {
+function At20({ race, groups, lit }: { race: number; groups: ReportGroup[]; lit?: ReportGroup['key'] }) {
   const all = [race, ...groups.map((g) => g.at20)];
   const lo = (Math.floor(Math.min(...all) / 60) - 1) * 60, hi = (Math.ceil(Math.max(...all) / 60) + 1) * 60;
   const at = (v: number) => `${((100 * (v - lo)) / (hi - lo)).toFixed(2)}%`;
@@ -301,8 +301,7 @@ function At20({ race, groups, lit, finishSaid = false }: { race: number; groups:
         ))}
       </ul>
       <div className="at20-axis" aria-hidden="true"><span className="at20-ends"><span>{hm(lo)}</span><span>{hm(hi)}</span></span><span /></div>
-      {/* The groups' finish is said once: in the heading when it leads with it, else here. */}
-      {finishSaid ? null : <p className="at20-finish">{finishLine}</p>}
+      <p className="at20-finish">{finishLine}</p>
     </figure>
   );
 }

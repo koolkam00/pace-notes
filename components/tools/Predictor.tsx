@@ -555,7 +555,7 @@ function ObservedPanel({ indexSha, proj, est, looks, units: _units }: {
   const bands = scope?.mats['20']?.bands ?? null;
   return (
     <section className="tool-panel predictor-data" id="predictor-data" aria-labelledby="predictor-data-title" ref={panelRef} tabIndex={-1}>
-      <EvidenceTag kind="data" />
+      <p className="tool-panel-kicker">What runners actually ran</p>
       <DataState error={error} loading={!error && (!index || !shard)}>
         {cells && i >= 0 ? (() => {
           const q = cells.q[i];
@@ -565,10 +565,10 @@ function ObservedPanel({ indexSha, proj, est, looks, units: _units }: {
             <>
               {/* What the estimate means for finishes that ran it: how few got under it, and where half of them had
                   finished. The chart's orange is that share (its bars left of the dashed line); the median is ink. */}
-              <p className="tool-panel-kicker">What runners actually ran</p>
               <p className="tool-nugget-text" id="predictor-data-title">
                 On {fmtShort(T)} pace at 20K, <em>{shareText}</em> got under {fmtShort(T)}; their median was {fmtShort(q[i50])}.
               </p>
+              <EvidenceTag kind="data" />
               <FinishStrip q={q} Q={Q} est={T} />
             </>
           );
@@ -578,6 +578,7 @@ function ObservedPanel({ indexSha, proj, est, looks, units: _units }: {
               Too few finishes passed 20 km on {bandRange} even pace to show.
               {bands ? ` Groups at 20 km cover even paces from about ${fmtShort(bands[0])} to ${fmtShort(bands[1] + bandS)}.` : ''}
             </p>
+            <EvidenceTag kind="data" />
           </>
         )}
       </DataState>

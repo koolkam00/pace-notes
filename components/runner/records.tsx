@@ -95,11 +95,14 @@ export function whyNoPacing(shown: Shown, copies: readonly CopyEdition[]): strin
 
 /**
  * The way on for a marathon finish with no pacing: where it sits among recorded marathons. The goal field on
- * /tools/compare reads 1:30 to 7:59 (lib/tools/plan.ts); a finish outside it opens the page bare. Never a half's.
+ * /tools/compare reads 1:30 to 7:59 (lib/tools/plan.ts); a finish outside it opens the page bare. A half's time goes to
+ * the finish-time predictor, which holds what recorded runners ran after one (December 23, 2026, review round 5: a half
+ * was a dead end). Either way the address carries the time and the handoff marker, nothing else.
  */
 export function CompareDoor({ race, manifest }: Shown) {
   const finish = raceFinish(race), minutes = Math.floor((finish ?? 0) / 60);
-  if (finish === null || race.distance !== 'marathon') return null;
+  if (finish === null) return null;
+  if (race.distance === 'half') return <Link className="runner-start runner-record-door" href={runnerHandoffHref(`/tools/predictor?d=half&t=${finishLabel(race)}`)}><b>Finish-time predictor</b><span>A marathon range from this {finishLabel(race)} half.</span><Arrow /></Link>;
   const href = minutes < 90 || minutes >= 480 ? '/tools/compare' : runnerHandoffHref(`/tools/compare?t=${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`);
   return <Link className="runner-start runner-record-door" href={href}><b>Compare {finishLabel(race)}</b><span>See where {raceLabel(race, manifest)} sits among recorded marathons.</span><Arrow /></Link>;
 }
@@ -138,19 +141,21 @@ export const linkSaid = (race: RunnerRace): string => {
  * race has none. A possible match also says the name it was recorded under when the heading does not. The recorded age,
  * gender, the reason and the record's key are in its "Recorded details" disclosure (RecordedDetails).
  */
-export function RunnerRecordDetails({ race, manifest, copyEditions = NO_COPIES, linked = false, recordedAs = false }: Shown & {
+export function RunnerRecordDetails({ race, manifest, copyEditions = NO_COPIES, linked = false, recordedAs = false, said = false }: Shown & {
   copyEditions?: readonly CopyEdition[];
   /** The link's confidence is not the one its list says for every row, so the row shows it. */
   linked?: boolean;
   /** Say the name the result was recorded under (a possible match whose name the heading does not carry). */
   recordedAs?: boolean;
+  /** The page has said that none of these races has pacing to show, so no row says "No pacing report" again. */
+  said?: boolean;
 }) {
   const edition = manifest.editions[race.edition];
   const status = recordStatus({ race, manifest }, copyEditions);
   return <>
     <strong>{raceLabel(race, manifest)}</strong>
     <span className="runner-recorded-finish"><span className="sr-only">Recorded finish: </span>{finishLabel(race)}</span>
-    <span className="runner-race-tags tier-plain"><EditionLabels edition={edition} />{linked ? <span className="runner-race-link"><RaceLink race={race} /></span> : null}<RecordTag {...status} brief className={status.reason === 'copy_edition' ? 'runner-ineligible runner-copy' : 'runner-ineligible'} /></span>
+    <span className="runner-race-tags tier-plain"><EditionLabels edition={edition} />{linked ? <span className="runner-race-link"><RaceLink race={race} /></span> : null}{said && status.offer === 'no_report' ? null : <RecordTag {...status} brief className={status.reason === 'copy_edition' ? 'runner-ineligible runner-copy' : 'runner-ineligible'} />}</span>
     {recordedAs ? <span className="runner-race-as">Recorded as {displayName(race.name)}</span> : null}
   </>;
 }
@@ -166,11 +171,12 @@ export function RecordedDetails({ race, manifest, copyEditions = NO_COPIES, expl
   const why = race.distance === 'half' ? (edition.noComparison ? 'This edition’s times are not compared with other races.' : null)
     : !analysed({ race, manifest }, copyEditions) ? whyNoPacing({ race, manifest }, copyEditions)
       : race.counted ? null : 'Its pacing is shown, and it is compared with no other finishes.';
-  return <details className="runner-raw values"><summary><span>Recorded details</span><span className="values-glyph" aria-hidden="true" /></summary>
+  // In a race's own panel (`explain` false) they are the rest of what is known, so they stand open.
+  return <details className="runner-raw values" open={!explain || undefined}><summary><span>Recorded details</span><span className="values-glyph" aria-hidden="true" /></summary>
     <p className="runner-note">{race.name} · {edition.race}{race.distance === 'half' ? ' · half marathon' : ''} · {race.age === null ? 'Age not recorded' : `Recorded age ${race.age}${race.age < 18 || race.age > 89 ? ' (outside the usable age range)' : ''}`} · {race.sex ? `Recorded gender ${race.sex}` : 'Gender not recorded'}</p>
     {why && explain ? <p className="runner-note">{why}</p> : null}
     {recorded || edition.splits
       ? <div className="runner-table-wrap table-wrap"><table className="table"><caption className="sr-only">Recorded checkpoints for record {race.key}</caption><thead><tr><th scope="col">Checkpoint</th><th scope="col">Recorded elapsed time</th></tr></thead><tbody>{points.map((end, i) => <tr key={end}><th scope="row">{i === points.length - 1 ? 'Finish' : matLabel(end)}</th><td>{i === points.length - 1 && race.times[i] === null ? NO_FINISH : runnerDuration(race.times[i])}</td></tr>)}</tbody></table></div>
-      : <p className="runner-note">Recorded finish: {finishLabel(race)}. No checkpoint time was recorded.</p>}
+      : explain ? <p className="runner-note">Recorded finish: {finishLabel(race)}. No checkpoint time was recorded.</p> : null}
     <p className="runner-note">Record {race.key}.</p></details>;
 }
