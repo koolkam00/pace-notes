@@ -31,6 +31,9 @@ export const plotHeight = (ctx: Ctx, own: number) => ctx.fit ?? (isWide(ctx) ? M
 /** The canvas width a drawing is laid out on. */
 export const widthOf = (ctx: Ctx) => ctx.w ?? W;
 
+/** Whether a drawing is a portrait share card's: the canvas of 340 units or more across the card's full width. */
+export const isTall = (ctx: Ctx) => !ctx.page && !!ctx.fit && widthOf(ctx) >= 340;
+
 /** A value between bounds. */
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -65,9 +68,11 @@ export function Txt({ x, y, children, cls = 'cx-label', anchor = 'start', size, 
 
 /**
  * Horizontal tick labels that never collide: every tick whose label would touch its neighbour is dropped (keeping the
- * ends), and the end labels turn inward so they stay on the canvas.
+ * ends), and the end labels turn inward so they stay on the canvas. With `ends` (a share card, read without the page
+ * around it) the first and the last always print, with the even steps between them that fit: chart 1's card had read
+ * "2:40 3:00" with its right end unnamed (the site-ten review, round 4, December 23, 2026).
  */
-export function xTickLayout(values: number[], at: (v: number) => number, text: (v: number) => string, left: number, right: number) {
+export function xTickLayout(values: number[], at: (v: number) => number, text: (v: number) => string, left: number, right: number, ends = false) {
   const items = values.map((v) => ({ v, x: at(v), t: text(v), w: tw(text(v), T.tick) }));
   const place = (list: typeof items) => list.map((it) => {
     let anchor: 'start' | 'middle' | 'end' = 'middle';
@@ -78,6 +83,14 @@ export function xTickLayout(values: number[], at: (v: number) => number, text: (
     return { ...it, anchor, tx, x0, x1: x0 + it.w };
   });
   let keep = place(items);
+  if (ends && items.length > 1) {
+    for (let step = 1; step < items.length; step++) {
+      if ((items.length - 1) % step) continue;
+      keep = place(items.filter((_, i) => i % step === 0));
+      if (keep.every((it, i) => i === 0 || keep[i - 1].x1 + 8 <= it.x0)) break;
+    }
+    return keep;
+  }
   for (let step = 1; step <= items.length; step++) {
     // Keep every step-th tick, always ending on the last one when it is a step away, so both ends stay labelled.
     const picked = items.filter((_, i) => i % step === 0);
@@ -134,6 +147,8 @@ export function Notes({ notes, px, ctx, avoid }: {
         const text = n.value !== undefined && n.fmt ? n.text.replace('{v}', fmt(n.value, n.fmt, ctx.units)) : n.text;
         const lines = text.split('\n');
         const anchor = n.anchor ?? 'middle';
+        // On a card no note runs past the drawing's right edge, the card's margin.
+        if (!ctx.page) { const w = Math.max(...lines.map((l) => tw(l, T.note, 'i600'))); tx = Math.min(tx, widthOf(ctx) - 2 - (anchor === 'start' ? w : anchor === 'middle' ? w / 2 : 0)); }
         if (avoid?.length) {
           // The note's own box (a 600-weight line of T.note per line); it moves right past a label it would touch, or
           // left when that would leave the canvas (December 19, 2026: "30%27.6%" on chart 95).
@@ -162,6 +177,25 @@ export function Notes({ notes, px, ctx, avoid }: {
       })}
     </g>
   );
+}
+
+/**
+ * On a share card, the right end a plot can run to so that every note standing right of its mark keeps inside the canvas
+ * (the card's margin): "91 min" on chart 35 and "−17% vs 2:59:00" on chart 76 ran past it (December 23, 2026). `frac` is
+ * where a note's mark stands along the plot, 0 to 1.
+ */
+export function roomRight(notes: Note[] | undefined, ctx: Ctx, left: number, right: number, frac: (n: Note) => number | null): number {
+  if (ctx.page) return right;
+  let end = right;
+  for (const n of notes ?? []) {
+    const f = frac(n);
+    if (f === null || f <= 0) continue;
+    const text = n.value !== undefined && n.fmt ? n.text.replace('{v}', fmt(n.value, n.fmt, ctx.units)) : n.text;
+    const w = Math.max(...text.split('\n').map((l) => tw(l, T.note, 'i600'))), anchor = n.anchor ?? 'middle';
+    const run = (anchor === 'start' ? w : anchor === 'middle' ? w / 2 : 0) + (n.dx ?? 0) + 1;
+    end = Math.min(end, left + (widthOf(ctx) - run - left) / f);
+  }
+  return end;
 }
 
 /** A key row (only for encodings a direct label does not name), wrapped to the canvas. Returns its height. */
@@ -220,7 +254,7 @@ export const gutterFor = (a: Axis, ticks: number[], ctx: Ctx) => (ticks.length =
 
 /** Tick labels under the plot, colliding labels dropped. */
 export function XTicks({ a, ticks, at, y, left, right, ctx, marks = true }: { a: Axis; ticks: number[]; at: (v: number) => number; y: number; left: number; right: number; ctx: Ctx; marks?: boolean }) {
-  const laid = xTickLayout(ticks, at, (v) => tickText(a, v, ctx), left, right);
+  const laid = xTickLayout(ticks, at, (v) => tickText(a, v, ctx), left, right, !ctx.page);
   return (
     <g className="cx-xticks">
       {laid.map((t) => (

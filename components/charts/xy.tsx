@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 import type { Axis, Band, ColumnsSpec, HistogramSpec, LinesSpec, MultiplesSpec, Ref, RidgelineSpec, ScatterSpec, StripSpec } from '@/lib/charts/spec';
 import {
-  Notes, T, Txt, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
+  Notes, T, Txt, roomRight, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
 } from './kit';
 import { fmt } from '@/lib/charts/fmt';
 import type { Drawn } from './rows';
@@ -92,6 +92,7 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
   // "0%" and "same start" sat on the lines of chart 9); on the page they stay on their gridlines' left ends.
   const gut = ctx.page ? 0 : gutterFor(s.y, yt, ctx);
   const b = { ...box(W, height, s.x, gutter), left: gut };
+  b.right = roomRight(s.notes, ctx, b.left + 2, b.right, (n) => (n.x === undefined ? null : (n.x - s.x.min) / (s.x.max - s.x.min)));
   const xs = scale(s.x.min, s.x.max, b.left + 2, b.right);
   // On the page the plot starts at its top gridline or its highest point, whichever is higher, as a histogram's does:
   // the drawing's own room over the lines read as an empty band under the axis title (chart 9, December 22, 2026).
@@ -161,6 +162,7 @@ export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
   const gut = gutterFor(s.y, yt, ctx);
   const b = { ...box(W, height, s.x), left: gut };
   if (ctx.page) b.top = pageTop(s.refs?.some((rf) => rf.axis === 'x' && rf.label) ? 22 : 4, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8));
+  b.right = roomRight(s.notes, ctx, b.left, b.right, (n) => (n.x === undefined ? null : (n.x - s.x.min) / (s.x.max - s.x.min)));
   const xs = scale(s.x.min, s.x.max, b.left, b.right);
   const ys = scale(s.y.min, yMax, b.bottom, b.top + 8);
   // Two units between bars on the page, where a bar has the width for it; the card keeps its hairline.
@@ -208,7 +210,7 @@ export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
   // that column prints; both together overprinted.
   const said = (i: number) => (few ? s.notes?.find((nt) => nt.x === i && nt.y === s.cols[i].value && nt.value !== undefined && nt.value !== s.cols[i].value) : undefined);
   const notes = few ? s.notes?.filter((nt) => !s.cols.some((c, i) => c.value === nt.value || said(i) === nt)) : s.notes;
-  const labels = xTickLayout(s.cols.map((_, i) => i), cx, (i) => s.cols[i].label, b.left, b.right);
+  const labels = xTickLayout(s.cols.map((_, i) => i), cx, (i) => s.cols[i].label, b.left, b.right, !ctx.page);
   const zero = ys(Math.max(s.y.min, 0));
   const node = (
     <g>

@@ -3,9 +3,9 @@
  * stacked bars. Each returns its height and its marks on the 340-unit canvas (components/charts/kit.tsx).
  */
 import type { ReactNode } from 'react';
-import type { BarsSpec, DumbbellSpec, KeyItem, PyramidSpec, RangeSpec, SlopeSpec, StackedSpec, Tone } from '@/lib/charts/spec';
+import type { BarsSpec, DumbbellSpec, PyramidSpec, RangeSpec, SlopeSpec, StackedSpec, Tone } from '@/lib/charts/spec';
 import {
-  T, Txt, clearOfRing, isWide, namesInRow, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, type Ctx,
+  T, Txt, clearOfRing, isTall, isWide, namesInRow, roomRight, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, type Ctx,
 } from './kit';
 import { PRINTED_MAX } from '@/lib/charts/walk';
 
@@ -40,22 +40,24 @@ const insideText = (t: Tone) => (t === 'signal' ? 'cx-inside is-on-signal' : STR
 /**
  * Six bars or fewer on a chart's page (December 22, 2026): every bar carries its name and its value, large, and there
  * is no readout to say them again. Up to four stand 48 units tall under their names; five or six, or bars either side
- * of zero, keep their names in the gutter.
+ * of zero, keep their names in the gutter. A portrait share card draws its two or three bars the same way (`isTall`): the
+ * bars fill the room the words leave, where two short bars had stood in the middle of an empty half card (December 23,
+ * 2026; the site-ten review, round 4).
  */
 function FewBars(s: BarsSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx), n = s.rows.length, wide = isWide(ctx);
   const texts = s.rows.map((r) => valueText(r.value, s.fmt, ctx));
-  const over = n <= 4 && s.rows.every((r) => r.value >= 0);
+  const over = n <= 4 && s.rows.every((r) => r.value >= 0), card = isTall(ctx);
   const size = over ? (wide ? 43 : 30) : wide ? 26 : 20;
   // On a wide canvas two to four bars share at least 350 units, so the plot stands as tall as the words beside it.
-  const rh = over ? (wide ? clamp(Math.round(350 / n), 92, 150) : 92) : wide ? 60 : 50, bar = over ? Math.min(80, rh - 44) : wide ? 38 : 28;
+  const rh = card ? clamp(Math.floor((ctx.fit! - 6) / n), 62, 104) : over ? (wide ? clamp(Math.round(350 / n), 92, 150) : 92) : wide ? 60 : 50, bar = card ? clamp(rh - 38, 26, 58) : over ? Math.min(80, rh - 44) : wide ? 38 : 28;
   const top = s.ref?.label ? 24 : 2;
   const CAP = over ? W : wide ? 220 : 128;
   const labels = s.rows.map((r) => (over ? [r.label] : wrap(r.label, CAP - 12).slice(0, 2)));
   const lw = over ? 0 : labelGutter(labels.flat(), CAP);
-  const vw = Math.max(...texts.map((t) => tw(t, size, 'b660'))) + 12;
+  const after = card ? 22 : 12, vw = Math.max(...texts.map((t) => tw(t, size, 'b660'))) + after;
   const min = Math.min(0, ...s.rows.map((r) => r.value)), max = Math.max(0, ...s.rows.map((r) => r.value), s.ref?.value ?? 0);
-  const k = min < 0 || s.ref || !max ? 0 : fullScale(s.rows.map((r, i) => ({ v: r.value, after: tw(texts[i], size, 'b660') + 12 })), W - lw);
+  const k = min < 0 || s.ref || !max ? 0 : fullScale(s.rows.map((r, i) => ({ v: r.value, after: tw(texts[i], size, 'b660') + after })), W - lw);
   const x = k ? (v: number) => lw + v * k : scale(min, max, lw + (min < 0 ? vw : 0), W - (max > 0 ? vw : 4));
   const zero = x(0);
   const cyOf = (i: number) => top + i * rh + (over ? 26 + bar / 2 : rh / 2);
@@ -86,6 +88,7 @@ function FewBars(s: BarsSpec, ctx: Ctx): Drawn {
 
 export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
   if (ctx.page && s.rows.length <= PRINTED_MAX) return FewBars(s, ctx);
+  if (isTall(ctx) && s.rows.length <= 3 && !s.ref && s.rows.every((r) => r.value >= 0)) return FewBars(s, ctx);
   const W = widthOf(ctx);
   const n = s.rows.length;
   // On the page the reader's ring sits on the end of the selected bar, so every value starts clear of it.
@@ -151,31 +154,27 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
   const gaps = s.gap ? s.rows.map((r) => valueText(r.b - r.a, s.gap!, ctx)) : [];
   const gw = s.gap ? Math.max(...gaps.map((g) => tw(g, T.value, 'i600'))) + 10 : 8;
   const [x0, x1] = span(s.x.min, s.x.max, s.rows.flatMap((r) => [r.a, r.b]).concat(s.ref ? [s.ref.value] : []));
-  const x = scale(x0, x1, lw + 8, W - gw - 8);
-  // The spec's own key when it has one; else the two marks are named over the first row when they sit apart, or in a
-  // key whose b mark is the one the rows draw (an arrowhead for a change, a dot for a gap).
+  const right = roomRight(s.notes, ctx, lw + 8, W - gw - 8, (nt) => (nt.row === undefined ? null : ((nt.x ?? 0) - x0) / (x1 - x0)));
+  const x = scale(x0, x1, lw + 8, right);
+  // The two marks are always named over the first row's own two, in their colours, never in a key of dots (on the page
+  // since December 22, 2026; on the share cards since December 23, the site-ten review, round 4).
   const r0 = s.rows[0];
-  const aw = tw(s.a, T.tick), bw = tw(s.b, T.tick);
-  const own = !!s.key?.length && !ctx.page;
-  // On the page the two marks are always named over the first row, never in a key.
-  const apart = !!ctx.page || !own && Math.abs(x(r0.a) - x(r0.b)) > (aw + bw) / 2 + 10;
-  const fallback: KeyItem[] = [{ label: s.a, tone: 'quiet', mark: 'dot' }, s.arrow ? { label: s.b, tone: 'ink2', mark: 'arrow' } : { label: s.b, tone: 'ink', mark: 'dot' }];
-  const key = apart ? { node: null, height: 0 } : keyLayout(own ? s.key!.map((k) => (k.mark === 'ring' ? { ...k, mark: 'dot' as const } : k)) : fallback, 14, W);
   // A ref's label takes its own line over the plot, under the key and over the mark names, so it never meets them.
   const refLabel = !!s.ref?.label;
-  const refY = key.height + 14;
-  const head = key.height + (refLabel ? 20 : 0);
-  const top = apart ? head + 24 : head + 4;
+  const refY = 14;
+  const head = refLabel ? 20 : 0;
+  // A value set over a mark of the first row (a card's) takes a line of its own between the row and the names.
+  const values0 = !ctx.page && s.notes?.some((nt) => nt.row === 0 && (nt.anchor ?? 'middle') === 'middle' && (nt.dy ?? -10) < 0) ? 14 : 0;
+  const top = head + 24 + values0, nameY = top - 8 - values0;
   const titleH = s.x.title ? 20 : 0;
   const rh = fitRows(n, top + 30 + titleH, ctx, 20);
   const plotH = n * rh;
   const ticks = axisTicks({ ...s.x, min: x0, max: x1 }, ctx, 4);
   const height = top + plotH + 30 + titleH;
   const xr = s.ref ? x(s.ref.value) : 0;
-  const [na, nb] = ctx.page ? namesInRow([{ text: s.a, x: x(r0.a) }, { text: s.b, x: x(r0.b) }], W) : [x(r0.a), x(r0.b)];
+  const [na, nb] = namesInRow([{ text: s.a, x: x(r0.a) }, { text: s.b, x: x(r0.b) }], W);
   const node = (
     <g>
-      {key.node}
       {ticks.map((v) => <line key={v} className="cx-grid" x1={r1(x(v))} x2={r1(x(v))} y1={top} y2={top + plotH} />)}
       {s.ref ? (
         <g>
@@ -183,12 +182,10 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
           {refLabel ? <Txt x={xr} y={refY} cls={`cx-tick ${s.ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor={xr > W * 0.7 ? 'end' : xr < W * 0.3 ? 'start' : 'middle'}>{s.ref.label}</Txt> : null}
         </g>
       ) : null}
-      {apart ? (
-        <g>
-          <Txt x={na} y={top - 8} cls="cx-tick" anchor="middle" halo={!!s.ref}>{s.a}</Txt>
-          <Txt x={nb} y={top - 8} cls="cx-tick is-strong" anchor="middle" halo={!!s.ref}>{s.b}</Txt>
-        </g>
-      ) : null}
+      <g>
+        <Txt x={na} y={nameY} cls="cx-tick" anchor="middle" halo={!!s.ref}>{s.a}</Txt>
+        <Txt x={nb} y={nameY} cls={`cx-tick ${!ctx.page && r0.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor="middle" halo={!!s.ref}>{s.b}</Txt>
+      </g>
       {s.rows.map((r, i) => {
         const cy = top + i * rh + rh / 2;
         const lit = r.tone === 'signal';
@@ -214,8 +211,8 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
           </g>
         );
       })}
-      <line className="cx-axis" x1={lw + 8} x2={W - gw - 8} y1={top + plotH} y2={top + plotH} />
-      <XTicks a={s.x} ticks={ticks} at={x} y={top + plotH} left={lw} right={W - gw} ctx={ctx} />
+      <line className="cx-axis" x1={lw + 8} x2={r1(right)} y1={top + plotH} y2={top + plotH} />
+      <XTicks a={s.x} ticks={ticks} at={x} y={top + plotH} left={lw} right={Math.min(W - gw, right + 8)} ctx={ctx} />
       {s.x.title ? <Txt x={(lw + 8 + W - gw - 8) / 2} y={height - 4} cls="cx-tick is-quiet" anchor="middle">{s.x.title}</Txt> : null}
       {/* On the page the readout says a row's two values, and one set over the first row would meet the column names. */}
       <Notes notes={clearOfRing(ctx.page ? s.notes?.filter((nt) => nt.row !== 0 || (nt.anchor ?? 'middle') !== 'middle') : s.notes, ctx)} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
@@ -237,7 +234,8 @@ export function Range(s: RangeSpec, ctx: Ctx): Drawn {
   const n = s.rows.length;
   const lw = labelGutter(s.rows.map((r) => r.label), 120);
   const [x0, x1] = span(s.x.min, s.x.max, s.rows.flatMap((r) => [r.lo, r.hi]));
-  const x = scale(x0, x1, lw + 8, W - 8);
+  const right = roomRight(s.notes, ctx, lw + 8, W - 8, (nt) => (nt.row === undefined ? null : ((nt.x ?? 0) - x0) / (x1 - x0)));
+  const x = scale(x0, x1, lw + 8, right);
   const r0 = s.rows[0];
   // The box is named on its own line over the end and middle names, centred on the first row's box. That line costs
   // 12 units at the top (its text box stays inside the canvas) and takes 6 from the axis margin (the tick text ends 20
@@ -285,8 +283,8 @@ export function Range(s: RangeSpec, ctx: Ctx): Drawn {
           </g>
         );
       })}
-      <line className="cx-axis" x1={lw + 8} x2={W - 8} y1={top + plotH} y2={top + plotH} />
-      <XTicks a={s.x} ticks={ticks} at={x} y={top + plotH} left={lw} right={W} ctx={ctx} />
+      <line className="cx-axis" x1={lw + 8} x2={r1(right)} y1={top + plotH} y2={top + plotH} />
+      <XTicks a={s.x} ticks={ticks} at={x} y={top + plotH} left={lw} right={Math.min(W, right + 8)} ctx={ctx} />
       {/* On the page the names stand over the first row, and the sentence says the figure the card's note prints there. */}
       <Notes notes={clearOfRing(ctx.page ? s.notes?.filter((nt) => nt.row !== 0 || (nt.anchor ?? 'middle') !== 'middle') : s.notes, ctx)} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />
     </g>
@@ -379,16 +377,24 @@ export function Pyramid(s: PyramidSpec, ctx: Ctx): Drawn {
 
 export function Stacked(s: StackedSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx);
-  const key = keyLayout(s.parts.map((p) => ({ label: p.label, tone: p.tone, mark: 'square' as const })), 14, W);
+  // On a card two parts are named over the first bar, each from where its own part begins and in its colour (December 23,
+  // 2026: a legend of squares); of more parts each is named inside its widest stretch, beside its value.
+  const heads = !ctx.page && s.parts.length === 2;
+  const inside = s.parts.map((_, k) => s.rows.reduce((best, r, i) => (r.parts[k] > s.rows[best].parts[k] ? i : best), 0));
+  const named = (i: number, k: number) => `${s.parts[k].label}  ${valueText(s.rows[i].parts[k], s.fmt, ctx)}`;
+  const direct = !ctx.page && !heads && s.parts.every((_, k) => tw(named(inside[k], k), T.value, 'i600') + 8 <= s.rows[inside[k]].parts[k] * W);
+  const key = heads ? { node: null, height: 20 } : direct ? { node: null, height: 0 } : keyLayout(s.parts.map((p) => ({ label: p.label, tone: p.tone, mark: 'square' as const })), 14, W);
   const top = key.height + 2;
+  const secondX = heads ? Math.min(W - tw(s.parts[1].label, T.tick, 'i600'), Math.max(s.rows[0].parts[0] * W, tw(s.parts[0].label, T.tick, 'i600') + 12)) : 0;
   // One bar alone on a card stands twice as tall.
-  const rowH = ctx.fit ? clamp(Math.floor((ctx.fit - top) / s.rows.length), 46, s.rows.length === 1 ? 118 : 66) : 58;
+  const rowH = ctx.fit ? clamp(Math.floor((ctx.fit - top) / s.rows.length), 46, s.rows.length === 1 ? 118 : 84) : 58;
   // The row label sits over its bar; the bar keeps the rest of the row (less a 6-unit gap), so its value text fits inside.
   const barH = rowH - 28;
   const height = top + s.rows.length * rowH;
   const node = (
     <g>
       {key.node}
+      {heads ? s.parts.map((p, k) => <Txt key={p.label} x={k ? secondX : 0} y={14} cls={`cx-tick is-label ${textTone(p.tone)}`}>{p.label}</Txt>) : null}
       {s.rows.map((r, i) => {
         const y0 = top + i * rowH;
         let at = 0;
@@ -400,7 +406,7 @@ export function Stacked(s: StackedSpec, ctx: Ctx): Drawn {
               at += p;
               // On a card the signal part stays orange only in the rows the reading names (`lit`); elsewhere it reads in ink.
               const tone = s.parts[k].tone === 'signal' && s.lit && !s.lit.includes(i) ? 'ink2' : s.parts[k].tone;
-              const t = valueText(p, s.fmt, ctx);
+              const t = direct && inside[k] === i ? named(i, k) : valueText(p, s.fmt, ctx);
               const fits = s.parts[k].values !== false && tw(t, T.value, 'i600') + 8 <= w;
               return (
                 <g key={k}>

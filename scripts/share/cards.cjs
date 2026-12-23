@@ -62,15 +62,16 @@ module.exports = function shareSets(kit) {
    * around the finish, so neither hides the other. A course too flat for its profile to read says its climb in words.
    */
   function courseSvg(art, w, h, shape) {
-    const wide = shape === 'wide', fs_ = wide ? 26 : 32, sw = wide ? 5 : 7;
-    const labels = fs_ * 1.75, pad = sw * 4, words = art.climb ? fs_ * 1.7 : 0;
-    const profH = Math.round(h * (art.climb ? 0.12 : wide ? 0.24 : 0.2)), gap = Math.round(h * 0.05);
-    const base = h - labels, R = { w, h: h - labels - profH - words - gap };
-    const rw = Math.min(R.w - pad * 2, (R.h - pad * 2) * art.ratio), rh = rw / art.ratio, rx = (R.w - rw) / 2, ry = (R.h - rh) / 2;
+    const wide = shape === 'wide', side = !wide && routeColumn(art), fs_ = wide ? 26 : 32, sw = wide ? 5 : 7;
+    // The profile keeps the course page's own height scale, so a flat course's is a low ripple: its climb is written on it.
+    const labels = fs_ * 1.75, pad = sw * 3, profH = side ? PROFILE : Math.round(h * (wide ? 0.22 : 0.2));
+    const most = Math.max(...art.profile.map((p) => p[1])), drawn = most * (profH - sw), gap = Math.round(wide ? h * 0.05 : 24);
+    const base = h - labels, words = art.climb ? fs_ * 1.5 : 0, R = { x: side ? w - side : 0, w: side || w, h: base - drawn - words - gap };
+    const rw = Math.min(R.w - pad * 2, (R.h - pad * 2) * art.ratio), rh = rw / art.ratio, rx = R.x + (R.w - rw) / 2, ry = (R.h - rh) / 2;
     const pt = ([x, y]) => [rx + x * rw, ry + y * rh];
     const s2 = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
     const routeD = art.route.map((p, i) => `${i ? 'L' : 'M'}${s2(pt(p))}`).join('');
-    const S = pt(art.route[0]), F = pt(art.route[art.route.length - 1]), near = Math.hypot(S[0] - F[0], S[1] - F[1]) < 24;
+    const S = pt(art.route[0]), F = pt(art.route[art.route.length - 1]), near = Math.hypot(S[0] - F[0], S[1] - F[1]) < 40;
     const dot = sw * 2, ring = near ? dot + sw * 1.5 : sw * 1.6, C = near ? F : S;
     const prof = art.profile.map(([x, y]) => `${(x * w).toFixed(1)} ${(base - y * (profH - sw)).toFixed(1)}`);
     const start = `<circle class="sc-start" stroke-width="${sw * 0.8}" cx="${C[0].toFixed(1)}" cy="${C[1].toFixed(1)}" r="${ring}"/>`;
@@ -78,7 +79,7 @@ module.exports = function shareSets(kit) {
 <path class="sc-route" stroke-width="${sw}" d="${routeD}"/>
 ${start}
 <circle class="sc-finish" cx="${F[0].toFixed(1)}" cy="${F[1].toFixed(1)}" r="${dot}"/>
-${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - profH - fs_ * 0.5).toFixed(1)}">${art.climb}</text>` : ''}
+${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - Math.max(...art.profile.filter(([x]) => x * w <= art.climb.length * fs_ * 0.56).map((p) => p[1])) * (profH - sw) - fs_ * 0.55).toFixed(1)}">${art.climb}</text>` : ''}
 <path class="sc-prof-fill" d="M${prof.join('L')}L${w} ${base}L0 ${base}Z"/>
 <path class="sc-prof-line" stroke-width="${sw * 0.7}" d="M${prof.join('L')}"/>
 <line class="sc-prof-base" stroke-width="2" x1="0" x2="${w}" y1="${base}" y2="${base}"/>
@@ -87,20 +88,47 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
 </svg>`;
   }
 
-  /** Counted things, one square cell each in both formats, in named parts whose counts stand under the grid. */
+  const PROFILE = 170;
+  /**
+   * On a portrait card a route about as tall as it is wide, or taller, stands in a column of its own at the right, from the
+   * race's name down to the profile, beside the words; under them it had been a thumbnail (Chicago's 28 miles in 130 px;
+   * the site-ten review, round 4, December 23, 2026). The column's width, or 0 for a wide route, which stands under them.
+   */
+  function routeColumn(art) {
+    return art?.kind === 'course' && art.ratio < 1.15 ? Math.round(Math.max(260, Math.min(436, 760 * art.ratio + 42))) : 0;
+  }
+
+  /** Words on lines of at most `n` letters. */
+  const wrapWords = (text, n) => text.split(' ').reduce((ls, word) => { const last = ls[ls.length - 1]; if (last && `${last} ${word}`.length <= n) ls[ls.length - 1] = `${last} ${word}`; else ls.push(word); return ls; }, []);
+
+  /** Counted things, one square cell each in both formats, in named parts whose counts stand beside the grid. */
   function unitsSvg(art, w, h, shape) {
     const total = art.parts.reduce((a, part) => a + part.n, 0), cols = art.cols, rows = Math.ceil(total / cols);
-    const size = shape === 'wide' ? 28 : 38, line = size * 1.35, under = line * art.parts.length + size * 0.6;
-    const c = Math.min(w / cols, (h - under) / rows), pad = c * 0.08, side = c - pad * 2, y0 = (h - under - c * rows) / 2;
+    // The parts are named beside the grid, each level with its own first row and in its colour, not in a legend under it.
+    const size = shape === 'wide' ? 26 : 34, line = size * 1.25, names = art.parts.map((p) => wrapWords(`${p.n} ${p.label}`, 13));
+    const c = Math.min((w - size * 8) / cols, h / rows), pad = c * 0.08, side = c - pad * 2, y0 = (h - c * rows) / 2;
     let at = 0;
     const cells = art.parts.map((part) => {
       const d = Array.from({ length: part.n }, (_, k) => { const i = at + k; return `M${((i % cols) * c + pad).toFixed(1)} ${(y0 + Math.floor(i / cols) * c + pad).toFixed(1)}h${side.toFixed(1)}v${side.toFixed(1)}h${(-side).toFixed(1)}z`; }).join('');
       at += part.n;
       return `<path class="sc-unit is-${part.tone}" data-n="${part.n}" d="${d}"/>`;
     }).join('');
-    const words = art.parts.map((part, k) => { const y = y0 + c * rows + size * 0.6 + line * (k + 0.75); return `<rect class="sc-unit is-${part.tone}" x="${pad.toFixed(1)}" y="${(y - size * 0.76).toFixed(1)}" width="${size * 0.8}" height="${size * 0.8}"/><text class="sc-part is-${part.tone}" font-size="${size}" x="${(pad + size * 1.2).toFixed(1)}" y="${y.toFixed(1)}">${part.n} ${part.label}</text>`; }).join('');
+    let from = 0, free = 0;
+    const words = art.parts.map((part, k) => {
+      const y = Math.max(free, y0 + Math.floor(from / cols) * c + size * 0.95);
+      from += part.n;
+      free = y + line * names[k].length + size * 0.4;
+      return names[k].map((l, i) => `<text class="sc-part is-${part.tone}" font-size="${size}" x="${(c * cols + size * 0.7).toFixed(1)}" y="${(y + i * line).toFixed(1)}">${l}</text>`).join('');
+    }).join('');
     return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true" data-total="${total}">${cells}${words}</svg>`;
   }
+
+  /** A chart as a small shape without its words, for the charts and stories cards of scripts/build-og-images.cjs. */
+  const thumbSvg = (spec, [w, h]) => renderToStaticMarkup(React.createElement(ChartSvg, { spec, label: '', units: 'mi', w, fit: h }));
+
+  /** The canvas widths (units) a portrait drawing tries, from the largest text to the smallest. */
+  const TALL_UNITS = [340, 360, 380, 400];
+  const heightOf = (markup) => Number(/viewBox="0 0 [\d.]+ ([\d.]+)"/.exec(markup)?.[1] ?? 0);
 
   /** The drawing's markup for the box the words leave it. */
   function artMarkup(card, box, shape) {
@@ -108,8 +136,14 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
     if (!art) return '';
     if (art.kind === 'chart') {
       // The wide card is drawn on a narrower canvas from the cut spec, so its text is near 30 px of 1200 (December 22, 2026).
-      const wide = shape === 'wide', w = wide ? art.wideUnits ?? 260 : 340;
-      return renderToStaticMarkup(React.createElement(ChartSvg, { spec: wide ? art.wide ?? art.spec : art.spec, label: art.label, units: 'mi', w, fit: Math.floor(((box.h - 2) * w) / box.w) }));
+      // A portrait card always draws across its full width, from margin to margin: where the rows need more height than the
+      // words leave, the canvas takes more units (its text 4 to 15% smaller, never under 32 px), and past that the card is
+      // refused rather than drawn small in the middle (December 23, 2026; the site-ten review, round 4).
+      const draw = (spec, w) => renderToStaticMarkup(React.createElement(ChartSvg, { spec, label: art.label, units: 'mi', w, fit: Math.floor(((box.h - 2) * w) / box.w) }));
+      const wide = shape === 'wide', units = wide ? [1, 1.05, 1.1].map((k) => Math.round((art.wideUnits ?? 260) * k)) : TALL_UNITS;
+      let markup = '';
+      for (const w of units) { markup = draw(wide ? art.wide ?? art.spec : art.spec, w); if (heightOf(markup) * (box.w / w) <= box.h + 1) break; }
+      return markup;
     }
     if (art.kind === 'units') return unitsSvg(art, Math.round(box.w), Math.round(box.h), shape);
     return courseSvg(art, Math.round(box.w), Math.round(box.h), shape);
@@ -119,12 +153,11 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
   /** The least height (image px) a chart's drawing takes at the card's full width: its rows and labels at their own size. */
   function leastHeight(card, shape) {
     if (!card.art || card.art.kind !== 'chart' || shape !== 'tall') return 0;
-    const markup = renderToStaticMarkup(React.createElement(ChartSvg, { spec: card.art.spec, label: card.art.label, units: 'mi', fit: 1 }));
-    const m = /viewBox="0 0 340 ([\d.]+)"/.exec(markup);
+    const inner = SHAPES.tall.w - 144, at = (w) => heightOf(renderToStaticMarkup(React.createElement(ChartSvg, { spec: card.art.spec, label: card.art.label, units: 'mi', w, fit: 1 })));
     // A plot over two axes squeezes into any frame, until its notes run into its ticks and names (a swarm shrinks its
     // dots the same way), so it keeps a frame near the one it has on the wide card.
-    const least = Math.max(Number(m?.[1] ?? 0), FRAMED.has(card.art.spec.form) ? 230 : 0);
-    return m ? Math.ceil((least * (SHAPES.tall.w - 144)) / 340) + 2 : 0;
+    const most = TALL_UNITS[TALL_UNITS.length - 1];
+    return Math.ceil(Math.max((at(most) * inner) / most, FRAMED.has(card.art.spec.form) ? (186 * inner) / 340 : 0)) + 2;
   }
 
   const sets = {
@@ -211,30 +244,33 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
   }
 
   /** Runs in the page: set the figure and the sentence to the largest sizes that fit, and say what room the drawing has. */
-  const FIT = ({ shape, need }) => {
+  const FIT = ({ shape, need, side }) => {
     const q = (s) => document.querySelector(s);
     const txt = q('.sc-txt'), k = q('.sc-k') ?? q('.sc-n'), f = q('.sc-f'), big = q('.sc-f-big'), s = q('.sc-s'), foot = q('.sc-foot'), art = q('.sc-art');
     const wide = shape === 'wide', words = f.classList.contains('is-words');
     const footTop = foot.getBoundingClientRect().top;
+    // The words of a portrait course card whose route has a column of its own (routeColumn).
+    if (side) txt.style.width = `${txt.getBoundingClientRect().width - side.column - 36}px`;
     let size = parseFloat(getComputedStyle(f).fontSize);
+    if (side) for (let n = 80; k.scrollWidth > k.clientWidth + 1 && n > 60; n -= 2) k.style.fontSize = `${n - 2}px`;
     // Two figures side by side in meaning keep one size.
     const resize = () => { for (const el of document.querySelectorAll('.sc-f')) el.style.fontSize = `${size}px`; };
-    const floor = wide ? 56 : 84;
+    const floor = wide ? 56 : 84, bareTall = !wide && !art;
     const col = () => txt.getBoundingClientRect().width;
     const figureFits = () => (words ? f.getBoundingClientRect().height <= size * 0.98 * 2 + 2 && big.scrollWidth <= col() + 1 : big.getBoundingClientRect().width <= col() + 1);
     while (!figureFits() && size > floor) { size -= 2; resize(); }
     // The smallest sentence is one a link preview still shows readably: 30 px of 1200 (27 until December 19, 2026).
-    // A portrait card has one sentence size, 60 px, and one step down, 52, for a sentence that would run past four lines
-    // (December 22, 2026: the shorter the sentence, the smaller it was set, wherever the drawing asked for more room). The
-    // drawing gives way, down to four fifths of its size, then the figure; 52 px is also the last resort for room.
-    const FIGURE_LEAST = 132;
+    // A portrait card has one figure size (a wide one is set to the measure), one sentence size, 60 px on up to three
+    // lines, and one step down, 52 on up to four; a sentence that needs more is shortened, never the figure or the drawing
+    // made smaller (December 23, 2026: 48% stood a third smaller than 47%, and six plots were inset from both margins).
     const steps = wide ? (art ? [40, 36, 33, 30] : [56, 50, 46, 42, 38, 34, 30]) : [60, 52];
-    const gap = wide ? 30 : 56, least = Math.max(320, need * 0.81);
+    const gap = wide ? 30 : 46, least = Math.max(320, need);
     const room = () => footTop - gap - (txt.getBoundingClientRect().bottom + gap);
     const lines = () => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight));
     const fits = (step) => {
       s.style.fontSize = `${step}px`;
-      if (!wide && step > 52 && lines() > 4) return false;
+      if (side) return lines() <= 6 && txt.getBoundingClientRect().bottom + gap <= footTop - gap - side.under;
+      if (!wide && art && lines() > (step > 52 ? 3 : 4)) return false;
       if (wide) return txt.getBoundingClientRect().bottom <= footTop - gap;
       // Tall with no drawing: the figure and its sentence stand as one block in the middle of the card, so they fit
       // while the block stays clear of the kicker above it and the foot under it.
@@ -249,23 +285,23 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
       if (longer === null || (sentence !== null && longer <= sentence)) { q('.sc').classList.remove('is-long'); if (sentence !== null) s.style.fontSize = `${sentence}px`; }
       else sentence = longer;
     }
-    if (!wide && art && sentence !== 60 && ((s.style.fontSize = '60px'), lines() <= 4)) {
-      const full = size;
-      while (!fits(60) && size > FIGURE_LEAST) { size -= 4; resize(); }
-      sentence = fits(60) ? 60 : null;
-      if (sentence === null) { size = full; resize(); sentence = steps.find(fits) ?? null; }
-    }
-    // A long sentence under a large figure: the figure gives way before the sentence goes under its smallest size.
-    while (sentence === null && size > floor) { size = Math.max(floor, size - 10); resize(); sentence = steps.find(fits) ?? null; }
-    if (art && !wide) { const top = txt.getBoundingClientRect().bottom + gap; art.style.top = `${top}px`; art.style.height = `${footTop - gap - top}px`; }
+    // A long sentence under a large figure (a card with no drawing under it, or a wide one): the figure gives way before the
+    // sentence goes under its smallest size.
+    while (sentence === null && size > floor && (wide || bareTall)) { size = Math.max(floor, size - 10); resize(); sentence = steps.find(fits) ?? null; }
+    if (art && !wide) { const top = side ? txt.getBoundingClientRect().top : txt.getBoundingClientRect().bottom + gap; art.style.top = `${top}px`; art.style.height = `${footTop - gap - top}px`; }
     const box = art ? art.getBoundingClientRect() : null;
+    // The sentence's lines as they are set: a last line under 35% of the longest is a word left alone.
+    const range = document.createRange(), rows = [];
+    range.selectNodeContents(s);
+    for (const r of range.getClientRects()) { const row = rows.find((q) => Math.abs(q.y - r.top) < r.height / 2); if (row) { row.x0 = Math.min(row.x0, r.left); row.x1 = Math.max(row.x1, r.right); } else rows.push({ y: r.top, x0: r.left, x1: r.right }); }
+    const widths = rows.sort((a, b) => a.y - b.y).map((q) => q.x1 - q.x0), last = widths.length > 1 ? widths[widths.length - 1] / Math.max(...widths) : 1;
     const faces = [...new Set([...document.fonts].filter((x) => x.status === 'loaded').map((x) => x.family.replace(/['"]/g, '')))];
-    return { figure: size, figureFits: figureFits(), sentence, lines: lines(), box: box ? { w: box.width, h: box.height } : null, faces,
+    return { figure: size, figureFits: figureFits(), sentence, last, room: art && !wide ? room() : null, lines: lines(), box: box ? { w: box.width, h: box.height } : null, faces,
       kicker: k.scrollWidth <= k.clientWidth + 1, foot: foot.scrollWidth <= foot.clientWidth + 1 };
   };
 
   /**
-   * Runs in the page: the pairs of texts in the drawing whose ink boxes overlap, the texts that leave the card, and the
+   * Runs in the page: the pairs of texts in the drawing whose ink boxes overlap, the texts that run past the card's margins, and the
    * texts that stand on a mark. A text's box is its glyph run (getBBox), shrunk by a pixel so neighbours that only touch
    * pass. A mark is a dot or a line of data (not a gridline or an axis, which a label's halo parts): its
    * outline is sampled every 3 px, and a label may touch it by a sliver, never sit on it (December 22, 2026: "3:10" on its
@@ -284,7 +320,10 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
     // A label of two lines is two boxes: the union would claim the room beside its short line.
     const texts = [...art.querySelectorAll('svg text')].filter((t) => t.textContent.trim()).flatMap((t) => { const spans = [...t.querySelectorAll('tspan')]; return spans.length > 1 ? spans.map((sp) => inkOf(sp, t)) : [inkOf(t, t)]; });
     const out = [];
-    for (const t of texts) if (t.x0 < card.left - 1 || t.x1 > card.right + 1 || t.y0 < card.top || t.y1 > card.bottom) out.push(`"${t.s}" leaves the card`);
+    if (art.querySelector('.cx-key')) out.push('it has a legend: name the marks directly');
+    // The card's own margins, not its edge: 64 px on a wide card, 72 on a portrait one, and the drawing's own left side.
+    const box = art.getBoundingClientRect();
+    for (const t of texts) if (t.x0 < box.left - 3 || t.x1 > box.right + 2 || t.y0 < card.top || t.y1 > card.bottom) out.push(`"${t.s}" runs past the margin`);
     for (let i = 0; i < texts.length; i += 1) for (let j = i + 1; j < texts.length; j += 1) {
       const a = texts[i], b = texts[j];
       if (a.of !== b.of && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) out.push(`"${a.s}" and "${b.s}"`);
@@ -336,31 +375,26 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
           fs.writeFileSync(htmlFile, html(it.card, face.shape));
           await page.goto('file://' + htmlFile, { waitUntil: 'load' });
           await page.evaluate(() => document.fonts.ready);
-          const m = await page.evaluate(FIT, { shape: face.shape, need: leastHeight(it.card, face.shape) });
+          const m = await page.evaluate(FIT, { shape: face.shape, need: leastHeight(it.card, face.shape), side: face.shape === 'tall' && routeColumn(it.card.art) ? { column: routeColumn(it.card.art), under: PROFILE + 56 } : null });
           const where = `${it.card.id} (${face.shape})`;
           // A scan names every fault of a card and goes on; a run stops at the first.
           const fault = (text) => { if (!scan) throw new Error(`${where}: ${text}`); results.push({ card: it.id, shape: face.shape, clashes: [text] }); };
           for (const font of ['Inter Variable', 'Fraunces Variable', 'Bricolage Grotesque Variable']) if (!m.faces.includes(font)) throw new Error(`${where}: the ${font} font did not load`);
           if (!m.figureFits) fault(`the figure "${it.card.figure.big}" does not fit at ${m.figure}px.`);
-          if (m.sentence === null) fault(`the sentence does not fit at its smallest size; shorten the reading.`);
+          if (m.sentence === null) fault(`the sentence does not fit at its smallest size (${m.lines} lines, ${Math.round(m.room ?? 0)} px left of ${leastHeight(it.card, face.shape)}); shorten it.`);
+          if (m.last < 0.35) fault(`the sentence's last line is ${Math.round(m.last * 100)}% of its longest; reword it.`);
           if (!m.kicker) fault(`the kicker "${it.card.kicker}" is too long for one line.`);
           if (!m.foot) fault(`the foot does not fit on one line.`);
-          // A chart with more rows than the room holds at full width is drawn narrower, centred, down to four fifths.
-          let scale = 1;
+          // The drawing takes its box's full width; one too tall for it is a fault, never drawn smaller.
           if (m.box) {
-            scale = await page.evaluate((markup) => {
+            const need = await page.evaluate((markup) => {
               const art = document.querySelector('.sc-art');
               art.innerHTML = markup;
               const svg = art.querySelector('svg');
-              if (!svg) return 1;
-              const room = art.getBoundingClientRect().height, tall = svg.getBoundingClientRect().height;
-              if (tall <= room + 1) return 1;
-              svg.style.width = `${(room / tall) * 100}%`;
-              svg.style.margin = '0 auto';
-              return room / tall;
+              return svg ? svg.getBoundingClientRect().height / art.getBoundingClientRect().height : 0;
             }, artMarkup(it.card, m.box, face.shape));
+            if (need > 1.004) fault(`the drawing needs ${Math.round(100 * need)}% of the room the words leave it.`);
           }
-          if (scale < 0.8) fault(`the drawing needs ${Math.round(100 / scale)}% of the room the words leave it.`);
           // No two pieces of text in a drawing may touch, and none may leave the card (December 19, 2026: a review found
           // "lowestmedian", "30%27.6%" and a row label cut by its bar on drawn cards).
           const clashes = await page.evaluate(OVERLAPS);
@@ -381,7 +415,7 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
           if (png.length > size.max) throw new Error(`${where}: ${(png.length / 1024).toFixed(1)} KB is over the ${size.max / 1024} KB limit.`);
           fs.mkdirSync(path.dirname(target), { recursive: true });
           fs.writeFileSync(target, png);
-          results.push({ card: it.id, shape: face.shape, bytes: png.length, figure: m.figure, sentence: m.sentence, lines: m.lines, ...(scale < 1 ? { scale: Math.round(scale * 100) / 100 } : {}) });
+          results.push({ card: it.id, shape: face.shape, bytes: png.length, figure: m.figure, sentence: m.sentence, lines: m.lines });
         }
       }
     } finally {
@@ -392,5 +426,5 @@ ${art.climb ? `<text class="sc-climb" font-size="${fs_}" x="0" y="${(base - prof
   }
 
   // style, code and courseSvg also serve scripts/build-og-images.cjs, whose cards share this design.
-  return { sets, check, render, planned, KEY, style, code, courseSvg };
+  return { sets, check, render, planned, KEY, style, code, courseSvg, thumbSvg };
 };

@@ -69,7 +69,7 @@ export type ShareCardModel = {
   second?: ShareFigure;
   /** The sentence that completes the figure; at most one *…* span, set in italics. */
   sentence: string;
-  /** Scope chips a figure must carry wherever it is shown (the half pages' linked figures). */
+  /** The scope a figure must state wherever it is shown (the half pages' linked figures): one plain line on the card. */
   chips: string[];
   art: ShareArt | null;
   /** Public paths of the two images; `tall` is null for a card with one shape, `wide` for one no link previews. */
@@ -124,8 +124,26 @@ export const chartTall = (number: number) => `/charts/cards/${number}.png`;
  *              takes its value too; a gridline that would run through the bar's label is left out
  *
  * Nothing is added that the spec does not hold: every label is a value or a word of the spec.
+ *
+ * On every form a named axis's first and last place are named (endsNamed): a card has no page around it to say where its
+ * axis runs to (the site-ten review, round 4, December 23, 2026).
  */
 export function cardSpec(plot: ChartSpec, figure?: ShareFigure): ChartSpec | null {
+  const spec = cardForm(plot, figure);
+  return spec && endsNamed(spec);
+}
+
+/** A line's axis of named places ("5K", "10K", …) prints its first and its last, and the middle one where there is one. */
+function endsNamed(spec: ChartSpec): ChartSpec {
+  if (spec.form !== 'lines' || !spec.x.cats || !spec.x.ticks) return spec;
+  // "40K–finish" and "0–5K" do not fit one phone-wide axis; the last stretch is known by its end.
+  const cats = spec.x.cats.map((c) => (c === '40K–finish' ? 'Finish' : c));
+  const last = Math.max(...spec.series.flatMap((s) => s.points.map((p) => p[0]))), end = Math.min(spec.x.cats.length - 1, Math.round(last));
+  if (spec.x.ticks.includes(0) && spec.x.ticks.includes(end)) return { ...spec, x: { ...spec.x, cats } };
+  return { ...spec, x: { ...spec.x, cats, ticks: end % 2 ? [0, end] : [0, end / 2, end] } };
+}
+
+function cardForm(plot: ChartSpec, figure?: ShareFigure): ChartSpec | null {
   if (plot.form === 'big') {
     if (!plot.compare?.length) return null;
     const f = plot.compareFmt ?? plot.fmt;
@@ -183,15 +201,16 @@ export function cardSpec(plot: ChartSpec, figure?: ShareFigure): ChartSpec | nul
   return plot;
 }
 
-/** Up to `most` of an axis's ticks, evenly spaced from the first. */
+/** Up to `most` of an axis's ticks: the first, the last and the even steps between them, or the two ends alone. */
 function fewer(ticks: number[] | undefined, most: number): number[] | undefined {
   if (!ticks || ticks.length <= most) return ticks;
-  const step = Math.ceil((ticks.length - 1) / (most - 1));
-  return ticks.filter((_, i) => i % step === 0);
+  const last = ticks.length - 1;
+  for (let step = 1; step <= last; step += 1) if (last % step === 0 && last / step < most) return ticks.filter((_, i) => i % step === 0);
+  return ticks;
 }
 
 /** The rows a small picture keeps: the reading's, its comparison's (ink) and the two ends, then others spread between, at most `most`. */
-function keepRows<R extends { tone?: string }>(rows: R[], most: number): R[] {
+export function keepRows<R extends { tone?: string }>(rows: R[], most: number): R[] {
   if (rows.length <= most) return rows;
   const keep = new Set<number>();
   const add = (i: number) => { if (keep.size < most) keep.add(i); };
@@ -238,7 +257,7 @@ function trimmed(plot: ChartSpec): ChartSpec {
     case 'histogram': {
       // Bars that carry their own values need no scale beside them.
       const said = (plot.notes ?? []).filter((n) => n.value !== undefined).length >= 2;
-      return { ...plot, x: { ...plot.x, ticks: fewer(plot.x.ticks, 3) }, y: { ...plot.y, ...(said ? { ticks: [], title: undefined } : { ticks: fewer(plot.y.ticks, 3) }) } };
+      return { ...plot, x: { ...plot.x, ticks: fewer(plot.x.ticks, 4) }, y: { ...plot.y, ...(said ? { ticks: [], title: undefined } : { ticks: fewer(plot.y.ticks, 3) }) } };
     }
     case 'lines': case 'scatter': return { ...plot, x: { ...plot.x, ticks: fewer(plot.x.ticks ?? plot.x.cats?.map((_, i) => i), 3) }, y: { ...plot.y, ticks: fewer(plot.y.ticks, 3) } };
     case 'strip': return { ...plot, x: { ...plot.x, ticks: fewer(plot.x.ticks, 3) } };
@@ -327,7 +346,7 @@ export function storyShareCard(story: StoryDefinition): ShareCardModel | null {
     figure: card.figure ?? nuggetFigure(nugget.figure), ...(card.second ? { second: card.second } : {}), sentence: card.sentence,
     // A half story's figures follow records linked by name through unverified half results: the card says so, as the
     // "From the half" cards do (AGENTS rule 4).
-    chips: story.source === 'half' ? [HALF_CARD_CHIP, HALF_CARD_DISTANCE] : [],
+    chips: story.source === 'half' ? [HALF_CARD_DISTANCE, HALF_CARD_CHIP] : [],
     art: card.art.kind === 'chart' ? { ...card.art, wide: wideSpec(card.art.spec, card.wide), wideUnits: card.wide?.w ?? wideUnits(card.art.spec) } : card.art, wide: storyWide(story.slug), tall: storyTall(story.slug),
   };
 }

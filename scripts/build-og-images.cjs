@@ -29,8 +29,12 @@
  * styles are the share cards' own (scripts/share/card.css over the site's tokens and fonts), and a course's drawing is
  * the share cards' route-and-profile drawing (scripts/share/cards.cjs courseSvg, lib/share-card.ts courseArt).
  *
- * Cards carry words: a section label, the title or race name, and for a tool its line on /tools. No data figure (a
- * figure's card is a share card, with its guard) and no runner names. A goal time ("4:00 marathon pace") is the page's
+ * Cards carry words: a section label, the title or race name, and for a tool its line on /tools. Beside or under them
+ * stands something real (December 23, 2026: the home, section and lookup cards were words on an empty field): the home
+ * card the finish-time counts minute by minute, the courses card six supplied routes, the charts and stories cards the
+ * shapes of their own charts, the archive card some of its titles, and a lookup its table. No data figure (a
+ * figure's card is a share card, with its guard) and no runner names. The two minutes lit on the home card are lit only
+ * while the round-numbers reading stands. A qualifying table carries its race year and the day it was checked. A goal time ("4:00 marathon pace") is the page's
  * name, and the splits beside it are that goal divided evenly, the page's own table (lib/tools/pace-chart.ts). The
  * analyses card's label counts the analyses in words ("the essential eleven"): the count is the number /analyses
  * lists, read from lib/chapters.ts, never typed.
@@ -93,8 +97,8 @@ const HOST = 'splithappens.run';
 const DEFAULT_CARD = { file: 'default.png', eyebrow: 'Research, tools and courses', title: 'Free pacing research from *recorded marathon splits.*', page: '', markup: true };
 
 const SECTION_CARDS = [
-  { name: 'stories', eyebrow: 'Stories from the data', title: 'What recorded marathon finishes *show.*' },
-  { name: 'tools', eyebrow: 'Runner tools', title: 'Tools that know how marathons *really* go.' },
+  { name: 'stories', eyebrow: 'Stories from the data', title: 'What *recorded marathon finishes* show.' },
+  { name: 'tools', eyebrow: 'Runner tools', title: 'Plan a race, check your splits, *compare your finish.*' },
   { name: 'courses', eyebrow: 'Courses', title: 'Marathon courses: *elevation and pacing.*' },
   // {analyses} is the number of analyses /analyses lists, in words: cardSpecs() counts them as the hub's title does
   // (listedAnalyses() in lib/chapters.ts). The label was typed until November 9, 2026 ("the essential ten" while the hub
@@ -147,7 +151,7 @@ function cardSpecs() {
   const { STORIES, storyPublished } = require(path.join(ROOT, 'lib/stories.ts'));
   const { TOOLS } = require(path.join(ROOT, 'lib/tools/registry.ts'));
   const { GOAL_PAGE_MINUTES, HALF_CHART, MARATHON_CHART, evenAt, goalLabel, goalPagePath } = require(path.join(ROOT, 'lib/tools/pace-chart.ts'));
-  const { formatDuration } = require(path.join(ROOT, 'lib/tools/time.ts'));
+  const { formatDuration, formatHM } = require(path.join(ROOT, 'lib/tools/time.ts'));
   const { KM_PER_MILE } = require(path.join(ROOT, 'lib/course-profile.ts'));
   const { STANDARDS } = require(path.join(ROOT, 'lib/tools/qualifying.ts'));
   const { pageNoun, raceName: qualifyingRaceName, racePath } = require(path.join(ROOT, 'components/tools/QualifyingRaceText.tsx'));
@@ -162,13 +166,30 @@ function cardSpecs() {
   const geometry = readInsight('course-geometry.json').courses;
   const summaries = manifest.files['courses.json'] ? readInsight('courses.json').courses : [];
   const slug = (value) => { if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) throw new Error(`Unsafe card slug: ${value}`); return value; };
-  const cards = [DEFAULT_CARD];
+  const { getNugget } = require(path.join(ROOT, 'lib/nuggets/index.ts'));
+  const share = require(path.join(ROOT, 'lib/share-card.ts'));
+  const { CATALOG, readChart } = require(path.join(ROOT, 'lib/charts-server.ts'));
+  // The home card: every finish by the minute, 2:00 to 7:00. The minutes before 3:00 and 4:00 are lit under the guard of
+  // the reading that names them, and only where each still stands over the minute after.
+  const histogram = readInsight('finish-times.json').histogram.filter((h) => h.minute >= 120 && h.minute < 420);
+  const countAt = (minute) => histogram.find((h) => h.minute === minute)?.all ?? 0;
+  const lit = getNugget('round.top').guard ? [180, 240].filter((m) => countAt(m - 1) > countAt(m)) : [];
+  const cards = [{ ...DEFAULT_CARD, art: { kind: 'crowd', bins: histogram.map((h) => [h.minute, h.all]), lit } }];
+  const thumb = (card) => (card?.art?.kind === 'chart' ? card.art.wide ?? card.art.spec : null);
+  const routes = ['Boston', 'New York', 'London', 'Berlin', 'Chicago', 'Amsterdam'].map((city) => { const art = courseArt(coursePage(slugifyCity(city))); if (art?.kind !== 'course') throw new Error(`The courses card has no route for ${city}.`); return { name: city, route: art.route, ratio: art.ratio }; });
+  const sectionArt = {
+    tools: null,
+    courses: { kind: 'routes', routes },
+    // Some of the hub's own charts, by number, as shapes without their labels; a withdrawn one leaves its place to the next.
+    charts: { kind: 'thumbs', specs: [1, 14, 24, 28, 57, 27, 85, 12, 5, 61].map((k) => thumb(share.chartShareCard(CATALOG.find((c) => c.number === k)))).filter(Boolean).slice(0, 8) },
+    stories: { kind: 'thumbs', specs: STORIES.filter(storyPublished).map((story) => thumb(share.storyShareCard(story))).filter(Boolean).slice(0, 4) },
+    packs: { kind: 'list', items: ['rn3_heat_curves', 's8_age_speed_vs_endurance', 's11_recover_bad_patch', 's12_pacing_over_20y'].map((id) => require(path.join(ROOT, 'lib/packs.ts')).PACKS.find((p) => p.id === id).title.replace(/^.*? — /, '')) },
+  };
   // The stories and the course pages carry a share card (a figure, its sentence and the page's drawing;
   // scripts/build-chart-cards.cjs --set stories|courses, December 19, 2026). This script draws its card for one only
   // while that card is withdrawn with its reading (AGENTS rule 13), so the page still has a picture of its own.
   const shared = new Set(require('./share/planned.cjs').plannedShareCards().map((file) => file.replace(/^\/og\//, '')));
   // A chart whose reading is withdrawn: its theme and number over the neutral title its page shows. No reading.
-  const { CATALOG, readChart } = require(path.join(ROOT, 'lib/charts-server.ts'));
   const { chartWords } = require(path.join(ROOT, 'lib/charts/registry.ts'));
   const { THEME_NAMES } = require(path.join(ROOT, 'lib/charts/types.ts'));
   for (const item of CATALOG) {
@@ -189,14 +210,28 @@ function cardSpecs() {
     if (!spec.goals.includes(minutes)) throw new Error(`${goalLabel(minutes)} is not a goal of the pace chart.`);
     return [goalLabel(minutes), `${formatDuration((minutes * 60 / spec.km) * KM_PER_MILE)} per mile`];
   });
+  // The lookups: a published range for three half times, one pace over four distances, and the dated standards.
+  const { marathonRange } = require(path.join(ROOT, 'lib/tools/predictor.ts'));
+  const { HALF_KM } = require(path.join(ROOT, 'lib/tools/pace.ts'));
+  const { ageLabel, checkedDate, fmtStandard, raceYear, shortName } = require(path.join(ROOT, 'components/tools/QualifyingRaceText.tsx'));
+  const half = (minutes) => { const r = marathonRange(HALF_KM, minutes * 60); return [goalLabel(minutes), `${formatHM(r.low)}–${formatHM(r.high)}`]; };
+  const atPace = 9 * 60, distances = [['5K', 5], ['10K', 10], ['Half', HALF_KM], ['Marathon', MARATHON_CHART.km]];
+  const standardTime = (s, seconds) => `${s.comparison === 'strictly-under' ? 'under ' : ''}${fmtStandard(seconds).replace(/:00$/, '')}`;
+  const bandOf = (s, age) => s.bands.find((b) => b.min <= age && age <= b.max);
+  const bandRows = (s) => [...new Set([30, 40, 50, 60].map((age) => bandOf(s, age)))].map((b) => [ageLabel(b), standardTime(s, b.men), standardTime(s, b.women)]);
+  const checked = `Checked ${checkedDate()}`;
+  sectionArt.tools = { kind: 'rows', rows: goalSplits(EXAMPLE_GOAL), lit: true };
   const toolArt = {
+    predictor: { kind: 'rows', head: ['Half', 'Marathon, published range'], rows: [90, 105, 120, 135].map(half) },
+    'pace-calculator': { kind: 'rows', head: [`At ${formatDuration(atPace)} per mile`, ''], rows: distances.map(([name, km]) => [name, formatDuration((atPace * km) / KM_PER_MILE)]) },
+    qualifying: { kind: 'rows', head: ['Age 30', 'Men', 'Women'], rows: STANDARDS.filter((s) => ['boston', 'nyc', 'chicago', 'berlin'].includes(s.key)).map((s) => [`${shortName(s)} ${raceYear(s)}`, standardTime(s, bandOf(s, 30).men), standardTime(s, bandOf(s, 30).women)]) },
     plan: { kind: 'rows', rows: goalSplits(EXAMPLE_GOAL), lit: true },
     'pace-band': { kind: 'rows', rows: goalSplits(EXAMPLE_GOAL), lit: true },
     'marathon-pace-chart': { kind: 'rows', rows: paceRows(MARATHON_CHART, GOAL_PAGE_MINUTES) },
     'half-marathon-pace-chart': { kind: 'rows', rows: paceRows(HALF_CHART, GOAL_PAGE_MINUTES.map((minutes) => minutes / 2)) },
   };
   const artOf = (name) => (toolArt[name] ? { art: toolArt[name] } : {});
-  for (const tool of TOOLS) cards.push({ file: `tools/${slug(tool.slug)}.png`, eyebrow: 'Tools', title: tool.title, line: tool.short, page: `/tools/${tool.slug}`, ...artOf(tool.slug) });
+  for (const tool of TOOLS) cards.push({ file: `tools/${slug(tool.slug)}.png`, eyebrow: 'Tools', title: tool.title, line: tool.slug === 'qualifying' ? `${tool.short}. ${checked}` : tool.short, page: `/tools/${tool.slug}`, ...artOf(tool.slug) });
   for (const tool of OTHER_TOOL_CARDS) cards.push({ file: `tools/${slug(tool.slug)}.png`, eyebrow: tool.eyebrow, title: tool.title, ...(tool.line ? { line: tool.line } : {}), page: `/tools/${tool.slug}`, ...artOf(tool.slug) });
   // The goal pages (app/tools/marathon-pace/[goal]): the page's H1, its even pace, and a sliver of its own table of
   // even-pace splits (the goal divided over the distance, as lib/tools/pace-chart.ts gives the page: the visitor's
@@ -210,7 +245,7 @@ function cardSpecs() {
   // The qualifying race pages (app/tools/qualifying/[race]): the race name and the page's noun ("qualifying times",
   // London's "Good For Age times"), without the race year.
   for (const standard of STANDARDS) {
-    cards.push({ file: cardFile(racePath(standard), slug), eyebrow: 'Qualifying times', title: `${qualifyingRaceName(standard)} ${pageNoun(standard)}`, page: racePath(standard) });
+    cards.push({ file: cardFile(racePath(standard), slug), eyebrow: 'Qualifying times', title: `${qualifyingRaceName(standard)} ${pageNoun(standard)}`, line: `For ${raceYear(standard)}. ${checked}`, page: racePath(standard), art: { kind: 'rows', head: ['Age', 'Men', 'Women'], rows: bandRows(standard) } });
   }
   // A course page without a share card: the race's name and, where the course has a supplied route, the route with its
   // elevation profile, as the course's share card draws them. No figure and no sentence: the card states no reading.
@@ -229,7 +264,7 @@ function cardSpecs() {
     cards.push({ file: `courses/${slug(race.slug)}.png`, eyebrow: 'Courses · Finish times by year', title: race.flags.includes('title_misleads') ? race.label : race.name, page: `/courses/${race.slug}` });
   }
   for (const page of PAGE_CARDS) cards.push({ file: `pages/${slug(page.slug)}.png`, eyebrow: page.eyebrow, title: page.title, page: `/${page.slug}` });
-  for (const section of SECTION_CARDS) cards.push({ file: `sections/${section.name}.png`, eyebrow: sectionLabel(section.name, counts), title: section.title, page: `/${section.name}`, markup: true });
+  for (const section of SECTION_CARDS) cards.push({ file: `sections/${section.name}.png`, eyebrow: sectionLabel(section.name, counts), title: section.title, page: `/${section.name}`, markup: true, ...(sectionArt[section.name] ? { art: sectionArt[section.name] } : {}) });
   // A page whose reading has a share card (scripts/build-chart-cards.cjs --set half|pages: /half, /finish-times, /research,
   // the tools with a reading, the races with finish times alone; December 22, 2026) has no title card while it stands.
   for (let i = cards.length - 1; i >= 0; i -= 1) if (shared.has(cards[i].file)) cards.splice(i, 1);
@@ -264,10 +299,29 @@ const shareKit = () => require('./share/planned.cjs').shareKit();
 /** The drawing's box on a wide card (scripts/share/card.css `.is-wide .sc-art`). */
 const ART = { w: 520, h: 404 };
 
+/** Every finish by the minute across the card, its lit minutes and the hours named under the line. */
+function crowdSvg({ bins, lit }) {
+  const w = 1072, h = 214, base = h - 40, bw = w / bins.length, top = Math.max(...bins.map(([, v]) => v)), x0 = bins[0][0];
+  const bars = (keep) => bins.filter(([m]) => keep(m)).map(([m, v]) => `M${((m - x0) * bw + 0.3).toFixed(1)} ${base}V${(base - (v / top) * (base - 4)).toFixed(1)}h${(bw - 0.6).toFixed(1)}V${base}z`).join('');
+  const isLit = (m) => lit.includes(m + 1);
+  const hours = [180, 240, 300, 360].map((m) => `<text class="sc-end${lit.includes(m) ? ' is-lit' : ''}" font-size="28" text-anchor="middle" x="${((m - x0) * bw).toFixed(1)}" y="${h - 6}">${m / 60}:00</text>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path class="sc-unit" d="${bars((m) => !isLit(m))}"/><path class="sc-unit is-signal" d="${bars(isLit)}"/><line class="sc-prof-base" stroke-width="2" x1="0" x2="${w}" y1="${base}" y2="${base}"/>${hours}</svg>`;
+}
+/** A supplied route's outline in a box of its own, with its start and finish. */
+function routeSvg({ route, ratio }) {
+  const W = 158, H = 158, pad = 10, rw = Math.min(W - pad * 2, (H - pad * 2) * ratio), rh = rw / ratio;
+  const at = ([x, y]) => [((W - rw) / 2 + x * rw).toFixed(1), ((H - rh) / 2 + y * rh).toFixed(1)], F = at(route[route.length - 1]);
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path class="sc-route" stroke-width="3.5" d="M${route.map((p) => at(p).join(' ')).join('L')}"/><circle class="sc-finish" cx="${F[0]}" cy="${F[1]}" r="7"/></svg>`;
+}
+
 function artHtml(art) {
   if (art.kind === 'course') return `<div class="sc-art is-course">${shareKit().courseSvg(art, ART.w, ART.h, 'wide')}</div>`;
+  if (art.kind === 'crowd') return `<div class="sc-art is-crowd">${crowdSvg(art)}</div>`;
+  if (art.kind === 'routes') return `<div class="sc-art is-routes">${art.routes.map((r) => `<figure>${routeSvg(r)}<figcaption>${esc(r.name)}</figcaption></figure>`).join('')}</div>`;
+  if (art.kind === 'thumbs') return `<div class="sc-art is-thumbs is-of${art.specs.length}">${art.specs.map((spec) => shareKit().thumbSvg(spec, art.specs.length > 4 ? [260, 92] : [260, 190])).join('')}</div>`;
+  if (art.kind === 'list') return `<div class="sc-art is-list">${art.items.map((item) => `<p>${esc(item)}</p>`).join('')}</div>`;
   // A goal's splits: the mats in ink, the finish (the goal itself) in the signal, as the pace card sets its clock.
-  return `<div class="sc-art is-rows"><table class="sc-rows">${art.rows.map(([label, value], i) => `<tr${art.lit && i === art.rows.length - 1 ? ' class="is-lit"' : ''}><th>${esc(label)}</th><td>${esc(value)}</td></tr>`).join('')}</table></div>`;
+  return `<div class="sc-art is-rows"><table class="sc-rows${art.rows[0].length > 2 ? ' is-wide-rows' : ''}">${art.head ? `<tr class="is-head">${art.head.map((h, i) => (i && !h ? '' : `<th${art.head[1] ? '' : ' colspan="2"'}>${esc(h)}</th>`)).join('')}</tr>` : ''}${art.rows.map(([label, ...values], i) => `<tr${art.lit && i === art.rows.length - 1 ? ' class="is-lit"' : ''}><th>${esc(label)}</th>${values.map((value) => `<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 }
 
 /** The card's HTML with a {{STYLE}} placeholder, so the hash does not depend on where the checkout is. */
@@ -275,7 +329,7 @@ function cardHtml(card) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><style>{{STYLE}}</style></head>
 <body>
-<div class="sc night is-wide is-title${card.art ? '' : ' is-bare'}">
+<div class="sc night is-wide is-title${card.art ? '' : ' is-bare'}${['crowd', 'routes', 'thumbs'].includes(card.art?.kind) ? ' is-strip' : ''}">
 <div class="sc-txt"><p class="sc-k">${esc(card.eyebrow)}</p><div class="sc-tt"><h1 class="sc-t">${titleHtml(card)}</h1>${card.line ? `<p class="sc-l">${esc(card.line)}</p>` : ''}</div></div>
 ${card.art ? artHtml(card.art) : ''}
 <div class="sc-foot"><span class="sc-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>Pace Notes</b><span class="sc-url">${esc(HOST + card.page)}</span></div>

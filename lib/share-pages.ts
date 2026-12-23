@@ -184,7 +184,7 @@ export const resultsShareCards = () => [...resultsPages().keys()].map((slug) => 
 /**
  * The "From the half" cards: the finding of /half or of the story from half to full, in the one portrait design
  * (December 22, 2026: they kept the earlier card). A card stands under its words' guard (lib/charts/text/half.ts), and a
- * card of records linked by name keeps both chips and says so in its sentence (AGENTS rule 4).
+ * card of records linked by name keeps both scope labels and says so in its sentence (AGENTS rule 4).
  */
 export function halfShareCards(): { slug: string; files: string[]; card: ShareCardModel | null }[] {
   if (!halfPublished('cards.json')) return [];
@@ -194,7 +194,7 @@ export function halfShareCards(): { slug: string; files: string[]; card: ShareCa
     const words = halfCardWords(given, docs), said = accentSentence(words.headline), tall = `/charts/cards/${given.slug}.png`;
     const wide = given.slug === 'half-under-2' ? '/og/pages/half.png' : null, files = wide ? [wide, tall] : [tall];
     if (!words.guard || !said) return { slug: given.slug, files, card: null };
-    const base = { id: `cards/${given.slug}`, page: words.page, kicker: words.theme, chips: [words.chip, words.distance].filter((c): c is string => !!c), wide, tall };
+    const base = { id: `cards/${given.slug}`, page: words.page, kicker: words.theme, chips: [words.distance, words.chip].filter((c): c is string => !!c), wide, tall };
     if (given.slug === 'half-under-2') {
       const { lo, counts } = field.minutes, bins = crowd(counts, lo, lo, lo + Math.floor(counts.length / 5) * 5, (m) => m < 120);
       return { slug: given.slug, files, card: { ...base, kicker: 'The half marathon', figure: { big: said.accent }, sentence: 'of half marathon finishes came in under 2:00.',
