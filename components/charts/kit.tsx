@@ -33,6 +33,8 @@ export const widthOf = (ctx: Ctx) => ctx.w ?? W;
 
 /** Whether a drawing is a portrait share card's: the canvas of 340 units or more across the card's full width. */
 export const isTall = (ctx: Ctx) => !ctx.page && !!ctx.fit && widthOf(ctx) >= 340;
+/** Whether a drawing is a wide share card's: the narrow canvas in a frame tall enough for large bars. */
+export const isWideCard = (ctx: Ctx) => !ctx.page && widthOf(ctx) < 340 && (ctx.fit ?? 0) >= 150;
 
 /** A value between bounds. */
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

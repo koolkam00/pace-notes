@@ -397,7 +397,11 @@ for (const file of ['app/tools/compare/page.tsx', 'components/tools/CompareFinis
   // where the sentence stands in the figure's place; that sentence is the image's too, and its door is the half marathon's.
   assert.match(component, /const pair = Boolean\(s && !none && \(quicker \|\| slower\) && !\[quicker, slower\]\.every\(\(n\) => !n \|\| samePct\(n\.pct, s\.pct\)\)\);/, 'The pair is left out when it repeats the figure');
   assert.match(component, /return at\.faster && at\.slower \? \{ minute: m, pct: at\.pct \} : null;/, 'No neighbour at a time with every finish on one side');
-  assert.match(component, /title: TITLE, kicker, none,/); assert.match(component, /\{none \? <Link className="cmp-door" href="\/half">/);
+  // 2026-12-23 (review round 5): the image is the shared portrait card, whose sentence follows the figure and so states the
+  // compared time itself (the kicker over the figure said it before); its foot is the tool's address, without the typed time.
+  assert.match(component, /title: TITLE, time: clock\(minute\), none,/); assert.match(component, /sentence: `\$\{of\.slice\(0, -1\)\} were slower than \$\{clock\(minute\)\}\.`/);
+  assert.match(fs.readFileSync(path.join(root, 'lib/tools/compare-image.ts'), 'utf8'), /const ADDRESS = 'splithappens\.run\/tools\/compare';/);
+  assert.match(component, /\{none \? <Link className="cmp-door" href="\/half">/);
   assert.ok(!/trackAnalytics|posthog/i.test(component), 'The page sends no event of its own');
   // Review round 1 (2026-12-19): a race with no age band says so in the age choice's place; the picture is a slider
   // whose value text is the answer; the image is made in the browser by a module the page loads on the first press and

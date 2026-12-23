@@ -175,6 +175,16 @@ for (const { slug, card } of pages.resultsShareCards()) {
   if (card.art && years.length < 3) problems.push(`race ${slug}: its card draws ${years.length} years, under the floor of 3`);
   report(`race ${slug}`, faults({ ...card, linked: false, said: String(last.year), values: {} }));
 }
+// 2026-12-23: a card may name its race without the title sponsor (CARD_RACE_NAME): the short name is words of the
+// registry's own name, in their order, for a race that has a card, so it can never name another race.
+{
+  const full = new Map(read('public/data/races/pages.json').pages.filter((p) => p.page === 'results').map((p) => [p.slug, p.name]));
+  for (const [slug, short] of Object.entries(pages.CARD_RACE_NAME)) {
+    const words = (full.get(slug) ?? '').split(/\s+/);
+    let at = 0;
+    if (!full.has(slug) || !short.split(' ').every((w) => { const i = words.indexOf(w, at); at = i + 1; return i >= 0; }) || short.split(' ').length >= words.length) problems.push(`race ${slug}: its card's short name "${short}" is not words of its own name`);
+  }
+}
 const field = read('public/data/half/field.json');
 for (const { slug, card } of pages.halfShareCards()) {
   if (!card) continue;
