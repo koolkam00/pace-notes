@@ -207,10 +207,12 @@
 .course-table-wrap { position: relative; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .course-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* A wide table shows an edge at the right while it has more to scroll to: a shade fixed to the region's edge, and a
-   cover of paper that rides at the table's own end and hides the shade once the reader gets there. No script. */
+   cover of paper that rides at the table's own end and hides the shade once the reader gets there. No script. The cover
+   overlaps the shade by a pixel at both ends: rounded to device pixels it fell one row short, a 12 px hairline over the
+   first table (December 23, 2026, review round 5). */
 .course-numbers .course-table-wrap {
   background:
-    linear-gradient(to left, var(--paper) 40%, transparent) 100% 0 / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--paper) 40%, transparent) 100% -1px / 32px calc(100% + 2px) no-repeat local,
     linear-gradient(to left, var(--rule-strong), transparent) 100% 0 / 12px 100% no-repeat scroll;
 }
 .course-table { border-collapse: collapse; font-family: var(--sans); font-size: .875rem; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -412,7 +414,6 @@
 @supports selector(:has(*)) {
   @media (max-width: 599.98px) { .course-numbers .course-table-wrap:has(.is-lined) { background: none; } }
 }
-
 
 /* ---------- The top of a course page (components/course/CourseHero.tsx; the site-ten spec, section 7; December 19,
    2026): one night screen. The way back, the race, what the figures rest on, the reading, then the route instrument
