@@ -36,6 +36,8 @@ export interface TimeFieldProps {
   stepStart?: number;
   /** The noun in "Showing your last valid …" (default "result"). */
   result?: string;
+  /** The caller's own words for the message, in place of the shared one: a page that names the time it still shows. */
+  problemWords?: string;
   /** The format help under the field; it should match what the field takes. */
   hint?: ReactNode;
   /** A message from the caller about a time the field accepted (e.g. it does not agree with another field). */
@@ -93,7 +95,7 @@ export interface TimeFieldProps {
  *   range. They work from the time in use, so they also get a visitor out of text the field could not read.
  */
 export default function TimeField({
-  label, value, onChange, context, reader, min, max, step, stepStart, result, hint, error, format, formatRange,
+  label, value, onChange, context, reader, min, max, step, stepStart, result, problemWords, hint, error, format, formatRange,
   rejected = '', optional = false, solved = false, placeholder, id, large = false, autoFocus, className, inputRef, keypadHint = true, onProblem, onEditing,
   big = false, note, stepNames,
 }: TimeFieldProps) {
@@ -143,7 +145,7 @@ export default function TimeField({
   const usable = reading.problem === null || (optional && reading.problem === 'empty') || kept(reading.problem);
   // The goal field's message is the range alone, on one line: the answer under it already names the time it shows
   // (the site-ten spec, section 2; review of December 19, 2026).
-  const problem = usable ? null : timeProblem({ what: pace ? 'pace' : 'time', min, max, format: formatRange ?? show, result, kept: value !== null && !big });
+  const problem = usable ? null : problemWords ?? timeProblem({ what: pace ? 'pace' : 'time', min, max, format: formatRange ?? show, result, kept: value !== null && !big });
   const shown = problem !== null && own && (left || paused) ? problem : null;
   useEffect(() => { onProblem?.(shown); }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -200,7 +202,6 @@ export default function TimeField({
   if (big) {
     // One line under the figure, so nothing below it moves when the message comes and goes: the range alone. The card
     // under the field still shows the plan in use.
-    const line = shown ? timeProblem({ what: pace ? 'pace' : 'time', min, max, format: formatRange ?? show, result, kept: false }) : message;
     return (
       <div className={`goalfield${message ? ' is-invalid' : ''}${text.length > 5 ? ' is-long' : ''}${className ? ` ${className}` : ''}`}>
         <div className="goalfield-top"><label htmlFor={inputId}>{label}</label><span>{note ?? `${pace || context === 'short' ? '' : 'hours : '}minutes : seconds`}</span></div>
@@ -209,7 +210,7 @@ export default function TimeField({
           {input}
           {step ? <button type="button" aria-label={stepNames?.[1] ?? 'Slower'} aria-disabled={atEnd(1) || undefined} onClick={() => { if (!atEnd(1)) press(step); }}><span aria-hidden="true">+</span></button> : <span />}
         </div>
-        <p className="goalfield-hint" id={hintId}>{line ?? hint}</p>
+        <p className="goalfield-hint" id={hintId}>{message ?? hint}</p>
         <span className="sr-only" role="status">{shown ?? ''}</span>
       </div>
     );
