@@ -117,7 +117,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
 
   // Who runs
   'big-birthday-bulge': (v) => ({ figure: big(`${pct(n(v.lo))} to ${pct(n(v.hi))}`), sentence: 'more New York finishes at ages 40, 50, 60 and 70 than the average of the ages either side.' }),
-  'age-barely-shows-until-45': (v) => ({ sentence: `slower at 45 than at 25: the men’s median, ${six(v)}. By 65, ${Math.round(n(v.d2) / 60)} more.`, wide: { notes: [] },
+  'age-barely-shows-until-45': (v) => ({ sentence: `slower at 43–47 than at 23–27: the men’s median, ${six(v)}. By 63–67, ${Math.round(n(v.d2) / 60)} more.`, wide: { notes: [] },
     // Each stretch of the men's line has its minutes right under itself, clear of the axis; the value labels stand in a
     // gutter on a card, so the room the page keeps for them at the left goes to the lines.
     plot: (spec) => (spec.form === 'lines' ? { ...spec, x: { ...spec.x, min: 19 }, y: { ...spec.y, min: 12300 }, notes: spec.notes?.map((note, i) => ({ ...note, text: '{v}', anchor: 'middle', dx: 0, ...(i === 0 ? { x: 35, dy: 23 } : { x: 61, y: 14850, dy: 0 }) })) } : spec) }),
@@ -141,7 +141,7 @@ export const CHART_CARD_TEXT: Record<string, (v: V) => ChartCardWords> = {
   // Over the years
   'sub-3-went-mainstream': () => ({ sentence: 'as large a share of men’s finishes under 3:00 in 2022–25 as in 2013–19, at the median big race.' }),
   'slowdowns-run-in-streaks': (v) => ({ sentence: 'of fourth finishes had a sustained slowdown after three with one, in records linked by name.' }),
-  'place-in-the-field-sticks': () => ({ sentence: 'of finishes in the quickest fifth were followed by another there, in records linked by name.' }),
+  'place-in-the-field-sticks': () => ({ sentence: 'of next finishes after one in the quickest fifth were there again, in records linked by name.' }),
   'fields-halved-in-2021': (v) => ({ sentence: `as many finishes in New York in 2021 as in 2019. In ${n(v.ny_year)}, ${pct(n(v.ny_latest))}.`, wide: { xTicks: [1] } }),
   'even-pacing-rose-since-2019': (v) => ({ sentence: `of Amsterdam’s finishes kept an even pace in 2022–25, up from ${pct(n(v.a0))} in 2013–19.` }),
   'quicker-every-time': () => ({ sentence: 'as often as a random order would give: five finishes in a row, each quicker, in records linked by name.' }),
