@@ -311,13 +311,15 @@
 .place-shift .ps-row { display: grid; gap: 6px; }
 .place-shift .ps-label { font-size: var(--t-small); line-height: 1.3; color: var(--ink-2); }
 .place-shift .ps-track { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
-/* The longest bar takes the row less 4rem, so its share always fits beside it at any width; none is under 12 px. */
-.place-shift .ps-bar { flex: none; width: max(12px, calc((100% - 4rem) * var(--f, 0))); height: 22px; }
+/* The longest bar takes the row less 5rem (a five-figure count), so its share always fits beside it at any width; none is under 12 px. */
+.place-shift .ps-bar { flex: none; width: max(12px, calc((100% - 5rem) * var(--f, 0))); height: 22px; }
 .place-shift .ps-bar.is-signal { background: var(--signal); }
 .place-shift .ps-bar.is-ink { background: var(--ink); }
 .place-shift .ps-value { font-size: 1.0625rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
 @media (min-width: 600px) {
   .place-shift .ps-row { grid-template-columns: 11rem minmax(0, 1fr); align-items: center; gap: var(--s-4); }
+  /* In an opener the chart has half the column and two short names. */
+  .story-hero-beat .place-shift .ps-row { grid-template-columns: 5.5rem minmax(0, 1fr); }
 }
 
 /* The courses named on the bundle (the slowest 5K elsewhere) knock the 27 faint lines out wider than a plain label's

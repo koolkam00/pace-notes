@@ -54,7 +54,7 @@ type Props = {
   curveLabel?: { x: number; text: string };
   /** A still chart's readout above the plot (the finding's figures), when it has no scrub. */
   readout?: ReadoutProps;
-  /** The ratio lens's 1× line named ("1×", beside the gridline's "1.5× the curve"), at its right end. */
+  /** The ratio lens's 1× line named ("1×", beside the gridline's "1.5× the curve"), past its right end. */
   ratioBase?: string;
 };
 
@@ -108,9 +108,10 @@ export default function Histogram({ bins, curve, marks = [], reading, ticks, lab
         </svg>
         {marks.filter((m) => m !== reading).map((m) => col(m, 'm-ink'))}
         {reading !== undefined ? col(reading, 'm-signal is-reading') : null}
-        {/* The base's name at the right end of its line, over the last few, short bars (December 22, 2026: placed by
-            its clearance of the towers it stood among them). */}
-        <RefLine y={ry(1)} label={ratioBase} side="right" />
+        {/* The base's name past the right end of its line, in the page's margin, where no tower stands (December 23, 2026:
+            over its last bars it was printed across them). */}
+        <RefLine y={ry(1)} />
+        {ratioBase ? <text className="tick" x="100%" y={pc(ry(1))} dx={3} dy={4} textAnchor="start">{ratioBase}</text> : null}
       </g>
     );
   }

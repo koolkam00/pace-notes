@@ -67,7 +67,7 @@ export default function RaceToRaceBody() {
           ? <>races where runners whose <Link href={LINKED_HREF} className="term-link">records are linked by name</Link> finished faster than at the other races of the same years</>
           : undefined}
         sentence={faster.guard ? undefined : <Say nugget={faster} />}
-        instrument={faster.guard ? <ShareBar segments={segments} labels="each" label={`Of ${count(v.readings)} races: ${segments.map((s) => `${s.label.toLowerCase()} ${s.display}`).join(', ')}.`} /> : undefined} />
+        instrument={faster.guard ? <ShareBar segments={segments} labels="starts" label={`Of ${count(v.readings)} races: ${segments.map((s) => `${s.label.toLowerCase()} ${s.display}`).join(', ')}.`} /> : undefined} />
 
       <Beat id="races" track="chapter-1" label="Every race" title="Every race, against the other races of its years"
         dek="Not a ranking, and not a time converter. Minus is faster; races in alphabetical order.">

@@ -264,6 +264,13 @@
 .viz-frame.share-bar .share-bar-each > .is-lead { justify-content: center; font-weight: 600; color: var(--signal-ink); }
 .viz-frame.share-bar .share-bar-each > span > span { flex: none; white-space: nowrap; }
 .viz-frame.share-bar .share-bar-each b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+/* Every name from its own segment's left edge, wrapping there. Under 340 px, lines of their own. */
+.viz-frame.share-bar.is-starts .share-bar-each > span, .viz-frame.share-bar.is-starts .share-bar-each > .is-lead { justify-content: flex-start; }
+.viz-frame.share-bar.is-starts .share-bar-each > span > span { flex: 0 1 auto; white-space: normal; }
+@container (max-width: 339.98px) {
+  .viz-frame.share-bar.is-starts .share-bar-each { display: grid; }
+  .viz-frame.share-bar.is-starts .share-bar-each b { display: inline; margin-left: 6px; }
+}
 /* A plot under 320 px (a small phone, or 200% zoom): the names as lines of their own. */
 @container (max-width: 319.98px) {
   .viz-frame.share-bar .share-bar-each { display: grid; }
