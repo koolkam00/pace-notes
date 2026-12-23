@@ -192,7 +192,8 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     const points = bands.map((b) => [(b.age_from + Math.min(b.age_to, b.age_from + 4)) / 2, b.median_pct_per_year / 100] as [number, number]);
     const at = (v(n, 'age_from') + v(n, 'age_to')) / 2;
     return {
-      sentence: 'a year is how much slower the typical next marathon was at ages 50 to 54, in records linked by name.',
+      figure: { big: `${n.figure!.value}${(n.figure!.unit ?? '').trim()}`, small: 'slower' },
+      sentence: 'each year: the typical next marathon at ages 50 to 54, in records linked by name.',
       art: chart('How much slower a year the next recorded marathon was, by age', {
         form: 'lines',
         series: [{ label: 'All ages', points, tone: 'ink', dots: true, labelAt: 'none' }, { label: 'Ages 50 to 54', points: points.filter(([x]) => x === at), tone: 'signal', dots: true, labelAt: 'none' }],

@@ -109,8 +109,6 @@ export default function CityPage({ params }: { params: { city: string } }) {
     <div className="course-page">
       <JsonLd data={pageCrumbs(`/courses/${params.city}`, page.race, { parents: [['Courses', '/courses']] })} />
       <CourseHero page={page} />
-      {/* The course's share row (the site-ten spec, section 6), directly under the panel it shares: route, climb, share. */}
-      <SharePanel path={`/courses/${page.slug}`} title={`${page.race} | Pace Notes`} label="Share this course" />
       {/* The contents row only where it saves scrolling: four sections or more (round 6: three chips over a three-section
           page were chrome a single scroll does without). */}
       {sections.length >= 4 ? <CourseToc sections={sections} /> : null}

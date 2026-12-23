@@ -8,7 +8,7 @@ import type { ShapeNeighbour } from '@/lib/course-page';
  * pace 5K by 5K over this course's in grey, one height scale for all of them, so the row shows what the heading says (until
  * December 22, 2026 it printed the course's sustained slowdowns, another measure; the site-ten review, round 3), then the end strip every page closes on (the way back, "All courses", and "Was this useful?"), in the
  * #other-courses section that keeps the page's `related` id. The page's share row stood here until December 23, 2026, about
- * 5,000 px down; it is under the page's first panel now (SharePanel; the site-ten review, round 4). A course without neighbours (fewer than five editions, a
+ * 5,000 px down; it is in the page's first panel now (CourseHero; the site-ten review, rounds 4 and 5). A course without neighbours (fewer than five editions, a
  * results page, a page that lists its editions) has the strip alone. Until December 22, 2026 it closed on the next chapter's
  * card, which sent a reader comparing races into a chapter on weather (the site-ten review, round 2); the three names were
  * a sentence at the end of #pacing.

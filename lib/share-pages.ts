@@ -160,6 +160,18 @@ const verified = (e: RaceEdition): e is RaceEdition & { median_s: number; finish
 /** The fewest years the drawing needs (AGENTS rule 13), as RESULTS_LINE_MIN on the page. */
 export const RESULTS_CARD_YEARS = 3;
 
+/**
+ * The race's name on its card, where the registry's name opens on a title sponsor or runs past two lines at the card's
+ * size ("University of Michigan Health-West Grand Rapids Marathon" took four). Reviewed by hand on December 23, 2026;
+ * shown on the card alone, the page and the data keep the registry's name. scripts/verify-share.cjs holds each to words of
+ * the registry's name, in their order, and to a race that has a results page.
+ */
+export const CARD_RACE_NAME: Record<string, string> = {
+  'big-cottonwood': 'Big Cottonwood Marathon', 'blue-nose': 'Blue Nose Marathon', 'grand-rapids': 'Grand Rapids Marathon', 'kansas-city': 'Kansas City Marathon',
+  'levis-quebec': 'Marathon Lévis-Québec', 'niagara-falls': 'Niagara Falls Marathon', okanagan: 'Okanagan Marathon', quebec: 'Marathon de Québec',
+  'queen-city': 'Queen City Marathon', 'twin-cities': 'Twin Cities Marathon', vancouver: 'Vancouver Marathon',
+};
+
 /** A race with finish times alone: its latest verified year's median, or null with no such year. */
 export function resultsShareCard(slug: string): ShareCardModel | null {
   const race = raceFile(slug), years = race.editions.filter(verified).sort((a, b) => a.year - b.year), last = years[years.length - 1];
@@ -170,7 +182,7 @@ export function resultsShareCard(slug: string): ShareCardModel | null {
   const s = years.map((e) => e.median_s), pad = Math.max(600, (Math.max(...s) - Math.min(...s)) * 0.6), min = Math.min(...s) - pad, max = Math.max(...s) + pad;
   const ticks = Array.from({ length: 60 }, (_, i) => i * 900).filter((t) => t > min + pad * 0.2 && t < max - pad * 0.2);
   return {
-    id: `courses/${slug}`, page: `/courses/${slug}`, kicker: null, name: raceDisplayName(race), figure: { big: at(last.median_s) }, sentence: `was the median finish in ${last.year}.`, chips: [],
+    id: `courses/${slug}`, page: `/courses/${slug}`, kicker: null, name: CARD_RACE_NAME[slug] ?? raceDisplayName(race), figure: { big: at(last.median_s) }, sentence: `was the median finish in ${last.year}.`, chips: [],
     art: lined ? chart(`Median finish by year, ${years[0].year} to ${last.year}`, {
       form: 'lines',
       series: [{ label: 'Median finish', points: years.map((e) => [e.year, e.median_s]), tone: 'ink2', dots: true, labelAt: 'none' }, { label: at(last.median_s), points: [[last.year, last.median_s]], tone: 'signal', dots: true }],
