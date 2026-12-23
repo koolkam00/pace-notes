@@ -365,7 +365,7 @@
 .page-acts { display: grid; grid-template-columns: minmax(0, 1fr); max-width: var(--measure-figure); margin-top: var(--s-4); }
 .page-acts > .is-lone { grid-area: 1 / 1; justify-self: end; z-index: 1; }
 .page-acts > .frame-act { margin-top: 0; }
-.page-acts > .frame-act:has(~ .is-lone) { border-bottom: 1px solid var(--rule); }
+@supports selector(:has(a)) { .page-acts > .frame-act:has(~ .is-lone) { border-bottom: 1px solid var(--rule); } }
 .page-acts > .share-row:first-child { justify-self: stretch; }
 .frame-act .arrow-icon { flex: none; margin-left: 8px; color: var(--ink-3); }
 .frame-act:hover .arrow-icon { color: var(--ink); }
@@ -468,6 +468,16 @@
   .frame-act .frame-glyph { margin-left: 10px; }
   .page-acts > .frame-act, .page-acts > .frame-act ~ .share-row { grid-area: 1 / 1; }
   .cframe-wrap > .frame-table { grid-column: 2; grid-row: 5; }
+}
+/* An analysis's table folds inside its answer, so its row and the verbs are two elements; from 900 px, while the fold is
+   closed, they still read as one row, as everywhere else. Open, the verbs stand under the table. */
+@supports selector(:has(a)) {
+  @media (min-width: 900px) {
+    .analysis-hero:has(> .reading details.values):not(:has(> .reading details[open])) .values { border-bottom: 1px solid var(--rule); }
+    .analysis-hero:has(> .reading details.values):not(:has(> .reading details[open])) .values > summary { min-height: 52px; justify-content: start; gap: 10px; }
+    .analysis-hero:has(> .reading details.values):not(:has(> .reading details[open])) > .page-acts { margin-top: -54px; pointer-events: none; }
+    .analysis-hero:has(> .reading details.values):not(:has(> .reading details[open])) > .page-acts > .share-row { justify-self: end; border-color: transparent; pointer-events: auto; }
+  }
 }
 @media (min-width: 1180px) { .cframe-title { font-size: 2.25rem; } }
 /* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */
