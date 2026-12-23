@@ -5,13 +5,11 @@ import { EditionKey, editionKey, RowTags, rowHasTags } from '@/components/course
 import HowLink from '@/components/ui/HowLink';
 import CourseOthers from '@/components/course/CourseOthers';
 import CourseBack from '@/components/course/CourseBack';
-import { hasLinkedYears, LinkedYearCell, LinkedYearHead, LinkedYearNote } from './LinkedYear';
 import EditionLine from '@/components/course/EditionLine';
-import { CourseSection, CourseTable, Fact, Said } from '@/components/course/Fact';
+import { CourseSection, CourseTable, Fact, keptHyphens, Said } from '@/components/course/Fact';
 import { howWeKnowOf } from '@/lib/chapters';
 import { clock, count, finishMinute } from '@/lib/course-page';
 import { getNugget } from '@/lib/nuggets';
-import { readingYears } from '@/lib/nuggets/courses';
 import { JsonLd, pageCrumbs } from '@/lib/seo';
 import { placeOf, raceFile } from '@/lib/races-server';
 import { raceDisplayName, type RacePage } from '@/lib/races-types';
@@ -39,6 +37,11 @@ export const RESULTS_LINE_MIN = 3;
  * Review round 3 (December 22, 2026): the tier the reading's years share is said once, as its badge in the meta line; the
  * edition table has one count column (a year without finish times prints its recorded results, marked "recorded": where
  * a year has both, they are the same number) and stays a three-column table on a phone.
+ *
+ * December 23, 2026 (the finishing pass): the tier's badge stands under the title only where every listed edition carries
+ * that tier (it had stood under "44 editions" of which 36 are not verified); a label the hero says of every year is not said
+ * again over the table; the Status column stands only where some row has a label of its own; and the linked runners' column
+ * is gone ("Fast year" beside a median that seemed to deny it): those readings are the story's on fast and slow years.
  */
 
 export default function ResultsPage({ page }: { page: RacePage }) {
@@ -57,12 +60,9 @@ export default function ResultsPage({ page }: { page: RacePage }) {
   const opened = [...medians].reverse().find((e) => finishMinute(e.median_s) !== (reading.guard ? reading.figure?.value : undefined)) ?? latest;
   const lined = medians.length >= RESULTS_LINE_MIN;
   const finishTimesOnly = page.with_checkpoint_times === 0;
-  // The one tier the reading's years share (none where they differ: each year's own label is in the table).
-  const used = readingYears(race);
-  const tier = reading.guard && !(used.verified && used.weaker) ? (used.weaker ? 'stamped_weaker_source' : 'stamped') : null;
+  // The one tier every listed edition carries (none where they differ: each year's own label is in the table).
+  const tier = reading.guard && shown.every((e) => e.tier === shown[0].tier) ? shown[0].tier : null;
   const how = howWeKnowOf(`/courses/${page.slug}`);
-  // The year's verdict for linked runners, a column only where some year has one.
-  const linked = hasLinkedYears(city, shown.map((e) => e.year));
   // The table lists the editions newest year first (lead decision D54, second review E4, November 20, 2026): a long
   // series no longer opens on decades of early years with recorded results but no figures. The line above keeps its
   // years in order; nothing else on the page depends on the rows' order.
@@ -70,6 +70,7 @@ export default function ResultsPage({ page }: { page: RacePage }) {
   // A label true of most editions is said once, above the table, with the years it is not true of (lead decisions D48, D53).
   const rows = listed.map((e) => ({ year: e.year, tier: e.tier, splitTier: e.split_tier, timing: e.timing }));
   const key = editionKey(rows);
+  const status = rows.some((r) => rowHasTags(r, key));
   return (
     <div className="course-page results-page" data-race-page="results">
       <JsonLd data={pageCrumbs(`/courses/${page.slug}`, name, { parents: [['Courses', '/courses']] })} />
@@ -97,29 +98,27 @@ export default function ResultsPage({ page }: { page: RacePage }) {
           <div className="course-top-actions"><Button href="/tools/plan" block>Plan any marathon</Button></div>
         </div>
       </section>
-      <CourseSection id="editions" beat="Editions" title={`${name}, edition by edition`}>
-        <EditionKey model={key} />
+      <CourseSection id="editions" beat="Editions" title={keptHyphens(`${name}, edition by edition`)}>
+        <EditionKey model={key} said={{ tier: tier !== null, split: finishTimesOnly }} />
         {/* On a phone it keeps three columns (year, median finish, finishes), the middle half on a line under the median. */}
-        <CourseTable id="results-editions-caption" caption={`${name}: each edition, the status of its results and its finish times`} captionHidden className="is-three">
+        <CourseTable id="results-editions-caption" caption={`${name}: each edition, ${status ? 'the status of its results and ' : ''}its finish times`} captionHidden className="is-three">
           <thead>
-            <tr><th scope="col">Year</th><th scope="col" className="is-text">Status</th><th scope="col" className="is-median">Median finish</th><th scope="col" className="is-half">Middle half</th><th scope="col" className="is-count">Finishes</th>{linked ? <LinkedYearHead /> : null}</tr>
+            <tr><th scope="col">Year</th>{status ? <th scope="col" className="is-text">Status</th> : null}<th scope="col" className="is-median">Median finish</th><th scope="col" className="is-half">Middle half</th><th scope="col" className="is-count">Finishes</th></tr>
           </thead>
           <tbody>
             {listed.map((e, i) => (
               <tr key={e.year} data-edition={e.year}>
                 <th scope="row">{e.year}</th>
                 {/* The edition's labels from the shared module: its tier, "Finish times only" and "Gun times" where they apply. */}
-                <td className="is-text edition-status" data-empty={rowHasTags(rows[i], key) ? undefined : ''}><RowTags row={rows[i]} model={key} /></td>
+                {status ? <td className="is-text edition-status" data-empty={rowHasTags(rows[i], key) ? undefined : ''}><RowTags row={rows[i]} model={key} /></td> : null}
                 <td className="is-median">{typeof e.median_s === 'number' ? <Fact k={`rm@${e.year}`} v={e.median_s}>{clock(e.median_s)}</Fact> : '—'}</td>
                 <td className="is-half" data-empty={typeof e.p25_s === 'number' && typeof e.p75_s === 'number' ? undefined : ''}>{typeof e.p25_s === 'number' && typeof e.p75_s === 'number'
                   ? <span className="nowrap"><Fact k={`rq1@${e.year}`} v={e.p25_s}>{clock(e.p25_s)}</Fact>–<Fact k={`rq3@${e.year}`} v={e.p75_s}>{clock(e.p75_s)}</Fact></span> : '—'}</td>
                 <td className="is-count">{typeof e.finishes === 'number' ? <Fact k={`rf@${e.year}`} v={e.finishes}>{count(e.finishes)}</Fact> : <><Fact k={`rr@${e.year}`} v={e.results}>{count(e.results)}</Fact> <small>recorded</small></>}</td>
-                {linked ? <LinkedYearCell label={city} year={e.year} /> : null}
               </tr>
             ))}
           </tbody>
         </CourseTable>
-        {linked ? <LinkedYearNote /> : null}
         {how ? <HowLink href={how} /> : null}
       </CourseSection>
       <section id="find" tabIndex={-1} className="course-beat results-ways" aria-labelledby="find-title" data-beat="Find" data-track-section="cta">

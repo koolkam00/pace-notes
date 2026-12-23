@@ -50,7 +50,7 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
           <h1 className="course-title t-title">{race}</h1>
           {/* The editions are the counted ones (their finishes are these); years with results that are not counted are named
               under #slowdown's strip. One line on a phone since December 22, 2026: the years never part. */}
-          <p className="hero-dek">{finishes}{s.editions === 1 ? 'one edition' : `${s.editions} editions`}, <span className="nowrap">{span}</span></p>
+          <p className="hero-dek">{finishes}{s.editions === 1 ? (finishes ? 'one edition' : 'One edition') : `${s.editions} editions`}, <span className="nowrap">{span}</span></p>
         </div>
         <div className="course-hero-figure">
           {reading.figure ? <BigNumber value={reading.figure.value} unit={reading.figure.unit} sr={reading.figure.sr} size="l" tone="night" /> : null}

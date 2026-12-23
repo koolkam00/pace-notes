@@ -4,7 +4,9 @@ import { chartWords } from '@/lib/charts/registry';
 import { CATALOG, getChartsManifest, readChart } from '@/lib/charts-server';
 import { HalfCardsDetail } from './MethodsHalf';
 
-const WEIGHTING = { pooled: 'Finishes pooled across editions.', 'editions-equal': 'Each edition counted equally.', pairs: 'Pairs of linked records, one pair per consecutive race.' } as const;
+// A `pairs` chart adds no line: its own method says how its pairs are made (December 23, 2026: one sentence about linked
+// records stood on charts that link none).
+const WEIGHTING = { pooled: ' Finishes pooled across editions.', 'editions-equal': ' Each edition counted equally.', pairs: '' } as const;
 
 /**
  * The Top 100 charts' methods (/charts shows the findings only): the rules every chart keeps, then each chart's own
@@ -21,7 +23,7 @@ export default function MethodsCharts() {
         const file = readChart(c.slug);
         return (
           <Detail key={c.slug} title={`No. ${c.number}: ${chartWords(c, file).title}`}>
-            <p>{file.method} {WEIGHTING[file.weighting]}</p>
+            <p>{file.method}{WEIGHTING[file.weighting]}</p>
           </Detail>
         );
       })}

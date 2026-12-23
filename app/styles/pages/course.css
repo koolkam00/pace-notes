@@ -94,7 +94,8 @@
 /* In a narrow column each type is two lines: its name, its shape in words and the two shares, then the track the full width, so a
    point is as wide as it can be; the two courses' names stand over them, each with its dot. */
 .types-head { display: grid; grid-template-columns: minmax(0, 1fr) 5.75rem; text-align: right; margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
-.types-head .is-here { font-weight: 600; color: var(--ink); }
+/* A name longer than its column runs left into the free space, never over two lines (December 23, 2026). */
+.types-head .is-here { justify-self: end; white-space: nowrap; font-weight: 600; color: var(--ink); }
 .types-head span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--mark-quiet); }
 .types-head .is-here::before { width: 12px; height: 12px; background: var(--ink); vertical-align: -1px; }
 .viz-frame.course-types .dumbbell-rows { display: block; }
@@ -103,7 +104,7 @@
 .viz-frame.course-types .dumbbell-track { grid-column: 1 / -1; grid-row: 2; height: 28px; }
 .viz-frame.course-types .dumbbell-value { font-size: 1.0625rem; }
 .viz-frame.course-types .dumbbell-value.is-else { font-weight: 500; color: var(--ink-3); }
-.course-table .is-count small { font-size: var(--t-label); color: var(--ink-3); }
+.course-table .is-count small { display: block; font-size: var(--t-label); color: var(--ink-3); }
 .course-types .dumbbell-label small { display: block; font-size: var(--t-label); font-weight: 400; color: var(--ink-3); }
 /* One line from 480 px of the chart's own column, so the 7fr column of a 900 px screen keeps two (December 23, 2026). */
 @container (min-width: 480px) {
@@ -342,6 +343,20 @@
    row clear of the next row's. */
 .course-table td.is-text { text-align: left; }
 .course-table td.is-text .tier-tags { flex-wrap: nowrap; width: max-content; }
+/* On a results page two labels stack in a narrow cell, so the finishes at the table's right edge are never cut (December 23, 2026). */
+.results-page .course-table td.is-text .tier-tags { flex-wrap: wrap; width: auto; max-width: 170px; }
+.results-page .course-table td.is-text :is(.tier-badge, .tier-chip) { white-space: nowrap; }
+/* Stacked labels keep their 44 px reach clear of the rows above and below. */
+@media (min-width: 600px) {
+  .results-page td.edition-status .tier-tags > :first-child:not(:last-child) { margin-top: 5px; }
+  .results-page td.edition-status .tier-tags > :last-child:not(:first-child) { margin-bottom: 5px; }
+}
+/* Between the phone's stacked rows and the wide page a course's edition table wraps its labels too, inside its box. */
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .course-numbers .course-table td.edition-status .tier-tags { flex-wrap: wrap; width: auto; }
+  .course-numbers td.edition-status .tier-tags > :first-child:not(:last-child) { margin-top: 5px; }
+  .course-numbers td.edition-status .tier-tags > :last-child:not(:first-child) { margin-bottom: 5px; }
+}
 /* At the narrowest phone the sticky year column would sit over the first label of a row as the table scrolls, taking its
    44 px reach: the column scrolls with the table there. */
 @media (max-width: 299.98px) {
@@ -397,21 +412,17 @@
   .course-table.is-three tbody th { grid-area: 1 / 1; font-weight: 600; }
   .course-table.is-three .is-median { grid-area: 1 / 2; }
   .course-table.is-three .is-count { grid-area: 1 / 3; }
-  .course-table.is-three .is-count small { display: block; }
-  .course-table.is-three td.edition-status { grid-area: 2 / 1; margin-top: 4px; }
+  /* The labels take the row's whole width under the figures, so two share a line (December 23, 2026). */
+  .course-table.is-three td.edition-status { grid-area: 3 / 1 / auto / -1; margin-top: 4px; }
   .course-table.is-three td.is-half { grid-area: 2 / 2; align-self: start; margin-top: 4px; font-size: var(--t-label); color: var(--ink-3); }
-  .course-table.is-three td.linked-year { grid-area: 3 / 1 / auto / -1; margin-top: 4px; }
-  .course-table.is-three td.linked-year[data-empty] { display: none; }
-  .course-table.is-three td.is-half[data-empty], .course-table.is-three td.edition-status[data-empty] { visibility: hidden; margin: 0; line-height: 0; }
-  .course-table.is-three td.edition-status .tier-tags { flex-wrap: wrap; width: auto; }
+  .course-table.is-three td.is-half[data-empty], .course-table.is-three td.edition-status[data-empty] { display: none; }
+  .results-page .course-table.is-three td.edition-status .tier-tags { max-width: 100%; }
 }
 /* At 200% zoom the three columns are as wide as their figures, and the labels and the middle half take lines of their own. */
 @media (max-width: 299.98px) {
   .course-table.is-three tr { grid-template-columns: 2.75rem minmax(0, 1fr) auto; column-gap: var(--s-2); }
   .course-table.is-three td.edition-status { grid-area: 2 / 1 / auto / -1; }
   .results-page .course-table.is-three td.is-half { grid-area: 3 / 1 / auto / -1; text-align: left; }
-  .course-table.is-three td.linked-year { grid-area: 4 / 1 / auto / -1; }
-  .course-table.is-three td.edition-status[data-empty] { display: none; }
 }
 /* The wrap's sideways-scroll hint goes where its table is stacked (a browser without :has() keeps the hint: harmless). */
 @supports selector(:has(*)) {

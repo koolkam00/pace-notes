@@ -33,7 +33,8 @@ const { renderToStaticMarkup } = require('react-dom/server');
 const { SelectedAnalysis, RunnerRecordDetails, RecordedDetails } = require('../components/RunnerSearch.tsx');
 const ProfileView = require('../components/runner/ProfileView.tsx').default;
 const { NoMatchNext, racesLine, countLine, oneName, SearchMore, NarrowForm, MatchRows, alikeRows, matchKey, filterRows } = require('../components/runner/SearchResults.tsx');
-const { listSummary, linkKey, profileNames } = require('../components/runner/ProfileView.tsx');
+const { listSummary, linkKey } = require('../components/runner/ProfileView.tsx');
+const { profileNames } = require('../components/runner/records.tsx');
 const { statusTag, linkSaid } = require('../components/runner/records.tsx');
 const tiers = require('../lib/tiers.ts');
 const h = React.createElement;
@@ -302,7 +303,11 @@ async function units() {
   assert.deepEqual(pick('prague half'), [[3, 4], [], 2]);
   const { tidyRace } = require('../components/runner/records.tsx');
   assert.deepEqual(['SHOUTED CITY MARATHON', 'MARATONA DI ROMA', 'EDP Lisbon', 'Lakeside presented by Example Bank', 'BMW Berlin', 'New York', '東京'].map(tidyRace), ['Shouted City Marathon', 'Maratona di Roma', 'EDP Lisbon', 'Lakeside', 'BMW Berlin', 'New York', '東京']);
-  ok(!/filter/.test((searchSource.match(/(?:history\.\w+State|trackAnalytics)\([^;]*;/g) || []).join('\n')), 'The race typed is in no history entry and no event');
+  // December 23, 2026: this tab's history entry holds the typed race with the search, so Back from an opened result finds
+  // the list as it was; it still reaches no event and (the history calls below) no address.
+  ok(!/filter/.test((searchSource.match(/trackAnalytics\([^;]*;/g) || []).join('\n')), 'The race typed is in no event');
+  // Cowtown's yearly titles are shown and sorted under one name; no other race's title changes.
+  assert.deepEqual(['45h The Cowtown Marathon, Half Marathon, Ultra & Healthy Hig Marathon Relay', '46th The Cowtown Marathon, Half Marathon & Ultra', 'Cowtown Half Marathon', '48th Colonial Half Marathon and 5K'].map(C.raceTitle), ['Cowtown Marathon', 'Cowtown Marathon', 'Cowtown Half Marathon', '48th Colonial Half Marathon and 5K']);
   // The press states: what the button lists, a refusal past the cap. December 19, 2026 (review round 1): no file size
   // and no "these words" on a button; a common word's count moved to the results' heading with the first-name field
   // under it (RunnerSearch), so SearchMore says neither.
@@ -401,9 +406,20 @@ async function units() {
   const source = fs.readFileSync(path.join(ROOT, 'components/RunnerSearch.tsx'), 'utf8');
   const client = fs.readFileSync(path.join(ROOT, 'lib/runner-search.ts'), 'utf8');
   assert.doesNotMatch(source, /searchParams\.(?:set|append)\(\s*['"]q['"]|[?&]q=\$\{|['"]q=['"]?\s*\+/, 'Never write the search text into the address');
-  const historyCalls = source.match(/history\.(?:push|replace)State\([^)]*\)/g) || [];
-  ok(historyCalls.some(call => call.startsWith('history.pushState')), 'A search adds a history entry');
-  for (const call of historyCalls) assert.match(call, /^history\.(?:push|replace)State\(\{ runnerQuery: value \}, '', (?:href|url\.pathname \+ url\.search \+ url\.hash)\)$/);
+  // December 23, 2026: an opened result, an opened report and "New search" have entries of their own, on the same address:
+  // every call is one of these, and none of them names an address but the two that write the search's own, without it.
+  const historyCalls = (source.match(/history\.(?:push|replace)State\(.*?, ''(?:, [^;]*?)?\)(?=;)/g) || []).sort();
+  assert.equal(historyCalls.length, (source.match(/history\.(?:push|replace)State\(/g) || []).length, 'Every history call is read');
+  assert.deepEqual(historyCalls, [
+    "history.pushState({ ...window.history.state, runnerOpen: matchKey(row) }, '')",
+    "history.pushState({ ...window.history.state, runnerReport: key }, '')",
+    "history.pushState({ runnerQuery: '' }, '')",
+    "history.pushState({ runnerQuery: value }, '', href)",
+    "history.replaceState({ ...window.history.state, runnerFilter: filter, runnerPage: page, runnerAllow: allow }, '')",
+    "history.replaceState({ runnerQuery: value }, '', href)",
+    "history.replaceState({ runnerQuery: value }, '', url.pathname + url.search + url.hash)",
+  ], 'What a history entry holds, and that no address holds it');
+  ok(/address\.searchParams\.delete\('q'\);\s*const href = unitHref\(address\.pathname/.test(source), 'The address written beside a search is the page\'s own');
   assert.match(source, /url\.searchParams\.delete\('q'\)/);
   for (const call of source.match(/trackAnalytics\([^;]*?\)(?=[;\s}])/g) || []) assert.match(call, /^trackAnalytics\('(runner_search_submitted|runner_search_completed|runner_profile_opened|race_comparison_opened)', \{/, call);
   assert.doesNotMatch(source.match(/trackAnalytics\([\s\S]*?\}\)/g).join('\n'), /query|searched|name|key|\.id\b|race\.|shard|position/, 'No name, key or record in an event');

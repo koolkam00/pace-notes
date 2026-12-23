@@ -225,6 +225,8 @@ if (process.argv.includes('--build')) {
   ok(/<form[^>]*class="home-door home-plan"[^>]*aria-label="Plan a race"/.test(main), 'the form is named by its label');
   ok(/<option value="all"[^>]*>Any course<\/option>/.test(main) && !/All courses/.test(whole), 'the course field opens on "Any course"');
   ok(!/keypad-hint/.test(main), 'the home form carries no keypad hint');
+  // December 23, 2026: Back brought back the course alone, beside a goal the visitor had not typed.
+  ok(/<form[^>]*class="home-door home-plan"[^>]*autoComplete="off"/i.test(main), 'the plan form restores neither field on Back');
   const goalField = (main.match(/<input\b[^>]*id="home-plan-goal"[^>]*>/) || [''])[0];
   ok(goalField.includes(`value="${figures.goal}"`), 'the goal field opens on the example goal');
   ok(!/Lock it in|second 20K/i.test(whole), 'no guess on the built page');
