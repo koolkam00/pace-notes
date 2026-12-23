@@ -353,9 +353,9 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
                 </>}
                 optionsOpen={Boolean(q.split) || overrun !== 0 || pacesLinked}
                 values={<>
-                  <Values id="pace-band-rows-values" how={banded ? how : undefined} caption={banded ? `Every marker on the band: terrain splits (timing points in bold) beside even pace for ${fmtGoal(goal)}` : `Every marker on the band: even-pace elapsed time for ${fmtGoal(goal)}`} count={rows.length}>
+                  <Values id="pace-band-rows-values" label="Clock time at every marker" how={banded ? how : undefined} caption={banded ? `Every marker on the band: terrain splits (timing points in bold) beside even pace for ${fmtGoal(goal)}` : `Every marker on the band: even-pace elapsed time for ${fmtGoal(goal)}`} count={rows.length}>
                     {wrist}</Values>
-                  <Values id="pace-band-stretch-values" count={stretchCount(paceUnits)} name={stretchesName(paceUnits)} caption={stretchesTitle(paceUnits)}>{stretches}</Values>
+                  <Values id="pace-band-stretch-values" label={stretchesName(paceUnits)} count={stretchCount(paceUnits)} caption={stretchesTitle(paceUnits)}>{stretches}</Values>
                 </>} />
             </>
           )}

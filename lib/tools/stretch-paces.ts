@@ -94,8 +94,8 @@ const unitWord = (units: UnitSystem) => (units === 'mi' ? 'mile' : 'km');
 const watchPct = (overrun: number) => `${Number((overrun * 100).toFixed(1))}%`;
 /** The fold's title, the same on both pages: "Every 5K and every mile: time and pace". */
 export const stretchesTitle = (units: UnitSystem) => `Every 5K and every ${unitWord(units)}: time and pace`;
-/** The fold's name in its summary, so it reads apart from the band's other fold: "All numbers · each 5K and mile · 36 rows". */
-export const stretchesName = (units: UnitSystem) => `each 5K and ${unitWord(units)}`;
+/** The fold's name on the pace band, beside "Clock time at every marker": what it holds, first ("Time and pace of each 5K and mile 36 rows"). */
+export const stretchesName = (units: UnitSystem) => `Time and pace of each 5K and ${unitWord(units)}`;
 /** The fold's row count: the nine 5K sections and every unit (27 in miles, 43 in km). */
 export const stretchCount = (units: UnitSystem) => 9 + unitStretches(1, null, units).length;
 /**

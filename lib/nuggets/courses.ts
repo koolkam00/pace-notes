@@ -217,7 +217,7 @@ function courseSeries(ctx?: NuggetContext): Nugget {
 /**
  * The line under a course hero for a race with results in years that are not counted (review M9, November 20, 2026: a
  * Frankfurt 2024 runner read "2 counted editions, 2018–2019" and thought the year missing): the years, said to be the
- * ones the strip above draws as dashes ("Results for 2012 and 2013, not counted here"). The page links it to the edition
+ * ones the strip above draws as dashes ("2012 and 2013, not counted", after "Dashes: " under a strip). The page links it to the edition
  * table, which gives each year's tier (until December 22, 2026 the line counted the tiers too, and never said the words
  * the dashes needed). A course whose every edition with results is counted has no such line.
  */
@@ -229,7 +229,7 @@ function courseAlso(ctx?: NuggetContext): Nugget {
     id: 'course.also', page: `/courses/${page?.slug ?? ''}`, denominator: 'none',
     values: { editions: other.length, first: other[0]?.year ?? NaN, last: other[other.length - 1]?.year ?? NaN },
     guard,
-    headline: guard ? `Results for ${yearSpans(other.map((l) => l.year))}, not counted here.` : '',
+    headline: guard ? `${yearSpans(other.map((l) => l.year))}, not counted.` : '',
     fallback: 'Editions with results.',
     figure: null,
   };

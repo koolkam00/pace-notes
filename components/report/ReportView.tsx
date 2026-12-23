@@ -14,12 +14,12 @@ type Query = { times: number[] | null; course: string; gender: ReportGender; fro
 /** The split check's made-up race (a quick opening, a sustained slowdown from 30K): what /report shows before it has a race. */
 const EXAMPLE_TIMES = readReportTimes(SPLIT_EXAMPLE) ?? [];
 
-/** The two ways to make a report: plain links, so they work before (or without) the page's JavaScript too. */
+/** The two ways to make a report, each under its page's own name (December 23, 2026): plain links, so they work before (or without) the page's JavaScript too. */
 function Starts() {
   return (
     <ul className="report-starts" aria-label="Make a race report">
-      <li><Link className="report-start" href="/tools/split-check"><span><b>Paste your splits</b><span>Type or paste the mat times, then make the report.</span></span><Arrow /></Link></li>
-      <li><Link className="report-start" href="/runners"><span><b>Find your race</b><span>Search the recorded results by name.</span></span><Arrow /></Link></li>
+      <li><Link className="report-start" href="/tools/split-check"><span><b>Split check</b><span>Paste your 5K times, then make the report.</span></span><Arrow /></Link></li>
+      <li><Link className="report-start" href="/runners"><span><b>Find a runner</b><span>Search the recorded results by name.</span></span><Arrow /></Link></li>
     </ul>
   );
 }

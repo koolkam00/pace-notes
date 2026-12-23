@@ -34,10 +34,11 @@ process.chdir(ROOT);
 const report = require('../lib/report.ts');
 const verdict = require('../lib/report-verdict.ts');
 // December 22, 2026 (review round 3, splitcheck-two-roundings): whole percentages, as the site rounds shares (they took one
-// decimal since November 20, 2026, m3, over charts that said whole ones); a decimal, or two, only where the whole one
-// would land on an opening edge it is not on.
-for (const [frac, text] of [[0.025, '3%'], [0.0227, '2.3%'], [0.0327, '3%'], [-0.0496, '4.96%'], [0.0502, '5.02%'], [0.05, '5%'], [0.0003, '0%'], [0.1004, '10.04%'], [-0.12, '12%']]) assert.equal(verdict.openingPct(frac), text, `openingPct(${frac})`);
-assert.deepEqual([verdict.openingSigned(0.025), verdict.openingSigned(-0.0496), verdict.openingSigned(0.0003), verdict.sectionChange(0.025, 0), verdict.sectionChange(0.2496, 5), verdict.sectionChange(0.0327, 3)], ['+3%', '−4.96%', '0%', '+3%', '+24.96%', '+3%'], 'the opening signed, and a section in whole percent, threshold-safe');
+// decimal since November 20, 2026, m3, over charts that said whole ones).
+// December 23, 2026 (review round 5, first-5k-two-decimals): the opening is whole everywhere. The decimals near its groups'
+// edges ("5.03% quicker") stood on screens that show no groups. A section's share keeps its decimals beside 25%.
+for (const [frac, text] of [[0.025, '3%'], [0.0227, '2%'], [0.0327, '3%'], [-0.0496, '5%'], [0.0502, '5%'], [0.05, '5%'], [0.0003, '0%'], [0.1004, '10%'], [-0.12, '12%']]) assert.equal(verdict.openingPct(frac), text, `openingPct(${frac})`);
+assert.deepEqual([verdict.openingSigned(0.025), verdict.openingSigned(-0.0496), verdict.openingSigned(0.0003), verdict.sectionChange(0.025, 0), verdict.sectionChange(0.2496, 5), verdict.sectionChange(0.0327, 3)], ['+3%', '−5%', '0%', '+3%', '+24.96%', '+3%'], 'the opening signed, and a section in whole percent, threshold-safe');
 const { approxWords } = require('../lib/nuggets/format.ts');
 const { capitalize } = require('../lib/nuggets/build.ts');
 const links = require('../lib/tools/links.ts');
@@ -341,12 +342,13 @@ assert.equal(report.REPORT_IMAGE_NAME, 'pace-notes-race-report.png'); ok();
 {
   const g = (key, at20, finish) => ({ key, name: key, n: 500, ed: 3, at20, finish });
   const groups = [g('held', 6380, 12740), g('slowdown', 5944, 12750)];
-  assert.equal(report.at20Heading(6307, 12745, groups), 'Finishes like this one that had a sustained slowdown passed 20K 6:03 sooner, and finished at the same 3:32.', 'the lesson heading, with this race in the groups\' finishing minute');
-  assert.equal(report.at20Heading(6307, 12900, groups), 'Finishes like this one that had a sustained slowdown passed 20K 6:03 sooner, and finished at a median 3:32.', 'a race outside that minute reads "a median"');
-  assert.equal(report.at20Heading(5980, 12745, groups), null, 'under a minute sooner: the old heading');
-  assert.equal(report.at20Heading(6307, 12745, [g('held', 6380, 12740), g('slowdown', 5944, 12900)]), null, 'groups that finished apart: the old heading');
-  assert.equal(report.at20Heading(6307, 12745, [g('all', 6300, 12740)]), null, 'no slowdown group: the old heading');
-  ok(5);
+  // December 23, 2026 (review round 5, report-example-heading-sans): the words of the other heading, this race against a
+  // typical finish; the groups' shared finish is said by the line under the rows, always shown.
+  assert.equal(report.at20Heading(6307, groups), 'At 20K, 6:03 behind the typical finish with a sustained slowdown.', 'the lesson heading');
+  assert.equal(report.at20Heading(5980, groups), null, 'under a minute sooner: the old heading');
+  assert.equal(report.at20Heading(6307, [g('held', 6380, 12740), g('slowdown', 5944, 12900)]), null, 'groups that finished apart: the old heading');
+  assert.equal(report.at20Heading(6307, [g('all', 6300, 12740)]), null, 'no slowdown group: the old heading');
+  ok(4);
 }
 
 assert.ok(sameVerdict >= 20, 'too few races compared between the split check and the report');

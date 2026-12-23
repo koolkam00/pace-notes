@@ -5,7 +5,6 @@
    app/tools/split-check/layout.tsx. */
 
 .split-check-root { min-width: 0; }
-.split-check-optional { margin-left: 6px; font-size: var(--t-label); font-weight: 400; color: var(--ink-3); }
 
 /* ---------- Inputs ---------- */
 /* Paste opens a box under the one row of buttons (Paste times, Clear), never a hairline row of its own. */
@@ -67,9 +66,8 @@
 /* While the finishes load the lead keeps its shape (badge, a figure's height, 100 quiet dots), so nothing under it moves. */
 /* Without a reading (an empty or wrong set of times) the lead holds nothing and takes no room. */
 .split-check-data:empty { display: none; }
-.split-check-compare.is-loading .split-check-loading { min-height: calc(var(--t-figure-l) * .9 + var(--s-2) + 1.0625rem * 1.4 * 2); align-content: end; }
+.split-check-loading { display: block; height: calc(var(--t-figure-l) * .9); }
 .split-check-compare.is-loading .tool-lead-line { color: var(--ink-3); }
-.split-check-unavailable { display: grid; gap: var(--s-2); }
 .split-check-off { display: grid; gap: var(--s-3); padding: 0; }
 .split-check-compare .tool-panel-title { max-width: 30ch; }
 /* The card's actions, one step under it: the race report, then Copy link. */
@@ -78,10 +76,10 @@
 .split-check-shape { margin: 0; }
 .split-check-shape b { font-weight: 600; color: var(--ink); }
 
-/* ---------- All numbers: the comparison's options, then the table ---------- */
-.split-check-numbers { display: grid; gap: var(--s-5); }
-.split-check-options { display: grid; gap: var(--s-4); max-width: 26rem; }
-.split-check-numbers .values-table { margin: 0; }
+/* The comparison's own controls: the course is a word of the sentence (.mark-pick), the recorded gender one row under it. */
+.split-check-course { font-weight: 600; }
+.split-check-options { display: grid; gap: var(--s-3); }
+.split-check-gender { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
 
 /* A phone at 200% text: two mats a row, and a label may wrap under its time. */
 @media (max-width: 299.98px) {
@@ -116,7 +114,7 @@
   .tool-workspace.split-check-workspace > .tool-answer { grid-column: 2; grid-row: 1; }
   .tool-workspace.split-check-workspace > .tool-answer ~ .split-check-data { grid-column: 2; grid-row: 2; }
   .tool-workspace.split-check-workspace > .tool-answer ~ .split-check-rest { grid-column: 2; grid-row: 3; }
-  .split-check-compare.is-ok { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-6); align-items: end; }
-  .split-check-compare.is-ok > :not(.split-check-dots) { grid-column: 1; }
-  .split-check-compare.is-ok > .split-check-dots { grid-column: 2; grid-row: 1 / span 3; align-self: end; }
+  .split-check-compare:is(.is-ok, .is-loading) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-6); align-items: end; }
+  .split-check-compare:is(.is-ok, .is-loading) > :not(.split-check-dots) { grid-column: 1; }
+  .split-check-compare:is(.is-ok, .is-loading) > .split-check-dots { grid-column: 2; grid-row: 1 / span 3; align-self: end; }
 }

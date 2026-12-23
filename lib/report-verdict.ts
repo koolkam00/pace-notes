@@ -43,16 +43,12 @@ export function pctSigned(frac: number): string {
   return `${text === '0%' ? '' : frac > 0 ? '+' : '−'}${text}`;
 }
 /**
- * The opening (the first 5K against the 5–20K pace) as a percentage, whole like every section's change on these pages
- * (one precision for one quantity: m3, November 20, 2026), with a decimal, or two, only where the whole one would land on
- * an edge of the opening groups (2, 5 and 10%) that the value is not on.
+ * The opening (the first 5K against the 5–20K pace) as a percentage, whole like every section's change on these pages.
+ * Until December 23, 2026 (review round 5) it took decimals near the edges of the opening groups (2, 5 and 10%): "5.03%
+ * quicker" stood beside whole percentages on screens that show no such group.
  */
-export function openingPct(frac: number): string {
-  const p = Math.abs(frac) * 100;
-  const text = [0, 1, 2].map((d) => p.toFixed(d)).find((t) => ![2, 5, 10].includes(Number(t)) || Number(t) === p) ?? p.toFixed(2);
-  return `${text}%`;
-}
-/** The opening signed, as the 0–5K row of a lap list says it beside the other sections ("+3%", "−4.96%"). */
+export const openingPct = (frac: number): string => `${(Math.abs(frac) * 100).toFixed(0)}%`;
+/** The opening signed, as the 0–5K row of a lap list says it beside the other sections ("+3%", "−5%"). */
 export function openingSigned(frac: number): string {
   if (!Number.isFinite(frac)) return '—';
   const text = openingPct(frac);
@@ -82,12 +78,12 @@ export function timesVerdict(r: SplitReading): TimesVerdict {
 export const sectionSpan = (index: number): string => `from ${index * 5}K to ${index === 8 ? 'the finish' : `${index * 5 + 5}K`}`;
 /**
  * The verdict in words, one wording for the three surfaces: "No sustained slowdown." or "A sustained slowdown from
- * 30K.", then the slowest section ("Slowest from 35K to 40K: 6% slower than from 5K to 20K."). `lead` comes before the
+ * 30K.", then the slowest section ("Slowest from 35K to 40K: 6% slower than the pace from 5K to 20K."). `lead` comes before the
  * linked term, `from` after it.
  */
 export function verdictWords(v: TimesVerdict): { lead: 'A' | 'No'; from: string; rest: string } {
   return { lead: v.slowdown ? 'A' : 'No', from: v.slowdown ? ` from ${v.onsetKm}K.` : '.',
-    rest: v.worst ? `Slowest ${sectionSpan(v.worst.index)}: ${v.worst.off} slower than from 5K to 20K.` : 'After 20K, every section was as fast as from 5K to 20K, or faster.' };
+    rest: v.worst ? `Slowest ${sectionSpan(v.worst.index)}: ${v.worst.off} slower than the pace from 5K to 20K.` : 'After 20K, every section was as fast as from 5K to 20K, or faster.' };
 }
 
 /**

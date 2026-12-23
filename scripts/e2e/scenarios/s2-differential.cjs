@@ -56,8 +56,7 @@ const CASES = {
   'split-check': { path: '/tools/split-check', async drive(page, v, log) {
     // Typed with a keypad's dots (0.23.11): each box turns them into colons as they are typed (S1 checks the box).
     for (let i = 0; i < 9; i++) await step(log, 't' + i, () => type(page, `input[id$="-t${i}"]`, v.splits[i].replace(/:/g, '.')));
-    // The comparison's course and gender wait in the one "All numbers" fold under the times.
-    await step(log, 'compare options', () => open(page, 'details.split-check-compare-options'));
+    // The comparison's recorded gender stands under its sentence (2026-12-23; it had waited in the table's fold).
     await step(log, 'gender', () => page.locator('.ph-no-capture[role=group] button').nth(v.genderIdx).click());
   } },
   'split-check-paste': { path: '/tools/split-check', async drive(page, v, log) {

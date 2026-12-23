@@ -1,3 +1,9 @@
+/**
+ * A route under this many times as wide as it is tall (Chicago, New York City, Sydney) is drawn taller, in a thinner line
+ * with smaller marks: at a phone's usual 88 px Chicago was 30 px wide, a knot (December 23, 2026, review round 5).
+ */
+export const NARROW_ROUTE = 0.8;
+
 /** The route of a course page's instrument in its own box: each point as fractions of the box, and the box's width over its height. */
 export function routeBox(route: [number, number][]): { pts: [number, number][]; ratio: number } {
   const xs = route.map((p) => p[0]), ys = route.map((p) => p[1]);
