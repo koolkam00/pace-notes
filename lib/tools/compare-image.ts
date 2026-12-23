@@ -14,6 +14,8 @@ export const COMPARE_IMAGE_NAME = 'pace-notes-compare.png';
 
 export interface CompareImage {
   title: string; kicker: string;
+  /** The sentence that stands in place of the figure when no finish is faster, or null. */
+  none: string | null;
   /** "over" or "under" before the figure, or null. */
   bound: string | null; value: number;
   sentence: string; faster: string; slower: string; note: string;
@@ -86,25 +88,32 @@ export async function renderCompareImage(m: CompareImage): Promise<Blob> {
   ctx.font = `600 30px ${SANS}`;
   ctx.fillStyle = c.ink2;
   ctx.fillText(m.kicker.toUpperCase(), M, 236);
-  let x = M - 8;
+  let x = M - 8, y = 0;
   const base = 510;
-  if (m.bound) {
+  if (m.none) {
+    ctx.font = `440 104px ${SERIF}`;
+    ctx.fillStyle = c.ink;
+    y = 370;
+    for (const line of balanced(ctx, m.none, W - 2 * M).slice(0, 4)) { ctx.fillText(line, M, y); y += 118; }
+  } else {
+    if (m.bound) {
+      ctx.font = `440 56px ${SERIF}`;
+      ctx.fillStyle = c.ink;
+      ctx.fillText(m.bound, M, base);
+      x = M + ctx.measureText(m.bound).width + 28;
+    }
+    ctx.font = `660 330px ${FIGURE}`;
+    ctx.fillStyle = c.signal;
+    const digits = String(m.value);
+    ctx.fillText(digits, x, base);
+    x += ctx.measureText(digits).width + 6;
+    ctx.font = `660 140px ${FIGURE}`;
+    ctx.fillText('%', x, base);
     ctx.font = `440 56px ${SERIF}`;
     ctx.fillStyle = c.ink;
-    ctx.fillText(m.bound, M, base);
-    x = M + ctx.measureText(m.bound).width + 28;
+    y = base + 96;
+    for (const line of balanced(ctx, m.sentence, W - 2 * M).slice(0, 3)) { ctx.fillText(line, M, y); y += 70; }
   }
-  ctx.font = `660 330px ${FIGURE}`;
-  ctx.fillStyle = c.signal;
-  const digits = String(m.value);
-  ctx.fillText(digits, x, base);
-  x += ctx.measureText(digits).width + 6;
-  ctx.font = `660 140px ${FIGURE}`;
-  ctx.fillText('%', x, base);
-  ctx.font = `440 56px ${SERIF}`;
-  ctx.fillStyle = c.ink;
-  let y = base + 96;
-  for (const line of balanced(ctx, m.sentence, W - 2 * M).slice(0, 3)) { ctx.fillText(line, M, y); y += 70; }
 
   // The crowd: the faster side quiet, the slower side ink, a needle and an open ring at the time.
   const [from, to] = m.drawn, span = to - from;
@@ -145,11 +154,11 @@ export async function renderCompareImage(m: CompareImage): Promise<Blob> {
     ctx.textAlign = h === from ? 'left' : h === to ? 'right' : 'center';
     ctx.fillText(clock(h), px(h), bottom + 40);
   }
-  const ring = 13, nx = px(at), rx = Math.max(left + ring, Math.min(right - ring, nx)), ry = top - 44;
+  const ring = 13, nx = px(at), ry = top - 44;
   ctx.strokeStyle = c.ink;
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(nx, ry + ring); ctx.lineTo(nx, bottom); ctx.stroke();
-  ctx.beginPath(); ctx.arc(rx, ry, ring, 0, 2 * Math.PI); ctx.fillStyle = c.night; ctx.fill(); ctx.lineWidth = 5; ctx.stroke();
+  ctx.beginPath(); ctx.arc(nx, ry, ring, 0, 2 * Math.PI); ctx.fillStyle = c.night; ctx.fill(); ctx.lineWidth = 5; ctx.stroke();
   // As on the page: a share each side of the ring, both on its open side near an edge, and one alone when it is pinned there.
   const share = (at - from) / span, quiet = `400 28px ${SANS}`, strong = `600 28px ${SANS}`;
   const parts = [
@@ -163,9 +172,9 @@ export async function renderCompareImage(m: CompareImage): Promise<Blob> {
     ctx.textAlign = 'left';
     for (const p of run) { const w = width(p); ctx.fillStyle = p.fill; ctx.fillText(p.text, tx, ry + 10); tx += w; }
   };
-  if (share < 0.27) say(parts, rx + ring + 14, false);
-  else if (share > 0.73) say(parts, rx - ring - 14, true);
-  else { say(parts.slice(0, 1), rx - ring - 14, true); say(parts.slice(1), rx + ring + 14, false); }
+  if (share < 0.27) say(parts, nx + ring + 14, false);
+  else if (share > 0.73) say(parts, nx - ring - 14, true);
+  else { say(parts.slice(0, 1), nx - ring - 14, true); say(parts.slice(1), nx + ring + 14, false); }
 
   // The address and the reminder.
   ctx.strokeStyle = c.rule;
