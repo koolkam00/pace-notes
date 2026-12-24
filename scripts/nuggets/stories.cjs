@@ -117,6 +117,27 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq(n.key, plain ? 'held an even pace or slowed gently' : named, 'types.top: the key says both types');
   };
 
+  // 2026-12-23: the line says chart 3's claim, so it is recounted over every finish and must print chart 3's figure (it had
+  // read a row that counts only finishes more than 2% faster, "1 in 25" against the chart's 8.7%).
+  R['types.second20k'] = (n) => {
+    let total = 0, faster = 0;
+    for (const t of types.archetypes) { total += t.n; faster += t.n * t.negative_20km_share; }
+    eq([n.values.total, n.denominator], [types.cohort_n, 'shape'], "types.second20k: every shaped finish, the family of the H1's figure");
+    eq(total, types.cohort_n, 'types.second20k: the six types hold every shaped finish');
+    close(n.values.share, faster / total, 'types.second20k recounts the share from the six types');
+    eq(n.guard, faster / total > 0 && faster / total < 0.5, 'types.second20k: "Only" needs less than half');
+    const chart = json('public/data/charts/second-20k-rarely-quicker.json');
+    const all = chart.plot.compare.find((row) => row.label === 'All finishes');
+    eq([chart.plot.compareFmt, chart.cohort_n], ['share1', total], 'types.second20k: chart 3 prints one decimal, over the same finishes');
+    if (n.guard) eq(shown(n), `Only ${pct(all.value, 1)} of finishes ran their second 20K faster than their first.`, "types.second20k prints chart 3's figure");
+  };
+
+  // The caption under the Metronome (TYPE_LOOKS: "The most even of the six") holds while that type has the lowest median
+  // pace variation of six (2026-12-23; "Even all the way" claimed more than its finishes show).
+  eq([types.archetypes[even].slug, types.archetypes.length], ['metronome', 6], 'the Metronome is the most even of the six types');
+  ok(types.archetypes.every((t, i) => i === even || t.median_cv > types.archetypes[even].median_cv), 'no type ties the Metronome as the most even');
+  eq(require('../../lib/pacing-type.ts').TYPE_LOOKS.metronome, 'The most even of the six', "the Metronome's caption is the claim checked here");
+
   R['types.river'] = (n) => {
     const a = types.river[0].shares[even], b = types.river[types.river.length - 1].shares[even];
     eq([n.values.first, n.values.last], [a, b], 'types.river recounts the first and last band');
@@ -365,6 +386,8 @@ module.exports = function stories({ json, eq, ok, core }) {
       [S.fieldFrontFrom(eras), 'From 2015–19 to 2022–26, the 10th-percentile finish changed by −0.4 min and the 90th by +1.0 min.'],
       [S.fieldByRaceFrom([{ city: 'A', finishes: 500, editions: 3, median_s: 15000 }]), 'Median finish, course by course.'],
       [S.typesTopFrom([{ name: 'Even', share: 0.3 }, { name: 'Odd', share: 0.15 }]), 'Two ways to run *the same race*.'],
+      [S.typesSecondFrom([{ n: 100, negative_20km_share: 0.8 }, { n: 100, negative_20km_share: 0.2 }]), 'The second 20K against the first, finish by finish.'],
+      [S.typesSecondFrom([]), 'The second 20K against the first, finish by finish.'],
       [S.replayBackFrom({ city: 'A', year: 2020, moments: { back_km_at_first: 30 } }), 'When the first runner finished A 2020, the back of the field had covered 18.6\u00a0mi.'],
       [S.kickMagnetFrom({ slowdown_share: 0.4, slowdown_final_below_baseline: 0.02 }), 'Of finishes with a sustained slowdown, 40% ran from 40K to the finish faster than 35–40K; 2.0% got back to their early pace.'],
       [S.typesRiverFrom({ archetypes: [{ name: 'Even', median_cv: 1 }, { name: 'Odd', median_cv: 9 }], river: [{ label: '2:30–2:45', shares: [0.3, 0.7] }, { label: '6:00–6:15', shares: [0.2, 0.8] }] }), 'Evens: 30% of 2:30–2:45 finishes, 20% of 6:00–6:15.'],
