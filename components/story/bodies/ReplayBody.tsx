@@ -53,8 +53,8 @@ export default function ReplayBody() {
       ) : null,
     ]}>
       {/* The H1 states the flag frame's moment in words; the replay under it is the reading: its one control is the
-          race, and the caption at its flag frame gives that race's own share in figures ("When the first runner
-          finished London 2026, 47% of the field had not reached 20K."). Links to the old #replay beat land on it. */}
+          race, and the caption at its flag frame gives that race's own share in figures ("At 1:59:30, 26,768
+          of 56,762 finishers had yet to reach 20K."), with its share on the plot. Links to the old #replay beat land on it. */}
       <StoryHero path={PATH} title={story.heading ?? story.title}>
         <div id="replay" className="night story-replay">
           <span id="snapshots" className="beat-alias" aria-hidden="true" />

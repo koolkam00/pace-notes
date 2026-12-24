@@ -9,6 +9,7 @@ import { compareIndex, readCompare } from '@/lib/tools/compare-server';
 import { STORIES, countWord } from '@/lib/stories';
 import { Detail, Topic, and, day, editionList, n } from './shared';
 import { HalfToolData, HalfToolNotes } from './MethodsHalf';
+import { toolBases } from './tool-bases';
 
 type Edition = { city: string; year: number; finishes: number };
 type Screens = { start_offset: Edition[]; grid: (Edition & { reason: string })[] };
@@ -84,6 +85,7 @@ export default function MethodsTools() {
   const verrazzano = deckTop(terrain, 'new-york', 'nyc-verrazzano');
   const queensboro = deckTop(terrain, 'new-york', 'nyc-queensboro');
   const copies = copyEditions();
+  const bases = toolBases();
   // The pacing-types story keeps the editions the tool data leaves out for a shifted mat grid (checked by finish count).
   const kept = typeCohort(paceBandIndex())?.keeps ?? [];
   const screened = [...band.screens.start_offset, ...band.screens.grid];
@@ -120,7 +122,16 @@ export default function MethodsTools() {
 
     <h4 id="tools-data">What the tool data includes</h4>
     <p>The tools that use Pace Notes marathon data count only complete finishes with all nine official 5 km checkpoint times. Runners who stopped are not in the data, so no group can say how often people drop out. Counts are finishes, not people: one runner can appear in several editions. The source records only the 5 km mats, so there are no observed halfway or mile splits, and 20 km is the 20 km mat, not halfway.</p>
-    <p>{whole ? <>Their groups draw on {n(band.cohort_n)} of the {n(manifest.analysis_n)} eligible finishes: those in {n(band.editions)} of the {n(manifest.cohort.editions)} race editions.</> : <>The tool data starts from {n(band.cohort_n)} screened finishes in {n(band.editions)} race editions, out of {n(manifest.cohort.editions)} editions in the data.</>} The other {n(screened.length)} editions ({n(leftOut)} finishes) are left out. In {n(band.screens.start_offset.length)} of them, start delays inflate the first 5 km split: {editionList(band.screens.start_offset)}. In the other {n(band.screens.grid.length)}, the mats sit on a shifted grid: {editionList(band.screens.grid)}.{copies.length ? ` ${and(copies.map((c) => `${c.city} ${c.year}`))} ${copies.length > 1 ? 'are' : 'is'} left out as duplicated fields: ${copies.length > 1 ? 'both repeat' : 'it repeats'} the ${copies[0].city} ${copies[0].duplicate_of} field.` : ''}{match.excluded.length ? ` The weather match also leaves out ${match.excluded.length > 1 ? 'editions' : 'an edition'} without a valid weather row: ${editionList(match.excluded)}.` : ''}</p>
+    <p>{whole ? <>Most of their groups draw on {n(band.cohort_n)} of the {n(manifest.analysis_n)} eligible finishes: those in {n(band.editions)} of the {n(manifest.cohort.editions)} race editions.</> : <>The tool data starts from {n(band.cohort_n)} screened finishes in {n(band.editions)} race editions, out of {n(manifest.cohort.editions)} editions in the data.</>} The other {n(screened.length)} editions ({n(leftOut)} finishes) are left out. In {n(band.screens.start_offset.length)} of them, start delays inflate the first 5 km split: {editionList(band.screens.start_offset)}. In the other {n(band.screens.grid.length)}, the mats sit on a shifted grid: {editionList(band.screens.grid)}.{copies.length ? ` ${and(copies.map((c) => `${c.city} ${c.year}`))} ${copies.length > 1 ? 'are' : 'is'} left out as duplicated fields: ${copies.length > 1 ? 'both repeat' : 'it repeats'} the ${copies[0].city} ${copies[0].duplicate_of} field.` : ''}</p>
+    {/* Every tool with the data badge and the finishes it counts (December 24, 2026), so a total elsewhere on the page
+        can name the two main ones and link here. The half panels' bases follow. */}
+    <p>What each tool counts:</p>
+    <ul>
+      <li><strong>{n(bases.shared)} finishes.</strong> Plan a race, the pace band, the course chooser, the race-day projector, the predictor’s 20 km panel, the split check’s comparison and the goal pages’ finishes just under the goal.</li>
+      <li><strong>{n(bases.weather.n)} finishes.</strong> The weather match, which also needs a valid weather row: {n(bases.weather.editions)} of those editions{match.excluded.length ? `, without ${editionList(match.excluded)}` : ''}.</li>
+      <li><strong>{n(bases.types)} finishes.</strong> The split check’s pacing-type share, from the pacing-types story{kept.length ? `, which keeps ${and(kept)}` : ''}.</li>
+      <li><strong>All {n(bases.eligible)} finishes.</strong> Compare your finish, and the goal pages’ count of finishes in the minute before the goal.</li>
+    </ul>
     <HalfToolData />
     <p>Groups with fewer than 100 finishes are never published, and a tool says so instead of guessing. A course group pools the editions that passed the screens, so it usually mixes years, fields and weather.{thin.length ? <> Where only one or two editions passed ({thinText}), a course’s groups rest on those race days alone.</> : null} A goal at the edge of a course’s range can pool fewer editions than the course has. Weather never enters any figure. Route elevation enters only the terrain splits (see <a href="#tools-terrain">the race planner</a>), which divide your own goal along the route; it changes no finish time and no Pace Notes figure. Groups chosen by how a race ended (with or without a sustained slowdown) describe those races; they do not show that pacing one way causes a different finish. Percentile ranges are observed variation between finishes, not uncertainty in an estimate; no observed column is a recommended plan, and no figure is a prediction.</p>
 
@@ -230,7 +241,7 @@ export default function MethodsTools() {
       <p>Trend compares the latest 5 km pace with the average pace so far: (E at this mat − E at the previous mat) ÷ 5 against E ÷ mat km. More than {Math.round(projector.trend_threshold * 100)}% quicker is “faster”, within ±{Math.round(projector.trend_threshold * 100)}% is “similar” and more than {Math.round(projector.trend_threshold * 100)}% slower is “slower”; there is no trend at the 5 km mat.</p>
       <p>Each group stores finish percentiles from the 5th to the 95th in steps of 5, and the 10th, 50th and 90th percentile elapsed times at every later mat. It also stores the median pace over the rest of the race and the share of finishes with a sustained slowdown, split by whether it was already recorded by that mat. Shares under a target are interpolated between neighbouring percentiles, so they are approximate. Arrival windows run from the 10th to the 90th percentile, widened to whole minutes, so about one in five finishes arrived outside them. They are observed arrivals of similar finishes, not live tracking. Nothing is interpolated between mats. The even-pace times are elapsed time × distance ÷ mat km, and the needed pace is the time left to the target divided by the distance left.</p>
       {all.length > 0 && <p><strong>How well it has held up.</strong> The same groups were rebuilt from {all[0].train_years} races only and scored on every {all[0].test_years} finish on All courses (about {(Math.max(...all.map((r) => r.test_finishes)) / 1e6).toFixed(2)} million finishes). The 10th–90th range held the finish {Math.floor(Math.min(...coverage) * 100)}–{Math.round(Math.max(...coverage) * 100)}% of the time at every mat, against the 80% it should hold. {[5, 20, 30, 40].every((mat) => at(all, mat)) && <>The group median missed the real finish by a median {and([5, 20, 30, 40].map((mat) => `${ms(at(all, mat)!.median_abs_error_s)} at ${mat} km`))}. Even pace missed by {and([5, 20, 30, 40].map((mat) => ms(at(all, mat)!.even_pace_median_abs_error_s)))}.</>} {at(trend, 20) && at(trend, 30) && <>With the last-5 km trend, the median miss fell to {ms(at(trend, 20)!.median_abs_error_s)} at 20 km and {ms(at(trend, 30)!.median_abs_error_s)} at 30 km.</>} Course groups and gender groups were not tested separately. The checkpoint analysis elsewhere on the site uses its own elapsed-time groups and editions, so its figures differ slightly.</p>}
-      <p>The projector’s groups use the same editions and screens as the other tools (see <a href="#tools-data">What the tool data includes</a>).</p>
+      <p>The projector’s groups use the same editions and screens as the pace band (see <a href="#tools-data">What the tool data includes</a>).</p>
     </Detail>
 
     <Detail id="tools-split-check" title="Split check">

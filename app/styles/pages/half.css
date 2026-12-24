@@ -96,6 +96,9 @@
   .half-races .half-races-all > .field-hint:empty { display: none; }
   .half-races .half-races-csv { position: absolute; top: calc(var(--s-5) + 37px); right: 0; margin: 0; }
 }
+/* The way on to the race list, at the distance a story's tool row keeps from the page's last rows (December 24, 2026:
+   it stood a whole beat gap, 96 px at a desktop, under the row before it). */
+.chapter-end.half-end { margin-top: var(--s-6); }
 /* The door to the race list: its name and, in grey under it, what it holds. */
 .half-races-door { margin: 0; max-width: var(--measure-figure); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .half-races-door-link { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 48px; padding: 10px 0; font-size: .9375rem; font-weight: 600; color: var(--ink); text-decoration: none; }

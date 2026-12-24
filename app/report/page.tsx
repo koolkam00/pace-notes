@@ -8,7 +8,7 @@ import { reportData } from '@/lib/split-check-server';
 // structured data, no share card of its own, out of the sitemap, and never recorded (REPLAY_BLOCKED_PAGES).
 export const metadata = pageMetadata({
   title: 'Race report | Pace Notes',
-  description: 'One marathon on one page from its nine mat times: section paces, sustained slowdown, pacing type and finishes at the same time, to print, save or share.',
+  description: 'One marathon on one page from its 5K splits: section paces, sustained slowdown, pacing type and finishes at the same time, to print, save or share.',
   path: '/report',
   noindex: true,
 });

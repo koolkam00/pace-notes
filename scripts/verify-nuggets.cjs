@@ -272,6 +272,22 @@ RECOUNT['replay.first'] = (n) => {
   eq(n.figure.value, String(Math.round(best.share * 100)), 'replay.first: the figure');
   ok(core.sentenceOf(n).includes(`${best.e.city} ${best.e.year}`), 'replay.first: the sentence names the edition the data chose');
 };
+// The race-replay story's sentence under the field (lib/viz/replay.ts, `exact`; December 24, 2026): it stays on screen
+// at every clock time, so it names its own, the race clock at that race's first finish, with that race's two counts.
+{
+  const { editions } = json('public/data/insights/replay.json');
+  const { stageChoices } = require('../lib/viz/replay.ts');
+  const { getInsightsManifest, replayChoices } = require('../lib/insights-server.ts');
+  const stage = stageChoices(replayChoices(editions, getInsightsManifest(), new Map()), { exact: true });
+  const comma = (v) => String(v).replace(/\B(?=(\d{3})+$)/g, ',');
+  eq(stage.length, editions.length, 'replay: every edition is a choice');
+  for (const c of stage) {
+    const e = editions.find((x) => x.slug === c.slug), s = Math.floor(e.moments.first_finish_s);
+    const at = [Math.floor(s / 3600), String(Math.floor((s % 3600) / 60)).padStart(2, '0'), String(s % 60).padStart(2, '0')].join(':');
+    eq(c.moment, `At ${at}, *${comma(e.moments.not_past_20_at_first)}* of ${comma(e.finishes)} finishers had yet to reach 20K.`, `replay ${c.slug}: the sentence names its moment and that race's counts`);
+    eq(c.flag_s, e.moments.first_finish_s, `replay ${c.slug}: the flag frame's clock is the sentence's time`);
+  }
+}
 // 2026-12-23: home.second20k and its recount are gone. The home page asks no guess, and the nugget's row counted only
 // finishes more than 2% faster ("1 in 25") under words that said "faster"; types.second20k (scripts/nuggets/stories.cjs)
 // now counts every finish with a faster second 20K, as chart 3 does. Its three fixtures went with it.

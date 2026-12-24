@@ -257,7 +257,8 @@ export function HalfDataTopics() {
 export function HalfTotalsLine() {
   const m = useHalf();
   if (!m) return null;
-  return <p>The half pages start from {n(m.cohort.verified.finishes)} half finishes in {n(m.cohort.verified.editions)} verified results; pages that say records linked by name start from {n(m.cohort.linked.pairs)} half and marathon pairs (<a href="#half-coverage">verified and unverified half results</a>).</p>;
+  const pacing = halfPacing();
+  return <p>The half marathon’s finish times start from {n(m.cohort.verified.finishes)} half finishes in {n(m.cohort.verified.editions)} verified results{pacing ? <>, and <a href="#half-pacing">how halves are paced</a> from {n(pacing.overall.n)} usable results with a 10 km time</> : null}; pages that say records linked by name start from {n(m.cohort.linked.pairs)} half and marathon pairs (<a href="#half-coverage">verified and unverified half results</a>).</p>;
 }
 
 /** Part 4 #interpretation: the half pages' limits, in one line (the method's own list is under #story-half-to-full). */
