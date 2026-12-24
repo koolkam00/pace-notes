@@ -87,7 +87,8 @@ assert.equal(manifest.eligible_records, cohort.eligible_records, 'Eligible sourc
 assert.deepEqual(manifest.genders, GENDER_LABELS); assert.deepEqual(manifest.ages, AGE_LABELS);
 assert.deepEqual(manifest.duplicate_edition_screen, [], 'No duplicate-edition screen in this release');
 const analysisDir = path.join(root, 'analysis');
-for (const name of ['build_charts.py', 'charts_common.py', 'build_insights.py', 'insights_data.py', 'insights_stats.py', 'build_fast_start.py']) ok(name in manifest.scripts, `Shared script bound: ${name}`);
+// insights_kick.py since 2026-12-24: chart 71 takes the final-kick story's grid screen from it.
+for (const name of ['build_charts.py', 'charts_common.py', 'build_insights.py', 'insights_data.py', 'insights_kick.py', 'insights_stats.py', 'build_fast_start.py']) ok(name in manifest.scripts, `Shared script bound: ${name}`);
 const unbound = fs.readdirSync(analysisDir).filter((n) => /^charts_.*\.py$/.test(n) && !(n in manifest.scripts));
 assert.deepEqual(unbound, [], 'Every charts_*.py module is bound to the manifest');
 // With --only, other themes' modules may have moved on since this folder was built; only the listed charts' modules count.
@@ -470,6 +471,14 @@ for (const c of scope(catalog)) {
     const norm = normaliseName(value);
     if (norm) strings.set(norm, { where: `${c.slug} ${field}`, text: value });
   }
+}
+// Chart 71 and the final-kick story print one share of all finishes that sped up after 40K, over the same finishes
+// (2026-12-24: 76% of 186 editions stood beside 75% of 184). The recount below holds chart 71 to the cohort.
+if (files.has('kick-but-not-early-pace')) {
+  const chart = files.get('kick-but-not-early-pace'), story = JSON.parse(fs.readFileSync(path.join(dataRoot, 'insights/kick.json'), 'utf8'));
+  assert.deepEqual([chart.values.kick, chart.values.slow_kick, chart.values.slow_early, chart.cohort_n, chart.editions_n],
+    [story.kick.share, story.kick.slowdown_share, story.kick.slowdown_final_below_baseline, story.cohort_n, story.editions], 'Chart 71 reads the final-kick story\'s finishes');
+  checks++;
 }
 // Chart 1's marks (lib/charts/marks.ts, December 22, 2026): each window is the insights file's minute counts, 3:00's are
 // the chart file's own bins, and every ratio, guard and sentence is recounted here. The cohort recount is below.

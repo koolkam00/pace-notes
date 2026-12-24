@@ -69,18 +69,19 @@ export const READING_FIRST: ReadonlySet<string> = new Set(['women-slow-down-less
  *
  * - One orange mark, or one group of marks side by side. A chart that tones every row (81: each of eight races) lights
  *   the first; a chart whose reading is drawn in ink with no orange (53) lights that mark. Chart 7 keeps its four ages.
- * - Without its guard a chart has no orange. Its one mark in ink is a neutral reference, so the picture is not mute
- *   (December 22, 2026): of two bars the one the chart compares with (all finishes, a random pick), of a list its middle
- *   value, of pairs of years each later end. None of them is the reading the guard rejected.
+ * - Without its guard a chart has no orange. Two bars keep the ink and grey of their page (December 24, 2026: chart 33
+ *   had them the other way round); a list of races has its middle value marked in ink, and pairs of years each later end,
+ *   so the picture is not mute (December 22, 2026). A few categories (chart 23's three) stand as their page draws them,
+ *   with no rule: a median of three counts is no reference, and the page has none (December 24, 2026).
  *
  * Null for a form with nothing to compare (a figure alone): a block of colour is not a picture.
  */
-export function chartGlyph(spec: ChartSpec, { held = true, slug = '', source }: { held?: boolean; slug?: string; /** The chart's own spec, its tones on. */ source?: ChartSpec } = {}): Glyph | null {
+export function chartGlyph(spec: ChartSpec, { held = true, slug = '' }: { held?: boolean; slug?: string } = {}): Glyph | null {
   const drawn = drawnFrom(spec);
   if (!drawn) return null;
   // The filled end is the reading's: the chart's first end where the reading is on it.
   const glyph: Glyph = READING_FIRST.has(slug) && drawn.kind === 'dumbbell' ? { ...drawn, rows: drawn.rows.map((r) => ({ ...r, a: r.b, b: r.a })) } : drawn;
-  if (!held) return referenced(quieted(glyph), source ? drawnFrom(source) : null);
+  if (!held) return glyph.kind === 'bars' && glyph.values.length < LIST_FROM ? glyph : referenced(quieted(glyph));
   return shareOfWhole(spec) ?? (SEVERAL_READINGS.has(slug) ? glyph : oneReading(glyph));
 }
 
@@ -112,10 +113,11 @@ function quieted(g: Glyph): Glyph {
 }
 /** The middle one of a list of values (the lower of the two middle ones of an even list), by its place in the list. */
 const middle = (values: number[]) => values.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v)[Math.floor((values.length - 1) / 2)].i;
-function referenced(g: Glyph, source: Glyph | null): Glyph {
+/** From this many bars a drawing is a list (one bar a race), with a middle value to mark; under it, a few categories. */
+const LIST_FROM = 6;
+function referenced(g: Glyph): Glyph {
   switch (g.kind) {
     case 'bars': {
-      if (g.values.length === 2 && source?.kind === 'bars') return { ...g, tones: g.tones.map((_, i) => (source.tones[i] === 'ink' ? 'ink' : 'quiet') as GlyphTone) };
       const sorted = [...g.values].sort((a, b) => a - b), m = sorted.length >> 1;
       return { ...g, ref: sorted.length % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2 };
     }

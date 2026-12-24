@@ -22,7 +22,7 @@ type Bin = { m: number; n: number };
  * One silhouette of whole-number bins in the chart frame's grammar (the site-ten spec, section 0.5): the value axis's
  * title in words over the plot, a labelled scale on the left from 0, one quiet silhouette, and at most one reading, the
  * bins under `mark` filled in the signal. The two sides are named either side of the line between them: the reading's
- * share, 8 px left of it, over its own colour; the rest, 8 px right of it, in the quiet ink (`name.rest`, words only:
+ * share, 4 px left of it, over its own colour (8 px carried it past the column's edge at 320 px, December 24, 2026); the rest, 8 px right of it, in the quiet ink (`name.rest`, words only:
  * until December 22, 2026, round 3, "55% under 2:00" began right of the 2:00 line, over the finishes it does not count).
  * `rest` carries its own share since December 23, 2026 ("45% at 2:00 or over"), and steps over a gridline it would sit on.
  * Each stands just above the bins under its own width. In a plot under 240 px (a phone at 200% zoom) the share stands on
@@ -50,7 +50,8 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
   const x = linear([lo - pad, hi]);
   const w = 1 / (hi - lo + pad);
   const max = Math.max(...counts);
-  const y = yScale(0, max, { top: typical ? 0.24 : 0.15 });
+  // The top is kept free for the words over the peak, which take two lines in a plot under 240 px.
+  const y = yScale(0, max, { top: typical ? 0.29 : 0.19 });
   const pts = counts.map((n, i) => ({ x: x(lo + i), y: y(n) }));
   const under = mark === null ? [] : pts.slice(0, Math.max(0, mark - lo));
   const lines = niceTicks(0, max, 4).filter((v) => v <= max).map((v) => ({ y: y(v), label: count(v) }));
@@ -67,14 +68,14 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
   const restLine = names ? crossed(names[1]) : undefined;
   const said = name && names ? (
     <g className="viz-annotations">
-      <text className="viz-label is-signal w240" x={pc(at)} y={pc(names[0])} dx={-8} dy={-8} textAnchor="end" style={{ fontSize: 16 }}>{name.share} {name.words}</text>
+      <text className="viz-label is-signal w240" x={pc(at)} y={pc(names[0])} dx={-4} dy={-8} textAnchor="end" style={{ fontSize: 16 }}>{name.share} {name.words}</text>
       <text className="viz-label is-signal to-240" y={pc(names[0])} textAnchor="end"><tspan x={pc(at)} dx={-6} dy={-22}>{name.share}</tspan><tspan x={pc(at)} dx={-6} dy={15} className="half-words">{name.words}</tspan></text>
       <text className="viz-label is-quiet is-sm w240" x={pc(at)} y={pc(restLine?.y ?? names[1])} dx={8} dy={restLine ? -6 : -8}>{name.rest}</text>
     </g>
   ) : typical ? (() => {
     const zero = x(typical.at), line = x(typical.x), peak = Math.min(...pts.map((p) => p.y));
     // Each share stands clear of the bins, outside the flank that is half as tall as the peak, at one height.
-    const tall = pts.filter((_, i) => counts[i] >= max / 2), beside = y(max * 0.74);
+    const tall = pts.filter((_, i) => counts[i] >= max / 2), beside = y(max * 0.77);
     return (
       <g className="viz-annotations">
         <rect className="half-level" x={pc(zero)} width={1} y={pc(peak)} height={pc(1 - peak)} transform="translate(-0.5 0)" />
@@ -84,8 +85,8 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
         <text className="viz-label is-signal to-240" y={pc(peak)} textAnchor="middle"><tspan x={pc(line)} dy={-34}>{typical.text[0]}</tspan><tspan x={pc(line)} dy={16}>{typical.text[1]}</tspan></text>
         {/* Two lines each at every width: whose share it is, then what they did (December 23, 2026: "28% faster" beside
             "3% slower" read as a pace, and it is a share of halves). */}
-        <text className="viz-label is-sm w240" y={pc(beside)} textAnchor="end">{typical.left.map((t, i) => <tspan key={t} x={pc(tall[0].x)} dx={-10} dy={i ? 16 : 0}>{t}</tspan>)}</text>
-        <text className="viz-label is-sm w240" y={pc(beside)}>{typical.right.map((t, i) => <tspan key={t} x={pc(tall[tall.length - 1].x + w)} dx={10} dy={i ? 16 : 0}>{t}</tspan>)}</text>
+        <text className="viz-label is-sm w240" y={pc(beside)} textAnchor="end">{typical.left.map((t, i) => <tspan key={t} x={pc(tall[0].x)} dx={-8} dy={i ? 16 : 0}>{t}</tspan>)}</text>
+        <text className="viz-label is-sm w240" y={pc(beside)}>{typical.right.map((t, i) => <tspan key={t} x={pc(tall[tall.length - 1].x + w)} dx={8} dy={i ? 16 : 0}>{t}</tspan>)}</text>
       </g>
     );
   })() : null;
@@ -167,7 +168,7 @@ export function ExtraColumns({ marks, signal, label }: { marks: HalfRoundMark[];
           <g key={m.mark}>
             <rect className={`half-extra-bar ${cls}`} x={pc(x(i + 0.2))} width={pc(0.6 / marks.length)} y={pc(Math.min(y(v), y(0)))} height={pc(Math.abs(y(0) - y(v)))} />
             <rect className="half-interval" x={cx} width={1.5} transform="translate(-.75 0)" y={pc(y(hi))} height={pc(y(lo) - y(hi))} />
-            <text className={`viz-label${m.minutes === signal ? ' is-signal' : ' is-sm'}`} x={cx} y={pc(y(hi))} dy={-7} textAnchor="middle" style={m.minutes === signal ? { fontSize: 16 } : undefined}>{`${v < 0 ? '−' : '+'}${count(Math.abs(v))}`}</text>
+            <text className={`viz-label${m.minutes === signal ? ' is-signal' : ` is-sm${i === 0 ? ' half-first' : ''}`}`} x={cx} y={pc(y(hi))} dy={-7} textAnchor="middle" style={m.minutes === signal ? { fontSize: 16 } : undefined}>{`${v < 0 ? '−' : '+'}${count(Math.abs(v))}`}</text>
           </g>
         );
       })}

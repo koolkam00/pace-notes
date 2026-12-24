@@ -121,7 +121,7 @@ def run(output, only=None, cache=None, partial=False):
     items = catalog()
     here = Path(__file__).parent
     scripts = {name: sha256_file(here / name) for name in sorted(
-        p.name for p in here.glob('charts_*.py')) + ['build_charts.py', 'build_insights.py', 'insights_data.py', 'insights_stats.py', 'build_fast_start.py']}
+        p.name for p in here.glob('charts_*.py')) + ['build_charts.py', 'build_insights.py', 'insights_data.py', 'insights_kick.py', 'insights_stats.py', 'build_fast_start.py']}
     common = dict(
         schema_version=1, release_tag=manifest['release_tag'], input_as_of=manifest['input_as_of'],
         runner_manifest_sha256=manifest_sha, runner_manifest_as_of=manifest['as_of'],

@@ -117,19 +117,31 @@ module.exports = {
   'kick-but-not-early-pace': (C) => {
     // Six coarser bands here (5:00+ pooled), so the card holds every row.
     const starts = [0, 10800, 12600, 14400, 16200, 18000], labels = ['Under 3:00', '3:00–3:30', '3:30–4:00', '4:00–4:30', '4:30–5:00', '5:00+'];
+    // The final-kick story's editions (2026-12-24, docs/STORIES.md "Grid"): one of 100 finishes or more stays out when its
+    // median last 2.195 km is over 15% faster than its 35-40K, or a median 5K after 20K over 5% faster than its 5-20K.
+    const rows9 = new Map();
+    for (let i = 0; i < C.n; i++) if (C.shapeKeep[i]) { if (!rows9.has(C.edition[i])) rows9.set(C.edition[i], []); rows9.get(C.edition[i]).push(i); }
+    const kept = new Set(), mid = (rows, f) => quantileSorted(Float64Array.from(rows, f).sort(), 0.5);
+    for (const [ed, rows] of rows9) {
+      const shifted = rows.length >= 100 && (mid(rows, (i) => C.pace(i, 8) / C.pace(i, 7) - 1) < -0.15
+        || [4, 5, 6, 7].some((k) => mid(rows, (i) => C.pace(i, k) / C.baseline[i] - 1) < -0.05));
+      if (!shifted) kept.add(ed);
+    }
+    // An exact tie of pace is not faster (insights_data.faster_pace; the last section's length is 2.1950000000000003 km in floating point).
+    const quicker = (pace, ref) => pace / ref - 1 < -1e-12;
     const e = new Float64Array(6), k = new Float64Array(6), d = new Float64Array(6);
     let ea = 0, ka = 0, n = 0;
     for (let i = 0; i < C.n; i++) {
-      if (!C.shapeKeep[i]) continue;
+      if (!C.shapeKeep[i] || !kept.has(C.edition[i])) continue;
       let b = 5;
       while (C.finish[i] < starts[b]) b--;
-      const x = C.pace(i, 8) < C.baseline[i], y = C.pace(i, 8) < C.pace(i, 7);
+      const x = quicker(C.pace(i, 8), C.baseline[i]), y = quicker(C.pace(i, 8), C.pace(i, 7));
       e[b] += x; k[b] += y; d[b]++; ea += x; ka += y; n++;
     }
     let sd = 0, sk = 0, se = 0;
     for (let i = 0; i < C.n; i++) {
-      if (!C.shapeKeep[i] || !C.slow[i]) continue;
-      sd++; sk += C.pace(i, 8) < C.pace(i, 7); se += C.pace(i, 8) < C.baseline[i];
+      if (!C.shapeKeep[i] || !kept.has(C.edition[i]) || !C.slow[i]) continue;
+      sd++; sk += quicker(C.pace(i, 8), C.pace(i, 7)); se += quicker(C.pace(i, 8), C.baseline[i]);
     }
     const rows = [{ label: 'All finishes', a: ea / n, b: ka / n, tone: 'signal' }, ...labels.map((label, b) => ({ label, a: e[b] / d[b], b: k[b] / d[b], tone: 'quiet' }))];
     return { values: { kick: ka / n, early: ea / n, slow_kick: sk / sd, slow_early: se / sd }, plot: { rows }, cohort_n: n };

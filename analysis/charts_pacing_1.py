@@ -6,6 +6,9 @@ start-offset screen (c.shape_keep). Shares are pooled over finishes: every finis
 import numpy as np
 
 from charts_common import SECTIONS, median, quantile, require_cell, sec, sh
+from insights_data import faster_pace
+from insights_kick import grid_screen
+from insights_stats import count_phrase
 
 CHARTS = {}
 
@@ -201,12 +204,20 @@ KICK_BANDS = [(0, 10800, 'Under 3:00'), (10800, 12600, '3:00–3:30'), (12600, 1
 
 @chart('kick-but-not-early-pace')
 def kick(c):
-    """The last 2.2 km against 35-40K pace and against the finish's own 5-20K pace, overall and by finish band."""
-    keep = c.shape_keep
-    n = require_cell(keep.sum(), 'start-screened finishes')
+    """The last 2.2 km against 35-40K pace and against the finish's own 5-20K pace, overall and by finish band.
+
+    The finishes and the tie rule are the final-kick story's (insights_kick.build), so the share of all finishes that sped
+    up is one number on the site: on top of the start-offset screen, the editions whose 40 km mat looks misplaced stay
+    out, since the last 2.2 km is measured from that mat (December 24, 2026: 76% here stood beside 75% there).
+    """
+    s = c.f.subset(c.shape_keep)
+    on_grid, left_out = grid_screen(s, s.paces / s.baseline[:, None] - 1, s.paces[:, 8] / s.paces[:, 7] - 1)
+    keep = c.shape_keep.copy()
+    keep[np.flatnonzero(c.shape_keep)] = on_grid
+    n = require_cell(keep.sum(), 'start-screened finishes on an unshifted grid')
     last = c.paces[:, 8]
-    k35 = last < c.paces[:, 7]
-    early = last < c.baseline
+    k35 = faster_pace(last, c.paces[:, 7])
+    early = faster_pace(last, c.baseline)
     rows = [dict(label='All finishes', a=sh(early[keep].mean()), b=sh(k35[keep].mean()), tone='signal')]
     for lo, hi, label in KICK_BANDS:
         m = keep & (c.finish >= lo) & (c.finish < hi)
@@ -222,8 +233,9 @@ def kick(c):
                   notes=[dict(row=0, x=rows[0]['a'], text='{v}', value=rows[0]['a'], fmt='share', tone='ink', anchor='middle', dy=-8),
                          dict(row=0, x=rows[0]['b'], text='{v}', value=rows[0]['b'], fmt='share', tone='signal', anchor='middle', dy=-8)]),
         cohort_n=n, editions_n=editions_in(c, keep), weighting='pooled',
-        method=f'Finishes in {screened(c)}: pace from 40K to the finish against the same finish\'s 35–40K pace and its '
-               '5–20K pace.',
+        method=f'Finishes in start-screened editions, without {count_phrase(len(left_out), "edition")} whose timing grid '
+               f'looks shifted ({n:,} finishes): pace from 40K to the finish against the same finish\'s 35–40K pace and '
+               'its 5–20K pace.',
     )
 
 
