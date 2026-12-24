@@ -33,7 +33,6 @@ import { TOOLS, toolHref, type ToolGroup } from '@/lib/tools/registry';
 import { SPLIT_EXAMPLE } from '@/lib/tools/splits';
 import { TERRAIN_FILE, type TerrainIndex, type TerrainStrip } from '@/lib/tools/terrain-data';
 import { KM_PER_MILE } from '@/lib/units';
-import { neutralSpec } from '@/lib/charts/neutral';
 import { typo } from '@/lib/charts/typo';
 import { CHART_LINES, NEUTRAL_LINES } from './chart-lines';
 import { chartGlyph, glyphMarks, type Glyph, type GlyphTone } from './glyph';
@@ -413,9 +412,7 @@ export function accentLine(headline: string): IndexLine {
 export function chartRows(): ChartRow[] {
   return CATALOG.map((item) => {
     const file = readChart(item.slug), { words, plot } = chartPageState(item, file);
-    // A fallback that shows a count in place of its two bars has nothing to draw: the row draws the bars, all quiet.
-    const bare = !words.guard && plot.form === 'big' && !plot.compare?.length;
-    const glyph = chartGlyph(bare ? neutralSpec(file.plot) : plot, { held: words.guard, slug: item.slug, source: file.plot });
+    const glyph = chartGlyph(plot, { held: words.guard, slug: item.slug, source: file.plot });
     const neutral = NEUTRAL_LINES[item.slug];
     return { number: item.number, href: chartHref(item.number), title: words.title, theme: item.theme, guard: words.guard,
       line: accentLine(words.guard ? typo(CHART_LINES[item.slug](file.values)) : neutral ? typo(neutral(file.values, glyph ? glyphMarks(glyph) : 0)) : words.headline), glyph };

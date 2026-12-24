@@ -20,12 +20,13 @@ export const CHARTS_TRENDS_2_TEXT: Record<string, ChartText> = {
       headline: `${pct(n(v.rec3), 1)} of records linked by name have three or more finishes but hold *${pct(n(v.held3), 1)}* of all finishes.`,
       fallback: 'Records linked by name, by how many finishes they hold.',
     }),
-    // In the fallback the big figure is a neutral count, the records linked by name, and the two bars go: the share
-    // of finishes was the rejected reading, and "Share of records" stood unexplained beside it (review round m9,
-    // November 20, 2026).
-    neutralPlot: (plot, v) => (plot.form === 'big'
-      ? { ...plot, value: n(v.records), fmt: 'count', caption: 'records linked by name', compare: undefined, compareFmt: undefined }
-      : plot),
+    // In the fallback the page counts records by the finishes they hold, as its sentence says. The share of finishes was the
+    // rejected reading, so neither of the chart's two bars is drawn (review round m9, November 20, 2026). December 24, 2026:
+    // until then it drew the one count of all records, under a title and a sentence that promise the distribution.
+    neutralPlot: (_, v) => ({
+      form: 'bars', fmt: 'count', x: { min: 0, max: 2500000, fmt: 'count', ticks: [0, 1000000, 2000000] },
+      rows: [{ label: 'One finish', value: n(v.records1) }, { label: 'Two finishes', value: n(v.records2) }, { label: 'Three or more', value: n(v.records3) }],
+    }),
   },
   'every-new-york-in-the-data': {
     // November 4, 2026 (master-20261103b): New York 2008 is released, so the editions with cross-race identity are 17

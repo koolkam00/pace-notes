@@ -40,11 +40,12 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     title: 'Half of editions pace most like their own race',
     // The title while the guard fails (November 14, 2026: it fails on the combined release; the reading and its
     // guard are unchanged and return when the data meet them).
-    neutral: 'How alike a race’s years are paced',
+    // December 24, 2026: it was "How alike a race’s years are paced", over two shares that say nothing race by race.
+    neutral: 'How often a race’s years are paced alike',
     takeaway: (v) => ({
       guard: n(v.share) >= 0.5 && n(v.share) < 0.55 && n(v.share) > 3 * n(v.chance) && n(v.men) > 3 * n(v.men_chance) && n(v.women) > 3 * n(v.women_chance) && n(v.gap3) > 3 * n(v.chance),
       headline: `*${pct(n(v.share))}* of editions paced most like another edition of the same race; a random pick would give ${pct(n(v.chance))}.`,
-      fallback: "How alike each race's pace profiles are, edition to edition.",
+      fallback: "How often an edition paces most like another of its own race, against a random pick.",
     }),
   },
   'late-climber-came-in-first': {
