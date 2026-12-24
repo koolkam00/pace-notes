@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import DotStrip from '@/components/viz/DotStrip';
-import Columns from '@/components/viz/Columns';
+import Columns, { type Column } from '@/components/viz/Columns';
 import Values from '@/components/ui/Values';
 import { bandShort, type AllFinisherGroup } from '@/lib/all-finisher-context';
 import { count, pct, temp } from '@/lib/nuggets/format';
@@ -70,11 +70,14 @@ export const listed = (names: string[]) => names.join(', ').replace(/, ([^,]*)$/
 /** The claim's limit when a band with fewer races prints as low. */
 export const AMONG = 'among bands with five or more races';
 
+/** A band's column: the one followed in signal, and open (an outline) where fewer than five races stand behind it, followed or not. */
+export const bandLook = (g: AllFinisherGroup, followed: boolean): Pick<Column, 'tone' | 'open'> => ({ tone: followed ? 'signal' : 'quiet', open: g.edition_n < 5 });
+
 /**
  * Sustained slowdown by start temperature, one column per band with 100 finishes or more. The band followed is the
  * signal; the example's is the fewest among bands with five or more races (the H1's band), or among every band shown
  * when fewer than two have five, as the H2 picks its end (October 22, 2026: Chicago had one such band, which the label
- * called the fewest while the H2 named a cooler one). A band with fewer races is hollow and keyed.
+ * called the fewest while the H2 named a cooler one). A band with fewer races is open and keyed, the one followed too.
  */
 export function bandColumns(groups: AllFinisherGroup[], units: UnitSystem, { id, subject }: { id: string; subject?: string }): AnswerParts | null {
   const { bands, firm, low: lowest, beaten } = bandEnds(groups);
@@ -86,7 +89,7 @@ export function bandColumns(groups: AllFinisherGroup[], units: UnitSystem, { id,
   return {
     kicker: `Finishes with a sustained slowdown, by start temperature, ${units === 'mi' ? '°F' : '°C'}`,
     chart: (
-      <Columns items={bands.map((g) => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: pct(g.slowdown_pct / 100), tone: g === focus ? 'signal' : g.edition_n < 5 ? 'hollow' : 'quiet' }))}
+      <Columns items={bands.map((g) => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: pct(g.slowdown_pct / 100), ...bandLook(g, g === focus) }))}
         max={top} fill keys={bands.some((g) => g.edition_n < 5) ? [{ label: 'Fewer than five races', mark: 'hollow' }] : undefined}
         label={`Sustained slowdown by start temperature, from ${bands.map((g) => `${bandWordsOf(g, units)} ${pct(g.slowdown_pct / 100)}`).join(', ')}; the fewest${beaten ? ` ${AMONG}` : ''} at ${listed(lowest.map((g) => bandWordsOf(g, units)))}${focus && focus !== low ? `; following ${bandWordsOf(focus, units)}` : ''}`} />
     ),

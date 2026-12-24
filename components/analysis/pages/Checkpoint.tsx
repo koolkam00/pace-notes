@@ -3,8 +3,7 @@ import LineProfile from '@/components/viz/LineProfile';
 import Values from '@/components/ui/Values';
 import CheckpointExplorer from '@/components/CheckpointExplorer';
 import AnalysisShell, { Beat, ExploreBeat } from '../Shell';
-import { getCheckpointCurve, getCheckpointDefault } from '@/lib/analysis-server';
-import { getPersonalSummary } from '@/lib/personalized-data';
+import { getCheckpointCurve, getCheckpointDefault, getCourseSummary } from '@/lib/analysis-server';
 import { getNugget } from '@/lib/nuggets';
 import { clock, hm, pct, spokenTime } from '@/lib/nuggets/format';
 import { howWeKnowOf } from '@/lib/chapters';
@@ -15,7 +14,7 @@ const HOW = howWeKnowOf(PATH) ?? undefined;
 
 /** Chapter 04, page 1: even goal pace at 30K and how few made it, the cushion that made it a coin flip, then Make it yours. */
 export default function Checkpoint() {
-  const summary = getPersonalSummary()!;
+  const summary = getCourseSummary();
   const under = getNugget('checkpoint.under'), cushion = getNugget('checkpoint.cushion');
   const v = under.values as { goal_min: number; mat_km: number; share: number; median_s: number; band_min: number };
   const row = getCheckpointDefault();

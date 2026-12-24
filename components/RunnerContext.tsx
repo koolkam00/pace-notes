@@ -19,7 +19,7 @@ import { chunkLoadFailed } from '@/lib/chunk-reload';
 import { isCopyEdition, type CopyEdition } from '@/lib/duplicate-editions-shared';
 import type { ReportData } from '@/lib/report';
 import { linkedYearOf, type LinkedYears } from '@/lib/report-year';
-import { lapCaption, lapMark, openingPct, pctAbs, pctSigned, sectionChange, timesVerdict, verdictWords } from '@/lib/report-verdict';
+import { inEdition, lapCaption, lapMark, openingPct, pctAbs, pctSigned, sectionChange, timesVerdict, verdictWords } from '@/lib/report-verdict';
 import { joinRanges } from '@/components/ui/keepTogether';
 import { readSplits } from '@/lib/tools/split-reading';
 import { loadRaceInsights, runnerAgeBand, runnerGender, type ComparisonKey, type PeerComparison, type RaceInsights, type RunnerTerrain, type RunnerWeather } from '@/lib/runner-context';
@@ -170,7 +170,7 @@ export function lateWords(own: number, median: number): string {
 }
 
 /** Where the finish sits among this edition's finishes in the chosen group, then the pace beside similar finish times. */
-export function RunnerPeerComparison({ comparison, metrics, units, edition }: { comparison: PeerComparison; metrics: RunnerMetrics; units: UnitSystem; edition: string }) {
+export function RunnerPeerComparison({ comparison, metrics, units, where }: { comparison: PeerComparison; metrics: RunnerMetrics; units: UnitSystem; /** "in London 2020" (inEdition). */ where: string }) {
   const pace = comparison.pace;
   const p = comparison.percentile;
   // In the race report's own words ("Ahead of 51 in every 100 other …", whole numbers down), so the two never disagree,
@@ -178,7 +178,7 @@ export function RunnerPeerComparison({ comparison, metrics, units, edition }: { 
   // behind this race, the share the sentence names (ink: it is this race's own mark, and orange is kept for a reading;
   // review round 1, December 19, 2026), and both segments are named under the bar.
   const ahead = Math.floor(p);
-  const among = comparison.key === 'all' ? `other finishes in ${edition}` : 'other finishes in this group';
+  const among = comparison.key === 'all' ? `other finishes ${where}` : 'other finishes in this group';
   const placement = <>
     <ShareBar labels="under" segments={[{ id: 'behind', label: 'Behind it', share: p / 100, display: `${ahead}%`, tone: 'ink' }, { id: 'ahead', label: 'In front of it', share: 1 - p / 100, display: `${100 - ahead}%`, tone: 'quiet' }]}
       label={`Ahead of ${ahead} in every 100 ${among}`} />
@@ -395,7 +395,7 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
     {focus.race.counted ? <Segmented className="rc-tabs" label="Race detail view" options={TABS} value={tab} onChange={setTab} block /> : null}
     <div className="rc-panel" id={`${id}-panel`}>
       {(tab === 'pacing' || !focus.race.counted) && <PacingReadings {...focus} manifest={manifest} units={units} heading={false} />}
-      {tab === 'peers' && focus.race.counted && <><label className="rc-group-control" htmlFor={`${id}-group`}>Compare with runners in this edition<select id={`${id}-group`} className="select" value={selectedGroup} onChange={event => setGroupState({ race: focus.race.key, key: event.target.value as ComparisonKey })}>{groupOptions.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}</select>{groupNote ? <span className="rc-group-note">{groupNote}</span> : null}</label>{unavailable}{context && (comparison ? <RunnerPeerComparison comparison={comparison} metrics={focus.metrics} units={units} edition={titleFor(focus.race, manifest)} /> : <div className="rc-empty"><h3 className="rc-h">This group is too small for a reliable comparison.</h3><p className="rc-copy">The recorded pacing is under “Pacing.”</p>{selectedGroup !== 'all' && <button type="button" className="btn btn-secondary is-compact" onClick={() => setGroupState({ race: focus.race.key, key: 'all' })}>Compare with everyone</button>}</div>)}</>}
+      {tab === 'peers' && focus.race.counted && <><label className="rc-group-control" htmlFor={`${id}-group`}>Compare with runners in this edition<select id={`${id}-group`} className="select" value={selectedGroup} onChange={event => setGroupState({ race: focus.race.key, key: event.target.value as ComparisonKey })}>{groupOptions.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}</select>{groupNote ? <span className="rc-group-note">{groupNote}</span> : null}</label>{unavailable}{context && (comparison ? <RunnerPeerComparison comparison={comparison} metrics={focus.metrics} units={units} where={inEdition(edition.city, edition.year)} /> : <div className="rc-empty"><h3 className="rc-h">This group is too small for a reliable comparison.</h3><p className="rc-copy">The recorded pacing is under “Pacing.”</p>{selectedGroup !== 'all' && <button type="button" className="btn btn-secondary is-compact" onClick={() => setGroupState({ race: focus.race.key, key: 'all' })}>Compare with everyone</button>}</div>)}</>}
       {tab === 'conditions' && focus.race.counted && <>{unavailable}{context && <RunnerConditions context={context} metrics={focus.metrics} units={units} wet={wetFocus} />}</>}
     </div>
     {reference && <section className="rc-multi" aria-labelledby={`${id}-comparison-title`}>

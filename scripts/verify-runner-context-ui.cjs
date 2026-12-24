@@ -94,20 +94,20 @@ const comparison = {
   key: 'age_gender', label: 'Women, ages 35–39', n: 201, other_n: 200, rank: 50, ties: 2, percentile: 75, median_finish: 13000,
   pace: { n: 101, from_sec: 12150, to_sec: 13050, q25: Array(9).fill(290), median: Array(9).fill(305), q75: Array(9).fill(320), late_change: { q25: 5, median: 12, q75: 20 } },
 };
-const milePeers = render(RunnerPeerComparison, { comparison, metrics, units: 'mi', edition: 'London 2020' });
+const milePeers = render(RunnerPeerComparison, { comparison, metrics, units: 'mi', where: 'in London 2020' });
 // One placement sentence, in the race report's words (whole numbers down); no rank line and no placing disclaimer.
 assert.match(milePeers, /Ahead of 75 in every 100 other finishes in this group\./); assert.doesNotMatch(milePeers, /of the 200 other/, 'No count in the placement: it would stand beside the pace group\'s different one'); assert.doesNotMatch(milePeers, /Finish \d+ of|share this time|official race placing|Slower finishes/);
 assert.match(milePeers, /<span>Behind it <b>75%<\/b><\/span><span>In front of it <b>25%<\/b><\/span>/, 'Both segments are named the same way, under the bar');
-assert.match(render(RunnerPeerComparison, { comparison: { ...comparison, key: 'all', percentile: 51.9 }, metrics, units: 'mi', edition: 'London 2020' }), /Ahead of 51 in every 100 other finishes in London 2020\./, 'Every eligible finish: the report\'s placement sentence, word for word, whole numbers down');
+assert.match(render(RunnerPeerComparison, { comparison: { ...comparison, key: 'all', percentile: 51.9 }, metrics, units: 'mi', where: 'in London 2020' }), /Ahead of 51 in every 100 other finishes in London 2020\./, 'Every eligible finish: the report\'s placement sentence, word for word, whole numbers down');
 assert.match(milePeers, /From 30K this race held its 5–\u2060?20K pace; the group’s median ran 12% slower\./, 'The late pace as one named measure, this race then the group'); assert.doesNotMatch(milePeers, /percentage points/); assert.match(milePeers, /This race/); assert.match(milePeers, /Middle 50%/);
 assert.doesNotMatch(milePeers, METHOD_COPY, 'No percentile definition or group caveat beside the peers');
 assert.match(milePeers, /8:03\/mi/); assert.match(milePeers, /8:11\/mi/);
-assert.match(render(RunnerPeerComparison, { comparison, metrics, units: 'km', edition: 'London 2020' }), /5:05\/km/);
+assert.match(render(RunnerPeerComparison, { comparison, metrics, units: 'km', where: 'in London 2020' }), /5:05\/km/);
 // November 20, 2026 (review m3): one decimal, as the race report prints the same measure (it read 14% and 9%, 2%).
 // December 22, 2026 (review round 3): whole percentages, the report's and the split check's precision.
 assert.equal(lateWords(13.8, 8.7), 'From 30K this race ran 14% slower than its 5–20K pace; the group’s median ran 9% slower.');
 assert.equal(lateWords(-2.04, 0.01), 'From 30K this race ran 2% faster than its 5–20K pace; the group’s median held its 5–20K pace.');
-const sparse = render(RunnerPeerComparison, { comparison: { ...comparison, pace: null }, metrics, units: 'mi', edition: 'London 2020' });
+const sparse = render(RunnerPeerComparison, { comparison: { ...comparison, pace: null }, metrics, units: 'mi', where: 'in London 2020' });
 assert.match(sparse, /pace group is too small/); assert.doesNotMatch(sparse, /101 eligible finishes/); assert.doesNotMatch(sparse, /median ran 12%/);
 
 const paired = render(SectionComparison, { focus: { race, metrics }, reference: { race: reference, metrics: runnerMetrics(reference) }, manifest, id: 'pair' });

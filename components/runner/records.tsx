@@ -6,7 +6,7 @@ import { UnitLink as Link } from '@/components/UnitsProvider';
 import { runnerHandoffHref } from '@/lib/analytics-policy';
 import { linkQuietWords, recordWords, type NoReportReason, type RecordOffer } from '@/lib/tiers';
 import { NO_FINISH, POINTS_KM, TIERS, displayName, raceFinish, raceTitle, runnerDuration, runnerLink, searchWords, type RunnerEdition, type RunnerManifest, type RunnerProfile, type RunnerRace } from '@/lib/runner-search';
-import { displayCity } from '@/lib/race-names';
+import { displayCity, raceNoun } from '@/lib/race-names';
 
 // One recorded result as the runner pages show it (split out of components/RunnerSearch.tsx for lookup version 2): its
 // race and year, its finish, its edition's labels, its link's confidence and its recorded details. The tier and link
@@ -191,7 +191,7 @@ export function RecordedDetails({ race, manifest, copyEditions = NO_COPIES, expl
       : race.counted ? null : 'Its pacing is shown, and it is compared with no other finishes.';
   // In a race's own panel (`explain` false) they are the rest of what is known, so they stand open.
   return <details className="runner-raw values" open={!explain || undefined}><summary><span>Recorded details</span><span className="values-glyph" aria-hidden="true" /></summary>
-    <p className="runner-note">{race.name} · {edition.race}{race.distance === 'half' ? ' · half marathon' : ''} · {race.age === null ? 'Age not recorded' : `Recorded age ${race.age}${race.age < 18 || race.age > 89 ? ' (outside the usable age range)' : ''}`} · {race.sex ? `Recorded gender ${race.sex}` : 'Gender not recorded'}</p>
+    <p className="runner-note">{race.name} · {race.distance === 'marathon' ? raceNoun(edition.race) : edition.race}{race.distance === 'half' ? ' · half marathon' : ''} · {race.age === null ? 'Age not recorded' : `Recorded age ${race.age}${race.age < 18 || race.age > 89 ? ' (outside the usable age range)' : ''}`} · {race.sex ? `Recorded gender ${race.sex}` : 'Gender not recorded'}</p>
     {why && explain ? <p className="runner-note">{why}</p> : null}
     {recorded || edition.splits
       ? <div className="runner-table-wrap table-wrap"><table className="table"><caption className="sr-only">Recorded checkpoints for record {race.key}</caption><thead><tr><th scope="col">Checkpoint</th><th scope="col">Recorded elapsed time</th></tr></thead><tbody>{points.map((end, i) => <tr key={end}><th scope="row">{i === points.length - 1 ? 'Finish' : matLabel(end)}</th><td>{i === points.length - 1 && race.times[i] === null ? NO_FINISH : runnerDuration(race.times[i])}</td></tr>)}</tbody></table></div>

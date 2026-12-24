@@ -21,6 +21,7 @@ import { KM_PER_MILE, matLabel, sectionLabel, type UnitSystem } from './units';
 import { approxWords, pct } from './nuggets/format';
 import { tierWords } from './tiers';
 import { inRace, raceNoun, shortRace } from '@/lib/race-names';
+import { inEdition } from '@/lib/report-verdict';
 
 export * from './report-shared';
 
@@ -181,6 +182,7 @@ function typeOf(reading: SplitReading, types: ReportInput['types']): ReportType 
 
 function recordOf(record: NonNullable<ReportInput['record']>): ReportRecord {
   const edition = `${shortRace(record.edition.city)} ${record.edition.year}`;
+  const where = inEdition(record.edition.city, record.edition.year);
   if (record.error) return { edition, state: 'off', message: record.error };
   const context = record.context;
   if (!context) return { edition, state: 'loading' };
@@ -190,10 +192,10 @@ function recordOf(record: NonNullable<ReportInput['record']>): ReportRecord {
   return {
     edition, state: 'ok',
     // "Ahead of 51 in every 100 other finishes in Copenhagen 2022": which finishes count is /methodology's.
-    placement: all ? { label: `finishes in ${edition}`, n: all.n, otherN: all.other_n, rank: all.rank, ties: all.ties, percentile: all.percentile, medianFinish: all.median_finish }
-      : { unavailable: `Too few finishes in ${edition} to place this race.` },
-    late: pace ? { label: `finishes from ${clock(pace.from_sec)} to under ${clock(pace.to_sec)} in ${edition}`, n: pace.n, from: pace.from_sec, to: pace.to_sec, median: pace.late_change.median, race: record.lateChange }
-      : { unavailable: `Too few finishes near this time in ${edition} to compare its late pace.` },
+    placement: all ? { label: `finishes ${where}`, n: all.n, otherN: all.other_n, rank: all.rank, ties: all.ties, percentile: all.percentile, medianFinish: all.median_finish }
+      : { unavailable: `Too few finishes ${where} to place this race.` },
+    late: pace ? { label: `finishes from ${clock(pace.from_sec)} to under ${clock(pace.to_sec)} ${where}`, n: pace.n, from: pace.from_sec, to: pace.to_sec, median: pace.late_change.median, race: record.lateChange }
+      : { unavailable: `Too few finishes near this time ${where} to compare its late pace.` },
     // Without weather or a route, one plain line, as the runner view's conditions say it: the data screen's reasons are
     // method copy, which lives on /methodology.
     weather: context.weather ? { tempC: context.weather.temp_c, humidityPct: context.weather.humidity_pct, windMps: context.weather.wind_mps, start: context.weather.scheduled_start }

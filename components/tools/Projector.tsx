@@ -691,7 +691,7 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
       }
     }
     const heading = genderOnCourse ? 'Recorded-gender groups exist for All courses only.'
-      : outside ? `${hm(band)}–${hm(band + bandS)} even pace at ${matName(mat, units)} is outside the published range${scopeName === 'All courses' ? '' : ` for ${theRace(raceNoun(scopeInfo?.city ?? ''))}`}.`
+      : outside ? `${hm(band)}–${hm(band + bandS)} even pace at ${matName(mat, units)} is outside the published range${scopeName === 'All courses' ? '' : ` for ${theRace(scopeInfo?.city ?? '')}`}.`
         : `Too few ${scopeName === 'All courses' ? '' : `${scopeName} `}finishes match this pace${variant === 'all' ? '' : ' and group'} at ${matName(mat, units)}.`;
     status = `No published group. ${heading}`;
     quick = (

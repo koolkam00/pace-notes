@@ -81,6 +81,9 @@
 .split-check-options { display: grid; gap: var(--s-3); }
 .split-check-gender { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
 
+/* On the narrowest phones "Finish 26.2 mi" is wider than its tile's label (December 24, 2026): it keeps its miles, closer. */
+@media (min-width: 300px) and (max-width: 359.98px) { .split-check-cell.is-finish label { left: 8px; right: 2px; gap: 3px; } }
+
 /* A phone at 200% text: two mats a row, and a label may wrap under its time. */
 @media (max-width: 299.98px) {
   .split-check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-3); }
