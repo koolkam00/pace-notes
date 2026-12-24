@@ -289,6 +289,12 @@ export function ShareCurve({ curve, xDomain, marks, xTicks, yTicks, label, axisT
   return <ChartFrame label={label} axisTitle={axisTitle} height={height} heightMd={heightMd} plot={plot} axis={<Axis gap={tickGap} ticks={xTicks.map((t) => ({ x: x(t.value), label: t.label, priority: t.priority, group: t.group, markGroup: t.markGroup }))} />} />;
 }
 
+/** A label of two clauses ("typical, +22 min") on two lines, cut after its comma. */
+function TwoLines({ className, at, y, dx, anchor, text }: { className: string; at: string; y: number; dx?: number; anchor?: 'middle'; text: string }) {
+  const cut = text.indexOf(', ') + 1;
+  return <text className={className} y={y} textAnchor={anchor}><tspan x={at} dx={dx}>{text.slice(0, cut)}</tspan><tspan x={at} dx={dx} dy={16}>{text.slice(cut + 1)}</tspan></text>;
+}
+
 /**
  * The half story's opener: the marathons' minutes over double the half on one line, labelled where they are. Over the
  * line, the typical marathon (the signal dot, "+22 min") and, while the page states it (`under`), the share that came in
@@ -307,11 +313,18 @@ export function OverDouble({ min, max, ticks, typical, half, under, label }: {
       <rect className="ruler-track" x="0" y={line} width="100%" height={1} />
       {under ? <rect className="ruler-shade" x="0" y={line} width={pc(zero)} height={4} transform="translate(0 -1.5)" /> : null}
       <rect className="half-of-them" x={pc(x(half.lo))} y={line} width={pc(x(half.hi) - x(half.lo))} height={10} transform="translate(0 -4.5)" />
-      {under ? <text className="viz-label is-sm" x="0" y={18}><tspan x="0">{under}</tspan><tspan x="0" dy={16}>under double</tspan></text> : null}
+      {under ? <text className="viz-label is-sm w288" x="0" y={18}><tspan x="0">{under}</tspan><tspan x="0" dy={16}>under double</tspan></text> : null}
       <circle className="m-ink" cx={pc(zero)} cy={line} r={5} />
       <circle className="m-signal" cx={pc(x(typical.value))} cy={line} r={7} />
-      <text className="viz-label is-signal" x={pc(x(typical.value))} y={34} textAnchor="middle">{typical.text}</text>
-      <text className="viz-label is-sm" x={pc((x(half.lo) + x(half.hi)) / 2)} y={line + 26} textAnchor="middle">{half.text}</text>
+      <text className="viz-label is-signal w288" x={pc(x(typical.value))} y={34} textAnchor="middle">{typical.text}</text>
+      <text className="viz-label is-sm w288" x={pc((x(half.lo) + x(half.hi)) / 2)} y={line + 26} textAnchor="middle">{half.text}</text>
+      {/* Under 288 px (a phone at 200% zoom) the same words on two lines each, the typical one starting at its dot
+          (December 24, 2026: "typical" ran over "under double", and the bar's label past the drawing). */}
+      <g className="to-288">
+        {under ? <text className="viz-label is-sm" x="0" y={18}><tspan x="0">{under} under</tspan><tspan x="0" dy={16}>double</tspan></text> : null}
+        <TwoLines className="viz-label is-signal" at={pc(x(typical.value))} dx={-7} y={18} text={typical.text} />
+        <TwoLines className="viz-label is-sm" at={pc((x(half.lo) + x(half.hi)) / 2)} y={line + 26} anchor="middle" text={half.text} />
+      </g>
       <Baseline />
     </Plot>
   );

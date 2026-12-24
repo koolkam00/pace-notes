@@ -41,7 +41,9 @@
   .chapter-also { margin-top: 2px; margin-bottom: 18px; line-height: 28px; }
   .chapter-also-label { height: 28px; }
   .chapter-also ul { display: flex; flex-wrap: wrap; column-gap: 20px; }
-  .chapter-page-link { min-height: 28px; }
+  .chapter-page-link { position: relative; min-height: 28px; }
+  /* 44 px to press in the same 28 px line, reaching into the space around it (December 24, 2026). */
+  .chapter-page-link::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 }
 /* A finding of one line is shorter than the picture beside it: the picture hangs past it, so the links stay with the words. */
 @media (min-width: 1180px) { .chapter-entry .iglyph { margin-bottom: -20px; } }

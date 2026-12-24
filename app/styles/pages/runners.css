@@ -68,6 +68,15 @@
 .runner-example-axis > :last-child { display: flex; justify-content: flex-end; align-items: center; text-align: right; }
 .runner-example-axis { display: grid; grid-template-columns: 5rem 3rem minmax(0, 1fr); column-gap: var(--s-2); margin: var(--s-4) 0 6px; font-size: .75rem; line-height: 1.3; font-weight: 600; color: var(--ink-3); }
 .runner-example-axis .arrow-icon { flex: none; width: 12px; height: 12px; margin-left: 4px; }
+/* A phone at 200% zoom: each bar takes the card's width under its section and time, and its words a line of their own
+   (December 24, 2026: "Time" ran under them, and the bars had no width left). */
+@media (max-width: 299.98px) {
+  .runner-example { padding: 16px; }
+  .runner-example-axis, .runner-example-rows li { grid-template-columns: minmax(0, 1fr) auto; }
+  .runner-example-axis > :last-child { grid-column: 1 / -1; justify-content: flex-start; margin-top: 2px; text-align: left; }
+  .runner-example-rows li { height: auto; padding-top: 4px; }
+  .runner-example-rows i { grid-column: 1 / -1; }
+}
 
 /* Small text shared by the page: help lines and notes under a heading. */
 .runner-note { margin: var(--s-2) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }
