@@ -6,7 +6,7 @@ import Cdf from '@/components/viz/Cdf';
 import ElevationPace from '@/components/viz/ElevationPace';
 import Columns from '@/components/viz/Columns';
 import { MARATHON_SECTION_ENDS, sectionLabel } from '@/lib/section-labels';
-import { elevationValue, paceLabel, type UnitSystem } from '@/lib/units';
+import { elevationValue, paceLabel, paceValue, type UnitSystem } from '@/lib/units';
 
 /** An elevation in whole feet or metres ("+171 ft"): a climb is never read to a tenth. */
 export const wholeElevation = (metres: number, units: UnitSystem) => `${Math.round(elevationValue(metres, units)).toLocaleString('en-US')}\u00a0${units === 'mi' ? 'ft' : 'm'}`;
@@ -74,6 +74,8 @@ function paceProfile({ answer, goal, units, valuesId, reference }: { answer: Gui
   const room = (hi - lo) * 0.12 || 5;
   const slowest = rows.reduce((b, r, i) => (r.mid > rows[b].mid ? i : b), 0);
   const pace = (s: number) => paceLabel(s / k, units);
+  // Whole seconds as paceLabel prints them, so a gap is the difference of the two paces on screen.
+  const whole = (s: number) => Math.round(paceValue(s / k, units));
   const values = <Values id={valuesId} caption="Median section pace, with the middle half of finishes" columns={[{ key: 's', label: 'Section' }, { key: 'm', label: 'Median' }, { key: 'r', label: 'Middle half' }]}
     rows={rows.map((r, i) => [sectionLabel(MARATHON_SECTION_ENDS[i]), pace(r.mid), `${paceLabel(r.lo / k, units, false)}–${pace(r.hi)}`])} reading={slowest} />;
   return { values, chart: (
@@ -84,9 +86,9 @@ function paceProfile({ answer, goal, units, valuesId, reference }: { answer: Gui
       xTicks={KM_TICKS}
       // The dot marks where the needle meets the median, at rest too (round 6: the readout floated with no mark).
       scrub={{ label: 'Section pace, start to finish', initial: slowest, detents: [slowest], follow: 'm',
-        // The side value is the H1's measure: each section against even pace ("+40 s/mi"); the middle half is in Values.
+        // The side value is the H1's measure: each section against even pace ("+41 s/mi": 9:50/mi less 9:09/mi); the middle half is in Values.
         points: { x: SECTION_MIDS.map((m) => m / 42.195), keys: MARATHON_SECTION_ENDS.map((e) => `${sectionLabel(e)}, median pace`), values: rows.map((r) => pace(r.mid)),
-          side: [{ label: 'Against even', values: rows.map((r) => { const d = Math.round(r.mid - even); return `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} s/${units}`; }) }] } }}
+          side: [{ label: 'Against even', values: rows.map((r) => { const d = whole(r.mid) - whole(even); return `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} s/${units}`; }) }] } }}
       // Even pace is named on its own dashed line, so the key holds only the band; the cue says which way is faster.
       yCue="faster ↑"
       keys={[{ label: 'Middle half of finishes', mark: 'band' }, ...(ref && reference ? [{ label: reference.label, mark: 'line' as const, tone: 'quiet' as const }] : [])]}

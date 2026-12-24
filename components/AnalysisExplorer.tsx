@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useUnits } from './UnitsProvider';
-import { unitText, type UnitSystem } from '@/lib/units';
+import { paceValue, unitText, type UnitSystem } from '@/lib/units';
 import { findingText } from '@/lib/analysis-display';
 import type { CityData, PersonalSummary } from '@/lib/personalized-types';
 import { AGE_OPTIONS, GOAL_MIN, GOAL_MAX, type Profile } from '@/lib/personalized-catalog';
@@ -35,7 +35,7 @@ const extremes = (rows: Row[]) => rows.reduce((range, row) => ({ low: row.value 
  */
 export type HeadlineReference = { answer: GuideAnswer; goal: number; city: string; baseline?: number[] };
 
-/** The section paces' fast-early and slow-late gaps against even pace, in whole seconds a mile or km (or null). */
+/** The section paces' fast-early and slow-late gaps against even pace, as the paces print: whole seconds a mile or km (or null). */
 function paceShape(answer: GuideAnswer, goal: number, units: UnitSystem): { fast: number; slow: number } | null {
   const chart = answer.charts[0];
   const p = (chart?.rows ?? []).map(row => Number(row.value)).filter(Number.isFinite);
@@ -43,8 +43,8 @@ function paceShape(answer: GuideAnswer, goal: number, units: UnitSystem): { fast
   if (p.length < 2) return null;
   const fast = Math.min(...p), slow = Math.max(...p);
   if (!(fast < even && slow > even)) return null;
-  const per = (minPerKm: number) => Math.round(Math.abs(minPerKm) * 60 * (units === 'mi' ? 1.609344 : 1));
-  return { fast: per(even - fast), slow: per(slow - even) };
+  const whole = (minPerKm: number) => Math.round(paceValue(minPerKm * 60, units));
+  return { fast: whole(even) - whole(fast), slow: whole(slow) - whole(even) };
 }
 
 /** The gap between finishes just over and just under the goal, in seconds, and its share after 20K (or null). */
