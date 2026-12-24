@@ -179,7 +179,7 @@ export default function MethodsDefinitions() {
       <p>In the analyses:</p>
       <ul>
         <li>In “Where is a target time won or lost?”, zero is the even-pace budget for the selected time. A positive bar means finishes spent more minutes than that budget in the section; a negative bar, fewer.</li>
-        <li>In “Where do hills and pace changes line up?”, a positive net elevation change means the section ends higher than it starts. The supplied climbing and descending estimates do not fully match the separately supplied net changes. Both are route proxies, not verified historical elevations, and a net change can hide a climb followed by a descent.</li>
+        <li>In “Where do hills and pace changes line up?”, a section’s climbing is the supplied route’s, a proxy and not a verified historical elevation. It leaves out the section’s descents, so it does not say whether the section ends higher or lower than it starts.</li>
         <li>In “Where do improving runners find time?”, positive values are minutes gained against the earlier best in the opening 10 km, the middle 20 km and the final 12.195 km. The three add up to the average improvement. A negative block means improving runners were, on average, slower there despite a faster finish.</li>
         <li>In “How does my target compare with the field?”, changing the target changes the threshold being counted, not the performances.</li>
         <li>Checkpoint finish-time percentiles show variation among complete eligible finishes, including repeat runners. Non-finishers and records with missing splits are absent.</li>

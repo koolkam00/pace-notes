@@ -36,11 +36,10 @@ export interface GoalObserved {
 }
 
 /**
- * Finishes in the minute before and after the goal mark (finish-times family), with the smooth-curve expectation, and the
- * pile-up: the run of minutes just before the mark each at least PILEUP_RATIO times the curve (null when none is).
+ * The minute before the goal mark (finish-times family): the finishes a smooth curve expects in it, how many times that it
+ * held, and whether that is a pile-up (PILEUP_RATIO times the curve or more).
  */
-export interface GoalBunching { before: number; after: number; expected: number; ratio: number; ci: [number, number];
-  run: { from: number; to: number; n: number; expected: number; ratio: number } | null }
+export interface GoalBunching { expected: number; ratio: number; pile: boolean }
 
 const CHECKPOINTS = [...MATS_KM, MARATHON_KM];
 const count = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -60,8 +59,8 @@ export function GoalPaceDek({ goal, observed }: { goal: number; observed: GoalOb
 }
 
 /** Everything below the header of a goal page. Static HTML in miles; redrawn in km once the units preference is read. */
-/** The pile-up's minutes as a table: each minute's finishes and the smooth curve's expectation, the reading row marked. */
-export interface PileupTable { caption: string; rows: [string, string, string][]; reading: number }
+/** The pile-up's minutes as a table: each minute's finishes, the reading row marked; what the curve expects there is in its caption. */
+export interface PileupTable { caption: string; rows: [string, string][]; reading: number }
 
 export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, how, halfBefore = null }: { goal: number; observed: GoalObserved | null; bunching: GoalBunching | null; peers?: GoalPeer[];
   /** "The half before" (components/half/HalfBefore.tsx, drawn on the server: records linked by name, linked.json
@@ -85,8 +84,6 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
   // ones go to each chart's description; the page shows one short sentence per beat from the same medians.
   const gapText = observed ? evenPaceGapText(goal, observed.e50) : null;
   const groupText = observed?.held && observed.slow ? groupGapText(observed.held.e50, observed.slow.e50) : null;
-  // A pile-up is a finding only when minutes before the mark stand well above the curve; a small bump reads as what it is.
-  const run = bunching?.run ?? null;
   const uneven = observed?.sd != null && observed.sd >= UNEVEN_SHARE;
 
   return (
@@ -115,9 +112,10 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
         <section className="tool-panel goal-pace-bunching" aria-labelledby="goal-pace-bunching-title">
           <EvidenceTag kind="data" />
           <h2 className="tool-nugget-text" id="goal-pace-bunching-title">
+            {/* A pile-up is a finding only where the minute stands well above the curve; a small bump reads as what it is. */}
             {/* The minute before the mark, two decimals, as the round numbers story says every mark ("1.73×"), so a goal page
                 and the story never give one pile-up two figures (round 6). */}
-            {run
+            {bunching.pile
               ? <>The minute before {label} held <em>{bunching.ratio.toFixed(2)}×</em> the finishes a smooth curve expects.</>
               : <>Finishes near {label} stay close to the smooth curve: the minute before it holds {bunching.ratio.toFixed(2)}× the curve.</>}
           </h2>
@@ -185,10 +183,10 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
         pileupTable ? (
           <Values bare key="pileup" id="goal-pace-pileup" caption={pileupTable.caption}>
             <table className="table">
-              <thead><tr><th scope="col">Minute</th><th scope="col">Finishes</th><th scope="col">Smooth curve</th></tr></thead>
+              <thead><tr><th scope="col">Minute</th><th scope="col">Finishes</th></tr></thead>
               <tbody>
                 {pileupTable.rows.map((row, i) => (
-                  <tr key={row[0]} className={i === pileupTable.reading ? 'is-reading' : undefined}><th scope="row">{row[0]}</th><td>{row[1]}</td><td>{row[2]}</td></tr>
+                  <tr key={row[0]} className={i === pileupTable.reading ? 'is-reading' : undefined}><th scope="row">{row[0]}</th><td>{row[1]}</td></tr>
                 ))}
               </tbody>
             </table>

@@ -319,14 +319,15 @@ function courseSlowdown(ctx?: NuggetContext): Nugget {
 }
 
 /**
- * The net change over the first 5 km: on the corrected profile the hero draws and the planner's splits use, at the same
- * 5.000 km point, wherever the course has one (AGENTS rule 7 keeps the planner off the supplied route, so the page moves
- * to the planner's: until December 22, 2026 Boston's page said 238 ft and its planner 235 ft); else the supplied route's
- * first section.
+ * The net change over the first 5 km, read off the one profile the hero draws, at 5.000 km of the marathon distance: the
+ * corrected one the planner's splits use wherever the course has one (AGENTS rule 7 keeps the planner off the supplied
+ * route, so the page moves to the planner's: until December 22, 2026 Boston's page said 238 ft and its planner 235 ft),
+ * else the route file's (December 24, 2026: until then the supplied first section, 129 ft at Oslo where the profile over
+ * it rises 130). The supplied section stands in only where a course draws no profile.
  */
 export function firstFiveNet(page: CoursePageData | null): number {
   const inst = page ? courseInstrument(page) : null;
-  if (inst?.source === 'corrected') return elevationAt(inst.profile, 5) - elevationAt(inst.profile, 0);
+  if (inst) return elevationAt(inst.profile, 5) - elevationAt(inst.profile, 0);
   return page?.terrain?.[0]?.net_m ?? NaN;
 }
 

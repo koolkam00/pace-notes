@@ -578,7 +578,8 @@ const KINDS = {
   'shape.editions': 'count', 'shape.courses': 'count', 'identified.correct': 'count', 'identified.editions': 'count', slowest: 'section',
   n: 'count', 'median@': 'clock', sd: 'pct', temp: 'degF', date: 'date', small: 'count', 'rows.finishes': 'count',
   'geo.distance': 'mi1', 'geo.distance2': 'mi2', 'geo.gain': 'ft', 'geo.loss': 'ft', 'geo.min': 'ft', 'geo.max': 'ft',
-  'route.gain': 'ft', 'route.loss': 'ft', 'cg.gain': 'ft', 'cg.loss': 'ft', 'cg.net': 'netft', 'cg.editions': 'count', 'cg.finishes': 'count', 't.gain': 'ft', 't.loss': 'ft',
+  'route.gain': 'ft', 'route.loss': 'ft', 'cg.gain': 'ft', 'cg.loss': 'ft', 'cg.net': 'netft', 'cg.editions': 'count', 'cg.finishes': 'count', 't.gain': 'ft',
+  // 2026-12-24: no 't.loss': a 5K's climb and descent side by side are a net to subtract, a second one beside the planner's.
   'g.n': 'count', 'g.ed': 'count', 'g.under': 'pct', 'g.every': 'pct', 'g.sd': 'pct', 'g.after20': 'min', 'g.p10': 'clock', 'g.p50': 'clock', 'g.p90': 'clock',
   'ty.finishes': 'count', 'ty.editions': 'count', 'ty.share': 'pct0', 'ty.all': 'pct0', 'ty.else': 'pct0', 'profile.n': 'count',
   'w.start': 'text', 'w.temp': 'degF', 'w.dew': 'degF', 'w.rh': 'rh', 'w.wind': 'mph',
@@ -651,7 +652,6 @@ function resolve(dataKey, f) {
     case 'cg.editions': return f.ctx?.editions;
     case 'cg.finishes': return f.ctx?.finishes;
     case 't.gain': return f.terrain?.[arg]?.gain_m;
-    case 't.loss': return f.terrain?.[arg]?.loss_m;
     case 'g.n': return row?.n;
     case 'g.ed': return row?.ed;
     case 'g.under': return row?.under;
@@ -779,7 +779,7 @@ if (html) {
   const norm = (text) => text.replace(/\s+([.,:;!?’)])/g, '$1').replace(/\s+/g, ' ').trim();
   const said = (id, city) => { const n = N.getNugget(id, { city }); return plainText(N.textFor(n.guard ? n.headline : n.fallback, 'mi')); };
   const words = [];
-  let factCount = 0;
+  let factCount = 0, climbsCompared = 0;
   const instruments = [];
 
   // A course of the story data without a page (fewer than three counted editions and not a kept course) is not exported.
@@ -940,6 +940,21 @@ if (html) {
     }
     check(!parts || !climbNugget.guard, where, 'the elevation heading names a climb the hero\'s profile does not show');
     if (parts) check(!/data-k="t\.(?:gain|loss)@/.test(main), where, 'a climb by 5K from a supplied route that parts from the hero\'s profile');
+    // 2026-12-24: one net change for one 5K, on every course: the start row's (compared with the planner's above) and the
+    // planner's ground. The 5K table gives the climb alone, and its climbs are the hills page's own, printed alike in both units.
+    {
+      const table = /id="numbers-sections-caption"[\s\S]*?<\/table>/.exec(main)?.[0] ?? '';
+      const heads = [...table.matchAll(/<th\b[^>]*scope="col"[^>]*>([\s\S]*?)<\/th>/g)].map((m) => norm(textOf(m[1])));
+      const climbs = f.terrain && !f.wet && !parts;
+      check(!table ? !climbs : heads.join('|') === ['Section', ...(climbs ? ['Climb'] : []), 'Pace vs. avg.'].join('|'), where, `the 5K table's columns: ${heads.join(', ')}`);
+      const file = guide.cities.find((c) => c.city === city)?.file;
+      const pack = climbs && file && HILLS.has(city) ? read(`public/data/packs/ext_personalized_guide/tables/${file}`).terrain : null;
+      if (pack) f.terrain.forEach((x, i) => {
+        const hill = pack.find((t) => Math.abs(t.end - x.end_km) < 0.001)?.gain;
+        for (const per of [0.3048, 1]) check(Math.round(hill / per) === Math.round(x.gain_m / per), where, `5K ${i + 1} climbs ${Math.round(x.gain_m / per)} ${per === 1 ? 'm' : 'ft'} here and ${Math.round(hill / per)} on the hills page`);
+        climbsCompared += 1;
+      });
+    }
     const want = {
       'at-a-glance': glanceIds.length > 0, 'finish-times': f.cells.length >= 3 && N.getNugget('course.times', { city }).guard, elevation: elevationShown, pacing: !!f.types,
       goals: goalsShown, weather: weatherShown,
@@ -1060,13 +1075,15 @@ if (html) {
     // A row's figure is a reading, never a section's name.
     // 2026-12-22 (the site-ten review, round 3): the course page and the planner print one first 5K. Boston's page said 238 ft (the supplied route)
     // and its planner's 5K row −235 ft (the corrected profile); both read the corrected profile at 5.000 km now, and the
-    // two printed values are compared.
+    // two printed values are compared. 2026-12-24: on every course, not only one with a corrected profile: the start row reads the
+    // profile the page's top draws, at 5.000 km of the marathon distance.
     {
-      const n = N.getNugget('course.start', { city }), strip = terrainFile?.courses.find((c) => c.slug === slug)?.strip;
+      const n = N.getNugget('course.start', { city }), corrected = terrainFile?.courses.find((c) => c.slug === slug)?.strip;
+      const strip = corrected ?? (f.route && !f.wet ? { m: f.route.elevation_m, step_km: (f.route.elevation_step_km * 42.195) / f.route.distance_km } : null);
       const glance = textOf(sectionOf(body, 'at-a-glance') ?? '');
       if (n.guard && strip && glanceIds.includes('course.start')) {
         const planner = PLAN.netLabel(PLAN.groundNet(strip, 0, 5), 'mi'), way = planner.startsWith('−') ? 'lower' : 'higher', far = planner.replace(/^[−+]/, '');
-        check(glance.replace(/\u00a0/g, ' ').includes(far) && glance.includes(way), where, `the first 5K is ${planner} on the planner, not on the page: "${glance.slice(0, 120)}"`);
+        check(glance.replace(/\u00a0/g, ' ').includes(far) && glance.includes(way), where, `the first 5K is ${planner} on ${corrected ? 'the planner' : 'the profile the page draws'}, not on the page: "${glance.slice(0, 120)}"`);
       }
     }
     for (const m of (sectionOf(body, 'at-a-glance') ?? '').matchAll(/<span class="glance-figure">([\s\S]*?)<\/span><\/span><\/span>/g)) check(!/\d+–\d+K|K–finish/.test(textOf(m[1])), where, `a glance figure names a section: "${textOf(m[1])}"`);
@@ -1708,8 +1725,20 @@ if (html) {
     check(!rank, where, `rank word "${rank && rank[0]}"`);
     for (const [pattern, label] of BANNED) check(!pattern.test(textOf(main)), where, `${label} on the page`);
   }
+  // 2026-12-24: the hills page's table prints each 5K's climb, the same figure as the course page's, and no net change: its
+  // supplied net (Boston's 0–5K −238 ft, 20–25K −22) was a second value for the planner's (−235 and −41).
+  {
+    const where = '/analyses/hills-and-pacing', main = markup(fs.readFileSync(path.join(OUT, 'analyses/hills-and-pacing.html'), 'utf8'));
+    const [, name = '', table = ''] = /<p class="values-caption"[^>]*>([^<]*) by section: the climbing[\s\S]*?(<table\b[\s\S]*?<\/table>)/.exec(main) ?? [];
+    const cells = (row, tag) => [...row.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'g'))].map((m) => norm(textOf(m[1])));
+    const rows = [...table.matchAll(/<tr\b[\s\S]*?<\/tr>/g)].map((m) => m[0]);
+    check(cells(rows[0] ?? '', 'th').join('|') === 'Section|Climbing|Against elsewhere', where, `its table's columns: ${cells(rows[0] ?? '', 'th').join(', ') || 'missing'}`);
+    const city = CITIES.find((c) => c === name);
+    const terrain = city ? facts.get(city)?.terrain : null;
+    check(!!terrain && rows.length === 10 && terrain.every((x, i) => cells(rows[i + 1], 'td')[0] === `+${F.ft(x.gain_m)}`), where, `its climbs are not ${city ?? 'a known course'}'s own, as the course page prints them`);
+  }
   words.sort((a, b) => a[1] - b[1]);
-  console.log(`Course pages: ${PAGE_CITIES.length} full pages and ${LIST_CITIES.length} that list their editions, ${RESULTS.length} results pages, ${factCount} printed figures checked; ${instruments.length} route instruments recounted (${instruments.filter((i) => / corrected$/.test(i)).length} on a corrected profile); ${words[0][1]}–${words[words.length - 1][1]} words of main text (${words[0][0]} to ${words[words.length - 1][0]}).`);
+  console.log(`Course pages: ${PAGE_CITIES.length} full pages and ${LIST_CITIES.length} that list their editions, ${RESULTS.length} results pages, ${factCount} printed figures checked; ${climbsCompared} climbs by 5K the same here and on the hills page; ${instruments.length} route instruments recounted (${instruments.filter((i) => / corrected$/.test(i)).length} on a corrected profile); ${words[0][1]}–${words[words.length - 1][1]} words of main text (${words[0][0]} to ${words[words.length - 1][0]}).`);
 }
 
 if (failures.length) {
