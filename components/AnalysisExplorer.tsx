@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useUnits } from './UnitsProvider';
-import { paceValue, unitText, type UnitSystem } from '@/lib/units';
+import { unitText, type UnitSystem } from '@/lib/units';
 import { findingText } from '@/lib/analysis-display';
 import type { CityData, PersonalSummary } from '@/lib/personalized-types';
 import { AGE_OPTIONS, GOAL_MIN, GOAL_MAX, type Profile } from '@/lib/personalized-catalog';
@@ -15,7 +15,7 @@ import { MARATHON_SECTION_ENDS, sectionLabel } from '@/lib/section-labels';
 import KeypadHint from './KeypadHint';
 import { keepTogether } from './ui/keepTogether';
 import MakeItYours from './ui/MakeItYours.client';
-import ExplorerChart, { explorerParts, wholeElevation, type TerrainExtras } from './analysis/ExplorerChart';
+import ExplorerChart, { explorerParts, paceGap, wholeElevation, type TerrainExtras } from './analysis/ExplorerChart';
 import { AnswerAbove, ExploreSubmit } from './analysis/ExploreSubmit';
 import { sendHero, showAnswerCard } from './analysis/hero-event';
 import { trackAnalytics } from '@/lib/analytics';
@@ -38,13 +38,12 @@ export type HeadlineReference = { answer: GuideAnswer; goal: number; city: strin
 /** The section paces' fast-early and slow-late gaps against even pace, as the paces print: whole seconds a mile or km (or null). */
 function paceShape(answer: GuideAnswer, goal: number, units: UnitSystem): { fast: number; slow: number } | null {
   const chart = answer.charts[0];
-  const p = (chart?.rows ?? []).map(row => Number(row.value)).filter(Number.isFinite);
-  const even = goal / 42.195;
+  const p = (chart?.rows ?? []).map(row => Number(row.value) * 60).filter(Number.isFinite);
+  const even = (goal * 60) / 42.195;
   if (p.length < 2) return null;
   const fast = Math.min(...p), slow = Math.max(...p);
   if (!(fast < even && slow > even)) return null;
-  const whole = (minPerKm: number) => Math.round(paceValue(minPerKm * 60, units));
-  return { fast: whole(even) - whole(fast), slow: whole(slow) - whole(even) };
+  return { fast: paceGap(even, fast, units), slow: paceGap(slow, even, units) };
 }
 
 /** The gap between finishes just over and just under the goal, in seconds, and its share after 20K (or null). */
