@@ -114,14 +114,14 @@ module.exports = {
     };
   },
 
-  'kick-but-not-early-pace': (C) => {
+  'kick-but-not-early-pace': (C, doc, H) => {
     // Six coarser bands here (5:00+ pooled), so the card holds every row.
     const starts = [0, 10800, 12600, 14400, 16200, 18000], labels = ['Under 3:00', '3:00–3:30', '3:30–4:00', '4:00–4:30', '4:30–5:00', '5:00+'];
     // The final-kick story's editions (2026-12-24, docs/STORIES.md "Grid"): one of 100 finishes or more stays out when its
     // median last 2.195 km is over 15% faster than its 35-40K, or a median 5K after 20K over 5% faster than its 5-20K.
     const rows9 = new Map();
     for (let i = 0; i < C.n; i++) if (C.shapeKeep[i]) { if (!rows9.has(C.edition[i])) rows9.set(C.edition[i], []); rows9.get(C.edition[i]).push(i); }
-    const kept = new Set(), mid = (rows, f) => quantileSorted(Float64Array.from(rows, f).sort(), 0.5);
+    const kept = new Set(), mid = (rows, f) => H.quantile(rows.map(f), 0.5);
     for (const [ed, rows] of rows9) {
       const shifted = rows.length >= 100 && (mid(rows, (i) => C.pace(i, 8) / C.pace(i, 7) - 1) < -0.15
         || [4, 5, 6, 7].some((k) => mid(rows, (i) => C.pace(i, k) / C.baseline[i] - 1) < -0.05));
