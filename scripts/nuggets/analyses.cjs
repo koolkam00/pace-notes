@@ -166,8 +166,13 @@ module.exports = function analyses({ json, eq, ok, core }) {
     // "The youngest and oldest" only on a U: the least slowing at a middle age, both ends a point or more above it.
     rows.sort((a, b) => parseInt(a.age, 10) - parseInt(b.age, 10));
     const u = rows.length >= 3 && lo !== rows[0] && lo !== rows[rows.length - 1] && rows[0].pooled - lo.pooled >= 1 && rows[rows.length - 1].pooled - lo.pooled >= 1;
-    // The finding alone (one clause, three lines on a phone); the pooled shape is the page's dek, from u_shape.
-    if (n.guard) ok(shown(n) === 'At the same finish time, age *barely mattered*.' && n.values.u_shape === (u ? 1 : 0), 'age.retention: the finding alone, and the pooled shape in values');
+    // 2026-12-24: the H1 states the recounted range near the goal. It said that age "barely mattered", which the pooled
+    // medians do not show (women's and men's move in opposite directions with age), so that claim may not come back. The
+    // pooled shape is the page's dek, from u_shape.
+    const whole = rows.map((r) => Math.round(r.same)), least = Math.min(...whole), most = Math.max(...whole);
+    const range = least === most ? `${least}` : `${least}–${most}`;
+    if (n.guard) ok(shown(n) === `Near ${hm(GOAL)}, every age group slowed *${range}%* over the second 20K.` && n.values.u_shape === (u ? 1 : 0), 'age.retention: the recounted range near the goal, and the pooled shape in values');
+    ok(!/barely mattered/i.test(shown(n).replace(/\*/g, '')), 'age.retention: the headline never says age barely mattered');
   };
 
   const courseRange = () => {
