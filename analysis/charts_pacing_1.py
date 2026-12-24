@@ -108,7 +108,7 @@ def same_20k(c):
         values=dict(gap=gap, cut=0.08, fast_n=sizes[0], even_n=sizes[4], fast_med=sec(meds[0]), even_med=sec(meds[4]),
                     t20_lo=lo20, t20_hi=hi20),
         plot=dict(form='range', rows=rows, fmt='hm', x=dict(min=13800, max=18300, fmt='hm', ticks=[14400, 15300, 16200, 17100, 18000]),
-                  legend=dict(lo='', mid='', hi=''),
+                  legend=dict(lo='', mid='', hi=''), heads=dict(lo='10th percentile', mid='Median', hi='90th percentile'),
                   key=[dict(label='median', tone='ink', mark='dot'), dict(label='middle half', tone='o2', mark='square'),
                        dict(label='10th–90th', tone='quiet', mark='line')],
                   notes=[dict(row=0, x=rows[0]['mid'], text='{v}', value=gap, fmt='dmins', tone='signal', dy=-13)]),
@@ -278,7 +278,7 @@ def bigger_fade(c):
         values=dict(fast=cells[0][3], slow=cells[-1][3], n_min=int(min(sizes)), fast_lo=FADE_ROWS[0][0], slow_lo=FADE_ROWS[-1][0],
                     band=1800, **last),
         plot=dict(form='heatmap', rows=[r[1] for r in FADE_ROWS], cols=[SECTIONS[k] for k in FADE_COLS], cells=cells, fmt='dpct',
-                  domain=[0, 0.22], highlight=[[5, 3]], rowTitle='Finish time', colTitle='Median pace against 5–20K pace',
+                  domain=[0, 0.22], highlight=[[5, 3]], rowTitle='Finish time',
                   values=True),
         cohort_n=n, editions_n=editions_in(c, union), weighting='pooled',
         method=f'Finishes in {screened(c, n)} in six 30-minute finish bands from 2:30 to 5:30; each cell is the median of a '

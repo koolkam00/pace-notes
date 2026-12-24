@@ -126,7 +126,7 @@ def finishing_kick_by_city(c):
                     bos_high=bottom['hi'], second_low=rows[-2]['mid'], others_low=others_low, n_min=n_min),
         plot=dict(form='range', rows=[dict(label=r['label'], tone=r['tone'], lo=r['lo'], mid=r['mid'], hi=r['hi']) for r in rows],
                   x=dict(min=0.4, max=1, fmt='share', ticks=[0.5, 0.7, 0.9]), fmt='share',
-                  legend=dict(lo='', mid='', hi=''),
+                  legend=dict(lo='', mid='', hi=''), heads=dict(lo='Lowest edition', mid='Typical edition', hi='Highest edition'),
                   key=[dict(label='typical edition', tone='ink', mark='dot'), dict(label='lowest to highest edition', tone='quiet', mark='line')]),
         cohort_n=n, editions_n=len(used), weighting='editions-equal',
         method=(f'Finishes in start-screened editions of the eight races with the most such finishes ({finishes(n)}, '
@@ -168,10 +168,10 @@ def downhill_start_quick_first_5k(c):
     if len(uphill) < 2 or len(falling) < 3:
         raise ValueError('too few races whose first 5K climbs or falls more than 0.3%')
     # The reading: the races whose first 5K climbs most (the signal group), with the highest share among them noted;
-    # the races whose first 5K falls most are the comparison (ink), with their median noted on its dot.
+    # the races whose first 5K falls most are the comparison (ink). Their median is no dot of its own (December 23, 2026:
+    # its label stood beside one race's dot and read as that race's share), so the takeaway alone states it.
     top_up = max(uphill, key=lambda p: (p['y'], p['city']))
     fall_med = sh(median([p['y'] for p in falling]))
-    med_dot = min(falling, key=lambda p: (abs(p['y'] - fall_med), p['city']))
     climb_lo = min(p['x'] for p in uphill)
     fall_hi = max(p['x'] for p in falling)
     below = [p['x'] for p in pts if 0 < p['x'] <= UPHILL]
@@ -180,20 +180,19 @@ def downhill_start_quick_first_5k(c):
 
     def dot(p):
         if id(p) in up_ids:
-            return dict(x=p['x'], y=p['y'], tone='signal', r=5)
+            return dict(called=p['city'], x=p['x'], y=p['y'], tone='signal', r=5)
         if id(p) in fall_ids:
-            return dict(x=p['x'], y=p['y'], tone='ink', r=4.5)
-        return dict(x=p['x'], y=p['y'], tone='quiet')
+            return dict(called=p['city'], x=p['x'], y=p['y'], tone='ink', r=4.5)
+        return dict(called=p['city'], x=p['x'], y=p['y'], tone='quiet')
     points = [dot(p) for p in pts]
     return dict(
         values=dict(uphill_max=top_up['y'], uphill_max_grade=top_up['x'], uphill_races=len(uphill), climb_lo=climb_lo,
                     next_climb=max(below, default=0.0), falling_median=fall_med, falling_races=len(falling), fall_hi=fall_hi,
                     next_fall=min(above, default=0.0), r=sh(rr), cities=len(pts), n_min=min(p['total'] for p in pts)),
-        plot=dict(form='scatter', points=points,
-                  x=dict(min=-0.022, max=0.016, fmt='dpct', ticks=[-0.02, -0.01, 0, 0.01], title='Net gradient of the first 5K: downhill ← → uphill'),
-                  notes=[dict(x=top_up['x'], y=top_up['y'], text='{v}', value=top_up['y'], fmt='share', tone='signal', anchor='start', dx=6, dy=16),
-                         dict(x=med_dot['x'], y=med_dot['y'], text='{v}', value=fall_med, fmt='share', anchor='middle', dy=24)],
-                  y=dict(min=0, max=0.8, fmt='share', ticks=[0, 0.2, 0.4, 0.6, 0.8], title='quickest 5K first'),
+        plot=dict(form='scatter', called='Race', points=points,
+                  x=dict(min=-0.022, max=0.016, fmt='dpct', say='dpct1', head='First 5K gradient', ticks=[-0.02, -0.01, 0, 0.01], title='Net gradient of the first 5K: downhill ← → uphill'),
+                  notes=[dict(x=top_up['x'], y=top_up['y'], text='highest {v}', value=top_up['y'], fmt='share', tone='signal', anchor='start', dx=6, dy=-22)],
+                  y=dict(min=0, max=0.8, fmt='share', ticks=[0, 0.2, 0.4, 0.6, 0.8], title='quickest 5K first', head='Quickest 5K was the first'),
                   fit=dict(x0=lo, y0=sh(a + b * lo), x1=hi, y1=sh(a + b * hi))),
         cohort_n=n, editions_n=int(len(np.unique(c.edition[c.shape_keep & np.isin(c.city, [c.cities.index(p['city']) for p in pts])]))), weighting='pooled',
         method=(f'Finishes in start-screened editions of {len(pts)} races with a supplied route profile and 1,000+ such finishes '
@@ -298,7 +297,7 @@ def wind_about_the_same(c):
     return dict(
         values=dict(windy=sh(wind[2]), windy_lo=sh(lo_b), windy_hi=sh(hi_b), calm=sh(wind[0]), wind_usual=sh(wind[1]),
                     warm=sh(temp[2]), cool=sh(temp[0]), temp_usual=sh(temp[1]), editions=len(keep), races=len(cities)),
-        plot=dict(form='bars', rows=rows, x=dict(min=-0.06, max=0.06, fmt='dpts'), fmt='dpts', diverging=True),
+        plot=dict(form='bars', rows=rows, x=dict(min=-0.06, max=0.06, fmt='dpts'), fmt='dpts1', diverging=True),
         cohort_n=n, editions_n=len(keep), weighting='editions-equal',
         method=(f'{len(keep)} start-screened editions with {WEATHER_MIN}+ finishes and a reviewed weather row, from {len(cities)} races with three or more '
                 f'({finishes(n)}): each edition\'s sustained slowdown share, start wind and start temperature minus its race\'s '
@@ -357,7 +356,7 @@ def cooler_mornings_more_even_pacing(c):
         values=dict(races=len(dots), lower=int(lower), lower_clear=int(clear), same=int(same), warm=sh(terc[2]), cool=sh(terc[0]),
                     r=sh(float(np.corrcoef(xs, ys)[0, 1])), widest=dots[0]['city'], widest_gap=dots[0]['v'], narrowest=dots[-1]['city'],
                     narrowest_gap=dots[-1]['v'], editions=len(keep)),
-        plot=dict(form='strip', groups=[dict(label='Races', dots=[dict(v=x['v'], tone='signal' if x['v'] <= -SAME else 'ink' if abs(x['v']) < SAME else 'quiet') for x in dots])],
+        plot=dict(form='strip', called='Race', groups=[dict(label='Races', dots=[dict(called=x['city'], v=x['v'], tone='signal' if x['v'] <= -SAME else 'ink' if abs(x['v']) < SAME else 'quiet') for x in dots])],
                   x=dict(min=-0.12, max=0.01, fmt='dpts', ticks=[-0.1, -0.05, 0], title='Even-paced share, warmer minus cooler mornings'),
                   refs=[dict(axis='x', value=0, tone='ink')], notes=notes, r=5),
         cohort_n=n, editions_n=len(keep), weighting='editions-equal',
@@ -390,13 +389,13 @@ def second_20k_quicker_by_city(c):
         raise ValueError('no New York finishes with a quicker second 20K')
     # Only the two races the takeaway names: a leader from above to a race inside the swarm would cross other dots.
     labels = {'New York', top['city']}
-    dots = [dict(v=p['v'], tone='signal' if p is top else 'ink' if p is ny else 'quiet', **({'label': p['city']} if p['city'] in labels else {})) for p in pts]
+    dots = [dict(called=p['city'], v=p['v'], tone='signal' if p is top else 'ink' if p is ny else 'quiet', **({'label': p['city']} if p['city'] in labels else {})) for p in pts]
     n = int(sum(d[e] for e in used))
     return dict(
         values=dict(top_city=top['city'], top=top['v'], second=pts[1]['v'], ny=ny['v'], ratio=sh(top['v'] / ny['v']), lowest_city=pts[-1]['city'], cities=len(pts),
                     n_min=min(p['total'] for p in pts)),
-        plot=dict(form='strip', groups=[dict(label='Races', dots=dots)],
-                  x=dict(min=0, max=0.2, fmt='share', ticks=[0, 0.05, 0.1, 0.15, 0.2], title='Finishes with a quicker 20–40K than 0–20K'), r=9),
+        plot=dict(form='strip', called='Race', groups=[dict(label='Races', dots=dots)],
+                  x=dict(min=0, max=0.2, fmt='share', ticks=[0, 0.05, 0.1, 0.15, 0.2], title='Finishes with a quicker 20–40K than 0–20K', head='Share of finishes'), r=9),
         cohort_n=n, editions_n=len(used), weighting='editions-equal',
         method=(f'Finishes in start-screened editions of the {len(pts)} races with three or more screened editions of {MIN_CELL}+ finishes ({finishes(n)}, {len(used)} editions): '
                 'per edition, the share whose 20–40K took less time than their 0–20K; each race\'s mean over its editions.'),
@@ -469,7 +468,7 @@ def new_york_sped_up_at_25k(c):
     typ = sh(median(list(typ_ed.values())))
     ny = sh(typ_ed['New York'])
     order = sorted(typ_ed, key=lambda city: (typ_ed[city], city))
-    race_dots = [dict(v=sh(typ_ed[city]), tone='signal' if city == 'New York' else 'quiet') for city in order]
+    race_dots = [dict(called=city, v=sh(typ_ed[city]), tone='signal' if city == 'New York' else 'quiet') for city in order]
     v = dict(
         margin=REBOUND_MARGIN, ny=ny, typ=typ, next_city=others[0][1], next=sh(others[0][0]),
         ny_lo=sh(min(ny_ed)), ny_hi=sh(max(ny_ed)), ny_editions=len(ny_eds), ny_n=ny_n, races=len(races),
@@ -481,7 +480,7 @@ def new_york_sped_up_at_25k(c):
     )
     return dict(
         values=v,
-        plot=dict(form='strip', groups=[dict(label=f'{len(races)} races', dots=race_dots)],
+        plot=dict(form='strip', called='Race', groups=[dict(label=f'{len(races)} races', dots=race_dots)],
                   x=dict(min=0, max=0.5, fmt='share', ticks=[0, 0.25, 0.5], title='Finishes 2%+ quicker over 25–30K than 20–25K'),
                   refs=[dict(axis='x', value=typ, label='typical race', tone='ink')],
                   # New York's name and value sit to the left of its dot, in the open stretch between the races.

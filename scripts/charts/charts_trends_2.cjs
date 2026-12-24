@@ -217,7 +217,7 @@ module.exports = {
     for (let i = 0; i < C.n; i++) if (C.shapeKeep[i]) { kept++; if (quick(i)) kq++; }
     return {
       values: { after: hA / dA, other: hO / dO, ratio: (hA / dA) / (hO / dO), base: kq / kept, n_after: dA, n_other: dO },
-      plot: { value: (hA / dA) / (hO / dO), compare: [{ label: 'After a quicker 20–40K', value: hA / dA, tone: 'ink' }, { label: 'After a slower 20–40K', value: hO / dO, tone: 'quiet' }] },
+      plot: { value: (hA / dA) / (hO / dO), compare: [{ label: 'After a quicker 20–40K', value: hA / dA, tone: 'signal' }, { label: 'After a slower 20–40K', value: hO / dO, tone: 'quiet' }] },
       cohort_n: dA + dO,
     };
   },

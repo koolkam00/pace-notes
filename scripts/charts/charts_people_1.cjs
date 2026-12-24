@@ -168,7 +168,7 @@ module.exports = {
       const c = cities.get(C.city[i]);
       c.s[g] += w * s; c.w[g] += w;
     }
-    const labels = ['All', '2:30–3:00', '3:00–3:30', '3:30–4:00', '4:00–4:30', '4:30–5:00', '5:00–5:30', '5:30–6:00'];
+    const labels = ['Same finish', '2:30–3:00', '3:00–3:30', '3:30–4:00', '4:00–4:30', '4:30–5:00', '5:00–5:30', '5:30–6:00'];
     const out = bands.map((b, k) => ({ label: labels[k], a: b.s[0] / b.w[0], b: b.s[1] / b.w[1], tone: k ? 'quiet' : 'signal' }));
     let nc = 0, higher = 0;
     for (const c of cities.values()) {

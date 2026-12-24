@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 import type { Axis, Band, ColumnsSpec, HistogramSpec, LinesSpec, MultiplesSpec, Ref, RidgelineSpec, ScatterSpec, StripSpec } from '@/lib/charts/spec';
 import {
-  Notes, T, Txt, clearOfLines, roomRight, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, figureText, type Ctx,
+  Notes, T, Txt, clearOfLines, roomRight, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, figureText, refText, type Ctx,
 } from './kit';
 import { fmt } from '@/lib/charts/fmt';
 import type { Drawn } from './rows';
@@ -54,7 +54,6 @@ function Bands({ bands, xs, ys, b }: { bands?: Band[]; xs: (v: number) => number
 
 function Refs({ refs, xs, ys, b, ctx }: { refs?: Ref[]; xs: (v: number) => number; ys: (v: number) => number; b: ReturnType<typeof box>; ctx: Ctx }) {
   if (!refs?.length) return null;
-  void ctx;
   return (
     <g>
       {refs.map((ref, i) => {
@@ -66,7 +65,7 @@ function Refs({ refs, xs, ys, b, ctx }: { refs?: Ref[]; xs: (v: number) => numbe
             <g key={i}>
               {/* The line starts a few units under its label's baseline, clear of descenders. */}
               <line className={cls} x1={r1(x)} x2={r1(x)} y1={ref.label ? b.top : b.top - 4} y2={b.bottom} />
-              {ref.label ? <Txt x={anchor === 'end' ? x - 4 : anchor === 'start' ? x + 4 : x} y={b.top - 8} cls={`cx-tick ${ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor={anchor}>{ref.label}</Txt> : null}
+              {ref.label ? <Txt x={anchor === 'end' ? x - 4 : anchor === 'start' ? x + 4 : x} y={b.top - 8} cls={`cx-tick ${ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor={anchor}>{refText(ref, ctx)}</Txt> : null}
             </g>
           );
         }
@@ -74,7 +73,7 @@ function Refs({ refs, xs, ys, b, ctx }: { refs?: Ref[]; xs: (v: number) => numbe
         return (
           <g key={i}>
             <line className={cls} x1={b.left} x2={b.right} y1={r1(y)} y2={r1(y)} />
-            {ref.label ? <Txt x={b.right} y={y - 8} cls={`cx-tick ${ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor="end" halo>{ref.label}</Txt> : null}
+            {ref.label ? <Txt x={b.right} y={y - 8} cls={`cx-tick ${ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor="end" halo>{refText(ref, ctx)}</Txt> : null}
           </g>
         );
       })}
@@ -86,6 +85,8 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
   const W = widthOf(ctx);
   const height = plotHeight(ctx, s.height ?? 300);
   const ends = s.series.filter((se) => (se.labelAt ?? 'end') === 'end');
+  // A note under an end name is that name's second line: it takes the name's left edge and a line's height (chart 9).
+  const second = ends.map((se) => s.notes?.find((n) => n.under === se.label));
   const gutter = ends.length ? Math.min(130, Math.max(...ends.map((se) => tw(se.label, T.label, 'i600'))) + 10) : 6;
   const yt = axisTicks(s.y, ctx, 4), xt = axisTicks(s.x, ctx, 5);
   const b = { ...box(W, height, s.x, gutter), left: 0 };
@@ -106,7 +107,7 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
   b.right = roomRight(s.notes, ctx, b.left + 2, b.right, (n) => (n.x === undefined ? null : (n.x - s.x.min) / (s.x.max - s.x.min)));
   const xs = scale(s.x.min, s.x.max, b.left + 2, b.right);
   const order = [...s.series].sort((a, c) => rank(a.tone) - rank(c.tone));
-  const endY = relax(ends.map((se) => ys(se.points[se.points.length - 1][1])), 17, b.top, b.bottom);
+  const endY = relax(ends.map((se) => ys(se.points[se.points.length - 1][1])), second.some(Boolean) ? 38 : 17, b.top, b.bottom - (second.some(Boolean) ? 17 : 0));
   const node = (
     <g>
       <Bands bands={s.bands} xs={xs} ys={ys} b={b} />
@@ -124,9 +125,13 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
         );
       })}
       {ends.map((se, i) => {
-        const last = se.points[se.points.length - 1];
-        return <Txt key={se.label} x={b.right + 6} y={endY[i] + 5} cls={`cx-label is-end ${textTone(se.tone)}`}>{se.label}</Txt>;
-        void last;
+        const n = second[i];
+        return (
+          <g key={se.label}>
+            <Txt x={b.right + 6} y={endY[i] + 5} cls={`cx-label is-end ${textTone(se.tone)}`}>{se.label}</Txt>
+            {n ? <Txt x={b.right + 6} y={endY[i] + 22} cls={`cx-note${n.tone === 'signal' ? ' is-signal' : n.tone === 'quiet' ? ' is-quiet' : ''}`}>{n.value !== undefined && n.fmt ? n.text.replace('{v}', fmt(n.value, n.fmt, ctx.units)) : n.text}</Txt> : null}
+          </g>
+        );
       })}
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
@@ -196,7 +201,7 @@ export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
       <XTitle a={s.x} y={height - 4} w={W} />
-      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} rules={yt.map(ys)} />
+      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} rules={yt.map(ys)} card />
     </g>
   );
   return { height, node, marks: s.bins.map((bin) => ({ x: (xs(bin.x0) + xs(bin.x1)) / 2, y: b.bottom })) };
@@ -288,6 +293,8 @@ export function Scatter(s: ScatterSpec, ctx: Ctx): Drawn {
       <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={s.y.title} gutter={gut} />
       <Refs refs={s.refs} xs={xs} ys={ys} b={b} ctx={ctx} />
       {s.fit ? <line className="cx-fit" x1={r1(xs(s.fit.x0))} y1={r1(ys(s.fit.y0))} x2={r1(xs(s.fit.x1))} y2={r1(ys(s.fit.y1))} /> : null}
+      {/* The line's name over its upper end, clear of the last dots; a share card has no room clear of them. */}
+      {ctx.page && s.fit?.label ? <Txt x={xs(s.fit.x1)} y={ys(s.fit.y1) - 8} cls="cx-tick is-quiet" anchor="end" halo>{s.fit.label}</Txt> : null}
       {order.map(({ p, i }) => <circle key={i} className={`cx-dot ${fillOf(p.tone)}`} cx={r1(xs(p.x))} cy={r1(ys(p.y))} r={p.r ?? 3.5} />)}
       {labels.map((l) => <Txt key={l.t} x={l.x} y={l.y} cls={`cx-tick is-label ${textTone(l.tone as never)}`} anchor={l.anchor} halo>{l.t}</Txt>)}
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />

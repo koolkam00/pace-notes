@@ -173,7 +173,7 @@ module.exports = {
     const b1 = sum(rows.map((r) => r.t * r.s)), b2 = sum(rows.map((r) => r.w * r.s)), det = a11 * a22 - a12 * a12;
     const bt = (a22 * b1 - a12 * b2) / det, bw = (a11 * b2 - a12 * b1) / det;
     const edges = [[-Infinity, -2], [-2, -0.5], [-0.5, 0.5], [0.5, 2], [2, Infinity]];
-    const labels = ['Least', 'Less', 'Usual', 'More', 'Most'];
+    const labels = ['Least', 'Less', 'Middle', 'More', 'Most'];
     const groups = edges.map(([lo, hi]) => rows.filter((r) => r.w >= lo && r.w < hi));
     const means = groups.map((g) => mean(g.map((r) => r.s - bt * r.t)));
     return {
@@ -220,7 +220,7 @@ module.exports = {
         boston: get('Boston'), gold: get('Gold Coast'), r, r_lo: Math.tanh(z - 1.96 * se), r_hi: Math.tanh(z + 1.96 * se),
         n_cities: pts.length, gap: get('Gold Coast') - get('Boston'),
       },
-      plot: { points: pts.map((p) => ({ x: p.x, y: p.y, tone: tone(p.city) })), fit: { x0: 0, y0: icpt, x1: 300, y1: icpt + slope * 300 } },
+      plot: { points: pts.map((p) => ({ called: p.city, x: p.x, y: p.y, tone: tone(p.city) })), fit: { x0: 0, y0: icpt, x1: 300, y1: icpt + slope * 300 } },
       cohort_n: total,
     };
   },

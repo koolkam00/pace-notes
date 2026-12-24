@@ -128,13 +128,13 @@ def younger_finishes_slowed_more(c):
         if tone == 'signal':
             s_.update(dots=True, width=2.5)
         series.append(s_)
-    # A line that stops before the last age band is named beside its own last point, not at the plot's right edge.
+    # A line that stops before the last age band is named over itself, left of its own last point, clear of the marker line there.
     short = []
     for s_ in series:
         if s_['points'][-1][0] < len(AGE_BANDS) - 1:
             s_['labelAt'] = 'none'
             x_, y_ = s_['points'][-1]
-            short.append(dict(x=x_, y=y_, text=s_['label'], tone='quiet', anchor='start', dx=10, dy=6))
+            short.append(dict(x=x_, y=y_, text=s_['label'], tone='quiet', anchor='end', dx=-6, dy=-22))
     return dict(
         values=dict(young=young, old=old, mono_cols=mono, cols=len(FINISH_COLS), mono_signal=mono_signal),
         plot=dict(form='lines', series=series,

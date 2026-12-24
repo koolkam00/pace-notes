@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import type { BarsSpec, DumbbellSpec, PyramidSpec, RangeSpec, SlopeSpec, StackedSpec, Tone } from '@/lib/charts/spec';
 import {
-  T, Txt, clearOfRing, isTall, isWideCard, isWide, namesInRow, roomRight, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, figureText, type Ctx,
+  T, Txt, clearOfRing, isTall, isWideCard, isWide, namesInRow, roomRight, widthOf, XTicks, axisTicks, clamp, fillOf, keyLayout, r1, relax, scale, strokeOf, textTone, tw, valueText, wrap, Notes, figureText, refText, type Ctx,
 } from './kit';
 import { PRINTED_MAX } from '@/lib/charts/walk';
 
@@ -79,7 +79,7 @@ function FewBars(s: BarsSpec, ctx: Ctx): Drawn {
       {s.ref ? (
         <g>
           <line className={`cx-ref ${strokeOf(s.ref.tone ?? 'ink')}`} x1={r1(x(s.ref.value))} x2={r1(x(s.ref.value))} y1={top - 6} y2={height - 2} />
-          {s.ref.label ? <Txt x={x(s.ref.value)} y={top - 10} cls="cx-tick is-strong" anchor={x(s.ref.value) > W * 0.7 ? 'end' : 'middle'}>{s.ref.label}</Txt> : null}
+          {s.ref.label ? <Txt x={x(s.ref.value)} y={top - 10} cls="cx-tick is-strong" anchor={x(s.ref.value) > W * 0.7 ? 'end' : 'middle'}>{refText(s.ref, ctx)}</Txt> : null}
         </g>
       ) : null}
     </g>
@@ -134,7 +134,7 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
       {s.ref ? (
         <g>
           <line className={`cx-ref ${strokeOf(s.ref.tone ?? 'ink')}`} x1={r1(x(s.ref.value))} x2={r1(x(s.ref.value))} y1={top - 6} y2={height - 4} />
-          {s.ref.label ? <Txt x={x(s.ref.value)} y={top - 10} cls="cx-tick is-strong" anchor={x(s.ref.value) > W * 0.7 ? 'end' : 'middle'}>{s.ref.label}</Txt> : null}
+          {s.ref.label ? <Txt x={x(s.ref.value)} y={top - 10} cls="cx-tick is-strong" anchor={x(s.ref.value) > W * 0.7 ? 'end' : 'middle'}>{refText(s.ref, ctx)}</Txt> : null}
         </g>
       ) : null}
       <g className="cx-values">
@@ -163,7 +163,8 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
   // since December 22, 2026; on the share cards since December 23, the site-ten review, round 4).
   const r0 = s.rows[0];
   // A ref's label takes its own line over the plot, under the key and over the mark names, so it never meets them.
-  const refLabel = !!s.ref?.label;
+  // Set at the axis's foot instead, it is one of the tick labels.
+  const foot = !!s.ref?.foot, refLabel = !!s.ref?.label && !foot;
   const refY = 14;
   const head = refLabel ? 20 : 0;
   // A value set over a mark of the first row (a card's) takes a line of its own between the row and the names.
@@ -182,7 +183,7 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
       {s.ref ? (
         <g>
           <line className={`cx-ref ${strokeOf(s.ref.tone ?? 'ink')}`} x1={r1(xr)} x2={r1(xr)} y1={refLabel ? refY + 8 : top - 4} y2={top + plotH} />
-          {refLabel ? <Txt x={xr} y={refY} cls={`cx-tick ${s.ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor={xr > W * 0.7 ? 'end' : xr < W * 0.3 ? 'start' : 'middle'}>{s.ref.label}</Txt> : null}
+          {refLabel ? <Txt x={xr} y={refY} cls={`cx-tick ${s.ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor={xr > W * 0.7 ? 'end' : xr < W * 0.3 ? 'start' : 'middle'}>{refText(s.ref, ctx)}</Txt> : null}
         </g>
       ) : null}
       <g>
@@ -194,14 +195,16 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
         const lit = r.tone === 'signal';
         const xa = x(r.a), xb = x(r.b);
         const dir = Math.sign(xb - xa) || 1;
+        // An arrow shorter than its head and its start's dot shrinks both, the head over the dot (chart 84's Boston on a phone).
+        const head = clamp(Math.abs(xb - xa), 5.5, 8);
         return (
           <g key={r.label}>
             <Txt x={0} y={cy + 5} cls={`cx-label ${textTone(r.tone)}`}>{r.label}</Txt>
             {s.arrow ? (
               <g>
-                <line className={`cx-stem ${lit ? 'ts-signal' : 'ts-ink2'}`} x1={r1(xa)} x2={r1(xb - dir * 6)} y1={r1(cy)} y2={r1(cy)} />
-                <path className={lit ? 'tf-signal' : 'tf-ink2'} d={`M${r1(xb)} ${r1(cy)}L${r1(xb - dir * 8)} ${r1(cy - 5)}L${r1(xb - dir * 8)} ${r1(cy + 5)}Z`} />
-                <circle className="tf-quiet" cx={r1(xa)} cy={r1(cy)} r={4.5} />
+                <circle className="tf-quiet" cx={r1(xa)} cy={r1(cy)} r={r1(clamp(Math.abs(xb - xa) - 8, 3, 4.5))} />
+                <line className={`cx-stem ${lit ? 'ts-signal' : 'ts-ink2'}`} x1={r1(xa)} x2={r1(xb - dir * (head - 2))} y1={r1(cy)} y2={r1(cy)} />
+                <path className={lit ? 'tf-signal' : 'tf-ink2'} d={`M${r1(xb)} ${r1(cy)}L${r1(xb - dir * head)} ${r1(cy - head * 0.625)}L${r1(xb - dir * head)} ${r1(cy + head * 0.625)}Z`} />
               </g>
             ) : (
               <g>
@@ -215,7 +218,8 @@ export function Dumbbell(s: DumbbellSpec, ctx: Ctx): Drawn {
         );
       })}
       <line className="cx-axis" x1={lw + 8} x2={r1(right)} y1={top + plotH} y2={top + plotH} />
-      <XTicks a={s.x} ticks={ticks} at={x} y={top + plotH} left={lw} right={Math.min(W - gw, right + 8)} ctx={ctx} />
+      <XTicks a={s.x} ticks={foot ? ticks.filter((v) => v !== s.ref!.value) : ticks} at={x} y={top + plotH} left={lw} right={Math.min(W - gw, right + 8)} ctx={ctx} />
+      {foot ? <Txt x={xr} y={top + plotH + 20} cls="cx-tick is-strong" anchor="middle">{refText(s.ref!, ctx)}</Txt> : null}
       {s.x.title ? <Txt x={(lw + 8 + W - gw - 8) / 2} y={height - 4} cls="cx-tick is-quiet" anchor="middle">{s.x.title}</Txt> : null}
       {/* On the page the readout says a row's two values, and one set over the first row would meet the column names. */}
       <Notes notes={clearOfRing(ctx.page ? s.notes?.filter((nt) => nt.row !== 0 || (nt.anchor ?? 'middle') !== 'middle') : s.notes, ctx)} ctx={ctx} px={(nt) => (nt.row === undefined ? null : [x(nt.x ?? 0), top + nt.row * rh + rh / 2])} />

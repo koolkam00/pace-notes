@@ -76,7 +76,7 @@ module.exports = {
         top_city: top.label, bottom_city: bot.label, chi: top.mid, bos: bot.mid, chi_low: top.lo, bos_high: bot.hi, second_low: rows[rows.length - 2].mid,
         others_low: Math.min(...rows.filter((r) => r !== bot).map((r) => r.lo)), n_min: Math.min(...rows.map((r) => r.total)),
       },
-      plot: { rows: rows.map(({ label, tone, lo, mid, hi }) => ({ label, tone, lo, mid, hi })) },
+      plot: { rows: rows.map(({ label, tone, lo, mid, hi }) => ({ label, tone, lo, mid, hi })), heads: { lo: 'Lowest edition', mid: 'Typical edition', hi: 'Highest edition' } },
       cohort_n: n,
     };
   },
@@ -107,7 +107,7 @@ module.exports = {
     const below = pts.filter((p) => p.x > 0 && p.x <= 0.003).map((p) => p.x);
     const above = pts.filter((p) => p.x < 0 && p.x >= -0.003).map((p) => p.x);
     const xs = pts.map((p) => p.x);
-    const dot = (p) => (p.x > 0.003 ? { x: p.x, y: p.y, tone: 'signal', r: 5 } : p.x < -0.003 ? { x: p.x, y: p.y, tone: 'ink', r: 4.5 } : { x: p.x, y: p.y, tone: 'quiet' });
+    const dot = (p) => (p.x > 0.003 ? { called: p.city, x: p.x, y: p.y, tone: 'signal', r: 5 } : p.x < -0.003 ? { called: p.city, x: p.x, y: p.y, tone: 'ink', r: 4.5 } : { called: p.city, x: p.x, y: p.y, tone: 'quiet' });
     return {
       values: {
         uphill_max: top.y, uphill_max_grade: top.x, uphill_races: up.length, climb_lo: Math.min(...up.map((p) => p.x)),
@@ -217,7 +217,7 @@ module.exports = {
         same: dots.filter((x) => Math.abs(x.v) < 0.005).length, warm: terc[2], cool: terc[0], r: sxy / Math.sqrt(sxx * syy),
         widest: dots[0].city, widest_gap: dots[0].v, narrowest: dots[dots.length - 1].city, narrowest_gap: dots[dots.length - 1].v, editions: keep.length,
       },
-      plot: { groups: [{ label: 'Races', dots: dots.map((x) => ({ v: x.v, tone: toneOf(x.v) })) }], refs: [{ axis: 'x', value: 0, tone: 'ink' }] },
+      plot: { groups: [{ label: 'Races', dots: dots.map((x) => ({ called: x.city, v: x.v, tone: toneOf(x.v) })) }], refs: [{ axis: 'x', value: 0, tone: 'ink' }] },
       cohort_n: keep.reduce((s, e) => s + d[e], 0),
     };
   },
@@ -230,7 +230,7 @@ module.exports = {
     const labels = new Set(['New York', top.city]);
     return {
       values: { top_city: top.city, top: top.v, second: pts[1].v, ny: ny.v, ratio: top.v / ny.v, lowest_city: pts[pts.length - 1].city, cities: pts.length, n_min: Math.min(...pts.map((p) => p.total)) },
-      plot: { groups: [{ label: 'Races', dots: pts.map((p) => ({ v: p.v, tone: p === top ? 'signal' : p === ny ? 'ink' : 'quiet', ...(labels.has(p.city) ? { label: p.city } : {}) })) }] },
+      plot: { groups: [{ label: 'Races', dots: pts.map((p) => ({ called: p.city, v: p.v, tone: p === top ? 'signal' : p === ny ? 'ink' : 'quiet', ...(labels.has(p.city) ? { label: p.city } : {}) })) }] },
       cohort_n: pts.reduce((s, p) => s + p.total, 0),
     };
   },
@@ -282,7 +282,7 @@ module.exports = {
       if (C.city[i] === nyIdx) { lN++; if (sped(i)) lNq++; } else { lO++; if (sped(i)) lOq++; }
     }
     const nyBand = Array.from(nyQ, (q, b) => q / nyT[b]), otBand = Array.from(otQ, (q, b) => q / otT[b]);
-    const raceDots = [...typEd].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([city, v]) => ({ v, tone: city === 'New York' ? 'signal' : 'quiet' }));
+    const raceDots = [...typEd].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([city, v]) => ({ called: city, v, tone: city === 'New York' ? 'signal' : 'quiet' }));
     const others = [...typEd.keys()].filter((c) => c !== 'New York').sort((a, b) => typEd.get(b) - typEd.get(a));
     const typ = H.median([...typEd.values()]);
     return {

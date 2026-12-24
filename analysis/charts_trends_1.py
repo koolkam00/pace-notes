@@ -290,7 +290,7 @@ def quicker_every_time(c):
                   caption='as often as a random order would give',
                   compare=[dict(label='Quicker', value=sh(dec), tone='signal'),
                            dict(label='Random order', value=sh(null), tone='ink')],
-                  compareFmt='share1'),
+                  compareFmt='share2'),
         cohort_n=records, editions_n=int(len(np.unique(c.edition[first_k(c, 5, False)]))), weighting='pooled',
         method=(f'Records linked by name with five or more finishes ({count_phrase(records, "record")}): their first five in race-date '
                 'order, each finish time against the one before; a shuffled order would give one in 120 for either.'),

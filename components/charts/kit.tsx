@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react';
 import { fmt, ticksFor } from '@/lib/charts/fmt';
 import { textWidth, type Face } from '@/lib/charts/measure';
-import type { Axis, Fmt, KeyItem, Note, Tone } from '@/lib/charts/spec';
+import type { Axis, Fmt, KeyItem, Note, Ref, Tone } from '@/lib/charts/spec';
 import type { UnitSystem } from '@/lib/units';
 
 export const W = 340;
@@ -63,6 +63,9 @@ export const figureText = (text: string, size: number): ReactNode => {
   const sign = /[%×]$/.exec(text)?.[0];
   return sign && size >= 28 ? <>{text.slice(0, -1)}<tspan style={{ fontSize: `${Math.max(16, Math.round(size * 0.5))}px` }}>{sign}</tspan></> : text;
 };
+
+/** A reference line's label, its own value printed where the label holds `{v}`. */
+export const refText = (ref: Ref, ctx: Ctx) => (ref.fmt ? ref.label?.replace('{v}', fmt(ref.value, ref.fmt, ctx.units)) : ref.label);
 
 export function Txt({ x, y, children, cls = 'cx-label', anchor = 'start', size, weight, halo = false, dy }: {
   x: number; y: number; children: ReactNode; cls?: string; anchor?: 'start' | 'middle' | 'end'; size?: number; weight?: number;
@@ -154,10 +157,12 @@ export function clearOfLines(base: number, dy: number, lines: number, ys: number
   return base;
 }
 
-export function Notes({ notes, px, ctx, avoid, rules }: {
+export function Notes({ notes, px, ctx, avoid, rules, card }: {
   notes?: Note[]; px: (n: Note) => [number, number] | null; ctx: Ctx;
   /** The heights of the horizontal lines behind the notes, on a chart's page: no note sits on one (clearOfLines). */
   rules?: number[];
+  /** The same on a share card, for a note of one line (a histogram's): its gridlines stand closer than two lines. */
+  card?: boolean;
   /** Text the notes must stay clear of (the value labels on the gridlines): a note that would touch one slides past it. */
   avoid?: Avoid[];
 }) {
@@ -171,7 +176,7 @@ export function Notes({ notes, px, ctx, avoid, rules }: {
         let tx = x + (n.dx ?? 0);
         const text = n.value !== undefined && n.fmt ? n.text.replace('{v}', fmt(n.value, n.fmt, ctx.units)) : n.text;
         const lines = text.split('\n');
-        const ty = ctx.page && rules?.length ? clearOfLines(y + (n.dy ?? -10), n.dy ?? -10, lines.length, rules) : y + (n.dy ?? -10);
+        const ty = (ctx.page || (card && lines.length === 1)) && rules?.length ? clearOfLines(y + (n.dy ?? -10), n.dy ?? -10, lines.length, rules) : y + (n.dy ?? -10);
         const anchor = n.anchor ?? 'middle';
         // On a card no note runs past the drawing's right edge, the card's margin.
         if (!ctx.page) { const w = Math.max(...lines.map((l) => tw(l, T.note, 'i600'))); tx = Math.min(tx, widthOf(ctx) - 2 - (anchor === 'start' ? w : anchor === 'middle' ? w / 2 : 0)); }

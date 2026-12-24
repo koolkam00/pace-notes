@@ -143,7 +143,7 @@ def slowest_5k_after_20k(c):
                     over50=sh(float((w >= 0.5).mean())), beyond=beyond),
         plot=dict(form='histogram', bins=bins,
                   x=dict(min=WORST_LO, max=x_max, fmt='dpct', ticks=[0, 0.25, 0.5, 0.75], title='Slowest 5K after 20K, against the 5–20K pace'),
-                  y=dict(min=0, max=Y_TOP if vmax < Y_TOP else sh(vmax * 1.05), fmt='share', ticks=[0, 0.04, 0.08]),
+                  y=dict(min=0, max=Y_TOP if vmax < Y_TOP else sh(vmax * 1.05), fmt='share', ticks=[0, 0.04, 0.08], head='Share of finishes'),
                   refs=[dict(axis='x', value=sh(med), label=f'typical finish: +{round(med * 100)}%', tone='signal')],
                   notes=[dict(x=x_max, y=0.012, text='{v} beyond +80%', value=beyond, fmt='share', tone='quiet', anchor='end')]),
         cohort_n=n, editions_n=k, weighting='pooled',
@@ -205,7 +205,7 @@ def most_ran_second_5k_quicker(c):
                   ref=dict(axis='x', value=0.5, label='half', tone='quiet')),
         cohort_n=n, editions_n=k, weighting='pooled',
         method=(f'Every finish in start-screened editions ({_finishes(n)}): the share whose 5–10K section was quicker than its 0–5K, by finish time '
-                f'({round(allv * 100)}% of all finishes); "slower" in the title means strictly slower, and equal sections count as neither.'),
+                f'({round(allv * 100)}% of all finishes); equal sections count as neither.'),
     )
 
 
