@@ -23,7 +23,7 @@ import { digitsToClock, formatDuration, formatHM, parseDuration } from '@/lib/to
 import { keypadInput } from '@/lib/keypad';
 import { KM_PER_MILE, matLabel, sectionLabel, type UnitSystem } from '@/lib/units';
 import { SECTION_BOUNDS, count, signedPct } from '@/lib/viz/format';
-import { byRace, inRace, shortRace } from '@/lib/race-names';
+import { byRace, inRace, raceNoun, shortRace } from '@/lib/race-names';
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                           */
@@ -515,10 +515,11 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
 
   // The comparison's course is a word in its own sentence and its recorded gender a switch under it (December 23, 2026,
   // review round 5: both had been inside a fold named "Table"). They change the data beat, never your own reading.
-  const courseSaid = q.course === 'all' ? 'all courses' : place;
+  const courseSaid = raceNoun(place);
   const coursePick = (
     <>
-      {q.course === 'all' ? 'on ' : 'in '}
+      {/* The words before the name are inRace's: "on", "in" or "at the". */}
+      {where.slice(0, -courseSaid.length)}
       <span className="mark-pick is-ready split-check-course">
         <span aria-hidden="true">{courseSaid}</span>
         <select aria-label="Compare with finishes on" value={q.course} onChange={(e) => { setDroppedCourse(null); setQ({ course: e.target.value }); }}

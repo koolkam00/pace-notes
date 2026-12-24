@@ -32,7 +32,7 @@ import { qualifyingKeyForCity } from './tools/qualifying';
 import { TERRAIN_FILE, type TerrainIndex } from './tools/terrain-data';
 import { underWater } from './terrain-reading';
 import { climbOver, MARATHON_KM, openingKm, type CourseProfile } from './course-profile';
-import { displayCity, fullRace } from '@/lib/race-names';
+import { displayCity, raceNoun } from '@/lib/race-names';
 
 /** The five goals a course page tabulates (whole minutes): the goal pages' 3:00 to 5:00. */
 export const COURSE_GOALS = [180, 210, 240, 270, 300] as const;
@@ -343,7 +343,7 @@ export const SPONSOR_PREFIX = /^PZU\s+/;
  * " Marathon", without a sponsor's name in front, as every other course is titled ("Berlin Marathon", not "BMW …").
  */
 export function raceName(city: string, geometry?: CourseGeometry | null, summary?: { race?: string } | null): string {
-  return fullRace((geometry?.race || summary?.race || `${city} Marathon`).replace(SPONSOR_PREFIX, ''));
+  return raceNoun((geometry?.race || summary?.race || `${city} Marathon`).replace(SPONSOR_PREFIX, ''));
 }
 
 export { displayCity };

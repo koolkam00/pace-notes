@@ -366,6 +366,11 @@ input or an audit script changes, and review the notes when its list moves; run 
   "Marine Corps Marathon" in a sentence or as a full name; lists sort by the name shown. The key stays in the data files,
   the analytics allowlist, `/courses/washington` and `?race=Washington`. The finder's search also reads the words
   "MCM", "Washington" and "DC" for it (`raceSearchWords`) and prints its place as Washington, DC (`race-places.json`).
+  Its forms: `shortRace` beside other cities in a list, an axis, a chip or a picker ("Marine Corps"); `displayCity` the
+  same, with New York as New York City; `raceNoun` before a noun ("the median Marine Corps Marathon finish") and for a
+  full name the data wrote; `theRace` and `TheRace` as a subject or an object; `inRace` where a city takes "in" ("at the
+  Marine Corps Marathon"); `shortLabel` for a label that opens on the key ("Marine Corps 2008"); `byRace` sorts by the
+  name shown. The file is copied into every tool's script, so it stays short ([first-load budgets](OPERATIONS.md#first-load-budgets-s8)).
   `scripts/verify-race-names.cjs` fails on any slot that shows the key; other places called Washington are listed there.
 - An edition whose review is `copy` is not an edition of the race on a page: show the rows whose review is `none`
   or `possible_duplicate`. A race under `left_out` is not listed.

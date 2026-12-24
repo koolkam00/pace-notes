@@ -46,11 +46,11 @@ const REVIEWED = [
   ['the Marine Corps Marathon\'s rows say Washington', '/methodology#downloads: the label the data files keep'],
 ];
 const plain = (text) => text.replace(/&#x27;|&#39;|’|‘/g, "'").replace(/&amp;/g, '&').replace(/&nbsp;|\u00a0/g, ' ').replace(/&quot;/g, '"').replace(/\s+/g, ' ');
-/** Every unreviewed "Washington" of a text, with the words around it. */
+/** Every unreviewed "Washington" of a text, and the race's name put where only a city's goes ("in Marine Corps"), with the words around it. */
 function strays(text) {
   let t = plain(text);
   for (const [phrase] of [...REVIEWED].sort((a, b) => b[0].length - a[0].length)) t = t.split(phrase).join('·');
-  return [...t.matchAll(/washington/gi)].map((m) => t.slice(Math.max(0, m.index - 50), m.index + 40));
+  return [...t.matchAll(/washington|\bin marine corps/gi)].map((m) => t.slice(Math.max(0, m.index - 50), m.index + 40));
 }
 
 /** The slots of a built page a visitor, a search result, a link preview or a screen reader gets. Addresses, keys and a saved image's file name (the page's address) are not read. */
@@ -76,7 +76,7 @@ if (process.argv.includes('--self-test')) {
     'an aria label': page('<div aria-label="Boston 27%, Washington 46%"></div>'), 'an alt text': page('<img alt="Washington Marathon: 46%">'),
     'a title': page('', '<title>Washington Marathon: Pacing</title>'), 'a description': page('', '<meta name="description" content="Washington Marathon finish times">'),
     'structured data': page('<script type="application/ld+json">{"itemListElement":[{"name":"Washington Marathon"}]}</script>'),
-    'a list beside a reviewed place': page('<li>Washington, DC</li><li>Washington</li>'), 'a drawn label': page('<svg><text>Washington ’08–18</text></svg>'), 'a sentence': page('<p>Of Washington&#x27;s finishes</p>'),
+    'a list beside a reviewed place': page('<li>Washington, DC</li><li>Washington</li>'), 'a drawn label': page('<svg><text>Washington ’08–18</text></svg>'), 'a sentence': page('<p>Of Washington&#x27;s finishes</p>'), 'a city\'s grammar': page('<h2>In Marine Corps, cool starts did best.</h2>'),
   };
   for (const [name, html] of Object.entries(caught)) assert.equal(pageStrays(html).length, 1, `${name} is caught`);
   const passes = {
@@ -124,6 +124,11 @@ eq(['Washington', 'Washington 2008', 'Washington ’08–18', 'Washington DC Hal
   ['Marine Corps', 'Marine Corps 2008', 'Marine Corps ’08–18', 'Washington DC Half', 'Washington Crossing, PA', 'Rock \'n\' Roll Washington'], 'shortLabel renames the marathon alone');
 eq(['Washington', 'Madrid', 'Mexico City', 'London'].sort(R.byRace), ['London', 'Madrid', 'Washington', 'Mexico City'], 'lists sort by the name shown');
 
+// The sentences the browser writes: "in" goes with the name through inRace, which says "at the Marine Corps Marathon".
+for (const dir of ['components', 'lib', 'app']) for (const file of fs.readdirSync(path.join(root, dir), { recursive: true }).filter((f) => /\.tsx?$/.test(f))) {
+  assert.doesNotMatch(fs.readFileSync(path.join(root, dir, file), 'utf8'), /\b[Ii]n \$?\{(?:cityName|shortRace|displayCity|raceNoun|theRace)\([^}]*\}(?!’s)/, `${dir}/${file} writes "in" before a race's name; use inRace (lib/race-names.ts)`); checks++;
+}
+
 // Every race and half marathon as the site names it, and the words the finder's search reads.
 const { raceDisplayName } = require(path.join(root, 'lib/races-types.ts'));
 const races = json('public/data/races/directory.json').races;
@@ -131,7 +136,7 @@ for (const race of races) clean(raceDisplayName(race), `the directory's ${race.l
 const mcm = races.filter((r) => r.label === 'Washington');
 eq(mcm.map((r) => [raceDisplayName(r), r.slug]), [['Marine Corps Marathon', 'washington']], 'the directory\'s race: its name and its address');
 eq(json('analysis/race-places.json').places.find((p) => p.label === 'Washington')?.place, 'Washington, DC', 'its place names the city, not the race');
-const words = R.raceSearchWords('Washington').toLowerCase();
+const words = `${raceDisplayName(mcm[0])} Washington ${R.raceSearchWords('Washington')}`.toLowerCase(); // as both search boxes join them
 for (const typed of ['marine corps', 'mcm', 'washington', 'dc']) { assert.ok(words.includes(typed), `the search finds the race by "${typed}"`); checks++; }
 for (const race of json('public/data/half/races/directory.json').races) clean([race.name, race.label, race.place].filter(Boolean).join(' | '), `the half marathon directory's ${race.name}`);
 

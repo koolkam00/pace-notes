@@ -8,7 +8,7 @@ import HeroReplay from '@/components/story/HeroReplay';
 import LineProfile from '@/components/viz/LineProfile';
 import Values from '@/components/ui/Values';
 import { Beat, StoryHero, StoryPage } from '../StoryPage';
-import { byRace, shortRace } from '@/lib/race-names';
+import { byRace, inRace, shortRace } from '@/lib/race-names';
 
 const PATH = '/stories/race-replay';
 const MINUS = '−';
@@ -48,7 +48,7 @@ export default function ReplayBody() {
   return (
     <StoryPage path={PATH} numbers={[
       rows.length > 1 ? (
-        <Values key="rr-pack" bare id="rr-pack" caption={`The pack in ${shortRace(packEdition!.city)} ${packEdition!.year}, mat by mat, against its median`}
+        <Values key="rr-pack" bare id="rr-pack" caption={`The pack ${inRace(packEdition!.city)} ${packEdition!.year}, mat by mat, against its median`}
           columns={[{ key: 'm', label: 'Mat' }, { key: 's', label: 'Middle 80% apart' }, { key: 'a', label: 'Its front' }, { key: 'b', label: 'Its back' }]}
           rows={rows.map((r, i) => [matLabel(r.km), `${Math.round(hi[i] - lo[i])} min`, signedMin(-hi[i]), signedMin(-lo[i])])} reading={lastIndex} />
       ) : null,
@@ -80,7 +80,7 @@ export default function ReplayBody() {
             xTicks={mats.filter((_, i) => i === 0 || i === lastIndex || mats[i] % 10 === 0).map((km) => ({ value: km, label: matLabel(km) }))}
             // The scale reads on the left, at 10K, where the pack is still one line; the finish end carries the width.
             yTicks={[{ value: reach, label: `${reach} min ahead` }, { value: -reach, label: `${reach} min behind` }]} gridSide="left"
-            label={`Finishes that passed ${matLabel(mats[0])} together in ${shortRace(packEdition!.city)} ${packEdition!.year}: the middle 80% spread from ${matLabel(mats[0])} to ${Math.round(Number(packs.values.window_min))} minutes apart at the finish.`} />
+            label={`Finishes that passed ${matLabel(mats[0])} together ${inRace(packEdition!.city)} ${packEdition!.year}: the middle 80% spread from ${matLabel(mats[0])} to ${Math.round(Number(packs.values.window_min))} minutes apart at the finish.`} />
         </Beat>
       ) : null}
 

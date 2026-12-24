@@ -17,7 +17,7 @@ import {
 import { fmtGoal } from '@/lib/tools/pace-band-data';
 import { PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, readPlanGoal } from '@/lib/tools/plan';
 import { count } from '@/lib/viz/format';
-import { fullRace, inRace, theRace } from '@/lib/race-names';
+import { raceNoun, inRace, theRace } from '@/lib/race-names';
 
 /** The address: the time and the group it is compared with. A value equal to its default stays out. */
 const DEFAULTS = { t: '4:00', race: 'all', sex: 'all', age: 'all' };
@@ -220,7 +220,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
 
   const minute = goal === null ? null : minuteOf(goal);
   const s = dist && minute !== null ? standing(dist, minute) : null;
-  const raceName = race ? fullRace(race.race) : null;
+  const raceName = race ? raceNoun(race.race) : null;
   const line: CourseLine | null = !everyone || minute === null ? null : all.data ? courseLine(all.data, minute) : minute === initial.example.minute ? initial.example.line : null;
   // For any narrower comparison the same place holds the same time in the wider group.
   const wider = !everyone && all.data && minute !== null && s ? widerLine(all.data, Boolean(race), sex, age, minute) : null;
@@ -296,7 +296,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
   const raceOk = (id: string) => { const c = id === 'all' ? all.data?.counts : all.data?.races.find((r) => r.id === id)?.counts; return Boolean(c && countOf(c, 'all', 'all') >= floor); };
   const sexOk = (v: CompareSex) => Boolean(counts && countOf(counts, v, age) >= floor);
   const ageOk = (v: CompareAge) => Boolean(counts && countOf(counts, sex, v) >= floor);
-  const races = useMemo(() => [...(all.data?.races ?? [])].sort((a, b) => fullRace(a.race).localeCompare(fullRace(b.race), 'en')), [all.data]);
+  const races = useMemo(() => [...(all.data?.races ?? [])].sort((a, b) => raceNoun(a.race).localeCompare(raceNoun(b.race), 'en')), [all.data]);
   const sexLabel = (v: CompareSex) => (v === 'all' ? 'Everyone' : v === 'women' ? 'Women' : 'Men');
   const ageLabel = (v: CompareAge) => (v === 'all' ? 'All ages' : ageWords(v));
 
@@ -306,7 +306,7 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
         <span>Race</span>
         <select value={q.race === 'all' || !race ? 'all' : race.id} onChange={(e) => choose({ race: e.target.value })}>
           <option value="all">All races</option>
-          {races.map((r) => <option key={r.id} value={r.id} disabled={!raceOk(r.id)}>{fullRace(r.race)}{raceOk(r.id) ? '' : ` · ${UNDER.toLowerCase()}`}</option>)}
+          {races.map((r) => <option key={r.id} value={r.id} disabled={!raceOk(r.id)}>{raceNoun(r.race)}{raceOk(r.id) ? '' : ` · ${UNDER.toLowerCase()}`}</option>)}
         </select>
       </label>
       <div className="cmp-filter">

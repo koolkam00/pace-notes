@@ -1,7 +1,7 @@
 'use client';
 
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { CourseRows } from '@/components/course/CourseRows.client';
+import { CourseRows } from '@/components/course/CourseSort.client';
 import { ColumnHeads, SPLIT_YEARS } from '@/components/course/CourseColumns';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import Arrow from '@/components/ui/Arrow';

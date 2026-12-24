@@ -118,7 +118,7 @@ function sectionLabel(name, counts) {
 /**
  * Same rule as raceName() in lib/course-page.ts: the supplied route's race, else the course summary's, else the city plus
  * " Marathon", without a sponsor's name in front ("PZU Warsaw Marathon" is the Warsaw Marathon); the race the data calls
- * "Washington Marathon" is the Marine Corps Marathon (lib/race-names.ts, fullRace).
+ * "Washington Marathon" is the Marine Corps Marathon (lib/race-names.ts, raceNoun).
  */
 function raceName(city, geometry, summary) {
   return ((geometry && geometry.race) || (summary && summary.race) || `${city} Marathon`).replace(/^PZU\s+/, '').replace(/^Washington Marathon$/, 'Marine Corps Marathon');

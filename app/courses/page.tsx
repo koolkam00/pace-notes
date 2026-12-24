@@ -2,8 +2,7 @@ import { Fragment } from 'react';
 import { Elevation, Temperature, TemperatureRange } from '@/components/story/Units';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { ColumnHeads, columnRows } from '@/components/course/CourseColumns';
-import CourseRowsProvider, { RowsOf } from '@/components/course/CourseRows.client';
-import CourseSort, { type SortKey } from '@/components/course/CourseSort.client';
+import CourseSort, { CourseRowsProvider, RowsOf, type SortKey } from '@/components/course/CourseSort.client';
 import { Fact } from '@/components/course/Fact';
 import { SlowdownTerm } from '@/components/tools/EvidenceTag';
 import RouteFace from '@/components/course/RouteFace';
@@ -52,7 +51,7 @@ export function generateMetadata() {
  * first-time reader could use the list; it is the figure under its own order only). A route whose profile reads the water
  * under a bridge prints no climb (as on its page). Under the share's order a course with fewer than three editions has its
  * share drawn quieter and follows under its own hairline; under any other it stands in its sorted place. The ItemList
- * stays alphabetical. A search shows the same rows (components/course/CourseRows.client.tsx).
+ * stays alphabetical. A search shows the same rows (components/course/CourseSort.client.tsx).
  *
  * The second list is the results pages, each with its median finish where race.reading's guard holds. The courses whose
  * page only lists its editions (no counted edition; lib/course-page.ts `courseLists`) have no figure to print, so they are

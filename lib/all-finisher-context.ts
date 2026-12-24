@@ -3,7 +3,7 @@ import { MARATHON_SECTION_ENDS } from './section-labels';
 import { paceLabel, type UnitSystem } from './units';
 import type { ChartSpec } from './research-data';
 import { dataFetch } from './data-fetch';
-import { displayCity, fullRace, shortLabel } from '@/lib/race-names';
+import { displayCity, raceNoun, shortLabel } from '@/lib/race-names';
 
 export type AllFinisherKind = 'courses' | 'weather' | 'downhill' | 'weather-profile' | 'course-consistency' | 'course-profile' | 'race-day';
 export type AllFinisherMode = 'all' | 'history';
@@ -73,7 +73,7 @@ export function earlyPaceLabel(band: AllFinisherStart['early_pace_bands'][number
   return paceLabel(band.lower_s_per_km, units) + ' to under ' + paceLabel(band.upper_s_per_km, units);
 }
 export function allFinisherGroupLabel(group: AllFinisherGroup, kind: AllFinisherKind, units: UnitSystem): string {
-  if (kind === 'race-day') return shortLabel(group.label.replace(/^New York /, 'New York City ')).replace(/Washington Marathon$/, fullRace);
+  if (kind === 'race-day') return shortLabel(group.label.replace(/^New York /, 'New York City ')).replace(/Washington Marathon$/, raceNoun);
   if (allFinisherFamily(kind) === 'weather') {
     const temp = (n: number) => `${Number((units === 'mi' ? n * 1.8 + 32 : n).toFixed(1))}°${units === 'mi' ? 'F' : 'C'}`;
     // The band in the page's grammar ("41–50°F"): from its lower edge to below its upper one.
