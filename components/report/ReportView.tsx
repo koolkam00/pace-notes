@@ -18,7 +18,7 @@ const EXAMPLE_TIMES = readReportTimes(SPLIT_EXAMPLE) ?? [];
 function Starts() {
   return (
     <ul className="report-starts" aria-label="Make a race report">
-      <li><Link className="report-start" href="/tools/split-check"><span><b>Split check</b><span>Paste your 5K times, then make the report.</span></span><Arrow /></Link></li>
+      <li><Link className="report-start" href="/tools/split-check"><span><b>Split check</b><span>Enter your 5K splits, then make the report.</span></span><Arrow /></Link></li>
       <li><Link className="report-start" href="/runners"><span><b>Find a runner</b><span>Search the recorded results by name.</span></span><Arrow /></Link></li>
     </ul>
   );

@@ -236,7 +236,8 @@ const row = (key) => { const r = tools.find((t) => t.key === key); assert.ok(r, 
   const r = row('split-check');
   const t = require('../lib/tools/splits.ts').SPLIT_EXAMPLE.split(',').map((s) => { const [h, m, sec] = s.split(':').map(Number); return h * 3600 + m * 60 + sec; });
   const at = [...MATS, KM];
-  eq([t.length, text(r.line.mi)], [9, 'Type your 5K splits and see where you slowed'], 'split check: nine mat times, and what they are for');
+  // 2026-12-24: "Enter", as on /runners and /report: the tool takes typed or pasted times.
+  eq([t.length, text(r.line.mi)], [9, 'Enter your 5K splits and see where you slowed'], 'split check: nine mat times, and what they are for');
   // 2026-12-19: quicker than the average upward and slower downward, the slowest section in ink and the others quiet
   // (every bar was ink, slower upward, which read as a drawing fault).
   const off = t.map((v, i) => -((v - (i ? t[i - 1] : 0)) / (at[i] - (i ? at[i - 1] : 0)) / (t[8] / KM) - 1) * 100);

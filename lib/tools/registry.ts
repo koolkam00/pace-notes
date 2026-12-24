@@ -63,7 +63,7 @@ export const TOOLS: ToolDefinition[] = [
   { slug: 'projector', title: 'Race-day projector', heading: 'Marathon race-day projector', short: 'A finish range from a tracker time at any mat', group: 'race', evidence: ['data'], accent: '#E2416B', file: 'tools/projector.json',
     dek: 'Following someone? Type their last split to see where finishes on that pace ended.' },
   { slug: 'split-check', title: 'Split check', heading: 'Marathon split check', short: 'Your race afterwards, read 5K by 5K', group: 'race', evidence: ['data'], accent: '#17A673', file: 'tools/pace-band.json',
-    dek: 'Type your 5K splits to see where the race slowed.' },
+    dek: 'Enter your 5K splits to see where the race slowed.' },
   { slug: 'pace-calculator', title: 'Pace calculator', heading: 'Running pace calculator', short: 'Pace, time and distance, with splits', group: 'reference', evidence: [], accent: '#2F5BFF',
     dek: 'Type a time or a pace. Get the other, with every split.' },
   { slug: 'qualifying', title: 'Qualifying checker', heading: 'Marathon qualifying times checker', short: 'Your time against Boston, London and more', group: 'reference', evidence: ['official'], accent: '#15171C',
