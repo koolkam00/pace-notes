@@ -246,7 +246,7 @@ class Binding(unittest.TestCase):
         self.assertEqual(len(items), 2)
         with tempfile.TemporaryDirectory() as out, mock.patch.multiple(
                 build_charts, load_cohort=lambda cache=None: ({'tag': 'example'}, f, source, 'e' * 64), load_weather=lambda: weather,
-                load_geometry=lambda: None, catalog=lambda: items, screen_duplicates=lambda full: (full, [])):
+                load_geometry=lambda: None, load_course_climb=lambda: dict(release_tag='example', runner_manifest_sha256='e' * 64, courses=[]), catalog=lambda: items, screen_duplicates=lambda full: (full, [])):
             build_charts.run(out)
             manifest = json.loads((Path(out) / 'manifest.json').read_text())
             files = {p.name: p.read_bytes() for p in Path(out).glob('*.json') if p.name != 'manifest.json'}
@@ -268,6 +268,19 @@ class Binding(unittest.TestCase):
             self.assertEqual(manifest['files'][name], dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest()))
             self.assertEqual(json.loads(data)['runner_manifest_sha256'], 'e' * 64)
         self.assertEqual(manifest['weather']['release_tag'], 'example-weather')
+        # The course climbs chart 85 reads, by the digest of the file it opens (December 23, 2026).
+        self.assertEqual(manifest['course_climb'], dict(release_tag='example', runner_manifest_sha256='e' * 64,
+                                                        climb_sha256=hashlib.sha256(build_charts.COURSE_CLIMB.read_bytes()).hexdigest()))
+
+    def test_climbs_of_another_cohort_stop_the_build(self):
+        cohort = synthetic()
+        source = dict(release_tag='example', input_as_of='2026-01-01T00:00:00Z', as_of='2026-01-02T00:00:00Z', editions=cohort.f.editions)
+        other = dict(release_tag='example', runner_manifest_sha256='f' * 64, courses=[])
+        with tempfile.TemporaryDirectory() as out, mock.patch.multiple(
+                build_charts, load_cohort=lambda cache=None: ({'tag': 'example'}, cohort.f, source, 'e' * 64),
+                load_weather=lambda: None, load_geometry=lambda: None, load_course_climb=lambda: other, screen_duplicates=lambda full: (full, [])):
+            with self.assertRaisesRegex(ValueError, 'another release or cohort'):
+                build_charts.run(out)
 
     def test_a_refusing_builder_stops_the_build_and_names_its_chart(self):
         """A chart under a builder floor is never written on a lowered floor: the build stops and says which chart."""
@@ -285,7 +298,7 @@ class Binding(unittest.TestCase):
         weather = dict(input=dict(release_tag='example-weather'), editions=cohort.weather['editions'])
         with tempfile.TemporaryDirectory() as out, mock.patch.multiple(
                 build_charts, load_cohort=lambda cache=None: ({'tag': 'example'}, cohort.f, source, 'e' * 64), load_weather=lambda: weather,
-                load_geometry=lambda: None, catalog=lambda: [refusing], screen_duplicates=lambda full: (full, [])):
+                load_geometry=lambda: None, load_course_climb=lambda: dict(release_tag='example', runner_manifest_sha256='e' * 64, courses=[]), catalog=lambda: [refusing], screen_duplicates=lambda full: (full, [])):
             with self.assertRaisesRegex(ValueError, rf"Chart {refusing['number']} \({refusing['slug']}\) cannot be built on this cohort: "):
                 build_charts.run(out)
             self.assertEqual(list(Path(out).glob('*.json')), [])

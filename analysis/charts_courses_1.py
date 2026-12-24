@@ -1,16 +1,28 @@
 """Top 100 charts, courses and weather (analysis/build_charts.py).
 
 Courses and weather. Weather is the reviewed edition-level row at the scheduled start (edition context, never a
-personal exposure); climb is the supplied-route gain (context, never an adjustment). Pacing-shape statistics use only
+personal exposure); climb is the sum of the supplied route's nine 5K sections, the climb the course pages print (context,
+never an adjustment). Pacing-shape statistics use only
 the editions that pass the start-offset screen."""
 from datetime import date
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 
 from charts_common import race_dates, SECTIONS, count_phrase, median, quantile, require_cell, sec, sh
 
 CHARTS = {}
+
+# Each course's climb as every course page prints it: the sum of its nine supplied 5K sections (the tool data's
+# courses[].gain_m), not the drawn profile's own total (course-geometry.json), which reads far lower on a gentle route
+# (December 23, 2026: Copenhagen was 16 ft here and 170 ft on its page). build_charts.py binds the file.
+COURSE_CLIMB = Path(__file__).resolve().parents[1] / 'public/data/insights/tools/course-goal.json'
+
+
+def load_course_climb():
+    return json.loads(COURSE_CLIMB.read_text())
 
 
 def chart(slug):
@@ -347,9 +359,12 @@ def races_that_warmed_up(c):
 @chart('climb-a-loose-guide')
 def climb_a_loose_guide(c):
     band = band_mask(c)
+    gains = {g['city']: g['gain_m'] for g in load_course_climb()['courses']}
     pts, total, neds = [], 0, 0
     for city in c.cities:
-        gain = c.course_gain.get(city)
+        # New York's and Dubai's profiles read the water under a bridge, not its deck, so their climb is not usable (as in
+        # chart 17), and their course pages print none.
+        gain = None if city in ('New York', 'Dubai') else gains.get(city)
         if gain is None:
             continue
         shares, n = [], 0
@@ -398,6 +413,6 @@ def climb_a_loose_guide(c):
         cohort_n=total, editions_n=neds, weighting='editions-equal',
         method=(f'Finishes with a 5–20K pace of 5:30–6:00 per km in editions that pass the start-offset screen, in the {len(pts)} '
                 f'races with a supplied route and 1,000 or more such finishes ({total:,} finishes): each race\'s sustained '
-                f'slowdown share, its editions (100 or more such finishes each) weighted equally, against the whole-route climb of '
-                f'its supplied course file (r = {rr:.2f}, 95% interval {lo:.2f} to {hi:.2f}). Each share folds in the weather of its editions; the climb is context, never an adjustment.'),
+                f'slowdown share, its editions (100 or more such finishes each) weighted equally, against the sum of the '
+                f'climbs of its supplied route\'s nine 5K sections; races whose supplied profile reads the water under a bridge are left out (r = {rr:.2f}, 95% interval {lo:.2f} to {hi:.2f}). Each share folds in the weather of its editions; the climb is context, never an adjustment.'),
     )

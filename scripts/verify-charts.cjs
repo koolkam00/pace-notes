@@ -69,12 +69,20 @@ if (only && manifest.catalog_sha256 !== catalogSha) console.warn('Note: the cata
 else assert.equal(manifest.catalog_sha256, catalogSha, 'The charts were built from the current catalog');
 assert.equal(manifest.weather.release_tag, read(path.join(root, 'analysis/weather-release.json')).tag, 'Weather evidence pin');
 assert.equal(manifest.weather.evidence_sha256, hash(fs.readFileSync(path.join(dataRoot, 'weather/evidence.json'))), 'Exact weather evidence binding');
-// The course geometry charts 17 and 85 read (public/data/insights/course-geometry.json), bound like the weather evidence.
+// The course geometry chart 17 reads (public/data/insights/course-geometry.json; chart 85's too, until December 23, 2026), bound like the weather evidence.
 const geometryFile = path.join(dataRoot, 'insights/course-geometry.json');
 ok(manifest.geometry && fs.existsSync(geometryFile), 'The charts bind the course geometry, and the file is there');
 assert.equal(manifest.geometry.release_tag, manifest.release_tag, 'Course geometry of the adopted release');
 assert.equal(manifest.geometry.context_manifest_sha256, read(geometryFile).context_manifest_sha256, 'Course geometry: its runner-context binding');
 assert.equal(manifest.geometry.geometry_sha256, hash(fs.readFileSync(geometryFile)), 'Exact course geometry binding');
+// The courses' climbs chart 85 reads (public/data/insights/tools/course-goal.json, December 23, 2026), bound the same way.
+const climbFile = path.join(dataRoot, 'insights/tools/course-goal.json');
+ok(manifest.course_climb && fs.existsSync(climbFile), 'The charts bind the course climbs, and the file is there');
+assert.equal(manifest.course_climb.release_tag, manifest.release_tag, 'Course climbs of the adopted release');
+assert.equal(read(climbFile).release_tag, manifest.release_tag, 'The course climbs file is of the adopted release');
+assert.equal(manifest.course_climb.runner_manifest_sha256, cohortSha, 'Course climbs: their cohort binding');
+assert.equal(read(climbFile).runner_manifest_sha256, cohortSha, 'The course climbs file is of the same cohort');
+assert.equal(manifest.course_climb.climb_sha256, hash(fs.readFileSync(climbFile)), 'Exact course climbs binding');
 assert.equal(manifest.eligible_records, cohort.eligible_records, 'Eligible source records');
 assert.deepEqual(manifest.genders, GENDER_LABELS); assert.deepEqual(manifest.ages, AGE_LABELS);
 assert.deepEqual(manifest.duplicate_edition_screen, [], 'No duplicate-edition screen in this release');
@@ -497,6 +505,30 @@ const highOnlyFails = highGuards.filter((g) => g.guard && !g.guard_high_links).m
 console.log(JSON.stringify({ text: 'ok', charts: scope(catalog).length, fallback: fallen.map((c) => c.number), heatmap_cells: cellsMeasured,
   high_links: { charts: highGuards.length + highRefused.length, refused: highRefused.map((h) => h.chart), guard_fails_on_high_links_alone: highOnlyFails }, checks }));
 if (opt.textOnly) process.exit(0);
+
+// Chart 85's climbs are the course pages' own (December 23, 2026: the chart read the drawn profile's total, so Copenhagen
+// climbed 16 ft on /charts/85 and 170 ft on /courses). Every dot's climb, as its table prints it in feet and in metres,
+// is what /courses prints for that course, and a course /courses prints no climb for has no dot.
+if (files.has('climb-a-loose-guide')) {
+  const { coursePages, routeClimb } = require(path.join(root, 'lib/course-page.ts'));
+  const { profileUnderWater } = require(path.join(root, 'lib/nuggets/courses.ts'));
+  // The page's own component, with the reader's units given to it in place of the browser's preference.
+  const { Elevation } = require(path.join(root, 'components/story/Units.tsx')), provider = require(path.join(root, 'components/UnitsProvider.tsx'));
+  const pagesByCity = new Map([...coursePages().values()].map((p) => [p.city, p]));
+  const { plot } = files.get('climb-a-loose-guide');
+  const readerUnits = provider.useUnits;
+  for (const units of ['mi', 'km']) {
+    provider.useUnits = () => ({ units });
+    const table = tableOf(plot, units, PAGE_WORDS['climb-a-loose-guide']), at = table.columns.findIndex((c) => c.label === plot.x.head);
+    ok(at > 0, 'Chart 85: its table has a climb column');
+    plot.points.forEach((p, i) => {
+      const page = pagesByCity.get(p.called), climb = page && !profileUnderWater(page) ? routeClimb(page) : null;
+      ok(climb, `Chart 85: ${p.called} has a dot, but its course page prints no climb`);
+      assert.equal(table.rows[i][at].replace(/\u00a0/g, ' '), renderToStaticMarkup(React.createElement(Elevation, { metres: climb.gain_m })).replace(/\u00a0/g, ' '), `Chart 85: ${p.called}'s climb is not the one /courses prints`); checks++;
+    });
+  }
+  provider.useUnits = readerUnits;
+}
 
 // ---------- 4. Cohort and recounts ----------
 const C = loadCohort({ root, dataRoot, strings });
