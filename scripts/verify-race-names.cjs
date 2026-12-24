@@ -97,6 +97,11 @@ if (process.argv.includes('--build')) {
   (function walk(dir) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.html')) files.push(p); } })(OUT);
   const bad = files.flatMap((file) => pageStrays(fs.readFileSync(file, 'utf8')).map((s) => `  ${path.relative(OUT, file)}: ${s}`));
   if (bad.length) { console.error(`verify-race-names: ${bad.length} slots still say Washington for the Marine Corps Marathon:\n${bad.slice(0, 40).join('\n')}`); process.exit(1); }
+  // The weather tabs' race-day tables: A to Z by the name shown, each race's years in order.
+  for (const [table] of fs.readFileSync(path.join(OUT, 'analyses/race-day-weather.html'), 'utf8').matchAll(/<table\b[\s\S]*?<\/table>/g)) {
+    const rows = [...table.matchAll(/<th scope="row"[^>]*>([\s\S]*?)<\/th>/g)].map((m) => plain(m[1].replace(/<[^>]+>/g, ''))).filter((t) => / \d{4}$/.test(t));
+    assert.deepEqual(rows, [...rows].sort((a, b) => a.localeCompare(b, 'en')), '/analyses/race-day-weather: a table of race days out of order');
+  }
   const course = plain(fs.readFileSync(path.join(OUT, 'courses/washington.html'), 'utf8'));
   assert.match(course, /<h1\b[^>]*>(?:<[^>]+>)*Marine Corps Marathon</, '/courses/washington: the H1');
   assert.match(course, /<title>Marine Corps Marathon/, '/courses/washington: the title');
@@ -124,9 +129,36 @@ eq(['Washington', 'Washington 2008', 'Washington ’08–18', 'Washington DC Hal
   ['Marine Corps', 'Marine Corps 2008', 'Marine Corps ’08–18', 'Washington DC Half', 'Washington Crossing, PA', 'Rock \'n\' Roll Washington'], 'shortLabel renames the marathon alone');
 eq(['Washington', 'Madrid', 'Mexico City', 'London'].sort(R.byRace), ['London', 'Madrid', 'Washington', 'Mexico City'], 'lists sort by the name shown');
 
+eq(['Washington', 'Marine Corps', 'Copenhagen'].map((city) => require(path.join(root, 'lib/report-verdict.ts')).inEdition(city, 2018)), ['at the 2018 Marine Corps Marathon', 'at the 2018 Marine Corps Marathon', 'in Copenhagen 2018'], 'one edition, after its noun');
+
+// What a page writes only after a visitor's touch, so no built page holds it (2026-12-24: the course quiz answered "Yes,
+// Washington.", a runner's recorded details said "Washington Marathon", the report "in Marine Corps 2018").
+{
+  const React = require('react'), { renderToStaticMarkup } = require('react-dom/server');
+  const text = (html) => plain(html.replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+([.,])/g, '$1');
+  const Quiz = require(path.join(root, 'components/story/NameThatCourse.client.tsx')).default;
+  const round = { year: 2014, answer: 'Washington', model: 'Washington', options: ['Boston', 'Washington', 'Paris'], signature: [0, 1, 2] };
+  const useState = React.useState;
+  for (const [pick, verdict] of [['Washington', 'Yes, the Marine Corps Marathon.'], ['Boston', 'It was the Marine Corps Marathon.']]) {
+    React.useState = (initial) => useState(initial === null ? pick : initial); // the quiz with this course picked
+    let html; try { html = renderToStaticMarkup(React.createElement(Quiz, { rounds: [round], shapes: { Washington: [0, 1, 1] }, x: [5, 20, 40], length: 42.195, ticks: [{ km: 0, label: 'Start' }, { km: 42.195, label: 'Finish' }], labelledBy: 'q' })); } finally { React.useState = useState; }
+    eq(pageStrays(html), [], `the course quiz answered ${pick}`);
+    assert.ok(text(html).includes(verdict) && text(html).includes('Grey: the Marine Corps Marathon across its editions.'), `the course quiz answered ${pick}: ${text(html)}`); checks++;
+  }
+  const { RecordedDetails } = require(path.join(root, 'components/runner/records.tsx'));
+  const UnitsProvider = require(path.join(root, 'components/UnitsProvider.tsx')).default;
+  const { POINTS_KM } = require(path.join(root, 'lib/runner-search.ts'));
+  const race = (distance) => ({ key: 'x', edition: 0, distance, name: 'A Made-up Runner', times: POINTS_KM[distance].map(() => null), age: null, sex: null, status: distance === 'half' ? null : 2, eligible: false, counted: false });
+  const details = (distance, name) => text(renderToStaticMarkup(React.createElement(UnitsProvider, null, React.createElement(RecordedDetails, { race: race(distance), manifest: { editions: [{ city: name.replace(/ (?:Half )?Marathon$/, ''), race: name, year: 2023, distance, splits: false }] }, explain: false }))));
+  assert.match(details('marathon', 'Washington Marathon'), /A Made-up Runner · Marine Corps Marathon · Age/, "a runner's recorded details name the race"); checks++;
+  assert.match(details('half', 'Lake Washington Half Marathon'), /· Lake Washington Half Marathon · half marathon/, 'a half marathon keeps its recorded name'); checks++;
+}
+
 // The sentences the browser writes: "in" goes with the name through inRace, which says "at the Marine Corps Marathon".
 for (const dir of ['components', 'lib', 'app']) for (const file of fs.readdirSync(path.join(root, dir), { recursive: true }).filter((f) => /\.tsx?$/.test(f))) {
   assert.doesNotMatch(fs.readFileSync(path.join(root, dir, file), 'utf8'), /\b[Ii]n \$?\{(?:cityName|shortRace|displayCity|raceNoun|theRace)\([^}]*\}(?!’s)/, `${dir}/${file} writes "in" before a race's name; use inRace (lib/race-names.ts)`); checks++;
+  // raceNoun's full name is no key: theRace and inRace hand it back without its "the" ("range for Marine Corps Marathon").
+  assert.doesNotMatch(fs.readFileSync(path.join(root, dir, file), 'utf8'), /\b(?:[tT]heRace|inRace)\((?:raceNoun|shortLabel)\(/, `${dir}/${file} passes a name already written to theRace or inRace; pass the key`); checks++;
 }
 
 // Every race and half marathon as the site names it, and the words the finder's search reads.
@@ -150,6 +182,26 @@ for (const item of CATALOG) {
   for (const s of [...strings(file.plot), ...strings(chartWords(item, file)), file.method ?? '']) clean(s, `/charts/${item.number}`);
 }
 assert.ok(renamed > 0, 'some chart draws the race'); checks++;
+
+// Lists stand A to Z by the name shown: the explorers' pickers, and a chart's table whose data lists A to Z (chart 41's editions).
+const az = (names) => [...names].sort((a, b) => a.localeCompare(b, 'en'));
+const picker = require(path.join(root, 'lib/analysis-server.ts')).getCourseSummary().cities.map((c) => R.displayCity(c.city));
+eq(picker, az(picker), "the explorers' course pickers"); assert.ok(picker.includes('Marine Corps')); checks++;
+const { tableOf } = require(path.join(root, 'lib/charts/table.ts'));
+let listed = 0;
+for (const item of CATALOG) {
+  const file = json(`public/data/charts/${item.slug}.json`).plot;
+  if (file.form !== 'strip' || !file.called) continue;
+  let rows = tableOf(readChart(item.slug).plot).rows;
+  for (const g of file.groups) {
+    const keys = g.dots.map((d) => d.called ?? ''), names = rows.slice(0, keys.length).map((r) => r[0]);
+    rows = rows.slice(keys.length);
+    eq(az(names), az(keys.map(NAMES.label)), `/charts/${item.number}: the table's ${g.label} rows are the file's`);
+    if (keys.every(Boolean) && String(keys) === String(az(keys))) { eq(names, az(names), `/charts/${item.number}: ${g.label} is listed A to Z by the name shown`); listed++; }
+    else eq(names, keys.map(NAMES.label), `/charts/${item.number}: ${g.label} keeps the data's own order`);
+  }
+}
+assert.ok(listed > 0, 'some chart lists its dots A to Z'); checks++;
 
 // Every share card: its words, its drawing and its alternative text.
 const share = require(path.join(root, 'lib/share-card.ts')), pages = require(path.join(root, 'lib/share-pages.ts'));

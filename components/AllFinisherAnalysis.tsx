@@ -14,7 +14,7 @@ import MakeItYours from './ui/MakeItYours.client';
 import { keepTogether } from './ui/keepTogether';
 import { AnswerAbove, ExploreSubmit } from './analysis/ExploreSubmit';
 import { sendHero, showAnswerCard } from './analysis/hero-event';
-import { AMONG, bandColumns, bandEnds, courseStrip, listed } from './analysis/all-finisher-hero';
+import { AMONG, bandColumns, bandEnds, bandLook, courseStrip, listed } from './analysis/all-finisher-hero';
 import Segmented from './ui/Segmented.client';
 import Values from './ui/Values';
 import DotStrip from './viz/DotStrip';
@@ -98,7 +98,7 @@ function answerHeadline(groups: AllFinisherGroup[], kind: AllFinisherKind, label
     const high = firm.reduce((a, b) => b.slowdown_pct > a.slowdown_pct ? b : a);
     const starts = listed(low.map(name)) + ' starts', lead = [place && inRace(place), beaten && AMONG].filter(Boolean).map(s => s + ', ').join('');
     return capital(low.length === firm.length ? `${lead}${starts} had level shares of sustained slowdowns: ${least}% each.`
-      : `${lead}${starts} had the ${bands.length === 2 ? 'fewer' : 'fewest'} sustained slowdowns: ${least}%${low.length > 1 ? ' each' : ''}, against ${percent(high.slowdown_pct)} ${high.lower_c == null ? '' : 'at '}${name(high)}.`);
+      : `${lead}${starts} had ${bands.length === 2 ? 'fewer' : 'the fewest'} sustained slowdowns: ${least}%${low.length > 1 ? ' each' : ''}, against ${percent(high.slowdown_pct)} ${high.lower_c == null ? '' : 'at '}${name(high)}.`);
   }
   return '';
 }
@@ -167,7 +167,7 @@ export function AllFinisherResults({ groups, kind, start, units, focus, comparis
       keyLabels={{ filled: 'Three or more editions', hollow: 'Fewer editions' }}
       label={`${headline(groups, kind, named)} One dot per course; tap a dot to read it.`} />;
   } else if (kind === 'weather') {
-    chart = <Columns items={groups.map(g => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: percent(g.slowdown_pct), tone: g.edition_n < 5 ? 'hollow' : g.id === focus.id ? 'signal' : 'quiet' }))}
+    chart = <Columns items={groups.map(g => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: percent(g.slowdown_pct), ...bandLook(g, g.id === focus.id) }))}
       max={Math.floor(Math.max(...groups.map(g => g.slowdown_pct)) / 5) * 5 + 5} fill label={headline(groups, kind, named)}
       keys={groups.some(g => g.edition_n < 5) ? [{ label: 'Fewer than five races', mark: 'hollow' }] : undefined} />;
   } else {

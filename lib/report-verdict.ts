@@ -1,9 +1,10 @@
 /**
  * The race's verdict from its nine times, and the threshold-safe percentages it is written in: the split check's rules,
  * shared by the race report (lib/report-shared re-exports all of it), the split check and the runner view's pacing
- * heading. A module of its own, with no imports but a type, so the runner search's first load carries these few lines
+ * heading. A module of its own, with no imports but a type and the races' names, so the runner search's first load carries these few lines
  * and not the report's comparison window, link and pace-band helpers. Pure.
  */
+import { raceNoun, shortRace } from '@/lib/race-names';
 import type { SplitReading } from './tools/split-reading';
 
 /* ---------- Percentages that never round across a threshold ---------- */
@@ -106,3 +107,6 @@ export function toneOf(r: SplitReading, i: number): Tone {
   if (v < 0.02) return 'even';
   return 'slow';
 }
+
+/** One edition after its noun: "finishes in Copenhagen 2022", "finishes at the 2018 Marine Corps Marathon". Here and not in lib/race-names.ts, which every tool copies. */
+export const inEdition = (city: string, year: number): string => (shortRace(city) === raceNoun(city) ? `in ${city} ${year}` : `at the ${year} ${raceNoun(city)}`);

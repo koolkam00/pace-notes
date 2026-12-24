@@ -94,6 +94,8 @@
 /* In a narrow column each type is two lines: its name, its shape in words and the two shares, then the track the full width, so a
    point is as wide as it can be; the two courses' names stand over them, each with its dot. */
 .types-head { display: grid; grid-template-columns: minmax(0, 1fr) 5.75rem; text-align: right; margin: 0 0 var(--s-2); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
+/* At 200% text (195 px) a long name has no free space left of it: the two entries stack (December 24, 2026). */
+@media (max-width: 299.98px) { .types-head { grid-template-columns: minmax(0, 1fr); } }
 /* A name longer than its column runs left into the free space, never over two lines (December 23, 2026). */
 .types-head .is-here { justify-self: end; white-space: nowrap; font-weight: 600; color: var(--ink); }
 .types-head span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--mark-quiet); }

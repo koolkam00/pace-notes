@@ -74,7 +74,8 @@ async function main() {
         const redrawn=render(AllFinisherResults,{groups,kind,start,units,focus,comparison,linkTerm:false,redrawn:true,place:kind==='weather'?'Berlin':''});
         const said=(markup)=>markup.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)[1].replace(/<[^>]*>/g,'');
         if(kind==='courses') assert.match(said(redrawn),/^Sustained slowdown ran from \d+% \([^)]+\) to \d+% \([^)]+\), course by course[,.]/,'courses: the redrawn headline in the H1 grammar');
-        if(kind==='weather') assert.match(said(redrawn),/^In Berlin, .+ starts had the fewe(?:r|st) sustained slowdowns: \d+%(?: each)?, against \d+% .+\.$/,'weather: the redrawn headline in the H1 grammar');
+        // 2026-12-24: of two bands one "had fewer"; the page had said "had the fewer sustained slowdowns".
+        if(kind==='weather') assert.match(said(redrawn),/^In Berlin, .+ starts had (?:the fewest|fewer) sustained slowdowns: \d+%(?: each)?, against \d+% .+\.$/,'weather: the redrawn headline in the H1 grammar');
         assert.doesNotMatch(redrawn,/class="viz |class="values/,kind+': no second chart or table under the form');
         assert.doesNotMatch(redrawn,/Drawn in the answer above/,kind+': no pointer up to the card it sits under');
       }

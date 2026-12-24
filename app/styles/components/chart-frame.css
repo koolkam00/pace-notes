@@ -87,6 +87,7 @@
 .viz-frame .histo-tower.m-ink { stroke: var(--ink); stroke-width: 1.5; }
 .viz-frame .histo-tower.m-signal { stroke: var(--signal); stroke-width: 1.5; }
 .viz-frame .m-hollow { fill: var(--paper); stroke: var(--mark-quiet); stroke-width: 1.5; }
+.viz-frame .m-hollow-signal { fill: var(--paper); stroke: var(--signal); stroke-width: 2; }
 .viz-frame .m-hollow-ink { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 .viz-frame .m-ring { fill: none; stroke: var(--signal); stroke-width: 2; }
 .viz-frame circle.m-context, .viz-frame circle.m-ink, .viz-frame circle.m-signal { stroke: var(--paper); stroke-width: 2; }
@@ -467,6 +468,13 @@
 /* Orange is the reading: a comparison's number takes it only where it is the number the headline states. */
 .cframe-cmp.is-lit b { color: var(--signal-ink); }
 .cframe-plot { position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+/* Under 360 px the plot scrolls (pages/charts.css) and opens on the selected mark; a chart of rows opens on its left
+   edge, where its names stand (December 24, 2026: they were cut to "Corps", "erlin"), and takes the gutter at its right,
+   so all but a sliver is on screen and the cut reads as more to scroll to. */
+@media (max-width: 359.98px) {
+  .cframe-plot.is-rows { margin-right: calc(-1 * var(--gutter)); }
+  .cframe-plot.is-rows .cframe-ring { scroll-initial-target: none; }
+}
 .cframe-plot[role='slider'] { cursor: pointer; outline: none; }
 .cframe-plot[role='slider']:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; border-radius: var(--r-xs); }
 /* Where the reader is: an open ink ring (paper fill, 2 px ink) on the axis under the selected mark, on the end of a

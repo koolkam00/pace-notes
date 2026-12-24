@@ -14,7 +14,7 @@ import { linear, pc, yScale } from './scale';
  * the subject do (the rest stay in Values). `caption` names the axis under it. Server-drawn and stretched to any width.
  * The one columns form of the site: stories, analyses, /slowdown and /methodology all draw this one.
  */
-export type Column = { id: string; label: string; value: number; display: string; tone?: 'signal' | 'ink' | 'quiet' | 'hollow' };
+export type Column = { id: string; label: string; value: number; display: string; tone?: 'signal' | 'ink' | 'quiet' | 'hollow'; /** Drawn as an outline in its own tone: few races behind it. */ open?: boolean };
 
 /** A column's share of its step: near bars with a gap, never pins in a wide plot (December 22, 2026: 22 px at every width). */
 const BAR = 0.58;
@@ -57,12 +57,13 @@ export default function Columns({ items, max, label, keys, values, height = 180,
       {gridLabel ? <Gridlines lines={[{ y: y(gridLabel.value), label: gridLabel.label }]} side="right" /> : null}
       {items.map((c, i) => {
         const h = Math.max(0.004, 1 - y(c.value));
-        const cls = c.tone === 'signal' ? 'm-signal' : c.tone === 'hollow' ? 'm-hollow' : c.tone === 'quiet' ? 'm-context' : 'm-ink';
+        const open = c.open || c.tone === 'hollow';
+        const cls = open ? (c.tone === 'signal' ? 'm-hollow-signal' : 'm-hollow') : c.tone === 'signal' ? 'm-signal' : c.tone === 'quiet' ? 'm-context' : 'm-ink';
         // The data end is rounded; a 3 px square foot over the rounded bottom corners stands the column on the baseline.
         return (
           <g key={c.id} className={`column ${cls}`}>
             <rect x={pc(x(i + 0.5) - half)} width={pc(2 * half)} y={pc(1 - h)} height={pc(h)} />
-            {h > 0.02 && c.tone !== 'hollow' ? <rect className="column-foot" x={pc(x(i + 0.5) - half)} width={pc(2 * half)} transform="translate(0 -3)" y="100%" height={3} /> : null}
+            {h > 0.02 && !open ? <rect className="column-foot" x={pc(x(i + 0.5) - half)} width={pc(2 * half)} transform="translate(0 -3)" y="100%" height={3} /> : null}
           </g>
         );
       })}

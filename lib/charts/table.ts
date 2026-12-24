@@ -5,6 +5,7 @@
 import { fmt } from './fmt';
 import { typeset } from './typo';
 import { UNIT_FMTS, type Axis, type BigSpec, type ChartSpec, type Fmt, type HistogramSpec, type LinesSpec, type Series, type StripSpec } from './spec';
+import { shortRace } from '@/lib/race-names';
 import type { UnitSystem } from '@/lib/units';
 import type { PageWords } from './page-words';
 
@@ -120,7 +121,7 @@ export function tableOf(raw: ChartSpec, units: UnitSystem = 'mi', words?: PageWo
     case 'strip':
       return {
         columns: [...(spec.called ? [{ key: 'label', label: spec.called, text: true }] : []), ...(grouped(spec) ? [{ key: 'group', label: GROUP, text: true }] : []), { key: 'v', label: spec.x.head ?? spec.x.title ?? 'Value' }],
-        rows: spec.groups.flatMap((g) => g.dots.map((d) => [...(spec.called ? [d.called ?? ''] : []), ...(grouped(spec) ? [g.label] : []), f(d.v, spec.x.say ?? spec.x.fmt)])),
+        rows: spec.groups.flatMap((g) => dotsListed(g.dots).map((d) => [...(spec.called ? [d.called ?? ''] : []), ...(grouped(spec) ? [g.label] : []), f(d.v, spec.x.say ?? spec.x.fmt)])),
       };
     case 'multiples': {
       const xs = [...new Set(spec.panels.flatMap((p) => p.series[0]?.points.map((q) => q[0]) ?? []))].sort((a, b) => a - b);
@@ -131,6 +132,18 @@ export function tableOf(raw: ChartSpec, units: UnitSystem = 'mi', words?: PageWo
       return { columns: [{ key: 'label', label: GROUP, text: true }, { key: 'peak', label: 'Peak at' }], rows: spec.rows.map((r) => { const top = r.points.reduce((a, b) => (b[1] > a[1] ? b : a), r.points[0]); return [r.label, at(spec.x, top[0], units)]; }) };
     }
   }
+}
+
+/**
+ * A strip's rows. Where its data lists the dots A to Z by race, the one race whose key is not its name takes its place by
+ * the name shown (December 24, 2026: chart 41's table had the Marine Corps after Paris, where its key sorts). Dots in any
+ * other order, by value for one, keep it, and the drawing keeps the file's order always.
+ */
+function dotsListed(dots: StripSpec['groups'][number]['dots']) {
+  const renamed = shortRace('Washington'), az = (a: string, b: string) => a.localeCompare(b, 'en');
+  const names = dots.map((d) => d.called ?? ''), rest = names.filter((n) => !n.startsWith(renamed));
+  return rest.length > 2 && rest.length < names.length && rest.every((n, i) => n && (!i || az(rest[i - 1], n) <= 0))
+    ? [...dots].sort((a, b) => az(a.called ?? '', b.called ?? '')) : dots;
 }
 
 /** Whether a strip's rows need their group's name: only where a dot's own does not tell it apart (chart 41's editions, once for each age group). */

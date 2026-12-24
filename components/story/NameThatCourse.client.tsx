@@ -53,7 +53,7 @@ export default function NameThatCourse({ rounds, shapes, x, length, ticks, label
           ))}
         </div>
         <figcaption className="ntc-caption">
-          {answered && own ? <>Grey: {round.answer} across its editions.</> : <>Above the dashed line: slower than the typical course in that section.</>}
+          {answered && own ? <>Grey: {theRace(round.answer)} across its editions.</> : <>Above the dashed line: slower than the typical course in that section.</>}
         </figcaption>
       </figure>
       <div className="ntc-options" role="group" aria-labelledby={labelledBy}>
@@ -69,7 +69,7 @@ export default function NameThatCourse({ rounds, shapes, x, length, ticks, label
         })}
       </div>
       <p className="ntc-verdict" aria-live="polite">
-        {answered ? <>{right ? `Yes, ${round.answer}.` : `It was ${round.answer}.`}{typical ? ' Its shape matched its other years.' : ''}</> : null}
+        {answered ? <>{right ? `Yes, ${theRace(round.answer)}.` : `It was ${theRace(round.answer)}.`}{typical ? ' Its shape matched its other years.' : ''}</> : null}
       </p>
       {answered ? <button type="button" className="btn btn-secondary is-compact ntc-next" onClick={next}>{i + 1 < rounds.length ? 'Next race' : 'Play again'}<Arrow /></button> : null}
     </div>

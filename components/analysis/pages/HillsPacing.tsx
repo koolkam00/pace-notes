@@ -5,9 +5,8 @@ import AnalysisShell, { AnswerCard, ExploreBeat } from '../Shell';
 import HeroSwap from '../HeroSwap.client';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { analysisBySlug } from '@/lib/ten-analyses';
-import { getAnalysisAnswers, getCityData, getTerrainDefault, terrainBaselines, terrainHidden, terrainProfiles, terrainSections } from '@/lib/analysis-server';
+import { getAnalysisAnswers, getCityData, getCourseSummary, getTerrainDefault, terrainBaselines, terrainHidden, terrainProfiles, terrainSections } from '@/lib/analysis-server';
 import { EXAMPLE_PROFILE } from '@/lib/analysis-profile';
-import { getPersonalSummary } from '@/lib/personalized-data';
 import { signedWhole } from '@/lib/terrain-reading';
 import { readInsight } from '@/lib/insights-server';
 import type { CourseGeometry } from '@/lib/insights';
@@ -32,7 +31,7 @@ const elevation = (m: number, u: UnitSystem) => `${Math.round(elevationValue(m, 
  */
 export default function HillsPacing() {
   const definition = analysisBySlug('hills-and-pacing')!;
-  const summary = getPersonalSummary()!;
+  const summary = getCourseSummary();
   const { city } = getTerrainDefault();
   const start = { ...EXAMPLE_PROFILE, city };
   const n = getNugget('terrain.climb');
