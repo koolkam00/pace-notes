@@ -56,7 +56,7 @@ export default function RunnersPage() {
           <p className="runner-dek">Look up any marathon or half finish by name and, where splits were recorded, see how the race was paced.</p></header>}
         example={<ExampleRace />}
         starts={<nav className="runner-starts" aria-label="Start without a name"><ul className="runner-rows">
-          <li><Link className="runner-start" href="/tools/split-check"><b>Split check</b><span>Paste your 5K times and see where the race slowed.</span><Arrow /></Link></li>
+          <li><Link className="runner-start" href="/tools/split-check"><b>Split check</b><span>Enter your 5K splits and see where the race slowed.</span><Arrow /></Link></li>
           <li><Link className="runner-start" href="/tools/compare"><b>Compare your finish</b><span>Only know the time? See where it sits.</span><Arrow /></Link></li>
         </ul></nav>} />
     <div className="chapter-end"><EndStrip /></div>

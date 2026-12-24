@@ -163,7 +163,7 @@ function toolLine(slug: string, short: string): { line: UnitLine; glyph: Glyph |
       // Quicker than the race's average upward, slower downward; the slowest section in ink.
       const sections = exampleSections().map((v) => -v), slowest = Math.min(...sections);
       return {
-        line: { mi: ['Type your 5K splits and see where you slowed'] },
+        line: { mi: ['Enter your 5K splits and see where you slowed'] },
         glyph: { kind: 'cols', values: sections, tones: sections.map((v) => (v === slowest ? 'ink' : 'quiet') as GlyphTone) },
       };
     }

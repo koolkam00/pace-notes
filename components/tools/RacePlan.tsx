@@ -488,7 +488,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
           </label>
           {/* What choosing a course can add, until one is chosen: it promises hills on the courses with a checked route
               alone, and counts them. Its box is always in the page (`:empty` hides it) and left out of recordings, like the basis's. */}
-          <div className="tool-results plan-course-note">{isAll && hilly ? <p>Pick a course to fit your paces to its hills (<span className="nowrap">{hilly} so far</span>).</p> : null}</div>
+          <div className="tool-results plan-course-note">{isAll && hilly ? <p>On {hilly} of the {courses.length} courses your paces follow the hills. Pick one to see them.</p> : null}</div>
         </form>
 
         <div className="tool-results plan-answer-slot no-print" data-track-section="result">

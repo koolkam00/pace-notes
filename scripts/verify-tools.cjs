@@ -423,7 +423,8 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.equal((html.match(/<div class="plan-actions tool-share share-bar no-print"><button type="button" class="btn btn-primary" aria-haspopup="dialog" aria-describedby="plan-card-hint">Save pace card<\/button><button type="button" class="btn btn-secondary plan-print-band">Print wristband<\/button><p id="plan-card-hint">An image for your lock screen<\/p><div class="tool-share share-bar no-print tool-copy"><button type="button" class="share-verb">Copy link<\/button>/g) || []).length, 1, 'Save pace card, Print wristband, the card\'s line and Copy link, once'); ok();
   assert.match(html, /<\/table><a[^>]*href="\/tools\/pace-band\?goal=4:00"[^>]*>Wristband options<svg/, 'The wristband\'s options, under the splits'); ok();
   // 2026-12-23 (review round 4): the picker groups the courses by what choosing one does, so the line under it ("Pick a
-  // course to fit your paces to its hills (10 so far).") can be acted on; and the data panel stands across both columns,
+  // course to fit your paces to its hills (10 so far)."; since 2026-12-24 "On 10 of the 28 courses your paces follow the
+  // hills. Pick one to see them.", so its count agrees with the "28 courses" on /tools) can be acted on; and the data panel stands across both columns,
   // outside them (review round 5: the first column is sticky in its grid and slid over the panel while it was in there).
   assert.match(sourceOf('components/tools/RacePlan.tsx'), /\{\[true, false\]\.map\(\(t\) => <optgroup key=\{String\(t\)\} label=\{t \? 'Paces follow the hills' : 'Even pace'\}>\{courses\.filter\(\(c\) => Boolean\(c\.terrain\) === t\)/, 'The course list: the terrain courses, then the rest'); ok();
   assert.match(html, /Wristband options<svg[\s\S]*?<\/section><\/div><\/div><\/div><div class="tool-results plan-data-slot no-print">/, 'The data panel follows the two columns'); ok();
@@ -434,7 +435,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   // the first whole minute with a faster finish among everyone's.
   {
     const some = [{ slug: 'a', city: 'A', terrain: { x: 1 } }, { slug: 'b', city: 'B', terrain: { x: 1 } }, { slug: 'c', city: 'C', terrain: null }];
-    assert.match(renderToStaticMarkup(React.createElement(RacePlan, { courseGoalSha: null, paceBandSha: null, courses: some })), /<div class="tool-results plan-course-note"><p>Pick a course to fit your paces to its hills \(<span class="nowrap">2 so far<\/span>\)\.<\/p><\/div>/, 'The count is the courses with terrain splits'); ok();
+    assert.match(renderToStaticMarkup(React.createElement(RacePlan, { courseGoalSha: null, paceBandSha: null, courses: some })), /<div class="tool-results plan-course-note"><p>On 2 of the 3 courses your paces follow the hills\. Pick one to see them\.<\/p><\/div>/, 'The count is the courses with terrain splits'); ok();
     assert.match(html, /<div class="tool-results plan-half-note"><\/div>/, 'No word about a half at 4:00'); ok();
     const half = renderToStaticMarkup(React.createElement(RacePlan, { courseGoalSha: null, paceBandSha: null, courses: [], halfUnder: 241 }));
     assert.match(half, /<div class="tool-results plan-half-note"><p>Running a half\? <a href="\/tools\/half-marathon-pace-chart">See the half marathon pace chart<\/a><\/p><\/div>/, 'A half\'s time names the half\'s page'); ok();
