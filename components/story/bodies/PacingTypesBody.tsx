@@ -18,8 +18,8 @@ const EXAMPLE = ['0:25:30', '0:51:00', '1:16:40', '1:42:30', '2:08:50', '2:36:10
 /**
  * Six ways to run the same race (the redesign spec, section 7.5, under section 00): the reading (the two most common
  * types and their share together, the H1's finding) with the six shapes and their shares as its instrument, in share
- * order so the list reads in the H1's order, under one line that continues the home page's guess (how few ran a faster
- * second 20K); then who runs which shape as the clock runs, and the reader's own type. The animated six-runner race,
+ * order so the list reads in the H1's order, under one line on how few ran a faster second 20K
+ * (chart 3's figure); then who runs which shape as the clock runs, and the reader's own type. The animated six-runner race,
  * the barcode and the habits beat are cut (the habits are chapter 11's subject), and so is the women-and-men beat
  * (chapter 07 is about recorded gender, and its finding was given away here); their anchors land on these beats.
  */
@@ -52,7 +52,7 @@ export default function PacingTypesBody() {
         columns={[{ key: 'b', label: 'Finish time' }, ...types.map((t) => ({ key: t.slug, label: t.name }))]}
         rows={bands.map((b) => [b.label, ...b.shares.map((s) => pct(s))])} />,
     ]}>
-      {/* The H1 names the two most common types; the line under it continues the home page's guess; the figure gives
+      {/* The H1 names the two most common types; the line under it says how few ran a faster second 20K; the figure gives
           the two types' share together, its unit line what that is out of (every finish, six types), and the legend
           marks the two in ink among the six. */}
       <StoryHero path={PATH} title={story.heading ?? story.title} dek={second.guard ? <Say nugget={second} /> : undefined}

@@ -233,22 +233,25 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       const i = c.signature_section ? courses.sections.indexOf(c.signature_section) : -1;
       const solid = c.editions >= 3 && Array.isArray(c.curve) && c.curve.length === 9 && i >= 0;
       const dev = solid ? c.curve[i] - courses.typical_curve[i] : NaN;
-      const words = (v, own) => {
-        const r = Math.round(Math.abs(v)), side = v > 0 ? 'slower' : 'quicker';
-        return own ? (r === 0 ? 'at' : `${r}% ${side} than`) : (r === 0 ? 'at its average pace' : `${r}% ${side}`);
-      };
       step(() => ok(!solid || Math.abs(dev - c.signature_points) < 0.011, `course.signature (${city}): the signature is the curve less the typical curve`));
       step(() => ok(!solid || c.deviation.every((d) => Math.abs(d) <= Math.abs(c.signature_points) + 1e-9), `course.signature (${city}): no section parts further than the signature`));
-      const here = solid ? c.curve[i] : NaN, typ = solid ? courses.typical_curve[i] : NaN;
-      step(() => eq(n.guard, solid && Math.abs(c.signature_points) >= 3 && words(here, true) !== words(typ, true), `course.signature (${city}): guard (3 points on three or more editions)`));
+      // 2026-12-23 (the finishing pass): the guard no longer compares the two whole percentages. They are printed nowhere, and
+      // 3 points apart already rounds to a figure of 3 or more (checked below).
+      step(() => eq(n.guard, solid && Math.abs(c.signature_points) >= 3, `course.signature (${city}): guard (3 points on three or more editions)`));
       if (n.guard) {
-        // The figure is how far the section parts from the typical course's: the difference of the two whole percentages.
-        const apart = Math.round(here) - Math.round(typ);
+        // The figure is how far the section parts from the typical course's: the raw curves' difference, rounded once.
+        // 2026-12-23 (the finishing pass): it was the difference of two whole percentages the page no longer prints, so Dubai's
+        // 3.18 points (12.56 less 9.378) read "4% slower" over a bracket drawn at 3.18.
+        const apart = Math.round(dev);
         const place = i === 0 ? 'over the first 5K' : i === 8 ? 'from 40K to the finish' : `from ${MATS[i][0]}K to ${MATS[i][1]}K`;
         step(() => eq(said(n), `${named(city)} runs ${Math.abs(apart)}% ${apart > 0 ? 'slower' : 'quicker'} than the typical course ${place}.`, `course.signature (${city}): the sentence, one figure`));
         step(() => eq(n.key, `than on the typical course, at ${sectionName(i)}`, `course.signature (${city}): the row`));
         step(() => eq(`${n.figure.value}${n.figure.unit}`, `${Math.abs(apart)}% ${apart > 0 ? 'slower' : 'quicker'}`, `course.signature (${city}): the figure`));
         step(() => ok(Math.abs(apart) >= 3, `course.signature (${city}): the figure parts by 3 or more`));
+        // 2026-12-23: it agrees with the two one-decimal values the tables print (Dubai +12.6% and +9.4%), within what
+        // rounding can part them: half a point for the figure, a tenth for the two values.
+        const printed = Number(c.curve[i].toFixed(1)) - Number(courses.typical_curve[i].toFixed(1));
+        step(() => ok(Math.abs(apart - printed) <= 0.6 + 1e-9, `course.signature (${city}): the figure ${apart} is not the printed values' difference (${printed.toFixed(1)})`));
       }
       else if (solid && Math.abs(c.signature_points) < 3) step(() => ok(said(n).endsWith('paces much like the typical course, 5K by 5K.'), `course.signature (${city}): within 3 points everywhere, it paces like the typical course`));
     }

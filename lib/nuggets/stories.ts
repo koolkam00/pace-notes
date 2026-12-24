@@ -15,7 +15,6 @@ import { MARATHON_KM, type UnitSystem } from '@/lib/units';
 import { displayCity } from '@/lib/course-page';
 import { approxWords, count, countWord, hm, inWords, matLabel, minSec, ms, pct, perDegree, sectionLabel, spokenPct, spokenTime, temp, tempGap } from './format';
 import { capitalize, shareFigure, type Builder } from './build';
-import { HOME_NUGGETS } from './home';
 import type { Nugget, UnitsAware } from './types';
 
 const MINUS = '−';
@@ -250,16 +249,18 @@ export function typesTopFrom(types: Pick<Archetypes['archetypes'][number], 'name
 }
 
 /**
- * The line under the pacing-types H1: the home page's guess (home.second20k) said where its hand-off lands, so the
- * reader's answer continues on the page it opens ("Only 1 in 25 finishes ran their second 20K faster than their
- * first."). Same guard and figure as the guess's answer; the eligible family, as the guess counts it.
+ * The line under the pacing-types H1: the share of finishes whose 20–40K took less time than their first 20K, the six
+ * types' own shares weighted by their finishes. The measure, the finishes and the printed figure are chart 3's
+ * (second-20k-rarely-quicker), so the story and the chart say one number (December 23, 2026; until then the line read a
+ * row that counted only finishes more than 2% faster, "1 in 25"). "Only" needs the share under one half.
  */
-export function typesSecondFrom(guess: Pick<Nugget, 'guard' | 'figure' | 'values'>): Nugget {
-  const words = guess.figure?.value ?? '';
+export function typesSecondFrom(types: Pick<Archetypes['archetypes'][number], 'n' | 'negative_20km_share'>[]): Nugget {
+  const total = types.reduce((sum, t) => sum + t.n, 0);
+  const share = total > 0 ? types.reduce((sum, t) => sum + t.n * t.negative_20km_share, 0) / total : NaN;
   return {
-    id: 'types.second20k', page: '/stories/pacing-types', denominator: 'eligible',
-    values: { share: Number(guess.values.share ?? NaN) }, guard: guess.guard && !!words,
-    headline: `Only ${words} finishes ran their second 20K faster than their first.`,
+    id: 'types.second20k', page: '/stories/pacing-types', denominator: 'shape',
+    values: { share, total }, guard: Number.isFinite(share) && share > 0 && share < 0.5,
+    headline: `Only ${pct(share, 1)} of finishes ran their second 20K faster than their first.`,
     fallback: 'The second 20K against the first, finish by finish.',
     figure: null,
   };
@@ -792,7 +793,7 @@ export const STORY_NUGGETS: Record<string, Builder> = {
   'replay.packs': () => { const slug = String(replayFirst().values.slug ?? ''); return replayPacksFrom(readInsight<ReplayIndex>('replay.json').editions.find((e) => e.slug === slug) ?? null); },
   'types.top': () => typesTopFrom(archetypes().archetypes),
   'types.river': () => typesRiverFrom(archetypes()),
-  'types.second20k': () => typesSecondFrom(HOME_NUGGETS['home.second20k']()),
+  'types.second20k': () => typesSecondFrom(archetypes().archetypes),
   'places.gap': () => placesGapFrom(positions().coin_flip),
   'places.title': () => placesTitleFrom(positions().coin_flip),
   'places.coin': () => placesCoinFrom(positions().coin_flip),
