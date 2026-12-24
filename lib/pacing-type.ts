@@ -42,7 +42,7 @@ export function classifyTimes(times: (number | null)[], c: Classifier): { rel: n
 
 /** What each type looks like, in plain words, under its name wherever a list names the six (a course page, the types' own story). */
 export const TYPE_LOOKS: Record<string, string> = {
-  metronome: 'Even all the way',
+  metronome: 'The most even of the six',
   'gentle-fader': 'A little slower late',
   'late-fader': 'Quick to 25K, slower after',
   'early-drifter': 'Slows from 10K on',
