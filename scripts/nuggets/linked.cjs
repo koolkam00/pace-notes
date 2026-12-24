@@ -59,8 +59,31 @@ module.exports = function linkedRecounts({ ROOT, N, core, ok, eq, problems }) {
   const holdsYears = checksFile.slowdown.verdict === 'holds' && checksFile.slowdown.relation.r >= checksFile.slowdown.bar
     && Object.values(editions.races).some((y) => Object.values(y).some((r) => r.verdict === 'slow'))
     && Object.values(editions.races).some((y) => Object.values(y).some((r) => r.verdict === 'fast'));
+  // The year the years story opens on, by a plain walk of the readings: the race with the most years in the file (first
+  // by label on a tie), its slowest chip- or net-timed year with a verdict; the minutes are the printed percent of 4:00.
+  const opening = (() => {
+    let best = null;
+    for (const label of Object.keys(editions.races).sort((a, b) => a.localeCompare(b, 'en'))) {
+      const rows = Object.entries(editions.races[label]), read_ = rows.filter(([, r]) => r.basis === 'chip_or_net' && plain(r));
+      if (read_.length && (!best || rows.length > best.years)) best = { label, years: rows.length, read: read_ };
+    }
+    if (!best) return null;
+    let top = best.read[0];
+    for (const x of best.read) if (x[1].reading_pct > top[1].reading_pct) top = x;
+    const pct = top[1].reading_pct.toFixed(1), minutes = Math.round(Number(pct) * 240 / 100);
+    return { label: best.label, year: Number(top[0]), pct, minutes, states: best.read.length > 3 && plain(top[1]) === 'slow' && Number(pct) > 0 && minutes > 0 && !top[1].reviewed_release };
+  })();
   const RECOUNT = {
-    'years.title': (n) => { eq(n.guard, holdsYears, 'years.title guard'); },
+    // 2026-12-24: the page opens on one year of one race (it was "Some years of a race run *fast*, and some slow."). The
+    // race, the year, its verdict, its percent and its minutes are found again here from the readings alone.
+    'years.title': (n) => {
+      eq(n.guard, holdsYears && !!opening && opening.states, 'years.title guard');
+      if (n.guard) eq(say(n).replace(/\*/g, ''), `${opening.label} ${opening.year} was a slow year.`, 'years.title: the race with the most years, its slowest year');
+    },
+    'years.size': (n) => {
+      eq(n.guard, holdsYears && !!opening && opening.states, 'years.size guard');
+      if (n.guard) eq(say(n), `Runners whose records are linked by name finished ${opening.pct}% slower than in ${opening.label}’s other years: about ${opening.minutes} minutes on a 4:00 marathon.`, 'years.size: the percent and its minutes');
+    },
     // Counted from the verdicts, recomputed by the plain guard above (decision D47, November 20, 2026: it was the point
     // readings beyond 2%, 121 of 443, a bar the verdicts do not use).
     'years.called': (n) => {
@@ -69,6 +92,8 @@ module.exports = function linkedRecounts({ ROOT, N, core, ok, eq, problems }) {
       for (const y of Object.values(editions.races)) for (const r of Object.values(y)) { all++; tally[plain(r) ?? 'none']++; }
       eq([n.values.fast, n.values.slow, n.values.usual, n.values.no_verdict, n.values.editions], [tally.fast, tally.slow, tally.usual, tally.none, all], 'years.called: fast, slow, usual and uncalled race-years, recounted from the readings');
       eq(n.guard, holdsYears && all >= 3, 'years.called guard');
+      // 2026-12-24: the page calls a year with no verdict "too close to call": true while each one's interval holds a margin.
+      for (const [label, y] of Object.entries(editions.races)) for (const [year, r] of Object.entries(y)) if (!plain(r)) ok([editions.margin_pct, -editions.margin_pct].some((m) => r.lo_pct <= m && m <= r.hi_pct), `years.called: ${label} ${year} has no verdict, but its interval holds no margin, so it is not too close to call`);
       if (n.guard) {
         eq(n.figure.value, String(Math.round(100 * (tally.fast + tally.slow) / all)), 'years.called figure');
         // 2026-12-23: "race years compared" replaced "race-years" (the finishing pass, tools-5); the number is the same.
@@ -235,7 +260,14 @@ module.exports = function linkedRecounts({ ROOT, N, core, ok, eq, problems }) {
   // ---------- Fixtures: each fallback renders and states no reading ----------
   const L = require('../../lib/nuggets/linked.ts');
   const fx = [
-    [L.yearsTitleFrom({ summary: { by_verdict: { slow: 3, fast: 2 } } }, { slowdown: { verdict: null } }), 'Fast years and slow years'],
+    // 2026-12-24: the title names a year, so its fixtures carry readings: the field check fails; the slowest year is a
+    // usual one; it was released by a review; too few years stand beside it. The size sentence falls with it each time.
+    ...[[{ verdict: null }, {}], [{ verdict: 'holds' }, { verdict: 'usual' }], [{ verdict: 'holds' }, { reviewed_release: true }], [{ verdict: 'holds' }, {}, 3]].flatMap(([slowdown, over, n = 5]) => {
+      const years = Object.fromEntries(Array.from({ length: n }, (_, i) => [2015 + i, { basis: 'chip_or_net', verdict: 'fast', reading_pct: -1 - i }]));
+      years[2015] = { basis: 'chip_or_net', verdict: 'slow', reading_pct: 4, ...over };
+      const { title, size } = L.yearsExampleFrom({ summary: { by_verdict: { slow: 3, fast: 2 } }, races: { X: years } }, { slowdown });
+      return [[title, 'Fast years and slow years'], [size, 'Each year of a race against its other years, for runners whose records are linked by name.']];
+    }),
     [L.yearsCalledFrom({ summary: { by_verdict: { slow: 75, fast: 84, usual: 69 }, no_verdict: 215, editions: 443 } }, { slowdown: { verdict: null } }), '443 race years, each read against the race’s other years, for records linked by name.'],
     [L.yearsCalledFrom({ summary: { by_verdict: { slow: 75, fast: 84, usual: 69 }, no_verdict: 200, editions: 443 } }, { slowdown: { verdict: 'holds' } }), '443 race years, each read against the race’s other years, for records linked by name.'],
     [L.bestsTurnFrom({ by_recorded_attempt: [{ recorded_attempt: 2, results: 500, verdict: 'more_often' }, { recorded_attempt: 3, results: 300, verdict: 'less_often' }, { recorded_attempt: 4, results: 200, verdict: null }] }), '1,000 recorded marathons after a first, for records linked by name.'],
@@ -250,6 +282,10 @@ module.exports = function linkedRecounts({ ROOT, N, core, ok, eq, problems }) {
     step(() => eq(core.sentenceOf(n), text, `fixture ${n.id}: the fallback renders`));
     step(() => ok(!/\d+(\.\d+)?%/.test(text) && !n.key?.includes('%'), `fixture ${n.id}: the fallback states no share`));
   }
+
+  // The words of a year (lib/nuggets/linked.ts yearWords): the minutes are the printed percent of 4:00, never of the raw one.
+  step(() => eq([4.455, -3.89, 0.34, 0.21, -0.049, 0.05].map((v) => Object.values(L.yearWords(v)).join('|')),
+    ['4.5% slower|than|about 11 min', '3.9% faster|than|about 9 min', '0.3% slower|than|about 1 min', '0.2% slower|than|under 1 min', 'Level|with|', '0.1% slower|than|under 1 min'], 'years: a reading in words'));
 
   return { checks, shown };
 };

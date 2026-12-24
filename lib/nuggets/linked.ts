@@ -10,7 +10,7 @@
  */
 import type { UnitSystem } from '@/lib/units';
 import { getLinkedEditions, getLinkedRaces, readLinked } from '@/lib/linked-server';
-import type { LinkedEditions, LinkedRaces } from '@/lib/linked-types';
+import type { LinkedEditionRow, LinkedEditions, LinkedRaces } from '@/lib/linked-types';
 import { count, pct, spokenPct, temp } from './format';
 import type { Builder } from './build';
 import type { Nugget, UnitsAware } from './types';
@@ -90,19 +90,60 @@ export function yearsHold(e: Pick<LinkedEditions, 'summary'>, c: Pick<LinkedChec
   return c.slowdown.verdict === 'holds' && (e.summary.by_verdict.slow ?? 0) > 0 && (e.summary.by_verdict.fast ?? 0) > 0;
 }
 
-export function yearsTitleFrom(e: Pick<LinkedEditions, 'summary'>, c: Pick<LinkedChecks, 'slowdown'>): Nugget {
+/** The finish time the years story turns a percentage into minutes at. The page always says it ("on a 4:00 marathon"). */
+export const YEARS_EXAMPLE_MINUTES = 240;
+/** The years a page may read: chip- or net-timed editions with a verdict, in year order (one without states nothing). */
+export const readableYears = (years: Record<string, LinkedEditionRow>): { year: number; r: LinkedEditionRow }[] => Object.entries(years)
+  .filter(([, r]) => r.basis === 'chip_or_net' && r.verdict !== null)
+  .map(([year, r]) => ({ year: Number(year), r }))
+  .sort((a, b) => a.year - b.year);
+/**
+ * A year against its race's other years, in words: "4.5% slower than" and "about 11 min" (that printed percentage of a
+ * 4:00 finish, so the two agree on one screen; plain conversion, nobody's adjusted time). A reading that prints 0.0% is
+ * "Level with" the other years and has no minutes.
+ */
+export function yearWords(reading: number): { size: string; than: string; minutes: string } {
+  const tenths = Math.abs(Math.round(Number(reading.toFixed(1)) * 10));
+  if (!tenths) return { size: 'Level', than: 'with', minutes: '' };
+  const m = Math.round((tenths / 1000) * YEARS_EXAMPLE_MINUTES);
+  return { size: `${pctOf(tenths / 10)} ${reading > 0 ? 'slower' : 'faster'}`, than: 'than', minutes: m ? `about ${m} min` : 'under 1 min' };
+}
+/** The race the story opens on: the one with the most years in the file, the first in label order on a tie. */
+export function yearsOpeningRace(races: LinkedEditions['races']): string {
+  const labels = Object.keys(races).sort((a, b) => a.localeCompare(b, 'en')).filter((l) => readableYears(races[l]).length > 0);
+  return labels.reduce((best, l) => (Object.keys(races[l]).length > Object.keys(races[best]).length ? l : best), labels[0]);
+}
+
+/**
+ * The years story opens on one year of one race (December 24, 2026: "Some years of a race run fast, and some slow." told
+ * a runner nothing): the slowest readable year of the race its picker opens on, the year its strip opens on too. Guard:
+ * the story's own, and that year reads slow by its verdict, at least three readable years stand beside it, and it is not
+ * an edition a review released (the sentence would have to say so).
+ */
+export function yearsExampleFrom(e: Pick<LinkedEditions, 'summary' | 'races'>, c: Pick<LinkedChecks, 'slowdown'>): { title: Nugget; size: Nugget } {
+  const label = yearsOpeningRace(e.races), years = label ? readableYears(e.races[label]) : [];
+  const top = years.length ? years.reduce((a, b) => (b.r.reading_pct > a.r.reading_pct ? b : a)) : null;
+  const w = yearWords(top?.r.reading_pct ?? 0);
+  const guard = yearsHold(e, c) && !!top && years.length > 3 && top.r.verdict === 'slow' && top.r.reading_pct > 0 && !top.r.reviewed_release && w.minutes.startsWith('about ');
+  const values = { label: label ?? '', year: top?.year ?? 0, reading_pct: top?.r.reading_pct ?? NaN, minutes_at: YEARS_EXAMPLE_MINUTES, field_check: c.slowdown.verdict === 'holds' ? 1 : 0 };
   return {
-    id: 'years.title', page: YEARS_PATH, denominator: 'records',
-    values: { slow: e.summary.by_verdict.slow ?? 0, fast: e.summary.by_verdict.fast ?? 0, field_check: c.slowdown.verdict === 'holds' ? 1 : 0 },
-    guard: yearsHold(e, c),
-    headline: 'Some years of a race run *fast*, and some slow.',
-    fallback: 'Fast years and slow years',
-    figure: null,
+    title: {
+      id: 'years.title', page: YEARS_PATH, denominator: 'records', values, guard,
+      headline: `${label} ${top?.year} was a *slow year*.`,
+      fallback: 'Fast years and slow years',
+      figure: null,
+    },
+    size: {
+      id: 'years.size', page: YEARS_PATH, denominator: 'records', term: LINKED_TERM, values, guard,
+      headline: `Runners whose records are linked by name finished ${w.size} than in ${label}’s other years: ${w.minutes.replace(' min', ' minutes')} on a 4:00 marathon.`,
+      fallback: 'Each year of a race against its other years, for runners whose records are linked by name.',
+      figure: null,
+    },
   };
 }
 
 /**
- * The years story's reading, counted from the verdicts beside it (decision D47, review round, November 20, 2026): the
+ * The years story's count, said under its first chart and on its cards, counted from the verdicts beside it (decision D47, review round, November 20, 2026): the
  * share of all the race-years read that are fast or slow years, with how many read as usual years and how many could
  * not be called either way. The key says what was compared (December 23, 2026: "of race-years were fast or slow years for
  * linked runners" took two readings to follow). It replaced a share of point readings beyond 2%, a bar the verdicts do not use (121 of 443,
@@ -392,7 +433,8 @@ export function againSlowdownFrom(r: LinkedReturn): Nugget {
 }
 
 export const LINKED_NUGGETS: Record<string, Builder> = {
-  'years.title': () => yearsTitleFrom(getLinkedEditions().data, checks()),
+  'years.title': () => yearsExampleFrom(getLinkedEditions().data, checks()).title,
+  'years.size': () => yearsExampleFrom(getLinkedEditions().data, checks()).size,
   'years.called': () => yearsCalledFrom(getLinkedEditions().data, checks()),
   'years.heat': () => yearsHeatFrom(checks()),
   'years.field': () => yearsFieldFrom(checks()),
