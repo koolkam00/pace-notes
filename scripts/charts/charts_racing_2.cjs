@@ -1,5 +1,7 @@
 // Recounts of the racing charts, second batch (scripts/verify-charts.cjs), each written from its definition:
-// start-screened editions only, places as clock ranks within an edition (ties in cohort order).
+// start-screened editions only (but chart 54's finish row), places as clock ranks within an edition (ties in cohort order).
+const { 'minute-before-the-hour': minuteBeforeTheHour } = require('./charts_finish_times_1.cjs');
+
 const KM = [5, 10, 15, 20, 25, 30, 35, 40, 42.195];
 const MATS = ['5K', '10K', '15K', '20K', '25K', '30K', '35K', '40K', 'Finish'];
 const SECTIONS = ['0–5K', '5–10K', '10–15K', '15–20K', '20–25K', '25–30K', '30–35K', '35–40K', '40K–finish'];
@@ -111,13 +113,14 @@ module.exports = {
     };
   },
 
-  'three-hour-crowd-at-20k': (C) => {
+  'three-hour-crowd-at-20k': (C, file, H) => {
     const inside = new Float64Array(9), outside = new Float64Array(9);
     let n = 0;
     for (let i = 0; i < C.n; i++) {
-      if (!C.shapeKeep[i]) continue;
-      n++;
-      for (let k = 0; k < 9; k++) {
+      // The start screen concerns times at the mats: a finish it leaves out still counts at the line, as in chart 1.
+      const screened = C.shapeKeep[i];
+      if (screened) n++;
+      for (let k = screened ? 0 : 8; k < 9; k++) {
         // Whole-second windows of equal width: 2:59 splits, then the same number of seconds after it (3:00 splits).
         const t = C.times[i * 9 + k];
         const lo = Math.ceil((10740 * KM[k]) / 42.195), hi = Math.ceil((10800 * KM[k]) / 42.195);
@@ -126,6 +129,11 @@ module.exports = {
       }
     }
     const r = (k) => inside[k] / outside[k] - 1;
+    // The finish row is chart 1's comparison (the minutes before and after 3:00), so the two pages must agree.
+    const one = minuteBeforeTheHour(C, null, H).values;
+    if (inside[8] !== one.before || outside[8] !== one.after || r(8) !== one.before / one.after - 1) {
+      throw new Error(`three-hour-crowd-at-20k: the finish row counts ${inside[8]} and ${outside[8]}, chart 1 counts ${one.before} and ${one.after}`);
+    }
     return {
       values: { r20p: r(3), r10: r(1), r30: r(5), rf: r(8), r5: r(0), n_in: inside[3], n_out: outside[3] },
       plot: { rows: MATS.map((label, k) => ({ label, value: r(k), tone: k === 3 ? 'signal' : k === 8 ? 'ink' : 'quiet' })) },
