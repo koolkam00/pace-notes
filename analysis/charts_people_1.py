@@ -266,8 +266,8 @@ def women_slow_down_less(c):
     return dict(
         values=values,
         plot=dict(form='dumbbell', rows=rows, x=dict(min=0, max=0.7, fmt='share', ticks=[0, 0.2, 0.4, 0.6]), fmt='share',
-                  a="Women's", b="Men's",
-                  notes=[dict(x=values['m'], row=0, text='{v}', value=values['ratio'], fmt='ratio', tone='signal', dx=16, dy=5, anchor='start')]),
+                  # No ratio beside the pair (December 24, 2026): "2.2×" stood over 21% and 45%, which make 2.1.
+                  a="Women's", b="Men's"),
         cohort_n=int(used.sum()), editions_n=int(len(np.unique(c.edition[ix][used]))), weighting='pairs',
         method=('Women\'s and men\'s finishes from 2:30 to 6:00 in start-screened editions without gender-recording gaps, matched on edition and finish minute (each cell '
                 f'weighted to its smaller group; matched weight {int(round(weight)):,} per group); the share of each with a sustained slowdown. '
@@ -380,8 +380,8 @@ def new_york_2006_vs_2025(c):
     return dict(
         values=values,
         plot=dict(form='dumbbell', rows=rows, x=dict(min=0.1, max=0.65, fmt='share', ticks=[0.2, 0.3, 0.4, 0.5, 0.6]), fmt='share',
-                  a='2006', b='2025', arrow=True,
-                  notes=[dict(x=b53, row=top, text='{v}', value=sh(b53 / a53), fmt='ratio', tone='signal', dx=12, dy=5, anchor='start')]),
+                  # No ratio beside the pair (December 24, 2026): "2.0×" stood over 19% and 37%, which make 1.9.
+                  a='2006', b='2025', arrow=True),
         cohort_n=int(cohort.sum()), editions_n=2, weighting='pooled',
         method=('Women\'s share of men\'s and women\'s New York finishes in each five-year band of exact recorded age, 2006 against 2025 '
                 f'({finishes(cohort.sum())}; every band holds at least {finishes(nmin)} of each gender).'),
