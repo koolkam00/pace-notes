@@ -188,13 +188,15 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
 
     // At a glance (1): the first 5K's net, only from 30 m either way. 2026-12-22 (the site-ten review, round 3): read off the corrected
     // profile the planner's splits use, at 5.000 km, where the course has one (a page and its planner gave Boston's as
-    // 238 and 235 ft); else the route's first section.
+    // 238 and 235 ft); else, since 2026-12-24, off the route file's own profile, stretched to the marathon distance as the hero
+    // draws it (Oslo's first supplied section says 129 ft where the profile over it rises 130); the route's first
+    // section only where no profile is drawn.
     {
       const n = at('course.start');
       const t = route ? terrain.get(city) : null;
       const strip = route && route.route.length >= 2 ? corrected.find((x) => x.city === city)?.strip : null;
-      const at5 = strip ? 5 / strip.step_km : NaN;
-      const net = strip ? strip.m[Math.floor(at5)] + (strip.m[Math.ceil(at5)] - strip.m[Math.floor(at5)]) * (at5 % 1) - strip.m[0] : t ? t[0].net_m : NaN;
+      const drawn = strip ? { m: strip.m, at5: 5 / strip.step_km } : route && route.route.length >= 2 && route.route_km.length === route.route.length && !underWater(city) ? { m: route.elevation_m, at5: (5 * route.distance_km) / 42.195 / route.elevation_step_km } : null;
+      const net = drawn ? drawn.m[Math.floor(drawn.at5)] + (drawn.m[Math.ceil(drawn.at5)] - drawn.m[Math.floor(drawn.at5)]) * (drawn.at5 % 1) - drawn.m[0] : t ? t[0].net_m : NaN;
       step(() => ok(Number.isNaN(net) ? Number.isNaN(n.values.net_m) : Math.abs(n.values.net_m - net) < 1e-9, `course.start (${city}) recounts the first 5K's net`));
       step(() => eq(n.guard, Number.isFinite(net) && Math.abs(net) >= 30 && !underWater(city), `course.start (${city}): guard (30 m net, and no bridge read as water)`));
       step(() => eq(!!n.figure, n.guard, `course.start (${city}): a figure only for a start that drops or climbs`));

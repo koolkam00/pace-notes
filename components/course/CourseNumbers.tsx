@@ -19,9 +19,11 @@ import { howWeKnowOf } from '@/lib/chapters';
  * every page with an "All numbers" ends it there; CourseOthers' closing row is the way back alone).
  *
  * Since December 22, 2026 (the site-ten review, round 3) each table opens on its own serif heading, the row says "All the
- * numbers, 6 tables", and the 5K table prints no net: a course's one net change over its first 5K is the planner's, from
- * the corrected profile (firstFiveNet), and a second one beside it from the supplied route's sections (238 ft against
- * 235 ft at Boston) read as a mistake. The climb and descent are each their own column.
+ * numbers, 6 tables", and the 5K table prints no net: a course's one net change over its first 5K is read off the profile
+ * its top draws (firstFiveNet, the planner's where it has one), and a second one beside it from the supplied route's
+ * sections (238 ft against 235 ft at Boston) read as a mistake. Since December 24, 2026 it prints no descent either: a
+ * climb and a descent side by side are a net to subtract (83 and 322 ft: 239), and the source's own thresholds mean
+ * climb less descent is not one (docs/RUNNER_CONTEXT_AND_PEERS.md). The whole route's descent is the hero's.
  */
 export default function CourseNumbers({ page }: { page: CoursePageData }) {
   const { display, summary: s, editions, listed, weather, terrain, goals, types, typesElsewhere, archetypes, counted } = page;
@@ -124,17 +126,12 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
         ) : null}
         {sections ? (
           <CourseTable id="numbers-sections-caption" caption="5K by 5K">
-            <thead><tr><th scope="col">Section</th>{noClimb ? null : <><th scope="col">Climb</th><th scope="col">Descent</th></>}<th scope="col" className="nowrap">Pace vs. avg.</th></tr></thead>
+            <thead><tr><th scope="col">Section</th>{noClimb ? null : <th scope="col">Climb</th>}<th scope="col" className="nowrap">Pace vs. avg.</th></tr></thead>
             <tbody>
               {sections.map((t, i) => (
                 <tr key={i}>
                   <th scope="row">{sectionLabel(...SECTION_BOUNDS[i])}</th>
-                  {noClimb ? null : (
-                    <>
-                      <td><Fact k={`t.gain@${i}`} v={t.gain_m}><Elevation metres={t.gain_m} /></Fact></td>
-                      <td><Fact k={`t.loss@${i}`} v={t.loss_m}><Elevation metres={t.loss_m} /></Fact></td>
-                    </>
-                  )}
+                  {noClimb ? null : <td><Fact k={`t.gain@${i}`} v={t.gain_m}><Elevation metres={t.gain_m} /></Fact></td>}
                   <td>{curve ? <Fact k={`curve@${i}`} v={curve[i]}>{signedPct(curve[i], 1)}</Fact> : '—'}</td>
                 </tr>
               ))}

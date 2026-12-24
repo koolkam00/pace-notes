@@ -46,13 +46,11 @@ const split = (seconds: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
 };
 type MeasuredRace = { race: RunnerRace; metrics: RunnerMetrics };
-/** A climb, a descent or a net change in whole feet or metres, as the course pages print them. */
+/** A climb or a descent in whole feet or metres, as the course pages print them. */
 const elevationLabel = (metres: number, units: UnitSystem) => {
   const v = Math.round(units === 'mi' ? metres / 0.3048 : metres);
   return `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-US')} ${units === 'mi' ? 'ft' : 'm'}`;
 };
-/** A section's net climb, signed from the number as printed: a climb that rounds to nothing is "0 ft", never "+0 ft". */
-const netLabel = (metres: number, units: UnitSystem) => { const text = elevationLabel(metres, units); return /^0 /.test(text) || text.startsWith('−') ? text.replace(/^−(0 )/, '$1') : `+${text}`; };
 const temperature = (value: number, units: UnitSystem, delta = false) => `${decimal(units === 'mi' ? value * 1.8 + (delta ? 0 : 32) : value)}°${units === 'mi' ? 'F' : 'C'}`;
 const wind = (value: number, units: UnitSystem) => `${decimal(value * (units === 'mi' ? 2.2369362920544 : 3.6))} ${units === 'mi' ? 'mph' : 'km/h'}`;
 const precipitation = (value: number | null, units: UnitSystem) => value === null ? 'Not available' : `${decimal(value * (units === 'mi' ? 1 / 25.4 : 1), units === 'mi' ? 3 : 2)} ${units === 'mi' ? 'in' : 'mm'}`;
@@ -246,21 +244,23 @@ function WeatherContext({ weather, units }: { weather: RunnerWeather; units: Uni
 }
 
 /**
- * The route beside this race's pacing: its two totals as the heading, then each section's net climb beside the pace
- * (side by side, never a cause: round 4 cut the "slowest 5K climbs" heading, which read as one).
+ * The route beside this race's pacing: its two totals as the heading, then each section's climbing beside the pace
+ * (side by side, never a cause: round 4 cut the "slowest 5K climbs" heading, which read as one). December 24, 2026: the
+ * list gave the supplied route's net change of each 5K and a table under it the climbing, the descending and the net;
+ * Boston's first 5K was −238 ft here and 235 ft lower on its course page and in its plan, which read the corrected
+ * profile. The climbing is one figure everywhere.
  */
 function TerrainContext({ terrain, metrics, units }: { terrain: RunnerTerrain; metrics: RunnerMetrics; units: UnitSystem }) {
-  const max = Math.max(1, ...terrain.sections.map(section => Math.abs(section.net_m)));
+  const max = Math.max(1, ...terrain.sections.map(section => section.gain_m));
   return <section className="rc-terrain"><h3 className="rc-h">{`The route climbs ${elevationLabel(terrain.gain_m, units).replace(' ', '\u00a0')} and descends ${elevationLabel(terrain.loss_m, units).replace(' ', '\u00a0')}.`}</h3>
     <dl className="rc-cells"><div><dt>Climbing</dt><dd>{elevationLabel(terrain.gain_m, units)}</dd></div><div><dt>Descending</dt><dd>{elevationLabel(terrain.loss_m, units)}</dd></div></dl>
     <figure className="viz rc-terrain-figure">
-      <div className="rc-terrain-head" aria-hidden="true"><span>Section</span><span>Net climb</span><span>Pace</span></div>
-      <ol className="rc-terrain-rows" aria-label="Each section's net climb and the pace">{terrain.sections.map(section => {
+      <div className="rc-terrain-head" aria-hidden="true"><span>Section</span><span>Climbing</span><span>Pace</span></div>
+      <ol className="rc-terrain-rows" aria-label="Each section's climbing and the pace">{terrain.sections.map(section => {
         const pace = metrics.sections.find(row => Math.abs(row.start - section.start_km) < 0.0001 && Math.abs(row.end - section.end_km) < 0.0001)?.pace;
-        return <li key={section.end_km}><span>{sectionLabel(section.start_km, section.end_km)}</span><span className="rc-terrain-change"><span className="rc-delta-track" aria-hidden="true"><b className={section.net_m > 0 ? 'is-up' : undefined} style={{ left: section.net_m < 0 ? `${50 - 50 * Math.abs(section.net_m) / max}%` : '50%', width: `${Math.max(0.5, 50 * Math.abs(section.net_m) / max)}%` }} /></span><small>{netLabel(section.net_m, units)}</small></span><strong>{pace === undefined ? 'Not available' : paceLabel(pace, units)}</strong></li>;
+        return <li key={section.end_km}><span>{sectionLabel(section.start_km, section.end_km)}</span><span className="rc-terrain-change"><span className="rc-delta-track" aria-hidden="true"><b style={{ width: `${Math.max(0.5, 100 * section.gain_m / max)}%` }} /></span><small>{elevationLabel(section.gain_m, units)}</small></span><strong>{pace === undefined ? 'Not available' : paceLabel(pace, units)}</strong></li>;
       })}</ol>
     </figure>
-    <details className="values rc-details"><summary><span>Climbing and descending by section</span><span className="values-glyph" aria-hidden="true" /></summary><div className="rc-table-wrap table-wrap" role="region" aria-label="Terrain by section" tabIndex={0}><table className="table"><caption>Course sections</caption><thead><tr><th scope="col">Section</th><th scope="col">Climbing</th><th scope="col">Descending</th><th scope="col">Net change</th></tr></thead><tbody>{terrain.sections.map(section => <tr key={section.end_km}><th scope="row">{sectionLabel(section.start_km, section.end_km)}</th><td>{elevationLabel(section.gain_m, units)}</td><td>{elevationLabel(section.loss_m, units)}</td><td>{elevationLabel(section.net_m, units)}</td></tr>)}</tbody></table></div></details>
   </section>;
 }
 

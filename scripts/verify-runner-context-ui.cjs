@@ -62,8 +62,12 @@ assert.match(climbing, /The route climbs 328\u00a0ft and descends 197\u00a0ft\./
 // A route whose profile reads the water under a bridge (New York, Dubai) shows no climb, and no "not available" note.
 const wetConditions = render(RunnerConditions, { context, metrics, units: 'mi', wet: true });
 assert.match(wetConditions, /32°F near the start/); assert.doesNotMatch(wetConditions, /route climbs|Climbing|328 ft|Terrain is not available/, 'A wet profile: no climb at all');
-const falling = render(RunnerConditions, { context: { ...context, terrain: { ...terrain, sections: terrain.sections.map(section => ({ ...section, net_m: -4 })) } }, metrics, units: 'mi' });
-assert.match(falling, /−13 ft/); assert.doesNotMatch(falling, /-13 ft/, 'A descent is printed with a true minus');
+// 2026-12-24: each section gives its climbing, the figure the course page's table and the hills page print, and no net change: the
+// supplied route's net was a second number for the planner's and the course page's (Boston's first 5K −238 ft against −235).
+const falling = render(RunnerConditions, { context: { ...context, terrain: { ...terrain, sections: terrain.sections.map((section, i) => ({ ...section, gain_m: 10 + i, loss_m: 41, net_m: -40 })) } }, metrics, units: 'mi' });
+const climbRows = falling.slice(falling.indexOf('class="rc-terrain-rows"'));
+assert.deepEqual([...climbRows.matchAll(/<small>([^<]*)<\/small>/g)].map(m => m[1]), Array.from({ length: 9 }, (_, i) => `${Math.round((10 + i) / 0.3048)} ft`), 'Each section prints its climbing');
+assert.doesNotMatch(falling, /Net|131 ft|135 ft/, 'No section prints a net change, or a descent to subtract from its climb');
 const metricConditions = render(RunnerConditions, { context, metrics, units: 'km' });
 assert.match(metricConditions, /0°C near the start, 2°C warmer by 13:00\./); assert.match(metricConditions, /0 km\/h/); assert.match(metricConditions, /0 mm/); assert.match(metricConditions, /100 m/);
 assert.equal(JSON.stringify(context), original, 'Display conversions must not mutate the source context');

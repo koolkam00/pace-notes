@@ -37,10 +37,10 @@ const line = (p: readonly (readonly [number, number])[]) => p.map(([px, py], i) 
  * dashed level at the start's height, so the end sits plainly below it (or above). The figure beside it says how far.
  */
 function StartViz({ page }: { page: CoursePageData }) {
-  // The corrected profile where the course has one (firstFiveNet reads the same two ends), else the route file's.
-  const g = page.geometry!, inst = courseInstrument(page), cut = 20;
-  const own = (km: number) => g.elevation_m[Math.min(g.elevation_m.length - 1, Math.round(km / g.elevation_step_km))];
-  const first = Array.from({ length: cut + 1 }, (_, i) => { const km = (5 * i) / cut; return inst?.source === 'corrected' ? elevationAt(inst.profile, km) : own(km); });
+  // The profile the hero draws (firstFiveNet reads the same two ends); the row stands on no course without one.
+  const inst = courseInstrument(page), cut = 20;
+  if (!inst) return null;
+  const first = Array.from({ length: cut + 1 }, (_, i) => elevationAt(inst.profile, (5 * i) / cut));
   const lo = Math.min(...first), hi = Math.max(...first);
   const pad = 6;
   const x = (i: number) => pad + (i / cut) * (W - 2 * pad);

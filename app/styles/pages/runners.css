@@ -274,13 +274,13 @@ label.runner-race-row { cursor: pointer; }
 .rc-terrain-rows li > span:first-child { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .rc-terrain-rows li > strong { font-weight: 600; text-align: right; white-space: nowrap; }
 .rc-terrain-change { display: grid; grid-template-columns: minmax(0, 1fr) 4rem; align-items: center; gap: var(--s-2); min-width: 0; }
+.rc-terrain-change .rc-delta-track::before { left: 0; }
 .rc-terrain-change small { font-size: var(--t-label); color: var(--ink-3); text-align: right; white-space: nowrap; }
 
-/* The diverging bars of the section comparison and the terrain: a centre line, the bar to one side. */
+/* The diverging bars of the section comparison: a centre line, the bar to one side. The terrain's run from its left edge. */
 .rc-delta-track { position: relative; display: block; height: 20px; min-width: 0; }
 .rc-delta-track::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--ink-3); }
 .rc-delta-track b { position: absolute; top: 5px; height: 10px; background: var(--mark-quiet); }
-.rc-delta-track b.is-up { background: var(--ink-2); }
 .rc-deltas { margin: var(--s-4) 0 0; }
 .rc-delta-rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .rc-delta-rows li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 4.5rem; align-items: center; column-gap: var(--s-3); min-height: 40px; margin: 0; border-bottom: 1px solid var(--rule); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
