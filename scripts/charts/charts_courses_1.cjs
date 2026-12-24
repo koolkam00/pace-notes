@@ -187,7 +187,12 @@ module.exports = {
   },
 
   'climb-a-loose-guide': (C) => {
-    const gains = new Map((C.geometry.courses || []).map((g) => [g.city, g.gain_m]));
+    // The climb is the sum of the nine terrain sections of the runner-context shards; a route whose profile reads the
+    // water under a bridge has none, by the rule the course pages use (lib/terrain-reading.ts underWater), not by a list.
+    // verify-charts.cjs, which registers the TypeScript loader, runs this.
+    const { underWater } = require('../../lib/terrain-reading.ts');
+    const gains = C.sectionClimbs();
+    const wet = new Set(C.geometry.courses.filter((g) => underWater(g.city, g.elevation_m, g.elevation_step_km)).map((g) => g.city));
     const band = new Map();
     for (let i = 0; i < C.n; i++) {
       if (!inBand(C, i)) continue;
@@ -198,7 +203,7 @@ module.exports = {
     let total = 0;
     for (const city of C.cities) {
       const gain = gains.get(city);
-      if (gain === undefined || gain === null) continue;
+      if (gain === undefined || wet.has(city)) continue;
       const shares = [];
       let n = 0;
       for (const e of editionsOf(C, city)) {

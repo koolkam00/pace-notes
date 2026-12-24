@@ -7,7 +7,7 @@
 // id (the order analysis/insights_data.py read_finishes gives the builders, so a tie broken by position breaks the
 // same way on both sides). The cohort holds no names: the charts' strings are checked against the recorded runner
 // names through scripts/charts/names.cjs (the runner lookup's own reader first, a names file second).
-const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib');
 const assert = require('node:assert/strict');
 const cohortFiles = require('../lib/cohort.cjs');
 const { policyEditions, policySha256 } = require('../lib/edition-policy.cjs');
@@ -254,12 +254,35 @@ function loadCohort({ root, dataRoot, cohortRoot = cohortFiles.ROOT, strings = n
   const col = (k) => Float64Array.from(editions, (e) => { const row = byKey.get(key(e.city, e.year)); return row && finite(row[k]) ? row[k] : NaN; });
   const geometryPath = path.join(dataRoot, 'insights/course-geometry.json');
   const geometry = fs.existsSync(geometryPath) ? read(geometryPath) : { courses: [] };
+  // Each city's climb, summed from the nine terrain sections of its runner-context shards: the source the course pages
+  // sum (lib/course-page.ts routeClimb), not the total the charts' builder reads. Every edition of a city has the same
+  // supplied route, so its shards must agree. Read on the first ask (one chart needs it).
+  let climbs = null;
+  const sectionClimbs = () => {
+    if (climbs) return climbs;
+    const dir = path.join(dataRoot, 'runner-context'), context = read(path.join(dir, 'manifest.json'));
+    assert.equal(context.cohort_manifest_sha256, manifestSha, 'The runner context is of this cohort');
+    climbs = new Map();
+    for (const [index, meta] of Object.entries(context.editions)) {
+      const bytes = fs.readFileSync(path.join(dir, meta.file));
+      assert.equal(hash(bytes), meta.sha256, `${meta.file}: the runner context's shard`);
+      const shard = JSON.parse(zlib.gunzipSync(bytes)), { city: name, year: y } = editions[index];
+      assert.deepEqual([shard.edition.city, shard.edition.year], [name, y], `${meta.file}: its edition`);
+      const sections = shard.terrain?.sections;
+      if (!sections) continue;
+      assert.equal(sections.length, 9, `${name} ${y}: nine terrain sections`);
+      const climb = Math.round(sections.reduce((a, s) => a + s.gain_m, 0) * 10) / 10;
+      assert.equal(climbs.get(name) ?? climb, climb, `${name}: its editions' sections give two climbs`);
+      climbs.set(name, climb);
+    }
+    return climbs;
+  };
 
   const C = {
     n, times, edition, gender, age, exactAge: exact, profile, profiles, finish, baseline, slow, onset, pace, shapeKeep, shapeFlagged,
     granular, exactAgeOk, editions, cities, city, year, edN, rawN, rowsOf, genderGapEdition, nameHits, names,
     ed: { city: editions.map((e) => e.city), year: editions.map((e) => e.year), race: editions.map((e) => e.race), temp: col('temp_c'), dew: col('dewpoint_c'), wind: col('wind_mps'), warming: col('warming_c') },
-    weather, raceDates, geometry, manifest, manifestSha, pin,
+    weather, raceDates, geometry, sectionClimbs, manifest, manifestSha, pin,
   };
   // The cohort a linked chart's recount reads for its values on high links alone: the same arrays, `profile` keyed by
   // high-confidence links only. It is a copy made before any recount runs, so no cache a recount keeps on the cohort

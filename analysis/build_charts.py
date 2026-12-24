@@ -4,7 +4,7 @@ The catalog (lib/charts/catalog.json) lists every chart: its number, slug, theme
 builds it. Each chart writes public/data/charts/<slug>.json; manifest.json binds them to the adopted release, the exact
 cohort manifest (analysis/marathon-cohort/manifest.json, read through insights_data.read_finishes; until November 14,
 2026 the runner lookup's manifest), the edition policy and the scripts that cohort states, the weather evidence, the
-catalog and every script hash. scripts/verify-charts.cjs recounts every chart independently from the cohort.
+course geometry, the courses' climbs, the catalog and every script hash. scripts/verify-charts.cjs recounts every chart independently from the cohort.
 
 The fields `runner_manifest_sha256` and `runner_manifest_as_of` keep their names: they hold the SHA-256 of the cohort
 manifest's exact bytes and its timestamp.
@@ -25,6 +25,7 @@ import numpy as np
 
 from build_insights import encode, load_cohort, sha256_bytes, sha256_file, write
 from charts_common import LINKED_CHARTS, MIN_CELL, ChartCohort, load_geometry, load_weather
+from charts_courses_1 import COURSE_CLIMB, load_course_climb
 from insights_data import AGE_LABELS, GENDER_LABELS, screen_duplicates
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -111,6 +112,9 @@ def run(output, only=None, cache=None, partial=False):
     story, screen = screen_duplicates(full)
     weather = load_weather()
     geometry = load_geometry()
+    climb = load_course_climb()
+    if (climb['release_tag'], climb['runner_manifest_sha256']) != (manifest['release_tag'], manifest_sha):
+        raise ValueError('The course climbs (insights/tools/course-goal.json) are of another release or cohort: rebuild the insights first')
     cohort = ChartCohort(story, manifest, manifest_sha, weather=weather, geometry=geometry)
     if cohort.profile_high is None:
         raise ValueError('The cohort states no link class, so the linked charts cannot store their reading on high links alone (lead ruling D38)')
@@ -152,11 +156,14 @@ def run(output, only=None, cache=None, partial=False):
         **common, as_of=datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z'),
         catalog_sha256=sha256_file(CATALOG),
         weather=dict(release_tag=weather['input']['release_tag'], evidence_sha256=sha256_file(ROOT / 'public/data/weather/evidence.json')),
-        # The supplied-route geometry charts 17 and 85 read (the insights family's file), bound like the weather evidence
+        # The supplied-route geometry chart 17 reads (the insights family's file), bound like the weather evidence
         # (November 19, 2026: it was read unbound until then). None only when no geometry file is there (the tests).
         geometry=None if geometry is None else dict(
             release_tag=geometry['release_tag'], context_manifest_sha256=geometry['context_manifest_sha256'],
             geometry_sha256=sha256_file(ROOT / 'public/data/insights/course-geometry.json')),
+        # The courses' climbs chart 85 reads: the figure every course page prints (December 23, 2026).
+        course_climb=dict(release_tag=climb['release_tag'], runner_manifest_sha256=climb['runner_manifest_sha256'],
+                          climb_sha256=sha256_file(COURSE_CLIMB)),
         # What the cohort states about itself: the scripts that wrote it and the edition policy it was built under (the
         # policy's digests and counts; the listed editions are one published file, public/data/edition-policy.json).
         scripts=scripts, source_scripts=manifest['scripts'], source_quality=manifest['source_quality'],
