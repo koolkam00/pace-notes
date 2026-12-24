@@ -64,17 +64,20 @@ def most_records_appear_once(c):
     first = L['rank'] == 0
     records = L['records']
     records3 = require_cell(int((L['count'][first] >= 3).sum()), 'records with three or more finishes')
+    # The records with one finish and with two, so the page can count records by the finishes they hold (December 24, 2026).
+    records1, records2 = (int((L['count'][first] == k).sum()) for k in (1, 2))
     rec3 = records3 / records
     held3 = float((L['count'] >= 3).sum()) / c.n
     compare = [dict(label='Share of records', value=sh(rec3), tone='ink'),
                dict(label='Share of finishes', value=sh(held3), tone='signal')]
     return dict(
-        values=dict(rec3=sh(rec3), held3=sh(held3), one_in=sh(records / records3), records=records, records3=records3),
+        values=dict(rec3=sh(rec3), held3=sh(held3), one_in=sh(records / records3), records=records,
+                    records1=records1, records2=records2, records3=records3),
         plot=dict(form='big', value=sh(held3), fmt='share1', caption='of finishes are by names seen 3+ times',
                   compare=compare, compareFmt='share1'),
         cohort_n=int(c.n), editions_n=int(len(np.unique(c.edition))), weighting='pooled',
-        method=f'Every eligible finish ({int(c.n):,} finishes) grouped by its record linked by name ({records:,} records); the bars are the '
-               f'{records3:,} records with three or more finishes and the finishes they hold. Links differ by race, so repeat counts are approximate.',
+        method=f'Every eligible finish ({int(c.n):,} finishes) grouped by its record linked by name ({records:,} records), counted by the '
+               f'finishes each record holds: {records3:,} hold three or more. Links differ by race, so repeat counts are approximate.',
     )
 
 

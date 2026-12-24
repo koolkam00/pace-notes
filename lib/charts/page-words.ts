@@ -24,8 +24,8 @@ export type ReadWords = {
 export type PageWords = {
   /** What the plot shows, in words with its unit: above the plot, left-aligned, and the caption of its table. */
   axis: string;
-  /** The axis title and the value column while the takeaway's guard does not hold, where the drawing then shows another quantity (lib/charts/registry.ts). */
-  plain?: { axis: string; value: string };
+  /** The axis title and the table's columns while the takeaway's guard does not hold, where the drawing then shows another quantity (lib/charts/registry.ts). */
+  plain?: { axis: string; value: string; group?: string };
   /** The two ends of a chart whose rows run along a scale, said over its first row and under its last. */
   ends?: [string, string];
   /** The table's first column, where its cells name groups. */
@@ -64,7 +64,7 @@ export const PAGE_WORDS: Record<string, PageWords> = {
   'same-20k-different-finish': { axis: 'Finish time, by how the first 5K compared with 5–20K pace', group: 'First 5K', read: { label: 'First 5K {}', unit: 'median finish', before: 'middle half' }, names: { 'Steady (±1%)': 'First 5K steady (±1%)' } },
   'matched-at-every-mat': { axis: 'Share of finishes in step with another at every mat, by finish time', group: 'Finish time', value: 'In step at every mat', read: { label: '{} finishes', unit: 'in step with another at every mat', other: 'of {} finishes' }, names: { 'All finishes': 'All finishes' } },
   'only-1-in-20-under-3': { axis: 'Finishes by finish time: each square is 1 in 100', group: 'Finish time', value: 'Share of finishes' },
-  'most-records-appear-once': { axis: 'Records linked by name with three or more finishes', group: 'Counted by', value: 'Share', plain: { axis: 'All marathon finishes, grouped by name', value: 'Records' } },
+  'most-records-appear-once': { axis: 'Records linked by name with three or more finishes', group: 'Counted by', value: 'Share', plain: { axis: 'Records linked by name', group: 'Finishes held', value: 'Records' } },
   'boston-packed-front-long-back': { axis: 'Minutes from the median finish, in each race’s typical edition', group: 'Race', read: { unit: 'at the 90th percentile', other: 'at the 10th' } },
   'sixties-beat-the-young-median': { axis: 'Share of men’s finishes quicker than the men’s 25–34 median, by recorded age', group: 'Recorded age', value: 'Under the 25–34 median', read: { label: 'Recorded age {}', unit: 'under the men’s 25–34 median', other: 'at {}' } },
   'when-the-front-1-percent-finish': { axis: 'Share of finishes past each mat by the time the quickest 1% had finished, in the typical edition', group: 'Mat', value: 'Already past it' },

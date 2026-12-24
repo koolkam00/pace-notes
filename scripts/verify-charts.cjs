@@ -264,6 +264,23 @@ function checkTable(slug, table, plot, units) {
     plot.bins.forEach((b, i) => ok(Math.abs(back(table.rows[i][0]) - b.x0) < 1e-6 && Math.abs(back(table.rows[i][1]) - b.x1) < 1e-6, `${where}: "${table.rows[i][0]} to ${table.rows[i][1]}" is not the bin ${b.x0} to ${b.x1}`));
   }
 }
+// 2026-12-24: a ratio printed beside the two values it compares is the ratio of those values as they are printed (chart 2
+// said "2.2×" over 21% and 45%, chart 78 "2.0×" over 19% and 37%). On a dumbbell that is a ratio note on a row; on a big
+// figure, a ratio over its two bars. A distance's sign is not part of its size (chart 24's minutes either side of the median).
+function checkRatios(slug, spec) {
+  const { fmt } = require(path.join(root, 'lib/charts/fmt.ts'));
+  const isRatio = (f) => f === 'ratio' || f === 'ratio2';
+  const size = (text) => Number(text.replace(/\u2212/g, '-').replace(/[^\d.]/g, ''));
+  const agree = (value, format, a, b, of) => {
+    const said = fmt(value, format, 'mi'), [x, y] = [a, b].map((v) => fmt(v, of, 'mi'));
+    ok([x, y].every((t) => /^[+\u2212-]?[\d.,]+(%|\u00a0?×| ?\u00a0?min)?$/.test(t)), `${slug}: this check reads ${x} and ${y}`);
+    ok([size(x) / size(y), size(y) / size(x)].some((r) => fmt(r, format, 'mi') === said), `${slug}: it prints ${said} beside ${x} and ${y}, which make ${(size(y) / size(x)).toFixed(3)}`);
+    ratiosRead++;
+  };
+  if (spec.form === 'dumbbell') for (const note of spec.notes ?? []) if (isRatio(note.fmt) && note.row !== undefined) agree(note.value, note.fmt, spec.rows[note.row].a, spec.rows[note.row].b, spec.fmt);
+  if (spec.form === 'big' && isRatio(spec.fmt) && spec.compare?.length === 2) agree(spec.value, spec.fmt, spec.compare[0].value, spec.compare[1].value, spec.compareFmt);
+}
+let ratiosRead = 0;
 const DEK_REPEATS = { 'gap-widest-at-the-front': 'the other end of the gap the headline names, which says little alone',
   'new-york-sped-up-at-25k': 'the 2% is the margin that counts as sped up, a definition; a race whose own share is 2% only happens to match it' };
 // The charts whose takeaway's guard does not hold on these values. They are in the fallback state (AGENTS rule 13): a
@@ -279,6 +296,7 @@ for (const c of scope(catalog)) {
   const state = chartPageState(c, doc);
   assert.deepEqual(state.words, words, `${c.slug}: the page's words are the chart's words`);
   const html = drawn(c, state);
+  checkRatios(c.slug, state.plot);
   // 2026-12-19: the expectation moved with the page. The H1 was the title with the takeaway as a dek under it; the frame
   // now sets the takeaway sentence itself as its one headline (the site-ten spec, sections 0.5 and 4), so the reading's
   // number is printed once over the readout. Exactly one H1, and it is the takeaway (the fallback sentence when the guard fails).
@@ -328,6 +346,12 @@ for (const c of scope(catalog)) {
     const mark = /tf-signal|ts-signal|is-signal|is-lit|cx-notes|cx-cell-ring|class="cx-big"/.exec(html);
     ok(!mark, `${c.slug}: the fallback drawing's markup still carries a reading's mark (${mark && mark[0]})`);
     ok(state.card === null, `${c.slug}: in the fallback state the page links no share card`);
+    // 2026-12-24: the method note on /methodology follows the state. It is written once, by the builder, so it may speak of
+    // bars, dots or lines only where the fallback draws them (chart 23's note named bars its page did not draw).
+    const drawsForm = { bars: /\bbars?\b/i, dots: /\bdots?\b/i, lines: /\blines?\b/i }, has = { bars: ['bars', 'columns', 'histogram', 'stacked'].includes(state.plot.form) || (state.plot.form === 'big' && !!state.plot.compare?.length), dots: ['scatter', 'strip', 'dumbbell', 'range'].includes(state.plot.form), lines: ['lines', 'multiples', 'slope', 'ridgeline'].includes(state.plot.form) };
+    for (const [mark, re] of Object.entries(drawsForm)) ok(has[mark] || !re.test(doc.method), `${c.slug}: its method note speaks of ${mark} its fallback does not draw`);
+    // A fallback figure stands beside at least one other: one count alone is no picture, and its table is one row.
+    ok(tableOf(state.plot, 'mi', words.page).rows.length >= 2, `${c.slug}: the fallback draws one figure alone`);
   }
   // The readout (lib/charts/walk.ts; the site-ten spec, section 4), recounted from the chart's file in both unit
   // systems: every mark is a row of the table twin and its figure is that row's own text; a count histogram's
@@ -449,6 +473,13 @@ for (const c of scope(catalog)) {
 }
 // Chart 1's marks (lib/charts/marks.ts, December 22, 2026): each window is the insights file's minute counts, 3:00's are
 // the chart file's own bins, and every ratio, guard and sentence is recounted here. The cohort recount is below.
+// Chart 23's fallback (December 24, 2026) draws records by the finishes they hold: its three bars are the file's counts,
+// which are recounted from the cohort below, and they make up every record.
+if (files.has('most-records-appear-once') && fallen.some((c) => c.slug === 'most-records-appear-once')) {
+  const doc = files.get('most-records-appear-once'), v = doc.values, { plot } = chartPageState(catalog.find((c) => c.slug === doc.slug), doc);
+  assert.deepEqual(plot.rows, [['One finish', v.records1], ['Two finishes', v.records2], ['Three or more', v.records3]].map(([label, value]) => ({ label, value })), 'Chart 23: its fallback bars are its counts');
+  ok(v.records1 + v.records2 + v.records3 === v.records && plot.rows.every((r) => r.value >= MIN_CELL && r.value <= plot.x.max), 'Chart 23: its fallback bars add up to every record and fit their axis');
+}
 const markWindows = [];
 if (!only || only.has(MARK_CHART)) {
   const item = catalog.find((c) => c.slug === MARK_CHART), doc = files.get(MARK_CHART), own = chartPageState(item, doc);
@@ -502,7 +533,7 @@ for (const c of scope(catalog)) {
   highGuards.push({ chart: c.number, slug: c.slug, guard: all.guard, guard_high_links: high.guard });
 }
 const highOnlyFails = highGuards.filter((g) => g.guard && !g.guard_high_links).map((g) => g.chart);
-console.log(JSON.stringify({ text: 'ok', charts: scope(catalog).length, fallback: fallen.map((c) => c.number), heatmap_cells: cellsMeasured,
+console.log(JSON.stringify({ text: 'ok', charts: scope(catalog).length, fallback: fallen.map((c) => c.number), heatmap_cells: cellsMeasured, ratios: ratiosRead,
   high_links: { charts: highGuards.length + highRefused.length, refused: highRefused.map((h) => h.chart), guard_fails_on_high_links_alone: highOnlyFails }, checks }));
 if (opt.textOnly) process.exit(0);
 

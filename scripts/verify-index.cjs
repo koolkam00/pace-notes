@@ -547,9 +547,9 @@ const neutralOr = (plot) => (plot.form === 'big' && plot.compare?.length ? plot 
 catalog.forEach((item, i) => {
   const r = chartRows[i], file = json(`public/data/charts/${item.slug}.json`), where = `/charts ${item.number}`;
   const words = chartWords(item, file), page = chartPageState(item, file).plot;
-  // 2026-12-22: a fallback that shows a count in place of its two bars (23) draws the bars here, both quiet: a figure alone
-  // drew one grey block.
-  const spec = !words.guard && page.form === 'big' && !page.compare?.length ? neutralSpec(file.plot) : page;
+  // 2026-12-24: every row draws what its page draws. Chart 23's fallback showed one count on its page, so its row drew the
+  // two bars of the withdrawn reading in its place; its page now draws three bars of its own.
+  const spec = page;
   eq([r.href, r.title, r.guard], [`/charts/${item.number}`, words.title, words.guard], `${where}: its address, title and guard`);
   // 2026-12-22: the row's line is a short one with one figure in ink (lib/index/chart-lines.ts), built from the chart's
   // values; every number in it is one the chart's own takeaway or title states, or one its page prints in the chart's own
