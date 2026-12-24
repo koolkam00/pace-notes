@@ -17,6 +17,7 @@ import { formatDuration, formatHM, readTime } from '@/lib/tools/time';
 import type { UnitSystem } from '@/lib/units';
 import { count } from '@/lib/viz/format';
 import { loadErrorText } from '@/lib/error-text';
+import { byRace, displayCity, inRace } from '@/lib/race-names';
 
 /* ------------------------------------------------------------------ */
 /* Constants and pure helpers                                          */
@@ -56,8 +57,6 @@ const paceText = (sPerKm: number, units: UnitSystem) => `${formatDuration(perUni
 
 const inMonth = (c: CourseContext, m: number | null) => m === null || c.months.includes(m);
 const inOpening = (c: CourseContext, o: Opening) => o === '' || (o === 'downhill') === c.downhill_opening;
-/** A course's name as every page writes it (the data's "New York" is New York City, as on the analyses). */
-const displayCity = (city: string) => (city === 'New York' ? 'New York City' : city);
 const monthText = (months: number[]) => (months.length ? months.map((m) => MONTHS[m - 1]).join(', ') : '—');
 
 /**
@@ -86,9 +85,9 @@ function sortItems(items: Item[], key: SortKey, dir: Dir): Item[] {
   const sign = dir === 'asc' ? 1 : -1;
   const value = (it: Item) => (key === 'under' ? it.row.under : key === 'sd' ? it.row.sd : key === 'after20' ? it.row.after20 : it.row.n);
   return [...items].sort((a, b) => {
-    if (key === 'name') return sign * a.course.city.localeCompare(b.course.city);
+    if (key === 'name') return sign * byRace(a.course.city, b.course.city);
     const d = value(a) - value(b);
-    return d !== 0 ? sign * d : a.course.city.localeCompare(b.course.city);
+    return d !== 0 ? sign * d : byRace(a.course.city, b.course.city);
   });
 }
 
@@ -146,7 +145,7 @@ function ShareStrip({ items, goalText }: { items: Item[]; goalText: string }) {
   const span = hi.row.under - lo.row.under || 1;
   const at = (it: Item) => `${((it.row.under - lo.row.under) / span) * 100}%`;
   return (
-    <figure className="viz cc-strip" aria-label={`Share that made ${goalText}, course by course: from ${pctText(lo.row.under)} in ${displayCity(lo.course.city)} to ${pctText(hi.row.under)} in ${displayCity(hi.course.city)}.`} role="img">
+    <figure className="viz cc-strip" aria-label={`Share that made ${goalText}, course by course: from ${pctText(lo.row.under)} ${inRace(displayCity(lo.course.city))} to ${pctText(hi.row.under)} ${inRace(displayCity(hi.course.city))}.`} role="img">
       <p>Share that made {goalText}, a line per course</p>
       <div className="cc-strip-track">
         {sorted.map((it) => <i key={it.course.slug} className={it === lo || it === hi ? 'is-end' : undefined} style={{ left: at(it) }} />)}
@@ -228,7 +227,7 @@ export default function CourseChooser({ sha, screened }: {
   // The course where the most made the goal and the one where the fewest did (the card's two figures), when they differ.
   const ends = useMemo(() => {
     if (published.length < 2) return null;
-    const sorted = [...published].sort((a, b) => a.row.under - b.row.under || a.course.city.localeCompare(b.course.city));
+    const sorted = [...published].sort((a, b) => a.row.under - b.row.under || byRace(a.course.city, b.course.city));
     const lo = sorted[0], hi = sorted[sorted.length - 1];
     return pctText(lo.row.under) === pctText(hi.row.under) ? null : { lo, hi };
   }, [published]);
@@ -273,7 +272,7 @@ export default function CourseChooser({ sha, screened }: {
                   <h2 className="cc-pair" id="course-chooser-title">
                     {/* Fewest first, as the strip under them runs. */}
                     <span className="cc-pair-line">Of finishes on {goalText} pace through 20K</span>
-                    {[ends.lo, ends.hi].map((e) => <span key={e.course.slug} className="cc-pair-item"><b>{pctText(e.row.under).slice(0, -1)}<span className="big-number-unit is-sign">%</span></b><span>made it in {displayCity(e.course.city)}</span></span>)}
+                    {[ends.lo, ends.hi].map((e) => <span key={e.course.slug} className="cc-pair-item"><b>{pctText(e.row.under).slice(0, -1)}<span className="big-number-unit is-sign">%</span></b><span>made it {inRace(displayCity(e.course.city))}</span></span>)}
                   </h2>
                 ) : (
                   <h2 className="tool-reading-figure course-chooser-title" id="course-chooser-title">
@@ -355,7 +354,7 @@ export default function CourseChooser({ sha, screened }: {
                             second number for the course): its month, and the value it is sorted by when that is not the share. */}
                         <span className="cc-sub">{sortValue(sort, row, units)}{monthText(course.months)}{course.downhill_opening ? ' · downhill start' : ''}<span className="sr-only"> · {count(row.n)} finishes</span></span>
                         {/* The whole row is the link: its name says where it goes, so no visible label repeats on every row. */}
-                        <span className="cc-plan"><span className="sr-only">Plan {goalText} in {displayCity(course.city)}</span><Arrow /></span>
+                        <span className="cc-plan"><span className="sr-only">Plan {goalText} {inRace(displayCity(course.city))}</span><Arrow /></span>
                       </Link>
                     </li>
                   ))}

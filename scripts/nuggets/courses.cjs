@@ -16,6 +16,8 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { policyEditions } = require('../lib/edition-policy.cjs');
 const cohortReader = require('../lib/cohort.cjs');
+// 2026-12-24: the marathon keyed "Washington" is shown as the Marine Corps Marathon (the owner's decision of that day), so its name is read from the verifiers' own list.
+const NAMES = require('../lib/race-names.cjs');
 
 module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
   // The course page's own nuggets (course.*, less the series line, which every race page builds) and the results page's.
@@ -52,8 +54,10 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
     return false;
   };
   const said = (n) => core.textFor(n.guard ? n.headline : n.fallback, 'mi').replace(/\*/g, '');
-  // The name a page writes: New York's page says New York City.
-  const named = (city) => (city === 'New York' ? 'New York City' : city);
+  // The name a page writes: New York's page says New York City. In a sentence the Marine Corps Marathon takes its full name:
+  // "the" as a subject or object, "at" where a city takes "in", bare before a noun.
+  const named = NAMES.the, Named = (city) => named(city).replace(/^the /, 'The '), noun = NAMES.noun;
+  const inNamed = (city) => `${city === NAMES.MCM ? 'at' : 'in'} ${named(city)}`;
   let checks = 0;
   const step = (fn) => { fn(); checks++; };
 
@@ -246,7 +250,7 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
         // 3.18 points (12.56 less 9.378) read "4% slower" over a bracket drawn at 3.18.
         const apart = Math.round(dev);
         const place = i === 0 ? 'over the first 5K' : i === 8 ? 'from 40K to the finish' : `from ${MATS[i][0]}K to ${MATS[i][1]}K`;
-        step(() => eq(said(n), `${named(city)} runs ${Math.abs(apart)}% ${apart > 0 ? 'slower' : 'quicker'} than the typical course ${place}.`, `course.signature (${city}): the sentence, one figure`));
+        step(() => eq(said(n), `${Named(city)} runs ${Math.abs(apart)}% ${apart > 0 ? 'slower' : 'quicker'} than the typical course ${place}.`, `course.signature (${city}): the sentence, one figure`));
         step(() => eq(n.key, `than on the typical course, at ${sectionName(i)}`, `course.signature (${city}): the row`));
         step(() => eq(`${n.figure.value}${n.figure.unit}`, `${Math.abs(apart)}% ${apart > 0 ? 'slower' : 'quicker'}`, `course.signature (${city}): the figure`));
         step(() => ok(Math.abs(apart) >= 3, `course.signature (${city}): the figure parts by 3 or more`));
@@ -282,7 +286,7 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
     // minutes or more apart are a trend; medians under six minutes apart, the window every one fell in (ends rounded
     // outward); otherwise the range, low end first, accenting an end no other section accents. Never a held edition.
     {
-      const n = at('course.times'), courseName = named(city);
+      const n = at('course.times'), courseName = noun(city);
       const kept = cells.filter((x) => !held.has(`${city}|${x.year}`));
       const lo = kept.reduce((a, b) => (b.median_s < a.median_s ? b : a), kept[0]), hi = kept.reduce((a, b) => (b.median_s > a.median_s ? b : a), kept[0]);
       const guard = cells.length >= 3 && !!lo && hi.median_s - lo.median_s >= 60 && hm(lo.median_s) !== hm(hi.median_s);
@@ -399,12 +403,12 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
       // it is of them), each end named, and this course's share; the count itself is the hero's.
       const set = (solidSelf ? [...others, c] : others).sort((a, b) => a.slowdown - b.slowdown), first = set[0], last = set[set.length - 1];
       const ends = solidSelf ? [first, last].map((o) => whole(o.slowdown) === whole(c.slowdown)) : [false, false];
-      const place = (o, own) => `${whole(o.slowdown)} in ${named(own ? city : o.city)}`;
+      const place = (o, own) => `${whole(o.slowdown)} ${inNamed(own ? city : o.city)}`;
       // 2026-12-23 (the site-ten finishing pass): a course outside the set is set beside "other" courses, and a printed share outside
       // their printed range says so ("is lower still at 18%").
       const beyond = solidSelf ? '' : printed(c.slowdown) < printed(first.slowdown) ? 'is lower still at' : printed(c.slowdown) > printed(last.slowdown) ? 'is higher still at' : '';
       const range = `Across ${set.length}${solidSelf ? '' : ' other'} courses, sustained slowdowns run from ${place(first, ends[0])} to ${place(last, ends[1])}.`;
-      const want = ends.some(Boolean) ? range : `${range} ${named(city)}${solidSelf ? '' : `, from ${c.editions === 1 ? 'one year' : 'two years'},`} ${beyond || 'sits at'} ${whole(c.slowdown)}.`;
+      const want = ends.some(Boolean) ? range : `${range} ${Named(city)}${solidSelf ? '' : `, from ${c.editions === 1 ? 'one year' : 'two years'},`} ${beyond || 'sits at'} ${whole(c.slowdown)}.`;
       step(() => eq([n.values.set, n.values.lowest, n.values.highest], [set.length, first.slowdown, last.slowdown], `course.among (${city}): the range recounts over ${set.length} courses`));
       if (n.guard) step(() => eq(said(n).replace(/\u00a0/g, ' '), want, `course.among (${city}): the sentence`));
       // The line under the hero's figure (2026-12-22 (the site-ten review, round 2)): the same count, only for a course with three editions itself.
@@ -433,7 +437,7 @@ module.exports = function courseRecounts({ ROOT, N, core, ok, eq, problems }) {
         const gap = Math.abs(printed(row.under) - printed(poolUnder));
         // The comparator once, without its count (the legend names how many).
         const against = gap >= 2 ? `, against ${printed(poolUnder)}% elsewhere` : ', about the same as elsewhere';
-        step(() => eq(said(n), `Of ${named(city)} finishes on 4:00 pace through 20K, ${printed(row.under)}% made 4:00${against}.`, `course.goal (${city}): the sentence`));
+        step(() => eq(said(n), `Of ${noun(city)} finishes on 4:00 pace through 20K, ${printed(row.under)}% made 4:00${against}.`, `course.goal (${city}): the sentence`));
       }
     }
 

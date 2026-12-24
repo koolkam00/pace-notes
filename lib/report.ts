@@ -20,6 +20,7 @@ import { formatDuration } from './tools/time';
 import { KM_PER_MILE, matLabel, sectionLabel, type UnitSystem } from './units';
 import { approxWords, pct } from './nuggets/format';
 import { tierWords } from './tiers';
+import { inRace, raceNoun, shortRace } from '@/lib/race-names';
 
 export * from './report-shared';
 
@@ -135,7 +136,7 @@ function comparisonOf(input: ReportInput['comparison'], finish: number): ReportC
   if (!index) return { state: 'loading' };
   const { scope } = reportScope(index, course);
   if (!scope) return { state: 'off', message: 'The comparison data has no All courses group, so nothing is shown.' };
-  const where = scope.slug === 'all' ? 'on all courses' : `in ${scope.city ?? scope.slug}`;
+  const where = scope.slug === 'all' ? 'on all courses' : inRace(scope.city ?? scope.slug);
   const recorded = gender === 'all' ? '' : ` recorded as ${gender}`;
   const path = paceBandShardPath(scope.slug, gender);
   const check = windowCheck(index, scope, gender, path, finish);
@@ -179,7 +180,7 @@ function typeOf(reading: SplitReading, types: ReportInput['types']): ReportType 
 }
 
 function recordOf(record: NonNullable<ReportInput['record']>): ReportRecord {
-  const edition = `${record.edition.city} ${record.edition.year}`;
+  const edition = `${shortRace(record.edition.city)} ${record.edition.year}`;
   if (record.error) return { edition, state: 'off', message: record.error };
   const context = record.context;
   if (!context) return { edition, state: 'loading' };
@@ -207,7 +208,7 @@ export function buildReport(input: ReportInput): ReportModel {
   const reading = readSplits(times);
   let slowKm = 0;
   if (reading.onsetKm !== null) for (let i = (reading.onsetKm - 20) / 5 + 4; i < 9 && qualifies(reading.vsBaseline[i]); i += 1) slowKm += SECTION_KM[i];
-  const race = input.record ? `${input.record.edition.city} ${input.record.edition.year}` : input.race.city ? `${input.race.city}${input.race.year ? ` ${input.race.year}` : ''}` : null;
+  const race = input.record ? `${shortRace(input.record.edition.city)} ${input.record.edition.year}` : input.race.city ? `${input.race.year ? shortRace(input.race.city) : raceNoun(input.race.city)}${input.race.year ? ` ${input.race.year}` : ''}` : null;
   let start = 0;
   return {
     times, race, finish: times[8], average: times[8] / 42.195, baseline: reading.baseline,

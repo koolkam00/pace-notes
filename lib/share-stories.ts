@@ -16,6 +16,7 @@ import { readHalf } from './half-server';
 import type { ChartSpec, Tone } from './charts/spec';
 import type { Nugget } from './nuggets/types';
 import type { CardWide, ShareArt, ShareFigure } from './share-card';
+import { shortRace } from '@/lib/race-names';
 
 export type StoryCard = { sentence: string; art: ShareArt; /** Two figures side by side, each with its own name ("21% women", "45% men"). */ figure?: ShareFigure; second?: ShareFigure; wide?: CardWide };
 
@@ -69,7 +70,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
       { label: 'Past 30K', value: m.past_30_at_first / e.finishes, tone: 'ink2' as Tone },
     ];
     return {
-      sentence: `of ${n.values.city} ${n.values.year}’s field had not reached 20K when the first runner finished.`,
+      sentence: `of ${shortRace(String(n.values.city))} ${n.values.year}’s field had not reached 20K when the first runner finished.`,
       art: chart('Where the field was when the first runner finished', { form: 'bars', rows, x: { min: 0, max: 0.6, fmt: 'share' }, fmt: 'share' }),
     };
   },

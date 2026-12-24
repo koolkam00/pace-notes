@@ -71,7 +71,7 @@ export default function MethodsLinked() {
       {release && rv ? <p>{release.label} {release.year} was held by the {def.outlier_pct}% screen ({signedPct(Number((release as unknown as { from_median_pct: number }).from_median_pct))} from its race’s median) and released by a written review on measurements that use no person link: a verified edition timed as its race’s other years; its finishes within {pctText(Math.abs(Number(rv.official_difference_pct)) / 100, 2)} of the official count; the highest whole-field sustained-slowdown share of its race’s {n(Number(rv.counted_years))} counted years ({pctText(Number(rv.field_share_pct) / 100, 1)}); and the warmest start of its {n(Number(rv.weather_years))} years with weather ({Number(rv.start_temperature_c).toFixed(1)} °C). It is read like any other year.</p> : null}
       {held.map((h) => <p key={`${h.label}${h.year}`}>{h.label} {h.year} stays held: it has no release path, and no page states anything about it.</p>)}
       {exclusion ? <p>{exclusion.label} {exclusion.year} is not a year of its race and is read nowhere: the release’s note says “{exclusion.quoted_note}”.</p> : null}
-      <p>Boston 2021 and Rotterdam 2021 were run in autumn, and the release notes that the courses of Madrid and of Washington changed over the years; their editions are read as they are.</p>
+      <p>Boston 2021 and Rotterdam 2021 were run in autumn, and the release notes that the courses of Madrid and of the Marine Corps Marathon changed over the years; their editions are read as they are.</p>
     </Detail>
 
     <Detail id="story-race-to-race" title={story('race-to-race').title}>

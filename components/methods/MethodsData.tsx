@@ -18,6 +18,7 @@ import identity from '@/analysis/identity.json';
 import { getCohortManifest } from '@/lib/insights-server';
 import { raceFiles } from '@/lib/nuggets/core';
 import { toolBases } from './tool-bases';
+import { shortRace } from '@/lib/race-names';
 
 /** Part 1: what the data is, where it comes from and which records are analyzed. The files are under Downloads (Part 5). */
 export default function MethodsData() {
@@ -95,7 +96,7 @@ export default function MethodsData() {
     {setAside || copies.length ? <Topic id="copy-editions" title="Race results listed twice">
       {setAside ? <p>{n(setAside)} {setAside === 1 ? 'edition repeats another edition’s list. It is set aside and supplies' : `editions repeat another edition’s list. ${setAside === 2 ? 'Both are' : 'All are'} set aside and supply`} no figure, so the same finishes are not counted twice.</p> : null}
       {copies.length === 0 ? null : <>
-        {copies.map((copy) => <p key={`${copy.city}-${copy.year}`}>{copy.city} {copy.year}’s records largely repeat the {copy.city} {copy.duplicate_of} field: {n(copy.identical_nine_time_twins)} of its {n(copy.eligible_removed)} finishes share all nine checkpoint times with a {copy.duplicate_of} finish.</p>)}
+        {copies.map((copy) => <p key={`${copy.city}-${copy.year}`}>{shortRace(copy.city)} {copy.year}’s records largely repeat the {shortRace(copy.city)} {copy.duplicate_of} field: {n(copy.identical_nine_time_twins)} of its {n(copy.eligible_removed)} finishes share all nine checkpoint times with a {copy.duplicate_of} finish.</p>)}
         <p>The stories, the course pages and the runner tools leave {copies.length > 1 ? 'these editions' : 'this edition'} out. Course pages count {copies.length > 1 ? 'them' : 'it'} only in the pooled pace profile. {oneTotal ? 'The analyses' : 'The personalized analyses'} and the sustained-slowdown study still include {copies.length > 1 ? 'them' : 'it'}. Find a runner shows {copies.length > 1 ? 'their' : 'its'} records as recorded times only, without pacing, peer or weather comparisons.</p>
       </>}
     </Topic> : null}

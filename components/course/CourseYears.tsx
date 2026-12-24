@@ -5,6 +5,7 @@ import { pct } from '@/lib/nuggets/format';
 import { heldEditions, type CoursePageData } from '@/lib/course-page';
 import { tierWords } from '@/lib/tiers';
 import { Said } from './Fact';
+import { inRace } from '@/lib/race-names';
 
 /**
  * The course's share of finishes with a sustained slowdown edition by edition, the second picture of #slowdown (until
@@ -53,7 +54,7 @@ export default function CourseYears({ page, children }: { page: CoursePageData; 
         valueDomain={valueDomain} average={s.slowdown} hollow={hollow} hollowKey="Year not counted" direct
         extremeLabel={extremeLabel} labelled={labelled}
         grid={grid} axisTitle={`Share of finishes with a sustained slowdown, each edition. Dashed: average year, ${pct(s.slowdown)}.`}
-        label={`Sustained slowdown in ${display}, edition by edition, ${span}`} height={132} heightMd={176} signal={reading.guard} />
+        label={`Sustained slowdown ${inRace(display)}, edition by edition, ${span}`} height={132} heightMd={176} signal={reading.guard} />
     </div>
   ) : null;
   // A sentence and its strip are a finding: the section's second row, the sentence at the left as every heading's.

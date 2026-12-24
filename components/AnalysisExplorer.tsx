@@ -21,11 +21,11 @@ import { sendHero, showAnswerCard } from './analysis/hero-event';
 import { trackAnalytics } from '@/lib/analytics';
 import { unitHref } from '@/lib/unit-preference';
 import { loadErrorText } from '@/lib/error-text';
+import { displayCity as cityName, inRace } from '@/lib/race-names';
 
 const one = (value: number) => Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 1 });
 /** A % pace or finish change in words: "2.1% faster", "3.4% slower", "about the same". */
 const change = (value: number) => Math.abs(value) < 0.05 ? 'about the same' : `${one(value)}% ${value < 0 ? 'faster' : 'slower'}`;
-const cityName = (city: string) => city === 'New York' ? 'New York City' : city;
 type Row = { label: string; value: number };
 const extremes = (rows: Row[]) => rows.reduce((range, row) => ({ low: row.value < range.low.value ? row : range.low, high: row.value > range.high.value ? row : range.high }), { low: rows[0], high: rows[0] });
 
@@ -94,7 +94,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
   const course = city && city !== 'All courses';
   // Where the example differs from the selection, in the words of the comparison: "on every course", "near 4:00".
   const against = (ref: HeadlineReference) => {
-    const where = ref.city !== city ? (ref.city === 'All courses' ? 'on every course' : `in ${cityName(ref.city)}`) : '';
+    const where = ref.city !== city ? (ref.city === 'All courses' ? 'on every course' : inRace(cityName(ref.city))) : '';
     const when = ref.goal !== goal ? `near ${clock(ref.goal * 60)}` : '';
     return [where, when].filter(Boolean).join(' ') || 'for every finish';
   };

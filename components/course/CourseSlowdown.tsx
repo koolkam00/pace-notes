@@ -6,6 +6,7 @@ import type { CoursePageData } from '@/lib/course-page';
 import { CourseSection, Said } from './Fact';
 import OpenLink from './OpenLink.client';
 import CourseYears from './CourseYears';
+import { theRace } from '@/lib/race-names';
 
 /**
  * "#slowdown": every course on one strip by its share of finishes with a sustained slowdown (the same courses.json
@@ -38,7 +39,7 @@ export default function CourseSlowdown({ page }: { page: CoursePageData }) {
       <DotStrip items={shown.map((c) => ({ id: c.slug, label: c.display, value: c.slowdown, display: pct(c.slowdown), subject: c.city === city }))}
         domain={[0.1, top]} ticks={ticks.filter((t) => t.value >= 0.1)}
         labelSubject axisTitle="Share of finishes with a sustained slowdown, each course"
-        label={`Sustained slowdown on each course, ${display} among them`} />
+        label={`Sustained slowdown on each course, ${theRace(display)} among them`} />
       {row ? null : <><CourseYears page={page} />{note}</>}
     </CourseSection>
   );

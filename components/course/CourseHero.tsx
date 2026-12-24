@@ -12,6 +12,7 @@ import CourseBack from './CourseBack';
 import CourseFinishTimes, { timesOnTop } from './CourseFinishTimes';
 import CourseInstrument from './CourseInstrument.client';
 import { Fact, Said } from './Fact';
+import { raceNoun } from '@/lib/race-names';
 
 /**
  * The top of a course page (the site-ten spec, section 7; December 19, 2026): one night screen that shows the course at
@@ -71,7 +72,7 @@ export default function CourseHero({ page }: { page: CoursePageData }) {
         {/* #plan, the page's call to action (its `cta` id): the planner for this course, which carries the pace band and
             the splits; the other tools are in the menu. */}
         <div id="plan" tabIndex={-1} className="course-top-actions" data-track-section="cta">
-          <Button href={planHref(city) ?? '/tools/plan'} block>Plan your {display}</Button>
+          <Button href={planHref(city) ?? '/tools/plan'} block>Plan your {raceNoun(display)}</Button>
         </div>
         {/* The two races under one label: under the dek from 900 px, after the action on a phone, where the first screen
             keeps to one reading. The years with results that are not counted are #slowdown's note, under the strip that

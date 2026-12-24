@@ -20,6 +20,7 @@ import { count, countWord, pct, sectionLabel, temp } from './format';
 import { yearSpans } from './years';
 import { shareFigure, type Builder } from './build';
 import type { Nugget, NuggetContext, NuggetFigure, UnitsAware } from './types';
+import { inRace, raceNoun, TheRace, theRace } from '@/lib/race-names';
 
 /** A course nugget: the figure in kilometre units too, where the figure is an elevation. */
 export type CourseNugget = Nugget & { figureKm?: NuggetFigure };
@@ -291,7 +292,7 @@ export function heroYear(ctx?: NuggetContext): number | null {
 function courseSlowdown(ctx?: NuggetContext): Nugget {
   const page = pageFor(ctx);
   const s = page?.summary;
-  const city = page?.display ?? ctx?.city ?? 'This course';
+  const city = raceNoun(page?.display ?? ctx?.city ?? 'This course');
   const share = s?.slowdown ?? NaN;
   const [lo, hi] = s?.slowdown_range ?? [NaN, NaN];
   const [loYear, hiYear] = s?.slowdown_range_years ?? [NaN, NaN];
@@ -390,7 +391,7 @@ function courseLate(ctx?: NuggetContext): Nugget {
   const k = modal ? (counts.get(modal) ?? 0) : 0;
   const guard = i >= 0 && m >= 0 && n >= 3 && slowest !== modal;
   const name = sectionOf(i), usual = sectionOf(m);
-  const display = page?.display ?? 'This course';
+  const display = TheRace(page?.display ?? 'This course'), mid = theRace(page?.display ?? 'This course');
   // A course of fewer editions says how many before it is set beside the others, as its slowdown H2 does (October 22,
   // 2026: Auckland's slowest 5K, on two editions, read like every other course's).
   const editions = page?.summary.editions ?? 0;
@@ -403,13 +404,13 @@ function courseLate(ctx?: NuggetContext): Nugget {
     id: 'course.late', page: `/courses/${page?.slug ?? ''}#at-a-glance`, denominator: 'shape',
     values: { section: slowest ?? '', modal: modal ?? '', k, n, pace: v },
     guard,
-    headline: `${from}${display}’s slowest ${stretchOf(i)} is *${name}*; on ${onCourses(k, n)} it’s ${usual}.`,
+    headline: `${from}${from ? mid : display}’s slowest ${stretchOf(i)} is *${name}*; on ${onCourses(k, n)} it’s ${usual}.`,
     fallback: i >= 0 && m >= 0 ? `${display}’s slowest ${stretchOf(i)} is ${name}, as on ${onCourses(k, n)}.` : i >= 0 ? `${display}’s slowest ${stretchOf(i)} is ${name}.` : 'Where the median finish slowed most.',
     figure: i >= 0 && Number.isFinite(v) && v > 0 ? { value: `${by}%`, unit: ' slower', sr: `${by}% slower` } : null,
     // The baseline named (critic round 4: "than average" beside the hills page's "than elsewhere" read as one number). Two
     // sentences since December 22, 2026 (one ran four clauses): the course's own section, then the other courses', counted
     // without this one.
-    key: `than its average pace at ${name}, ${display}’s slowest ${stretchOf(i)}. On ${onCourses(k, n - 1).replace(/(every )(course)/, '$1other $2').replace(/courses$/, 'other courses')} the slowest is ${usual}.`,
+    key: `than its average pace at ${name}, ${mid}’s slowest ${stretchOf(i)}. On ${onCourses(k, n - 1).replace(/(every )(course)/, '$1other $2').replace(/courses$/, 'other courses')} the slowest is ${usual}.`,
   };
 }
 
@@ -429,7 +430,7 @@ function courseSignature(ctx?: NuggetContext): Nugget {
   const pts = s?.signature_points ?? NaN;
   const solid = !!s && !!curve && s.editions >= MIN_EDITIONS && Number.isFinite(pts) && Number.isFinite(here) && Number.isFinite(typical);
   const guard = solid && Math.abs(pts) >= SIGNATURE_MIN;
-  const display = page?.display ?? 'This course';
+  const display = TheRace(page?.display ?? 'This course'), mid = theRace(page?.display ?? 'This course');
   const name = sectionOf(i);
   // The figure is how far the section parts from the typical course's: the difference of the two curves, rounded once
   // (2026-12-23, the finishing pass). It was the difference of two whole percentages, so that three printed numbers added
@@ -507,7 +508,7 @@ function courseTimes(ctx?: NuggetContext): Nugget {
   // averages round to (December 23, 2026, review round 4).
   const early = trend ? mean(named.slice(0, k)) : NaN, late = trend ? mean(named.slice(-k)) : NaN;
   const minutes = Math.abs(Math.floor(late / 60) - Math.floor(early / 60));
-  const name = page?.display ?? '';
+  const name = raceNoun(page?.display ?? '');
   return {
     id: 'course.times', page: `/courses/${page?.slug ?? ''}#finish-times`, denominator: 'course',
     values: {
@@ -584,7 +585,7 @@ function courseTypes(ctx?: NuggetContext): Nugget {
     // The comparator once, without its count (the key under the rows names the set).
     headline: `${here > every ? 'More' : 'Fewer'} *${name}* here: ${pct(here)}, against ${pct(every)} elsewhere.`,
     // TYPE_GAP is percentage points (critic round 5: "within 3% of its share" read as a relative 3%).
-    fallback: page?.types ? `Paced much like the other courses: every type within ${Math.round(TYPE_GAP * 100)} points of its share on the other courses.` : `No pacing types for ${page?.display ?? 'this course'}.`,
+    fallback: page?.types ? `Paced much like the other courses: every type within ${Math.round(TYPE_GAP * 100)} points of its share on the other courses.` : `No pacing types for ${theRace(page?.display ?? 'this course')}.`,
     figure: null,
   };
 }
@@ -614,7 +615,7 @@ function courseAmong(ctx?: NuggetContext): Nugget {
   const fewer = higher >= lower;
   const count = fewer ? higher : lower;
   const guard = !!s && s.editions >= 1 && n >= 5 && (middle || count > 0);
-  const name = page?.display ?? 'This course';
+  const name = TheRace(page?.display ?? 'This course');
   const share = pct(s?.slowdown ?? NaN);
   // The set the heading's range is over: the same courses the hero's line counts, and this one where it is of them.
   const set = solid && s ? [...others, s] : others;
@@ -624,7 +625,7 @@ function courseAmong(ctx?: NuggetContext): Nugget {
   const isLow = solid && !!s && !!lo && printed(s.slowdown) === printed(lo.slowdown), isHigh = solid && !!s && !!hi && printed(s.slowdown) === printed(hi.slowdown);
   // The accent never breaks across lines ("20% in Valencia" stays together).
   const nb = (t: string) => t.replace(/ /g, '\u00a0');
-  const at = (o: (typeof set)[number] | undefined, own: boolean) => (own ? `*${nb(`${share} in ${name}`)}*` : o ? `${pct(o.slowdown)} in ${displayCity(o.city)}` : '');
+  const at = (o: (typeof set)[number] | undefined, own: boolean) => (own ? `*${nb(`${share} ${inRace(page?.display ?? 'this course')}`)}*` : o ? `${pct(o.slowdown)} ${inRace(displayCity(o.city))}` : '');
   const range = `Across ${set.length}${solid ? '' : ' other'} courses, sustained slowdowns run from ${at(lo, isLow)} to ${at(hi, isHigh)}.`;
   // A course outside the set may print a share outside the set's range: the sentence says so, rather than "from 20% to 53%"
   // and "sits at 18%" in one breath (December 23, 2026).
@@ -668,8 +669,8 @@ function courseGoal(ctx?: NuggetContext): Nugget {
     id: 'course.goal', page: `/courses/${page?.slug ?? ''}#goals`, denominator: 'tool',
     values: { goal: LEAD_GOAL, under: row?.under ?? NaN, n: row?.n ?? 0, every: every?.under ?? NaN, every_n: every?.n ?? 0, every_courses: every?.courses ?? 0 },
     guard,
-    headline: `Of ${page?.display ?? ''} finishes on ${g} pace through 20K, *${pct(row?.under ?? NaN)}* made ${g}${against}.`,
-    fallback: page?.goals.length ? `Goal times from 3:00 to 5:00 on ${page.display}.` : `No goal times for ${page?.display ?? 'this course'}.`,
+    headline: `Of ${raceNoun(page?.display ?? '')} finishes on ${g} pace through 20K, *${pct(row?.under ?? NaN)}* made ${g}${against}.`,
+    fallback: page?.goals.length ? `Goal times from 3:00 to 5:00 on ${theRace(page.display)}.` : `No goal times for ${theRace(page?.display ?? 'this course')}.`,
     figure: row ? shareFigure(row.under) : null,
   };
 }

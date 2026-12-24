@@ -20,6 +20,7 @@ import type { TerrainCourse, TerrainStrip } from '@/lib/tools/terrain-data';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
 import { formatDuration } from '@/lib/tools/time';
 import { METRES_PER_FOOT, type UnitSystem } from '@/lib/units';
+import { shortRace } from '@/lib/race-names';
 
 /** One row of the splits: where it is, the clock there, and the stretch that ends at it (none at halfway). */
 export interface SplitLine {
@@ -126,7 +127,7 @@ export interface PaceCardModel {
 export function paceCardModel(goal: number, terrain: TerrainCourse | null, city: string | null, units: UnitSystem): PaceCardModel {
   const unit = units === 'mi' ? 'mi' : 'km';
   return {
-    title: city ? `${city} · ${fmtGoal(goal)}` : fmtGoal(goal),
+    title: city ? `${shortRace(city)} · ${fmtGoal(goal)}` : fmtGoal(goal),
     average: formatDuration(perUnit(goal / MARATHON_KM, units)),
     unit,
     even: !terrain,

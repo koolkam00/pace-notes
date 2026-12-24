@@ -22,6 +22,7 @@ import { CHECKPOINTS, fmtGoal, fmtPace } from '@/lib/tools/pace-band-data';
 import type { TerrainCourse, TerrainFeature } from '@/lib/tools/terrain-data';
 import { formatDuration } from '@/lib/tools/time';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
+import { shortRace, theRace } from '@/lib/race-names';
 
 /** The two bands: the goal spread over the course's terrain, or spread evenly. */
 export type BandMode = 'terrain' | 'even';
@@ -242,7 +243,7 @@ export function goalCell(pKm: number, overrun: number, units: UnitSystem, terrai
 /** The short disclaimer that ends the card line, kept on one line where it shows. */
 export const TERRAIN_DISCLAIMER = 'Not a prediction.';
 /** What the terrain band is: "Terrain splits: 5:15 spread over New York’s climbs and descents at an even effort." */
-export const terrainWhat = (goal: number, city: string) => `Terrain splits: ${fmtGoal(goal)} spread over ${city}’s climbs and descents at an even effort.`;
+export const terrainWhat = (goal: number, city: string) => `Terrain splits: ${fmtGoal(goal)} spread over ${theRace(city)}’s climbs and descents at an even effort.`;
 /** The card line, the same on both pages (the planner's card, under the pace band's kicker): what it is, and that it is not a prediction. */
 export const terrainCardLine = (goal: number, city: string) => `${terrainWhat(goal, city)} ${TERRAIN_DISCLAIMER}`;
 
@@ -250,11 +251,11 @@ export const terrainCardLine = (goal: number, city: string) => `${terrainWhat(go
     that did not pass its check, or none checked). The reasons are on /methodology#tools-terrain-profiles, since a page
     carries no coverage or method-caveat text (October 29, 2026). */
 export function noTerrainLine(city: string): string {
-  return `Even pace: no terrain splits for ${city}.`;
+  return `Even pace: no terrain splits for ${theRace(city)}.`;
 }
 
 /** Whose band a strip is, first in every caption: "Boston · 4:00", or the goal alone with no course chosen. */
-const bandName = (goal: number, city: string | null) => (city ? `${city} · ${fmtGoal(goal)}` : fmtGoal(goal));
+const bandName = (goal: number, city: string | null) => (city ? `${shortRace(city)} · ${fmtGoal(goal)}` : fmtGoal(goal));
 /** The printed mat strip's caption: "Boston · 4:00 · Terrain splits · Published research", "4:00 · Even pace". */
 export const matCaption = (terrain: boolean, goal: number, city: string | null) => `${bandName(goal, city)} · ${terrain ? 'Terrain splits · Published research' : 'Even pace'}`;
 /**

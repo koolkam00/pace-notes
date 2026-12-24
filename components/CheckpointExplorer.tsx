@@ -16,8 +16,8 @@ import { AnswerAbove, ExploreSubmit } from './analysis/ExploreSubmit';
 import { trackAnalytics } from '@/lib/analytics';
 import { unitHref } from '@/lib/unit-preference';
 import { loadErrorText } from '@/lib/error-text';
+import { displayCity as cityName } from '@/lib/race-names';
 
-const cityName = (city: string) => city === 'New York' ? 'New York City' : city;
 const MATS = [20, 30, 35];
 type Request = { checkpoint: number; elapsed: number; section: number | null };
 type Result = { row: CheckpointRow; widened: string; trendWidened: boolean };

@@ -118,6 +118,6 @@ export default function MethodsDownloads() {
     <HalfDownloads />
 
     {/* Under the half fold too, so the line names what that fold holds besides race records (review, October 30, 2026). */}
-    <p className="methods-part-note">Every file except the full race records, the links between records and the scripts that built them is an aggregate, and each aggregate states its own cohort, screens and method.</p>
+    <p className="methods-part-note">Every file except the full race records, the links between records and the scripts that built them is an aggregate, and each aggregate states its own cohort, screens and method. The files name a race as the release files it: the Marine Corps Marathon’s rows say Washington.</p>
   </Part>;
 }

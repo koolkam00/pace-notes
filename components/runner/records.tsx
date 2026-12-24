@@ -6,6 +6,7 @@ import { UnitLink as Link } from '@/components/UnitsProvider';
 import { runnerHandoffHref } from '@/lib/analytics-policy';
 import { linkQuietWords, recordWords, type NoReportReason, type RecordOffer } from '@/lib/tiers';
 import { NO_FINISH, POINTS_KM, TIERS, displayName, raceFinish, raceTitle, runnerDuration, runnerLink, searchWords, type RunnerEdition, type RunnerManifest, type RunnerProfile, type RunnerRace } from '@/lib/runner-search';
+import { displayCity } from '@/lib/race-names';
 
 // One recorded result as the runner pages show it (split out of components/RunnerSearch.tsx for lookup version 2): its
 // race and year, its finish, its edition's labels, its link's confidence and its recorded details. The tier and link
@@ -32,7 +33,7 @@ export function tidyRace(name: string): string {
       : word.length > 4 || (shouted && word.length > 3) ? word[0] + word.slice(1).toLowerCase() : word);
 }
 /** An edition's race as its rows name it, without the year. */
-export const editionRace = (edition: Pick<RunnerEdition, 'city' | 'distance'>): string => edition.distance === 'marathon' && edition.city === 'New York' ? 'New York City' : tidyRace(raceTitle(edition.city));
+export const editionRace = (edition: Pick<RunnerEdition, 'city' | 'distance'>): string => edition.distance === 'marathon' && displayCity(edition.city) !== edition.city ? displayCity(edition.city) : tidyRace(raceTitle(edition.city));
 export const editionLabel = (edition: Pick<RunnerEdition, 'city' | 'year' | 'distance'>): string => `${editionRace(edition)} ${edition.year}`;
 /**
  * The name forms on record, in order. Forms that differ only in word order, case, accents or a trailing code ("Smith,

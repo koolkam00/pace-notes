@@ -2,6 +2,7 @@ import EndStrip from '@/components/EndStrip';
 import Arrow from '@/components/ui/Arrow';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import type { ShapeNeighbour } from '@/lib/course-page';
+import { theRace } from '@/lib/race-names';
 
 /**
  * A course page's foot: doors to the courses paced most like this one, each with the line of its
@@ -21,9 +22,9 @@ export default function CourseOthers({ display, curve = [], alike = [] }: { disp
   const line = (c: number[]) => c.map((v, i) => `${i ? 'L' : 'M'}${(2 + (i / Math.max(1, c.length - 1)) * (W - 4)).toFixed(1)} ${(2 + ((hi - v) / Math.max(1, hi - lo)) * (H - 4)).toFixed(1)}`).join('');
   return (
     <section id="other-courses" tabIndex={-1} className="course-foot" data-track-section="related" {...(alike.length ? { 'aria-labelledby': 'other-courses-title' } : { 'aria-label': 'Other courses' })}>
-      {alike.length ? <h2 id="other-courses-title" className="course-h2">Paced most like {display}</h2> : null}
+      {alike.length ? <h2 id="other-courses-title" className="course-h2">Paced most like {theRace(display ?? '')}</h2> : null}
       {alike.length ? <div>
-        <p className="course-doors-note">Pace 5K by 5K, slower up. In grey, {display}.</p>
+        <p className="course-doors-note">Pace 5K by 5K, slower up. In grey, {theRace(display ?? '')}.</p>
         <ul className="course-doors">
         {alike.map((r) => (
           <li key={r.slug}>

@@ -22,6 +22,7 @@ import { count } from '@/lib/nuggets/format';
 import { FINISHES_ALL_SPLITS, MIN_EDITIONS, profileUnderWater } from '@/lib/nuggets/courses';
 import { JsonLd, absoluteUrl, pageCrumbs, pageMetadata } from '@/lib/seo';
 import '@/app/styles/pages/courses.css';
+import { byRace } from '@/lib/race-names';
 
 export function generateMetadata() {
   const pages = [...coursePages().values()];
@@ -72,7 +73,7 @@ export default function CoursesPage() {
   const lists = [...courseLists().values()];
   // Every course page in one alphabetical list: its slug, its city and the race's name.
   const alpha = [...pages.map((p) => ({ slug: p.slug, city: p.city, race: raceName(p.city, p.geometry, p.summary) })), ...lists.map((l) => ({ slug: l.slug, city: l.city, race: l.race }))]
-    .sort((a, b) => a.city.localeCompare(b.city));
+    .sort((a, b) => byRace(a.city, b.city));
   const courses = readInsight<Courses>('courses.json');
   const temps = new Map<string, number[]>();
   for (const w of courses.weather.editions) temps.set(w.city, [...(temps.get(w.city) ?? []), w.temp]);
@@ -83,13 +84,13 @@ export default function CoursesPage() {
   const climbOf = (p: (typeof pages)[number]) => (profileUnderWater(p) ? null : routeClimb(p));
   const few = pages.filter((p) => p.summary.editions < MIN_EDITIONS).map((p) => p.slug);
   const by = (f: (p: (typeof pages)[number]) => number | null, dir: 1 | -1) =>
-    [...pages].sort((a, b) => { const x = f(a), y = f(b); if (x === null) return 1; if (y === null) return -1; return dir * (x - y) || a.city.localeCompare(b.city); }).map((p) => p.slug);
+    [...pages].sort((a, b) => { const x = f(a), y = f(b); if (x === null) return 1; if (y === null) return -1; return dir * (x - y) || byRace(a.city, b.city); }).map((p) => p.slug);
   const orders: Record<SortKey, string[]> = {
     slowdown: by((p) => p.summary.slowdown, 1),
     climb: by((p) => climbOf(p)?.gain_m ?? null, -1),
     finishes: by((p) => p.summary.finishes, -1),
     temp: by((p) => (temps.get(p.city)?.length ? median(temps.get(p.city)!) : null), 1),
-    az: [...pages].sort((a, b) => a.city.localeCompare(b.city)).map((p) => p.slug),
+    az: [...pages].sort((a, b) => byRace(a.city, b.city)).map((p) => p.slug),
   };
   const rows = pages.map((p) => {
     const t = temps.get(p.city) ?? [];
@@ -156,13 +157,13 @@ export default function CoursesPage() {
     ),
   }));
   // A course whose page lists its editions and prints no finish time: named under "Every marathon", not in a list of figures.
-  const without = [...lists].sort((a, b) => a.city.localeCompare(b.city));
+  const without = [...lists].sort((a, b) => byRace(a.city, b.city));
   const withPage = Number(getNugget('courses.pages').values.pages);
   // The two lists and the races without finish times are every race with a page: the build stops if they do not add up.
   if (pages.length + results.length + without.length !== withPage) throw new Error(`/courses lists ${pages.length} + ${results.length} + ${without.length} races, but ${withPage} have a page.`);
   // The ItemList names the races with a page only (course and results pages), alphabetically.
   const named = [...alpha.map((p) => ({ slug: p.slug, city: p.city, race: p.race })), ...results.map(({ page: r, name }) => ({ slug: r.slug, city: name, race: name }))]
-    .sort((a, b) => a.city.localeCompare(b.city));
+    .sort((a, b) => byRace(a.city, b.city));
   const list = {
     '@context': 'https://schema.org', '@type': 'ItemList', name: 'Marathon courses', itemListOrder: 'https://schema.org/ItemListOrderAscending', numberOfItems: named.length,
     itemListElement: named.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.race, url: absoluteUrl(`/courses/${p.slug}`) })),

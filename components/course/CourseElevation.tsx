@@ -12,6 +12,7 @@ import type { UnitSystem } from '@/lib/units';
 import { SECTION_BOUNDS } from '@/lib/viz/format';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { CourseSection, Said } from './Fact';
+import { raceNoun } from '@/lib/race-names';
 
 /** A section's pace against the same 5K elsewhere in words, from the whole percent its block shows: "4% slower", "2% quicker", "the same". */
 const paceWords = (v: number) => { const r = Math.round(v); return r === 0 ? 'level' : `${Math.abs(r)}% ${r > 0 ? 'slower' : 'quicker'}`; };
@@ -111,7 +112,7 @@ export default function CourseElevation({ page }: { page: CoursePageData }) {
       against={vs ? others : undefined}
       blocksTitle={vs ? `Pace of ${goal} finishes against all courses, %. Plus is slower.` : undefined}
       sections={sectionsFor(units)}
-      label={`${display}: elevation on the height scale every course shares${vs ? `, with each 5K's pace against ${others}` : ''}`} height={120} heightMd={190} />
+      label={`${raceNoun(display)}: elevation on the height scale every course shares${vs ? `, with each 5K's pace against ${others}` : ''}`} height={120} heightMd={190} />
   );
   return (
     <CourseSection id="elevation" track="chapter-3" beat="Elevation" title={<Said nugget={n} />}>

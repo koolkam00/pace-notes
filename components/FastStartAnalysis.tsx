@@ -17,10 +17,10 @@ import { AnswerAbove, ExploreSubmit } from './analysis/ExploreSubmit';
 import { trackAnalytics } from '@/lib/analytics';
 import { unitHref } from '@/lib/unit-preference';
 import { loadErrorText } from '@/lib/error-text';
+import { displayCity as cityName } from '@/lib/race-names';
 
 /** Shares in whole percent, as the page's answer and charts show them. */
 const percent = (n: number) => `${Math.round(n)}%`;
-const cityName = (city: string) => city === 'New York' ? 'New York City' : city;
 const capital = (s: string) => s.replace(/^[a-z]/, c => c.toUpperCase());
 const SECTION_MIDS = MARATHON_SECTION_ENDS.map((end, i) => ((i ? MARATHON_SECTION_ENDS[i - 1] : 0) + end) / 2);
 const signedPct = (v: number) => { const r = Math.round(v); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%`; };

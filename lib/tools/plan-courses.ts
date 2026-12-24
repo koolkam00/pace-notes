@@ -6,6 +6,7 @@ import { courseSlug } from '@/lib/tools/links';
 import { PACE_BAND_INDEX } from '@/lib/tools/pace-band-data';
 import { COURSE_GOAL_FILE, screenedReason } from '@/lib/tools/plan';
 import { TERRAIN_FILE, terrainProps, type TerrainIndex } from '@/lib/tools/terrain-data';
+import { byRace } from '@/lib/race-names';
 
 /*
  * The race planner's courses, in one server module (November 19, 2026): the planner (/tools/plan) offers them and the
@@ -49,7 +50,7 @@ export function planCourses(goal: CourseGoal | null, band: PaceBandIndex | null,
   const projectorSlugs = new Set((projector?.scopes ?? []).map((s) => s.slug));
   const weatherSlugs = new Set((weather?.editions ?? []).map((e) => courseSlug(e.city)));
   const pages = safeSet(() => getCourseNames().map(slugifyCity));
-  return [...cities].sort((a, b) => a.localeCompare(b)).map((city) => {
+  return [...cities].sort(byRace).map((city) => {
     const slug = courseSlug(city);
     return {
       slug, city, screened: goal && !listed.has(city) ? screenedReason(city, goal.screens) : null,

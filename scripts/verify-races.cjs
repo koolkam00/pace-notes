@@ -561,8 +561,15 @@ function verify(dataDir, root = ROOT) {
   // December 22, 2026: the names and places the pages print (docs/RACES.md, what a page builder must know). The recorded
   // name stays in the data; the shown one ends in no separator. The reviewed places stand on the evidence they name.
   if (path.resolve(root) === ROOT) {
-    const ts = require('typescript'), source = fs.readFileSync(path.join(root, 'lib/races-types.ts'), 'utf8'), mod = { exports: {} };
-    new Function('module', 'exports', 'require', ts.transpileModule(source, { compilerOptions: { module: 1, target: 9 } }).outputText)(mod, mod.exports, require);
+    const ts = require('typescript');
+    // 2026-12-24: races-types reads the display names from lib/race-names.ts, so a module's own imports are read the same way.
+    const load = (file) => {
+      const source = fs.readFileSync(path.join(root, file), 'utf8'), mod = { exports: {} };
+      new Function('module', 'exports', 'require', ts.transpileModule(source, { compilerOptions: { module: 1, target: 9 } }).outputText)(mod, mod.exports,
+        (id) => (id.startsWith('./') ? load(path.join(path.dirname(file), `${id}.ts`)).exports : require(id)));
+      return mod;
+    };
+    const mod = load('lib/races-types.ts');
     for (const race of directory.races) { const shown = mod.exports.raceDisplayName(race); ok(shown && !/^[\s,:–—-]|[\s,:–—-]$/.test(shown), `${race.label}: its shown name "${shown}" ends or starts on a separator`); }
     const reviewed = JSON.parse(fs.readFileSync(path.join(root, 'analysis/race-places.json'), 'utf8')).places;
     const half = JSON.parse(fs.readFileSync(path.join(root, 'public/data/half/races/directory.json'), 'utf8')).races;

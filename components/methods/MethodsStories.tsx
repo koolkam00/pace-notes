@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { getInsightsManifest, readInsight } from '@/lib/insights-server';
 import { STORIES, halfManifest, storyHref, storyPublished } from '@/lib/stories';
-import { Detail, Topic, and, dataHref, editionList, n } from './shared';
+import { Detail, Topic, and, dataHref, editionList, n, raceList } from './shared';
 import { HalfStoryDetail } from './MethodsHalf';
+import { shortRace } from '@/lib/race-names';
 
 type Edition = { city: string; year: number };
 type Screened = Edition & { reason: string };
@@ -68,7 +69,7 @@ function storyNotes(file: string, slug: string): ReactNode[] {
         'A faster final section means faster than the runner’s own 35–40 km, not faster than the early pace.',
         'The final section is only 2.195 km, so finish-mat placement and the route’s layout matter more there than in a 5 km section: 50 m shifts its pace by about 2%.',
         'Recorded 5 km sections cannot show walking breaks, stops or recoveries inside a section, and runners who did not finish are absent.',
-        `${n(data.grid_screen.length + data.start_offset_editions.length)} editions are left out of the section statistics: ${and([...data.grid_screen.map((g) => `${g.city} ${g.year} (${g.reason.charAt(0).toLowerCase()}${g.reason.slice(1)})`), `the ${n(data.start_offset_editions.length)} start-offset editions`])}. These are inferences from the timing data.`,
+        `${n(data.grid_screen.length + data.start_offset_editions.length)} editions are left out of the section statistics: ${and([...data.grid_screen.map((g) => `${shortRace(g.city)} ${g.year} (${g.reason.charAt(0).toLowerCase()}${g.reason.slice(1)})`), `the ${n(data.start_offset_editions.length)} start-offset editions`])}. These are inferences from the timing data.`,
         'Recovery means a later section back within 10% of the runner’s 5–20 km pace. The recovery shares for recorded women and men are not matched on pace, age or course.',
         'The 5–10, 10–15 and 15–20 km sections sit inside the baseline itself, so their narrow spread is partly by construction.',
         'Pace bands use the 5–20 km pace expressed as a marathon time, set before the second half is run.',
@@ -85,7 +86,7 @@ function storyNotes(file: string, slug: string): ReactNode[] {
         'Matching on finish time conditions on the result: a man in a given band is more often someone who started faster and slowed into it, so the same finish does not mean the same fitness.',
         'Gender is as recorded by the source, and “Other / not recorded” finishes are left out of two-group comparisons.',
         'In the ghost race each runner follows the matched average for one group, so it is not a real pair, and “ahead” means on the clock, not on the road.',
-        `Exact ages cover ${n(data.granular_age_n)} finishes from ${and(data.granular_age_cities)}.`,
+        `Exact ages cover ${n(data.granular_age_n)} finishes from ${raceList(data.granular_age_cities)}.`,
         'The age ladder compares each group’s sustained-slowdown share with the same race’s same-minute field (both genders), in percentage points. Age comparisons are cross-sectional: different people at different ages, not the same runners getting older.',
         `${n(data.composition_flagged.length)} editions with incomplete gender or result coverage are left out of the composition charts.`,
       ];
@@ -114,7 +115,7 @@ function storyNotes(file: string, slug: string): ReactNode[] {
         'Course means the supplied city label, not a verified historical route. Route maps and elevation are the current supplied course files, and the elevation model misses bridge decks; in New York it reads them as water level.',
         'Relative pace mixes terrain, field ability, weather and race behavior.',
         'The same-early-pace comparison weights each edition equally and draws only courses with at least 3 editions and 1,000 finishes in the band. Matching on early pace balances speed, not ability, goals or weather.',
-        `The editions whose first 5 km looks inflated (${and([...new Set(data.shape_cohort.start_offset_editions.map((e) => e.city))])}) are left out of every shape statistic.`,
+        `The editions whose first 5 km looks inflated (${raceList([...new Set(data.shape_cohort.start_offset_editions.map((e) => e.city))])}) are left out of every shape statistic.`,
         `Field size counts eligible finishes with all nine splits, not official finishers, and missing years include coverage gaps as well as cancellations.${getInsightsManifest().duplicate_edition_screen.length ? ' An edition that repeats another’s results is left out.' : ''}`,
         `The before-and-after comparison weights each edition equally within 2015–2019 and 2022–2026 and uses the ${n(data.years.eras.high_coverage_courses.length)} courses whose editions in each period average at least ${Math.round(data.years.eras.coverage_rule * 100)}% of raw records eligible. Only the editions the source policy keeps count, so a course can rest on one or two race days in a period. Course mix, entry rules and eligibility shares changed too, so it describes the fields, not why they changed.`,
         'Recorded-gender gaps and changing eligibility shares affect some courses and years.',
@@ -134,7 +135,7 @@ export default function MethodsStories() {
   const half = halfManifest();
   const halfStories = half ? STORIES.filter((story) => story.source === 'half' && storyPublished(story)) : [];
   return <Topic id="stories" title="Data stories">
-    <p>The data stories use {n(manifest.analysis_n)} eligible finishes. These are every record in the adopted release with all nine checkpoints present and increasing, a finish between 1:30 and 12:00 and every section between 2 and 20 minutes per kilometer, after the reviewed source-quality exclusions. {copies.length ? `${and(copies.map((c) => `${c.city} ${c.year}`))} ${copies.length > 1 ? 'are' : 'is'} also left out, because ${copies.length > 1 ? 'their' : 'its'} records duplicate the ${copies[0].city} ${copies[0].duplicate_of} field. ` : ''}Counts are race finishes, not unique runners. Associations describe what went together; they do not explain why.</p>
+    <p>The data stories use {n(manifest.analysis_n)} eligible finishes. These are every record in the adopted release with all nine checkpoints present and increasing, a finish between 1:30 and 12:00 and every section between 2 and 20 minutes per kilometer, after the reviewed source-quality exclusions. {copies.length ? `${and(copies.map((c) => `${shortRace(c.city)} ${c.year}`))} ${copies.length > 1 ? 'are' : 'is'} also left out, because ${copies.length > 1 ? 'their' : 'its'} records duplicate the ${copies[0].city} ${copies[0].duplicate_of} field. ` : ''}Counts are race finishes, not unique runners. Associations describe what went together; they do not explain why.</p>
     {stories.map((story) => {
       const data = readInsight<StoryFile>(story.file);
       const notes = storyNotes(story.file, story.slug);

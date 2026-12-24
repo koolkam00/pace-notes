@@ -1,4 +1,5 @@
 import type { CourseGoalRow } from '@/lib/tools/data';
+import { byRace, shortRace } from '@/lib/race-names';
 
 /*
  * The planner's course strip (components/tools/RacePlan.tsx GoalStrip): what it plots and where its names stand. A module
@@ -14,7 +15,7 @@ import type { CourseGoalRow } from '@/lib/tools/data';
 export interface GoalSpread { rows: CourseGoalRow[]; top: number; others: { n: number; under: number; courses: number } | null }
 export function goalSpread(rows: CourseGoalRow[], listed: Iterable<string>, minutes: number, city: string | null): GoalSpread | null {
   const names = new Set(listed);
-  const at = rows.filter((r) => r.goal === minutes && names.has(r.city) && r.n >= 100).sort((a, b) => a.under - b.under || a.city.localeCompare(b.city));
+  const at = rows.filter((r) => r.goal === minutes && names.has(r.city) && r.n >= 100).sort((a, b) => a.under - b.under || byRace(a.city, b.city));
   if (at.length < 2) return null;
   const rest = city === null ? [] : at.filter((r) => r.city !== city);
   const n = rest.reduce((sum, r) => sum + r.n, 0);
@@ -45,7 +46,7 @@ const inside = ([a, z]: Box) => a >= -INSET && z <= LINE + INSET;
 /** The first way to hang a label that keeps it inside the strip. */
 export const stripSide = (x: number, text: string): StripSide => SIDES.find((s) => inside(stripBox(x, text, s))) ?? '';
 /** A course's name with its share, as the strip writes it. */
-export const stripText = (r: { city: string; under: number }) => `${r.city} ${Math.round(r.under * 100)}%`;
+export const stripText = (r: { city: string; under: number }) => `${shortRace(r.city)} ${Math.round(r.under * 100)}%`;
 
 /** A name over the strip's line; `up` when it stands a row higher, on a leader down to its dot. */
 export interface StripName { city: string; under: number; side: StripSide; up: boolean }

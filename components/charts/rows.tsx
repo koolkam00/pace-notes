@@ -100,8 +100,9 @@ export function Bars(s: BarsSpec, ctx: Ctx): Drawn {
   const rh = fitRows(n, top + 6, ctx);
   const bar = Math.round(rh * 0.56);
   // A label wider than the gutter's cap takes two lines, so it ends before its bar begins (December 19, 2026: "After a
-  // quicker 20–40K" ran under the bar of chart 53).
-  const CAP = 160;
+  // quicker 20–40K" ran under the bar of chart 53). 164 since December 24, 2026 (160 until then): "Marine Corps ’08–18" on chart 51 is 164 wide with
+  // its gap, and two lines of it touched the rows either side.
+  const CAP = 164;
   const labels = s.rows.map((r) => (tw(r.label, T.label) + 12 > CAP ? wrap(r.label, CAP - 12).slice(0, 2) : [r.label]));
   const lw = labelGutter(labels.flat(), CAP);
   const texts = s.rows.map((r) => valueText(r.value, s.fmt, ctx));

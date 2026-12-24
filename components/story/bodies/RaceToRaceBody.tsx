@@ -8,6 +8,7 @@ import Values from '@/components/ui/Values';
 import IntervalRows, { type IntervalRow } from '@/components/linked/IntervalRows';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { Beat, Say, StoryHero, StoryPage } from '../StoryPage';
+import { shortRace } from '@/lib/race-names';
 
 const LINKED_HREF = '/methodology#linked-records';
 const WORDS = { faster: 'Faster', slower: 'Slower', about_the_same: 'About the same' } as const;
@@ -31,7 +32,7 @@ export default function RaceToRaceBody() {
   // Marathon has no reading here), so it never reads as the whole label (re-review m5, November 20, 2026).
   // A word joiner after the dash keeps the span on one line.
   const span = ([a, b]: [number, number]) => (a === b ? String(a) : `${a}–\u2060${b}`);
-  const name = (x: (typeof readings)[number]) => (x.series ? `${x.label} · ${x.series}, ${span(x.row.years)}` : x.label);
+  const name = (x: (typeof readings)[number]) => (x.series ? `${x.label} · ${x.series}, ${span(x.row.years)}` : shortRace(x.label));
   const rows: IntervalRow[] = [...road, ...trail].map((x) => {
     const r = x.row;
     return {

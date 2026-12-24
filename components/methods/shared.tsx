@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { byRace, shortRace, theRace } from '@/lib/race-names';
 
 /**
  * Shared pieces of the Methods & sources page (/methodology). Since October 16, 2026 every method, definition, data
@@ -22,6 +23,8 @@ export const n = (value: number) => new Intl.NumberFormat('en-US').format(value)
 export const pctText = (share: number, digits = 1) => `${(share * 100).toFixed(digits)}%`;
 export const and = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 export const day = (iso: string) => new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+/** The races of a list in a sentence, A to Z by the name each is known by (lib/race-names.ts). */
+export const raceList = (cities: readonly string[]) => and([...cities].sort(byRace).map(theRace));
 /** "Madrid 2013–2018, New York 2006–2007 and Prague 2016–2019": editions grouped by city, runs of years joined. */
 export function editionList(editions: readonly { city: string; year: number }[]): string {
   const byCity = new Map<string, number[]>();
@@ -35,7 +38,7 @@ export function editionList(editions: readonly { city: string; year: number }[])
       runs.push(j > i ? `${sorted[i]}–${sorted[j]}` : String(sorted[i]));
       i = j + 1;
     }
-    return `${city} ${and(runs)}`;
+    return `${shortRace(city)} ${and(runs)}`;
   }));
 }
 

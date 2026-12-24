@@ -10,6 +10,7 @@ import type { CheckpointData, CheckpointRow, CityData } from './personalized-typ
 import { readInsight } from './insights-server';
 import type { CourseGeometry } from './insights';
 import { againstAverage, againstElsewhere, terrainReading, underWater } from './terrain-reading';
+import { byRace } from '@/lib/race-names';
 
 const TABLES = path.join(process.cwd(), 'public/data/packs/ext_personalized_guide/tables');
 const cities = new Map<string, CityData>();
@@ -18,16 +19,17 @@ let checkpoints: CheckpointData | null = null;
 function summary() {
   const value = getPersonalSummary();
   if (!value) throw new Error('The analysis summary is missing.');
-  return value;
+  // The pickers list the courses A to Z by the name each is known by; "All courses" stays first.
+  return { ...value, cities: [...value.cities].sort((a, b) => byRace(a.city, b.city)) };
 }
 
 /**
- * The courses an explorer offers, in their own order: All courses and the courses with published comparisons, the
- * course pages' list. The all-finisher and fast-start files also hold courses that have no page (Melbourne, Tokyo…).
+ * The courses an explorer offers, A to Z by the name each is known by: All courses and the courses with published
+ * comparisons, the course pages' list. The all-finisher and fast-start files also hold courses that have no page (Melbourne, Tokyo…).
  */
 export function publishedCourses(cities: string[]): string[] {
   const keep = new Set(summary().cities.map((row) => row.city));
-  return cities.filter((city) => keep.has(city));
+  return cities.filter((city) => keep.has(city)).sort(byRace);
 }
 
 /** One course's comparison file (or All courses), read once per build. */

@@ -16,6 +16,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const NAMES = require('./lib/race-names.cjs');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 const Module = require('node:module');
@@ -183,7 +184,8 @@ for (const scope of index.scopes) {
       const want = held || slow ? [held && ['held', held], slow && ['slowdown', slow]].filter(Boolean) : [['all', all]];
       assert.deepEqual(c.groups.map((g) => [g.key, g.n, g.ed, g.at20, g.finish]), want.map(([key, cell]) => [key, cell.n, cell.ed, cell.at20, cell.finish]), 'the groups shown, each with 100 finishes');
       for (const g of c.groups) assert.ok(g.n >= 100, 'no group under 100 finishes');
-      assert.match(c.label, scope.slug === 'all' ? / on all courses/ : new RegExp(` in ${scope.city}`)); if (gender !== 'all') assert.match(c.label, new RegExp(`recorded as ${gender}$`));
+      // 2026-12-24: the marathon keyed "Washington" is shown as the Marine Corps Marathon (the owner's decision of that day).
+      assert.match(c.label, scope.slug === 'all' ? / on all courses/ : new RegExp(scope.city === NAMES.MCM ? ` at ${NAMES.the(scope.city)}` : ` in ${scope.city}`)); if (gender !== 'all') assert.match(c.label, new RegExp(`recorded as ${gender}$`));
       compared += 1;
       // The card shows each data block with its label and finishes; no "you", no record, no method copy.
       if (shown < 40) {
