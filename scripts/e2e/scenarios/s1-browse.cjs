@@ -709,6 +709,13 @@ async function methodsDeepLink(h) {
     h.check(`from ${from}, ${href} opens both folds around it and shows the topic just under the header`,
       state.folds.length >= 2 && state.folds.every(Boolean) && state.top !== null && state.top >= state.header - 1 && state.top < state.vh / 2, state);
   }
+  // From a link on the page itself, where the browser opens the folds before the page hears of it (December 24, 2026).
+  await page.goto(SITE + '/methodology#totals', { waitUntil: 'load' });
+  await page.waitForTimeout(1200);
+  await page.locator('#totals a[href="#tools-data"], details:has(#totals) a[href="#tools-data"]').first().click();
+  await page.waitForTimeout(1200);
+  const at = await page.evaluate(() => ({ hash: location.hash, top: Math.round(document.getElementById('tools-data').getBoundingClientRect().top), vh: innerHeight }));
+  h.check('on /methodology, "what each tool counts" in #totals shows #tools-data near the top of the screen', at.hash === '#tools-data' && at.top >= 0 && at.top < at.vh / 2, at);
   await run.close();
 }
 

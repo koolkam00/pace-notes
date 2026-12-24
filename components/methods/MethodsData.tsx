@@ -17,6 +17,7 @@ import { halfManifest } from '@/lib/stories';
 import identity from '@/analysis/identity.json';
 import { getCohortManifest } from '@/lib/insights-server';
 import { raceFiles } from '@/lib/nuggets/core';
+import { toolBases } from './tool-bases';
 
 /** Part 1: what the data is, where it comes from and which records are analyzed. The files are under Downloads (Part 5). */
 export default function MethodsData() {
@@ -41,6 +42,7 @@ export default function MethodsData() {
   // The tool total, said beside the totals above only when its two edition screens account for the whole difference.
   const band = readInsight<{ cohort_n: number; screens: { start_offset: { finishes: number }[]; grid: { finishes: number }[] } }>('tools/pace-band.json');
   const tools = { n: band.cohort_n, whole: manifest.analysis_n - [...band.screens.start_offset, ...band.screens.grid].reduce((sum, e) => sum + e.finishes, 0) === band.cohort_n };
+  const bases = toolBases();
   const half = halfManifest();
   return <Part id="data" n={1} short="Data" title="Data" lead="Where the finishes come from, and which of them count.">
     {/* The two questions asked most come first (December 23, 2026). */}
@@ -83,9 +85,9 @@ export default function MethodsData() {
     <Topic id="totals" title="Why totals differ between pages">
       <CohortNote />
       <HalfTotalsLine />
-      {/* The half panels take their marathons from every eligible finish (#tools-data), so the tools' screened total is
-          given with that exception wherever the half data is in the build. */}
-      <p>Each page then applies its own screens, listed in its section below.{tools.whole ? <> The tools with Pace Notes data keep {n(tools.n)} of the {n(manifest.analysis_n)}: the editions without start delays or shifted mats{half?.files['tools/half-to-full.json'] ? <>, except the predictor’s half panel and the goal pages’ half line, whose marathons come from every eligible finish</> : null} (<a href="#tools-data">what the tool data includes</a>).</> : null}</p>
+      {/* Two totals here, every tool's own under #tools-data (December 24, 2026: this said every tool but the half panels
+          kept the screened finishes, and Compare your finish counts all of them). */}
+      <p>Each page then applies its own screens, listed in its section below.{tools.whole ? <> Compare your finish counts all {n(bases.eligible)} finishes. Most other tools with Pace Notes data keep the {n(tools.n)} in editions without start delays or shifted mats (<a href="#tools-data">what each tool counts</a>).</> : null}</p>
     </Topic>
 
     {/* The same count as Coverage (the race list's duplicate review), so the two never disagree (December 23, 2026: this

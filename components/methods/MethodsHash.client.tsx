@@ -16,6 +16,10 @@ import { useEffect } from 'react';
  * first comes before that rendering, the second after it); the mark is then removed, so the reader's own toggles
  * animate. The scroll also comes after the router's own.
  *
+ * Every fold around the target is marked, open or not: following a link to an #id, the browser itself opens the closed
+ * folds around it before `hashchange`, so they were found open, still 0 px tall, and the page stayed where it was or ran
+ * past the topic (December 24, 2026: "what each tool counts" in #totals opened the tools and never moved to them).
+ *
  * Before a link on the page is followed, --tabs-land says whether the phone's header will stand over the place it lands
  * on (methodology.css): a jump up brings the header back, a jump down sends it away, and with less motion it never leaves.
  */
@@ -32,7 +36,7 @@ export default function MethodsHash() {
       cancelAnimationFrame(frame);
       settle();
       for (let node: Element | null = target; node; node = node.parentElement) {
-        if (node instanceof HTMLDetailsElement && !node.open) { node.dataset.landing = ''; node.open = true; landing.push(node); }
+        if (node instanceof HTMLDetailsElement) { node.dataset.landing = ''; node.open = true; landing.push(node); }
       }
       const show = () => { target.scrollIntoView({ block: 'start' }); settle(); };
       if (landing.length) frame = requestAnimationFrame(() => { frame = requestAnimationFrame(show); });

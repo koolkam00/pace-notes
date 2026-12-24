@@ -349,6 +349,16 @@ The builders are `analysis/insights_tool_*.py`, run by `analysis/build_insights.
 
 This is the final-kick cohort: **3,969,532 finishes in 184 editions** under `pace-notes-marathon-half-20261113-1113` (`cohort_n` and `editions` in each tool file, read on November 19, 2026; 3,954,255 finishes in 198 editions under `private-export-20261021-1050`). The builders read the marathon cohort (`analysis/marathon-cohort`) through `insights_data.read_finishes`, and weather and route sections through `insights_courses.edition_context`, as the stories do ([stories](STORIES.md#cohorts-and-screens)). The published tool files are authoritative; any other count on this page carries its release or date. Every published group has at least 100 finishes. Counts are finishes, not runners.
 
+**What each tool counts** (December 24, 2026; `/methodology#tools-data` lists it, `components/methods/tool-bases.ts` reads it and stops the build when a file differs, and `verify-tools` recounts it from the marathon cohort against the built page; figures under `pace-notes-marathon-half-20261113-1113`). Until then `/methodology` said "the tools use the 3.97 million" and that every tool but the half panels kept the 3,969,532, which was untrue of Compare your finish.
+
+| Tool or panel | Finishes |
+| --- | --- |
+| Plan a race, pace band, course chooser, race-day projector, the predictor's 20 km panel, the split check's comparison, the goal pages' finishes just under the goal | 3,969,532 (184 editions) |
+| Weather match | 3,801,067 (the 172 of those editions with a valid weather row) |
+| The split check's pacing-type share | 3,985,641 (the pacing-types story's cohort, which keeps the shifted-mat editions) |
+| Compare your finish; the goal pages' count of finishes in the minute before the goal | 4,124,026 (every eligible finish) |
+| The predictor's half panel and the goal pages' half line; the half pace chart's panel | their own bases ([half marathons](HALF_MARATHON.md)) |
+
 | Family | Builder | Files | Content |
 | --- | --- | --- | --- |
 | `tool-projector` | `insights_tool_projector.py` | `tools/projector.json` + `tools/projector/{scope}/{km}.json` | For each 5 km mat, finishes are grouped by projected even-pace finish (elapsed × 42.195 / mat) in 2-minute bands. Variants: all finishes; recorded men and women (All courses only); latest 5 km faster / similar / slower than the average so far (±2%, from 10 km). Each cell has 19 finish percentiles (5th–95th), the 10th/50th/90th elapsed time at every later mat, the median remaining pace, and sustained-slowdown shares split into already recorded and after this mat. |

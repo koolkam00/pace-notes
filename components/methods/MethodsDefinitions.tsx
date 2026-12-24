@@ -11,6 +11,7 @@ import { getStudyFigures } from '@/lib/study-figures';
 import { EVIDENCE_LABEL, EVIDENCE_TEXT, TOOLS, type ToolEvidence } from '@/lib/tools/registry';
 import { SLOWDOWN_CITATION, SLOWDOWN_DEFINITION } from '@/lib/tools/splits';
 import { Definition, Part, and, dataHref, n, pctText } from './shared';
+import { halfManifest } from '@/lib/stories';
 import { HalfEvidenceLines, HalfMultipleDefinition } from './MethodsHalf';
 import MethodsTiers from './MethodsTiers';
 
@@ -46,9 +47,10 @@ export default function MethodsDefinitions() {
   const toolCohort = getInsightsManifest().files['tools/projector.json'] ? readInsight<{ cohort_n: number }>('tools/projector.json').cohort_n : NaN;
   const toolFinishes = Number.isFinite(toolCohort) ? `${(toolCohort / 1e6).toFixed(2)} million` : 'the';
   // The data badge says one total with its subset (round 4: "3.71 million" alone beside the site's 3.9 million read as two
-  // totals): the eligible finishes, then the tools' share of them, both read from the release.
+  // totals), and which tools count which (December 24, 2026: it said "the tools use the 3.97 million", while Compare your
+  // finish counts every one). What each tool counts is listed once, under #tools-data.
   const dataText = Number.isFinite(toolCohort)
-    ? `Observed from the ${finishesM()} million eligible finishes; the tools use the ${toolFinishes} without start delays or shifted mats. Descriptive, never a personal probability.`
+    ? `Observed finishes: all ${finishesM()} million eligible ones in Compare your finish, and the ${toolFinishes} without start delays or shifted mats in most other tools. Descriptive, never a personal probability.`
     : EVIDENCE_TEXT.data.replace('{finishes}', toolFinishes);
   // Each figure repeats the definition as its first line; it is shown once, above.
   const figures = getStudyFigures().map((figure) => ({ ...figure, method: figure.method.filter((line) => line !== definitionText) }));
@@ -71,6 +73,8 @@ export default function MethodsDefinitions() {
   const manifest = getInsightsManifest();
   const shown = TOOLS.filter((tool) => !tool.file || manifest.files[tool.file]);
   const kinds: ToolEvidence[] = ['data', 'research', 'official'];
+  // The pages outside the registry that carry the data badge (docs/TOOLS.md).
+  const unregistered = ['Compare your finish', 'the marathon pace goal pages', ...(halfManifest() ? ['the half marathon pace chart'] : [])];
 
   return <Part id="definitions" n={2} short="Definitions" title="Definitions" lead="The words every page uses, each with its rule.">
     <Definition id="sustained-slowdown" term="Sustained slowdown"
@@ -117,7 +121,7 @@ export default function MethodsDefinitions() {
       instrument={<dl className="methods-badges">
         {kinds.map((kind) => <div key={kind}><dt><EvidenceTag kind={kind} link={false} /></dt><dd>{kind === 'data' ? dataText : EVIDENCE_TEXT[kind].replace('{finishes}', toolFinishes)}</dd></div>)}
       </dl>}>
-      {kinds.map((kind) => <p key={kind}><strong>{EVIDENCE_LABEL[kind]}.</strong> {kind === 'data' ? 'Every share is an observed share of complete finishes, not a forecast for any one runner.' : kind === 'research' ? 'Shown as ranges where studies differ, or as one cited method where a tool needs a single plan (the terrain splits); each method on its own, and kept apart from Pace Notes results.' : 'Kept apart from the data.'} Used by {and(shown.filter((tool) => tool.evidence.includes(kind)).map((tool) => tool.title))}.</p>)}
+      {kinds.map((kind) => <p key={kind}><strong>{EVIDENCE_LABEL[kind]}.</strong> {kind === 'data' ? 'Every share is an observed share of complete finishes, not a forecast for any one runner.' : kind === 'research' ? 'Shown as ranges where studies differ, or as one cited method where a tool needs a single plan (the terrain splits); each method on its own, and kept apart from Pace Notes results.' : 'Kept apart from the data.'} Used by {and([...shown.filter((tool) => tool.evidence.includes(kind)).map((tool) => tool.title), ...(kind === 'data' ? unregistered : [])])}.{kind === 'data' ? <> Each counts its own finishes: <a href="#tools-data">what each tool counts</a>.</> : null}</p>)}
       <p>Plain calculations from your own inputs carry no badge: even-pace splits and mile rows, pace charts, unit conversion and targets. They come straight from what you type and are not observations.</p>
       <HalfEvidenceLines />
       <p>The race report and the course pages use the same badges. On the race report, Published research marks the published sustained-slowdown definition. A plan is worked out from your own goal. Where a course has <a href="#tools-terrain">terrain splits</a>, the band spreads that goal over the corrected route with one published grade curve, so it carries the Published research badge; the finishes near your goal, as they ran, carry the Pace Notes data badge in their own panel. The two are never one figure.</p>

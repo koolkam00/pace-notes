@@ -1727,8 +1727,50 @@ assert.equal(qualifying.ageOn('2000-02-29', '2027-02-28'), 26); assert.equal(qua
     // The registry types no figure: /methodology fills {finishes} with the cohort from this file.
     assert.ok(registry.EVIDENCE_TEXT.data.includes('{finishes}') && !/\d million/.test(registry.EVIDENCE_TEXT.data), 'Evidence text leaves the tool cohort to the data');
     const built = path.join(__dirname, '..', 'out/methodology.html');
-    // One total with its subset (round 4): the eligible finishes, then the tool cohort within them.
-    if (fs.existsSync(built)) assert.ok(fs.readFileSync(built, 'utf8').includes(`the tools use the ${(n / 1e6).toFixed(2)} million without start delays or shifted mats`), 'The built /methodology quotes the tool cohort as a subset of the eligible finishes');
+    // What each tool with the data badge counts, recounted from the marathon cohort's editions and the files the tools
+    // read (December 24, 2026: the badge's definition said "the tools use the 3.97 million" and #totals said the same,
+    // while Compare your finish counts every eligible finish and the weather match fewer; the one string checked here
+    // until then was that sentence). The built page must state each total, and only the true one.
+    const data = path.join(__dirname, '..', 'public/data');
+    const read = (rel) => JSON.parse(fs.readFileSync(path.join(data, rel), 'utf8'));
+    const counted = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'analysis/marathon-cohort/manifest.json'), 'utf8')).editions.filter((e) => e.use === 'counted');
+    const key = (e) => `${e.city} ${e.year}`, sum = (list, field) => list.reduce((total, e) => total + e[field], 0);
+    const size = new Map(counted.map((e) => [key(e), e.eligible]));
+    const band = read('insights/tools/pace-band.json'), weather = read('insights/tools/weather-match.json'), compare = read('compare/all.json');
+    const without = (...lists) => { const out = new Set(lists.flat().map(key)); return counted.filter((e) => !out.has(key(e))); };
+    const all = sum(counted, 'eligible');
+    const shared = without(band.screens.start_offset, band.screens.grid), mornings = without(band.screens.start_offset, band.screens.grid, weather.excluded);
+    const screened = sum(shared, 'eligible'), types = sum(without(band.screens.start_offset), 'eligible');
+    for (const file of ['pace-band', 'course-goal', 'projector', 'weather-match']) assert.equal(read(`insights/tools/${file}.json`).cohort_n, screened, `${file}.json counts the finishes without start delays or shifted mats`);
+    assert.equal(band.scopes.find((s) => s.slug === 'all').finishes, screened, 'the pace band’s All-courses scope is the screened finishes');
+    assert.deepEqual(weather.editions.map(key).sort(), mornings.map(key).sort(), 'the weather match uses the screened editions with a weather row');
+    for (const e of weather.editions) assert.equal(e.finishes, size.get(key(e)), `weather match: ${key(e)}`);
+    assert.equal(read('insights/archetypes.json').cohort_n, types, 'the pacing-type shares leave out the start-delay editions only');
+    assert.deepEqual([compare.counts[0][0], compare.groups['all.all'].n], [all, all], 'Compare your finish counts every eligible finish');
+    assert.equal(compare.groups['all.all'].bins.reduce((a, b) => a + b, compare.groups['all.all'].after), all, 'and its minutes add up to them');
+    assert.equal(read('insights/finish-times.json').analysis_n, all, 'the goal pages’ minute-before count reads every eligible finish');
+    checks += 9;
+    if (fs.existsSync(built)) {
+      const text = fs.readFileSync(built, 'utf8').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<li[^>]*>/g, '\n').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, '');
+      const c = (v) => v.toLocaleString('en-US'), m = (v, d) => (v / 1e6).toFixed(d);
+      for (const sentence of [
+        `Observed finishes: all ${m(all, 1)} million eligible ones in Compare your finish, and the ${m(screened, 2)} million without start delays or shifted mats in most other tools.`,
+        `Compare your finish counts all ${c(all)} finishes. Most other tools with Pace Notes data keep the ${c(screened)} in editions without start delays or shifted mats`,
+        `Most of their groups draw on ${c(screened)} of the ${c(all)} eligible finishes: those in ${shared.length} of the ${counted.length} race editions. The other ${counted.length - shared.length} editions (${c(all - screened)} finishes) are left out.`,
+        `${c(screened)} finishes. Plan a race, the pace band, the course chooser, the race-day projector, the predictor’s 20 km panel, the split check’s comparison and the goal pages’ finishes just under the goal.`,
+        `${c(sum(mornings, 'eligible'))} finishes. The weather match, which also needs a valid weather row: ${mornings.length} of those editions, without `,
+        `${c(types)} finishes. The split check’s pacing-type share, from the pacing-types story`,
+        `All ${c(all)} finishes. Compare your finish, and the goal pages’ count of finishes in the minute before the goal.`,
+      ]) { assert.ok(text.includes(sentence), `The built /methodology says "${sentence}"`); checks++; }
+      if (fs.existsSync(path.join(data, 'half/pacing.json'))) {
+        const field = read('half/field.json').cohort, pacing = read('half/pacing.json').overall.n;
+        assert.ok(text.includes(`The half marathon’s finish times start from ${c(field.finishes)} half finishes in ${c(field.editions)} verified results, and how halves are paced from ${c(pacing)} usable results with a 10 km time;`), 'The built /methodology gives the half’s two totals'); checks++;
+      }
+      assert.doesNotMatch(text, /\bthe tools use the\b|\b[Tt]he tools with Pace Notes data keep\b|\bseven tools\b/, 'No sentence gives every tool one total'); checks++;
+      // Every tool in the registry with the data badge has a place in the list, by its title.
+      const list = text.slice(text.indexOf('What each tool counts:'), text.indexOf('Groups with fewer than 100 finishes'));
+      for (const t of registry.TOOLS.filter((x) => x.evidence.includes('data'))) { assert.ok(list.toLowerCase().includes(t.title.toLowerCase().replace('finish-time ', '')), `#tools-data says what ${t.title} counts`); checks++; }
+    }
     checks++;
   }
   const slugs = registry.TOOLS.map((t) => t.slug);
@@ -1814,7 +1856,6 @@ if (fs.existsSync(path.join(__dirname, '..', 'public/data/insights/manifest.json
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   const registry = require('../lib/tools/registry.ts');
-  const { countWord } = require('../lib/stories.ts');
   const cohortNote = require('../components/CohortNote.tsx');
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/data/insights/manifest.json'), 'utf8'));
   const shown = registry.TOOLS.filter((t) => !t.file || manifest.files[t.file]);
@@ -1822,8 +1863,11 @@ if (fs.existsSync(path.join(__dirname, '..', 'public/data/insights/manifest.json
   const otherTools = shown.filter((t) => !t.evidence.includes('data'));
   const render = () => renderToStaticMarkup(React.createElement(cohortNote.default)).replace(/<[^>]+>/g, '');
   const note = render();
-  const dataPhrase = `the ${countWord(dataTools.length)} tools that use ${registry.EVIDENCE_LABEL.data}`;
-  assert.ok(dataTools.length > 1 && note.includes(dataPhrase), `The cohort note names the ${dataTools.length} data tools: ${note}`);
+  // 2026-12-24: the phrase carries no number. "The seven tools" counted the registry's, and Compare your finish, outside
+  // it, is an eighth that starts from the same finishes; what each tool counts is recounted above.
+  const dataPhrase = `the tools that use ${registry.EVIDENCE_LABEL.data}`;
+  assert.ok(dataTools.length > 1 && note.includes(dataPhrase), `The cohort note names the data tools: ${note}`);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/data/compare/index.json'), 'utf8')).analysis_n, manifest.analysis_n, 'Compare your finish starts from the same finishes');
   assert.equal(note.match(/\btools?\b/g).length, 1, `"tools" only in "${dataPhrase}": ${note}`);
   assert.doesNotMatch(note, /every page|every tool|all (?:the )?tools/i, 'No claim that every page or tool starts from the finishes');
   for (const t of otherTools) {

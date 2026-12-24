@@ -36,18 +36,20 @@ function toolsByEvidence() {
 }
 
 /**
- * What starts from the screened total: the stories, the course pages and "the seven tools that use Pace Notes data".
+ * What starts from the screened total: the stories, the course pages and "the tools that use Pace Notes data", with no
+ * number (December 24, 2026: "the seven tools" counted the registry's, and Compare your finish is an eighth that starts
+ * from the same total; what each tool counts is listed under /methodology#tools-data).
  * With the half story in the build they are "the marathon stories": that one starts from half and marathon pairs, which
  * the half line under this note names.
  */
 function screenedList(data: ToolDefinition[]): string[] {
-  const tools = `the ${countWord(data.length) ?? data.length} ${data.length === 1 ? 'tool that uses' : 'tools that use'} ${EVIDENCE_LABEL.data}`;
+  const tools = `the tools that use ${EVIDENCE_LABEL.data}`;
   const stories = STORIES.some((s) => s.source === 'half' && storyPublished(s)) ? 'the marathon stories' : 'the stories';
   return [stories, 'the course pages', ...(data.length ? [tools] : [])];
 }
 
 /**
- * "the stories, the course pages and the seven tools that use Pace Notes data", the list the note opens with, for any
+ * "the stories, the course pages and the tools that use Pace Notes data", the list the note opens with, for any
  * page that names what starts from the screened finishes (verify-tools checks it). Tools without that badge are not in it.
  */
 export const screenedPages = () => and(screenedList(toolsByEvidence().data));
