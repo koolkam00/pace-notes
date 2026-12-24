@@ -359,8 +359,19 @@ input or an audit script changes, and review the notes when its list moves; run 
   Marathon"; `raceDisplayName`, `lib/races-types.ts`, December 22, 2026). The data keeps the name as recorded.
 - Where a race's key states a state or a province and no city, the pages print the city from the reviewed table
   `analysis/race-places.json` (`placeOf`, `lib/races-server.ts`; December 22, 2026: Colfax, Kentucky Derby Festival,
-  Manitoba, Philadelphia, St. George). Each entry names its evidence: a published half race of the same place, or the
+  Manitoba, Philadelphia, St. George; December 24, 2026: Washington, DC, for the Marine Corps Marathon). Each entry names its evidence: a published half race of the same place, or the
   page read. The registry, the directory and the race files keep the key's own place. `verify-races` checks the table.
+- One key is not its race's name: "Washington" is the Marine Corps Marathon (owner decision of December 24, 2026).
+  `lib/race-names.ts` names it, and every page, card and label takes the name from there: "Marine Corps" beside cities,
+  "Marine Corps Marathon" in a sentence or as a full name; lists sort by the name shown. The key stays in the data files,
+  the analytics allowlist, `/courses/washington` and `?race=Washington`. The finder's search also reads the words
+  "MCM", "Washington" and "DC" for it (`raceSearchWords`) and prints its place as Washington, DC (`race-places.json`).
+  Its forms: `shortRace` beside other cities in a list, an axis, a chip or a picker ("Marine Corps"); `displayCity` the
+  same, with New York as New York City; `raceNoun` before a noun ("the median Marine Corps Marathon finish") and for a
+  full name the data wrote; `theRace` and `TheRace` as a subject or an object; `inRace` where a city takes "in" ("at the
+  Marine Corps Marathon"); `shortLabel` for a label that opens on the key ("Marine Corps 2008"); `byRace` sorts by the
+  name shown. The file is copied into every tool's script, so it stays short ([first-load budgets](OPERATIONS.md#first-load-budgets-s8)).
+  `scripts/verify-race-names.cjs` fails on any slot that shows the key; other places called Washington are listed there.
 - An edition whose review is `copy` is not an edition of the race on a page: show the rows whose review is `none`
   or `possible_duplicate`. A race under `left_out` is not listed.
 - An alias is matched by the search and never displayed. The search must fold accents itself.

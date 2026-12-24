@@ -13,6 +13,7 @@ import ByUnits from '@/components/ui/ByUnits.client';
 import RacePicker from '@/components/linked/RacePicker.client';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { Beat, Say, StoryHero, StoryPage } from '../StoryPage';
+import { byRace, raceNoun, shortRace, theRace } from '@/lib/race-names';
 
 const LINKED_HREF = '/methodology#linked-records';
 const REVIEW_HREF = '/methodology#linked-reviews';
@@ -44,7 +45,7 @@ export default function FastSlowYearsBody() {
 
   // The races a reader can pick: those with at least one readable year, in label order; the page opens on
   // the race with the most years in the file, the one its headline names (yearsOpeningRace).
-  const labels = Object.keys(editions.races).sort((a, b) => a.localeCompare(b, 'en'));
+  const labels = Object.keys(editions.races).sort(byRace);
   const pickable = labels.filter((l) => readable(editions.races[l]).length > 0);
   const initial = yearsOpeningRace(editions.races);
 
@@ -72,7 +73,7 @@ export default function FastSlowYearsBody() {
         <YearStrip editions={points} selected={latest} valueDomain={[lo, hi]} average={0} averageLabel="Its other years" averageOnLine base={0} signal grid={grid}
           hollow={uncalled} hollowKey={NOT_CALLED} gaps="no reading" sideLabels={['Against its other years', 'On a 4:00 marathon']} height={190} heightMd={240}
           axisTitle="Slower years stand above the line, faster ones hang below"
-          label={`${label}: each year with a reading, for linked runners, against the race’s other years.`} />
+          label={`${raceNoun(label)}: each year with a reading, for linked runners, against the race’s other years.`} />
         {reviewed.length ? (
           <p className="linked-panel-note">{reviewed.map(({ year }) => year).join(', ')}: {inline(tierWords('held_for_review'))}, then released by a <Link href={REVIEW_HREF}>written review</Link>.</p>
         ) : null}
@@ -116,7 +117,7 @@ export default function FastSlowYearsBody() {
       const r = editions.races[p.label][p.year];
       return { p, dx: 100 * (p.slow / p.eligible - mx), dy: r.reading_pct, read: r.basis === 'chip_or_net' && r.verdict !== null };
     });
-  }).sort((a, b) => a.p.label.localeCompare(b.p.label, 'en') || a.p.year - b.p.year);
+  }).sort((a, b) => byRace(a.p.label, b.p.label) || a.p.year - b.p.year);
   const fx0 = Math.floor(Math.min(...fieldAll.map((d) => d.dx)) / 10) * 10, fx1 = Math.ceil(Math.max(...fieldAll.map((d) => d.dx)) / 10) * 10;
   const fy0 = Math.min(-2, Math.floor(Math.min(...fieldAll.map((d) => d.dy)))), fy1 = Math.max(2, Math.ceil(Math.max(...fieldAll.map((d) => d.dy))));
   const fxTicks = [] as { value: number; label: string }[];
@@ -126,7 +127,7 @@ export default function FastSlowYearsBody() {
     const ordered = [...fieldAll.filter((d) => d.p.label !== race), ...fieldAll.filter((d) => d.p.label === race)];
     const points: ScatterPoint[] = ordered.map(({ p, dx, dy, read }) => ({
       id: `${p.label}|${p.series ?? ''}|${p.year}`, x: dx, y: dy, label: String(p.year), inPair: p.label === race,
-      key: `${p.series ?? p.label} ${p.year}`, value: read ? yearWords(dy).size : NOT_CALLED,
+      key: `${p.series ?? shortRace(p.label)} ${p.year}`, value: read ? yearWords(dy).size : NOT_CALLED,
     }));
     return (
       <div key={race ?? 'all'} data-race={race ?? ''} {...(race ? {} : { 'data-race-default': '' })}
@@ -134,16 +135,16 @@ export default function FastSlowYearsBody() {
         <Scatter points={points} xDomain={[fx0, fx1]} yDomain={[fy0, fy1]} pairLine={false} labelAll={false} group
           xTicks={fxTicks} yTicks={[{ value: fy1, label: `${signedPct(fy1, 0)} slower` }, { value: 0, label: '0%' }, { value: fy0, label: `${signedPct(fy0, 0)} faster` }]}
           axisTitle={{ start: 'Fewer sustained slowdowns than usual (points)', end: 'More' }}
-          keys={race ? [{ label: race, mark: 'dot', tone: 'ink' }, { label: 'Other races', mark: 'dot', tone: 'quiet' }] : undefined}
+          keys={race ? [{ label: shortRace(race), mark: 'dot', tone: 'ink' }, { label: 'Other races', mark: 'dot', tone: 'quiet' }] : undefined}
           side={[{ label: 'Whole field', values: ordered.map(({ dx }) => `${signedPoints(dx).replace(/^[+−]/, '')}${Number(dx.toFixed(1)) === 0 ? '' : dx > 0 ? ' more' : ' fewer'}`), after: ' sustained slowdowns than usual in the whole field' }]}
           prompt="Choose a year to read it."
-          label={`Every counted year of ${count(new Set(fieldAll.map((d) => d.p.label)).size)} races${race ? `, ${race} marked` : ''}: linked runners’ reading against the whole field’s sustained-slowdown share that year, each against its own race’s usual.`} />
+          label={`Every counted year of ${count(new Set(fieldAll.map((d) => d.p.label)).size)} races${race ? `, ${theRace(race)} marked` : ''}: linked runners’ reading against the whole field’s sustained-slowdown share that year, each against its own race’s usual.`} />
         {race ? null : <p className="linked-panel-note">No year of the race picked above is in this check: every race is drawn unmarked.</p>}
       </div>
     );
   };
 
-  const all = labels.flatMap((l) => readable(editions.races[l]).map(({ year, r }) => [l, String(year), signedPct(r.reading_pct), `${signedPct(r.lo_pct)} to ${signedPct(r.hi_pct)}`, WORDS[r.verdict!]]));
+  const all = labels.flatMap((l) => readable(editions.races[l]).map(({ year, r }) => [shortRace(l), String(year), signedPct(r.reading_pct), `${signedPct(r.lo_pct)} to ${signedPct(r.hi_pct)}`, WORDS[r.verdict!]]));
 
   return (
     <StoryPage path={YEARS_PATH} numbers={[
@@ -159,7 +160,7 @@ export default function FastSlowYearsBody() {
       <StoryHero path={YEARS_PATH} title={story.heading ?? story.title} stacked fallback={!size.guard}
         dek={size.guard ? linkedOnce(size.headline as string) : linkedOnce(size.fallback as string)}
         instrument={(
-          <RacePicker label="Pick your race" initial={initial} follow={['field-panels']} options={pickable.map((l) => ({ value: l, label: l }))}>
+          <RacePicker label="Pick your race" initial={initial} follow={['field-panels']} options={pickable.map((l) => ({ value: l, label: shortRace(l) }))}>
             {pickable.map(panel)}
           </RacePicker>
         )}>

@@ -5,6 +5,7 @@ import { linear, pc } from '@/components/viz/scale';
 import { getNugget } from '@/lib/nuggets';
 import type { CoursePageData } from '@/lib/course-page';
 import { CourseSection, Fact, Said } from './Fact';
+import { inRace } from '@/lib/race-names';
 
 /**
  * "#pacing": the six pacing types, each a row with its glyph: this course's share (an ink dot) against the other
@@ -36,7 +37,7 @@ export default function CoursePacing({ page }: { page: CoursePageData }) {
       <figure className="viz viz-frame dumbbell course-types">
         <AxisTitle>Share of finishes with each pacing shape</AxisTitle>
         <p className="types-head" aria-hidden="true"><span className="is-here">{display}</span><span className="is-else">Elsewhere</span></p>
-        <ul className="dumbbell-rows" role="img" aria-label={`The six pacing types in ${display}, each against the other courses: ${archetypes.map((a, i) => `${a.name} ${Math.round(types.shares[i] * 100)}% against ${Math.round(elsewhere[i] * 100)}%`).join(', ')}`}>
+        <ul className="dumbbell-rows" role="img" aria-label={`The six pacing types ${inRace(display)}, each against the other courses: ${archetypes.map((a, i) => `${a.name} ${Math.round(types.shares[i] * 100)}% against ${Math.round(elsewhere[i] * 100)}%`).join(', ')}`}>
           {archetypes.map((a, i) => {
             const on = a.slug === named;
             if (!TYPE_LOOKS[a.slug]) throw new Error(`CoursePacing: no words for the pacing type ${a.slug}.`);

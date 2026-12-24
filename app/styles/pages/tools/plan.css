@@ -46,6 +46,8 @@
 .plan-headline-top p:first-child > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .plan-headline-top p:first-child > span:last-child { flex: none; }
 .plan-headline-top p:last-child { flex: none; }
+/* On the narrowest phones a name with no room beside "Average pace" sends it to a second line, and is never cut. */
+@media (max-width: 359.98px) { .plan-headline-top { flex-wrap: wrap; gap: 2px var(--s-3); } }
 .plan-headline-big { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 0; }
 .plan-headline-figure { font-family: var(--figure); font-size: 4.75rem; font-weight: 660; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
 /* The unit's two lines end on the figure's baseline: "per mile" over it, "5:41 per km" on it. */

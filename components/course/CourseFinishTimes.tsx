@@ -4,6 +4,7 @@ import { courseInstrument, finishMinute, type CoursePageData } from '@/lib/cours
 import EditionLine from './EditionLine';
 import { FINISHES_ALL_SPLITS } from '@/lib/nuggets/courses';
 import { CourseSection, Said } from './Fact';
+import { inRace } from '@/lib/race-names';
 
 /** Whether a course shows #finish-times: three or more editions whose medians spread a minute or more (course.times). */
 export const timesShown = (page: CoursePageData) => page.editions.length >= 3 && getNugget('course.times', { city: page.city }).guard;
@@ -37,7 +38,7 @@ export default function CourseFinishTimes({ page, top = false }: { page: CourseP
     <EditionLine points={editions.map((e) => ({ year: e.year, seconds: e.median_s, display: finishMinute(e.median_s), side: count(e.n) }))}
       selected={open} reading={Number.isFinite(accent) ? accent : undefined} averages={averages} from={Number.isFinite(other) && other !== open ? other : undefined} sideLabel={FINISHES_ALL_SPLITS.toLowerCase()}
       axisTitle="Median finish, each edition"
-      label={`Median finish in ${display}, edition by edition, ${first.year} to ${last.year}`} height={averages.length ? 164 : 140} heightMd={top ? 250 : averages.length ? 220 : 200} />
+      label={`Median finish ${inRace(display)}, edition by edition, ${first.year} to ${last.year}`} height={averages.length ? 164 : 140} heightMd={top ? 250 : averages.length ? 220 : 200} />
   );
   if (top) return (
     <div id="finish-times" tabIndex={-1} className="course-top-inst results-line" data-track-section="chapter-2">

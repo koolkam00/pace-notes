@@ -11,6 +11,7 @@ import { getNugget, plain, sentenceOf } from '@/lib/nuggets';
 import { count, hm, pct } from '@/lib/nuggets/format';
 import { courseSlug } from '@/lib/tools/links';
 import { finishMinute } from '@/lib/course-page';
+import { shortRace } from '@/lib/race-names';
 
 const PATH = '/finish-times';
 const at = (g: GroupSummary, p: number) => g.percentiles.find((x) => x.p === p)?.minute ?? null;
@@ -76,7 +77,7 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
         reading={2} />,
       <Values key="ft-eras" bare id="ft-eras" caption={`Change from ${eras.pre[0]}–${eras.pre[1]} to ${eras.post[0]}–${eras.post[1]}, by course`}
         columns={[{ key: 'c', label: 'Course', text: true }, { key: 'f', label: 'Front, 10th percentile' }, { key: 'b', label: 'Back, 90th percentile' }]}
-        rows={[...covered].sort((a, b) => change(a.p10) - change(b.p10)).map((c) => [c.city, signedMin(change(c.p10)), signedMin(change(c.p90))])} />,
+        rows={[...covered].sort((a, b) => change(a.p10) - change(b.p10)).map((c) => [shortRace(c.city), signedMin(change(c.p10)), signedMin(change(c.p90))])} />,
       <Values key="ft-races" bare id="ft-races" caption="Median finish by course" count={list.length}>
         <table className="table">
           <thead><tr><th scope="col" className="is-text">Course</th><th scope="col">Median finish</th><th scope="col">Editions</th><th scope="col">Finishes</th></tr></thead>
@@ -84,7 +85,7 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
             {[...list].sort((a, b) => a.median_s - b.median_s).map((c) => (
               <tr key={c.city}>
                 {/* A course links to its page where it has one (`pages`: three or more counted editions, or a kept course). */}
-                <th scope="row" className="is-text">{pages.includes(c.city) ? <Link href={`/courses/${courseSlug(c.city)}`}>{c.city}</Link> : c.city}</th>
+                <th scope="row" className="is-text">{pages.includes(c.city) ? <Link href={`/courses/${courseSlug(c.city)}`}>{shortRace(c.city)}</Link> : shortRace(c.city)}</th>
                 <td>{finishMinute(c.median_s)}</td><td>{c.editions}</td><td>{count(c.finishes)}</td>
               </tr>
             ))}
@@ -114,7 +115,7 @@ export default function FinishTimeSummary({ summary, courses, pages }: { summary
           labelled), so the beat never opens on an empty readout. Times floor to the minute, as the course pages read a
           clock: a median at 3:59:56 is "3:59", never a rounded "4:00". */}
       <Beat id="by-race" track="chapter-2" label="Course by course" title={byRace} dek="Each course’s median across its editions, three or more.">
-        <DotStrip items={drawn.map((c) => ({ id: c.city, label: c.city, value: c.median_s, display: finishMinute(c.median_s), detail: count(c.finishes) }))}
+        <DotStrip items={drawn.map((c) => ({ id: c.city, label: shortRace(c.city), value: c.median_s, display: finishMinute(c.median_s), detail: count(c.finishes) }))}
           domain={[t0, t1]} ticks={stripTicks} readoutKey="Finishes" readoutUnit="median finish" hint="Choose a dot to read its course." mdScale={1.4} headroom={32} namePicks signalEnds={byRace.guard}
           axisTitle="Median finish time, one dot for each course"
           label={`Median finish of ${drawn.length} courses with three or more editions, ranked; choose a dot to read it`} />

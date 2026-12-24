@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import release from '@/analysis/release.json';
 import catalog from '@/lib/charts/catalog.json';
 import { chartWords, highLinksReading, type ChartWords } from '@/lib/charts/registry';
+import { shortRace, shortLabel, theRace } from '@/lib/race-names';
 import type { CatalogItem, ChartFile, ChartsManifest } from '@/lib/charts/types';
 
 const ROOT = () => path.join(process.cwd(), 'public/data/charts');
@@ -35,6 +36,20 @@ export function getChartsManifest(): ChartsManifest {
 
 export const CATALOG = catalog as CatalogItem[];
 
+/**
+ * A chart's spec with its races named as the site names them (lib/race-names.ts): the file keeps the data's keys and its
+ * digest, and every label drawn, listed or read aloud from the spec is the race's name. Whole labels only ("Washington",
+ * "Washington 2008"), so no sentence is rewritten.
+ */
+function racesNamed<T>(spec: T): T {
+  if (typeof spec === 'string') return shortLabel(spec) as T;
+  if (Array.isArray(spec)) return spec.map(racesNamed) as T;
+  return spec && typeof spec === 'object' ? Object.fromEntries(Object.entries(spec).map(([k, v]) => [k, racesNamed(v)])) as T : spec;
+}
+
+/** The marathon keys inside a chart's method note, named: "Washington 2018" is an edition, "Washington" alone the race. */
+const methodNamed = (text: string) => text.replace(/\bWashington\b(?: (?=\d))?/g, (key) => (key.endsWith(' ') ? `${shortRace('Washington')} ` : theRace(key)));
+
 /** One verified chart file. */
 export function readChart(slug: string): ChartFile {
   const manifest = getChartsManifest();
@@ -42,7 +57,7 @@ export function readChart(slug: string): ChartFile {
   if (!manifest.files[name]) throw new Error(`Unknown chart data file: ${name}`);
   const value = JSON.parse(fs.readFileSync(path.join(ROOT(), name)).toString()) as ChartFile;
   if (value.release_tag !== manifest.release_tag || value.slug !== slug) throw new Error(`Chart data mismatch: ${name}`);
-  return value;
+  return { ...value, plot: racesNamed(value.plot), ...(value.method ? { method: methodNamed(value.method) } : {}) };
 }
 
 /**

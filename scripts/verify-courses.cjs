@@ -179,6 +179,8 @@ const weatherMatch = insight('tools/weather-match.json');
 // The marathon cohort's manifest: the edition index of the story data and of the runner context, and each edition's
 // counted finishes, tier and reviewed race date (the runner lookup's manifest until November 14, 2026).
 const cohortReader = require('./lib/cohort.cjs');
+// 2026-12-24: the marathon keyed "Washington" is shown as the Marine Corps Marathon (the owner's decision of that day), so its name is read from the verifiers' own list.
+const NAMES = require('./lib/race-names.cjs');
 const { policyEditions } = require('./lib/edition-policy.cjs');
 const COHORT_MANIFEST = path.join(cohortReader.ROOT, 'manifest.json');
 const cohortBytes = fs.readFileSync(COHORT_MANIFEST);
@@ -531,7 +533,7 @@ for (const city of CITIES) {
     slope: courses.weather.per_course_slopes.find((x) => x.city === city) ?? null,
     copies: copies.filter((c) => c.city === city),
     // The race's own name, without a sponsor's in front ("PZU Warsaw Marathon" is the Warsaw Marathon), as every course is titled.
-    race: ((route && route.race) || s.race || `${city} Marathon`).replace(/^PZU\s+/, ''),
+    race: ((route && route.race) || s.race || `${city} Marathon`).replace(/^PZU\s+/, '').replace(/^Washington Marathon$/, NAMES.noun(NAMES.MCM)),
     // A route profile at or below 0 m for 0.5 km or more where no polder explains it reads the water under a bridge
     // (New York, Dubai): the page draws no elevation and prints no climb from it.
     wet: !!route && !['Amsterdam', 'Rotterdam'].includes(city) && (() => { let run = 0; for (const m of route.elevation_m) { run = m <= 0 ? run + 1 : 0; if ((run - 1) * route.elevation_step_km >= 0.5) return true; } return false; })(),
@@ -799,7 +801,7 @@ if (html) {
     const main = /<main\b[\s\S]*<\/main>/.exec(body)?.[0] ?? '';
     const editions = LISTED.filter((e) => e.city === city).sort((a, b) => a.year - b.year);
     const named = cohort.editions.filter((e) => e.city === city && e.race).sort((a, b) => a.year - b.year).at(-1);
-    const race = ((named && named.race) || `${city} Marathon`).replace(/^PZU\s+/, '');
+    const race = ((named && named.race) || `${city} Marathon`).replace(/^PZU\s+/, '').replace(/^Washington Marathon$/, NAMES.noun(NAMES.MCM));
     const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)];
     check(h1.length === 1 && innerText(h1[0][1]) === race, where, `the H1 is not the race name "${race}"`);
     for (const m of body.matchAll(/<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/g)) check(textOf(m[2]).length > 0, where, `an empty <${m[1]}>`);
@@ -990,13 +992,13 @@ if (html) {
       const near = self?.deviation?.length === 9 ? courses.courses.filter((c) => c.city !== city && PAGE_CITIES.includes(c.city) && c.deviation?.length === 9 && c.editions >= 5)
         .map((c) => ({ c, d: Math.hypot(...c.deviation.map((v, i) => v - self.deviation[i])) })).sort((a, b) => a.d - b.d || a.c.city.localeCompare(b.c.city)).slice(0, 3).map((x) => x.c) : [];
       const doors = [...foot.matchAll(/<a\b([^>]*class="course-door"[^>]*)>([\s\S]*?)<\/a>/g)].map((m) => [attr(m[1], 'href'), textOf(m[2])]);
-      const wantDoors = [...near.map((c) => [`/courses/${slugOf(c.city)}`, c.city === 'New York' ? 'New York City' : c.city])];
+      const wantDoors = [...near.map((c) => [`/courses/${slugOf(c.city)}`, NAMES.display(c.city)])];
       {
         const all = [self, ...near].flatMap((c) => c?.curve ?? []), lo = Math.min(...all), hi = Math.max(...all);
         const pathOf = (c) => c.curve.map((v, i) => `${i ? 'L' : 'M'}${(2 + (i / 8) * 108).toFixed(1)} ${(2 + ((hi - v) / Math.max(1, hi - lo)) * 32).toFixed(1)}`).join('');
         const drawn = [...foot.matchAll(/<svg class="door-shape"[^>]*>([\s\S]*?)<\/svg>/g)].map((m) => [...m[1].matchAll(/ d="([^"]+)"/g)].map((d) => d[1]));
         check(JSON.stringify(drawn) === JSON.stringify(near.map((c) => [pathOf(self), pathOf(c)])), where, 'the doors\' pace lines are not the courses\' own, over this course\'s');
-        check(!near.length || textOf(foot).includes(`In grey, ${city === 'New York' ? 'New York City' : city}.`), where, 'the doors\' grey line is not named');
+        check(!near.length || textOf(foot).includes(`In grey, ${NAMES.the(city)}.`), where, 'the doors\' grey line is not named');
       }
       check(JSON.stringify(doors) === JSON.stringify(wantDoors), where, `the foot's doors ${JSON.stringify(doors)} are not ${JSON.stringify(wantDoors)}`);
       check(/<a\b[^>]*href="\/courses"[^>]*class="chapter-prev"|<a\b[^>]*class="chapter-prev"[^>]*href="\/courses"/.test(foot), where, 'the foot has no way back to every course');
@@ -1365,7 +1367,7 @@ if (html) {
         const pacing = sectionOf(body, 'pacing');
         if (pacing) {
           const head = [...(/<p class="types-head"[^>]*>([\s\S]*?)<\/p>/.exec(pacing)?.[1] ?? '').matchAll(/<span[^>]*>([^<]*)<\/span>/g)].map((m) => decode(m[1]));
-          check(JSON.stringify(head) === JSON.stringify([city === 'New York' ? 'New York City' : city, 'Elsewhere']), where, `the pacing columns are named ${head}`);
+          check(JSON.stringify(head) === JSON.stringify([NAMES.display(city), 'Elsewhere']), where, `the pacing columns are named ${head}`);
           check(/<p class="frame-axis-title">Share of finishes with each pacing shape<\/p>/.test(pacing), where, 'the pacing rows have no axis title');
           const rows = [...pacing.matchAll(/<li\b[\s\S]*?<\/li>/g)].map((m) => m[0]);
           check(rows.length === 6 && rows.every((row, i) => row.includes(`data-k="ty.share@${i}"`) && row.includes(`data-k="ty.else@${i}"`) && /<small>[^<]+<\/small>/.test(row)), where, 'a pacing row lacks its words or one of its two shares');
@@ -1436,7 +1438,7 @@ if (html) {
       if (qualifying) check(QUALIFYING_COURSE[qualifying[1]] === city, where, `${href} is another race's qualifying page`);
     }
     check(hrefs.includes(`/tools/plan?course=${slug}`), where, 'no link to the planner for this course');
-    check(new RegExp(`<a\\b[^>]*href="/tools/plan\\?course=${slug}"[^>]*>(?:<[^>]+>)*Plan your ${city === 'New York' ? 'New York City' : city}<`).test(main), where, 'no "Plan your …" button to the planner');
+    check(new RegExp(`<a\\b[^>]*href="/tools/plan\\?course=${slug}"[^>]*>(?:<[^>]+>)*Plan your ${NAMES.noun(city)}<`).test(main), where, 'no "Plan your …" button to the planner');
     // One way into the tools: the planner (the hero's action and the goal rows), which carries the pace band and the
     // splits; no row of other tools (critic round 5). The tools stay one tap away in the menu.
     const tools = hrefs.filter((h) => h.startsWith('/tools/') && !h.startsWith('/tools/plan'));
@@ -1591,11 +1593,13 @@ if (html) {
     const list = blocks.find((b) => b['@type'] === 'ItemList');
     check(blocks.some((b) => b['@type'] === 'BreadcrumbList'), where, 'no BreadcrumbList');
     // Every course page, full or list-only, A to Z.
-    const alpha = [...PAGES].sort((a, b) => a.localeCompare(b));
+    // 2026-12-24: every list A to Z sorts by the name shown, so the Marine Corps Marathon (keyed "Washington") stands under M.
+    const byName = (a, b) => NAMES.display(a).localeCompare(NAMES.display(b));
+    const alpha = [...PAGES].sort(byName);
     // The ItemList names every race with a page (course and results pages, November 19, 2026), A to Z by the name its row shows.
     const resultsNamed = RESULTS.map((p) => { const name = shownName(raceFileOf(p.slug)); return { key: name, slug: p.slug, name }; });
-    const listed = [...alpha.map((city) => ({ key: city, slug: slugOf(city), name: null })), ...resultsNamed].sort((a, b) => a.key.localeCompare(b.key));
-    const raceOf = (city) => facts.get(city)?.race ?? (((cohort.editions.filter((e) => e.city === city && e.race).sort((a, b) => a.year - b.year).at(-1) ?? {}).race) || `${city} Marathon`).replace(/^PZU\s+/, '');
+    const listed = [...alpha.map((city) => ({ key: city, slug: slugOf(city), name: null })), ...resultsNamed].sort((a, b) => byName(a.key, b.key));
+    const raceOf = (city) => facts.get(city)?.race ?? (((cohort.editions.filter((e) => e.city === city && e.race).sort((a, b) => a.year - b.year).at(-1) ?? {}).race) || `${city} Marathon`).replace(/^PZU\s+/, '').replace(/^Washington Marathon$/, NAMES.noun(NAMES.MCM));
     check(list && list.numberOfItems === listed.length && list.itemListElement.length === listed.length && listed.length === RACE_PAGES.length, where, 'no ItemList of every race with a page');
     if (list) list.itemListElement.forEach((item, i) => {
       const it = listed[i];
@@ -1681,7 +1685,7 @@ if (html) {
     const order = [...(index?.[1] ?? '').matchAll(/href="\/courses\/([^"?#]+)/g)].map((m) => m[1]);
     // 2026-12-19: the sorted list holds the courses with pacing figures only; a course whose page lists its editions
     // has no figure to order by and sits with the results pages (it was an empty second row of a list headed by pacing).
-    const alphaFull = [...PAGE_CITIES].sort((a, b) => a.localeCompare(b));
+    const alphaFull = [...PAGE_CITIES].sort((a, b) => NAMES.display(a).localeCompare(NAMES.display(b)));
     check(index && /data-sort="az"/.test(index[0]) && JSON.stringify(order) === JSON.stringify(alphaFull.map(slugOf)), where, `the list does not open A–Z: ${order.join(', ')}`);
     const second = /<ol class="course-index is-results"[^>]*>([\s\S]*?)<\/ol>/.exec(markup(full))?.[1] ?? '';
     const secondOrder = [...second.matchAll(/href="\/courses\/([^"?#]+)/g)].map((m) => m[1]);

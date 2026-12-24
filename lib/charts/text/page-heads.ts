@@ -31,7 +31,7 @@ export const PAGE_HEADS: Record<string, (v: V) => PageHead> = {
   // Finish times
   'same-second-different-20k': (v) => ({ headline: `Finishes in the same second were a median *${min(v.gap)} minutes* apart at 20K.`, dek: 'Pairs recorded in the same second of the same edition.' }),
   'every-race-has-its-minute': (v) => ({ headline: `Berlin's busiest finish minute fell *just before ${at(v.bmark)}*.`, dek: `In ${n(v.bk)} of ${n(v.bn)} editions. Valencia's fell just before ${at(v.vmark)} in ${n(v.vk)} of ${n(v.vn)}.` }),
-  'same-four-hours-different-place': (v) => ({ headline: `A 4:00 finish was ahead of *${pct(n(v.wash))}* of Washington's finishes.` }),
+  'same-four-hours-different-place': (v) => ({ headline: `A 4:00 finish was ahead of *${pct(n(v.wash))}* of Marine Corps Marathon finishes.` }),
   'only-1-in-20-under-3': (v) => ({ headline: `*${pct(n(v.sub3))}* of finishes came in under 3:00.` }),
   'shared-second': (v) => ({ headline: `In fields of ${count(n(v.big_min))}+, *${pct(n(v.big))}* shared their exact second with another.` }),
   'mens-median-on-the-mark': (v) => ({ headline: `*${pct(n(v.men_under4), 1)}* of men's finishes came in under 4:00.` }),

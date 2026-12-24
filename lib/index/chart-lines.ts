@@ -31,7 +31,7 @@ export const CHART_LINES: Record<string, (v: V) => string> = {
   'big-birthday-bulge': (v) => `*${pct(n(v.lo))} to ${pct(n(v.hi))} more* finishes than at the ages either side`,
   'where-slowdowns-began': (v) => `*${pct(n(v.late))}* began at 30K or 35K, ${pct(n(v.early))} at 20K or 25K`,
   'same-race-warmer-return': (v) => `On a much warmer morning, 35–40K was *${pct(n(v.warm_late))} slower*`,
-  'same-four-hours-different-place': (v) => `A 4:00 finish was ahead of *${pct(n(v.wash))}* of Washington’s field, ${pct(n(v.val))} of Valencia’s`,
+  'same-four-hours-different-place': (v) => `A 4:00 was ahead of *${pct(n(v.wash))}* of the Marine Corps Marathon’s field, ${pct(n(v.val))} of Valencia’s`,
   'late-climber-came-in-first': (v) => `The one who was behind at 30K finished ahead *${pct(n(v.share))}* of the time`,
   'women-outnumber-men-mid-20s': (v) => `Women’s share peaked at *${pct(n(v.peak))}*, at ${n(v.peak_age)}`,
   'fields-halved-in-2021': (v) => `New York: *${pct(n(v.ny21))}* of its 2019 finishes in 2021, ${pct(n(v.ny_latest))} in ${v.ny_year}`,

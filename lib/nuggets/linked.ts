@@ -14,6 +14,7 @@ import type { LinkedEditionRow, LinkedEditions, LinkedRaces } from '@/lib/linked
 import { count, pct, spokenPct, temp } from './format';
 import type { Builder } from './build';
 import type { Nugget, UnitsAware } from './types';
+import { byRace, theRace } from '@/lib/race-names';
 
 const MINUS = '−';
 const both = (f: (units: UnitSystem) => string): UnitsAware<string> => ({ mi: f('mi'), km: f('km') });
@@ -135,7 +136,7 @@ export function yearsExampleFrom(e: Pick<LinkedEditions, 'summary' | 'races'>, c
     },
     size: {
       id: 'years.size', page: YEARS_PATH, denominator: 'records', term: LINKED_TERM, values, guard,
-      headline: `Runners whose records are linked by name finished ${w.size} than in ${label}’s other years: ${w.minutes.replace(' min', ' minutes')} on a 4:00 marathon.`,
+      headline: `Runners whose records are linked by name finished ${w.size} than in ${theRace(label)}’s other years: ${w.minutes.replace(' min', ' minutes')} on a 4:00 marathon.`,
       fallback: 'Each year of a race against its other years, for runners whose records are linked by name.',
       figure: null,
     },
@@ -204,7 +205,7 @@ type RaceRow = LinkedRaces['races'][string];
 export function raceReadings(r: Pick<LinkedRaces, 'races' | 'series'>): { label: string; series: string | null; row: RaceRow }[] {
   const out = Object.entries(r.races).map(([label, row]) => ({ label, series: null as string | null, row }));
   for (const [label, named] of Object.entries(r.series ?? {})) for (const [series, row] of Object.entries(named)) out.push({ label, series, row });
-  return out.sort((a, b) => a.label.localeCompare(b.label, 'en') || (a.series ?? '').localeCompare(b.series ?? '', 'en'));
+  return out.sort((a, b) => byRace(a.label, b.label) || (a.series ?? '').localeCompare(b.series ?? '', 'en'));
 }
 
 export function racesTitleFrom(r: Pick<LinkedRaces, 'summary'>): Nugget {

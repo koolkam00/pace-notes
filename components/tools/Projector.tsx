@@ -20,6 +20,7 @@ import { digitsToClock, formatClock, formatDuration, formatHM, paceRange, parseC
 import { count } from '@/lib/viz/format';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
 import { loadErrorText } from '@/lib/error-text';
+import { byRace, inRace, raceNoun, shortRace, theRace } from '@/lib/race-names';
 
 /* ------------------------------------------------------------------ */
 /* Constants and pure helpers                                          */
@@ -445,9 +446,9 @@ function RunnerCardView({ card, index, units, onUpdate, onRemove, onOpen }: {
         <h3 title={name}>{name}</h3>
         <button type="button" className="projector-card-remove" onClick={onRemove} aria-label={`Remove ${card.label || 'runner'} card`}>×</button>
       </div>
-      <p className="projector-card-sub">{scope.city ?? 'All courses'} · {matName(card.mat, units)} in {formatDuration(card.t, true)}{card.start !== null ? ` · started ${formatClock(card.start)}` : ''}</p>
+      <p className="projector-card-sub">{raceNoun(scope.city ?? 'All courses')} · {matName(card.mat, units)} in {formatDuration(card.t, true)}{card.start !== null ? ` · started ${formatClock(card.start)}` : ''}</p>
       {error ? <LoadError error={error} onRetry={retry} compact /> : !shard ? <p className="tool-state">Loading…</p> : !cell ? (
-        <p className="projector-card-empty">Too few finishes on this pace at this mat{scope.slug !== 'all' ? ` in ${scope.city}` : ''}. Open it to see other options.</p>
+        <p className="projector-card-empty">Too few finishes on this pace at this mat{scope.slug !== 'all' ? ` ${inRace(scope.city ?? '')}` : ''}. Open it to see other options.</p>
       ) : (
         <div className="projector-card-scroll">
           <table className="projector-card-table">
@@ -511,7 +512,7 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const scopeInfo = index ? index.scopes.find((s) => s.slug === q.course) ?? index.scopes.find((s) => s.slug === 'all') ?? index.scopes[0] : null;
   const scope = scopeInfo?.slug ?? (q.course || 'all');
-  const scopeName = scopeInfo ? scopeInfo.city ?? 'All courses' : 'All courses';
+  const scopeName = raceNoun(scopeInfo?.city ?? 'All courses');
   const shardState = useShard(index, scope, mat);
   const shard = shardState.shard;
 
@@ -690,7 +691,7 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
       }
     }
     const heading = genderOnCourse ? 'Recorded-gender groups exist for All courses only.'
-      : outside ? `${hm(band)}–${hm(band + bandS)} even pace at ${matName(mat, units)} is outside the published range${scopeName === 'All courses' ? '' : ` for ${scopeName}`}.`
+      : outside ? `${hm(band)}–${hm(band + bandS)} even pace at ${matName(mat, units)} is outside the published range${scopeName === 'All courses' ? '' : ` for ${theRace(raceNoun(scopeInfo?.city ?? ''))}`}.`
         : `Too few ${scopeName === 'All courses' ? '' : `${scopeName} `}finishes match this pace${variant === 'all' ? '' : ' and group'} at ${matName(mat, units)}.`;
     status = `No published group. ${heading}`;
     quick = (
@@ -832,8 +833,8 @@ export default function Projector({ indexSha }: { indexSha: string | null }) {
                 <label htmlFor="projector-course">Course</label>
                 <select id="projector-course" value={scope} onChange={(e) => { setCourseNotice(false); setQ({ course: e.target.value }); }} disabled={!index}
                   aria-describedby={courseNotice ? 'projector-course-hint' : undefined}>
-                  {index ? index.scopes.map((s) => (
-                    <option key={s.slug} value={s.slug}>{s.city ?? 'All courses'}</option>
+                  {index ? [...index.scopes].sort((a, b) => byRace(a.city ?? 'All courses', b.city ?? 'All courses')).map((s) => (
+                    <option key={s.slug} value={s.slug}>{shortRace(s.city ?? 'All courses')}</option>
                   )) : <option value={scope}>All courses</option>}
                 </select>
                 {courseNotice ? <p className="tool-field-hint" id="projector-course-hint">The linked course is not in the projector data, so All courses is shown.</p> : null}

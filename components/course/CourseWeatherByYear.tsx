@@ -6,6 +6,7 @@ import type { CoursePageData } from '@/lib/course-page';
 import type { UnitSystem } from '@/lib/units';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { CourseSection, Said } from './Fact';
+import { raceNoun } from '@/lib/race-names';
 
 /**
  * Round temperature ticks in the reader's units, returned in °C for the scale: every 10 °F or 5 °C, and every 5 °F or
@@ -62,7 +63,7 @@ export default function CourseWeatherByYear({ page }: { page: CoursePageData }) 
       xDomain={[lo - pad, hi + pad]} yDomain={[0, top]} xTicks={tempTicks(lo - pad, hi + pad, units)}
       yTicks={yTicks} gridMax={yTicks.length} pairLine={false} pickLabels accent={String(v.accent_year)} selected={String(pair[0] ?? weather[weather.length - 1].year)}
       yTitle="Share of finishes with a sustained slowdown" axisTitle={{ start: 'Temperature at the start' }}
-      label={`Start temperature against sustained slowdown, ${weather.length} ${display} race mornings`} height={150} heightMd={200} />
+      label={`Start temperature against sustained slowdown, ${weather.length} ${raceNoun(display)} race mornings`} height={150} heightMd={200} />
   );
   return (
     <CourseSection id="weather" track="chapter-7" beat="Weather" title={<span className="course-hotcool"><Said nugget={n} /></span>}>

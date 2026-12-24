@@ -127,7 +127,7 @@ On `pace-notes-marathon-half-20261113-1113` (input manifest `c0ddc847…`, 2026-
 | "Madrid's course changed over #-#" (course notes) | Madrid 2013 to 2019 and 2021 to 2025 | kept (the lead, 2026-11-14): the course profile's note says that the race's course changed over the years and names no edition |
 | "MCM course changed several times #-#" (course notes) | Washington 2008 to 2018 and 2023 | kept (the lead, 2026-11-14), for the same reason |
 
-The three kept rulings are the lead's (2026-11-14): none of the sentences says that a particular edition was run on another course or virtually, so no edition is excluded. `/methodology` names Madrid and Washington once as races whose course the release says changed over the years.
+The three kept rulings are the lead's (2026-11-14): none of the sentences says that a particular edition was run on another course or virtually, so no edition is excluded. `/methodology` names Madrid and the Marine Corps Marathon (keyed "Washington") once as races whose course the release says changed over the years.
 
 **No rule for 2020 and 2021 as such** (ruling of the lead, 2026-11-14). The other 27 fitted editions of the two years stay as fitted: the 2020 ones were run before the shutdowns or carry no note, and a moved date or a smaller field is not another race; the model compares linked runners with themselves. `/methodology` says once that Boston 2021 and Rotterdam 2021 were run in autumn (their weather rows say "COVID-shifted autumn edition"; Madrid 2021 and Stockholm 2021 carry the same note and are not fitted).
 
@@ -304,7 +304,7 @@ Carried from the research findings of 2026-11-14 (the scout's `FINDINGS.md`, sec
 
 Every linked figure says "records linked by name". **Marathon pages do not say "the same runners" as a bare claim** (lead ruling, November 14, 2026): they say "runners whose records are linked by name" on first mention and "linked runners" after it. Counts are finishes, results or pairs; a count of linked runners (`people`) is for `/methodology`, never "N runners" in copy. The numbers above are the scout's on its wider edition set and are examples of wording, not this build's values.
 
-`/methodology` also carries, once each, what the [reviews](#reviews-a-held-edition-released-an-edition-excluded) decided: the edition a review released, with its evidence (New York 2022); the edition a review excluded, with the producer's sentence (Warsaw 2020); that Boston 2021 and Rotterdam 2021 were run in autumn; and that the release says the courses of Madrid and of Washington changed over the years.
+`/methodology` also carries, once each, what the [reviews](#reviews-a-held-edition-released-an-edition-excluded) decided: the edition a review released, with its evidence (New York 2022); the edition a review excluded, with the producer's sentence (Warsaw 2020); that Boston 2021 and Rotterdam 2021 were run in autumn; and that the release says the courses of Madrid and of the Marine Corps Marathon (keyed "Washington") changed over the years.
 
 Two properties of the links belong on `/methodology` once, beside any page that uses this family: the link build refuses a merge when two finish times of one distance differ by more than a ratio of 1.70 (so every distribution of within-runner change is cut at its tails), and the share of a race's records that can be followed runs from about a quarter to over nine tenths by race (so no person-based rate may be compared between races).
 

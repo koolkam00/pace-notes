@@ -1,5 +1,6 @@
 'use client';
 
+import { TheRace } from '@/lib/race-names';
 import { TierTag } from '@/components/ui/TierTag';
 import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
@@ -111,7 +112,7 @@ export default function RaceReport({ times, course, gender, data, level, example
     record,
   }), [times, city, data.openingBands, data.typeCohort, archetypes.data, archetypes.error, index.data, index.error, course, gender, shard, record]);
   // A course the link names but the comparison does not know is never echoed into the card.
-  const dropped = index.data && reportScope(index.data, course).dropped ? city ?? 'The course in this link' : null;
+  const dropped = index.data && reportScope(index.data, course).dropped ? TheRace(city ?? 'The course in this link') : null;
   const handoff = fromRecord || Boolean(record);
   const link = reportLink(times, city, gender, handoff);
   const retry = () => { if (index.error) index.retry(); else retryShard(); };

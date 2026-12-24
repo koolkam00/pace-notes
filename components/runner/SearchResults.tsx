@@ -6,6 +6,7 @@ import { UnitLink as Link } from '@/components/UnitsProvider';
 import { POSSIBLE_MATCHES, possibleMatchCount } from '@/lib/tiers';
 import { RUNNER_PAGE_SIZE, displayName, exactName, matchResults, normalizeRunnerName, onlyPossible, queryTokens, runnerSearchPage, type RunnerManifest, type RunnerMatch, type RunnerSearchResult } from '@/lib/runner-search';
 import { distanceWords, editionRace } from './records';
+import { raceSearchWords } from '@/lib/race-names';
 
 // What a name search lists on /runners (lookup version 2, split out of components/RunnerSearch.tsx): one row per
 // profile and recorded spelling, and the states of a search that cannot list everything at once. A search runs on whole
@@ -153,7 +154,7 @@ export function NoMatchNext() {
 
 const plain = (value: string) => normalizeRunnerName(value).split(' ').filter(Boolean);
 /** The words a race answers to: its shown and recorded names, its distance and its year. */
-const raceWords = (edition: Editions[number]) => plain(`${placeName(edition)} ${edition.city} ${edition.city === 'New York' ? 'NYC' : ''} ${distanceWords(edition.distance)} ${edition.year}`);
+const raceWords = (edition: Editions[number]) => plain(`${placeName(edition)} ${edition.city} ${edition.distance === 'marathon' ? raceSearchWords(edition.city) : ''} ${distanceWords(edition.distance)} ${edition.year}`);
 /**
  * The rows a typed race or year leaves, and which of them it cannot settle. A row is one when a race it names has every
  * typed word (each the start of a word of the race's name, its distance or its year). A row that holds more races than

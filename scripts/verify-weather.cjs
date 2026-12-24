@@ -1,3 +1,4 @@
+const NAMES = require('./lib/race-names.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -279,7 +280,8 @@ try {
       assert.ok(html.includes('Observed race days'), 'The edition browser is labeled as observed race days, apart from the adjusted estimate');
       assert.doesNotMatch(html, /half-marathon splits are measured|observed halfway/);
       for (const edition of evidence.editions) {
-        assert.ok(html.includes(edition.city + ' ' + edition.year));
+        // 2026-12-24: the marathon keyed "Washington" is shown as the Marine Corps Marathon (the owner's decision of that day).
+        assert.ok(html.includes(NAMES.short(edition.city) + ' ' + edition.year));
         assert.ok(html.includes(weatherLabel(edition[candidate.exposure.key], candidate.id, units)), 'Exact-values table converts the actual recorded weather measurement');
       }
       assert.ok(!html.includes('not evidence that strong winds are harmless') && !html.includes('does not prove that warming caused'), 'Caveat paragraphs moved to /methodology');

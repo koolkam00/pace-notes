@@ -32,6 +32,7 @@ import { qualifyingKeyForCity } from './tools/qualifying';
 import { TERRAIN_FILE, type TerrainIndex } from './tools/terrain-data';
 import { underWater } from './terrain-reading';
 import { climbOver, MARATHON_KM, openingKm, type CourseProfile } from './course-profile';
+import { displayCity, raceNoun } from '@/lib/race-names';
 
 /** The five goals a course page tabulates (whole minutes): the goal pages' 3:00 to 5:00. */
 export const COURSE_GOALS = [180, 210, 240, 270, 300] as const;
@@ -342,11 +343,10 @@ export const SPONSOR_PREFIX = /^PZU\s+/;
  * " Marathon", without a sponsor's name in front, as every other course is titled ("Berlin Marathon", not "BMW …").
  */
 export function raceName(city: string, geometry?: CourseGeometry | null, summary?: { race?: string } | null): string {
-  return (geometry?.race || summary?.race || `${city} Marathon`).replace(SPONSOR_PREFIX, '');
+  return raceNoun((geometry?.race || summary?.race || `${city} Marathon`).replace(SPONSOR_PREFIX, ''));
 }
 
-/** How a page names a city in prose: New York's race is the New York City Marathon. */
-export const displayCity = (city: string) => (city === 'New York' ? 'New York City' : city);
+export { displayCity };
 
 /** The fewest editions a course needs before its fingerprint is compared with another's ("Shaped like …"). */
 export const SHAPE_MIN_EDITIONS = 5;

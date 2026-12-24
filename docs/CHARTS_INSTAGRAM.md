@@ -60,7 +60,7 @@ Chart 9 of 100 from Pace Notes. Every chart, its numbers and how it was made: sp
 
 ## 10. Same 4:00, a very different place
 
-A 4:00 finish was ahead of 81% of Washington’s finishes but only 29% of Valencia’s.
+A 4:00 finish was ahead of 81% of Marine Corps Marathon finishes but only 29% of Valencia’s.
 
 Chart 10 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/10
 

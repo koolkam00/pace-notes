@@ -50,6 +50,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const RACES = require('./lib/race-names.cjs');
 const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -824,7 +825,9 @@ function yearsPage(html, editions) {
   const signed = (v) => { const s = Math.abs(v).toFixed(1); return `${Number(s) === 0 ? '' : v > 0 ? '+' : '−'}${s}%`; };
   const NAMES = { slow: 'Slow year', fast: 'Fast year', usual: 'Usual year' };
   const all = Object.values(editions.races).flatMap((y) => Object.values(y)), n = (v) => all.filter((r) => r.verdict === v).length;
-  const labels = Object.keys(editions.races).sort((a, b) => a.localeCompare(b, 'en'));
+  // 2026-12-24: the marathon keyed "Washington" is shown as the Marine Corps Marathon (the owner's decision of that day): the lists sort
+  // by the name shown, the table prints it, and the keys stay in data-race.
+  const labels = Object.keys(editions.races).sort((a, b) => RACES.display(a).localeCompare(RACES.display(b), 'en'));
   const wanted = [], tableRows = [];
   let open = null;
   for (const label of labels) {
@@ -836,7 +839,7 @@ function yearsPage(html, editions) {
     const words = Number(pct) === 0 ? 'Level with its other years' : `${pct}% ${row.reading_pct > 0 ? 'slower' : 'faster'} than its other years, ${min ? `about ${min} min` : 'under 1 min'} on a 4:00 marathon`;
     wanted.push({ label, open: `${year}: ${NAMES[row.verdict]}, ${words}`, close: chip.length - read.length });
     if (!open || Object.keys(editions.races[label]).length > open.size) open = { label, year, pct, min, size: Object.keys(editions.races[label]).length };
-    for (const [y, r] of read) tableRows.push([label, y, signed(r.reading_pct), `${signed(r.lo_pct)} to ${signed(r.hi_pct)}`, NAMES[r.verdict]].join('|'));
+    for (const [y, r] of read) tableRows.push([RACES.short(label), y, signed(r.reading_pct), `${signed(r.lo_pct)} to ${signed(r.hi_pct)}`, NAMES[r.verdict]].join('|'));
   }
   // Under a failed guard the page states no year and no share (scripts/nuggets/linked.cjs recounts the guards): the
   // headline is then the story's plain title and only the strips and the table are read here.

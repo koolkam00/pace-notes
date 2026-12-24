@@ -8,6 +8,7 @@ import { EVIDENCE_LABEL, TOOLS, type ToolDefinition } from '@/lib/tools/registry
 import { count } from '@/lib/viz/format';
 import { countWord as numberWord } from '@/lib/nuggets/format';
 import { CHAPTERS } from '@/lib/chapters';
+import { shortRace } from '@/lib/race-names';
 
 const and = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
@@ -16,7 +17,7 @@ const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 function copiesPhrase(copies: CopyEdition[]): string {
   const groups = new Map<string, CopyEdition[]>();
   for (const copy of copies) groups.set(`${copy.city}|${copy.duplicate_of}`, [...(groups.get(`${copy.city}|${copy.duplicate_of}`) ?? []), copy]);
-  return and([...groups.values()].map((group) => `${group[0].city} ${and(group.map((c) => String(c.year)))}, whose records largely repeat the ${group[0].duplicate_of} field`));
+  return and([...groups.values()].map((group) => `${shortRace(group[0].city)} ${and(group.map((c) => String(c.year)))}, whose records largely repeat the ${group[0].duplicate_of} field`));
 }
 
 /**

@@ -21,6 +21,7 @@ import { WEATHER_EXAMPLE, WEATHER_REFERENCE, acsmFlag, cToF, dewPointBand, ely, 
 import { SECTION_BOUNDS, checkpointLabel, count, mss } from '@/lib/viz/format';
 import { sectionLabel as sectionName, type UnitSystem } from '@/lib/units';
 import { loadErrorText } from '@/lib/error-text';
+import { byRace, shortRace } from '@/lib/race-names';
 
 /* ------------------------------------------------------------------ */
 /* Constants and pure helpers                                          */
@@ -494,7 +495,7 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
                 <AllNumbers id="weather-match-numbers" className="weather-match-numbers" how={how} tables={[
                   match.kind === 'ok' ? <SectionValues key="sections" match={match} units={units} centre={centre} hw={hw} winText={winText} refText={refText} refTone={refTone} /> : null,
                   <EditionValues key="editions" id="weather-match-editions-values" units={units} tUnit={tUnit} caption={match.kind === 'ok' ? 'The matched races and their race-morning weather' : 'The races that started in this window and their race-morning weather'}
-                    editions={(match.kind === 'ok' ? match.row.ed.map((id) => byId.get(id)).filter((e): e is WeatherEdition => !!e) : match.inWindow).sort((a, b) => a.temp_c - b.temp_c || a.city.localeCompare(b.city))} />,
+                    editions={(match.kind === 'ok' ? match.row.ed.map((id) => byId.get(id)).filter((e): e is WeatherEdition => !!e) : match.inWindow).sort((a, b) => a.temp_c - b.temp_c || byRace(a.city, b.city))} />,
                 ]} />
               ) : null}
             </>
@@ -729,7 +730,7 @@ function EditionValues({ id, editions, tUnit, units, caption }: {
         <tbody>
           {editions.map((e) => (
             <tr key={e.id}>
-              <th scope="row">{e.city} {e.year}{dateText(e.date) ? <small> {dateText(e.date)}{startText(e.start) ? `, ${startText(e.start)}` : ''}</small> : null}</th>
+              <th scope="row">{shortRace(e.city)} {e.year}{dateText(e.date) ? <small> {dateText(e.date)}{startText(e.start) ? `, ${startText(e.start)}` : ''}</small> : null}</th>
               <td>{tData(e.temp_c, tUnit)}</td>
               <td>{e.dew_c !== null ? tData(e.dew_c, tUnit) : '—'}</td>
               <td>{e.wind_mps !== null ? wind(e.wind_mps, units) : '—'}</td>

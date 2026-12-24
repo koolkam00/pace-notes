@@ -4,6 +4,8 @@
 // deliberately plain implementation, then checks the guard and that the sentence the page shows names the recounted
 // figures. `fixtures()` builds each nugget from data whose guard fails and returns the neutral fallback it must render.
 // field.median and replay.first are WP0-C's reference nuggets, recounted in verify-nuggets itself.
+// 2026-12-24: the marathon keyed "Washington" is shown as the Marine Corps Marathon (the owner's decision of that day).
+const NAMES = require('../lib/race-names.cjs');
 module.exports = function stories({ json, eq, ok, core }) {
   const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   const close = (a, b, message, tol = 1e-9) => ok(near(a, b, tol), `${message}: ${a} vs ${b}`);
@@ -74,7 +76,7 @@ module.exports = function stories({ json, eq, ok, core }) {
     // The H1 names its race (round 6): the share is the most extreme replay's, never a rule for every race. While the
     // guard fails the H1 is the story's plain title and states no reading, so it names no race and no share (AGENTS rule
     // 13; November 14, 2026: this recount had required the race's name in either state, which the fallback never had).
-    if (n.guard) ok(shown(n).includes(`${first.e.city === 'New York' ? 'New York City' : first.e.city} ${first.e.year}’s first finish`), 'replay.title: the H1 names the race it is true of');
+    if (n.guard) ok(shown(n).includes(`${NAMES.display(first.e.city)} ${first.e.year}’s first finish`), 'replay.title: the H1 names the race it is true of');
     else eq(shown(n), 'Watch a marathon unfold', 'replay.title: the fallback is the plain title, with no race, share or reading');
   };
 
@@ -87,7 +89,7 @@ module.exports = function stories({ json, eq, ok, core }) {
     // One decimal in both units, kept when it is whole ("8.0 km" beside "4.9 mi"), held to its unit.
     has(n, `${(km / 1.609344).toFixed(1)}\u00a0mi`, 'replay.back: one-decimal miles', 'mi');
     has(n, `${km.toFixed(1)}\u00a0km`, 'replay.back: one-decimal kilometres', 'km');
-    has(n, `When the first runner finished ${least.city === 'New York' ? 'New York City' : least.city} ${least.year},`, 'replay.back: the home band names the edition the data chose');
+    has(n, `When the first runner finished ${NAMES.display(least.city)} ${least.year},`, 'replay.back: the home band names the edition the data chose');
   };
 
   R['replay.packs'] = (n) => {

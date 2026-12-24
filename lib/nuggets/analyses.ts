@@ -25,6 +25,7 @@ import { MARATHON_KM, distance, paceValue, type UnitSystem } from '@/lib/units';
 import { clock, count, countWord, delta, hm, ms, pct, sectionLabel, spokenPct, spokenTime, temp } from './format';
 import { capitalize, shareFigure, type Builder } from './build';
 import type { Nugget, NuggetFigure } from './types';
+import { displayCity } from '@/lib/race-names';
 
 const GOAL = EXAMPLE_PROFILE.goal;
 const both = (f: (u: UnitSystem) => string) => ({ mi: f('mi'), km: f('km') });
@@ -32,7 +33,7 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 /** Section i of the nine (0–5K … 40K–finish). */
 const section = (i: number) => sectionLabel(i ? MARATHON_SECTION_ENDS[i - 1] : 0, MARATHON_SECTION_ENDS[i]);
 /** A course's display name. */
-export const courseName = (city: string) => (city === 'New York' ? 'New York City' : city);
+export { displayCity as courseName };
 /**
  * How much slower pace a is than pace b (seconds per km), in whole seconds per mile or km: the difference of the two
  * paces as paceLabel prints them (9:50/mi less 9:09/mi is 41), never the raw gap rounded (40).
@@ -397,7 +398,7 @@ export function coursesCompareFrom(groups: AllFinisherGroup[]): Nugget {
 export function terrainClimbFrom(city: string, sections: TerrainSection[] | null, goal = GOAL): Nugget {
   const ok0 = !!sections && sections.length === MARATHON_SECTION_ENDS.length && sections.every((s) => finite(s.pace) && finite(s.vs));
   const reading = ok0 ? terrainReading(sections!.map((s) => s.gain), sections!.map((s) => s.vs)) : null;
-  const name = courseName(city);
+  const name = displayCity(city);
   const at = reading ? section(reading.i) : '';
   const r = reading ? Math.round(reading.vs) : NaN;
   return {

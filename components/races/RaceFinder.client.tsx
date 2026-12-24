@@ -1,12 +1,13 @@
 'use client';
 
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { CourseRows } from '@/components/course/CourseRows.client';
+import { CourseRows } from '@/components/course/CourseSort.client';
 import { ColumnHeads, SPLIT_YEARS } from '@/components/course/CourseColumns';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import Arrow from '@/components/ui/Arrow';
 import { dataFetch } from '@/lib/data-fetch';
 import { loadErrorText } from '@/lib/error-text';
+import { raceSearchWords } from '@/lib/race-names';
 import { raceDisplayName, type DirectoryRace, type RaceDirectory } from '@/lib/races-types';
 
 /**
@@ -114,7 +115,7 @@ export default function RaceFinder({ mode, sha, total, series = {}, places = {} 
   const sorted = useMemo(() => (directory ? [...directory.races].sort((a, b) => (search ? rank(a) - rank(b) : 0) || b.results - a.results || sortKey(raceDisplayName(a)).localeCompare(sortKey(raceDisplayName(b))) || a.label.localeCompare(b.label)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [directory, courses, search]);
-  const index = useMemo(() => sorted.map((race) => fold([raceDisplayName(race), race.label, race.place ?? '', places[race.label] ?? '', ...(race.aliases ?? []), ...(series[race.label] ?? []).map((s) => s.name)].join(' ')).split(' ')), [sorted, series, places]);
+  const index = useMemo(() => sorted.map((race) => fold([raceDisplayName(race), race.label, race.place ?? '', places[race.label] ?? '', ...(race.aliases ?? []), raceSearchWords(race.label), ...(series[race.label] ?? []).map((s) => s.name)].join(' ')).split(' ')), [sorted, series, places]);
   const wanted = fold(query).split(' ').filter(Boolean);
   const matches = useMemo(() => (search && !wanted.length ? [] : sorted.filter((_, i) => matchesWords(index[i], wanted))),
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -10,6 +10,7 @@ import { GOAL_GAP } from './CourseGoals';
 import HowLink from '@/components/ui/HowLink';
 import { hasLinkedYears, LinkedYearCell, LinkedYearHead, LinkedYearNote } from '@/components/races/LinkedYear';
 import { howWeKnowOf } from '@/lib/chapters';
+import { raceNoun } from '@/lib/race-names';
 
 /**
  * "All numbers" (the redesign spec, section 00, cut 7): every long table on the course page in one disclosure after
@@ -73,7 +74,7 @@ export default function CourseNumbers({ page }: { page: CoursePageData }) {
             each edition became up to ten facts over six ragged lines, no value under the year before's (December 23, 2026,
             review round 5). On a phone both keep their columns; an edition's labels and its linked runners take a line of
             their own under its figures (course.css .is-lined). */}
-        <CourseTable id="numbers-editions-caption" caption={`${display}, edition by edition`} captionHidden className={`is-lined is-results${linked ? ' has-linked' : ''}`}>
+        <CourseTable id="numbers-editions-caption" caption={`${raceNoun(display)}, edition by edition`} captionHidden className={`is-lined is-results${linked ? ' has-linked' : ''}`}>
           <thead>
             <tr><th scope="col">Year</th>{status ? <th scope="col" className="is-text">Status</th> : null}<th scope="col">Median finish</th><th scope="col">Sustained slowdown</th><th scope="col">{FINISHES_ALL_SPLITS}</th><th scope="col">Recorded results</th>{linked ? <LinkedYearHead /> : null}</tr>
           </thead>

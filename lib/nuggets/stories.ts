@@ -16,6 +16,7 @@ import { displayCity } from '@/lib/course-page';
 import { approxWords, count, countWord, hm, inWords, matLabel, minSec, ms, pct, perDegree, sectionLabel, spokenPct, spokenTime, temp, tempGap } from './format';
 import { capitalize, shareFigure, type Builder } from './build';
 import type { Nugget, UnitsAware } from './types';
+import { shortRace } from '@/lib/race-names';
 
 const MINUS = '−';
 /** A signed number with the minus sign: −5.8, +2.2. */
@@ -142,7 +143,7 @@ export function replayFirstFrom(editions: Pick<ReplayEditionMeta, 'slug' | 'city
     return { id: 'replay.first', page: '/stories/race-replay', denominator: 'positions', values: {}, guard: false, headline: '', fallback: 'Watch a marathon unfold, the whole field on one clock.', figure: null };
   }
   const { e, share } = scored.reduce((a, b) => (b.share > a.share ? b : a));
-  const race = `${e.city} ${e.year}`;
+  const race = `${shortRace(e.city)} ${e.year}`;
   return {
     id: 'replay.first', page: '/stories/race-replay', denominator: 'positions',
     values: { slug: e.slug, city: e.city, year: e.year, finishes: e.finishes, not_past_20: e.moments!.not_past_20_at_first, share, first_finish_s: e.moments!.first_finish_s },

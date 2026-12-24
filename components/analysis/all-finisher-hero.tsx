@@ -5,6 +5,7 @@ import Values from '@/components/ui/Values';
 import { bandShort, type AllFinisherGroup } from '@/lib/all-finisher-context';
 import { count, pct, temp } from '@/lib/nuggets/format';
 import type { UnitSystem } from '@/lib/units';
+import { displayCity as courseName } from '@/lib/race-names';
 
 /**
  * The all-finisher answers' two charts, drawn once for the page's example (server) and again for a Make it yours
@@ -16,7 +17,6 @@ export type AnswerParts = { kicker: string; chart: ReactNode; values: ReactNode 
 
 /** The courses most readers know, named in quiet ink on a wide strip (DotStrip `named`); any not shown is skipped. */
 const MAJORS = ['Boston', 'Berlin', 'Chicago', 'London', 'New York'];
-const courseName = (city: string) => (city === 'New York' ? 'New York City' : city);
 const cap = (s: string) => s.replace(/^[a-z]/, (c) => c.toUpperCase());
 
 /** Every course with 100 finishes or more; fewer than three editions is hollow and never the strip's named end. */

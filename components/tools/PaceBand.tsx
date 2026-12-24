@@ -24,6 +24,7 @@ import { GOAL_PROBLEM, MARATHON_GOAL } from '@/lib/tools/plan';
 import { DEFAULT_UNITS, KM_PER_MILE, matLabel, type UnitSystem } from '@/lib/units';
 import { unitHref } from '@/lib/unit-preference';
 import { count } from '@/lib/viz/format';
+import { byRace, inRace, raceNoun, shortRace, theRace } from '@/lib/race-names';
 
 export type { RouteProfile };
 /** A course other Pace Notes data knows but the pace band does not publish, with the reason (built at export time). */
@@ -136,8 +137,8 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
   const published = course !== 'all' && (Boolean(scope) || own(cities, course) !== null || courseTerrain !== null);
   // Never echo an unknown slug from the URL into the copy.
   const city = scope?.city ?? known?.city ?? own(cities, course) ?? courseTerrain?.city ?? null;
-  const place = course === 'all' ? 'All courses' : city ?? 'this course';
-  const where = course === 'all' ? 'on all courses' : city ? `in ${city}` : 'on this course';
+  const place = course === 'all' ? 'All courses' : city ? raceNoun(city) : 'this course';
+  const where = course === 'all' ? 'on all courses' : city ? inRace(city) : 'on this course';
   const genderWord = gender === 'all' ? '' : gender === 'men' ? 'men' : 'women';
   // Observed windows use whole minutes. A goal with seconds uses the minute at or below it, so every finish in the window beat the goal.
   const minute = goal === null ? null : bandMinute(goal);
@@ -147,7 +148,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
     if (indexError) return { state: 'off', message: 'The observed data could not be loaded or verified. Your pace band still works.', retry: true };
     if (!index) return { state: 'loading' };
     if (!scope) {
-      return known ? { state: 'unavailable', title: `Not published for ${known.city}.`, message: known.note, range: null }
+      return known ? { state: 'unavailable', title: `Not published for ${theRace(known.city)}.`, message: known.note, range: null }
         : { state: 'unavailable', title: 'Course not found.', message: 'This link names a course that is not in the data.', range: null };
     }
     const meta = scope.genders[gender];
@@ -305,10 +306,10 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
               <option value="all">Any course</option>
               {index ? (
                 <>
-                  {!scope && course !== 'all' ? <option value={course} disabled>{known ? `${known.city} · not published` : 'Unknown course'}</option> : null}
-                  {index.scopes.filter((s) => s.slug !== 'all').map((s) => <option key={s.slug} value={s.slug}>{s.city ?? s.slug}</option>)}
+                  {!scope && course !== 'all' ? <option value={course} disabled>{known ? `${shortRace(known.city)} · not published` : 'Unknown course'}</option> : null}
+                  {index.scopes.filter((s) => s.slug !== 'all').sort((a, b) => byRace(a.city ?? a.slug, b.city ?? b.slug)).map((s) => <option key={s.slug} value={s.slug}>{shortRace(s.city ?? s.slug)}</option>)}
                 </>
-              ) : course !== 'all' ? <option value={course}>{city ?? 'Loading courses…'}</option> : null}
+              ) : course !== 'all' ? <option value={course}>{city ? shortRace(city) : 'Loading courses…'}</option> : null}
             </select>
           </div>
           <div className="tool-field">

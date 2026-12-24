@@ -73,7 +73,7 @@ export const CHARTS_FINISH_TIMES_1_TEXT: Record<string, ChartText> = {
     title: 'Same 4:00, a very different place',
     takeaway: (v) => ({
       guard: n(v.wash) > 0.6 && n(v.val) < 0.4,
-      headline: `A 4:00 finish was ahead of *${pct(n(v.wash))}* of Washington’s finishes but only ${pct(n(v.val))} of Valencia’s.`,
+      headline: `A 4:00 finish was ahead of *${pct(n(v.wash))}* of Marine Corps Marathon finishes but only ${pct(n(v.val))} of Valencia’s.`,
       fallback: 'The share of each city’s finishes slower than 4:00.',
     }),
   },

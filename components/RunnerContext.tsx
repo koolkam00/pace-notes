@@ -28,10 +28,11 @@ import { loadErrorText } from '@/lib/error-text';
 import { EditionLabels } from './runner/records';
 import RaceShare from './runner/RaceShare';
 import { RECORD_OFFER_WORDS } from '@/lib/tiers';
+import { shortRace } from '@/lib/race-names';
 
 const count = (value: number) => value.toLocaleString('en-US');
 const decimal = (value: number, digits = 1) => value.toLocaleString('en-US', { maximumFractionDigits: digits });
-const titleFor = (race: RunnerRace, manifest: RunnerManifest) => `${manifest.editions[race.edition].city} ${manifest.editions[race.edition].year}`;
+const titleFor = (race: RunnerRace, manifest: RunnerManifest) => `${shortRace(manifest.editions[race.edition].city)} ${manifest.editions[race.edition].year}`;
 /**
  * A change in pace against the 5–20K pace in whole percent, as the race report beside the view prints it (one precision
  * for one quantity on these pages); threshold-safe at 25% (pctNum). Under a twentieth of a
@@ -376,7 +377,7 @@ export default function RunnerContext({ races: selected, manifest, units, copyEd
   return <section ref={sectionRef} tabIndex={-1} className={`runner-context ph-no-capture${showReport ? ' report-wide' : ''}`} aria-labelledby={`${id}-${showReport ? 'report-title' : 'title'}`}>
     {showReport ? null : <>
     {valid.length > 1 ? <FinishStrip rows={valid} focus={focus.race.key} manifest={manifest} join={!named} label={row => optionText(row, valid)}
-      under={row => [cities ? manifest.editions[row.race.edition].city : null, named ? displayName(row.race.name).split(' · ')[0] : null].filter(Boolean).join(', ') || null}
+      under={row => [cities ? shortRace(manifest.editions[row.race.edition].city) : null, named ? displayName(row.race.name).split(' · ')[0] : null].filter(Boolean).join(', ') || null}
       onPick={setFocusId} /> : null}
     {/* The answer, as the race report opens (review round 1, December 19, 2026: the finish sat inside a serif heading of
         the weight of everything under it, and the two surfaces read as two products): on night, the race as the kicker,

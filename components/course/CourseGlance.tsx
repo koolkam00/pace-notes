@@ -11,6 +11,7 @@ import { sectionLabel } from '@/lib/nuggets/format';
 import { SECTION_BOUNDS } from '@/lib/viz/format';
 import { CourseSection, keptHyphens, Said } from './Fact';
 import { joinRanges } from '@/components/ui/keepTogether';
+import { TheRace, theRace } from '@/lib/race-names';
 
 /**
  * "What makes {city} {city}" (the redesign spec, section 7.10; "What sets {city} apart" for a name of two words or more,
@@ -109,7 +110,7 @@ function ShapeChart({ display, curve, typical, at, gap }: { display: string; cur
       layers={[{ id: 'shape', label: display, series: [{ id: 'typical', values: typical, dashed: true }, { id: 'course', values: curve, tone: 'ink' }],
         ...(gap ? { bracket: { x: at + 0.5, y0: typical[at], y1: curve[at], label: gap, under: true } } : {}),
         points: [{ x: at + 0.5, y: curve[at], kind: 'reading' }] }]}
-      label={`${display}’s pace 5K by 5K against its own average, the typical course beside it; ${name} marked`} height={176} heightMd={208} />
+      label={`${TheRace(display)}’s pace 5K by 5K against its own average, the typical course beside it; ${name} marked`} height={176} heightMd={208} />
   );
 }
 
@@ -151,7 +152,7 @@ export default function CourseGlance({ page }: { page: CoursePageData }) {
   const typicalCurve = readInsight<Courses>('courses.json').typical_curve;
   const curve = s.curve?.length === 9 ? s.curve : null;
   if (!ids.length) return null;
-  const kept = keptHyphens(display.replace(/ /g, '\u00a0'));
+  const kept = keptHyphens(theRace(display).replace(/ /g, '\u00a0'));
   const single = ids.length === 1 ? getNugget(ids[0], { city }) : null;
   const rows: Row[] = ids.map((id) => {
     const n = getNugget(id, { city }) as CourseNugget;

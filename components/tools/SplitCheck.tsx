@@ -23,6 +23,7 @@ import { digitsToClock, formatDuration, formatHM, parseDuration } from '@/lib/to
 import { keypadInput } from '@/lib/keypad';
 import { KM_PER_MILE, matLabel, sectionLabel, type UnitSystem } from '@/lib/units';
 import { SECTION_BOUNDS, count, signedPct } from '@/lib/viz/format';
+import { byRace, inRace, raceNoun, shortRace } from '@/lib/race-names';
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                           */
@@ -444,8 +445,8 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
   const shardPath = `tools/pace-band/${q.course}/${gender}.json`;
   const { result: shard, retry: retryShard } = useShard(index.data, shardPath);
   const scope = index.data?.scopes.find((s) => s.slug === q.course) ?? null;
-  const place = q.course === 'all' ? 'all courses' : scope?.city ?? q.course;
-  const where = q.course === 'all' ? 'on all courses' : `in ${place}`;
+  const place = q.course === 'all' ? 'all courses' : shortRace(scope?.city ?? q.course);
+  const where = q.course === 'all' ? 'on all courses' : inRace(place);
   const genderWord = gender === 'all' ? '' : gender;
 
   // A link naming a course this comparison does not have falls back to All courses, with a note by the course list: a plain
@@ -514,16 +515,17 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
 
   // The comparison's course is a word in its own sentence and its recorded gender a switch under it (December 23, 2026,
   // review round 5: both had been inside a fold named "Table"). They change the data beat, never your own reading.
-  const courseSaid = q.course === 'all' ? 'all courses' : place;
+  const courseSaid = raceNoun(place);
   const coursePick = (
     <>
-      {q.course === 'all' ? 'on ' : 'in '}
+      {/* The words before the name are inRace's: "on", "in" or "at the". */}
+      {where.slice(0, -courseSaid.length)}
       <span className="mark-pick is-ready split-check-course">
         <span aria-hidden="true">{courseSaid}</span>
         <select aria-label="Compare with finishes on" value={q.course} onChange={(e) => { setDroppedCourse(null); setQ({ course: e.target.value }); }}
           aria-describedby={droppedCourse ? `${formId}-course-hint` : undefined}>
           <option value="all">All courses</option>
-          {index.data ? index.data.scopes.filter((s) => s.slug !== 'all').map((s) => <option key={s.slug} value={s.slug}>{s.city ?? s.slug}</option>)
+          {index.data ? index.data.scopes.filter((s) => s.slug !== 'all').sort((a, b) => byRace(a.city ?? a.slug, b.city ?? b.slug)).map((s) => <option key={s.slug} value={s.slug}>{shortRace(s.city ?? s.slug)}</option>)
             : q.course !== 'all' ? <option value={q.course}>{q.course}</option> : null}
         </select>
       </span>

@@ -1,3 +1,5 @@
+import Arrow from '@/components/ui/Arrow';
+import { UnitLink as Link } from '@/components/UnitsProvider';
 import RacePlan, { type PlanCourse, type PlanExample } from '@/components/tools/RacePlan';
 import { EXAMPLE_PROFILE } from '@/lib/analysis-profile';
 import PageFeedback from '@/components/PageFeedback';
@@ -56,7 +58,10 @@ export default function PlanPage() {
   return (
     <div className="tool-page plan-page">
       <ToolHeader slug="plan" dek={null} />
-      <RacePlan courseGoalSha={courseGoalSha} paceBandSha={paceBandSha} courses={courses} strips={strips} example={courseGoalSha ? planExample(goal) : null} halfUnder={firstBeaten()} how="/methodology#tools-plan" feedback={<PageFeedback />} />
+      <RacePlan courseGoalSha={courseGoalSha} paceBandSha={paceBandSha} courses={courses} strips={strips} example={courseGoalSha ? planExample(goal) : null} halfUnder={firstBeaten()} how="/methodology#tools-plan" end={<>
+        <p className="chapter-end-links"><Link href="/tools" className="chapter-prev"><Arrow dir="left" /><span>All tools</span></Link></p>
+        <PageFeedback />
+      </>} />
       {/* No closing stack (December 19, 2026): the planner ends on its own row of doors and "Was this useful?" (RacePlan). */}
     </div>
   );

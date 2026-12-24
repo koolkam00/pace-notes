@@ -9,6 +9,7 @@ import { medianChange, slowingPair, weatherLabel, weatherNumber, weatherUnit, we
 import type { UnitSystem } from '@/lib/units';
 import type { NuggetText } from '@/lib/nuggets/types';
 import type { WeatherCandidate, WeatherDefinition, WeatherEvidence } from '@/lib/weather-types';
+import { shortRace } from '@/lib/race-names';
 
 const EXPOSURE: Record<WeatherCandidate['id'], string> = { warming: 'Temperature rise in the first four hours', wind: 'Wind speed near the scheduled start', humidity: 'Dew point near the scheduled start' };
 /** The two race days compared, each by the value the tab's H1 gives it, in the reader's units ("A 5°F rise", "10 mph wind"). */
@@ -84,7 +85,7 @@ export default function WeatherAnalysis({ candidate, evidence, sentence, how }: 
       <div className="answer-values">
         <Values id={`${id}-days`} how={how} caption={`Observed race days: ${heading.toLowerCase()} and second-20K slowing`} count={evidence.editions.length}
           columns={[{ key: 'e', label: 'Race', text: true }, { key: 'x', label: SHORT[candidate.id] }, { key: 's', label: 'Second 20K' }, { key: 'n', label: 'Finishes' }]}
-          rows={evidence.editions.map(row => [`${row.city} ${row.year}`, weatherLabel(row[exposure.key], candidate.id, units), `${weatherNumber(row.pace_change_pct, 1)}%`, row.n.toLocaleString('en-US')])} />
+          rows={evidence.editions.map(row => [`${shortRace(row.city)} ${row.year}`, weatherLabel(row[exposure.key], candidate.id, units), `${weatherNumber(row.pace_change_pct, 1)}%`, row.n.toLocaleString('en-US')])} />
       </div>
     </div>
   </div>;
