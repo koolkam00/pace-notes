@@ -25,8 +25,10 @@ let checks = 0;
 const ok = () => { checks += 1; };
 
 // ---- time parsing
+// 2026-12-18: digits alone are the clock they stand for, never a count of minutes ('210' is 2:10, where it was 210 minutes,
+// 3:30): a phone's "345" read 5:45 in every goal field (scripts/verify-time-input.cjs holds the whole table).
 for (const [text, mode, expected] of [
-  ['3:30', 'race', 12600], ['3:30:15', 'race', 12615], ['1:45:00', 'race', 6300], ['210', 'race', 12600], ['3h30', 'race', 12600],
+  ['3:30', 'race', 12600], ['3:30:15', 'race', 12615], ['1:45:00', 'race', 6300], ['210', 'race', 7800], ['345', 'race', 13500], ['3h30', 'race', 12600],
   ['3h 30m 15s', 'race', 12615], ['45m', 'race', 2700], ['3.30.15', 'race', 12615], ['3.30', 'race', 12600], ['8:05', 'pace', 485], ['8', 'pace', 480],
   ['8.5', 'pace', 510], ['8.05', 'pace', 485], ['0:25:30', 'race', 1530],
 ]) { assert.equal(time.parseDuration(text, mode), expected, `parse ${text} (${mode})`); ok(); }
@@ -226,53 +228,27 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.equal(chart.formatTenths(59.96), '1:00.0'); assert.equal(chart.formatTenths(3725.25), '1:02:05.3'); checks += 2;
 }
 
-// ---- handoffs from a result (MarathonHandoffs in components/tools/Handoffs.tsx): the pace calculator's marathon time opens
-// the planner (or the pace band, or the pacing-pattern analysis) with the time filled in, in the forms those pages read and
-// inside the ranges they take, as if typed there.
+// ---- the way on from a result: the pace calculator's marathon time opens the planner with the time filled in, in the form
+// that page reads and inside the range it takes, as if typed there. (2026-12-23, review round 4: the way on is the shared
+// ruled row over the page's end strip, so the labelled handoff row, its pace-band and pacing-pattern fallbacks, which the
+// calculator could never reach, and their links are gone, with their checks.)
 {
-  const links = require('../lib/tools/links.ts');
-  const { GOAL_MIN, GOAL_MAX } = require('../lib/personalized-catalog.ts');
-  const { readAnalysisProfile } = require('../lib/analysis-profile.ts');
-  const query = (href) => new URL(href, 'https://splithappens.run').searchParams;
+  const { planHref } = require('../lib/tools/links.ts');
+  const { readPlanGoal } = require('../lib/tools/plan.ts');
   for (const m of [90, 237, 240, 480]) {
-    const href = links.paceBandGoalHref(m);
-    assert.equal(href, `/tools/pace-band?goal=${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
-    assert.deepEqual([...query(href).keys()], ['goal']); assert.equal(time.parseDuration(query(href).get('goal'), 'race'), m * 60); checks += 3;
+    const href = planHref(undefined, m), goal = new URL(href, 'https://splithappens.run').searchParams;
+    assert.equal(href, `/tools/plan?goal=${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
+    assert.deepEqual([...goal.keys()], ['goal']); assert.equal(readPlanGoal(goal.get('goal')).seconds, m * 60, 'The planner reads the goal it is given'); checks += 3;
   }
-  for (const bad of [89, 481, 237.5, NaN, Infinity]) { assert.equal(links.paceBandGoalHref(bad), null, `no pace band link for ${bad}`); ok(); }
-  for (const m of [GOAL_MIN, 237, GOAL_MAX]) {
-    const href = links.pacingPatternHref(m);
-    assert.equal(href, `/analyses/pacing-pattern?goal=${m}`);
-    assert.equal(readAnalysisProfile(href.slice(href.indexOf('?')), { cities: [{ city: 'All courses' }] }).goal, m, 'The analysis reads the goal it is given'); checks += 2;
-  }
-  for (const bad of [GOAL_MIN - 1, GOAL_MAX + 1, 237.5, NaN]) { assert.equal(links.pacingPatternHref(bad), null, `no pacing-pattern link for ${bad}`); ok(); }
-
-  const React = require('react');
-  const { renderToStaticMarkup } = require('react-dom/server');
-  const { MarathonHandoffs } = require('../components/tools/Handoffs.tsx');
-  const handoffs = (minutes, extra = 0, to) => renderToStaticMarkup(React.createElement(MarathonHandoffs, { label: 'With this estimate', seconds: minutes * 60 + extra, ...(to ? { to } : {}) }));
-  const hrefs = (html) => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-  // One row, the first target the time fits (section 00: one link forward per page; critic round 3, October 18, 2026).
-  assert.deepEqual(hrefs(handoffs(237)), ['/tools/plan?goal=3:57']); ok();
-  assert.match(handoffs(237), /Plan this goal[\s\S]*Pick your course: splits for 3:57/); ok();
-  assert.deepEqual(hrefs(handoffs(237, 0, ['band', 'pacing'])), ['/tools/pace-band?goal=3:57']); ok();
-  assert.match(handoffs(237, 0, ['band']), /Turn this into a pace band[\s\S]*mat times of finishes that just beat it/); ok();
-  assert.match(handoffs(140, 0, ['band']), /Even splits for 2:20, ready to print/, 'Outside 2:30–6:30 the pace band has no observed mat times'); ok();
-  assert.deepEqual(hrefs(handoffs(600)), ['/analyses/pacing-pattern?goal=600'], 'Past the pace band\'s and the planner\'s 8:00 only the analysis link stays'); ok();
-  assert.equal(handoffs(60), '', 'Nothing to hand off outside both ranges'); ok();
-  // A time with seconds opens the page at the minute at or below it, and the row names that minute, with no parenthetical.
-  assert.deepEqual(hrefs(handoffs(251, 41)), ['/tools/plan?goal=4:11']); ok();
-  assert.deepEqual(hrefs(handoffs(251, 41, ['band'])), ['/tools/pace-band?goal=4:11']); ok();
-  assert.match(handoffs(251, 41), /Pick your course: splits for 4:11, and how/); ok();
-  assert.doesNotMatch(handoffs(251, 41) + handoffs(251, 41, ['band']), /minute at or below|4:11:41/, 'The rows name the minute they open at, with no parenthetical'); ok();
-  assert.doesNotMatch(handoffs(237), /<button|your chance|arithmetic/i, 'Links only (never counted as a tool edit), in the site\'s words'); ok();
-  // Each tool hands on the whole minute at or below its time, the way every tool reads 4:11:41 as 4:11.
+  for (const bad of [89, 481, 237.5, NaN, Infinity]) { assert.equal(planHref(undefined, bad), null, `no planner link for ${bad}`); ok(); }
   const source = (name) => fs.readFileSync(path.join(__dirname, '..', 'components/tools', name), 'utf8');
   // The predictor's one way forward is its chapter's next card (the planner), so it has no row of its own (section 00,
-  // cut 4); the pace calculator, a reference tool with no next card, keeps one row: the planner.
-  assert.doesNotMatch(source('Predictor.tsx'), /MarathonHandoffs|ToolHandoffs/, 'The predictor ends on its next card alone'); ok();
-  assert.match(source('PaceCalculator.tsx'), /const shownSeconds = ready \? Math\.round\(seconds!\) : null;[\s\S]*<MarathonHandoffs label="With this marathon time" seconds=\{shownSeconds!\} to=\{\['plan', 'band'\]\} \/>/); ok();
-  assert.match(source('Handoffs.tsx'), /const minutes = Math\.floor\(seconds \/ 60\);/, 'The cards take the minute at or below the time'); ok();
+  // cut 4); the pace calculator, a reference tool with no next card, has one door, at the minute at or below its time.
+  assert.doesNotMatch(source('Predictor.tsx'), /next-door|ToolHandoffs/, 'The predictor ends on its next card alone'); ok();
+  const calc = source('PaceCalculator.tsx');
+  assert.match(calc, /const shownSeconds = ready \? Math\.round\(seconds!\) : null;\s*const goalMinutes = shownSeconds !== null && isMarathon \? Math\.floor\(shownSeconds \/ 60\) : null;/, 'The door takes the minute at or below the time'); ok();
+  assert.match(calc, /const planner = goalMinutes === null \? null : planHref\(undefined, goalMinutes\);\s*const door = planner \? \{ href: planner, title: `Plan a race at \$\{formatHM\(goalMinutes! \* 60\)\}` \}/, 'A marathon time\'s door names the goal the planner opens on'); ok();
+  assert.match(calc, /<nav className="tool-results pace-calculator-door no-print" aria-label="With this time">\s*<Link className="next-door" href=\{door\.href\}><span className="next-door-title">\{door\.title\}<\/span><Arrow \/><\/Link>/, 'One door, the shared ruled row, in a left-out region (it carries the visitor\'s time; rule 18)'); ok();
 }
 
 // ---- the race planner (/tools/plan): its link, its reading of a goal, the course-goal row it shows for a course and goal
@@ -290,17 +266,20 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   for (const bad of [89, 481, 237.5, NaN]) { assert.equal(links.planHref('Berlin', bad), null, `no planner link for ${bad}`); ok(); }
   for (const m of [90, 237, 480]) { assert.equal(plan.readPlanGoal(query(links.planHref('Boston', m)).get('goal')).seconds, m * 60, 'The planner reads the goal its link carries'); ok(); }
   // readPlanGoal: every form the tools parse, whole seconds, and the two messages.
-  assert.deepEqual(['3:30', '3:30:00', '210', '3h30', '3.30', '3:32:30'].map((t) => plan.readPlanGoal(t).seconds), [12600, 12600, 12600, 12600, 12600, 12750]); ok();
+  // 2026-12-18: '210' is 2:10 (digits alone are a clock, not minutes), and '330' is 3:30.
+  assert.deepEqual(['3:30', '3:30:00', '210', '330', '3h30', '3.30', '3:32:30'].map((t) => plan.readPlanGoal(t).seconds), [12600, 12600, 7800, 12600, 12600, 12600, 12750]); ok();
   assert.deepEqual([plan.readPlanGoal('1:20'), plan.readPlanGoal('8:00:01'), plan.readPlanGoal('abc')].map((r) => [r.seconds, r.read, r.problem]),
-    [[null, 4800, 'Pick a goal between 1:30 and 8:00.'], [null, 28801, 'Pick a goal between 1:30 and 8:00.'], [null, null, 'Pick a goal between 1:30 and 8:00.']]); ok();
+    // 2026-12-18: one message for every time field (lib/tools/time.ts timeProblem), which names the range.
+    [[null, 4800, 'Enter a time from 1:30 to 8:00.'], [null, 28801, 'Enter a time from 1:30 to 8:00.'], [null, null, 'Enter a time from 1:30 to 8:00.']]); ok();
   assert.equal(plan.readPlanGoal(' ').problem, plan.EMPTY_GOAL_PROBLEM); assert.deepEqual([plan.readPlanGoal('1:30').seconds, plan.readPlanGoal('8:00').seconds], [5400, 28800]); checks += 2;
   assert.deepEqual([band.fmtGoal(12600), band.fmtGoal(12750), band.fmtGoal(4800)], ['3:30', '3:32:30', '1:20'], 'The address keeps H:MM, or H:MM:SS with seconds'); ok();
   // publishedGoal: the nearest goal on the file's 5-minute grid, half a step beyond each end and no further.
   const grid = (s) => plan.publishedGoal(s, [150, 390], 5);
   assert.deepEqual([12720, 12780, 12600, 12750].map((s) => grid(s)), [{ minutes: 210, rounded: true }, { minutes: 215, rounded: true }, { minutes: 210, rounded: false }, { minutes: 215, rounded: true }]); ok();
   assert.deepEqual([147.5 * 60, 147 * 60, 392.5 * 60, 393 * 60].map((s) => grid(s)?.minutes ?? null), [150, null, 390, null]); ok();
-  assert.equal(plan.roundedNote(210, 12720, 5), 'Results are published every 5 minutes; showing 3:30 for your 3:32.'); ok();
-  assert.equal(plan.roundedNote(210, 12630, 5), 'Results are published every 5 minutes; showing 3:30 for your 3:30:30.'); ok();
+  // 2026-12-22: the note reads as one plain clause and sits under the figure it is about ("Results are published every 5 minutes; showing …").
+  assert.equal(plan.roundedNote(210, 12720), 'Shown for 3:30, the nearest goal we have to 3:32.'); ok();
+  assert.equal(plan.roundedNote(210, 12630), 'Shown for 3:30, the nearest goal we have to 3:30:30.'); ok();
   // The file's own unavailable[] reasons, in the course chooser's plain words (one function for both pages).
   assert.equal(plan.courseGoalReason('0 editions with at least 20 finishes at this pace; 0 finishes', 3), 'No edition had 20 or more finishes at this pace.');
   assert.equal(plan.courseGoalReason('2 editions with at least 20 finishes at this pace; 640 finishes', 3), 'Only 2 editions had 20 or more finishes at this pace (640 finishes); 3 are needed.');
@@ -405,34 +384,96 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   const { renderToStaticMarkup } = require('react-dom/server');
   const RacePlan = require('../components/tools/RacePlan.tsx').default;
   const html = renderToStaticMarkup(React.createElement(RacePlan, { courseGoalSha: null, paceBandSha: null, courses: [] }));
-  // The data beat leads (round 6: what finishes like this one did, before the plan's own times), in its own left-out slot
-  // with the live region; then the plan's card, then the inputs, then the rest.
-  assert.match(html, /class="tool-workspace"><div class="tool-results tool-lead-slot plan-lead-slot"><p class="sr-only" aria-live="polite">[\s\S]*<div class="tool-results tool-answer">[\s\S]*plan-headline[\s\S]*class="tool-inputs"[\s\S]*<div class="tool-results">/, 'The data beat, then the card, then the inputs, then the results'); ok();
-  // The card leads with the pace (miles first), as the pace band and the goal pages do: the goal is its kicker.
-  assert.match(html, /<span id="plan-headline-title">4:00<\/span><\/p><h2 class="tool-reading-figure">9:09<small>per mile, even pace · 5:41\/km<\/small><\/h2>/, '4:00 even pace: 9:09 per mile and 5:41/km, the goal as the kicker'); ok();
-  // The mat times are listed once on a phone (the wristband strips) and once in print (the mat table); from 900 px four of
-  // them fill the card's right half, hidden from assistive tech (which reads every mat on the strips), never a lap list.
+  // December 18, 2026 (the site-ten spec, section 2): the planner was rebuilt, so the expectations of its first render
+  // moved with it. Before, the data beat led, then the card, the inputs and the band panel with its strips and folds; now
+  // the goal and the course are first, then the answer card, the splits, the actions and the data panel last. The checks
+  // are the same kind (order, the card's figures, every mat's time, the tracked sections, the actions, the option, the
+  // banned words), recounted against the new markup.
+  // 2026-12-19: the columns and the end row sit in .plan-frame, the container the two-column rule measures.
+  // 2026-12-22 (review round 2): one block of actions, in the first column under the answer and before the splits at every
+  // width (the phone's copy sat under a ten-row table).
+  assert.match(html, /^<div class="plan-root tool-workspace" data-print="plan"><p class="sr-only" aria-live="polite"><\/p><div class="plan-frame"><div class="plan-cols"><div class="plan-col"><form class="plan-form no-print"[^>]*>[\s\S]*class="goalfield plan-goal"[\s\S]*<label class="plan-course"><span>Course<\/span><select id="plan-course">[\s\S]*<\/form><div class="tool-results plan-answer-slot no-print" data-track-section="result"><section class="night plan-headline"[\s\S]*id="plan-band-choice"[\s\S]*class="plan-actions tool-share share-bar no-print"[\s\S]*<section class="plan-splits" id="plan-band"[\s\S]*<div data-track-section="comparison" hidden="">/, 'The goal and the course, then the answer, the basis, the actions, the splits and the data panel'); ok();
+  // The goal field: one large time between two steppers that name their step, with the three typed forms as its help.
+  // 2026-12-23 (review round 5): the hint's words are GOAL_HINT's, "Type a time like 3:45 or 345"; they were "Type 4, 345 or 3:59:30".
+  // 2026-12-23 (review round 5): it says which distance it plans, and a half's time is shown the half's own page.
+  assert.match(html, /<div class="goalfield plan-goal"><div class="goalfield-top"><label for="([^"]+)">Marathon goal time<\/label><span>hours : minutes<\/span><\/div><div class="goalfield-row"><button type="button" aria-label="One minute quicker"><span aria-hidden="true">−<\/span><\/button><input id="\1"[^>]*value="4:00"[^>]*\/><button type="button" aria-label="One minute slower"><span aria-hidden="true">\+<\/span><\/button><\/div><p class="goalfield-hint" id="\1-hint">Type a time like 3:45 or 345<\/p>/, 'The goal field: its label, the two one-minute steppers and the help'); ok();
+  // The card leads with the pace (miles first): the course and goal are its kicker, the other unit beside the figure.
+  // 2026-12-19: the picker's default reads "Any course" (review round 1; the home form says the same).
+  // 2026-12-23 (review round 5): the kicker names the distance with it, "Any marathon": nothing on the page said marathon.
+  assert.match(html, /<select id="plan-course"><option value="all" selected="">Any course<\/option>/, 'The picker opens on "Any course"'); ok();
+  assert.match(html, /<p class="t-kicker" id="plan-headline-title"><span>Any marathon<\/span> <span>· 4:00<\/span><\/p><p class="t-kicker">Average pace<\/p><\/div><p class="plan-headline-big"><span class="plan-headline-figure">9:09<\/span><span class="plan-headline-unit"><b>per mile<\/b> <span>5:41 per km<\/span><\/span><\/p>/, '4:00 even pace: 9:09 per mile and 5:41 per km, the course and goal as the kicker'); ok();
+  // Four mat times on the card, read by everyone (the splits table under it holds every mat).
   assert.doesNotMatch(html, /plan-mats/, 'No lap list on the card'); ok();
-  assert.match(html, /<dl class="plan-card-mats" aria-hidden="true"><div><dt>5K<\/dt><dd>28:26<\/dd><\/div><div><dt>Half<\/dt><dd>2:00:00<\/dd><\/div><div><dt>30K<\/dt><dd>2:50:38<\/dd><\/div><div><dt>Finish<\/dt><dd>4:00:00<\/dd><\/div><\/dl>/, 'The card\'s four desktop mats, hidden from assistive tech'); ok();
+  assert.match(html, /<dl class="plan-card-mats"><div><dt>5K<\/dt><dd>28:26<\/dd><\/div><div><dt>Half<\/dt><dd>2:00:00<\/dd><\/div><div><dt>30K<\/dt><dd>2:50:38<\/dd><\/div><div><dt>Finish<\/dt><dd>4:00:00<\/dd><\/div><\/dl>/, 'The card\'s four mats'); ok();
   assert.deepEqual([...html.matchAll(/<tr( class="is-finish")?><th scope="row">(?:\d+K|Finish)(?:<small>[^<]*<\/small>)?<\/th><td>([^<]+)<\/td>/g)].map((m) => m[2]).slice(0, 9),
     ['28:26', '56:53', '1:25:19', '1:53:45', '2:22:12', '2:50:38', '3:19:05', '3:47:31', '4:00:00'], 'Even-pace time at each mat for 4:00 (14,400 s ÷ 42.195 km × each mat), in the printed mat table'); ok();
+  // The splits table on screen. 2026-12-22 (review round 3): one table at either basis. 2026-12-23 (review round 5): where the
+  // course has no terrain splits every stretch runs at the card's one pace, so the column that said it nine times is left
+  // out, each timing point carries its miles and halfway is a row like the others, as in the pace calculator.
+  const splitRows = [...html.matchAll(/<tr(?: class="is-finish")?><th scope="row">([^<]+)<small>([\d.]+) mi<\/small><\/th><td class="is-clock">([^<]+)<\/td><\/tr>/g)].map((m) => m.slice(1, 4));
+  const matKm = { Half: 21.0975, Finish: 42.195 };
+  assert.deepEqual(splitRows, [['5K', '28:26'], ['10K', '56:53'], ['15K', '1:25:19'], ['20K', '1:53:45'], ['Half', '2:00:00'], ['25K', '2:22:12'], ['30K', '2:50:38'], ['35K', '3:19:05'], ['40K', '3:47:31'], ['Finish', '4:00:00']].map(([n, t]) => [n, ((matKm[n] ?? parseInt(n, 10)) / 1.609344).toFixed(1), t]), 'The splits at even pace for 4:00: ten rows, their miles and the clocks'); ok();
+  assert.match(html, /<\/div><\/div><table class="plan-splits-table is-mats"><caption class="sr-only">Splits for a 4:00 marathon on all courses<\/caption><thead><tr><th scope="col">Distance<\/th><th scope="col">Clock<\/th><\/tr><\/thead>/, 'The table, straight under its title, names itself and its columns'); ok();
+  assert.match(html, /<div class="seg tool-choice plan-view" role="group" aria-label="Split list"><button type="button" class="seg-btn plan-view-btn" aria-pressed="true"><span class="seg-label plan-view-label">Every 5K<\/span><\/button><button type="button" class="seg-btn plan-view-btn" aria-pressed="false"><span class="seg-label plan-view-label">Every mile<\/span><\/button><\/div>/, 'Every 5K or every mile (2026-12-22, review round 3: "Timing mats" was the trade\'s word)'); ok();
   // The tracker looks for sections once per page view, so all three are mounted from the start; the comparison is hidden until its data shows.
-  assert.deepEqual([...html.matchAll(/<div data-track-section="([^"]+)"( hidden="")?>/g)].map((m) => m[1] + (m[2] ? ' (hidden)' : '')), ['comparison (hidden)', 'result', 'pace-band']); ok();
-  assert.match(html, /class="tool-share share-bar no-print"><button[^>]*>Copy link<\/button><button type="button" class="btn btn-primary is-compact"[^>]*>Print wristband strips<\/button><span class="sr-only"/, 'Copy link and the one print action (the wristband strips) share one row'); ok();
+  assert.deepEqual([...html.matchAll(/data-track-section="([^"]+)"( hidden="")?>/g)].map((m) => m[1] + (m[2] ? ' (hidden)' : '')), ['result', 'pace-band', 'comparison (hidden)', 'related']); ok(); // 2026-12-19: the planner's own end row (two doors and the feedback) is its `related` section, in place of the closing stack's
+  // The two things to take away and the link are not edits of the plan (.share-bar). 2026-12-22 (review round 3): one
+  // block, once: the accent button, Print wristband, what the card is for (at every width since 2026-12-23) and Copy link; the
+  // wristband's options stand under the splits.
+  assert.equal((html.match(/<div class="plan-actions tool-share share-bar no-print"><button type="button" class="btn btn-primary" aria-haspopup="dialog" aria-describedby="plan-card-hint">Save pace card<\/button><button type="button" class="btn btn-secondary plan-print-band">Print wristband<\/button><p id="plan-card-hint">An image for your lock screen<\/p><div class="tool-share share-bar no-print tool-copy"><button type="button" class="share-verb">Copy link<\/button>/g) || []).length, 1, 'Save pace card, Print wristband, the card\'s line and Copy link, once'); ok();
+  assert.match(html, /<\/table><a[^>]*href="\/tools\/pace-band\?goal=4:00"[^>]*>Wristband options<svg/, 'The wristband\'s options, under the splits'); ok();
+  // 2026-12-23 (review round 4): the picker groups the courses by what choosing one does, so the line under it ("Pick a
+  // course to fit your paces to its hills (10 so far)."; since 2026-12-24 "On 10 of the 28 courses your paces follow the
+  // hills. Pick one to see them.", so its count agrees with the "28 courses" on /tools) can be acted on; and the data panel stands across both columns,
+  // outside them (review round 5: the first column is sticky in its grid and slid over the panel while it was in there).
+  assert.match(sourceOf('components/tools/RacePlan.tsx'), /\{\[true, false\]\.map\(\(t\) => <optgroup key=\{String\(t\)\} label=\{t \? 'Paces follow the hills' : 'Even pace'\}>\{courses\.filter\(\(c\) => Boolean\(c\.terrain\) === t\)/, 'The course list: the terrain courses, then the rest'); ok();
+  assert.match(html, /Wristband options<svg[\s\S]*?<\/section><\/div><\/div><\/div><div class="tool-results plan-data-slot no-print">/, 'The data panel follows the two columns'); ok();
+  // 2026-12-22 (review round 3): until a course is chosen, one line says what choosing one can add, with the true count.
+  assert.ok(html.includes(`<div class="tool-results plan-course-note">`)); ok();
+  // 2026-12-23 (review round 5): the line counts the courses with terrain splits it was handed, and a time faster than any
+  // recorded marathon is shown the half's chart. The minute that starts at is the page's, recounted from the compare file:
+  // the first whole minute with a faster finish among everyone's.
+  {
+    const some = [{ slug: 'a', city: 'A', terrain: { x: 1 } }, { slug: 'b', city: 'B', terrain: { x: 1 } }, { slug: 'c', city: 'C', terrain: null }];
+    assert.match(renderToStaticMarkup(React.createElement(RacePlan, { courseGoalSha: null, paceBandSha: null, courses: some })), /<div class="tool-results plan-course-note"><p>On 2 of the 3 courses your paces follow the hills\. Pick one to see them\.<\/p><\/div>/, 'The count is the courses with terrain splits'); ok();
+    assert.match(html, /<div class="tool-results plan-half-note"><\/div>/, 'No word about a half at 4:00'); ok();
+    const half = renderToStaticMarkup(React.createElement(RacePlan, { courseGoalSha: null, paceBandSha: null, courses: [], halfUnder: 241 }));
+    assert.match(half, /<div class="tool-results plan-half-note"><p>Running a half\? <a href="\/tools\/half-marathon-pace-chart">See the half marathon pace chart<\/a><\/p><\/div>/, 'A half\'s time names the half\'s page'); ok();
+    const page = require('../app/tools/plan/page.tsx').default();
+    const find = (node) => (!node || typeof node !== 'object' ? undefined : Array.isArray(node) ? node.map(find).find((v) => v !== undefined) : node.props?.halfUnder ?? find(node.props?.children));
+    const { readCompare } = require('../lib/tools/compare-server.ts');
+    const { COMPARE_FIRST_MINUTE } = require('../lib/tools/compare.ts'), quickest = readCompare().groups['all.all'].bins.findIndex((n) => n > 0);
+    assert.ok(quickest > 0); assert.equal(find(page), COMPARE_FIRST_MINUTE + quickest + 1, 'The minute a goal turns into a half\'s, from the crowd\'s own counts'); ok();
+  }
+  assert.equal((html.match(/class="plan-actions /g) || []).length, 1, 'One block of actions'); ok();
+  assert.equal((html.match(/btn-primary/g) || []).length, 1, 'One accent button'); ok();
   // No next-step row: the journey's finish card follows, the page's one way forward (section 00, cut 4).
   assert.doesNotMatch(html, /aria-label="Next step"|\/tools\/weather-match\?goal=|\/tools\/projector\?target=/, 'No next-step row before the finish card'); ok();
   assert.doesNotMatch(html, /your chance|the wall|arithmetic|adjusted/i); ok();
-  // The stretch-pace option, off by default: its box directly under the strips and above the print row, unticked; the strips
-  // carry no paces; the fold of every 5K and every mile follows Every mat; nothing more prints.
-  assert.match(html, /<\/div><\/div><label class="tool-check band-paces no-print"><input type="checkbox"\/><span>Add each stretch’s pace<small> \(per mile\)<\/small><\/span><\/label><div class="tool-share share-bar no-print">/, 'The planner: the paces box under the strips, unticked'); ok();
-  assert.ok(!/class="p"|has-paces|plan-print-stretches/.test(html), 'The planner, paces off: no paces on the strips, no printed tables'); ok();
-  assert.match(html, /id="plan-mat-values"[\s\S]*<details class="values" id="plan-stretch-values"><summary><span>All numbers<span class="values-count"> each 5K and mile · 36 rows<\/span><\/span>[\s\S]*?<p class="values-caption" id="plan-stretch-values-caption">Every 5K and every mile: time and pace<\/p>/, 'The planner: the fold of every 5K and every mile, after Every mat, named in its summary'); ok();
-  assert.match(html, /<details class="values" id="plan-mat-values"><summary><span>All numbers<span class="values-count"> 9 rows<\/span><\/span>/, 'The planner: the Every mat fold keeps its plain summary'); ok();
-  assert.ok(!/plan-paces-note|aria-describedby="plan-paces-note"/.test(html), 'The planner, paces off: no note under the box'); ok();
+  assert.ok(!/class="p"|has-paces|band-paces|plan-print-stretches|type="checkbox"/.test(html), 'The planner: no box among the actions, no paces on the strips'); ok();
+  // December 18, 2026: the two "All numbers" folds of the band panel (every mat; every 5K and mile) and the goal bar are
+  // gone with the panel: the splits table shows every mat and every mile on the page itself.
+  assert.doesNotMatch(html, /plan-mat-values|plan-stretch-values|tool-goalbar|plan-paces-note/, 'No fold repeats the splits table'); ok();
+  // The pace card's panel is not in the page until it is asked for (its canvas code loads then).
+  assert.doesNotMatch(html, /pace-card/, 'The pace card loads on demand'); ok();
+  // What follows the visitor's goal and course is left out of recordings (.tool-results, lib/replay-policy.ts): the answer,
+  // the basis (its box is always in the page, empty where a course has no terrain splits), the splits, the data panel and
+  // the print block, and the pace card's panel.
+  // 2026-12-19: the list gained the basis and the print block. The browser comparison (S2, I9) found the print block's
+  // classes in a recording and the basis's box on one course only; both are now left-out regions on every course.
+  assert.deepEqual([...html.matchAll(/class="tool-results ([\w-]+)/g)].map((m) => m[1]), ['plan-half-note', 'plan-course-note', 'plan-answer-slot', 'plan-basis', 'plan-splits-slot', 'plan-data-slot', 'plan-doors', 'print-only']); ok(); // the end row's two doors (fix round 1, the same day) name the goal and the course, so they are a left-out region too
+  assert.match(html, /<div class="tool-results print-only"><div class="plan-print print-only">/, 'The print block is inside a left-out region'); ok();
+  assert.match(sourceOf('components/tools/PaceCardSheet.tsx'), /<div className="tool-results pace-card" data-not-edit="">/, 'The pace card\'s panel is left out of recordings and is not an edit'); ok();
   const planSource = sourceOf('components/tools/RacePlan.tsx');
-  assert.match(planSource, /useQueryState\(DEFAULTS\)/); assert.match(planSource, /const DEFAULTS = \{ course: 'all', goal: '4:00', pace: '', paces: '' \};/, 'The planner keeps exactly course, goal, the band\'s even-pace choice and the stretch-pace option in its address'); checks += 2;
+  assert.match(planSource, /const PaceCardSheet = dynamic\(\(\) => import\('@\/components\/tools\/PaceCardSheet'\), \{ ssr: false \}\);/, 'The pace card is a lazy import'); ok();
+  assert.doesNotMatch(planSource, /from '@\/lib\/tools\/pace-card'/, 'The planner never imports the canvas code itself'); ok();
+  assert.match(planSource, /useQueryState\(DEFAULTS\)/); assert.match(planSource, /const DEFAULTS = \{ course: 'all', goal: '4:00', pace: '' \};/, 'The planner keeps exactly course, goal and the band\'s even-pace choice in its address (2026-12-22: the stretch-pace option is the pace band\'s)'); checks += 2;
   // On all courses (the example) the band is even pace: no Terrain | Even pace choice, no terrain line and no badge on the band.
-  assert.doesNotMatch(html, /band-choice|Terrain|terrain splits|evidence-research/, 'All courses: even pace, no terrain and no choice'); ok();
+  // 2026-12-19: the basis's box is always in the page now (see the left-out regions above); on all courses it is empty,
+  // which `.plan-basis:empty` hides, so the check is that the box holds nothing, and no basis control or words exist.
+  assert.match(html, /<div class="tool-results plan-basis no-print" id="plan-band-choice"><\/div>/, 'All courses: the basis\'s box is empty'); ok();
+  assert.match(sourceOf('app/styles/pages/tools/plan.css'), /\.plan-basis:empty \{ display: none; \}/, 'An empty basis takes no room'); ok();
+  assert.doesNotMatch(html, /[" ]band-choice[" ]|plan-basis-|Terrain|terrain splits|evidence-research|Ground/, 'All courses: even pace, no terrain, no choice and no ground'); ok();
   assert.doesNotMatch(planSource, /trackAnalytics|posthog/i, 'The planner sends no event of its own'); ok();
 }
 
@@ -519,7 +560,204 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.deepEqual(Object.keys(terrain).sort(), TEN); assert.deepEqual(Object.keys(strips).sort(), TEN); checks += 2;
   assert.ok(Object.values(terrain).every((t) => JSON.stringify(Object.keys(t).sort()) === '["city","features","half","km","mi","race","slug"]'), 'The band the pages get has no gender and no route'); ok();
   assert.deepEqual(td.terrainProps(null), { terrain: {}, why: {} }, 'Without the file every course is at even pace'); ok();
-  assert.deepEqual(Object.keys(td.terrainProps(doc)).sort(), ['terrain', 'why'], 'The planner gets no strips'); ok();
+  // December 18, 2026: the planner now takes the strips too (the ground slivers under its splits); without the flag none are handed over.
+  assert.deepEqual(Object.keys(td.terrainProps(doc)).sort(), ['terrain', 'why'], 'No strips unless asked for'); ok();
+
+  // ---- the planner's splits table, its ground slivers, the pace card and the course strip (the site-ten spec, sections 2
+  // and 3; December 18, 2026). Recounted here from the built files, apart from the rules that print them
+  // (lib/tools/plan-splits.ts, lib/tools/goal-strip.ts goalSpread, lib/tools/pace-card.ts).
+  {
+    const ps = require('../lib/tools/plan-splits.ts');
+    const planLib2 = require('../lib/tools/plan.ts');
+    const strip2 = require('../lib/tools/goal-strip.ts');
+    const pace = require('../lib/tools/pace.ts');
+    const { SplitsTable, GoalStrip } = require('../components/tools/RacePlan.tsx');
+    const FT = 0.3048;
+    // The profile's height at a distance, read from the published samples by index (independent of groundAt).
+    const heightAt = (strip, km) => { const i = Math.min(strip.m.length - 1, km / strip.step_km); const a = Math.floor(i), b = Math.min(strip.m.length - 1, a + 1); return strip.m[a] + (strip.m[b] - strip.m[a]) * (i - a); };
+    const label = (metres, units) => { const v = Math.round(units === 'mi' ? metres / FT : metres); return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} ${units === 'mi' ? 'ft' : 'm'}`; };
+    const NAMES = ['5K', '10K', '15K', '20K', 'Half', '25K', '30K', '35K', '40K', 'Finish'];
+    for (const slug of TEN) {
+      const t = terrain[slug], strip = strips[slug];
+      assert.equal(strip.m.length, 85, `${slug}: the profile every 0.5 km from the start to 42 km`); assert.equal(strip.step_km, 0.5); checks += 2;
+      for (const goal of [clock(2, 45), clock(4, 0), clock(5, 15, 30), clock(7, 59)]) {
+        for (const course of [t, null]) {
+          const lines = ps.matLines(goal, course), mats = tb.matRows(goal, course);
+          assert.deepEqual(lines.map((l) => l.name), NAMES);
+          // Every mat's clock is the band's own time there (the strips and the printed table), halfway included.
+          const expected = mats.map((m) => (course ? m.terrain : m.even));
+          assert.deepEqual(lines.filter((l) => !l.half).map((l) => F(l.clock)), expected.map((v) => F(v)), `${slug} ${F(goal)}: the splits' clocks are the band's mat times, as the strips and the printed table print them`);
+          if (course) assert.deepEqual(lines.filter((l) => !l.half).map((l) => l.clock), expected);
+          assert.equal(lines[4].clock, course ? tb.terrainElapsed(goal, course, 21.0975) : Math.round(goal / 2), `${slug}: halfway`);
+          assert.equal(lines[9].clock, goal, 'The finish is the goal'); assert.equal(lines[4].pace, null, 'Halfway has no pace');
+          // Each pace is its stretch's time over its distance; at even pace, the goal's pace on every row.
+          const five = sp.fiveKStretches(goal, course);
+          assert.deepEqual(lines.filter((l) => !l.half).map((l) => ps.linePace(l, 'mi')), five.map((x) => F(pace.perUnit(x.pace, 'mi'))));
+          if (!course) assert.ok(lines.filter((l) => !l.half).every((l) => Math.abs(l.pace - goal / 42.195) < 1e-9), 'Even pace: one pace');
+          for (const units of ['mi', 'km']) {
+            const rows = ps.unitLines(goal, course, units), per = tb.unitSplits(goal, course, units);
+            assert.equal(rows.length, units === 'mi' ? 27 : 43); assert.equal(rows[rows.length - 1].name, 'Finish'); assert.equal(rows[rows.length - 1].clock, goal);
+            assert.equal(rows[0].name, '1'); { let c = 0; assert.deepEqual(rows.slice(0, Math.min(per.length, rows.length - 1)).map((r) => r.clock), per.slice(0, rows.length - 1).map((u) => (c += u.split)), `${slug}: each whole ${units}'s clock is the band's splits added up`); }
+            assert.ok(rows.every((r, i) => i === 0 || r.clock > rows[i - 1].clock), 'The clock only moves forward');
+            checks += 6;
+            // The card: the goal's average and the ten mat rows, and its words read every row.
+            const model = ps.paceCardModel(goal, course, course ? t.city : null, units);
+            assert.equal(model.title, course ? `${t.city} · ${band.fmtGoal(goal)}` : band.fmtGoal(goal)); assert.equal(model.average, F(pace.perUnit(goal / 42.195, units)));
+            assert.deepEqual(model.rows.map((r) => [r.name, r.clock]), lines.map((l) => [l.name, F(l.clock)]));
+            // 2026-12-22: at even pace the card's average is every row's pace, so no row repeats it and the column is left out.
+            assert.equal(model.even, !course); assert.deepEqual(model.rows.map((r) => r.pace), lines.map((l) => (course ? ps.linePace(l, units) : '')));
+            const alt = ps.paceCardAlt(model);
+            assert.ok(model.rows.every((r) => alt.includes(r.pace ? `${r.name}, ${r.pace} per ${units === 'mi' ? 'mile' : 'km'}, ${r.clock}` : `${r.name}, ${r.clock}`)), 'The alt text reads every row');
+            assert.ok(alt.startsWith(`Pace card, ${course ? `${t.city}, ` : ''}${band.fmtGoal(goal)}. Average ${model.average} per ${units === 'mi' ? 'mile' : 'km'}. 5K, `));
+            checks += 7;
+          }
+          checks += 6;
+        }
+      }
+      // The ground: each stretch's net is the corrected profile at its end less at its start (the last ends at 42 km,
+      // where the profile does); the ten nets add up to the profile's whole fall or rise.
+      const lines = ps.matLines(clock(4, 0), t).filter((l) => !l.half);
+      let sum = 0;
+      for (const l of lines) {
+        const net = heightAt(strip, Math.min(l.km, 42)) - heightAt(strip, l.fromKm);
+        near(ps.groundNet(strip, l.fromKm, l.km), net, 1e-9, `${slug} ${l.name}: the net climb`);
+        for (const units of ['mi', 'km']) { assert.equal(ps.netLabel(ps.groundNet(strip, l.fromKm, l.km), units), label(net, units)); checks++; }
+        sum += net;
+        const sliver = ps.groundSliver(strip, l.fromKm, l.km, 100, 22);
+        const ys = [...sliver.line.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+        assert.ok(ys.length >= 2 && ys[0][0] === 0 && ys.every(([x, y]) => x >= 0 && x <= 100 && y >= 2 - 1e-9 && y <= 20 + 1e-9), `${slug} ${l.name}: the sliver stays in its box, on the course's one scale`);
+        near(ys[0][1], 20 - ((heightAt(strip, l.fromKm) - strip.min) / (strip.max - strip.min)) * 18, 0.051, 'The sliver starts at the profile\'s height');
+        assert.ok(sliver.area.startsWith(sliver.line) && sliver.area.endsWith('Z')); checks += 2;
+      }
+      near(sum, strip.m[84] - strip.m[0], 1e-6, `${slug}: the nets add up to the profile's end less its start`);
+      // As rendered: the Ground column, each row's net in words, the clocks.
+      const html = renderToStaticMarkup(React.createElement(SplitsTable, { goal: clock(4, 0), units: 'mi', terrain: t, strip, view: 'mats', place: `in ${t.city}` }));
+      assert.deepEqual([...html.matchAll(/<th scope="col"(?: class="is-ground")?>([^<]*)<\/th>/g)].map((m) => m[1]), ['Distance', 'Ground', 'Pace /mi', 'Clock']); // 2026-12-22: "Mat" was the trade's word
+      assert.deepEqual([...html.matchAll(/<\/svg><span>([^<]+)<\/span>/g)].map((m) => m[1]), lines.map((l) => label(heightAt(strip, Math.min(l.km, 42)) - heightAt(strip, l.fromKm), 'mi')), `${slug}: the nets as printed`);
+      assert.deepEqual([...html.matchAll(/<td class="is-clock">([^<]+)<\/td>/g)].map((m) => m[1]), ps.matLines(clock(4, 0), t).map((l) => F(l.clock)));
+      assert.match(html, new RegExp(`<caption class="sr-only">Splits for a 4:00 marathon in ${t.city}</caption>`));
+      assert.match(html, /<tr class="is-half"><th scope="row">Half<\/th><td class="is-ground"><\/td><td class="is-pace"><\/td>/, 'Halfway: a clock only');
+      assert.doesNotMatch(html, /<svg(?![^>]*aria-hidden="true")/, 'The slivers are decoration: the net is in words');
+      checks += 6;
+    }
+    // The mile and km lists: each net as a bar from a centre line, up for a climb and down for a drop, on the list's one
+    // scale (2026-12-22, review round 3: a mile's sliver was all but flat). Recounted from the published samples.
+    for (const slug of TEN) for (const units of ['mi', 'km']) {
+      const strip = strips[slug], step = units === 'mi' ? pace.KM_PER_MILE ?? 1.609344 : 1;
+      const lines = ps.unitLines(clock(4, 0), terrain[slug], units);
+      const nets = lines.map((l, i) => heightAt(strip, Math.min(i === lines.length - 1 ? 42.195 : (i + 1) * step, 42)) - heightAt(strip, i * step));
+      const most = Math.max(...nets.map(Math.abs));
+      const html = renderToStaticMarkup(React.createElement(SplitsTable, { goal: clock(4, 0), units, terrain: terrain[slug], strip, view: 'units', place: 'here' }));
+      const bars = [...html.matchAll(/<path class="plan-ground-bar" d="([^"]*)"/g)].map((m) => m[1]);
+      assert.equal(bars.length, nets.length); assert.deepEqual([...html.matchAll(/<\/svg><span>([^<]+)<\/span>/g)].map((m) => m[1]), nets.map((n) => label(n, units)), `${slug} ${units}: the nets in words`);
+      bars.forEach((d, i) => { const h = (Math.abs(nets[i]) / most) * 19; if (h < 0.29) return assert.equal(d, ''); if (h < 0.31) return undefined; const end = Number(d.match(/^M14 20V([\d.]+)H30V20Z$/)[1]); near(end, nets[i] > 0 ? 20 - h : 20 + h, 0.051, `${slug} ${units} ${i + 1}: up for a climb, down for a drop, on one scale`); return undefined; });
+      checks += 3;
+    }
+    const noGround = renderToStaticMarkup(React.createElement(SplitsTable, { goal: clock(4, 0), units: 'km', terrain: null, strip: null, view: 'units', place: 'in Berlin' }));
+    assert.doesNotMatch(noGround, /Ground|<svg/, 'No ground without a corrected profile (rule 7)'); assert.match(noGround, /<th scope="col">Km<\/th><th scope="col">Clock<\/th>/); /* 2026-12-23 (round 5): one pace needs no column */ checks += 2;
+    // A terrain course keeps its columns when even pace is chosen, so the choice never reflows the table.
+    const evenBoston = renderToStaticMarkup(React.createElement(SplitsTable, { goal: clock(4, 0), units: 'mi', terrain: null, strip: strips.boston, view: 'mats', place: 'in Boston' }));
+    assert.deepEqual([...evenBoston.matchAll(/<th scope="col"(?: class="is-ground")?>([^<]*)<\/th>/g)].map((m) => m[1]), ['Distance', 'Ground', 'Pace /mi', 'Clock']); assert.equal((evenBoston.match(/<td class="is-pace">9:09<\/td>/g) || []).length, 9); checks += 2;
+    assert.equal((noGround.match(/<tr/g) || []).length, 44, 'Every km and the finish');
+
+    // The data panel's strip: every listed course with 100 such finishes at the goal, lowest first; the other courses
+    // pooled by finishes; the axis ends on the first whole ten at or above the highest share. Every goal, every course.
+    const goals = insight('tools/course-goal.json');
+    const listed = goals.courses.map((c) => c.city);
+    let spreads = 0;
+    for (let minutes = goals.goals[0]; minutes <= goals.goals[1]; minutes += goals.goal_step_min) {
+      const at = goals.rows.filter((r) => r.goal === minutes && listed.includes(r.city) && r.n >= 100).sort((a, b) => a.under - b.under || a.city.localeCompare(b.city));
+      for (const city of [null, ...listed]) {
+        const got = strip2.goalSpread(goals.rows, listed, minutes, city);
+        if (at.length < 2) { assert.equal(got, null); checks++; continue; }
+        assert.deepEqual(got.rows.map((r) => r.city), at.map((r) => r.city));
+        const top = Math.max(0.1, Math.ceil(at[at.length - 1].under * 10 - 1e-9) / 10);
+        assert.equal(got.top, top); assert.ok(at.every((r) => r.under <= top + 1e-9), 'Every course is on the axis');
+        const rest = at.filter((r) => r.city !== city), n = rest.reduce((a, r) => a + r.n, 0);
+        if (city && rest.length < at.length && n >= 100) { assert.equal(got.others.n, n); near(got.others.under, rest.reduce((a, r) => a + r.n * r.under, 0) / n, 1e-12, 'The other courses, pooled by finishes'); assert.equal(got.others.courses, rest.length); }
+        else assert.equal(got.others, null, 'No "other courses" on all courses, for a course not on the strip, or under 100 finishes');
+        spreads++; checks += 4;
+      }
+    }
+    assert.ok(spreads > 500, 'The strip was recounted at every goal for every course');
+    // As rendered for Boston at 4:00: the reading is Boston's own share, the tick the other courses', each from the file.
+    const boston = goals.rows.find((r) => r.goal === 240 && r.city === 'Boston');
+    const spread = strip2.goalSpread(goals.rows, listed, 240, 'Boston');
+    const stripHtml = renderToStaticMarkup(React.createElement(GoalStrip, { spread, chosen: 'Boston', pooled: planLib2.goalShare(goals.rows, 240).under, label: 'words', goal: '4:00' }));
+    const pc100 = (v) => `${Math.round(v * 100)}%`;
+    assert.match(stripHtml, new RegExp(`^<p class="plan-strip-title" aria-hidden="true">Share that made 4:00, course by course</p><div class="plan-strip" role="img" aria-label="words"><div class="plan-strip-names(?: has-up)?" aria-hidden="true"><b class="is-reading[^"]*" style="left:[\\d.]+%">Boston ${pc100(boston.under)}</b>`), 'The strip names the chosen course at its share');
+    assert.ok(stripHtml.includes(`>${pc100(spread.others.under)} on the other courses</span>`), 'The strip names the other courses\' pooled share');
+    // 2026-12-22 (review round 3): what is plotted is the title over the strip, every other course is a filled quiet dot (an
+    // open ring is the reader's own mark), and the lowest and the highest course are named over the line or not at all.
+    assert.equal((stripHtml.match(/class="plan-strip-dot"/g) || []).length, spread.rows.filter((r) => r.city !== 'Boston').length, 'One quiet dot per other course');
+    // 2026-12-23 (review round 5): "Not a prediction." stands with the share it is about (the data panel's checks, below).
+    assert.doesNotMatch(stripHtml, /prediction/, 'The strip is the courses alone');
+    // 2026-12-23 (review round 4): the pooled share stands under the axis on every course too, so the names over the line are
+    // courses alone, and a name that does not clear stands a row higher on a leader. Recounted with this check's own boxes
+    // (7.8 px a character, 260 px of line, a 320 px phone): on one row two names stand 8 px apart, none leaves the strip,
+    // and no leader runs through a name on the row under it.
+    let named = 0, wanted = 0;
+    const boxOf = (row, side, top) => { const w = `${row.city} ${Math.round(row.under * 100)}%`.length * 7.8, x = (row.under / top) * 260; const from = side === 'is-start' ? x - 7 : side === 'is-end' ? x + 7 - w : x - w / 2; return { x, from, to: from + w }; };
+    for (let minutes = goals.goals[0]; minutes <= goals.goals[1]; minutes += goals.goal_step_min) for (const city of [null, ...listed]) {
+      const sp2 = strip2.goalSpread(goals.rows, listed, minutes, city); if (!sp2) continue;
+      const mineRow = sp2.rows.find((r) => r.city === city) ?? null;
+      const places = strip2.stripPlaces({ spread: sp2, chosen: mineRow ? city : null });
+      const ends = [sp2.rows[0], sp2.rows[sp2.rows.length - 1]].filter((r) => r !== mineRow);
+      assert.ok(places.names.every((x) => ends.some((r) => r.city === x.city && r.under === x.under)), 'Only the lowest and the highest course are named, at their own shares');
+      const boxes = [...(mineRow ? [{ ...boxOf(mineRow, places.side, sp2.top), up: false }] : []), ...places.names.map((x) => ({ ...boxOf(x, x.side, sp2.top), up: x.up }))];
+      for (const [i, one] of boxes.entries()) {
+        assert.ok(one.from >= -14.01 && one.to <= 274.01, `${minutes} ${city}: every name is inside the strip`);
+        for (const other of boxes.slice(i + 1)) assert.ok(one.up !== other.up || one.to + 8 <= other.from + 1e-6 || other.to + 8 <= one.from + 1e-6, `${minutes} ${city}: no two names touch`);
+        if (one.up) assert.ok(boxes.every((other) => other.up || one.x < other.from || one.x > other.to), `${minutes} ${city}: a leader never strikes a name`);
+      }
+      if (!mineRow) assert.equal(places.names.length, 2, `${minutes}: with no course chosen the lowest and the highest are both named`);
+      named += places.names.length; wanted += ends.length; checks += 3;
+    }
+    assert.ok(named / wanted > 0.9, `The ends are named at most goals: ${named} of ${wanted}`); checks += 3; assert.equal((stripHtml.match(/is-reading/g) || []).length, 2, 'One reading: its dot and its name');
+    const axisOf = (html) => [...html.matchAll(/<div class="plan-strip-axis"[^>]*>(.*?)<\/div>/g)][0][1].replace(/<[^>]+>/g, ' ').trim().split(/\s+/);
+    // 2026-12-23 (review round 5): every number of the scale is drawn (one the pooled tick touched was left out, so an axis
+    // read 0%, 20%, 30%). Recounted at every goal and course: a number is about 24 px wide on a 260 px line, and one whose
+    // middle is within 18 px of the tick stands 6 px beside it, on its own side and inside the strip.
+    const axisWant = (top) => Array.from({ length: Math.round(top * 10) + 1 }, (_, i) => i / 10).map(pc100);
+    assert.deepEqual(axisOf(stripHtml), axisWant(spread.top), 'The axis from 0% in tens, every number of it');
+    let moved = 0;
+    for (let minutes = goals.goals[0]; minutes <= goals.goals[1]; minutes += goals.goal_step_min) for (const city of [null, ...listed]) {
+      const s1 = strip2.goalSpread(goals.rows, listed, minutes, city), under = planLib2.goalShare(goals.rows, minutes)?.under ?? null;
+      if (!s1) continue;
+      const rest = city && s1.rows.some((r) => r.city === city) ? s1.others?.under ?? null : under;
+      const markup = renderToStaticMarkup(React.createElement(GoalStrip, { spread: s1, chosen: city, pooled: under, label: 'words', goal: 'g' }));
+      const spans = [...markup.match(/<div class="plan-strip-axis"[^>]*>(.*?)<\/div>/)[1].matchAll(/<span(?: class="(is-before|is-after)")? style="left:([\d.]+)%">(\d+)%<\/span>/g)];
+      assert.deepEqual(spans.map((m) => `${m[3]}%`), axisWant(s1.top), `${minutes} ${city}: every number`);
+      for (const [, side, left, number] of spans) {
+        const x = Number(left) * 2.6, tick = rest === null ? null : rest / s1.top * 260;
+        const from = side === 'is-before' ? x - 30 : side === 'is-after' ? x + 6 : x - 12;
+        if (tick !== null) assert.ok(from >= tick + 5.9 || from + 24 <= tick - 5.9, `${minutes} ${city} ${number}%: clear of the tick`);
+        if (side) { moved++; assert.ok(from >= -13 && from + 24 <= 273, `${minutes} ${city} ${number}%: inside the strip`); const v = Number(number) / 100; assert.ok(side === 'is-before' ? v <= rest || v >= s1.top : v >= rest - 1e-9, `On its own side: ${minutes} ${city} ${number} ${side} ${rest} ${s1.top}`); }
+      }
+      checks += 2;
+    }
+    assert.ok(moved > 20, `Numbers moved beside a tick: ${moved}`);
+    const allSpread = strip2.goalSpread(goals.rows, listed, 240, null), allUnder = planLib2.goalShare(goals.rows, 240).under;
+    const allHtml = renderToStaticMarkup(React.createElement(GoalStrip, { spread: allSpread, chosen: null, pooled: allUnder, label: 'words', goal: '4:00' }));
+    assert.match(allHtml, new RegExp(`<p class="plan-strip-others" aria-hidden="true"><span class="[^"]* is-reading" style="left:[\\d.]+%">${pc100(allUnder)} on all courses</span></p>`), 'With no course chosen the pooled share is the reading, named under the axis');
+    assert.doesNotMatch(allHtml, /on the other courses/); assert.deepEqual(axisOf(allHtml), axisWant(allSpread.top));
+    for (const end of [allSpread.rows[0], allSpread.rows[allSpread.rows.length - 1]]) assert.ok(allHtml.includes(`>${end.city} ${pc100(end.under)}</span>`), `${end.city} is named on the 4:00 strip`);
+    checks += 9;
+
+    // The pace card's colours are the site's own tokens (tokens.css), so the image never drifts from the page.
+    const pcard = require('../lib/tools/pace-card.ts');
+    const tokens = sourceOf('app/styles/tokens.css');
+    const token = (name) => { const m = tokens.match(new RegExp(`\\n\\s*--${name}: (#[0-9A-Fa-f]{6});`)); assert.ok(m, `token --${name}`); return m[1].toUpperCase(); };
+    assert.deepEqual(pcard.CARD_PALETTE.night, { bg: token('night'), ink: token('night-ink'), ink2: token('night-ink-2'), ink3: token('night-ink-3'), rule: token('night-3'), signal: token('night-signal') }, 'Night: the night tokens');
+    assert.deepEqual(pcard.CARD_PALETTE.paper, { bg: token('paper'), ink: token('ink'), ink2: token('ink-2'), ink3: token('ink-3'), rule: token('rule'), signal: token('signal-ink') }, 'Paper: the paper tokens');
+    assert.deepEqual(pcard.CARD_MARK, { disc: token('accent'), bars: token('ink') }); assert.deepEqual([pcard.CARD_W, pcard.CARD_H], [1080, 1920]); checks += 4;
+    assert.equal(pcard.paceCardFile(ps.paceCardModel(clock(4, 0), terrain.boston, 'Boston', 'mi')), 'pace-card-boston-4-00.png'); ok();
+    const cardSource = sourceOf('lib/tools/pace-card.ts'), sheetSource = sourceOf('components/tools/PaceCardSheet.tsx');
+    assert.match(cardSource, /await Promise\.all\(CARD_FONTS\.map\(\(font\) => document\.fonts\.load\(font, sample\)/, 'The fonts load before the card is drawn'); ok();
+    assert.match(cardSource, /navigator\.canShare\?\.\(\{ files: \[file\] \}\)/, 'Sharing with files only where the browser can'); ok();
+    assert.match(sheetSource, /alt=\{l === look \? paceCardAlt\(model\) : ''\}/, 'The chosen picture\'s alt reads every row (2026-12-22: both looks show from 900 px, with the same words)'); ok();
+    assert.doesNotMatch(cardSource + sheetSource, /trackAnalytics|posthog/i, 'The pace card sends no event'); ok();
+  }
 
   /** The share of the goal at a marker, read from the published arrays by index (independent of terrainAt). */
   const shareAt = (t, km) => {
@@ -599,6 +837,16 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
           const cl = tb.climbs(goal, t, units);
           assert.ok(cl.length <= 3 && cl.every((c, i) => c.split >= 1.02 * avg && (!i || c.n > cl[i - 1].n)), `${slug} ${goal} ${units}: up to three climbs, 2% over the average, in race order`);
           tb.climbsLine(goal, t, units);
+          // 2026-12-22: the planner's sentence holds the same miles at the same paces, in race order, or says there are none.
+          const said = tb.slowestMiles(goal, t, units), words = said.join('');
+          if (!cl.length) assert.equal(words, `No ${units === 'mi' ? 'mile' : 'km'} is more than 2% slower than the ${F(Math.round(avg))} average.`);
+          else {
+            // 2026-12-22 (review round 3): the slowest first ("Mile 21 is the slowest, at 9:42. Then 17 and 18 at 9:28.").
+            const [, firsts, firstAt, then] = words.match(/^(?:Miles?|Km) ([\d, and]+?) (?:is|are) the slowest, at (\d+:\d\d)(?: \([^)]+\))?\.(?: Then (.+)\.)?$/);
+            const back = [...firsts.match(/\d+/g).map((v) => [Number(v), firstAt]), ...(then ? said.slice(5).filter((_, i) => i % 2 === 0).flatMap((x) => { const [, ns, at] = x.match(/^([\d, and]+) at (\d+:\d\d)(?: \([^)]+\))?$/); return ns.match(/\d+/g).map((v) => [Number(v), at]); }) : [])];
+            assert.deepEqual(back, [...cl].sort((a, b) => b.split - a.split || a.n - b.n).map((c) => [c.n, F(c.split)]), `${slug} ${goal} ${units}: the sentence is the climbs, the slowest first`);
+            assert.ok(words.endsWith('.') && said.length % 2 === 1);
+          }
         }
       }
     }
@@ -633,23 +881,26 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     const rawBand = { ...ny, km: raw.km, mi: raw.mi, half: raw.half };
     assert.deepEqual(passes(guards(rawBand)), [false, false, false], `The supplied New York profile fails all three deck guards (${guards(rawBand).join(', ')})`); ok();
   }
-  assert.equal(tb.climbsLine(G, ny, 'mi'), 'Climbs: mile 1 (Verrazzano) 12:50 · mile 15 (Queensboro, 59th St) 12:42 · mile 24 12:25'); ok();
-  assert.equal(tb.climbsLine(G, ny, 'km'), 'Climbs: km 1 (Verrazzano) 8:19 · km 24 (Queensboro, 59th St) 8:01 · km 38 7:54'); ok();
+  // 2026-12-19: the line is "Slowest miles: 17 at 9:28/mi, …" (was "Climbs: mile 17 9:28 · …", a time with no unit that read as a
+  // clock time); the miles, their times and the structures are the same figures from the same rule.
+  assert.equal(tb.climbsLine(G, ny, 'mi'), 'Slowest miles: 1 at 12:50/mi (Verrazzano), 15 at 12:42/mi (Queensboro, 59th St), 24 at 12:25/mi'); ok();
+  assert.equal(tb.climbsLine(G, ny, 'km'), 'Slowest km: 1 at 8:19/km (Verrazzano), 24 at 8:01/km (Queensboro, 59th St), 38 at 7:54/km'); ok();
   const B = clock(4, 0), C = clock(4, 30);
   const matsOf = (slug, goal) => tb.matRows(goal, terrain[slug]).map((m) => F(m.terrain));
   assert.deepEqual(matsOf('boston', B), ['27:40', '56:01', '1:24:34', '1:53:14', '2:21:42', '2:50:34', '3:19:27', '3:47:27', '4:00:00'], 'Boston 4:00 mats'); ok();
   assert.equal(F(tb.terrainElapsed(B, terrain.boston, 21.0975)), '1:59:26', 'Boston 4:00 halfway'); ok();
   const bo = (km) => tb.terrainElapsed(B, terrain.boston, km);
   assert.deepEqual([F(bo(35) - bo(30)), F(bo(40) - bo(35))], ['28:53', '28:00'], 'Boston 4:00: 30–35 km slower than 35–40 km'); ok();
-  assert.equal(tb.climbsLine(B, terrain.boston, 'mi'), 'Climbs: mile 17 9:28 · mile 18 9:28 · mile 21 9:42'); assert.equal(F(tb.unitSplits(B, terrain.boston, 'mi')[0].split), '8:50', 'Boston 4:00 mile 1'); checks += 2;
+  assert.equal(tb.slowestMiles(B, terrain.boston, 'mi').join(''), 'Mile 21 is the slowest, at 9:42. Then 17 and 18 at 9:28.'); assert.equal(tb.slowestMiles(B, terrain.london, 'km').join(''), 'Km 20 is the slowest, at 5:51 (Tower Bridge).'); checks += 2;
+  assert.equal(tb.climbsLine(B, terrain.boston, 'mi'), 'Slowest miles: 17 at 9:28/mi, 18 at 9:28/mi, 21 at 9:42/mi'); assert.equal(F(tb.unitSplits(B, terrain.boston, 'mi')[0].split), '8:50', 'Boston 4:00 mile 1'); checks += 2;
   assert.deepEqual(matsOf('chicago', C), ['31:57', '1:03:58', '1:35:58', '2:07:55', '2:39:55', '3:11:55', '3:43:55', '4:15:54', '4:30:00'], 'Chicago 4:30 mats'); ok();
   assert.ok(tb.matRows(C, terrain.chicago).every((m) => Math.abs(m.terrain - m.even) <= 10), 'Chicago 4:30: each mat within 10 s of even pace'); ok();
   assert.equal(tb.climbsLine(C, terrain.chicago, 'mi'), 'No mile more than 2% slower than the 10:18/mi average.'); assert.equal(tb.climbsLine(C, terrain.chicago, 'km'), 'No km more than 2% slower than the 6:24/km average.'); checks += 2;
   assert.deepEqual(matsOf('austin', C), ['33:02', '1:03:52', '1:36:11', '2:08:23', '2:40:45', '3:12:36', '3:43:47', '4:15:41', '4:30:00'], 'Austin 4:30 mats'); ok();
-  assert.equal(tb.climbsLine(C, terrain.austin, 'mi'), 'Climbs: mile 2 10:52 · mile 13 10:43 · mile 26 10:37', 'Austin 4:30: miles 2, 13 and 26'); ok();
+  assert.equal(tb.climbsLine(C, terrain.austin, 'mi'), 'Slowest miles: 2 at 10:52/mi, 13 at 10:43/mi, 26 at 10:37/mi', 'Austin 4:30: miles 2, 13 and 26'); ok();
   assert.deepEqual([0, 3, 5].map((i) => matsOf('madrid', B)[i]), ['29:23', '1:53:29', '2:50:11'], 'Madrid 4:00: 5K, 20K, 30K'); ok();
-  assert.equal(matsOf('london', B)[3], '1:53:36', 'London 4:00 at 20K'); assert.equal(tb.climbsLine(B, terrain.london, 'km'), 'Climbs: km 20 (Tower Bridge) 5:51'); checks += 2;
-  assert.equal(tb.climbsLine(B, terrain.rotterdam, 'km'), 'Climbs: km 27 (Erasmusbrug) 5:49'); ok();
+  assert.equal(matsOf('london', B)[3], '1:53:36', 'London 4:00 at 20K'); assert.equal(tb.climbsLine(B, terrain.london, 'km'), 'Slowest km: 20 at 5:51/km (Tower Bridge)'); checks += 2;
+  assert.equal(tb.climbsLine(B, terrain.rotterdam, 'km'), 'Slowest km: 27 at 5:49/km (Erasmusbrug)'); ok();
   for (const slug of ['amsterdam', 'eindhoven', 'valencia']) { assert.equal(tb.climbsLine(B, terrain[slug], 'mi'), 'No mile more than 2% slower than the 9:09/mi average.', `${slug} 4:00`); ok(); }
   // The features behind those names (official axis, from the file).
   assert.deepEqual(ny.features.map((f) => [f.id, f.short, f.name]), [['nyc-verrazzano', 'Verrazzano', 'Verrazzano-Narrows Bridge'], ['nyc-pulaski', 'Pulaski', 'Pulaski Bridge'],
@@ -723,8 +974,9 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     '5:15 · New York · terrain splits', '5:15 · New York · terrain splits, avg 7:28/km', '5:15 · New York · terrain splits, avg 12:01/mi'], 'The terrain kicker: no gender, the watch as an average'); ok();
   assert.deepEqual([tb.bandKicker({ goal: 14400, place: 'Boston', terrain: null, units: 'mi' }), tb.bandKicker({ goal: 14400, place: 'Boston', terrain: null, units: 'mi', overrun: 0.005, example: true })],
     ['4:00 · Boston · 9:09/mi even', 'Example · 4:00 · Boston · 9:09/mi even · watch 9:06/mi'], 'The even-pace kicker, unchanged'); ok();
-  assert.deepEqual([tb.terrainCaption('New York'), tb.splitCaption(true, G, 'mi', 1, 3), tb.splitCaption(false, G, 'mi', 1, 3), tb.splitCaption(false, 14430, 'km', 2, 4)],
-    ['Terrain splits · New York route · Published research', 'Terrain splits (Published research) 5:15 · each mile · strip 1 of 3', 'Even pace 5:15 · each mile · strip 1 of 3', 'Even pace 4:00:30 · each km · strip 2 of 4']); ok();
+  assert.deepEqual([tb.matCaption(true, G, 'New York'), tb.matCaption(false, 14400, null), tb.splitCaption(true, G, 'mi', 1, 3, 'New York'), tb.splitCaption(false, G, 'mi', 1, 3, 'New York'), tb.splitCaption(false, 14430, 'km', 2, 4, null)],
+    // 2026-12-22 (review round 2): each strip is cut out and worn alone, so each names its course and goal first.
+    ['New York · 5:15 · Terrain splits · Published research', '4:00 · Even pace', 'New York · 5:15 · Terrain splits (Published research) · each mile · strip 1 of 3', 'New York · 5:15 · Even pace · each mile · strip 1 of 3', '4:00:30 · Even pace · each km · strip 2 of 4']); ok();
   assert.deepEqual([tb.goalCell(G / 42.195, 0, 'mi', true), tb.goalCell(G / 42.195, 0.01, 'mi', true), tb.goalCell(14400 / 42.195, 0, 'mi', false), tb.goalCell(14400 / 42.195, 0.01, 'mi', false),
     tb.goalCell(14430 / 42.195, 0, 'mi', false)],
   [[['avg 12:01/mi', '7:28/km']], [['avg 12:01/mi', '7:28/km'], ['watch 11:54/mi']], [['9:09/mi', '5:41/km']], [['9:09/mi', '5:41/km', 'watch 9:04/mi']], [['9:10/mi', '5:42/km']]], 'The Goal cell'); ok();
@@ -740,12 +992,12 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   const { Wristband } = require('../components/tools/PaceBand.tsx');
   const AsRunTable = require('../components/tools/AsRunTable.tsx');
   const matTerrain = renderToStaticMarkup(React.createElement(MatTable, { goal: G, units: 'mi', terrain: ny }));
-  assert.deepEqual(heads(matTerrain), ['Mat', 'Terrain', 'Even pace']); assert.deepEqual(tds(matTerrain)[0], ['37:19', '37:20']); checks += 2;
+  assert.deepEqual(heads(matTerrain), ['Distance', 'Terrain', 'Even pace']); assert.deepEqual(tds(matTerrain)[0], ['37:19', '37:20']); checks += 2;
   assert.deepEqual(tds(matTerrain), nyMats.map((m) => [F(m.terrain), F(m.even)]), 'Planner fold: each mat\'s terrain split beside its even pace'); ok();
   assert.doesNotMatch(matTerrain, /Finishes|<tfoot/, 'No Finishes row in the plan\'s mat table'); ok();
   assert.match(matTerrain, /<caption class="sr-only">Terrain-split elapsed time for your goal at each official mat \(published research\), beside the even-pace time<\/caption>/); ok();
   const matEven = renderToStaticMarkup(React.createElement(MatTable, { goal: 14400, units: 'mi', terrain: null }));
-  assert.deepEqual(heads(matEven), ['Mat', 'Your plan']); assert.match(matEven, /<caption class="sr-only">Even-pace elapsed time for your goal at each official mat<\/caption>/); checks += 2;
+  assert.deepEqual(heads(matEven), ['Distance', 'Your plan']); assert.match(matEven, /<caption class="sr-only">Even-pace elapsed time for your goal at each official mat<\/caption>/); checks += 2;
   assert.deepEqual(tds(matEven).map((c) => c[0]), POINTS.map((km, i) => F(i === 8 ? 14400 : (14400 / 42.195) * km)), 'Planner fold at even pace: the plan alone'); ok();
   const nyRows = tb.bandRows(G, 'mi', ny), nyEven = pace.splitTable(G, 42.195, 'mi');
   const wrist = renderToStaticMarkup(React.createElement(Wristband, { rows: nyRows, goal: G, pKm: G / 42.195, units: 'mi', overrun: 0.01, even: nyEven, features: ny.features }));
@@ -775,7 +1027,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.equal(tb.asRunLine(nyAll.sd).join(''), 'As run, slowdowns included: 48% had a sustained slowdown. Not splits to copy.'); ok();
   for (const short of [false, true]) {
     const html = renderToStaticMarkup(React.createElement(AsRunTable.default, { cells: { all: nyAll, held: nyHeld, slow: nySlow }, units: 'mi', short }));
-    assert.deepEqual(heads(html), short ? ['Mat', 'All', 'Held', 'Slowed'] : ['Mat', 'All', 'No sustained slowdown', 'Sustained slowdown']);
+    assert.deepEqual(heads(html), short ? ['Distance', 'All', 'Held', 'Slowed'] : ['Distance', 'All', 'No sustained slowdown', 'Sustained slowdown']);
     const cells = tds(html);
     assert.deepEqual(cells.slice(0, 9), POINTS.map((_, i) => [nyAll, nyHeld, nySlow].map((c) => F(c.e50[i]))), 'As run: the shard\'s e50, unscaled');
     assert.deepEqual(cells[9], [nyAll, nyHeld, nySlow].map((c) => c.n.toLocaleString('en-US')), 'As run: the Finishes row'); assert.equal(cells[9][0], '16,599'); // 15,623 on 1050 (November 4, 2026); 17,566 on master-20261103b (November 14, 2026: New York 2014 is no longer counted)
@@ -797,7 +1049,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   // The strips: no "H" line in either mode; on terrain the big numbers are the terrain splits and every strip names the
   // Published research source; at even pace each mat holds its time alone and the caption names no source.
   const PaceBandStrip = require('../components/tools/PaceBandStrip.tsx').default;
-  const stripOf = (o) => renderToStaticMarkup(React.createElement(PaceBandStrip, { goal: G, pKm: G / 42.195, units: 'mi', interval: 'mi', overrun: 0, place: 'New York', genderWord: '', profile: null, showBack: false, waiting: false, ...o }));
+  const stripOf = (o) => renderToStaticMarkup(React.createElement(PaceBandStrip, { goal: G, pKm: G / 42.195, units: 'mi', interval: 'mi', overrun: 0, place: 'New York', genderWord: '', city: 'New York', profile: null, showBack: false, waiting: false, ...o }));
   const terrainHtml = stripOf({ rows: nyRows, mats: nyMats.map((m) => m.terrain), terrain: true, genderWord: 'women' });
   const evenHtml = stripOf({ rows: nyEven, mats: null, terrain: false });
   for (const [mode, html] of [['terrain', terrainHtml], ['even pace', evenHtml]]) {
@@ -811,17 +1063,21 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   const stripMats = (html) => [...html.matchAll(/<span class="k">(?:\d+K|Finish) <small>[^<]*<\/small><\/span><b>([^<]+)<\/b>/g)].map((m) => m[1]);
   assert.deepEqual(stripMats(terrainHtml), nyMats.map((m) => F(m.terrain)), 'Terrain: the mat strip is the terrain splits'); ok();
   assert.deepEqual(stripMats(evenHtml), nyMats.map((m) => F(m.even)), 'Even pace: the mat strip is even pace'); ok();
-  const splitTimes = (html) => [...html.matchAll(/<span class="k">(Mi \d+|Km \d+|Half)<\/span><b>([^<]+)<\/b>/g)].map((m) => `${m[1]} ${m[2]}`);
-  const expectSplits = (rows) => rows.filter((r) => !r.finish && (r.halfway || whole(r.km / MI))).map((r) => `${r.halfway ? 'Half' : `Mi ${Math.round(r.km / MI)}`} ${F(r.elapsed)}`);
-  assert.deepEqual(splitTimes(terrainHtml), expectSplits(nyRows), 'Terrain: the mile strips are the terrain rows'); assert.equal(splitTimes(terrainHtml).length, 27, '27 split cells (26 miles and halfway)'); checks += 2;
+  // 2026-12-23 (review round 4): the last mile band ends on the finish (it ended on mile 26), so 28 cells in bands of 9, 9 and 10.
+  const splitTimes = (html) => [...html.matchAll(/<span class="k">(Mi \d+|Km \d+|Half|Finish)<\/span><b>([^<]+)<\/b>/g)].map((m) => `${m[1]} ${m[2]}`);
+  const expectSplits = (rows) => rows.filter((r) => r.finish || r.halfway || whole(r.km / MI)).map((r) => `${r.finish ? 'Finish' : r.halfway ? 'Half' : `Mi ${Math.round(r.km / MI)}`} ${F(r.elapsed)}`);
+  assert.deepEqual(splitTimes(terrainHtml), expectSplits(nyRows), 'Terrain: the mile strips are the terrain rows'); assert.equal(splitTimes(terrainHtml).length, 28, '28 split cells (26 miles, halfway and the finish)'); checks += 2;
+  assert.deepEqual([...terrainHtml.matchAll(/is-splits" style="--cells:(\d+)"/g)].map((m) => Number(m[1])), [9, 9, 10], 'Three mile bands, the finish on the last'); ok();
   assert.deepEqual(splitTimes(evenHtml), expectSplits(nyEven), 'Even pace: the mile strips are even pace'); ok();
   assert.ok(terrainHtml.includes('<span class="k">Mi 1</span><b>12:50</b>') && terrainHtml.includes('<span class="k">Mi 15</span><b>3:00:20</b>'), 'New York 5:15: mile 1 12:50, mile 15 3:00:20'); ok();
-  assert.ok(terrainHtml.includes('Pace Notes · pace band · 5:15 goal · New York · terrain splits · cut along the dashed lines'), 'The sheet head, with no gender word on terrain'); ok();
-  assert.ok(stripOf({ rows: nyEven, mats: null, terrain: false, genderWord: 'women' }).includes('5:15 goal · New York · women · cut along'), 'Even pace keeps its head as before'); ok();
-  assert.match(terrainHtml, /<p class="pace-band-strip-caption">Terrain splits · New York route · Published research<\/p>/); assert.match(evenHtml, /<p class="pace-band-strip-caption">Even-pace times\.<\/p>/); checks += 2;
-  assert.match(terrainHtml, /Terrain splits \(Published research\) 5:15 · each mile · strip 1 of 3/); assert.match(evenHtml, /Even pace 5:15 · each mile · strip 1 of 3/); checks += 2;
-  assert.match(terrainHtml, /<span class="k">Goal<\/span><b>5:15<\/b><span class="h"><span class="nowrap">avg 12:01\/mi<\/span> · <span class="nowrap">7:28\/km<\/span><\/span>/); ok();
-  assert.match(evenHtml, /<span class="k">Goal<\/span><b>5:15<\/b><span class="h">12:01\/mi · 7:28\/km<\/span>/); ok();
+  // 2026-12-19: the printed head is a title and an instruction ("… · terrain splits" then "Cut along the dashed lines."), no longer six dot-joined fragments.
+  assert.ok(terrainHtml.includes('<p class="pace-band-sheet-head"><b>Pace Notes pace band · New York · 5:15 goal · terrain splits</b> <span>Cut along the dashed lines.</span></p>'), 'The sheet head, with no gender word on terrain'); ok();
+  assert.ok(stripOf({ rows: nyEven, mats: null, terrain: false, genderWord: 'women' }).includes('<b>Pace Notes pace band · New York · 5:15 goal · women</b> <span>Cut along'), 'Even pace keeps its gender word'); ok();
+  assert.match(terrainHtml, /<p class="pace-band-strip-caption">New York · 5:15 · Terrain splits · Published research<\/p>/); assert.match(evenHtml, /<p class="pace-band-strip-caption">New York · 5:15 · Even pace<\/p>/); checks += 2;
+  assert.match(terrainHtml, /New York · 5:15 · Terrain splits \(Published research\) · each mile · strip 1 of 3/); assert.match(evenHtml, /New York · 5:15 · Even pace · each mile · strip 1 of 3/); checks += 2;
+  // 2026-12-19: each phrase of the Goal cell is a line of its own (the narrow printed cell ended a line on the middle dot); the figures are the same.
+  assert.match(terrainHtml, /<span class="k">Goal<\/span><b>5:15<\/b><span class="h"><span class="nowrap">avg 12:01\/mi<\/span><br\/><span class="nowrap">7:28\/km<\/span><\/span>/); ok();
+  assert.match(evenHtml, /<span class="k">Goal<\/span><b>5:15<\/b><span class="h"><span class="nowrap">12:01\/mi<\/span><br\/><span class="nowrap">7:28\/km<\/span><\/span>/); ok();
   assert.match(stripOf({ rows: nyRows, mats: nyMats.map((m) => m.terrain), terrain: true, overrun: 0.01 }), /<span class="nowrap">7:28\/km<\/span><br\/><span class="nowrap">watch 11:54\/mi<\/span><\/span>/, 'Terrain: the watch on its own line'); ok();
   // The back: the corrected profile the splits were spread over, with the structures named over the road, and a caption with
   // no method or source wording (methods live on /methodology).
@@ -890,7 +1146,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.deepEqual([sp.PACES_PARAM, sp.PACES_LABEL, sp.pacesUnit('mi'), sp.pacesUnit('km')], ['paces', 'Add each stretch’s pace', ' (per mile)', ' (per km)']); ok();
   assert.deepEqual(['1', '0', '', 'yes', 'true', 'on', ' 1', '01', 'TRUE'].map(sp.tidyPaces), ['1', '', '', '', '', '', '', '', ''], 'paces=1 stays; any other value leaves the address'); ok();
   assert.deepEqual([sp.stretchesTitle('mi'), sp.stretchesTitle('km'), sp.stretchesName('mi'), sp.stretchesName('km'), sp.stretchCount('mi'), sp.stretchCount('km'), sp.matPacesNote(), sp.splitPacesNote('mi'), sp.splitPacesNote('km')],
-    ['Every 5K and every mile: time and pace', 'Every 5K and every km: time and pace', 'each 5K and mile', 'each 5K and km', 36, 52, ' · each 5K’s pace under its time (Finish: last 2.2 km)', ' · pace per mile under each time', ' · pace per km under each time']); ok();
+    ['Every 5K and every mile: time and pace', 'Every 5K and every km: time and pace', 'Time and pace of each 5K and mile', 'Time and pace of each 5K and km', 36, 52, ' · each 5K’s pace under its time (Finish: last 2.2 km)', ' · pace per mile under each time', ' · pace per km under each time']); ok();
   // With a watch that reads long, every place the paces appear says they are the watch's.
   assert.deepEqual([sp.matPacesNote(0.01), sp.splitPacesNote('mi', 0.005), sp.splitPacesNote('km', 0.015), sp.paceHead(), sp.paceHead(0.01)],
     [' · each 5K’s watch pace under its time (Finish: last 2.2 km)', ' · watch pace per mile under each time', ' · watch pace per km under each time', 'Pace', 'Watch pace']); ok();
@@ -915,13 +1171,15 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.deepEqual(pacesOf(matPart(on)), nyFives.map((x) => sp.stretchPace(x, 'mi')), 'Paces on: the mat strip\'s nine 5K paces'); ok();
   assert.match(on, /<span class="k">5K <small>3\.1mi<\/small><\/span><b>37:19<\/b><span class="p">12:01<small>\/mi<\/small><\/span><\/div>/, 'Paces on: 0–5K\'s pace under the 5K time, its unit in small type'); ok();
   assert.match(on, /<span class="k">Finish <small>26\.2mi<\/small><\/span><b>5:15:00<\/b><span class="p">12:04<small>\/mi<\/small><\/span><\/div>/, 'Paces on: 40K–Finish\'s pace under the finish'); ok();
-  const splitCells = (html) => [...html.matchAll(/<div class="pace-band-cell(?: is-half| is-mat)?"><span class="k">(Mi \d+|Km \d+|Half)<\/span><b>([^<]+)<\/b>(?:<span class="p">([^<]+)<small>([^<]+)<\/small><\/span>)?<\/div>/g)].map((m) => [m[1], m[2], m[3] ? m[3] + m[4] : null]);
+  const splitCells = (html) => [...html.matchAll(/<div class="pace-band-cell(?: is-half| is-mat| is-finish)?"><span class="k">(Mi \d+|Km \d+|Half|Finish)<\/span><b>([^<]+)<\/b>(?:<span class="p">([^<]+)<small>([^<]+)<\/small><\/span>)?<\/div>/g)].map((m) => [m[1], m[2], m[3] ? m[3] + m[4] : null]);
   const onCells = splitCells(on);
-  assert.equal(onCells.length, 27); assert.deepEqual(onCells.filter(([k]) => k !== 'Half').map(([k, t, p]) => [k, p]), nyEach.slice(0, 26).map((x, i) => [`Mi ${i + 1}`, `${F(x.time)}/mi`]), 'Paces on: one pace per mile cell, its mile time'); checks += 2;
+  // 2026-12-23: the finish closes the last band (28 cells, 44 in km); like halfway it has a time and no pace, since the
+  // stretch before it is a part of a mile.
+  assert.equal(onCells.length, 28); assert.deepEqual(onCells.at(-1), ['Finish', '5:15:00', null]); assert.deepEqual(onCells.filter(([k]) => /^Mi/.test(k)).map(([k, t, p]) => [k, p]), nyEach.slice(0, 26).map((x, i) => [`Mi ${i + 1}`, `${F(x.time)}/mi`]), 'Paces on: one pace per mile cell, its mile time'); checks += 2;
   assert.deepEqual(onCells.filter(([k]) => k === 'Half'), [['Half', '2:37:11', null]], 'Paces on: the halfway cell keeps its time and shows no pace'); ok();
   assert.equal(pacesOf(on).length, 9 + 26); assert.equal((on.match(/has-paces/g) || []).length, 4, 'Paces on: the four strips are marked'); checks += 2;
   assert.ok(on.includes('<span class="k">Mi 1</span><b>12:50</b><span class="p">12:50<small>/mi</small></span>') && on.includes('<span class="k">Mi 15</span><b>3:00:20</b><span class="p">12:42<small>/mi</small></span>'), 'Paces on: mile 1 at 12:50/mi, mile 15 at 12:42/mi'); ok();
-  assert.match(on, /<p class="pace-band-strip-caption">Terrain splits · New York route · Published research · each 5K’s pace under its time \(Finish: last 2\.2 km\)<\/p>/); ok();
+  assert.match(on, /<p class="pace-band-strip-caption">New York · 5:15 · Terrain splits · Published research · each 5K’s pace under its time \(Finish: last 2\.2 km\)<\/p>/); ok();
   assert.equal((on.match(/ · pace per mile under each time<\/p>/g) || []).length, 3, 'Paces on: each mile strip\'s caption says so'); ok();
   assert.ok(!/class="p"|has-paces|pace under|pace per mile/.test(off), 'Paces off: no pace markup on the strips'); ok();
   assert.equal(on.replace(/<span class="p">[^<]*<small>[^<]*<\/small><\/span>/g, '').replace(/ has-paces/g, '').replace(/ · each 5K’s pace under its time \(Finish: last 2\.2 km\)/g, '').replace(/ · pace per (?:mile|km) under each time/g, ''), off, 'Paces off: the strips byte for byte as before'); ok();
@@ -929,17 +1187,17 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   // At even pace and on a km band.
   const evenOn = stripOf({ goal: B, pKm: B / 42.195, rows: pace.splitTable(B, 42.195, 'mi'), mats: null, terrain: false, paces: sp.stripPaces(B, null, 'mi') });
   assert.ok(pacesOf(evenOn).length === 35 && pacesOf(evenOn).every((v) => v === '9:09/mi'), 'Even pace 4:00, paces on: 9:09/mi under every 5K and every mile'); ok();
-  assert.match(evenOn, /<p class="pace-band-strip-caption">Even-pace times · each 5K’s pace under its time \(Finish: last 2\.2 km\)\.<\/p>/); ok();
+  assert.match(evenOn, /<p class="pace-band-strip-caption">New York · 4:00 · Even pace · each 5K’s pace under its time \(Finish: last 2\.2 km\)<\/p>/); ok();
   // With a watch that reads the course 1% long (the pace band's watch=1): the same cells hold the watch's paces, the times
   // unchanged, and every caption says "watch pace"; the planner never has a watch (overrun 0).
   const watchOn = paceStrip({ overrun: 0.01, paces: sp.stripPaces(G, ny, 'mi', 0.01) });
   assert.deepEqual(pacesOf(matPart(watchOn)), ['11:54/mi', '11:49/mi', '11:52/mi', '11:50/mi', '12:10/mi', '11:39/mi', '11:55/mi', '12:00/mi', '11:56/mi'], 'A watch 1% long: the mat strip\'s nine watch paces'); ok();
   assert.ok(watchOn.includes('<span class="k">Mi 1</span><b>12:50</b><span class="p">12:42<small>/mi</small></span>') && watchOn.includes('<span class="k">Mi 15</span><b>3:00:20</b><span class="p">12:34<small>/mi</small></span>'), 'A watch 1% long: mile 1 12:50 at 12:42/mi on the watch, mile 15 12:42 at 12:34/mi'); ok();
-  assert.match(watchOn, /<p class="pace-band-strip-caption">Terrain splits · New York route · Published research · each 5K’s watch pace under its time \(Finish: last 2\.2 km\)<\/p>/); assert.equal((watchOn.match(/ · watch pace per mile under each time<\/p>/g) || []).length, 3, 'A watch 1% long: each mile strip\'s caption says watch pace'); checks += 2;
+  assert.match(watchOn, /<p class="pace-band-strip-caption">New York · 5:15 · Terrain splits · Published research · each 5K’s watch pace under its time \(Finish: last 2\.2 km\)<\/p>/); assert.equal((watchOn.match(/ · watch pace per mile under each time<\/p>/g) || []).length, 3, 'A watch 1% long: each mile strip\'s caption says watch pace'); checks += 2;
   assert.equal(splitCells(watchOn).map(([k, t]) => `${k} ${t}`).join(), onCells.map(([k, t]) => `${k} ${t}`).join(), 'A watch 1% long: the times are the course\'s'); ok();
   const kmOn = stripOf({ rows: tb.bandRows(G, 'km', ny), interval: 'km', mats: nyMats.map((m) => m.terrain), terrain: true, paces: sp.stripPaces(G, ny, 'km') });
   const kmCells = splitCells(kmOn);
-  assert.equal(kmCells.length, 43); assert.deepEqual(kmCells.filter(([k]) => k !== 'Half').map(([k, , p]) => [k, p]), nyEachKm.slice(0, 42).map((x, i) => [`Km ${i + 1}`, `${F(x.time)}/km`]), 'Paces on, km band: one pace per km cell, its km time'); checks += 2;
+  assert.equal(kmCells.length, 44); assert.deepEqual(kmCells.filter(([k]) => /^Km/.test(k)).map(([k, , p]) => [k, p]), nyEachKm.slice(0, 42).map((x, i) => [`Km ${i + 1}`, `${F(x.time)}/km`]), 'Paces on, km band: one pace per km cell, its km time'); checks += 2;
   assert.ok(kmCells.some(([k, , p]) => k === 'Half' && p === null) && pacesOf(matPart(kmOn))[0] === '7:28/km' && (kmOn.match(/ · pace per km under each time<\/p>/g) || []).length === 4, 'Paces on, km band: no pace at halfway, the 5K paces per km, each km strip says so'); ok();
   // The tables (both pages, one component): each 5K and each mile or km with its time and pace; no badge inside.
   const StretchTables = require('../components/tools/StretchTables.tsx').default;
@@ -962,7 +1220,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     assert.deepEqual([sumOf(r.slice(0, 9)), sumOf(r.slice(9))], [goal, goal], `${F(goal)} ${terrainOf ? 'terrain' : 'even'} ${units}: the printed 5K rows and ${units} rows each add up to the goal`); ok();
   }
   const evenStrip = stripOf({ goal: clock(3, 30), pKm: clock(3, 30) / 42.195, rows: pace.splitTable(clock(3, 30), 42.195, 'mi'), mats: null, terrain: false });
-  const stripTimes = splitCells(evenStrip).filter(([k]) => k !== 'Half').map(([, t]) => t.split(':').reduce((x, y) => x * 60 + Number(y), 0));
+  const stripTimes = splitCells(evenStrip).filter(([k]) => /^Mi/.test(k)).map(([, t]) => t.split(':').reduce((x, y) => x * 60 + Number(y), 0));
   assert.deepEqual(tableRows(tablesOf({ goal: clock(3, 30), terrain: null, units: 'mi' })).slice(9, 35).map((r) => r.split(' ').at(-2)), stripTimes.map((t, i) => F(t - (i ? stripTimes[i - 1] : 0))), 'Even pace 3:30: each mile\'s time is the difference of the strip\'s own times'); ok();
   const watchTables = tablesOf({ overrun: 0.01 });
   assert.deepEqual(heads(watchTables), ['Stretch', 'Time', 'Watch pace', 'Stretch', 'Time', 'Watch pace'], 'A watch 1% long: the pace column says watch pace'); ok();
@@ -973,9 +1231,13 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   const files = ['lib/tools/terrain-band.ts', 'lib/tools/terrain-data.ts', 'components/tools/BandChoice.tsx', 'components/tools/RacePlan.tsx', 'components/tools/PaceBand.tsx', 'components/tools/PaceBandStrip.tsx',
     'lib/tools/stretch-paces.ts', 'components/tools/StretchTables.tsx'];
   const planSource = sourceOf('components/tools/RacePlan.tsx'), bandSource = sourceOf('components/tools/PaceBand.tsx'), stripSource = sourceOf('components/tools/PaceBandStrip.tsx');
+  // December 18, 2026 (the site-ten spec, section 2): the planner no longer has the band panel. Its basis is one text
+  // button under the card ("Use even pace" / "Use course terrain"), it has no kicker, terrain line, no-terrain line or
+  // goal bar, so those checks are the pace band's alone; the planner's own follow the loop.
   for (const [name, source] of [['RacePlan', planSource], ['PaceBand', bandSource]]) {
-    assert.match(source, /import BandChoice, \{ KickerText, TerrainLine \} from '@\/components\/tools\/BandChoice';/, `${name} uses the one control, the kicker's phrasing and the terrain's lines`);
-    assert.match(source, name === 'RacePlan'
+    const isBand = name === 'PaceBand';
+    if (isBand) assert.match(source, /import BandChoice, \{ KickerText, TerrainLine \} from '@\/components\/tools\/BandChoice';/, `${name} uses the one control, the kicker's phrasing and the terrain's lines`);
+    if (isBand) assert.match(source, name === 'RacePlan'
       ? /<BandChoice id="plan-band-choice" state=\{bandState\} mode=\{mode\} onChange=\{chooseBand\}[\s\S]*const chooseBand = \(m: BandMode\) => \{\s*choiceTop\.current = [^\n]+\n\s*setQ\(\{ pace: bandChoice\(m\) \}\);\s*\};|const chooseBand = \(m: BandMode\) => \{\s*choiceTop\.current = [^\n]+\n\s*setQ\(\{ pace: bandChoice\(m\) \}\);\s*\};[\s\S]*<BandChoice id="plan-band-choice" state=\{bandState\} mode=\{mode\} onChange=\{chooseBand\}/
       : /<BandChoice id="[\w-]+" state=\{bandState\} mode=\{mode\} onChange=\{\(m\) => setQ\(\{ pace: bandChoice\(m\) \}\)\}/, `${name}: the control writes only even pace to the address`);
     assert.match(source, /const \{ mode, banded, offered \} = bandView\(\{ terrain: [^,]+, choice: q\.pace \}\);/, `${name}: one rule for the default and the override (bandView, with the visitor's choice)`);
@@ -984,54 +1246,75 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     assert.match(source, /const rows = useMemo\(\(\) => \(goal === null \? \[\] : bandRows\(goal, [^,]+, banded\)\), \[goal, [^\]]+, banded\]\);/, `${name}: the rows come from the band in its mode`);
     assert.match(source, /const mats = goal !== null && banded \? matRows\(goal, banded\)\.map\(\(m\) => m\.terrain!\) : null;/, `${name}: the mat strip's nine terrain times`);
     assert.match(source, /mats=\{mats\} terrain=\{Boolean\(banded\)\}/, `${name}: the strips print the band in its mode`);
-    assert.match(source, /climbsLine\(goal, banded, /, `${name}: the climbs from the one rule`);
-    assert.match(source, /<TerrainLine goal=\{goal\} city=\{banded\.city\} climbs=\{climbText\}/, `${name}: the terrain's lines in the same words`);
-    assert.match(source, /noTerrainLine\(/, `${name}: the one line where there are no terrain splits`);
+    // 2026-12-22: the planner says the same miles as a sentence (slowestMiles, recounted below against climbs).
+    assert.match(source, isBand ? /climbsLine\(goal, banded, / : /slowestMiles\(goal, banded, units\)/, `${name}: the climbs from the one rule`);
+    if (isBand) assert.match(source, /<TerrainLine goal=\{goal\} city=\{banded\.city\} climbs=\{climbText\}/, `${name}: the terrain's lines in the same words`);
+    if (isBand) assert.match(source, /noTerrainLine\(/, `${name}: the one line where there are no terrain splits`);
     assert.match(source, /const minute = goal === null \? null : bandMinute\(goal\);/, `${name}: the group's minute from the one rule`);
-    assert.match(source, /bandKicker\(\{ goal, place, terrain: banded, units/, `${name}: the band's kicker in the shared words`);
+    if (isBand) assert.match(source, /bandKicker\(\{ goal, place, terrain: banded, units/, `${name}: the band's kicker in the shared words`);
     assert.match(source, /tidyChoice\(q\.pace, /, `${name}: a hand-edited pace leaves the address`);
-    assert.match(source, /goalPace\(pKm, units, Boolean\(banded\)\)/, `${name}: the goal bar labels the average on terrain`);
-    assert.match(source, /<AsRunNote sd=\{/, `${name}: the forewarning over the as-run medians`);
+    if (isBand) assert.match(source, /goalPace\(pKm, units, Boolean\(banded\)\)/, `${name}: the goal bar labels the average on terrain`);
+    assert.match(source, isBand ? /<AsRunNote sd=\{/ : /<AsRunGroup window=\{asRunWindow\} sd=\{observed\.all\.sd\}/, `${name}: the forewarning over the as-run medians`);
     assert.doesNotMatch(source, /observed=\{|StripObserved|disabled=\{pending\}/, `${name}: no observed line on the strips, and printing never waits for data`);
-    checks += 17;
+    checks += isBand ? 17 : 11;
   }
+  assert.match(planSource, /const chooseBand = \(m: BandMode\) => setQ\(\{ pace: bandChoice\(m\) \}\);/, 'The planner: the basis writes only even pace to the address'); ok();
+  // 2026-12-19: the box is outside the condition (always in the page, see the left-out regions); its contents keep the rule.
+  assert.match(planSource, /<div className="tool-results plan-basis no-print" id="plan-band-choice">\s*\{planned && offered && city \? \(\s*<>\s*\{\/\*[^*]*\*\/\}\s*\{banded \? <EvidenceTag kind="research" \/> : <p className="plan-basis-plain">Every \{unitWord\} at the same pace\.<\/p>\}\s*<button type="button" className="plan-basis-toggle" onClick=\{\(\) => chooseBand\(banded \? 'even' : 'terrain'\)\}>\{banded \? 'Use even pace' : 'Use course terrain'\}<\/button>/,
+    'The planner: the basis only where the course has terrain splits (rule 7), the Published research badge while they are on and none at even pace (rule 16)'); ok();
+  // 2026-12-23 (review round 5): even pace's sentence takes the badge's place, and the terrain's line keeps its room unseen,
+  // so the buttons never move; the finish's words never part from its time. 2026-12-24: the course is named by theRace (lib/race-names.ts).
+  assert.match(planSource, /<p className=\{`plan-basis-line\$\{banded \? '' : ' is-held'\}`\} aria-hidden=\{banded \? undefined : true\}>Paces follow \{named\}’s hills\. <span className="nowrap">The finish stays \{formatDuration\(goal, true\)\}\.<\/span><\/p>/, 'The basis says what it does, and that the finish stays the goal'); ok();
+  assert.match(planSource, /const strip = !isAll && course\?\.terrain \? strips\[course\.slug\] \?\? null : null;/, 'The ground slivers only on a terrain course, from its corrected profile'); ok();
+  assert.match(planSource, /<SplitsTable goal=\{goal\} units=\{units\} terrain=\{banded\} strip=\{strip\} view=\{view\} place=\{where\} \/>/, 'The splits show the band in its mode'); ok();
+  assert.match(planSource, /model=\{paceCardModel\(goal, banded, city, units\)\}/, 'The pace card is the same band, in its mode'); ok();
   for (const file of [...files, 'app/tools/plan/page.tsx', 'app/tools/pace-band/page.tsx', 'lib/tools/plan.ts']) {
     assert.doesNotMatch(sourceOf(file), /\bpending\b|mayShape|shapeGoalsOf|shapeFor|shapeLoading|courseShape|noShapeReason|SHAPE_MIN_EDITIONS|course-shape\.ts|is-pending|is-shape\b/, `${file}: nothing of the retired course-shape band`); ok();
   }
   assert.ok(!fs.existsSync(path.join(root, 'lib/tools/course-shape.ts')), 'lib/tools/course-shape.ts is gone (renamed terrain-band.ts)'); ok();
   // The planner: the card, the band panel and the As run panel, each with its one badge.
   const section = (source, start) => { const i = source.indexOf(start); assert.ok(i >= 0, `found ${start}`); return source.slice(i, source.indexOf('</section>', i)); };
-  const card = section(planSource, '<section className={`tool-reading night plan-headline');
-  const bandPanel = section(planSource, '<section className="tool-panel plan-band"');
-  const asRun = section(planSource, '<section className="tool-panel plan-asrun"');
+  // December 18, 2026: the card is `night plan-headline`, the band panel is the splits section and the As run medians are a
+  // fold of the data panel (rule 16: unscaled, in a Pace Notes data panel, under the forewarning).
+  const card = section(planSource, '<section className={`night plan-headline');
+  const bandPanel = section(planSource, '<section className="plan-splits" id="plan-band"');
+  const dataPanel = section(planSource, '<section className="plan-data plan-comparison"');
   const printPanel = bandSource.slice(bandSource.indexOf('function PrintPanel('));
   assert.match(planSource, /cardMats\(goal, banded\)/, 'The planner card\'s four times from the one rule'); ok();
-  assert.match(card, /\{banded \? <ReadingFoot badge=\{<EvidenceTag kind="research" \/>\} copy=\{false\} \/> : null\}/, 'The card carries the Published research badge on terrain, at every width'); ok();
-  assert.match(bandPanel, /\{banded \? <EvidenceTag kind="research" \/> : null\}\s*<h2 className="tool-panel-title" id="plan-band-title">/, 'The band panel carries the Published research badge on terrain'); ok();
+  // December 18, 2026: the Published research badge sits once, on the basis row directly under the card (checked above),
+  // instead of on the card's foot and again on the band panel.
+  assert.doesNotMatch(card + bandPanel, /EvidenceTag/, 'The card and the splits carry no badge of their own: the basis row under the card does'); ok();
   assert.match(printPanel, /\{terrain \? <EvidenceTag kind="research" className="no-print" \/> : null\}/, 'The pace band\'s band carries the Published research badge on terrain'); ok();
   for (const [where, text] of [['the planner card', card], ['the planner band panel', bandPanel], ['the pace band print panel', printPanel]]) { assert.doesNotMatch(text, /kind="data"|kind=\{'data'\}/, `${where}: no Pace Notes data badge`); ok(); }
-  assert.match(asRun, /^<section className="tool-panel plan-asrun" id="plan-asrun" aria-labelledby="plan-asrun-title">\s*<EvidenceTag kind="data" \/>\s*<h2 className="tool-panel-title" id="plan-asrun-title">As run near \{fmtGoal\(goal\)\} \{where\}<\/h2>\s*<p className="tool-note plan-asrun-note"><AsRunNote sd=\{observed\.all\.sd\} \/><\/p>/, 'The As run panel: its data badge, title and forewarning'); ok();
-  assert.match(asRun, /<AsRunTable cells=\{\{ all: observed\.all, held: observed\.held, slow: observed\.slow \}\} units=\{units\} short \/>/); ok();
-  assert.ok(planSource.indexOf('className="tool-panel plan-asrun"') > planSource.indexOf('className="tool-panel plan-band"'), 'The As run panel follows the band panel'); ok();
+  assert.match(dataPanel, /^<section className="plan-data plan-comparison" id="plan-comparison" aria-labelledby="plan-comparison-title">\s*<EvidenceTag kind="data" \/>/, 'The data panel opens on its Pace Notes data badge'); ok();
+  // 2026-12-22 (review round 2): the fold is named by its group ("How 3:55–3:59 finishers ran Boston") and its caption names
+  // that group beside its slowdown share, so it is never read against the panel's own share of another group.
+  // 2026-12-24: here and in the planner's other lines the course is named by theRace (`named`), inRace and raceNoun (lib/race-names.ts).
+  assert.match(dataPanel, /<Values id="plan-asrun-values" how=\{how\} label=\{`How \$\{asRunWindow\} finishers ran\$\{city \? ` \$\{named\}` : ''\}`\} className="plan-asrun"\s*caption=\{<><AsRunGroup window=\{asRunWindow\} sd=\{observed\.all\.sd\} \/> The clock at each distance is the median\. Observed, not a plan\.<\/>\}>/, 'As run: a fold of the data panel, its forewarning in the caption over the medians'); ok();
+  assert.match(dataPanel, /<b className="nowrap">Not a prediction\.<\/b>/, 'The data panel says it is not a prediction'); ok();
+  assert.match(dataPanel, /<p className="plan-data-after">\{shareOk\.sd !== null \? <>In an average year, \{pct\(shareOk\.sd\)\} of them had a <SlowdownTerm \/>\. <\/> : null\}<b className="nowrap">Not a prediction\.<\/b><\/p>/, 'The slowdown share names its measure (the file averages editions) and links the term'); ok();
+  assert.match(planSource, /const shareOk = share && typeof share\.n === 'number' && share\.n >= 100 && typeof share\.under === 'number' \?/, 'The floor: no share under 100 finishes (rule 13)'); ok();
+  assert.match(dataPanel, /<AsRunTable cells=\{\{ all: observed\.all, held: observed\.held, slow: observed\.slow \}\} units=\{units\} \/>/); ok(); // 2026-12-19: the fold is named for what it holds and its columns carry their full names ("No sustained slowdown"), not "Held" and "Slowed"
+  assert.ok(planSource.indexOf('<section className="plan-data plan-comparison"') > planSource.indexOf('<section className="plan-splits" id="plan-band"'), 'The data panel follows the splits'); ok();
   assert.match(bandSource, /<section className="tool-panel pace-band-observed" id="pace-band-observed" aria-labelledby="pace-band-observed-title">\s*<EvidenceTag kind="data" \/>/, 'The pace band\'s finishes carry the data badge'); ok();
   assert.match(bandSource, /\)\}\s*<p className="tool-note pace-band-asrun"><AsRunNote sd=\{ok\.all\.sd\} \/><\/p>/, 'The pace band\'s forewarning sits right under its nugget'); ok();
-  assert.equal((planSource.match(/<MatTable goal=\{goal\} units=\{units\} terrain=\{banded\} \/>/g) || []).length, 2, 'Both mat tables show the band in its mode'); ok();
+  assert.equal((planSource.match(/<MatTable goal=\{goal\} units=\{units\} terrain=\{banded\} \/>/g) || []).length, 1, 'The printed mat table shows the band in its mode (December 18, 2026: the on-screen fold is gone, the splits table replaces it)'); ok();
   assert.match(planSource, /<PaceBandStrip goal=\{goal\} pKm=\{pKm\} units=\{units\} rows=\{rows\} /, 'The planner\'s strips print the band\'s rows'); ok();
-  assert.match(planSource, /<button type="button" className="btn btn-primary is-compact" data-not-edit onClick=\{\(\) => printAs\('strip'\)\}>Print wristband strips<\/button>/, 'The planner prints at once'); ok();
-  assert.match(planSource, /const bandState = offered \? 'choice' as const : !isAll && course \? 'none' as const : 'off' as const;/, 'The planner: the choice on a terrain course, the line on another, nothing on all courses or an unknown slug'); ok();
-  assert.match(planSource, /course\?\.why \? noTerrainLine\(course\.city\) : ''/, 'The planner: the line on a course the terrain file lists as even'); ok();
+  // December 18, 2026: the print action is the secondary button beside "Save pace card" (one accent button a screen), inside
+  // the .share-bar row, which the edit tracker leaves out; a course without terrain splits shows no line (the site-ten spec).
+  assert.match(planSource, /<div className="plan-actions tool-share share-bar no-print">\s*<button type="button" className="btn btn-primary" aria-haspopup="dialog" aria-describedby="plan-card-hint" onClick=\{\(\) => setCard\('open'\)\}>Save pace card<\/button>\s*<button type="button" className="btn btn-secondary plan-print-band" onClick=\{\(\) => printAs\('strip'\)\}>Print wristband<\/button>\s*<p id="plan-card-hint">An image for your lock screen<\/p>/, 'The planner prints at once'); ok();
   assert.match(planSource, /bandView\(\{ terrain: isAll \? null : course\?\.terrain \?\? null, choice: q\.pace \}\)/, 'The planner: All courses has no terrain'); ok();
-  assert.match(planSource, /bandKicker\(\{ goal, place, terrain: banded, units, pace: false \}\)/, 'The planner\'s band panel kicker leaves the average to the card'); ok();
-  assert.match(planSource, /<small>per \{unitWord\}, \{banded \? 'average' : 'even pace'\} · /, 'The card\'s figure: the average pace on terrain'); ok();
-  assert.match(planSource, /Terrain splits \(Published research\): \{fmtGoal\(goal\)\} over the \{banded\.city\} route at an even effort, average \{fmtPace\(pKm, units\)\}\.<\/>[\s\S]{0,120}Cut the strips out along the dashed lines\./, 'The planner\'s printed header'); ok();
+  assert.match(planSource, /const where = isAll \? 'on all courses' : city \? inRace\(city\) : 'on this course';/, 'The planner says where in one form'); ok();
+  // December 18, 2026: the card's second kicker says "Average pace" in both modes (the figure is the goal's average either way).
+  assert.match(card, /<p className="t-kicker">Average pace<\/p>/, 'The card\'s figure is the average pace in both modes'); ok();
+  assert.match(planSource, /Terrain splits \(Published research\): \{fmtGoal\(goal\)\} over the \{place\} route at an even effort, average \{fmtPace\(pKm, units\)\}\.<\/>[\s\S]{0,120}Cut the strips out along the dashed lines\./, 'The planner\'s printed header'); ok();
   assert.match(planSource, /\{banded \? 'Terrain splits from published research' : observed \? 'Your plan' : 'Your race plan'\}\{observed \? ' · As run from Pace Notes data' : ''\} · splithappens\.run\/tools\/plan/, 'The planner\'s printed sources'); ok();
-  assert.match(planSource, /caption=\{banded \? 'Every mat: terrain splits beside even pace' : 'Every mat: your plan'\}/); ok();
-  assert.match(planSource, /`\$\{fmtGoal\(goal\)\} goal in \$\{banded\.city\}: terrain splits, average \$\{fmtPace\(pKm, units\)\}\$\{clause\}\.`/, 'The planner\'s live region on terrain'); ok();
+  assert.match(planSource, /`\$\{fmtGoal\(goal\)\} goal \$\{where\}: terrain splits, average \$\{fmtPace\(pKm, units\)\}\$\{clause\}\.`/, 'The planner\'s live region on terrain'); ok(); // 2026-12-24: `where` is inRace of the same course
   assert.match(planSource, /`, slowest \$\{word\} \$\{slowest\.n\} at \$\{formatDuration\(slowest\.split\)\}` : steady \? `, every \$\{word\} within 2% of it` : ''/); ok();
   assert.match(planSource, /result\?\.state === 'unavailable' && goalData\.data && offered \? goalPaceNote\(/, 'Beside terrain splits, in either mode, the note is scoped to the results on goal pace'); ok();
   // The lead keeps the chapter's words in either mode: its line and the words it is built from never read the band.
-  assert.match(planSource, /<DataLead id="plan-comparison" titleId="plan-comparison-title" className="plan-comparison"\s*figure=\{\{ value: String\(madeOf100\), unit: '%', sr: `\$\{madeOf100\} percent` \}\} line=\{<>\{leadLine\}\.<\/>\}>/, 'The lead prints its one line'); ok();
-  const leadWords = ['tolerance', 'nearGoal', 'leadLine', 'shareGoal', 'madeOf100', 'spreadText'].map((name) => (planSource.match(new RegExp(`const ${name} = [^\\n]+(?:\\n\\s+\\?[^\\n]+|\\n\\s+:[^\\n]+)*`)) || [''])[0]);
+  assert.match(planSource, /<BigNumber value=\{String\(madeOf100\)\} unit="%" sr=\{`\$\{madeOf100\} percent`\} size="l" \/>\s*<span className="tool-lead-line">\{leadLine\}\.<\/span>/, 'The lead prints its one line'); ok();
+  const leadWords = /* 2026-12-22: the line no longer names the 2% band, which /methodology#tools-plan states */ ['leadLine', 'shareGoal', 'madeOf100', 'spreadText'].map((name) => (planSource.match(new RegExp(`const ${name} = [^\\n]+(?:\\n\\s+\\?[^\\n]+|\\n\\s+:[^\\n]+)*`)) || [''])[0]);
   assert.ok(leadWords.every(Boolean), 'The lead\'s words are found'); ok();
   assert.doesNotMatch(leadWords.join('\n'), /\bbanded\b|\bmode\b|\boffered\b|\bterrain|q\.pace|'even |even \$\{/, 'The lead\'s words do not change with the Splits choice'); ok();
   assert.doesNotMatch(planSource, /\$\{(?:banded|offered|mode === 'even') \? 'even ' : ''\}/, 'No "even" in the lead in either mode'); ok();
@@ -1050,9 +1333,10 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.match(printPanel, /<section className="pace-band-print-panel" id="pace-band-band" aria-labelledby="pace-band-print-title" aria-busy=\{busy \|\| undefined\}>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?\{choice\}\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?\{terrain \? <EvidenceTag kind="research" className="no-print" \/> : null\}\s*<p className="tool-reading-kicker pace-band-kicker" id="pace-band-print-title"><KickerText text=\{kicker\} \/><\/p>\s*\{line\}\s*<PaceBandStrip/,
     'The pace band: the Splits choice heads the band, then the badge, the kicker and the terrain\'s lines, then the strips'); ok();
   assert.match(bandSource, /choice=\{<BandChoice id="pace-band-choice" state=\{bandState\} /, 'The pace band passes the one control as the panel\'s choice'); ok();
-  assert.match(planSource, /const useIsoLayoutEffect = typeof window === 'undefined' \? useEffect : useLayoutEffect;/); ok();
-  assert.match(planSource, /useIsoLayoutEffect\(\(\) => \{\s*const before = choiceTop\.current;\s*choiceTop\.current = null;\s*const now = document\.getElementById\('plan-band-choice'\)\?\.getBoundingClientRect\(\)\.top;\s*if \(before !== null && now !== undefined && Math\.abs\(now - before\) >= 1\) window\.scrollBy\(\{ top: now - before, left: 0, behavior: 'instant' \}\);\s*\}, \[mode\]\);/,
-    'The planner keeps its Splits choice in place: after a press it scrolls by however far the control moved'); ok();
+  // December 18, 2026: the planner's basis sits under a card whose height is the same in both modes, so a press no longer
+  // moves it and the scroll correction is gone with what it corrected.
+  assert.doesNotMatch(planSource, /choiceTop|useLayoutEffect/, 'The planner: nothing above the basis changes height with the mode'); ok();
+  assert.doesNotMatch(card, /climb|TerrainLine/, 'The card holds the same lines in both modes'); ok();
   assert.match(bandSource, /<PrintPanel goal=\{goal\} pKm=\{pKm\} units=\{units\} rows=\{rows\} /); ok();
   assert.match(bandSource, /<Wristband rows=\{rows\} goal=\{goal\} pKm=\{pKm\} units=\{units\} overrun=\{overrun\} even=\{banded \? splitTable\(goal, MARATHON_KM, interval\) : null\} features=\{banded\?\.features \?\? \[\]\} \/>/); ok();
   assert.match(bandSource, /\{banded \? 'Terrain splits from published research' : 'Pace Notes pace band'\} · splithappens\.run\/tools\/pace-band/, 'The pace band\'s printed note'); ok();
@@ -1065,16 +1349,17 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.match(stripSource, /The corrected profile the terrain splits were spread over\b/); assert.doesNotMatch(stripSource, /Context only; never used in a calculation|observed\b/); checks += 2;
   // The pages: the terrain from the file at build time, never a pending state; the back strip only from the corrected profile.
   const planPage = sourceOf('app/tools/plan/page.tsx'), bandPage = sourceOf('app/tools/pace-band/page.tsx');
+  assert.match(planPage, /const \{ strips = \{\} \} = terrainProps\(terrainIndex, true\);/, 'The planner gets each terrain course\'s corrected profile for the ground slivers'); ok();
   assert.match(planPage, /const terrainIndex = optional<TerrainIndex>\(TERRAIN_FILE\);/); assert.match(bandPage, /const terrainIndex = optional<TerrainIndex>\(TERRAIN_FILE\);/); checks += 2;
   assert.match(bandPage, /const \{ terrain, why, strips = \{\} \} = terrainProps\(terrainIndex, true\);/); ok();
   assert.match(bandPage, /const profiles: RouteProfile\[\] = Object\.values\(terrain\)\.map\(/, 'The back strip: terrain courses only, from the corrected profile'); ok();
   assert.doesNotMatch(bandPage, /elevation_m|elevation_step_km/, 'The back strip never draws the supplied profile'); ok();
-  assert.match(planPage, /description: 'Plan a marathon goal on your course: splits for every mat, with its climbs and bridges where the route is checked, how that pace held up there, and a pace band to print\.'/); ok();
+  assert.match(planPage, /description: 'Plan a marathon goal on your course: splits for every 5K, with its climbs and bridges where the route is checked, how that pace held up there, and a pace band to print\.'/); ok();
   assert.match(bandPage, /description: 'Print a free marathon wristband for any goal time, with your course’s climbs and bridges or at even pace, by mile, km or 5 km mat, beside what finishes at that goal ran\.'/); ok();
   const registry = require('../lib/tools/registry.ts');
   const tool = (slug) => registry.TOOLS.find((t) => t.slug === slug);
   assert.deepEqual([tool('plan').evidence, tool('pace-band').evidence], [['data', 'research'], ['data', 'research']], 'The planner and the pace band show both kinds, never in one figure'); ok();
-  assert.equal(tool('pace-band').dek, 'A wristband to print with your course’s climbs and bridges or at even pace, beside the mat times of finishes near your goal.'); ok();
+  assert.equal(tool('pace-band').dek, 'A wristband to print with your course’s climbs and bridges or at even pace, beside the 5K times of finishes near your goal.'); ok();
   assert.equal(registry.EVIDENCE_TEXT.research, 'Published models and studies, cited: shown as ranges where studies differ, or as one named method where a tool needs a single plan. Not fitted to Pace Notes data.'); ok();
   assert.ok(sourceOf('components/methods/MethodsDefinitions.tsx').includes('Shown as ranges where studies differ, or as one cited method where a tool needs a single plan (the terrain splits); each method on its own, and kept apart from Pace Notes results.'), 'The research badge\'s definition names the terrain splits'); ok();
   // Copy rules: no advice, chance, prediction (other than "Not a prediction") or causal wording in the terrain files; no
@@ -1091,26 +1376,20 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.match(bandSource, /const outside = minute !== null && \(minute < OBS_MIN \|\| minute > OBS_MAX\);\s*const fallbacks = outside \? null : \(/, 'No wider group for a goal outside the observed range'); ok();
   assert.match(bandSource, /\{course !== 'all' && !banded \? <button type="button" className="btn btn-secondary is-compact" onClick=\{\(\) => widen\(\{ course: 'all' \}, /, 'No switch to All courses while the band is terrain splits'); ok();
   for (const file of ['lib/tools/stretch-paces.ts', 'components/tools/StretchTables.tsx']) { assert.doesNotMatch(visible(sourceOf(file)), /fastest|the wall/i, `${file}: no "fastest" or "the wall"`); ok(); }
-  // The stretch-pace option's wiring on both pages: one address key, `1` only, tidied on arrival; the strips' paces from the
-  // one rule in the band's units; the box under the planner's band and in the pace band's print options; the fold after
-  // each page's band table; the printed tables only with the option on.
-  for (const [name, source] of [['RacePlan', planSource], ['PaceBand', bandSource]]) {
+  // 2026-12-22 (review round 2): the option is the pace band's alone; the planner has no box and no `paces` key.
+  assert.doesNotMatch(planSource, /pacesOn|q\.paces|stripPaces|setQuery\(\{ paces|<StretchTables/, 'The planner has no stretch-pace option'); ok();
+  // The stretch-pace option's wiring on the pace band: one address key, `1` only, tidied on arrival; the strips' paces from the
+  // one rule in the band's units; the box in the print options; the fold after
+  // the band table; the printed tables only with the option on.
+  for (const [name, source] of [['PaceBand', bandSource]]) {
     assert.match(source, /if \(ready && q\.paces !== tidyPaces\(q\.paces\)\) setQuery\(\{ paces: tidyPaces\(q\.paces\) \}\);/, `${name}: any paces value but 1 leaves the address`);
     assert.match(source, /const pacesOn = q\.paces === '1';/, `${name}: the option is on only for paces=1`);
-    assert.deepEqual([...source.matchAll(/setQ(?:uery)?\(\{ paces: ([^}]+) \}\)/g)].map((m) => m[1]).sort(), name === 'RacePlan' ? ["e.target.checked ? '1' : ''", 'tidyPaces(q.paces)'] : ['tidyPaces(q.paces)', "v ? '1' : ''"], `${name}: the option writes only 1, or nothing`);
-    assert.match(source, /<span>\{PACES_LABEL\}<small>\{pacesUnit\((?:units|paceUnits)\)\}<\/small><\/span><\/label>/, `${name}: the box's label and its unit`);
+    assert.deepEqual([...source.matchAll(/setQ(?:uery)?\(\{ paces: ([^}]+) \}\)/g)].map((m) => m[1]).sort(), ['tidyPaces(q.paces)', "v ? '1' : ''"], `${name}: the option writes only 1, or nothing`);
+    assert.match(source, /<span>\{PACES_LABEL\}<small>\{pacesUnit\((?:units|paceUnits)\)\}<\/small><\/span><\/label>/, `${name}: the box's label`);
     assert.equal((source.match(/stripPaces\(/g) || []).length, 1, `${name}: the strips' paces from the one rule`);
     checks += 5;
   }
-  assert.match(planSource, /const DEFAULTS = \{ course: 'all', goal: '4:00', pace: '', paces: '' \};/); assert.match(bandSource, /back: '0', pace: '', paces: '' \};/); checks += 2;
-  assert.match(planSource, /const paces = useMemo\(\(\) => \(goal !== null && pacesOn \? stripPaces\(goal, banded, units\) : null\), \[goal, pacesOn, banded, units\]\);/); ok();
-  assert.match(planSource, /mats=\{mats\} terrain=\{Boolean\(banded\)\} paces=\{paces\} \/>\s*\{\/\*[^*]*\*\/\}\s*<label className="tool-check band-paces no-print"><input type="checkbox" checked=\{pacesOn\} aria-describedby=\{pacesOn \? 'plan-paces-note' : undefined\} onChange=\{\(e\) => setQuery\(\{ paces: e\.target\.checked \? '1' : '' \}\)\} \/>[\s\S]{0,120}<\/label>\s*\{pacesOn \? <p className="tool-note band-paces-note no-print" id="plan-paces-note">\{pacesNote\(units, true\)\}<\/p> : null\}\s*\{\/\*[^*]*\*\/\}\s*<ShareBar/, 'The planner: the box directly under the band, its note under it while on, above the Print button'); ok();
-  // The box shows the same plan another way: it writes the address without marking the plan touched, and a link holding
-  // only paces=1 is still the example (review, October 29, 2026: ticking it had removed "Example ·").
-  assert.match(planSource, /const isExample = ready && Array\.from\(fromUrl\)\.every\(\(key\) => key === 'paces'\) && !touched;/, 'The planner: paces alone never ends the example'); ok();
-  assert.doesNotMatch(planSource, /setQ\(\{ paces:/, 'The planner: the paces box does not count as touching the plan'); ok();
-  assert.match(planSource, /<MatTable goal=\{goal\} units=\{units\} terrain=\{banded\} \/>\s*<\/Values>\s*\{\/\*[^*]*\*\/\}\s*<Values id="plan-stretch-values" count=\{stretchCount\(units\)\} name=\{stretchesName\(units\)\} caption=\{stretchesTitle\(units\)\}>\s*<StretchTables goal=\{goal\} terrain=\{banded\} units=\{units\} \/>\s*<\/Values>\s*<\/section>/, 'The planner: the fold right after Every mat, in the band panel'); ok();
-  assert.match(planSource, /\{pacesOn \? \(\s*<div className="print-only plan-print-stretches">[\s\S]{0,260}<StretchTables goal=\{goal\} terrain=\{banded\} units=\{units\} \/>/, 'The planner prints the tables only with the option on'); ok();
+  assert.match(bandSource, /back: '0', pace: '', paces: '' \};/); ok();
   assert.match(bandSource, /const paceUnits: UnitSystem = interval === 'km' \? 'km' : interval === 'mi' \? 'mi' : units;/, 'The pace band: the paces in its rows\' units, the 5K mats in the page\'s'); ok();
   assert.match(bandSource, /const paces = useMemo\(\(\) => \(goal !== null && pacesOn \? stripPaces\(goal, banded, paceUnits, overrun\) : null\), \[goal, pacesOn, banded, paceUnits, overrun\]\);/, 'The pace band: the strips\' paces for its watch'); ok();
   assert.match(bandSource, /const stretches = goal === null \? null : <StretchTables goal=\{goal\} terrain=\{banded\} units=\{paceUnits\} overrun=\{overrun\} \/>;/, 'The pace band: the tables\' paces for its watch'); ok();
@@ -1118,13 +1397,12 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.match(bandSource, /useEffect\(\(\) => \{ if \(ready && fromUrl\.has\('paces'\) && q\.paces === '1'\) setPacesLinked\(true\); \}, \[ready, fromUrl, q\.paces\]\);/); assert.match(bandSource, /optionsOpen=\{Boolean\(q\.split\) \|\| overrun !== 0 \|\| pacesLinked\}/, 'A link with paces=1 opens the print options'); checks += 2;
   assert.match(printPanel, /\{controls\}\s*\{\/\*[^*]*\*\/\}\s*<div className="pace-band-paces">\s*<label className="tool-check"><input type="checkbox" checked=\{pacesOn\} aria-describedby=\{pacesOn \? 'pace-band-paces-note' : undefined\} onChange=\{\(e\) => onPaces\(e\.target\.checked\)\} \/>[\s\S]{0,100}<\/label>\s*\{pacesOn \? <p className="tool-note pace-band-paces-note" id="pace-band-paces-note">\{pacesNote\(paceUnits, interval !== '5k', overrun\)\}<\/p> : null\}\s*<\/div>\s*\{profile \? \(/, 'The pace band: the box in the print options, next to the back strip\'s, its note under it while on'); ok();
   assert.match(printPanel, /mats=\{mats\} terrain=\{terrain\} paces=\{paces\} \/>/); ok();
-  assert.match(bandSource, /\{wrist\}<\/Values>\s*<Values id="pace-band-stretch-values" count=\{stretchCount\(paceUnits\)\} name=\{stretchesName\(paceUnits\)\} caption=\{stretchesTitle\(paceUnits\)\}>\{stretches\}<\/Values>/, 'The pace band: the fold after Every marker, in the print options, named in its summary'); ok();
+  assert.match(bandSource, /\{wrist\}<\/Values>\s*<Values id="pace-band-stretch-values" label=\{stretchesName\(paceUnits\)\} count=\{stretchCount\(paceUnits\)\} caption=\{stretchesTitle\(paceUnits\)\}>\{stretches\}<\/Values>/, 'The pace band: the fold after Every marker, in the print options, named by what it holds'); ok(); // 2026-12-23: the name takes the place of "Table", so the two folds read apart from their first word
   assert.match(bandSource, /stretches=\{pacesOn \? stretches : null\}/); assert.match(printPanel, /\{stretches \? <div className="print-only pace-band-print-stretches">/, 'The full page prints the tables only with the option on'); checks += 2;
   const stripCss = sourceOf('app/styles/pages/tools/pace-band-strip.css'), bandCss = sourceOf('app/styles/pages/tools/pace-band.css'), planCss = sourceOf('app/styles/pages/tools/plan.css');
   assert.match(stripCss, /\.pace-band-strip\.has-paces \.pace-band-cell\.is-half::after \{ content: ''; display: block; height: 1\.1em; margin-top: \.03em; \}/, 'The halfway cell keeps the paces\' line height'); ok();
   assert.match(stripCss, /\.pace-band-cell \.p, \.pace-band-strip\.has-paces \.pace-band-cell\.is-half::after \{ font-size: var\(--pace-size\); line-height: 1\.1; \}/); assert.match(stripCss, /\.pace-band-cell \.p \{ margin-top: \.03em;/, 'The halfway line matches the pace line: one size, one line height, one margin'); checks += 2;
   assert.match(bandCss, /\.pace-band-root\[data-print='strip'\] \.pace-band-print-stretches \{ display: none !important; \}/, 'The strips alone never print the tables'); ok();
-  assert.match(planCss, /\.plan-print-stretches \{ order: 5; [^}]*break-before: page; \}/, 'The plan prints the tables on a page of their own'); ok();
   // In print the page column spans the printable area on the two pages that print the strips, so the strip and its scissor
   // marks (18.4 + 0.45 cm) fit Letter and A4 (review, October 29, 2026: the screen gutter had held in print).
   assert.match(stripCss, /@media print \{[^@]*@supports selector\(:has\(a\)\) \{\s*main\.container:has\(\.pace-band-sheet\):not\(:has\(\.pace-band-root\[data-print='page'\]\)\) \{ width: 100%; \}\s*\}/, 'In print the page column spans the printable area where the strips print'); ok();
@@ -1407,10 +1685,11 @@ assert.equal(qualifying.ageOn('2000-02-29', '2027-02-28'), 26); assert.equal(qua
   assert.ok(/chicago: CHICAGO_ROUTE/.test(checkerSource) && !/There is no cut-off/.test(checkerSource), 'checker uses the shared Chicago verdict');
   checks += 3;
   // One wording for the equal-time rule, on the checker and the race pages: assumed where the race does not state it.
-  assert.deepEqual(qualifying.STANDARDS.map((s) => [s.key, qualifying.comparisonText(s)]), [['boston', 'at or under (assumed; not stated by the race)'], ['nyc', 'at or under'],
-    ['london', 'strictly under'], ['chicago', 'at or under'], ['berlin', 'at or under (assumed; not stated by the race)'], ['sydney', 'at or under (assumed; not stated by the race)']]);
+  // December 23, 2026 (review round 4): "(assumed; not stated by the race)" read as a working note; the disclosure stays, in plain words.
+  assert.deepEqual(qualifying.STANDARDS.map((s) => [s.key, qualifying.comparisonText(s)]), [['boston', 'at or under (our reading; the race does not state it)'], ['nyc', 'at or under'],
+    ['london', 'strictly under'], ['chicago', 'at or under'], ['berlin', 'at or under (our reading; the race does not state it)'], ['sydney', 'at or under (our reading; the race does not state it)']]);
   const raceSource = fs.readFileSync(path.join(__dirname, '..', 'components/tools/QualifyingRace.tsx'), 'utf8');
-  assert.ok(raceSource.includes('`At or under the standard ${ASSUMED_COMPARISON}`') && !/'Under the standard'/.test(raceSource) && checkerSource.includes('{comparisonText(s)}'), 'race pages and checker share the equal-time wording');
+  assert.ok(raceSource.includes("{ value: 'At or under the standard', detail: 'Our reading; the race does not state it.' }") && !/'Under the standard'/.test(raceSource) && checkerSource.includes('{comparisonText(s)}'), 'race pages and checker give the equal-time rule as the race does, or say it is our reading');
   checks += 2;
   // Boston's downhill-index lifetime: both B.A.A. statements, once, in the rules both pages print from `extra`.
   assert.equal(boston.extra.filter((e) => e === qualifying.BOSTON_INDEX_TERM).length, 1);
@@ -1450,8 +1729,50 @@ assert.equal(qualifying.ageOn('2000-02-29', '2027-02-28'), 26); assert.equal(qua
     // The registry types no figure: /methodology fills {finishes} with the cohort from this file.
     assert.ok(registry.EVIDENCE_TEXT.data.includes('{finishes}') && !/\d million/.test(registry.EVIDENCE_TEXT.data), 'Evidence text leaves the tool cohort to the data');
     const built = path.join(__dirname, '..', 'out/methodology.html');
-    // One total with its subset (round 4): the eligible finishes, then the tool cohort within them.
-    if (fs.existsSync(built)) assert.ok(fs.readFileSync(built, 'utf8').includes(`the tools use the ${(n / 1e6).toFixed(2)} million without start delays or shifted mats`), 'The built /methodology quotes the tool cohort as a subset of the eligible finishes');
+    // What each tool with the data badge counts, recounted from the marathon cohort's editions and the files the tools
+    // read (December 24, 2026: the badge's definition said "the tools use the 3.97 million" and #totals said the same,
+    // while Compare your finish counts every eligible finish and the weather match fewer; the one string checked here
+    // until then was that sentence). The built page must state each total, and only the true one.
+    const data = path.join(__dirname, '..', 'public/data');
+    const read = (rel) => JSON.parse(fs.readFileSync(path.join(data, rel), 'utf8'));
+    const counted = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'analysis/marathon-cohort/manifest.json'), 'utf8')).editions.filter((e) => e.use === 'counted');
+    const key = (e) => `${e.city} ${e.year}`, sum = (list, field) => list.reduce((total, e) => total + e[field], 0);
+    const size = new Map(counted.map((e) => [key(e), e.eligible]));
+    const band = read('insights/tools/pace-band.json'), weather = read('insights/tools/weather-match.json'), compare = read('compare/all.json');
+    const without = (...lists) => { const out = new Set(lists.flat().map(key)); return counted.filter((e) => !out.has(key(e))); };
+    const all = sum(counted, 'eligible');
+    const shared = without(band.screens.start_offset, band.screens.grid), mornings = without(band.screens.start_offset, band.screens.grid, weather.excluded);
+    const screened = sum(shared, 'eligible'), types = sum(without(band.screens.start_offset), 'eligible');
+    for (const file of ['pace-band', 'course-goal', 'projector', 'weather-match']) assert.equal(read(`insights/tools/${file}.json`).cohort_n, screened, `${file}.json counts the finishes without start delays or shifted mats`);
+    assert.equal(band.scopes.find((s) => s.slug === 'all').finishes, screened, 'the pace band’s All-courses scope is the screened finishes');
+    assert.deepEqual(weather.editions.map(key).sort(), mornings.map(key).sort(), 'the weather match uses the screened editions with a weather row');
+    for (const e of weather.editions) assert.equal(e.finishes, size.get(key(e)), `weather match: ${key(e)}`);
+    assert.equal(read('insights/archetypes.json').cohort_n, types, 'the pacing-type shares leave out the start-delay editions only');
+    assert.deepEqual([compare.counts[0][0], compare.groups['all.all'].n], [all, all], 'Compare your finish counts every eligible finish');
+    assert.equal(compare.groups['all.all'].bins.reduce((a, b) => a + b, compare.groups['all.all'].after), all, 'and its minutes add up to them');
+    assert.equal(read('insights/finish-times.json').analysis_n, all, 'the goal pages’ minute-before count reads every eligible finish');
+    checks += 9;
+    if (fs.existsSync(built)) {
+      const text = fs.readFileSync(built, 'utf8').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<li[^>]*>/g, '\n').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, '');
+      const c = (v) => v.toLocaleString('en-US'), m = (v, d) => (v / 1e6).toFixed(d);
+      for (const sentence of [
+        `Observed finishes: all ${m(all, 1)} million eligible ones in Compare your finish, and the ${m(screened, 2)} million without start delays or shifted mats in most other tools.`,
+        `Compare your finish counts all ${c(all)} finishes. Most other tools with Pace Notes data keep the ${c(screened)} in editions without start delays or shifted mats`,
+        `Most of their groups draw on ${c(screened)} of the ${c(all)} eligible finishes: those in ${shared.length} of the ${counted.length} race editions. The other ${counted.length - shared.length} editions (${c(all - screened)} finishes) are left out.`,
+        `${c(screened)} finishes. Plan a race, the pace band, the course chooser, the race-day projector, the predictor’s 20 km panel, the split check’s comparison and the goal pages’ finishes just under the goal.`,
+        `${c(sum(mornings, 'eligible'))} finishes. The weather match, which also needs a valid weather row: ${mornings.length} of those editions, without `,
+        `${c(types)} finishes. The split check’s pacing-type share, from the pacing-types story`,
+        `All ${c(all)} finishes. Compare your finish, and the goal pages’ count of finishes in the minute before the goal.`,
+      ]) { assert.ok(text.includes(sentence), `The built /methodology says "${sentence}"`); checks++; }
+      if (fs.existsSync(path.join(data, 'half/pacing.json'))) {
+        const field = read('half/field.json').cohort, pacing = read('half/pacing.json').overall.n;
+        assert.ok(text.includes(`The half marathon’s finish times start from ${c(field.finishes)} half finishes in ${c(field.editions)} verified results, and how halves are paced from ${c(pacing)} usable results with a 10 km time;`), 'The built /methodology gives the half’s two totals'); checks++;
+      }
+      assert.doesNotMatch(text, /\bthe tools use the\b|\b[Tt]he tools with Pace Notes data keep\b|\bseven tools\b/, 'No sentence gives every tool one total'); checks++;
+      // Every tool in the registry with the data badge has a place in the list, by its title.
+      const list = text.slice(text.indexOf('What each tool counts:'), text.indexOf('Groups with fewer than 100 finishes'));
+      for (const t of registry.TOOLS.filter((x) => x.evidence.includes('data'))) { assert.ok(list.toLowerCase().includes(t.title.toLowerCase().replace('finish-time ', '')), `#tools-data says what ${t.title} counts`); checks++; }
+    }
     checks++;
   }
   const slugs = registry.TOOLS.map((t) => t.slug);
@@ -1537,7 +1858,6 @@ if (fs.existsSync(path.join(__dirname, '..', 'public/data/insights/manifest.json
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   const registry = require('../lib/tools/registry.ts');
-  const { countWord } = require('../lib/stories.ts');
   const cohortNote = require('../components/CohortNote.tsx');
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/data/insights/manifest.json'), 'utf8'));
   const shown = registry.TOOLS.filter((t) => !t.file || manifest.files[t.file]);
@@ -1545,8 +1865,11 @@ if (fs.existsSync(path.join(__dirname, '..', 'public/data/insights/manifest.json
   const otherTools = shown.filter((t) => !t.evidence.includes('data'));
   const render = () => renderToStaticMarkup(React.createElement(cohortNote.default)).replace(/<[^>]+>/g, '');
   const note = render();
-  const dataPhrase = `the ${countWord(dataTools.length)} tools that use ${registry.EVIDENCE_LABEL.data}`;
-  assert.ok(dataTools.length > 1 && note.includes(dataPhrase), `The cohort note names the ${dataTools.length} data tools: ${note}`);
+  // 2026-12-24: the phrase carries no number. "The seven tools" counted the registry's, and Compare your finish, outside
+  // it, is an eighth that starts from the same finishes; what each tool counts is recounted above.
+  const dataPhrase = `the tools that use ${registry.EVIDENCE_LABEL.data}`;
+  assert.ok(dataTools.length > 1 && note.includes(dataPhrase), `The cohort note names the data tools: ${note}`);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/data/compare/index.json'), 'utf8')).analysis_n, manifest.analysis_n, 'Compare your finish starts from the same finishes');
   assert.equal(note.match(/\btools?\b/g).length, 1, `"tools" only in "${dataPhrase}": ${note}`);
   assert.doesNotMatch(note, /every page|every tool|all (?:the )?tools/i, 'No claim that every page or tool starts from the finishes');
   for (const t of otherTools) {
@@ -1706,7 +2029,8 @@ if (fs.existsSync(path.join(__dirname, '..', 'public/data/insights/manifest.json
     for (const g of linked.goals) {
       const want = GOALS[g.goal_s];
       const lines = htf.goalLines(g);
-      assert.equal(lines.lead, `Marathons after a *${want.H}* half marathon.`);
+      // 2026-12-23: no accent on the half: orange italics mark a finding, and this heading states none.
+      assert.equal(lines.lead, `Marathons after a ${want.H} half marathon.`);
       // A heading with no reading: no share, no "typical", no "under" (rule 13: a figure states a reading only under a
       // guard of its own, and this panel has none).
       assert.doesNotMatch(lines.lead, /%|\btypical\b|\bunder\b|\bcame in\b/, `${g.goal_s}: the lead states a reading: ${lines.lead}`);
@@ -1757,17 +2081,19 @@ if (fs.existsSync(path.join(__dirname, '..', 'public/data/insights/manifest.json
     // as a node, so the goal pages ship none of its code as script.
     const goalSrc = fs.readFileSync(path.join(ROOT, 'components/half/HalfBefore.tsx'), 'utf8');
     assert.doesNotMatch(goalSrc, /^['"]use client['"]/m, 'The half before is a server component'); ok();
-    for (const needle of ['id="goal-pace-half"', 'data-half-scope="linked"', 'goalLines(goal)', 'NOT_A_PREDICTION', '<ScopeTag />', 'records linked by name', 'The half marathon before', '{lines.linkText}']) { assert.ok(goalSrc.includes(needle), `HalfBefore: ${needle}`); ok(); }
+    // 2026-12-23: one block, its kicker gone ("The half marathon before" said the heading's words again); both chips stay required.
+    for (const needle of ['id="goal-pace-half"', 'data-half-scope="linked"', 'goalLines(goal)', '{lines.range} <span className="nowrap">{NOT_A_PREDICTION}</span></p>', '<ScopeTag />', '<DistanceTag />', 'records linked by name', '{lines.linkText}']) { assert.ok(goalSrc.includes(needle), `HalfBefore: ${needle}`); ok(); }
     assert.doesNotMatch(goalSrc, /lines\.sexes|goal\.[FM]\b/, 'The half before draws no recorded women\'s or men\'s boundary'); ok();
     assert.doesNotMatch(goalSrc.slice(goalSrc.indexOf('function HalfBefore')), /\baim for\b|\bneed\b|\btarget\b/i, 'The half before never says aim for, need or target'); ok();
     const goalRoute = fs.readFileSync(path.join(ROOT, 'app/tools/marathon-pace/[goal]/page.tsx'), 'utf8');
     assert.match(goalRoute, /halfBefore=\{halfBefore \? <HalfBefore goal=\{halfBefore\} \/> : null\}/, 'The goal page hands the half before to its body'); ok();
     assert.match(fs.readFileSync(path.join(ROOT, 'components/tools/GoalPace.tsx'), 'utf8'), /\{halfBefore\}/, 'GoalPaceBody places the half before after the slowdown panel'); ok();
     const calc = fs.readFileSync(path.join(ROOT, 'components/tools/PaceCalculator.tsx'), 'utf8');
-    assert.match(calc, /<ToolHandoffs label="With this half time" links=\{\[\{\s*href: `\/tools\/predictor\?d=half&t=\$\{formatDuration\(shownSeconds!, true\)\}`,\s*title: 'Finish-time predictor', text: `The marathons after a \$\{formatHM\(Math\.floor\(shownSeconds! \/ 60\) \* 60\)\} half`,/, 'The calculator hands a half time to the predictor'); ok();
+    // 2026-12-23: the same link, as the page's one door.
+    assert.match(calc, /: halfHandoff \? \{ href: `\/tools\/predictor\?d=half&t=\$\{formatDuration\(shownSeconds!, true\)\}`, title: `Predict a marathon from a \$\{formatHM\(Math\.floor\(shownSeconds! \/ 60\) \* 60\)\} half` \}/, 'The calculator hands a half time to the predictor'); ok();
     assert.equal(`/tools/predictor?d=half&t=${time.formatDuration(H(1, 45), true)}`, '/tools/predictor?d=half&t=1:45:00'); ok();
     assert.equal(time.formatHM(H(1, 45)), '1:45'); ok();
   }
 }
 
-console.log(`Tool libraries passed ${checks} checks: the marathons after a half (the predictor's half panel, the goal pages' half before and the calculator's handoff, from the committed half files), time parsing and keypad input (the dot key types a colon in race-time fields; every time reader takes dots and commas), pace calculations and splits, pace charts by goal time and goal-page links, result handoffs to the planner, the pace band and the pacing-pattern analysis, the race planner (its goal, the course-goal row it shows, recounted from the marathon cohort, and the rendered plan), the terrain splits (an independent model recomputing every published share and the parity fixture, every terrain course at every whole-minute goal from 1:30 to 8:00 and +30 s at miles, km and the 5K mats, the pinned plans, the rules, wording, folds, strips and wiring, and each 5K's and each mile's or km's time and pace for the paces option), goal-page sentences, published predictor and heat formulas, qualifying standards with official worked examples and age rules, sustained-slowdown reading, the pacing-type classifier, and the cohort note, which says only the tools with Pace Notes data start from the screened finishes.`);
+console.log(`Tool libraries passed ${checks} checks: the marathons after a half (the predictor's half panel, the goal pages' half before and the calculator's handoff, from the committed half files), time parsing and keypad input (the dot key types a colon in race-time fields; every time reader takes dots and commas), pace calculations and splits, pace charts by goal time and goal-page links, the calculator's door to the planner, the race planner (its goal, the course-goal row it shows, recounted from the marathon cohort, and the rendered plan), the terrain splits (an independent model recomputing every published share and the parity fixture, every terrain course at every whole-minute goal from 1:30 to 8:00 and +30 s at miles, km and the 5K mats, the pinned plans, the rules, wording, folds, strips and wiring, and each 5K's and each mile's or km's time and pace for the paces option), goal-page sentences, published predictor and heat formulas, qualifying standards with official worked examples and age rules, sustained-slowdown reading, the pacing-type classifier, and the cohort note, which says only the tools with Pace Notes data start from the screened finishes.`);

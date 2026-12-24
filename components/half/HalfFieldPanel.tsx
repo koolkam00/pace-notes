@@ -44,7 +44,7 @@ export default function HalfFieldPanel() {
     <section className="tool-panel half-field" id="half-field" data-half-scope="verified" aria-labelledby="half-field-title">
       <EvidenceTag kind="data" />
       <h2 className="tool-nugget-text" id="half-field-title">{reading.guard ? withEm(sentence) : sentence.replace(/\*/g, '')}</h2>
-      <ShareCurve curve={curve} xDomain={[first, last]}
+      <ShareCurve curve={curve} xDomain={[first, last]} axisTitle="Share of half marathon finishes under each time"
         // Each round time's share sits left of its dot, above the curve (the time is the tick under it), so all five fit
         // on the narrowest phone ("1:30 · 7%" beside its dot did not, at the curve's foot).
         marks={marks.map((u) => ({ x: u.s / 60, y: u.all, text: pct(u.all), signal: u.s === READING * 60 }))}

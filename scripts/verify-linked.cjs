@@ -37,6 +37,9 @@
 //      and its six conditions are checked again from the published measurements, the whole-field share against the
 //      cohort's records; an excluded edition has no reading and is in no check; every held edition carries the same
 //      measurements. No other row may carry the flag.
+//   9. The built /stories/fast-and-slow-years, when the export is there (since December 24, 2026): the year it opens on
+//      with its percent and minutes, the count under the chart, each race's strip where it opens (the slowest year, in
+//      words) with its years too close to call, and every row of the table, counted again from editions.json.
 //
 //   node scripts/verify-linked.cjs [--data <folder>] [--self-test] [--registry <file> --family-only]
 //
@@ -47,6 +50,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const RACES = require('./lib/race-names.cjs');
 const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -811,6 +815,57 @@ function verify(dataDir, { pins = true, registryPath = null } = {}) {
   return { problems, checks, notes };
 }
 
+// ---------- 9. The built page on fast and slow years, against editions.json ----------
+const YEARS_PAGE = path.join(ROOT, 'out/stories/fast-and-slow-years.html');
+function yearsPage(html, editions) {
+  const problems = [];
+  let checks = 0;
+  const same = (got, want, what) => { checks++; if (got !== want) problems.push(`${what}: "${got}", not "${want}"`); };
+  const text = (s) => (s ?? '').replace(/<!--[\s\S]*?-->|<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
+  const signed = (v) => { const s = Math.abs(v).toFixed(1); return `${Number(s) === 0 ? '' : v > 0 ? '+' : '−'}${s}%`; };
+  const NAMES = { slow: 'Slow year', fast: 'Fast year', usual: 'Usual year' };
+  const all = Object.values(editions.races).flatMap((y) => Object.values(y)), n = (v) => all.filter((r) => r.verdict === v).length;
+  // 2026-12-24: the marathon keyed "Washington" is shown as the Marine Corps Marathon (the owner's decision of that day): the lists sort
+  // by the name shown, the table prints it, and the keys stay in data-race.
+  const labels = Object.keys(editions.races).sort((a, b) => RACES.display(a).localeCompare(RACES.display(b), 'en'));
+  const wanted = [], tableRows = [];
+  let open = null;
+  for (const label of labels) {
+    const chip = Object.entries(editions.races[label]).filter(([, r]) => r.basis === 'chip_or_net').sort((a, b) => a[0] - b[0]);
+    const read = chip.filter(([, r]) => r.verdict);
+    if (!read.length) continue;
+    const [year, row] = read.reduce((a, b) => (b[1].reading_pct > a[1].reading_pct ? b : a));
+    const pct = Math.abs(row.reading_pct).toFixed(1), min = Math.round(Number(pct) * 2.4);   // the printed percent of 240 minutes
+    const words = Number(pct) === 0 ? 'Level with its other years' : `${pct}% ${row.reading_pct > 0 ? 'slower' : 'faster'} than its other years, ${min ? `about ${min} min` : 'under 1 min'} on a 4:00 marathon`;
+    wanted.push({ label, open: `${year}: ${NAMES[row.verdict]}, ${words}`, close: chip.length - read.length });
+    if (!open || Object.keys(editions.races[label]).length > open.size) open = { label, year, pct, min, size: Object.keys(editions.races[label]).length };
+    for (const [y, r] of read) tableRows.push([RACES.short(label), y, signed(r.reading_pct), `${signed(r.lo_pct)} to ${signed(r.hi_pct)}`, NAMES[r.verdict]].join('|'));
+  }
+  // Under a failed guard the page states no year and no share (scripts/nuggets/linked.cjs recounts the guards): the
+  // headline is then the story's plain title and only the strips and the table are read here.
+  const h1 = text(/<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1]);
+  if (h1 !== 'Fast years and slow years') {
+    same(h1, `${open.label} ${open.year} was a slow year.`, 'the headline');
+    same(text(/<p class="reading-dek">([\s\S]*?)<\/p>/.exec(html)?.[1]), `Runners whose records are linked by name finished ${open.pct}% slower than in ${open.label}’s other years: about ${open.min} minutes on a 4:00 marathon.`, 'the sentence');
+  }
+  const line = text(/<p class="linked-count">([\s\S]*?)<\/p>/.exec(html)?.[1]);
+  if (line.includes('%')) same(line, `Across every race, ${n('fast') + n('slow')} of the ${all.length} years compared (${Math.round(100 * (n('fast') + n('slow')) / all.length)}%) were fast or slow; ${n('usual')} were usual and ${n(null)} too close to call.`, 'the count under the chart');
+  const picker = html.slice(html.indexOf('class="linked-picker"'), html.indexOf('class="linked-count"'));
+  const panels = picker.split(/(?=<div data-race=")/).slice(1);
+  same(panels.length, wanted.length, 'the races of the picker');
+  wanted.forEach((w, i) => {
+    const panel = panels[i] ?? '';
+    same(text(/data-race="([^"]*)"/.exec(panel)?.[1]), w.label, `panel ${i + 1}`);
+    same(text(/aria-valuetext="([^"]*)"/.exec(panel)?.[1]), w.open, `${w.label}: the year its strip opens on`);
+    same((panel.match(/class="m-stub"/g) || []).length, w.close, `${w.label}: its years too close to call`);
+  });
+  const table = html.slice(html.indexOf('id="fy-years"'));
+  const rows = [...table.slice(0, table.indexOf('</table>')).matchAll(/<tr>(<th scope="row"[\s\S]*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => text(c[1])).join('|'));
+  same(rows.length, tableRows.length, 'the rows of the table');
+  tableRows.forEach((want, i) => same(rows[i], want, `table row ${i + 1}`));
+  return { problems, checks };
+}
+
 // ---------- The self-test: the verifier must refuse each broken copy ----------
 function selfTest() {
   const base = verify(opt.data);
@@ -867,6 +922,14 @@ function selfTest() {
       if (!result.problems.length) { failed++; console.error(`self-test: ${what} was not refused`); }
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   }
+  if (fs.existsSync(YEARS_PAGE)) {
+    const html = fs.readFileSync(YEARS_PAGE, 'utf8');
+    if (yearsPage(html, E0).problems.length) { failed++; console.error('self-test: the built years page does not pass first'); }
+    for (const [what, from] of [['minutes', / (\d+) minutes on a 4:00/], ['strip', /% slower than its other years, about (\d+) min/], ['share', /<b>(\d+)(?:<!-- -->)?%<\/b>/]]) {
+      const broken = html.replace(from, (m, d) => m.replace(d, String(Number(d) + 1)));
+      if (broken === html || !yearsPage(broken, E0).problems.length) { failed++; console.error(`self-test: a wrong number in the years page (${what}) was not refused`); }
+    }
+  }
   if (failed) { console.error(`verify-linked self-test: ${failed} of ${mutations.length} broken copies passed`); process.exit(1); }
   console.log(`verify-linked self-test: ${mutations.length} broken copies refused`);
 }
@@ -875,7 +938,14 @@ if (require.main === module) {
   const started = Date.now();
   if (opt.selfTest) selfTest();
   else {
-    const { problems, checks, notes } = verify(opt.data, opt.familyOnly ? { pins: false, registryPath: opt.registry } : {});
+    const result = verify(opt.data, opt.familyOnly ? { pins: false, registryPath: opt.registry } : {});
+    const { problems, notes } = result;
+    let { checks } = result;
+    if (!opt.familyOnly && fs.existsSync(YEARS_PAGE)) {
+      const page = yearsPage(fs.readFileSync(YEARS_PAGE, 'utf8'), JSON.parse(fs.readFileSync(path.join(opt.data, 'editions.json'), 'utf8')));
+      checks += page.checks;
+      problems.push(...page.problems.map((p) => `/stories/fast-and-slow-years: ${p}`));
+    } else if (!opt.familyOnly) notes.push('no export: /stories/fast-and-slow-years is not recounted');
     if (opt.familyOnly) notes.push('family-only mode (tests): the pins of this repository were not checked');
     for (const note of notes) console.log(`verify-linked: note: ${note}`);
     if (problems.length) {

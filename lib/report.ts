@@ -20,6 +20,8 @@ import { formatDuration } from './tools/time';
 import { KM_PER_MILE, matLabel, sectionLabel, type UnitSystem } from './units';
 import { approxWords, pct } from './nuggets/format';
 import { tierWords } from './tiers';
+import { inRace, raceNoun, shortRace } from '@/lib/race-names';
+import { inEdition } from '@/lib/report-verdict';
 
 export * from './report-shared';
 
@@ -135,7 +137,7 @@ function comparisonOf(input: ReportInput['comparison'], finish: number): ReportC
   if (!index) return { state: 'loading' };
   const { scope } = reportScope(index, course);
   if (!scope) return { state: 'off', message: 'The comparison data has no All courses group, so nothing is shown.' };
-  const where = scope.slug === 'all' ? 'on all courses' : `in ${scope.city ?? scope.slug}`;
+  const where = scope.slug === 'all' ? 'on all courses' : inRace(scope.city ?? scope.slug);
   const recorded = gender === 'all' ? '' : ` recorded as ${gender}`;
   const path = paceBandShardPath(scope.slug, gender);
   const check = windowCheck(index, scope, gender, path, finish);
@@ -179,7 +181,8 @@ function typeOf(reading: SplitReading, types: ReportInput['types']): ReportType 
 }
 
 function recordOf(record: NonNullable<ReportInput['record']>): ReportRecord {
-  const edition = `${record.edition.city} ${record.edition.year}`;
+  const edition = `${shortRace(record.edition.city)} ${record.edition.year}`;
+  const where = inEdition(record.edition.city, record.edition.year);
   if (record.error) return { edition, state: 'off', message: record.error };
   const context = record.context;
   if (!context) return { edition, state: 'loading' };
@@ -189,10 +192,10 @@ function recordOf(record: NonNullable<ReportInput['record']>): ReportRecord {
   return {
     edition, state: 'ok',
     // "Ahead of 51 in every 100 other finishes in Copenhagen 2022": which finishes count is /methodology's.
-    placement: all ? { label: `finishes in ${edition}`, n: all.n, otherN: all.other_n, rank: all.rank, ties: all.ties, percentile: all.percentile, medianFinish: all.median_finish }
-      : { unavailable: `Too few finishes in ${edition} to place this race.` },
-    late: pace ? { label: `finishes from ${clock(pace.from_sec)} to under ${clock(pace.to_sec)} in ${edition}`, n: pace.n, from: pace.from_sec, to: pace.to_sec, median: pace.late_change.median, race: record.lateChange }
-      : { unavailable: `Too few finishes near this time in ${edition} to compare its late pace.` },
+    placement: all ? { label: `finishes ${where}`, n: all.n, otherN: all.other_n, rank: all.rank, ties: all.ties, percentile: all.percentile, medianFinish: all.median_finish }
+      : { unavailable: `Too few finishes ${where} to place this race.` },
+    late: pace ? { label: `finishes from ${clock(pace.from_sec)} to under ${clock(pace.to_sec)} ${where}`, n: pace.n, from: pace.from_sec, to: pace.to_sec, median: pace.late_change.median, race: record.lateChange }
+      : { unavailable: `Too few finishes near this time ${where} to compare its late pace.` },
     // Without weather or a route, one plain line, as the runner view's conditions say it: the data screen's reasons are
     // method copy, which lives on /methodology.
     weather: context.weather ? { tempC: context.weather.temp_c, humidityPct: context.weather.humidity_pct, windMps: context.weather.wind_mps, start: context.weather.scheduled_start }
@@ -207,7 +210,7 @@ export function buildReport(input: ReportInput): ReportModel {
   const reading = readSplits(times);
   let slowKm = 0;
   if (reading.onsetKm !== null) for (let i = (reading.onsetKm - 20) / 5 + 4; i < 9 && qualifies(reading.vsBaseline[i]); i += 1) slowKm += SECTION_KM[i];
-  const race = input.record ? `${input.record.edition.city} ${input.record.edition.year}` : input.race.city ? `${input.race.city}${input.race.year ? ` ${input.race.year}` : ''}` : null;
+  const race = input.record ? `${shortRace(input.record.edition.city)} ${input.record.edition.year}` : input.race.city ? `${input.race.year ? shortRace(input.race.city) : raceNoun(input.race.city)}${input.race.year ? ` ${input.race.year}` : ''}` : null;
   let start = 0;
   return {
     times, race, finish: times[8], average: times[8] / 42.195, baseline: reading.baseline,
@@ -236,27 +239,22 @@ export function relation(seconds: number): string {
   return s === 0 ? 'level with' : `${formatDuration(Math.abs(s))} ${s < 0 ? 'ahead of' : 'behind'}`;
 }
 
-/** h:mm, floored to the minute as a race clock reads it. */
-const hmFloor = (seconds: number) => { const m = Math.floor(seconds / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
-
 /**
  * The comparison's heading when its 20K rows hold the lesson (round 6: the heading named the weaker fact, this race's
  * gap to the finishes with no sustained slowdown): the finishes at this time that had a sustained slowdown passed 20K
- * well before this race, and every group still finished together ("…passed 20K 6:03 sooner, and finished at the same 3:32."). It holds while that group passed 20K at least a minute sooner and every group's median finish is within a
- * minute of the others; "the same" also needs this race's own finish in that minute, else "a median". Null otherwise,
- * and the heading names this race against the first group, as before. Said as an observation of finishes like this
- * one, never a promise.
+ * well before this race, and every group still finished together (which the line under the rows says). It holds while that
+ * group passed 20K at least a minute sooner and every group's median finish is within a minute of the others. Null
+ * otherwise, and the heading names this race against the first group in the same words (December 23, 2026, review round 5:
+ * a 25-word sentence stood in the heading's place).
  */
-export function at20Heading(race20: number, finish: number, groups: ReportGroup[]): string | null {
+export function at20Heading(race20: number, groups: ReportGroup[]): string | null {
   const slow = groups.find((g) => g.key === 'slowdown');
   if (!slow || groups.length < 2) return null;
   const finishes = groups.map((g) => g.finish);
   const together = Math.max(...finishes) - Math.min(...finishes) < 60;
   const sooner = Math.round(race20 - slow.at20);
   if (!together || sooner < 60) return null;
-  const median = hmFloor(Math.min(...finishes));
-  const same = hmFloor(finish) === median;
-  return `Finishes like this one that had a sustained slowdown passed 20K ${formatDuration(sooner)} sooner, and finished at ${same ? 'the same' : 'a median'} ${median}.`;
+  return `At 20K, ${relation(sooner)} the typical finish with a sustained slowdown.`;
 }
 
 /* ---------- Words and numbers in the visitor's units (the image and its alternative text) ---------- */

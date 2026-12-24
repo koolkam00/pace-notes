@@ -50,13 +50,14 @@ const BANDS = [[0, 10800, 'Under 3:00'], [10800, 12600, '3:00–3:30'], [12600, 
 module.exports = {
   'most-records-appear-once': (C) => {
     const L = linked(C);
-    let records3 = 0, held3 = 0;
+    let records1 = 0, records2 = 0, records3 = 0, held3 = 0;
     for (let i = 0; i < C.n; i++) {
       if (L.count[i] >= 3) { held3++; if (L.rank[i] === 0) records3++; }
+      else if (L.rank[i] === 0) { if (L.count[i] === 1) records1++; else records2++; }
     }
     const r = records3 / L.records, h = held3 / C.n;
     return {
-      values: { rec3: r, held3: h, one_in: L.records / records3, records: L.records, records3 },
+      values: { rec3: r, held3: h, one_in: L.records / records3, records: L.records, records1, records2, records3 },
       plot: { value: h, compare: [{ label: 'Share of records', value: r, tone: 'ink' }, { label: 'Share of finishes', value: h, tone: 'signal' }] },
       cohort_n: C.n,
     };
@@ -217,7 +218,7 @@ module.exports = {
     for (let i = 0; i < C.n; i++) if (C.shapeKeep[i]) { kept++; if (quick(i)) kq++; }
     return {
       values: { after: hA / dA, other: hO / dO, ratio: (hA / dA) / (hO / dO), base: kq / kept, n_after: dA, n_other: dO },
-      plot: { value: (hA / dA) / (hO / dO), compare: [{ label: 'After a quicker 20–40K', value: hA / dA, tone: 'ink' }, { label: 'After a slower 20–40K', value: hO / dO, tone: 'quiet' }] },
+      plot: { value: (hA / dA) / (hO / dO), compare: [{ label: 'After a quicker 20–40K', value: hA / dA, tone: 'signal' }, { label: 'After a slower 20–40K', value: hO / dO, tone: 'quiet' }] },
       cohort_n: dA + dO,
     };
   },

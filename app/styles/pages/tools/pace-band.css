@@ -4,8 +4,6 @@
    with pace-band-strip.css. */
 
 /* ---------- The goal between its −/+ buttons ---------- */
-.pace-band-goal .tool-stepper { grid-template-columns: 44px minmax(0, 1fr) 44px; }
-.pace-band-goal input { text-align: center; }
 
 /* ---------- Held: the goal field holds text that is not a goal, so everything below shows the last good goal ---------- */
 .pace-band-held b { font-weight: 600; color: var(--ink); }
@@ -31,12 +29,24 @@
 .pace-band-print-panel > * { margin: 0; min-width: 0; }
 .pace-band-page-print { margin: 0; }
 .pace-band-controls { display: grid; gap: var(--s-4); }
-.pace-band-options { border-bottom: 1px solid var(--rule); }
 .pace-band-controls .tool-choice .seg-btn { padding-inline: 8px; }
 .pace-band-controls .tool-check small { font-size: inherit; color: var(--ink-3); }
 /* The stretch-pace box and, while it is on, the line saying what each pace is, set under the label's text. */
 .pace-band-paces { display: grid; }
-.pace-band-paces-note { padding-left: 30px; }
+.pace-band-paces-note { padding-left: 34px; }
+
+/* On a phone the preview is the band at a size that can be checked (its times at 12 px: scaled to the column they
+   were under 8 px), in a row that scrolls sideways under the finger and snaps to the sheet's two ends; one line under
+   it says so (review round 1, December 19, 2026). It is still the printed sheet: ink on paper in any theme, every strip
+   whole. Print and wider screens keep the sheet scaled to its column. */
+.pace-band-swipe { display: none; }
+@media screen and (max-width: 599.98px) {
+  .pace-band-print-panel .pace-band-sheet-wrap { container-type: normal; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; margin-right: calc(var(--gutter) * -1); padding: 4px var(--gutter) 10px 1px; }
+  .pace-band-print-panel .pace-band-sheet { font-size: 28px; margin-inline: 0; scroll-snap-align: start; }
+  .pace-band-print-panel .pace-band-cell .k { font-size: 12px; }
+  .pace-band-print-panel .pace-band-cell b { font-size: 13px; }
+  .pace-band-swipe { display: block; }
+}
 
 /* ---------- Print ---------- */
 @media print {

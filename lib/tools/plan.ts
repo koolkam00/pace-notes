@@ -4,23 +4,33 @@
  */
 import type { CourseContext, CourseGoal, CourseGoalRow } from '@/lib/tools/data';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
-import { formatHM, parseDuration } from '@/lib/tools/time';
+import { formatHM, readTime, timeProblem } from '@/lib/tools/time';
 import { count } from '@/lib/viz/format';
 
 export const COURSE_GOAL_FILE = 'tools/course-goal.json';
 /** The goals the planner takes: the pace band's 1:30 to 8:00. */
 export const PLAN_GOAL_MIN_S = 90 * 60;
 export const PLAN_GOAL_MAX_S = 480 * 60;
-export const GOAL_PROBLEM = 'Pick a goal between 1:30 and 8:00.';
-export const EMPTY_GOAL_PROBLEM = 'Type a goal between 1:30 and 8:00, such as 3:30.';
+/** A marathon goal field's reading and range, shared by every goal tool (lib/tools/time.ts, readTime). */
+export const MARATHON_GOAL = { context: 'marathon', min: PLAN_GOAL_MIN_S, max: PLAN_GOAL_MAX_S } as const;
+/**
+ * The help under a marathon goal field, the same words on every tool (December 19, 2026; before, the planner's field
+ * and the other goal tools' said it two ways): a clock time, and the same digits without the colon a phone's number pad
+ * lacks (December 23, 2026, review round 5: "Type 4, 345 or 3:59:30" did not say what 4 or 345 stand for; both are still
+ * read). The range is in the field's message.
+ */
+export const GOAL_HINT = 'Type a time like 3:45 or 345';
+/** The one message for a goal the planner cannot use, with no plan on show: "Enter a time from 1:30 to 8:00." */
+export const GOAL_PROBLEM = timeProblem({ min: PLAN_GOAL_MIN_S, max: PLAN_GOAL_MAX_S, format: fmtGoal, kept: false });
+export const EMPTY_GOAL_PROBLEM = GOAL_PROBLEM;
 
-/** A goal from the address or the field: whole seconds from 1:30 to 8:00, else the message to show (and any readable time). */
+/**
+ * A goal from the address or the field: whole seconds from 1:30 to 8:00, else the message to show (and any readable time).
+ * Digits alone are the clock they stand for: goal=345 is 3:45 and goal=4 is 4:00 (readTime).
+ */
 export function readPlanGoal(text: string): { seconds: number | null; read: number | null; problem: string | null } {
-  if (!text.trim()) return { seconds: null, read: null, problem: EMPTY_GOAL_PROBLEM };
-  const parsed = parseDuration(text, 'race');
-  const read = parsed === null ? null : Math.round(parsed);
-  if (read === null || read < PLAN_GOAL_MIN_S || read > PLAN_GOAL_MAX_S) return { seconds: null, read, problem: GOAL_PROBLEM };
-  return { seconds: read, read, problem: null };
+  const { seconds, read, problem } = readTime(text, MARATHON_GOAL);
+  return { seconds, read, problem: problem === null ? null : GOAL_PROBLEM };
 }
 
 /**
@@ -34,9 +44,8 @@ export function publishedGoal(seconds: number, range: [number, number], step: nu
   return { minutes, rounded: Math.abs(minutes * 60 - seconds) >= 1 };
 }
 
-/** "Results are published every 5 minutes; showing 3:30 for your 3:32." */
-export const roundedNote = (minutes: number, seconds: number, step: number) =>
-  `Results are published every ${step} minutes; showing ${formatHM(minutes * 60)} for your ${fmtGoal(seconds)}.`;
+/** "Shown for 3:30, the nearest goal we have to 3:32." (December 22, 2026: "Results are published every 5 minutes; showing …") */
+export const roundedNote = (minutes: number, seconds: number) => `Shown for ${formatHM(minutes * 60)}, the nearest goal we have to ${fmtGoal(seconds)}.`;
 
 /** Plain words for a course-goal `unavailable[]` reason, as the course chooser prints it. Small finish counts are never printed. */
 export function courseGoalReason(reason: string, minEditions: number): string {

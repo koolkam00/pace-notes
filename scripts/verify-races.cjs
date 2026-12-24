@@ -558,6 +558,31 @@ function verify(dataDir, root = ROOT) {
   scan(pagesFile, 'pages.json', '');
   scan(summary, 'summary.json', '');
   for (const name of listedFiles.filter((n) => n.startsWith('race/'))) scan(JSON.parse(data(name)), name, '');
+  // December 22, 2026: the names and places the pages print (docs/RACES.md, what a page builder must know). The recorded
+  // name stays in the data; the shown one ends in no separator. The reviewed places stand on the evidence they name.
+  if (path.resolve(root) === ROOT) {
+    const ts = require('typescript');
+    // 2026-12-24: races-types reads the display names from lib/race-names.ts, so a module's own imports are read the same way.
+    const load = (file) => {
+      const source = fs.readFileSync(path.join(root, file), 'utf8'), mod = { exports: {} };
+      new Function('module', 'exports', 'require', ts.transpileModule(source, { compilerOptions: { module: 1, target: 9 } }).outputText)(mod, mod.exports,
+        (id) => (id.startsWith('./') ? load(path.join(path.dirname(file), `${id}.ts`)).exports : require(id)));
+      return mod;
+    };
+    const mod = load('lib/races-types.ts');
+    for (const race of directory.races) { const shown = mod.exports.raceDisplayName(race); ok(shown && !/^[\s,:–—-]|[\s,:–—-]$/.test(shown), `${race.label}: its shown name "${shown}" ends or starts on a separator`); }
+    const reviewed = JSON.parse(fs.readFileSync(path.join(root, 'analysis/race-places.json'), 'utf8')).places;
+    const half = JSON.parse(fs.readFileSync(path.join(root, 'public/data/half/races/directory.json'), 'utf8')).races;
+    ok(new Set(reviewed.map((p) => p.label)).size === reviewed.length, 'race-places.json: each race once');
+    for (const p of reviewed) {
+      const race = directory.races.find((x) => x.label === p.label);
+      ok(race, `race-places.json ${p.label}: a race of the directory`);
+      ok(/^[A-Z][\w. ]+, [A-Z]{2}$/.test(p.place) && race && !String(race.place ?? '').includes(',') , `race-places.json ${p.label}: a city where the directory states none ("${race?.place}")`);
+      ok(p.evidence && !!p.half_race !== !!p.source, `race-places.json ${p.label}: its evidence, from a half race or a page`);
+      if (p.half_race) ok(half.some((h) => h.name === p.half_race && h.place === p.place), `race-places.json ${p.label}: the half race "${p.half_race}" is in ${p.place}`);
+      else ok(/^https:\/\//.test(p.source), `race-places.json ${p.label}: the page read`);
+    }
+  }
   for (const r of table) for (const c of ['hold_note', 'release_note', 'reason_not_counted']) ok(!/\bp(51|4)_[0-9a-z]/i.test(r[c]) && !/\bbib\b/i.test(r[c]), `editions.csv ${r.race} ${r.year}: no identifier in ${c}`);
 
   // ---------- 8. The source recount's receipt ----------

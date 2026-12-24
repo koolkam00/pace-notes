@@ -67,8 +67,13 @@
 .cx-head { font-size: 15px; font-weight: 600; fill: var(--ink); }
 .cx-caption { font-size: 17px; font-weight: 500; fill: var(--ink-2); }
 .cx-inside { font-size: 14px; font-weight: 600; fill: var(--ink); }
-.cx-inside.is-dark { fill: var(--night); }
+/* A value on a strong fill takes the surface's own colour; on the signal, night in both themes (components/charts/grid.tsx cellInk). */
+.cx-inside.is-dark { fill: var(--paper); }
+.cx-inside.is-mid { fill: var(--cell-mid); }
+.cx-inside.is-on-signal { fill: var(--night); }
 .cx-figure { font-family: var(--bib); font-size: 26px; font-weight: 660; fill: var(--ink); letter-spacing: -.01em; }
+/* `.cx text` sets every text in the sans; a figure on the page keeps the figure face its width was measured in. */
+.cframe .cx .cx-figure { font-family: var(--bib); }
 .cx-big { font-family: var(--bib); font-weight: 660; fill: var(--signal-ink); letter-spacing: -.03em; }
 .cx .is-strong { fill: var(--ink); font-weight: 600; }
 .cx .is-signal { fill: var(--signal-ink); font-weight: 650; }
@@ -108,6 +113,7 @@
 .cx-grid { stroke: var(--rule); stroke-width: 1px; }
 .cx-zero, .cx-axis { stroke: var(--rule-strong); stroke-width: 1.25px; }
 .cx-tickmark { stroke: var(--rule-strong); stroke-width: 1.25px; }
+.cx-mean { stroke-width: 2px; }
 .cx-ref { stroke-width: 1.5px; stroke-dasharray: 4 3; fill: none; }
 .cx-line { fill: none; stroke-width: 2.5px; stroke-linejoin: round; stroke-linecap: round; }
 .cx-line.is-thin { stroke-width: 1.75px; }
@@ -117,6 +123,7 @@
 .cx-band { fill: var(--ink); fill-opacity: .06; }
 .cx-band.is-signal { fill: var(--signal); fill-opacity: .12; }
 .cx-stem { stroke-width: 2.5px; stroke-linecap: round; }
+.cx-ground { fill: var(--paper); }
 .cx-ring { fill: var(--paper); stroke-width: 2px; }
 .cx-slope { stroke-width: 2px; fill: none; }
 .cx-fit { stroke: var(--ink-2); stroke-width: 1.5px; stroke-dasharray: 5 4; }
@@ -133,37 +140,54 @@
 .cx-ridge.is-signal { fill: var(--signal); fill-opacity: .22; }
 .cx-leader { stroke: var(--ink-3); stroke-width: 1px; }
 .cx-leader.is-signal { stroke: var(--signal); }
+.cframe .cx .cx-bracket, .cx .cx-bracket { fill: none; stroke: var(--ink); stroke-width: 1.5px; }
+.cframe .cx .cx-bracket.is-signal, .cx .cx-bracket.is-signal { stroke: var(--signal); }
+.cx-leader.is-ink { stroke: var(--ink); }
 .cx-unlit { fill-opacity: .9; }
 
-/* ---------- The hub ---------- */
-.charts-list { list-style: none; margin: 0 auto; padding: 0; max-width: 760px; counter-reset: none; }
-.charts-list li { border-top: 1px solid var(--rule); }
-.charts-list li:last-child { border-bottom: 1px solid var(--rule); }
-.charts-row { display: grid; grid-template-columns: 3.25rem 1fr; gap: var(--s-3); align-items: baseline; padding: var(--s-4) 0; color: inherit; text-decoration: none; }
-.charts-row:hover .charts-row-title { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
-.charts-row-n { font-family: var(--bib); font-weight: 660; font-size: 1.75rem; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.charts-row-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.charts-row-theme { font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-.charts-row-title { font-family: var(--serif); font-weight: 440; font-size: 1.25rem; line-height: 1.2; color: var(--ink); text-wrap: balance; }
-.charts-row-take { font-family: var(--sans); font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
+/* The hub (/charts) is a list of index rows: app/styles/components/index-row.css. */
 
 /* ---------- A chart's page ---------- */
-.chart-page { max-width: 760px; margin: 0 auto; padding: var(--s-5) 0 var(--s-7); display: flex; flex-direction: column; gap: var(--s-4); }
-.chart-crumbs { margin: 0 auto; width: 100%; max-width: 470px; font-family: var(--sans); font-size: var(--t-small); font-weight: 600; }
-.chart-crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); text-decoration: none; }
-.chart-crumbs a:hover { text-decoration: underline; }
-.chart-save { margin: 0 auto; width: 100%; max-width: 470px; font-family: var(--sans); font-size: var(--t-small); font-weight: 600; }
-.chart-save a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
-.chart-numbers { width: 100%; max-width: 470px; margin: 0 auto; }
-.chart-pager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); width: 100%; max-width: 470px; margin: var(--s-4) auto 0; }
-.chart-pager a { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: var(--s-3); border: 1px solid var(--rule); border-radius: var(--r-md); color: var(--ink); text-decoration: none; font-family: var(--sans); font-size: var(--t-small); line-height: 1.3; }
-.chart-pager a:hover { border-color: var(--ink-3); }
-.chart-pager-next { justify-content: flex-end; text-align: right; }
-.chart-pager-n { display: block; font-size: var(--t-kicker); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-@media (max-width: 599.98px) {
-  .chart-page { padding-top: var(--s-3); }
+/* The chart frame on the page's own ground (components/charts/ChartFrame.tsx; the frame's rules, and its two columns
+   from 900 px, are in components/chart-frame.css). One column of 440 px at most on a phone; from 600 px the page's own
+   width, from gutter to gutter, up to 1200 px. */
+.chart-page { max-width: 440px; margin: 0 auto; padding: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-4); }
+@media (min-width: 600px) { .chart-page { max-width: 1200px; } }
+.cframe-wrap { min-width: 0; }
+/* On the narrowest phones the canvas keeps 330 px (its ticks 12 px) and scrolls sideways inside its plot under that. */
+@media (max-width: 359.98px) {
+  /* The plot keeps 330 px and scrolls; where the browser can, it opens on the selected mark, not on its left edge. */
+  .cframe-plot { overflow-x: auto; }
+  /* Centred a little to the left, so the name at the left of its bar ("minute before") is whole. */
+  .cframe-ring { scroll-initial-target: nearest; scroll-margin-left: 46px; }
+  /* The layer, not the drawing in it: the ring and the needle are placed on the layer. */
+  .cframe-plot .cframe-layer { min-width: 330px; }
 }
+/* The charts either side: one ruled row, the previous chart at the left and the next at the right, their kickers on one
+   line and 16 px between a title and the rule that parts them; on chart 1 the left end is the way back to all the charts. */
+.chart-pager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; margin: var(--s-5) auto 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.chart-pager a { display: flex; align-items: flex-start; gap: var(--s-3); min-height: 72px; padding: 14px 0; color: var(--ink); text-decoration: none; font-family: var(--sans); font-size: var(--t-small); font-weight: 500; line-height: 1.3; }
+.chart-pager a > span { text-wrap: balance; }
+.chart-pager a:hover > span { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .2em; }
+.chart-pager a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.chart-pager .chart-pager-prev { padding-right: 16px; }
+.chart-pager .chart-pager-next { justify-content: flex-end; text-align: right; padding-left: 16px; border-left: 1px solid var(--rule); }
+.chart-pager-n { display: block; margin-bottom: 2px; font-size: var(--t-kicker); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+/* The feedback row sits 48 px under the pager (the column's 16 px gap and this margin) and 64 px over the footer rule
+   (the footer's own margin: the page adds no foot padding). */
+.chart-page .page-feedback { margin-top: 32px; }
+@media (max-width: 599.98px) {
+  .chart-page { padding-top: var(--s-2); }
+}
+@media (min-width: 900px) {
+  .chart-page { padding-top: var(--s-6); }
+  .chart-pager { margin-top: var(--s-6); }
+}
+/* A group's name ("Men 50–54") stays on one line in the chart's table; the names in its first column may wrap. */
+#chart-numbers td.is-text { white-space: nowrap; }
+
 /* Narrow screens (and 200% zoom on a phone): the two charts either side stack, each with the width for its title. */
 @media (max-width: 359.98px) {
   .chart-pager { grid-template-columns: minmax(0, 1fr); }
+  .chart-pager .chart-pager-next { border-left: 0; border-top: 1px solid var(--rule); padding-left: 0; }
 }

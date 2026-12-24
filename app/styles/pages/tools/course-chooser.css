@@ -6,27 +6,30 @@
 .course-chooser { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); min-width: 0; }
 
 /* ---------- The night card: the most and the fewest by name, and one tick per course ---------- */
-/* Two figures divided by a hairline, each with its course under it; the line under both says what they count. */
-.cc-pair { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); justify-content: start; gap: var(--s-2) 0; margin: 0; font: inherit; }
+/* Two figures divided by a hairline, each with its course under it; the line over both says what they count. */
+.cc-pair { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); justify-content: start; gap: var(--s-4) 0; margin: 0; font: inherit; }
 .cc-pair-item { display: grid; align-content: start; gap: 6px; min-width: 0; padding-right: var(--s-6); }
 .cc-pair-item + .cc-pair-item { padding: 0 0 0 var(--s-6); border-left: 1px solid var(--rule); }
-.cc-pair-item b { font-family: var(--figure); font-size: var(--t-figure-l); font-weight: 660; line-height: .9; letter-spacing: -.03em; font-variant-numeric: proportional-nums; color: var(--ink); white-space: nowrap; }
+.cc-pair-item b { font-family: var(--figure); font-size: var(--t-figure-l); font-weight: 660; line-height: .9; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap; }
 .cc-pair-item > span { font-size: 1rem; font-weight: 600; line-height: 1.25; color: var(--ink); }
-.cc-pair-line { grid-column: 1 / -1; max-width: 32ch; margin-top: var(--s-2); font-size: 1.0625rem; font-weight: 500; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
+.cc-pair-line { grid-column: 1 / -1; font-size: 1.0625rem; font-weight: 500; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
 @media (max-width: 299.98px) {
-  .cc-pair-item { padding-right: var(--s-4); }
-  .cc-pair-item + .cc-pair-item { padding-left: var(--s-4); }
+  .cc-pair { grid-template-columns: minmax(0, 1fr); }
+  .cc-pair-item { padding-right: 0; }
+  .cc-pair-item + .cc-pair-item { padding: 0; border-left: 0; }
   .cc-pair-item b { font-size: 2.5rem; }
 }
 .cc-strip { margin: var(--s-2) 0 0; }
 .cc-strip-track { position: relative; height: 24px; margin: 0 2px; border-bottom: 1px solid var(--rule-strong); }
 /* One tick per course: ticks never hide each other the way dots do where courses sit close together. */
 .cc-strip-track i { position: absolute; bottom: 0; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--mark-quiet); }
+.cc-strip > p { margin: 0 0 6px; font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); }
+.cc-strip figcaption { display: flex; justify-content: space-between; gap: var(--s-3); margin: 6px 0 0; font-size: var(--t-label); font-weight: 600; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cc-strip-track i.is-end { width: 3px; height: 22px; margin-left: -1.5px; background: var(--ink); }
 
 /* ---------- Every course: the controls, then one row each ---------- */
 .course-chooser-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
-.course-chooser-toolbar > .tool-field { max-width: 22rem; }
+@media (min-width: 600px) { .course-chooser-toolbar > .tool-field { max-width: 22rem; } }
 .course-chooser-filters > summary { font-size: var(--t-small); }
 .course-chooser-filter-count { font-weight: 500; color: var(--ink-2); }
 .course-chooser-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--s-3); padding-bottom: var(--s-3); }
@@ -39,11 +42,14 @@
 .cc-row:hover .cc-name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .2em; }
 .cc-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .cc-name { grid-area: name; min-width: 0; font-size: 1rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.cc-bar { grid-area: bar; height: 8px; border-radius: var(--r-pill); background: var(--paper-sunk); box-shadow: inset 0 0 0 1px var(--rule); overflow: hidden; }
-.cc-bar i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--ink); }
-/* Every course pooled, on every row's scale: a faint tick (the night card above gives its share). */
+/* The share as a dot on a hairline axis from zero (December 23, 2026, review round 4: a filled bar in a track read as a
+   progress meter): the span's width is the share, its end carries the dot, as on the course pages' rows. */
+.cc-bar { grid-area: bar; height: 12px; margin-right: 6px; background: linear-gradient(var(--rule-strong), var(--rule-strong)) 0 50% / 100% 1px no-repeat; }
+.cc-bar i { position: relative; display: block; height: 100%; }
+.cc-bar i::after { content: ''; position: absolute; top: 0; right: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+/* Every course pooled, on every row's scale: one thin tick across the axis. */
 .cc-bar { position: relative; }
-.cc-bar .cc-bar-mark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink-3); box-shadow: 0 0 0 1px var(--paper); }
+.cc-bar .cc-bar-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink-3); }
 /* The tick's key, once above the rows: the same 2 px mark, then what it is. */
 .cc-key { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--t-label); line-height: 1.35; color: var(--ink-3); }
 .cc-key-mark { flex: none; width: 2px; height: 12px; border-radius: 1px; background: var(--ink-3); }
@@ -62,6 +68,8 @@
 @media (max-width: 359.98px) {
   .cc-row { grid-template-columns: minmax(0, 1fr) 3rem 14px; grid-template-areas: 'name share plan' 'bar bar .' 'sub sub .'; }
 }
+/* The methods row closes the full-width list, so its rule runs as far as the list's. */
+.course-chooser .values-how.is-door { max-width: none; }
 /* One input: from 900 px the goal and the card share the first row and the list runs the full width under them (two
    columns of ranked rows from 1180 px), so no column stands empty beside it. */
 @media (min-width: 900px) {
@@ -69,7 +77,9 @@
   .course-chooser .tool-results { display: contents; }
   .course-chooser .tool-workspace > .tool-inputs { position: static; grid-column: 1; grid-row: 1; max-height: none; overflow: visible; }
   .course-chooser .tool-results > * { grid-column: 2; }
-  .course-chooser .tool-results > .course-chooser-list, .course-chooser .tool-results > .tool-share { grid-column: 1 / -1; }
+  .course-chooser .tool-results > .course-chooser-list, .course-chooser .tool-results > .values-how { grid-column: 1 / -1; }
+  /* The last row under a full-width list runs its full width too, not a reading's measure. */
+  .course-chooser .tool-results > .values-how { max-width: none; }
   .cc-row { grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr) 3.5rem 14px; grid-template-areas: 'name bar share plan' 'sub sub sub .'; }
 }
 @media (min-width: 1180px) {

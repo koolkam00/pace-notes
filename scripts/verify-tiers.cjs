@@ -56,6 +56,9 @@ Module._resolveFilename = function (request, ...args) {
 
 const MODULE = 'lib/tiers.ts';
 const COMPONENTS = 'components/ui/TierTag.tsx';
+// December 22, 2026: the list row's text (TierLine) has a file of its own, so only the page that prints it loads it. That
+// file may write the one class tier-line and is held to every other rule here.
+const LINE_COMPONENT = 'components/ui/TierLine.tsx';
 const SHEET = 'app/styles/components/badge.css';
 
 // ---- 1. The vocabulary, as the lead fixed it. Sentence case, no number, no hue.
@@ -77,7 +80,7 @@ const TABLE = [
 const RECORD_OFFERS = { report: 'Full race report', own_pacing: 'Own pacing only', no_report: 'No pacing report', listed: 'Listed, not compared' };
 const NO_REPORT = {
   duplicate: 'duplicate of another record', missing_checkpoints: 'checkpoint times missing', times_out_of_order: 'times out of order',
-  outside_bounds: 'outside the pace bounds', finish_time_only: null, held_for_review: null, not_analysed: 'race not analysed for pacing',
+  outside_bounds: 'outside the pace bounds', finish_time_only: null, held_for_review: null, not_analysed: 'race not analyzed for pacing' /* American spelling, as the rest of the site (December 23, 2026) */,
   copy_edition: 'copy of another year’s field',
 };
 /** What a row prints: [offer, options, words]. */
@@ -200,7 +203,7 @@ function scanFile(file, text, rules) {
     const words = flat(value);
     if (!words) continue;
     if (file !== MODULE) for (const { phrase, test } of rules.phrases) if (test.test(words)) found.push({ file, line, kind: 'phrase', what: phrase, text: words.slice(0, 110) });
-    if (!isCss && file !== MODULE && file !== COMPONENTS && rules.classes.test(words)) found.push({ file, line, kind: 'class', what: rules.classes.exec(words)[0], text: words.slice(0, 110) });
+    if (!isCss && file !== MODULE && file !== COMPONENTS && rules.classes.test(file === LINE_COMPONENT ? words.replace(/\btier-line\b/g, '') : words)) found.push({ file, line, kind: 'class', what: rules.classes.exec(words)[0], text: words.slice(0, 110) });
   }
   return found;
 }
@@ -492,6 +495,8 @@ function selfTest(t) {
     ['components/x.tsx', "const a = {'Finish times only'}; const b = 'chip and gun times';", ['phrase Finish times only', 'phrase Gun times']],
     ['components/x.tsx', "const a = 'Partial\\u00a0results';", ['phrase Partial results']],
     ['app/styles/x.css', ".a::before { content: 'Verified'; } .b::after { content: ''; } /* content: 'Unverified' */", ['phrase Verified']],
+    [LINE_COMPONENT, 'const a = <span className="tier-line">{words}</span>;', []],
+    [LINE_COMPONENT, 'const a = <span className="tier-chip">{words}</span>;', ['class tier-chip']],
     [COMPONENTS, "const a = <span className=\"tier-chip\">{words}</span>; const b = 'Possible match';", ['phrase Possible match']],
     ['components/x.tsx', "const a = 'Low, no age'; const b = <span>High, elite</span>;", ['phrase Low, no age', 'phrase High, elite']],
     ['components/x.tsx', "const a = 'Low, no age, same series';", ['phrase Low, no age', 'phrase Low, no age, same series']],
@@ -789,7 +794,7 @@ function main() {
   // ---- 4. The components.
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
-  const C = require(path.join(ROOT, COMPONENTS));
+  const C = { ...require(path.join(ROOT, COMPONENTS)), TierLine: require(path.join(ROOT, LINE_COMPONENT)).default };
   const html = (component, props) => renderToStaticMarkup(React.createElement(component, props));
   const attribute = (markup, name) => (new RegExp(`\\s${name}="([^"]*)"`).exec(markup) || [])[1];
   const label = (markup, { tag, cls, href, words, data }) => {
@@ -845,7 +850,7 @@ function main() {
   eq(html(C.TierLine, { counts: { stamped_weaker_source: 6, held_for_review: 10 } }), `<span class="tier-line">6 verified, weaker source${dot}10 held for review</span>`, 'the tier line is plain words');
   ok(t.TIER_LABEL_CLASS.test(html(C.TierLine, { counts: { stamped: 16 } })) && !t.TIER_LABEL_CLASS.test('<span class="frontier-chips">') && !t.TIER_LABEL_CLASS.test(html(C.TierTerm, { children: 'x' })), 'TIER_LABEL_CLASS finds the labels and the line, and nothing else');
   eq([attribute(html(C.TierTerm, { children: 'x' }), 'href'), attribute(html(C.LinkTerm, { children: 'x' }), 'href')], [ANCHOR.tier, ANCHOR.link], 'the two terms link to the two anchors');
-  const componentSource = read(COMPONENTS);
+  const componentSource = `${read(COMPONENTS)}\n${read(LINE_COMPONENT)}`;
   const code = componentSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   ok(!/['"]use client['"]|\buse[A-Z]\w*\(|\bon[A-Z]\w*=|\bwindow\b|\bdocument\b/.test(code), `${COMPONENTS} has no client script: no state, effect, handler or browser object`);
   for (const cls of t.TIER_CLASSES) ok(code.includes(cls), `${COMPONENTS} draws with ${cls}`);
@@ -881,7 +886,7 @@ function main() {
   const quoted = [...summary.notes.hold, ...summary.notes.release];
   const unescape = (text) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   const foldText = unescape(fold);
-  for (const note of quoted) ok(foldText.includes(`<span>${note.label} ${note.year}</span>`) && foldText.includes(`<q>${note.note}</q>`), `#edition-tiers quotes the producer's note on ${note.label} ${note.year}`);
+  for (const note of quoted) ok(foldText.includes(`<span>${note.label} ${note.year}</span>`) && foldText.includes(`<q>${note.note}</q>`), `#edition-tiers quotes the release's note on ${note.label} ${note.year}`);
   eq((fold.match(/<li>/g) || []).length, quoted.length, '#edition-tiers quotes every note of the race summary, and no other');
   ok(/counted/i.test(tiersHtml) && /tick/.test(linksHtml), 'the definitions say what counted means and that a visitor may tick a possible match');
   const hrefs = [...methods.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
@@ -889,6 +894,17 @@ function main() {
   const definitions = read('components/methods/MethodsDefinitions.tsx');
   const at = (text) => definitions.indexOf(text);
   ok(at('<MethodsTiers />') > at('<Definition id="evidence"') && at('<MethodsTiers />') < at('<Definition id="percentiles"') && at('<Definition id="evidence"') > 0, 'the two definitions sit beside the evidence badges in Part 2');
+
+  // Copy editions (December 23, 2026): Part 1 gives one count of the editions set aside as copies, in Coverage and under
+  // #copy-editions ("Race results listed twice" since review round 5) alike, recounted from the race list's edition file (the two had said "2" and "No edition").
+  const part1 = html(require(path.join(ROOT, 'components/methods/MethodsData.tsx')).default, {}).replace(/<!-- -->/g, '');
+  const [csvHead, ...csvRows] = read('public/data/races/editions.csv').trim().split('\n').map((line) => line.trim());
+  ok(csvHead.split(',').includes('review'), 'editions.csv has the review column');
+  const set = csvRows.filter((line) => /,copy(?:,|$)/.test(line)).length;
+  const topic = (/<details id="copy-editions"[\s\S]*?<\/details>/.exec(part1) || [''])[0];
+  eq((/after setting aside ([\d,]+) editions? that repeats?/.exec(part1) || ['', '0'])[1], String(set), '#data-coverage gives the recounted number of copy editions');
+  eq((/<p>([\d,]+) editions? repeats? another edition’s list\./.exec(topic) || ['', '0'])[1], String(set), '#copy-editions gives the same number');
+  ok(!/No edition in the current release/.test(part1), '#copy-editions never says there are none beside a count');
 
   // The design system's section says the same words and anchors.
   const doc = read('docs/DESIGN_SYSTEM.md');

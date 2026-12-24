@@ -1,16 +1,28 @@
 """Top 100 charts, courses and weather (analysis/build_charts.py).
 
 Courses and weather. Weather is the reviewed edition-level row at the scheduled start (edition context, never a
-personal exposure); climb is the supplied-route gain (context, never an adjustment). Pacing-shape statistics use only
+personal exposure); climb is the sum of the supplied route's nine 5K sections, the climb the course pages print (context,
+never an adjustment). Pacing-shape statistics use only
 the editions that pass the start-offset screen."""
 from datetime import date
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 
 from charts_common import race_dates, SECTIONS, count_phrase, median, quantile, require_cell, sec, sh
 
 CHARTS = {}
+
+# Each course's climb as every course page prints it: the sum of its nine supplied 5K sections (the tool data's
+# courses[].gain_m), not the drawn profile's own total (course-geometry.json), which reads far lower on a gentle route
+# (December 23, 2026: Copenhagen was 16 ft here and 170 ft on its page). build_charts.py binds the file.
+COURSE_CLIMB = Path(__file__).resolve().parents[1] / 'public/data/insights/tools/course-goal.json'
+
+
+def load_course_climb():
+    return json.loads(COURSE_CLIMB.read_text())
 
 
 def chart(slug):
@@ -111,10 +123,9 @@ def same_race_warmer_return(c):
                   notes=[dict(x=7, y=warm['med'][7], text='{v} slower', value=warm['med'][7], fmt='share', tone='signal',
                               anchor='middle', dy=-11),
                          dict(x=0, y=0, text='same start', tone='quiet', anchor='start', dx=-6, dy=-30),
-                         dict(x=8, y=warm['med'][8], text='finish {v}', value=warm['fin'], fmt='dpct1', tone='quiet',
-                              anchor='start', dx=14, dy=22),
-                         dict(x=8, y=cool['med'][8], text='finish {v}', value=cool['fin'], fmt='dpct1', tone='quiet',
-                              anchor='start', dx=14, dy=22)]),
+                         # Each on the line under its own series' name.
+                         dict(under='Much warmer', text='finish {v}', value=warm['fin'], fmt='dpct1', tone='quiet'),
+                         dict(under='Much cooler', text='finish {v}', value=cool['fin'], fmt='dpct1', tone='quiet')]),
         cohort_n=n_pairs, editions_n=int(len(np.unique(np.concatenate([ea, eb])))), weighting='pairs',
         method=(f'Records linked by name (candidates, not verified people) returning to the same race 1–2 calendar years later, '
                 f'both finishes in editions that pass the start-offset screen: {count_phrase(n_pairs, "pair")} of consecutive '
@@ -279,7 +290,7 @@ def screened_edition_shares(c):
     return np.where(den >= 100, num / np.maximum(den, 1), np.nan), den
 
 
-WARM_BINS = [('Least', -math.inf, -2), ('Less', -2, -0.5), ('Usual', -0.5, 0.5), ('More', 0.5, 2), ('Most', 2, math.inf)]
+WARM_BINS = [('Least', -math.inf, -2), ('Less', -2, -0.5), ('Middle', -0.5, 0.5), ('More', 0.5, 2), ('Most', 2, math.inf)]
 
 
 def warming_frame(c):
@@ -348,9 +359,12 @@ def races_that_warmed_up(c):
 @chart('climb-a-loose-guide')
 def climb_a_loose_guide(c):
     band = band_mask(c)
+    gains = {g['city']: g['gain_m'] for g in load_course_climb()['courses']}
     pts, total, neds = [], 0, 0
     for city in c.cities:
-        gain = c.course_gain.get(city)
+        # New York's and Dubai's profiles read the water under a bridge, not its deck, so their climb is not usable (as in
+        # chart 17), and their course pages print none.
+        gain = None if city in ('New York', 'Dubai') else gains.get(city)
         if gain is None:
             continue
         shares, n = [], 0
@@ -380,15 +394,15 @@ def climb_a_loose_guide(c):
     points = []
     for city, g, s in pts:
         tone = 'signal' if city == 'Boston' else 'ink' if city == 'Gold Coast' else 'quiet'
-        points.append(dict(x=sec(g), y=sh(s), tone=tone))
+        points.append(dict(called=city, x=sec(g), y=sh(s), tone=tone))
     x0, x1 = 0.0, 300.0
     return dict(
         values=dict(boston=sh(sel['Boston'][2]), gold=sh(sel['Gold Coast'][2]), r=sh(rr), r_lo=sh(lo), r_hi=sh(hi),
                     n_cities=len(pts), gap=sh(sel['Gold Coast'][2] - sel['Boston'][2])),
-        plot=dict(form='scatter', points=points,
-                  x=dict(min=-40, max=350, fmt='elev', title='Total climb on the course'),
-                  y=dict(min=0.2, max=0.55, fmt='share', ticks=[0.3, 0.4, 0.5]),
-                  fit=dict(x0=x0, y0=sh(icpt + slope * x0), x1=x1, y1=sh(icpt + slope * x1)),
+        plot=dict(form='scatter', called='Race', points=points,
+                  x=dict(min=-40, max=350, fmt='elev', title='Total climb on the course', head='Total climb'),
+                  y=dict(min=0.2, max=0.55, fmt='share', ticks=[0.3, 0.4, 0.5], head='Sustained slowdown share'),
+                  fit=dict(x0=x0, y0=sh(icpt + slope * x0), x1=x1, y1=sh(icpt + slope * x1), label='overall trend'),
                   # Both named beside their dots, raised clear of the gridlines (a point label sits on the 30% line).
                   notes=[dict(x=sec(sel[k][1]), y=sh(sel[k][2]), text=k, anchor='start', tone=t, dx=8, dy=-3)
                          for k, t in (('Gold Coast', 'ink'), ('Boston', 'signal'))]
@@ -399,6 +413,6 @@ def climb_a_loose_guide(c):
         cohort_n=total, editions_n=neds, weighting='editions-equal',
         method=(f'Finishes with a 5–20K pace of 5:30–6:00 per km in editions that pass the start-offset screen, in the {len(pts)} '
                 f'races with a supplied route and 1,000 or more such finishes ({total:,} finishes): each race\'s sustained '
-                f'slowdown share, its editions (100 or more such finishes each) weighted equally, against the whole-route climb of '
-                f'its supplied course file (r = {rr:.2f}, 95% interval {lo:.2f} to {hi:.2f}). Each share folds in the weather of its editions; the climb is context, never an adjustment.'),
+                f'slowdown share, its editions (100 or more such finishes each) weighted equally, against the sum of the '
+                f'climbs of its supplied route\'s nine 5K sections; races whose supplied profile reads the water under a bridge are left out (r = {rr:.2f}, 95% interval {lo:.2f} to {hi:.2f}). Each share folds in the weather of its editions; the climb is context, never an adjustment.'),
     )

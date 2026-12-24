@@ -3,7 +3,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, DurationField, ReadingFoot, Stepper } from '@/components/tools/ui';
+import { Choice, CopyLink, ReadingFoot } from '@/components/tools/ui';
+import useSecondary from '@/components/tools/useSecondary';
+import GoalField from '@/components/tools/GoalField';
+import TimeField from '@/components/tools/TimeField';
+import { GOAL_HINT, MARATHON_GOAL } from '@/lib/tools/plan';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
 import Values, { AllNumbers } from '@/components/ui/Values';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -12,11 +16,12 @@ import { fitTicks } from '@/components/tools/ticks';
 import { loadInsight } from '@/lib/insights';
 import type { WeatherEdition, WeatherMatch as WeatherMatchData, WeatherRow } from '@/lib/tools/data';
 import { MARATHON_KM, perKm, perUnit } from '@/lib/tools/pace';
-import { formatClock, formatDuration, formatHM, parseClock, parseDuration } from '@/lib/tools/time';
+import { formatClock, formatDuration, formatHM, paceRange, parseClock, readTime } from '@/lib/tools/time';
 import { WEATHER_EXAMPLE, WEATHER_REFERENCE, acsmFlag, cToF, dewPointBand, ely, fToC, hadley, mantzios, relativeHumidity, wetBulb, type Flag, type PercentRange } from '@/lib/tools/weather';
 import { SECTION_BOUNDS, checkpointLabel, count, mss } from '@/lib/viz/format';
 import { sectionLabel as sectionName, type UnitSystem } from '@/lib/units';
 import { loadErrorText } from '@/lib/error-text';
+import { byRace, shortRace } from '@/lib/race-names';
 
 /* ------------------------------------------------------------------ */
 /* Constants and pure helpers                                          */
@@ -270,9 +275,9 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
   // A link with ?pace= and no ?by= is a pace link.
   const by = q.by === 'pace' || (q.by === '' && q.pace !== '') ? 'pace' : 'goal';
   // An empty goal (goal=) or the older goal=none means cleared.
-  const goalS = by === 'goal' && q.goal !== '' && q.goal !== 'none' ? parseDuration(q.goal, 'race') : null;
+  const goalS = by === 'goal' && q.goal !== '' && q.goal !== 'none' ? readTime(q.goal, MARATHON_GOAL).seconds : null;
   const pu: UnitSystem = q.pu === 'km' || q.pu === 'mi' ? q.pu : units;
-  const paceIn = by === 'pace' && q.pace && q.pace !== 'none' ? parseDuration(q.pace, 'pace') : null;
+  const paceIn = by === 'pace' && q.pace && q.pace !== 'none' ? readTime(q.pace, paceRange(pu)).seconds : null;
   const paceKm = by === 'goal' ? (goalS ? goalS / MARATHON_KM : null) : paceIn ? perKm(paceIn, pu) : null;
   const goalForResearch = paceKm !== null ? (by === 'goal' ? goalS! : paceKm * MARATHON_KM) : null;
 
@@ -354,26 +359,38 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
   // The shared example marker: shown only while the forecast and goal are the untouched examples.
   const isExample = ready && exampleTemp && exampleDew && exampleGoal;
 
+  const more = useSecondary(<>
+          {/* The dew point is one optional row (critic round 4: a fold of its own was one of four on the page); it feeds the
+              published-research estimates only, so the match never waits for it. */}
+          <div className="tool-field weather-match-dew">
+            <div className="weather-match-label-row">
+              <label htmlFor="weather-match-hum">{hum === 'rh' ? 'Relative humidity' : 'Dew point'} <span className="weather-match-optional">optional</span></label>
+              <Choice label="Humidity measure" small value={hum} onChange={switchHum} options={[{ value: 'dew', label: 'Dew point' }, { value: 'rh', label: 'Humidity' }]} />
+            </div>
+            <div className="weather-match-num">
+              {hum === 'dew' ? (
+                <input id="weather-match-hum" inputMode="decimal" autoComplete="off" spellCheck={false} value={dewField} placeholder={`e.g. ${DEFAULTS.dew[tUnit]}`}
+                  aria-invalid={dewBad || undefined} aria-describedby={dewHintId}
+                  onChange={(e) => { unitMemo.current = null; setQ({ dew: e.target.value.trim() === '' ? 'none' : e.target.value, tu: tUnit }); }} />
+              ) : (
+                <input id="weather-match-hum" inputMode="decimal" autoComplete="off" spellCheck={false} value={q.rh} placeholder="e.g. 70"
+                  aria-invalid={(q.rh !== '' && !rhOk) || undefined} aria-describedby={dewHintId} onChange={(e) => setQ({ rh: e.target.value.trim() })} />
+              )}
+              <span aria-hidden="true">{hum === 'rh' ? '%' : unitSign(tUnit)}</span>
+            </div>
+            <p className={`tool-field-hint${dewBad || (hum === 'rh' && q.rh !== '' && !rhOk) ? ' is-error' : ''}`} id={dewHintId}>
+              {dewAbove ? 'A dew point cannot be above the air temperature.'
+                : dewBad ? `Type a number in ${unitSign(tUnit)}, such as ${DEFAULTS.dew[tUnit]}.`
+                  : hum === 'rh' && q.rh !== '' && !rhOk ? 'Try a humidity between 1 and 100%.'
+                    : hum === 'rh' && dewOk ? `Dew point ${tAbs(dewC!, tUnit)}. Used for the published-research estimates only.`
+                      : 'Used for the published-research estimates only.'}
+            </p>
+          </div>
+  </>, 'The dew point', 'weather-match-inputs');
+
   return (
     <div className="weather-match">
-      <div className="tool-workspace">
-        {/* The answer first (the analyses' grammar): mornings like the example forecast, then the morning that makes it
-            yours, then the races behind it and the published estimates. */}
-        <div className="tool-results tool-answer">
-          {error ? (
-            <div className="tool-state is-error weather-match-error" role="alert">
-              <p>{error} The published-research estimates below still work.</p>
-              {retry ? <button type="button" className="btn btn-secondary is-compact" onClick={retry}>Try again</button> : null}
-            </div>
-          ) : !data ? (
-            <p className="tool-state">Loading the data…</p>
-          ) : match ? (
-            <ResultCard match={match} units={units} tUnit={tUnit} hw={hw} centre={centre} winText={winText} refText={refText} refTone={refTone}
-              bandLabel={bandLabel} yourTemp={yourTemp} yourPace={yourPace} isExample={isExample}
-              warmCount={warmCount} coldCount={coldCount} total={data.editions.length} paceLo={paceLo} paceHi={paceHi} step={step} badTemp={tempBad} />
-          ) : null}
-        </div>
-
+      <div className={`tool-workspace${more.under ? ' has-more' : ''}`}>
         <form className="tool-inputs weather-match-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Weather match inputs">
           <h2>Your race morning</h2>
 
@@ -407,7 +424,6 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
               </p>
             ) : null}
           </div>
-
           <div className="tool-field weather-match-by">
             <span className="tool-label" id="weather-match-by">Your pace</span>
             <div role="group" aria-labelledby="weather-match-by">
@@ -415,48 +431,37 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
             </div>
           </div>
           {by === 'goal' ? (
-            // The goal control every goal tool shares: − / + a minute round the field, "Goal finish time", shown as h:mm.
-            <div className="tool-goal">
-              <Stepper label="Goal" onStep={(d) => { const m = (goalS ?? 4 * 3600) / 60; setQ({ goal: fmtGoal(Math.max(90, Math.min(480, d > 0 ? Math.floor(m) + 1 : Math.ceil(m) - 1)) * 60) }); }}>
-                <DurationField label="Goal finish time" large value={goalS} placeholder="4:00" format={fmtGoal}
-                  onChange={(s) => setQ({ goal: s === null ? '' : fmtGoal(s) })}
-                  hint={paceKm !== null ? <>Even pace {yourPace} ({paceText(paceKm, units === 'mi' ? 'km' : 'mi', bandSpan)}).</> : 'h:mm or h:mm:ss, such as 4:00 or 3:45.'} />
-              </Stepper>
-            </div>
+            // The goal field every goal tool shares.
+            <GoalField value={goalS} result="match" onChange={(s) => { if (s !== null) setQ({ goal: fmtGoal(s) }); }}
+              hint={paceKm !== null ? <>Even pace {yourPace} ({paceText(paceKm, units === 'mi' ? 'km' : 'mi', bandSpan)})</> : GOAL_HINT} />
           ) : (
-            <DurationField label={`Planned 5–20K pace per ${units === 'mi' ? 'mile' : 'kilometre'}`} mode="pace" large placeholder={units === 'mi' ? '9:09' : '5:41'}
-              value={paceIn !== null ? paceSeconds(perKm(paceIn, pu), units, bandSpan) : null}
-              onChange={(s) => setQ({ by: 'pace', pace: s === null ? '' : formatDuration(s), pu: units })}
-              hint={paceKm !== null ? <>Held for the whole race: {formatDuration(Math.round(paceKm * MARATHON_KM), true)}.</> : `Type a pace such as ${units === 'mi' ? '9:09' : '5:41'}.`} />
+            <TimeField label={`Planned 5–20K pace per ${units === 'mi' ? 'mile' : 'kilometer'}`} {...paceRange(units)} placeholder={units === 'mi' ? '9:09' : '5:41'}
+              value={paceIn !== null ? paceSeconds(perKm(paceIn, pu), units, bandSpan) : null} result="match"
+              onChange={(s) => { if (s !== null) setQ({ by: 'pace', pace: formatDuration(s), pu: units }); }}
+              hint={paceKm !== null ? <>Held for the whole race: {formatDuration(Math.round(paceKm * MARATHON_KM), true)}</> : `Type ${units === 'mi' ? '909 or 9:09' : '541 or 5:41'}`} />
           )}
-
-          {/* The dew point is one optional row (critic round 4: a fold of its own was one of four on the page); it feeds the
-              published-research estimates only, so the match never waits for it. */}
-          <div className="tool-field weather-match-dew">
-            <div className="weather-match-label-row">
-              <label htmlFor="weather-match-hum">{hum === 'rh' ? 'Relative humidity' : 'Dew point'} <span className="weather-match-optional">optional</span></label>
-              <Choice label="Humidity measure" small value={hum} onChange={switchHum} options={[{ value: 'dew', label: 'Dew point' }, { value: 'rh', label: 'Humidity' }]} />
-            </div>
-            <div className="weather-match-num">
-              {hum === 'dew' ? (
-                <input id="weather-match-hum" inputMode="decimal" autoComplete="off" spellCheck={false} value={dewField} placeholder={`e.g. ${DEFAULTS.dew[tUnit]}`}
-                  aria-invalid={dewBad || undefined} aria-describedby={dewHintId}
-                  onChange={(e) => { unitMemo.current = null; setQ({ dew: e.target.value.trim() === '' ? 'none' : e.target.value, tu: tUnit }); }} />
-              ) : (
-                <input id="weather-match-hum" inputMode="decimal" autoComplete="off" spellCheck={false} value={q.rh} placeholder="e.g. 70"
-                  aria-invalid={(q.rh !== '' && !rhOk) || undefined} aria-describedby={dewHintId} onChange={(e) => setQ({ rh: e.target.value.trim() })} />
-              )}
-              <span aria-hidden="true">{hum === 'rh' ? '%' : unitSign(tUnit)}</span>
-            </div>
-            <p className={`tool-field-hint${dewBad || (hum === 'rh' && q.rh !== '' && !rhOk) ? ' is-error' : ''}`} id={dewHintId}>
-              {dewAbove ? 'A dew point cannot be above the air temperature.'
-                : dewBad ? `Type a number in ${unitSign(tUnit)}, such as ${DEFAULTS.dew[tUnit]}.`
-                  : hum === 'rh' && q.rh !== '' && !rhOk ? 'Try a humidity between 1 and 100%.'
-                    : hum === 'rh' && dewOk ? `Dew point ${tAbs(dewC!, tUnit)}. Used for the published-research estimates only.`
-                      : 'Used for the published-research estimates only.'}
-            </p>
-          </div>
+          {more.inside}
         </form>
+
+        {/* The temperature and the pace, the two values the match reads (December 23, 2026, review round 4: on a phone the
+            pace stood under the card it changes), then mornings like it; the optional dew point follows the card, then the
+            races behind it and the published estimates. */}
+        <div className="tool-results tool-answer">
+          {error ? (
+            <div className="tool-state is-error weather-match-error" role="alert">
+              <p>{error} The published-research estimates below still work.</p>
+              {retry ? <button type="button" className="btn btn-secondary is-compact" onClick={retry}>Try again</button> : null}
+            </div>
+          ) : !data ? (
+            <p className="tool-state">Loading the data…</p>
+          ) : match ? (
+            <ResultCard match={match} units={units} tUnit={tUnit} hw={hw} centre={centre} winText={winText} refText={refText} refTone={refTone}
+              bandLabel={bandLabel} yourTemp={yourTemp} yourPace={yourPace} isExample={isExample}
+              warmCount={warmCount} coldCount={coldCount} total={data.editions.length} paceLo={paceLo} paceHi={paceHi} step={step} badTemp={tempBad} />
+          ) : null}
+        </div>
+
+        {more.under}
 
         <div className="tool-results">
           <p className="sr-only" role="status">{settledStatus}</p>
@@ -466,13 +471,14 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
                 <section className="tool-panel weather-match-editions" aria-labelledby="weather-match-editions-title">
                   <header className="tool-panel-head">
                     <h2 className="tool-panel-title" id="weather-match-editions-title">
-                      {match.kind === 'ok' ? `The ${plural(match.row.ed.length, 'race')} behind it` : 'Races that started in this window'}
+                      {match.kind !== 'ok' ? 'Races that started in this window' : match.ref && !(centre === REF.c && hw === REF.hw) ? `${cap(plural(match.row.ed.length, 'race'))} like yours, ${count(match.ref.ed.filter((id) => !match.row.ed.includes(id)).length)} ${refTone.replace(/ mornings$| window$/, '').toLowerCase()} ones` : `The ${plural(match.row.ed.length, 'race')} behind it`}
                     </h2>
                     {match.kind === 'ok' && match.row.ed.length < match.inWindow ? (
                       <p className="tool-panel-meta">{cap(plural(match.inWindow - match.row.ed.length, 'more race'))} started in the window with too few finishes at your pace.</p>
                     ) : match.kind === 'no-row' && !match.inWindow.length ? <p className="tool-panel-meta">No edition started in this window.</p> : null}
                   </header>
                   <TempStrip editions={data.editions} tUnit={tUnit} centre={centre} hw={hw} refName={refTone}
+                    quiet={new Set(match.kind === 'ok' && match.ref && !(centre === REF.c && hw === REF.hw) ? match.ref.ed : [])}
                     emphasis={new Set(match.kind === 'ok' ? match.row.ed : match.inWindow.map((e) => e.id))}
                     label={`Start temperatures on an axis from ${tData(Math.min(...data.editions.map((e) => e.temp_c)), tUnit)} to ${tData(Math.max(...data.editions.map((e) => e.temp_c)), tUnit)}, the warmest and coolest of all ${data.editions.length} editions. ${match.kind === 'ok'
                       ? match.row.ed.length === match.inWindow
@@ -483,20 +489,20 @@ export default function WeatherMatch({ sha, how }: { sha: string | null;
                 </section>
               ) : null}
 
-              {/* One "All numbers" for the page (critic round 4: two table folds, a dew-point fold and the research fold
+              {/* One "Table" fold for the page (critic round 4: two table folds, a dew-point fold and the research fold
                   were four): the sections beside the reference, then the races and their mornings. */}
               {centre !== null && (match.kind === 'ok' || match.kind === 'no-row') ? (
                 <AllNumbers id="weather-match-numbers" className="weather-match-numbers" how={how} tables={[
                   match.kind === 'ok' ? <SectionValues key="sections" match={match} units={units} centre={centre} hw={hw} winText={winText} refText={refText} refTone={refTone} /> : null,
                   <EditionValues key="editions" id="weather-match-editions-values" units={units} tUnit={tUnit} caption={match.kind === 'ok' ? 'The matched races and their race-morning weather' : 'The races that started in this window and their race-morning weather'}
-                    editions={(match.kind === 'ok' ? match.row.ed.map((id) => byId.get(id)).filter((e): e is WeatherEdition => !!e) : match.inWindow).sort((a, b) => a.temp_c - b.temp_c || a.city.localeCompare(b.city))} />,
+                    editions={(match.kind === 'ok' ? match.row.ed.map((id) => byId.get(id)).filter((e): e is WeatherEdition => !!e) : match.inWindow).sort((a, b) => a.temp_c - b.temp_c || byRace(a.city, b.city))} />,
                 ]} />
               ) : null}
             </>
           ) : null}
 
           <ResearchPanel tempC={tempOk ? tempC : null} dewC={dewOk ? dewC : null} need={need} tUnit={tUnit} goal={goalForResearch} by={by} paceLabel={yourPace} />
-          {/* One way forward: the chapter's next card; Copy link sits on the card. */}
+          {/* One way forward: the chapter's next card; Copy link sits under the card. */}
         </div>
       </div>
     </div>
@@ -530,7 +536,7 @@ function ResultCard({ match, units, tUnit, hw, centre, winText, refText, refTone
     const other = refTone === 'Reference window' ? `${refText} mornings` : refTone.toLowerCase();
     figure = (
       <>
-        <span>{pctShare(row.sd)}</span>
+        <span>{pctShare(row.sd).slice(0, -1)}<span className="big-number-unit is-sign">%</span></span>
         {/* "Yours" is the visitor's own forecast: the example's morning is named by its temperature (critic round 5). */}
         <small>of finishes at {inBand} had a <SlowdownTerm /> on mornings like {isExample ? yourTemp : 'yours'}{ref && !same ? <>; {pctShare(ref.sd)} on {other}</> : null}.</small>
       </>
@@ -564,7 +570,7 @@ function ResultCard({ match, units, tUnit, hw, centre, winText, refText, refTone
         {n < 3
           ? <>{n === 0 ? 'No race' : `Only ${plural(n, 'race')}`} started at {winText}. </>
           : <>{count(n)} races started at {winText}, but too few of their finishes ran a 5–20K pace of {inBand}. </>}
-        {match.nearest !== null ? <>At your pace, the nearest published window is centred on {tAbs(match.nearest, tUnit, 0)}. </> : null}
+        {match.nearest !== null ? <>At your pace, the nearest published window is centered on {tAbs(match.nearest, tUnit, 0)}. </> : null}
         {centre !== null && centre >= 15 ? <>Warm race mornings are rare: {count(warmCount)} of {count(total)} races here started at {tAbs(20, tUnit, 0)} or warmer.</> : null}
         {centre !== null && centre <= 5 ? <>Cold race mornings are rare too: {count(coldCount)} of {count(total)} races here started at {tAbs(3, tUnit, 0)} or colder.</> : null}
       </p>
@@ -573,14 +579,17 @@ function ResultCard({ match, units, tUnit, hw, centre, winText, refText, refTone
 
   // The night card holds the answer only; the window's one control is the start temperature's option in the form.
   return (
+    <>
     <section className={`tool-reading night weather-match-headline${match.kind === 'ok' ? '' : ' is-unavailable'}`} aria-labelledby={titleId}>
       <div className="tool-reading-head">
         <p className="tool-reading-kicker">{kicker}</p>
         <h2 className="tool-reading-figure" id={titleId}>{figure}</h2>
       </div>
       {body}
-      {match.kind === 'ok' || match.kind === 'no-row' ? <ReadingFoot badge={<EvidenceTag kind="data" />} copy={match.kind === 'ok'} /> : null}
+      {match.kind === 'ok' || match.kind === 'no-row' ? <ReadingFoot badge={<EvidenceTag kind="data" />} /> : null}
     </section>
+    {match.kind === 'ok' ? <CopyLink /> : null}
+    </>
   );
 }
 
@@ -598,9 +607,9 @@ function SectionValues({ match, units, centre, hw, winText, refText, refTone }: 
   const { row, ref } = match;
   const showRef = ref !== null && !(centre === REF.c && hw === REF.hw);
   return (
-    <Values bare id="weather-match-sections-values" caption={`Median pace in each section against the same finishes’ 5–20K pace (positive is slower): mornings of ${winText}${showRef ? ` and ${refText}` : ''}`}>
+    <Values bare id="weather-match-sections-values" className="weather-match-sections" caption={`Median pace in each section against the same finishes’ 5–20K pace (positive is slower): mornings of ${winText}${showRef ? ` and ${refText}` : ''}`}>
       <table className="table">
-        <thead><tr><th scope="col">Section</th><th scope="col">Yours</th>{showRef ? <th scope="col">{refTone}</th> : null}</tr></thead>
+        <thead><tr><th scope="col">Section</th><th scope="col">Yours</th>{showRef ? <th scope="col">{refTone.replace(/ (mornings|window)$/, '')}</th> : null}</tr></thead>
         <tbody>
           {row.profile.map((v, i) => (
             <tr key={i}><th scope="row">{secName(i)}</th><td>{signedPct(v)}</td>{showRef ? <td>{signedPct(ref!.profile[i])}</td> : null}</tr>
@@ -622,20 +631,23 @@ const secName = (i: number) => sectionName(SECTION_BOUNDS[i][0], SECTION_BOUNDS[
 /* ------------------------------------------------------------------ */
 
 /**
- * The races behind the result as dots at their start temperatures, stacked where they meet, in ink, on an axis that runs
+ * The races behind the result as dots at their start temperatures, stacked where they meet: yours in ink, the ones the
+ * reference share comes from in grey (December 22, 2026: its band had stood empty), on an axis named in words that runs
  * from the coolest to the warmest race morning in the data; your window and the reference window as bands, each named in
  * place (round 6: about 200 grey races and a four-entry legend buried the 15 the heading names). Drawn in pixels at the
  * measured width.
  */
-function TempStrip({ editions, tUnit, centre, hw, refName, emphasis, label }: {
+function TempStrip({ editions, tUnit, centre, hw, refName, emphasis, quiet, label }: {
   editions: WeatherEdition[]; tUnit: TUnit; centre: number | null; hw: number;
   /** The reference window's name in the result's table ("Cooler mornings"), so the band is called the same. */
   refName?: string;
-  emphasis: Set<number>; label: string;
+  emphasis: Set<number>;
+  /** The reference window's matched races, drawn as quiet dots; its band shows only with them. */
+  quiet: Set<number>; label: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box, 640);
-  const showRef = Boolean(refName) && !(centre === REF.c && hw === REF.hw);
+  const showRef = Boolean(refName) && quiet.size > 0 && !(centre === REF.c && hw === REF.hw);
   const narrow = width < 480;
   const r = narrow ? 3.6 : 4.2;
   const gap = 2 * r + 1.4;
@@ -644,7 +656,7 @@ function TempStrip({ editions, tUnit, centre, hw, refName, emphasis, label }: {
   const hiC = Math.max(28, Math.ceil(Math.max(...temps)) + 1, ...(centre !== null ? [centre + hw + 1] : []));
   const m = { l: 12, r: 12 };
   const x = (c: number) => m.l + ((c - loC) / (hiC - loC)) * (width - m.l - m.r);
-  const shown = useMemo(() => editions.filter((e) => emphasis.has(e.id)), [editions, emphasis]);
+  const shown = useMemo(() => editions.filter((e) => emphasis.has(e.id) || quiet.has(e.id)), [editions, emphasis, quiet]);
 
   // The drawn races stack upward from the axis where they meet.
   const placed = useMemo(() => {
@@ -676,12 +688,11 @@ function TempStrip({ editions, tUnit, centre, hw, refName, emphasis, label }: {
   const labelRows = clash ? 2 : 1;
   const top = 6 + labelRows * 16;
   const base = top + 10 + (maxLevel + 1) * gap;
-  const H = base + 24;
+  const H = base + 42;
   const ticks: number[] = [];
   if (tUnit === 'f') for (let f = Math.ceil(cToF(loC) / 10) * 10; f <= cToF(hiC); f += 10) ticks.push(fToC(f));
   else for (let c = Math.ceil(loC / 5) * 5; c <= hiC; c += 5) ticks.push(c);
-  // Leave room for the unit label at the right end of the axis.
-  const shownTicks = ticks.filter((c) => x(c) <= width - m.r - 24);
+  const shownTicks = ticks.filter((c) => x(c) <= width - m.r);
   return (
     <figure className="weather-match-figure">
       <div ref={box} className="weather-match-strip">
@@ -699,8 +710,8 @@ function TempStrip({ editions, tUnit, centre, hw, refName, emphasis, label }: {
               <text x={x(c)} y={base + 18} textAnchor="middle">{num(toUnit(c, tUnit), 0)}°</text>
             </g>
           ))}
-          <text x={width - m.r} y={base + 18} textAnchor="end">{unitSign(tUnit)}</text>
-          {placed.map((p) => <circle key={p.e.id} cx={p.x} cy={base - r - 2 - p.level * gap} r={r} className="weather-match-dot is-on" />)}
+          <text x={m.l} y={base + 38}>Start temperature, {unitSign(tUnit)}</text>
+          {placed.map((p) => <circle key={p.e.id} cx={p.x} cy={base - r - 2 - p.level * gap} r={r} className={`weather-match-dot ${emphasis.has(p.e.id) ? 'is-on' : 'is-quiet'}`} />)}
         </svg>
       </div>
     </figure>
@@ -719,7 +730,7 @@ function EditionValues({ id, editions, tUnit, units, caption }: {
         <tbody>
           {editions.map((e) => (
             <tr key={e.id}>
-              <th scope="row">{e.city} {e.year}{dateText(e.date) ? <small> {dateText(e.date)}{startText(e.start) ? `, ${startText(e.start)}` : ''}</small> : null}</th>
+              <th scope="row">{shortRace(e.city)} {e.year}{dateText(e.date) ? <small> {dateText(e.date)}{startText(e.start) ? `, ${startText(e.start)}` : ''}</small> : null}</th>
               <td>{tData(e.temp_c, tUnit)}</td>
               <td>{e.dew_c !== null ? tData(e.dew_c, tUnit) : '—'}</td>
               <td>{e.wind_mps !== null ? wind(e.wind_mps, units) : '—'}</td>
@@ -869,7 +880,7 @@ function ResearchPanel({ tempC, dewC, need, tUnit, goal, by, paceLabel }: {
         <p className="weather-match-warning" role="note">
           <strong>{FLAG_TEXT[flag!].name} flag conditions.</strong> {flag === 'black'
             ? `The ACSM position stand rates a WBGT ${FLAG_TEXT.black.range(tUnit)} as very high risk of heat exhaustion or heatstroke, and recommends that a race be postponed, rescheduled or cancelled.`
-            : `The ACSM position stand rates a WBGT of ${FLAG_TEXT.red.range(tUnit)} as high risk: any runner may get heat exhaustion or heatstroke, and anyone particularly sensitive to heat or humidity probably should not run.`} Follow your race organiser’s guidance on the day.
+            : `The ACSM position stand rates a WBGT of ${FLAG_TEXT.red.range(tUnit)} as high risk: any runner may get heat exhaustion or heatstroke, and anyone particularly sensitive to heat or humidity probably should not run.`} Follow your race organizer’s guidance on the day.
         </p>
       ) : null}
       {need ? <p className="tool-note">{NEED_TEXT[need].note}</p> : null}

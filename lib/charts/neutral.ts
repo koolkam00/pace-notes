@@ -72,17 +72,18 @@ export function neutralSpec(spec: ChartSpec): ChartSpec {
       return { ...base, series: plainSeries(base.series), bands: base.bands?.map(bandOf), refs: base.refs?.map(refOf) };
     case 'scatter':
       // The fitted line draws the association the takeaway read, so it goes with the reading; the points stay.
-      return { ...base, points: base.points.map(({ x, y }) => ({ x, y })), fit: undefined, refs: base.refs?.map(refOf) };
+      return { ...base, points: base.points.map(({ x, y, called }) => ({ x, y, called })), fit: undefined, refs: base.refs?.map(refOf) };
     case 'heatmap':
       return { ...base, highlight: undefined };
     case 'waffle':
       return { ...base, parts: categoryTones(base.parts) };
     case 'big':
-      return { ...base, plain: true, compare: base.compare?.map((c) => ({ ...c, tone: 'ink' as Tone })) };
+      return { ...base, plain: true, // A bar of all finishes beside one group's is the ground the group is read on, so it takes the context grey.
+        compare: base.compare?.map((c) => ({ ...c, tone: (/^All\b/.test(c.label) ? 'quiet' : 'ink') as Tone })) };
     case 'flow':
       return { ...base, highlight: undefined };
     case 'strip':
-      return { ...base, groups: base.groups.map((g) => ({ label: g.label, dots: g.dots.map(({ v }) => ({ v })) })), refs: base.refs?.map(refOf) };
+      return { ...base, groups: base.groups.map((g) => ({ label: g.label, dots: g.dots.map(({ v, called }) => ({ v, called })) })), refs: base.refs?.map(refOf) };
     case 'multiples':
       return {
         ...base, panels: base.panels.map((p) => ({ label: p.label, series: p.series.map((s) => ({ ...s, tone: withoutSignal(s.tone) as Tone })) })),

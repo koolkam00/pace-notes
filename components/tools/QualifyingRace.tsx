@@ -17,7 +17,7 @@ import {
   lastRunDate, pageHeading, program, racePath, raceName, raceYear,
 } from '@/components/tools/QualifyingRaceText';
 import { MARATHON_KM } from '@/lib/tools/pace';
-import { ASSUMED_COMPARISON, BOSTON_CUTOFFS, VERIFIED_AT, type Standard } from '@/lib/tools/qualifying';
+import { BOSTON_CUTOFFS, VERIFIED_AT, type Standard } from '@/lib/tools/qualifying';
 
 const grouped = (n: number) => n.toLocaleString('en-US');
 
@@ -35,12 +35,12 @@ function ageRule(s: Standard): { value: string; detail: string; column: string; 
     sentence: `The age you reach during ${s.ageYear}, so the groups go by birth year.` };
 }
 
-/** The time rule in the checker's words (comparisonText in lib/tools/qualifying.ts), driven by `comparison` and `comparisonStated`. */
+/** The time rule, driven by `comparison` and `comparisonStated` as the checker's words are (comparisonText in lib/tools/qualifying.ts). */
 function timeRule(s: Standard): { value: string; detail?: string } {
   if (s.comparison === 'strictly-under') return { value: 'Strictly under the standard', detail: 'A time equal to the standard does not qualify.' };
   if (s.comparisonStated) return { value: 'At or under the standard', detail: 'A time equal to the standard qualifies.' };
-  // The value already says an equal time counts (and that the race does not state it), so no second sentence.
-  return { value: `At or under the standard ${ASSUMED_COMPARISON}` };
+  // Our reading is said once, small, under the rule (December 23, 2026: "(assumed; not stated by the race)" in the value).
+  return { value: 'At or under the standard', detail: 'Our reading; the race does not state it.' };
 }
 
 /**
@@ -65,7 +65,7 @@ export default function QualifyingRace({ s }: { s: Standard }) {
   const what = capital(program(s) ? `${program(s)} standards` : 'qualifying standards');
   // Proof goes in with the application, so an application deadline before the window's end (Berlin), or a window with
   // no listed end (Sydney), ends it at that deadline: the same date the rules and the checker use.
-  const windowEnd = last.byApplications && last.date ? `${fmtDate(last.date)} (application deadline)` : s.windowEnd ? fmtDate(s.windowEnd) : 'end not yet dated';
+  const windowEnd = last.byApplications && last.date ? `${fmtDate(last.date)} (application deadline)` : s.windowEnd ? fmtDate(s.windowEnd) : null;
   return (
     <div className="tool-page qrace">
       <ToolPageHeader path={racePath(s)} title={pageHeading(s)}
@@ -126,12 +126,14 @@ export default function QualifyingRace({ s }: { s: Standard }) {
         <dl className="tool-ledger qrace-glance">
           {!(s.ageRule === 'race-day' && s.ageDate) && detail ? <div><dt>Race day</dt><dd>{detail}</dd></div> : null}
           <div><dt>Age used</dt><dd>{age.value}</dd><dd className="tool-ledger-note">{age.detail}</dd></div>
-          <div><dt>Window</dt><dd className="qrace-window">{fmtDate(s.windowStart)} – {windowEnd}</dd></div>
+          <div><dt>Window</dt><dd className="qrace-window">{windowEnd ? `${fmtDate(s.windowStart)} – ${windowEnd}` : `From ${fmtDate(s.windowStart)}; end date not announced`}</dd></div>
           <div><dt>Time rule</dt><dd>{time.value}</dd>{time.detail ? <dd className="tool-ledger-note">{time.detail}</dd> : null}</div>
         </dl>
 
         <section className="qrace-section qrace-rules" id="rules" aria-labelledby="qrace-rules-title">
           <h2 className="tool-panel-title" id="qrace-rules-title">Meeting the standard is not entry by itself</h2>
+          {/* Above the fold, which nothing follows: under it, the places read as the closed row's content (December 23, 2026). */}
+          {s.key === 'nyc' ? <NycPool s={s} /> : null}
           {/* How entry works and the applications fold with the other rules (round 6: about 120 words of prose before the
               page's lesson). */}
           <details className="tool-more qrace-more-rules">
@@ -139,6 +141,7 @@ export default function QualifyingRace({ s }: { s: Standard }) {
             <div className="tool-more-body">
               <h3>Entry</h3>
               <p>{s.entry}</p>
+              {s.nyrrMarathonDate ? <p>The only NYRR marathon in the {year} window is the {s.nyrrMarathonDate.slice(0, 4)} TCS New York City Marathon on {fmtDate(s.nyrrMarathonDate)}.</p> : null}
               <h3>Applications</h3>
               <p>{s.applications?.note ?? 'Application dates for this edition were not listed when checked.'}</p>
               <h3>Qualifying window</h3>
@@ -155,30 +158,28 @@ export default function QualifyingRace({ s }: { s: Standard }) {
               ) : null}
             </div>
           </details>
-          {s.key === 'nyc' ? <NycPool s={s} /> : null}
         </section>
       </div>
 
       {/* One way on, the checker (the button beside the table's title: every race is one tap away there) and, in the
           closing row, one way back. */}
-      <ToolEnd path="/tools/qualifying" how="/methodology#tools-qualifying" />
+      <ToolEnd path="/tools/qualifying" />
     </div>
   );
 }
 
-/** New York's capped pool for non-NYRR times: the published cut-offs, past years only. */
+/** New York's places for times from other marathons: the published cut-offs, past years only. */
 function NycPool({ s }: { s: Standard }) {
   const pools = s.poolHistory ?? [];
-  const nyrr = s.nyrrMarathonDate;
   return (
     <>
-      {nyrr ? <p>The only NYRR marathon in the {raceYear(s)} window is the {nyrr.slice(0, 4)} TCS New York City Marathon on {fmtDate(nyrr)}. Times from other marathons go to the capped pool.</p> : null}
+      <p>Times from other marathons compete for a limited number of places, fastest first.</p>
       {pools.length ? (
         <>
-          <h3 id="pool">Past <span className="nowrap">cut-offs</span> in the capped pool</h3>
+          <h3 id="pool">Past <span className="nowrap">cut-offs</span> for those places</h3>
           <div className="tool-table-wrap">
             <table className="tool-table qrace-table qrace-pool-table">
-              <caption>How far under their standard non-NYRR qualifiers had to be, as reported by NYRR. Past cut-offs are not a forecast.</caption>
+              <caption>How far qualifiers from other marathons had to be under their standard, as reported by NYRR. Past cut-offs are not a forecast.</caption>
               <thead><tr><th scope="col">Race year</th><th scope="col">Cut-off under the standard</th><th scope="col">Accepted</th></tr></thead>
               <tbody>
                 {[...pools].reverse().map((p) => (
@@ -215,7 +216,10 @@ function BostonCutoffs() {
       </p>
       <YearStrip label={`Boston cut-offs from ${first} to ${last}: how far under their standard accepted qualifiers had to be, from ${fmtMargin(lowest.cutoff)} to ${fmtMargin(highest.cutoff)}.`}
         editions={rows.map((c) => ({ year: c.year, value: c.cutoff, display: fmtMargin(c.cutoff), side: [grouped(c.notAccepted)] }))}
-        sideLabels={['Not accepted']} selected={latest.year} extremeLabel={(p) => `${p.year} · ${p.display}`}
+        axisTitle="Minutes under the standard needed, by race year"
+        // A light line every two minutes, the largest cut-off's own label above the last.
+        grid={Array.from({ length: Math.floor(highest.cutoff / 120) }, (_, i) => ({ value: (i + 1) * 120, label: String((i + 1) * 2) }))}
+        sideLabels={['Not accepted']} selected={latest.year} signal extremeLabel={(p) => `${p.year} · ${p.display}`}
         values={(
           <Values id="qrace-cutoff-values" caption="Cut-off: how far under their standard accepted qualifiers had to be, with the field and the qualifiers not accepted, as announced by the B.A.A." count={years.length}>
             <table className="table">

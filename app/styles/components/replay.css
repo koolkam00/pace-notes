@@ -27,6 +27,8 @@
 
 /* The canvas box: fixed height, the poster under the canvas, the canvas fading in over it. */
 .hero-replay .replay-box { position: relative; height: var(--replay-h); overflow: hidden; background: var(--night); }
+/* The first finisher's name stands over the top lane, past the box's edge on a phone. */
+.hero-replay .replay-box.is-field { overflow: visible; }
 .hero-replay .replay-box.is-route { --replay-h: clamp(300px, 90vw, 520px); }
 /* The route view takes the course's own shape (--route-aspect, width to height), between 160 and 520 px tall. */
 @supports (aspect-ratio: 1) {
@@ -54,11 +56,12 @@
 .hero-replay .replay-mark i { position: absolute; top: 0; bottom: 4px; left: -.5px; width: 1px; background: var(--night-ink-3); }
 .hero-replay .replay-mark s { position: absolute; bottom: 0; left: 0; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; transform: translate(-50%, 50%); box-sizing: border-box; }
 .hero-replay .replay-mark.is-off, .hero-replay .replay-split.is-off, .hero-replay .replay-first.is-off { opacity: 0; }
-/* The first finisher: a ring on the finish line in the top lane (where the field's first finish is drawn), "1st"
-   under it on the line, where nobody has arrived yet at the flag frame. The same ring as the back of the field's. */
-.hero-replay .replay-first { position: absolute; width: 0; height: 0; pointer-events: none; color: var(--night-ink); transition: opacity var(--d-toggle) var(--ease-out); }
-.hero-replay .replay-first s { position: absolute; top: 0; left: 0; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; background: var(--night); transform: translate(-50%, -50%); box-sizing: border-box; }
-.hero-replay .replay-first b { position: absolute; top: 7px; left: 0; transform: translateX(-50%); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; }
+/* The first finisher, as the home page's replay marks it (home.css .home-replay-first; December 23, 2026: a small ring
+   named "1st" was a second look for one mark): the one orange dot, on the finish line in the top lane, its name over it
+   and ending at it, above every lane, so no runner is drawn under the words. */
+.hero-replay .replay-first { position: absolute; width: 0; height: 0; pointer-events: none; transition: opacity var(--d-toggle) var(--ease-out); }
+.hero-replay .replay-first s { position: absolute; top: 0; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--night-signal); transform: translate(-50%, -50%); }
+.hero-replay .replay-first b { position: absolute; bottom: 8px; right: -6px; font-size: 12px; font-weight: 650; line-height: 1; white-space: nowrap; color: var(--night-signal-ink); }
 /* At 200% zoom (under 300 px) the plot is too short for the flag: the sentence names the distance. */
 @media (max-width: 299.98px) { .hero-replay .replay-mark { display: none; } }
 /* The share the sentence gives (the race-replay story: short of 20K), set inside the stretch it counts, against that
@@ -82,7 +85,9 @@
 .hero-replay .replay-mats { position: relative; height: 22px; margin-top: 6px; }
 .hero-replay .replay-mats span { position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; color: var(--night-ink-3); }
 .hero-replay .replay-mats span:first-child { transform: none; }
-.hero-replay .replay-mats span.is-finish { right: 0; transform: none; }
+/* Centred under the dashed line it names, as the other mats are; at 200% zoom it ends at the plot's edge. */
+.hero-replay .replay-mats span.is-finish { --at: 100%; left: var(--at); }
+@media (max-width: 299.98px) { .hero-replay .replay-mats span.is-finish { right: 0; left: auto; transform: none; } }
 
 /* The moment: the flag frame's sentence, two lines reserved; while the race runs on it steps down to --night-ink-3
    (5.4:1, a solid colour, never a partial fade), so the space keeps its words and nothing moves. */

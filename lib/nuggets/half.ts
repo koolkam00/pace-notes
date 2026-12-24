@@ -29,15 +29,15 @@ function underAt(field: HalfField, s: number) {
 
 // ---------- /half: half finishes in verified results ----------
 
-/** /half reading: just over half of half finishes came in under 2:00 (verified, and the same in every usable result). */
+/** /half reading: 55% of half finishes came in under 2:00 (verified, and over half in every usable result too). */
 export function halfFieldFrom(field: HalfField): Nugget {
   const u = underAt(field, 7200);
   const all = field.checks.all_usable.under_7200;
   const floors = field.cohort.finishes >= MIN_CELL && field.cohort.editions >= MIN_EDITIONS;
   const guard = floors && between(all, 0.5, 0.6) && Number.isFinite(u.all);
-  const headline = between(u.all, 0.5, 0.6)
-    ? 'Just over half of half marathon finishes came in under *2:00*.'
-    : `*${pct(u.all)}* of half marathon finishes came in under 2:00.`;
+  // Until December 19, 2026 a share between one half and 60% read "Just over half of half marathon finishes…": the
+  // doubled "half" stumbled, and the plot under it named the share as a number anyway. The sentence states the share.
+  const headline = `*${pct(u.all)}* of half marathon finishes came in under 2:00.`;
   const p50 = field.quantiles.all.p50;
   return {
     id: 'half.field', page: '/half', denominator: 'half',
@@ -67,7 +67,7 @@ export function halfUnderFrom(field: HalfField): Nugget {
   };
 }
 
-/** /half beat 2: the minute before 2:00 held 1.2× the finishes a smooth curve expects (the goal pages' wording). */
+/** /half beat 2: the minute before 2:00 held 1.21× as many finishes as expected; the dek says from what, the minutes around it, which is the smooth curve fitted to them (named that way on /methodology alone since December 22, 2026; two decimals, as its column and its table print it; one decimal until December 19, 2026). */
 export function halfCrowdFrom(field: HalfField): Nugget {
   const m = field.marks.find((x) => x.minutes === 120);
   const guard = !!m && m.ratio >= 1.15 && m.ratio_ci95[0] > 1 && m.minute_before >= MIN_CELL;
@@ -76,7 +76,7 @@ export function halfCrowdFrom(field: HalfField): Nugget {
     values: { ratio: m?.ratio ?? NaN, ratio_lo: m?.ratio_ci95[0] ?? NaN, ratio_hi: m?.ratio_ci95[1] ?? NaN,
       minute_before: m?.minute_before ?? NaN, expected_minute_before: m?.expected_minute_before ?? NaN },
     guard,
-    headline: m ? `The minute before 2:00 held *${ratio(m.ratio, 1)}* the finishes a smooth curve expects.` : '',
+    headline: m ? `The minute before 2:00 held *${ratio(m.ratio, 2)}* as many finishes as expected.` : '',
     fallback: 'Finishes in the minute before each round time.',
     figure: null,
   };
@@ -111,7 +111,7 @@ export function halfCitiesFrom(women: HalfWomen): Nugget {
       diff_median_points: s.diff_median_points, all_pairs: all.pairs, all_half_higher: all.half_higher },
     guard,
     headline: 'In the same city and year, the half always had *more women*.',
-    fallback: 'Women’s share of marathon and half finishes, same city and year.',
+    fallback: 'Women’s share, marathon and half',
     figure: null,
   };
 }
@@ -284,7 +284,7 @@ export function halfRangeFrom(linked: HalfLinked): Nugget {
     headline: w && mark ? `After a ${clock(w.h)} half, *${pct(share)}* of marathons came in under ${clock(mark[0])}.` : '',
     // The plain heading says what the chart shows, as its table's caption does ("Marathons after a half, half time by
     // half time." said "half" three times in nine words; post-merge review, round 3, October 31, 2026).
-    fallback: 'The marathon after each half time.',
+    fallback: 'Your half, and the marathon after it',
     figure: null,
   };
 }
@@ -349,8 +349,8 @@ export function halfPaceFrom(p: HalfPacing | null): Nugget {
     values: p && o && e && l && x ? { median: o.median, results: o.n, editions: o.e, labels: o.l, editions_equal_median: e.median, labels_equal_median: l.median,
       without_label_min: x.median_min, without_label_max: x.median_max, editions_above_zero: e.above_zero } : {},
     guard,
-    headline: o ? `After 10 km, the typical half ran about *${pct(o.median)} slower*.` : '',
-    fallback: 'Pace after 10 km of a half, against the first 10 km.',
+    headline: o ? `After 10K, the typical half ran about *${pct(o.median)} slower*.` : '',
+    fallback: 'Pace after 10K of a half, against the pace to 10K.',
     figure: null,
   };
 }
@@ -365,8 +365,10 @@ export function halfPaceFasterFrom(p: HalfPacing | null): Nugget {
     id: 'half.paceFaster', page: '/half#pace', denominator: 'half',
     values: p && o && e && x ? { faster: o.faster, editions_equal_faster: e.faster, without_label_min: x.faster_min, without_label_max: x.faster_max } : {},
     guard,
-    headline: o ? `*${pct(o.faster)}* ran the last 11.1 km faster than the first 10 km.` : '',
-    fallback: 'The last 11.1 km against the first 10 km, result by result.',
+    // The two stretches are named by the timing mat ("10K"), never by a distance in one unit: until December 19, 2026
+    // the sentence said "the last 11.1 km … the first 10 km" under a unit switch set to miles.
+    headline: o ? `*${pct(o.faster)}* ran faster from 10K to the finish than before it.` : '',
+    fallback: 'Pace from 10K to the finish against the pace to 10K, result by result.',
     figure: null,
   };
 }
@@ -387,35 +389,24 @@ export const paceBandLabel = (lo_s: number, band_s: number) => `${clock(lo_s)} t
 // ---------- The deks with numbers (pages print these, never their own figures) ----------
 
 export type HalfDeks = {
-  /** /half reading's unit line: "the median half finish; recorded women’s 2:08, men’s 1:52". */
+  /** /half's line under its H1, the three medians: "The typical half took 1:57. For women it was 2:08, for men 1:52." */
   fieldUnit: string;
   /**
-   * /half beat 1's dek, how to use the needle: "Slide from 1:15 to 3:00, 5 minutes at a time." The needle stops on the
+   * /half beat 1's dek, how to use the needle: "Step from 1:15 to 3:00, 5 minutes at a time." The needle stops on the
    * published marks only, so the dek names their step ("Slide to any time" promised a 1:52 the needle cannot reach;
    * review, October 30, 2026).
    */
   slide: string;
-  /** /half beat 1 with the shares: "Recorded women’s: 9%. Men’s: 35%. Slide from 1:15 to 3:00, 5 minutes at a time." */
+  /** /half beat 1 with the shares: "Recorded women’s: 9%. Men’s: 35%. Step from 1:15 to 3:00, 5 minutes at a time." */
   under: string;
   /**
-   * /half beat 2: the minute before 2:00 in finishes against the curve, and, while it holds the most finishes over the
-   * curve of the five, that it does, so the beat says why 2:00 is its subject ("16,949 finishes came in at 1:59, where
-   * the smooth curve expects about 14,000: the most extra finishes before any round time."); then, while its
-   * guard holds, the other marks. Where 1:30's column stands taller than 2:00's the dek says so with both decimals, as
-   * the columns print them ("The minute before 1:30 stood a little taller against its curve, 1.24×; …"), else "held
-   * 1.2× too" (review, October 30, 2026: since the stamp correction 1:30 is the taller column, unexplained). Null
-   * without a 2:00 mark.
+   * /half beat 2: the minute before 2:00 in finishes against what the minutes around it suggest, and, while it holds
+   * the most finishes over that of the five, that it does, so the beat says why 2:00 is its subject ("17,029 finishes
+   * came in at 1:59, where the minutes around it suggest about 14,100: the most extra finishes before any round
+   * time."). The other marks' ratios stand beside their dots (December 22, 2026, round 3). Null without a 2:00 mark.
    */
   crowd: string | null;
   /** The marks beat 2's dek names besides 2:00, in minutes ([90] while its guard holds): the chart draws them a step up. */
-  crowdNamed: number[];
-  /**
-   * Beat 2's key line for the orange column, while 2:00's minute holds the most finishes over the curve of the five
-   * ("2:00: the most extra finishes"), else null. Orange marks what the sentence is about, not the tallest column: since
-   * the stamp correction 1:30's column (1.24×) stands taller than 2:00's (1.21×), and without the key the picture read
-   * against the words first (review round nit, November 20, 2026).
-   */
-  crowdKey: string | null;
   /**
    * /half beat 3, while its heading holds: "Under 1:30, 7% were. In the marathon, women’s finishes are the majority only
    * from 5:15." Under the plain heading (half.women fails) the comparison with the marathon is a direction the heading
@@ -431,14 +422,14 @@ export type HalfDeks = {
   cities: string | null;
   /**
    * Story beat 1, the spec's dek: the typical marathon after the flagship's half, then how to use the needle ("The
-   * typical one took 3:54. Slide from a 1:10 half to a 2:45 half, 5 minutes at a time."): the sentence a runner of that
+   * typical one took 3:54. Step from a 1:10 half to a 2:45 half, 5 minutes at a time."): the sentence a runner of that
    * half wants first. Under the plain heading (half.range fails) "the typical one" names no half, so the dek is how to
    * use the needle alone. The needle stops on the 5-minute windows only, so the dek names the step.
    */
   range: string | null;
   /**
    * Story beat 1's dek in its two parts, as the page sets them: the reading's line while half.range holds ("The typical
-   * one took 3:54.", else null) and how to use the needle ("Slide from a 1:10 half …"), which the page says only with
+   * one took 3:54.", else null) and how to use the needle ("Step from a 1:10 half …"), which the page says only with
    * JavaScript, since a static page's needle cannot move (round 5 review, October 31, 2026). `range` is the two joined.
    */
   rangeLead: string | null;
@@ -477,8 +468,8 @@ export type HalfDeks = {
   guessMore: string | null;
   /**
    * The pacing surface's dek, in two parts, each only while its guard holds: the share that ran the last 11.1 km faster
-   * (half.paceFaster's sentence) and the first and last published finish bands from 1:20 on ("The slower the finish,
-   * the larger the change: about 1% for finishes of 1:20 to 1:39, about 12% for 3:00 to 3:19."; half.paceBands, and
+   * (half.paceFaster's sentence) and the first and last published finish bands from 1:20 on ("About 1% slower for
+   * finishes of 1:20 to 1:39, about 12% for 3:00 to 3:19."; half.paceBands, and
    * only while the last band's printed median is the larger). Null without the family or under a failed guard.
    */
   paceFaster: string | null;
@@ -488,8 +479,6 @@ export type HalfDeks = {
 export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLinked, pacing: HalfPacing | null = null): HalfDeks {
   const u = underAt(field, 6300);
   const marks = Object.fromEntries(field.marks.map((m) => [m.minutes, m]));
-  const others = [105, 135, 150].map((k) => marks[k]?.ratio ?? NaN);
-  const crowdOk = !!marks[90] && marks[90].ratio_ci95[0] > 1.1 && others.every((r) => r < 1.1);
   const two = marks[120];
   const s = women.same_city.summary;
   const w = flagshipWindow(linked), f = flagshipWindow(linked, 'F'), m = flagshipWindow(linked, 'M');
@@ -507,29 +496,19 @@ export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLin
   const level = !!qb && after.length >= 3 && after.every((x) => Math.abs(x - minutesOver(qb)) <= 4) && !!qa && minutesOver(qa) < spanLo;
   // The needle's stops: the story's 5-minute windows (the scrubber's points), /half's published marks.
   const stops = all.filter((x) => x.h % 300 === 0);
-  const slide = stops.length ? `Slide from a ${clock(stops[0].h)} half to a ${clock(stops[stops.length - 1].h)} half, 5 minutes at a time.` : '';
+  const slide = stops.length ? `Step from a ${clock(stops[0].h)} half to a ${clock(stops[stops.length - 1].h)} half, 5 minutes at a time.` : '';
   const step = field.under.length > 1 ? (field.under[1].s - field.under[0].s) / 60 : NaN;
-  const fieldSlide = `Slide from ${clock(first)} to ${clock(last)}, ${step} minutes at a time.`;
+  const fieldSlide = `Step from ${clock(first)} to ${clock(last)}, ${step} minutes at a time.`;
   const pairs = side.map((h) => [at('F', h), at('M', h)] as const);
   const lower = pairs.length === 2 && pairs.every(([pf, pm]) => !!pf && !!pm && pf.sus < pm.sus);
-  // Beat 2: whether 2:00 holds the most finishes over the curve of the five marks, and whether 1:30's column, as the
-  // chart prints it, stands taller than 2:00's.
-  const excess = (m: HalfField['marks'][number]) => m.minute_before - m.expected_minute_before;
-  const most = !!two && field.marks.every((m) => m === two || excess(m) < excess(two));
-  const taller = !!two && !!marks[90] && Number(marks[90].ratio.toFixed(2)) > Number(two.ratio.toFixed(2));
   const rangeLead = w && halfRangeFrom(linked).guard ? `The typical one took ${clock(w.q[9])}.` : null;
   const faster = halfPaceFasterFrom(pacing), pb = halfPaceBands(pacing);
   return {
-    fieldUnit: `the median half finish; recorded women’s ${clock(field.quantiles.F.p50)}, men’s ${clock(field.quantiles.M.p50)}`,
+    fieldUnit: `The typical half took ${clock(field.quantiles.all.p50)}. For women it was ${clock(field.quantiles.F.p50)}, for men ${clock(field.quantiles.M.p50)}.`,
     slide: fieldSlide,
     under: `Recorded women’s: ${pct(u.F)}. Men’s: ${pct(u.M)}. ${fieldSlide}`,
-    crowd: two ? `${count(two.minute_before)} finishes came in at ${clock(two.minutes * 60 - 60)}, where the smooth curve expects about ${count(Math.round(two.expected_minute_before / 100) * 100)}${most ? ': the most extra finishes before any round time' : ''}.${crowdOk
-      ? (taller
-        ? ` The minute before 1:30 stood a little taller against its curve, ${ratio(marks[90].ratio, 2)}; before 1:45, 2:15 and 2:30, about ${ratio(median(others), 2)}.`
-        : ` The minute before 1:30 held ${ratio(marks[90].ratio, 1)} too; before 1:45, 2:15 and 2:30, about ${ratio(median(others), 2)}.`)
-      : ''}` : null,
-    crowdNamed: crowdOk ? [90] : [],
-    crowdKey: two && most ? `${two.mark}: the most extra finishes` : null,
+    // The expected count is the table's whole number, so the two here differ by the chart's own "+2,979".
+    crowd: two ? `${count(two.minute_before)} finishes at ${clock(two.minutes * 60 - 60)}, about ${count(Math.round(two.expected_minute_before))} expected.` : null,
     women: halfWomenFrom(women).guard ? `Under 1:30, ${pct(women.median_share[0])} were. In the marathon, women’s finishes are the majority only from ${clock(women.marathon.cross_s)}.` : null,
     cities: halfCitiesFrom(women).guard ? `Women’s share of finishes was typically ${pct(s.half_median)} in the half and ${pct(s.marathon_median)} in the marathon.` : null,
     range: w && slide ? (rangeLead ? `${rangeLead} ${slide}` : slide) : null,
@@ -549,7 +528,7 @@ export function halfDeksFrom(field: HalfField, women: HalfWomen, linked: HalfLin
       : `After a ${clock(pf!.h)} half: ${pct(pf!.sus)} against ${pct(pm!.sus)}.`)).join(' ') : null,
     paceFaster: faster.guard ? String(faster.headline).replace(/\*/g, '') : null,
     paceBands: pacing && pb.guard && pb.first && pb.last && Math.round(pb.last.median * 100) > Math.round(pb.first.median * 100)
-      ? `The slower the finish, the larger the change: about ${pct(pb.first.median)} for finishes of ${paceBandLabel(pb.first.lo_s, pacing.rules.band_s)}, about ${pct(pb.last.median)} for ${paceBandLabel(pb.last.lo_s, pacing.rules.band_s)}.`
+      ? `About ${pct(pb.first.median)} slower for finishes of ${paceBandLabel(pb.first.lo_s, pacing.rules.band_s)}, about ${pct(pb.last.median)} for ${paceBandLabel(pb.last.lo_s, pacing.rules.band_s)}.`
       : null,
   };
 }

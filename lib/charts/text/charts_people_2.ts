@@ -1,21 +1,23 @@
 import type { ChartText } from '../types';
+import { shareText } from '../share';
 import { count, pct, time } from '@/lib/nuggets/format';
+import { raceCount } from '@/lib/charts/fmt';
 
 const n = (v: number | string) => Number(v);
 
 /** The words of the people charts of the Top 100. */
 export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
   'gap-widest-at-the-front': {
-    title: 'From quick to slow, the gender gap halves',
+    title: 'The gender gap halves from front to back',
     takeaway: (v) => ({
       guard: n(v.front) > n(v.back) + 0.05 && n(v.wider_share) > 0.9 && n(v.front_max) >= n(v.rest_max) &&
         n(v.back) / n(v.front) > 0.4 && n(v.back) / n(v.front) < 0.6,
-      headline: `In the typical edition, women's finishes were *${pct(n(v.front), 1)}* slower than men's at the 5th percentile but ${pct(n(v.back), 1)} at the 90th.`,
+      headline: `In the typical edition, women's finishes were *${shareText(n(v.front))}* slower than men's at the 5th percentile but ${pct(n(v.back), 1)} at the 90th.`,
       fallback: "Women's and men's finish times compared percentile by percentile.",
     }),
   },
   'younger-finishes-slowed-more': {
-    title: "Younger men's finishes slowed down more often",
+    title: 'Older men had fewer slowdowns',
     takeaway: (v) => ({
       guard: n(v.young) > n(v.old) + 0.08 && n(v.mono_cols) >= n(v.cols) - 1 && n(v.mono_signal) === 1,
       headline: `Among men's 4:00–4:30 finishes, the sustained slowdown share fell from ${pct(n(v.young))} under 30 to *${pct(n(v.old))}* at 70–79.`,
@@ -31,28 +33,29 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'sixties-beat-the-young-median': {
-    title: "Men's 60–64: over a fifth beat the 25–34 median",
+    title: 'At 60–64, almost 1 in 4 beat the young median',
     // The title while the guard fails (November 14, 2026: it fails on the combined release; the reading and its
     // guard are unchanged and return when the data meet them).
     neutral: "Men's finishes against the 25–34 median",
     takeaway: (v) => ({
-      // The title says "over a fifth": the guard holds the share between a fifth and a quarter.
+      // December 23, 2026: the title says "almost 1 in 4" (it was "a fifth", over a page that says 23%), so the guard
+      // holds the share where it rounds to 22% or more and stays under a quarter.
       // November 19, 2026 (pace-notes-marathon-half-20261113-1113): the exact-age races are six, not five: Los Angeles and
       // Oklahoma City record exact ages and Auckland has no counted edition. The pin moves to the count the data give
       // (lead's ruling on the eleven fallbacks: a typed count, not a judgment of the claim); the headline names the races
       // from the data.
-      guard: n(v.m6064) > 0.2 && n(v.m6064) < 0.25 && n(v.races_n) === 6,
+      guard: n(v.m6064) >= 0.215 && n(v.m6064) < 0.25 && n(v.races_n) === 6,
       // November 19, 2026: the six race names took the card past three lines; the sentence after them is shorter
       // (same numbers, same guard).
-      headline: `In ${v.races}, *${pct(n(v.m6064))}* of men's 60–64 finishes came in under the men's 25–34 median.`,
+      headline: `In ${raceCount(v.races)} races, *${pct(n(v.m6064))}* of men's 60–64 finishes came in under the men's 25–34 median.`,
       fallback: "Men's finishes by age, against the median 25–34 finish.",
     }),
   },
   'even-pace-paradox': {
-    title: "Same finish, more women's finishes even-paced",
+    title: 'At equal times, women pace more evenly',
     takeaway: (v) => ({
       guard: n(v.ratio) > 1.5 && n(v.weight) >= 100 && n(v.women_pooled) < n(v.men_pooled),
-      headline: `At the same finish time, *${pct(n(v.women), 1)}* of women's finishes were even-paced against ${pct(n(v.men), 1)} of men's; over all finishes, ${pct(n(v.women_pooled), 1)} against ${pct(n(v.men_pooled), 1)}.`,
+      headline: `At the same finish time, *${pct(n(v.women), 1)}* of women's finishes were even-paced against ${pct(n(v.men), 1)} of men's.`,
       fallback: "Even-paced women's and men's finishes at the same finish time.",
     }),
   },
@@ -60,7 +63,7 @@ export const CHARTS_PEOPLE_2_TEXT: Record<string, ChartText> = {
     title: "Men's quickest finishes skew younger",
     takeaway: (v) => ({
       guard: n(v.all) - n(v.top1) >= 4 && n(v.min_group) >= 100 && n(v.top10) < n(v.all) && n(v.slow10) >= n(v.top1),
-      headline: `In ${v.races}, men's quickest 1% of finishes had a median recorded age of *${count(n(v.top1))}*; all men's, ${count(n(v.all))}.`,
+      headline: `In ${raceCount(v.races)} races, the quickest 1% of men's finishes had a median recorded age of *${count(n(v.top1))}*; all men's, ${count(n(v.all))}.`,
       fallback: "Median recorded age of men's finishes by finish-time group.",
     }),
   },

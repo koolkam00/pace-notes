@@ -25,28 +25,37 @@ export default function Fingerprints({ x, xDomain, courses, typical, common, com
   const all = [...typical, ...courses.flatMap((c) => c.curve), 0];
   const lo = Math.floor(Math.min(...all)) - 1, hi = Math.ceil(Math.max(...all)) + 1;
   const y = yScale(lo, hi, { top: 0.14, bottom: 0.04 });
-  const peakOf = (curve: number[]) => curve.indexOf(Math.max(...curve));
+  // The last section, 40K to the finish, is no 5K: a course slowest there is read by its slowest 5K (December 22, 2026: a
+  // fourth dot stood there with no name beside the three the sentence leaves out).
+  const peakOf = (curve: number[]) => { const fives = curve.slice(0, -1); return fives.indexOf(Math.max(...fives)); };
   const peaks = courses.map((c) => ({ c, k: peakOf(c.curve) }));
   const dots = peaks.map(({ c, k }) => ({ id: c.id, label: c.label, k, x: sx(x[k]), y: y(c.curve[k]), on: k === common }));
   // The courses whose slowest 5K is the common section are one bracket over that column (round 4: 25 orange dots
   // stacked there crowded the one place the eye should rest), labelled once; the others stay ink dots, named.
   const on = dots.filter((d) => d.on);
   const bracket = on.length ? { x: on[0].x, y0: Math.min(...on.map((d) => d.y)), y1: Math.max(...on.map((d) => d.y)) } : null;
-  // Dots sharing a column stack their names: the top one above, the bottom one below, any between to the left (October
-  // 21, 2026: Auckland's dot sat 0.9 points over Helsinki's at 30–35K, and with both on the left one was dropped).
+  // Their names stand at the left of their dots, each level with its own, spread to one line's height where two dots are
+  // closer than that; the order down the column is the dots' order.
   const off = dots.filter((d) => !d.on);
-  const side = (d: (typeof off)[number]) => {
-    const column = off.filter((o) => o.k === d.k).sort((a, b) => a.y - b.y);
-    return column.length < 2 ? 'left' as const : column[0] === d ? 'above' as const : column[column.length - 1] === d ? 'below' as const : 'left' as const;
-  };
+  const LINE = 17 / height;
+  const named = Array.from(new Set(off.map((d) => d.k))).flatMap((k) => {
+    const column = off.filter((d) => d.k === k).sort((a, b) => a.y - b.y), at = column.map((d) => d.y);
+    for (let pass = 0; pass < 20; pass++) for (let i = 1; i < at.length; i++) {
+      const lack = LINE - (at[i] - at[i - 1]);
+      if (lack > 1e-6) { at[i - 1] -= lack / 2; at[i] += lack / 2; }
+    }
+    return column.map((d, i) => ({ ...d, ty: at[i] }));
+  });
   const items: LabelItem[] = [
     ...(bracket ? [{ id: 'common', text: commonLabel, x: bracket.x, y: bracket.y0, priority: 3, tone: 'signal' as const, prefer: 'above' as const }] : []),
-    ...off.map((d) => ({ id: d.id, text: d.label, x: d.x, y: d.y, priority: 2, tone: 'ink' as const, size: 13, prefer: side(d) })),
   ];
   // The direction cue sits at the top left, so no label is placed over it.
   const cue = [0.02, 0.06, 0.1].map((cx) => ({ x: cx, y: 8 / height, r: 8 }));
-  const avoid = [...off.map((d) => ({ x: d.x, y: d.y, r: 5 })), ...typical.map((v, i) => ({ x: sx(x[i]), y: y(v), r: 3 })), ...cue,
+  const avoid = [...off.map((d) => ({ x: d.x, y: d.y, r: 5 })), ...named.flatMap((d) => [0.04, 0.1, 0.16].map((dx) => ({ x: d.x - dx, y: d.ty, r: 7 }))), ...typical.map((v, i) => ({ x: sx(x[i]), y: y(v), r: 3 })), ...cue,
     ...(bracket ? [0, 0.25, 0.5, 0.75, 1].map((f) => ({ x: bracket.x, y: bracket.y0 + f * (bracket.y1 - bracket.y0), r: 6 })) : [])];
+  // The ink line's own name, on its fastest stretch, where the courses run closest together under it.
+  const calm = typical.indexOf(Math.min(...typical));
+  items.push({ id: 'typical', text: 'Typical course', x: sx(x[calm]), y: Math.max(y(typical[calm]), ...courses.map((c) => y(c.curve[calm]))), priority: 3, tone: 'ink', size: 13, prefer: 'below' });
   const placed = placeLabels(items, { height, avoid });
   const pts = (values: number[]) => values.map((v, i) => [sx(x[i]), y(v)] as [number, number]);
   const plot = (
@@ -66,6 +75,7 @@ export default function Fingerprints({ x, xDomain, courses, typical, common, com
           <rect className="m-signal" x={pc(bracket.x)} y={pc(bracket.y1)} width={10} height={2} transform="translate(-5 -1)" />
         </g>
       ) : null}
+      {named.map((d) => <text key={`n-${d.id}`} className="viz-label is-sm" x={pc(d.x)} y={pc(d.ty)} dx={-9} dy={4} textAnchor="end">{d.label}</text>)}
       <Annotation labels={placed} />
       <Baseline />
     </Plot>
@@ -73,8 +83,7 @@ export default function Fingerprints({ x, xDomain, courses, typical, common, com
   return (
     <ChartFrame className="fingerprints" label={label} height={height} heightMd={heightMd} plot={plot}
       axis={<Axis ticks={xTicks.map((t) => ({ x: sx(t.value), label: t.label }))} />}
-      keys={[{ label: 'Typical course', mark: 'line' }, { label: 'Each course', mark: 'line', tone: 'quiet' },
-        ...(off.length ? [{ label: 'Slowest 5K elsewhere', mark: 'dot' as const }] : [])]}
+      axisTitle="Pace in each section against the course’s own average. Each line is a course."
       values={values} />
   );
 }

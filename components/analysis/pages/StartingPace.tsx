@@ -46,16 +46,18 @@ export default function StartingPace() {
         { label: 'First 5K', key: `${side(open)} runners with the same 5–20K pace`, value: ms(Math.abs(open)), sr: `${spokenTime(Math.abs(open))} ${side(open)} runners with the same 5–20K pace` },
         { label: 'From 5K on', key: `${after > 0 ? 'behind' : 'ahead of'} them`, value: ms(Math.abs(after)), sr: `${spokenTime(Math.abs(after))} ${after > 0 ? 'behind' : 'ahead of'} them` },
       ]}
-      result={{ label: 'At the finish', value: `${ms(total)} behind`, sr: `${spokenTime(total)} behind`, fallback: bank.guard ? undefined : `Finished ${ms(Math.abs(total))} ${total > 0 ? 'behind' : 'ahead'}` }}
+      result={{ label: 'at the finish', value: `${ms(total)} behind`, sr: `${spokenTime(total)} behind`, fallback: bank.guard ? undefined : `Finished ${ms(Math.abs(total))} ${total > 0 ? 'behind' : 'ahead'}` }}
       goal={edge !== null ? <GoalLine band={said} edge={edge} /> : undefined} />
   ) : null;
   return (
     // The dek is the band's sustained slowdowns against the same race and pace (the term linked here, once, under the H1).
-    <AnalysisShell path={PATH} numbers title={bank} answer={answer}
+    // It says its finishes are the matched ones: the explorer's table counts every finish, so its share for the same
+    // opening differs (51% beside 55%, the finishing pass).
+    <AnalysisShell path={PATH} title={bank} beside answer={answer}
       dek={bank.guard && Number(v.slowdown) > Number(v.expected)
-        ? <>Of these finishes, {pct(Number(v.slowdown))} had a <Link href={bank.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdown</Link>, against {pct(Number(v.expected))} at the same race and pace.</>
+        ? <>Of these finishes, matched with others at the same race and pace, {pct(Number(v.slowdown))} had a <Link href={bank.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdown</Link>, against {pct(Number(v.expected))} of the others.</>
         : definition.title}>
-      <Beat id="sweet-spot" track="chapter-1" label="The sweet spot" title={sweet}><OpeningCurve /></Beat>
+      <Beat id="sweet-spot" track="chapter-1" label="By first 5K" title={sweet}><OpeningCurve /></Beat>
       <ExploreBeat track="chapter-2"><FastStartAnalysis starts={starts} untouched="none" /></ExploreBeat>
     </AnalysisShell>
   );
@@ -108,8 +110,9 @@ function OpeningCurve() {
         follow: 'finish',
       }}
       label={`The finish against same-pace finishes, by first-5K pace; the best average finishes went with a first 5K ${plateau && plateau.bins.length > 1 ? `${plateau.from}–${plateau.to}% slower, within ${Math.round(plateau.spread)} seconds of each other` : openingWords(best.lo)}`}
-      // The curve's own twin, 1% bin by bin, as the readout reads it (the explorer below gives the six wider bands).
-      values={<Values id="sp-curve-values" how={HOW} caption="Against the same race and 5–20K pace, by first 5K"
+      // The curve's own twin, 1% bin by bin, its two ends in the caption (a reader whose first 5K was faster still finds
+      // no row here), as the readout reads it (the explorer below gives the six wider bands).
+      values={<Values id="sp-curve-values" how={HOW} caption={`Against the same race and 5–20K pace, first 5K up to ${-curve[0].lo}% faster or ${curve[curve.length - 1].lo + 1}% slower`}
         columns={[{ key: 'b', label: 'First 5K', text: true }, { key: 'f', label: 'At the finish' }, { key: 'a', label: 'After 20K' }, { key: 's', label: 'Sustained slowdown' }]}
         rows={curve.map((c) => [capitalize(openingWords(c.lo)), gap(c.finish_s), gap(c.after20_s), pct(c.slowdown)])} reading={bestI} />}
       height={220} heightMd={280} />

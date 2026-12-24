@@ -16,6 +16,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const NAMES = require('./lib/race-names.cjs');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 const Module = require('node:module');
@@ -33,15 +34,20 @@ process.chdir(ROOT);
 
 const report = require('../lib/report.ts');
 const verdict = require('../lib/report-verdict.ts');
-// November 20, 2026 (review m3): the first 5K in one decimal, a second only where one would land on an opening edge.
-for (const [frac, text] of [[0.025, '2.5%'], [0.0327, '3.3%'], [-0.0496, '4.96%'], [0.0502, '5.02%'], [0.05, '5.0%'], [0.0003, '0.0%'], [0.1004, '10.04%'], [-0.12, '12.0%']]) assert.equal(verdict.openingPct(frac), text, `openingPct(${frac})`);
-assert.deepEqual([verdict.openingSigned(0.025), verdict.openingSigned(-0.0496), verdict.openingSigned(0.0003), verdict.sectionChange(0.025, 0), verdict.sectionChange(0.2496, 5), verdict.sectionChange(0.0327, 3)], ['+2.5%', '−4.96%', '0.0%', '+2.5%', '+24.96%', '+3.3%'], 'the opening signed, and a section in one decimal, threshold-safe');
+// December 22, 2026 (review round 3, splitcheck-two-roundings): whole percentages, as the site rounds shares (they took one
+// decimal since November 20, 2026, m3, over charts that said whole ones).
+// December 23, 2026 (review round 5, first-5k-two-decimals): the opening is whole everywhere. The decimals near its groups'
+// edges ("5.03% quicker") stood on screens that show no groups. A section's share keeps its decimals beside 25%.
+for (const [frac, text] of [[0.025, '3%'], [0.0227, '2%'], [0.0327, '3%'], [-0.0496, '5%'], [0.0502, '5%'], [0.05, '5%'], [0.0003, '0%'], [0.1004, '10%'], [-0.12, '12%']]) assert.equal(verdict.openingPct(frac), text, `openingPct(${frac})`);
+assert.deepEqual([verdict.openingSigned(0.025), verdict.openingSigned(-0.0496), verdict.openingSigned(0.0003), verdict.sectionChange(0.025, 0), verdict.sectionChange(0.2496, 5), verdict.sectionChange(0.0327, 3)], ['+3%', '−5%', '0%', '+3%', '+24.96%', '+3%'], 'the opening signed, and a section in whole percent, threshold-safe');
 const { approxWords } = require('../lib/nuggets/format.ts');
 const { capitalize } = require('../lib/nuggets/build.ts');
 const links = require('../lib/tools/links.ts');
 const splits = require('../lib/tools/splits.ts');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
+const { ResultCard: SplitResult } = require('../components/tools/SplitCheck.tsx');
+let sameVerdict = 0;
 const { ReportCard, EVIDENCE_HREF, SLOWDOWN_HREF } = require('../components/report/RaceReport.tsx');
 /** Method copy the card no longer carries (October 16, 2026: it is on /methodology). */
 const METHOD_COPY = /doi:|Published slowdown method|by the published definition|Calculated from|Source:|Higher means|ties count halfway|the starting-pace analysis|nearest of six|an observed share|Editions are pooled|chosen by how their races ended|modell?ed weather|personal exposure|supplied|historical validity|not an adjustment|25% slower|dashed line/i;
@@ -178,7 +184,8 @@ for (const scope of index.scopes) {
       const want = held || slow ? [held && ['held', held], slow && ['slowdown', slow]].filter(Boolean) : [['all', all]];
       assert.deepEqual(c.groups.map((g) => [g.key, g.n, g.ed, g.at20, g.finish]), want.map(([key, cell]) => [key, cell.n, cell.ed, cell.at20, cell.finish]), 'the groups shown, each with 100 finishes');
       for (const g of c.groups) assert.ok(g.n >= 100, 'no group under 100 finishes');
-      assert.match(c.label, scope.slug === 'all' ? / on all courses/ : new RegExp(` in ${scope.city}`)); if (gender !== 'all') assert.match(c.label, new RegExp(`recorded as ${gender}$`));
+      // 2026-12-24: the marathon keyed "Washington" is shown as the Marine Corps Marathon (the owner's decision of that day).
+      assert.match(c.label, scope.slug === 'all' ? / on all courses/ : new RegExp(scope.city === NAMES.MCM ? ` at ${NAMES.the(scope.city)}` : ` in ${scope.city}`)); if (gender !== 'all') assert.match(c.label, new RegExp(`recorded as ${gender}$`));
       compared += 1;
       // The card shows each data block with its label and finishes; no "you", no record, no method copy.
       if (shown < 40) {
@@ -186,6 +193,13 @@ for (const scope of index.scopes) {
           const html = renderToStaticMarkup(React.createElement(ReportCard, { id: 'r', model, units, level: 1, gender, dropped: null, retryComparison: () => {}, retryType: () => {} }));
           const text = html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&#39;/g, '\'').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
           assert.ok(text.includes(`${c.n.toLocaleString('en-US')} ${c.label}`), 'the comparison names its finishes and its group');
+          // December 22, 2026 (review round 2, split-check-report-disagree): one race has one verdict. The split check named
+          // the slowest of the 5K sections alone while the report counted 40K to the finish, so the two pages named two
+          // sections for one race. Both now say lib/report-verdict.ts timesVerdict: same section, same percentage.
+          const check = renderToStaticMarkup(React.createElement(SplitResult, { reading, units, isExample: false, finish: times[8] })).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+          const section = text.match(/Slowest (from (?:\d+K to \d+K|40K to the finish)): ([\d.]+)% slower than/);
+          if (section) { assert.ok(check.includes(`Slowest ${section[1]}`) && check.includes(`+${section[2]}%`), `the split check names another section or change than the report (${section[0]})`); sameVerdict += 1; }
+          else assert.doesNotMatch(check, /Slowest from/, 'the split check names a slowest section the report does not');
           for (const g of c.groups) assert.ok(text.includes(`${g.name} · ${g.n.toLocaleString('en-US')} finishes`), `${g.name}: its finishes, on one line`);
           // One name for the group without a sustained slowdown, the measure's own words, as the goal pages and the pace
           // band say it (round 5): never "held pace", which a finish without one may not have done.
@@ -215,11 +229,11 @@ for (const scope of index.scopes) {
           assert.ok(lines.comparison.includes(c.n.toLocaleString('en-US')) && lines.comparison.includes(c.label), 'the image\'s comparison line names its finishes and group');
           assert.doesNotMatch(JSON.stringify(lines), /percentile|\brank\b|\brecord\b|\byou\b/i, 'the image holds no rank, percentile or record');
           // November 20, 2026 (review m3): one precision for one quantity. The 0–5K row says the first 5K card's figure,
-          // every section one decimal, and the night card's verdict the same figure as the row it names.
+          // every section whole (December 22, 2026; one decimal until then), and the night card's verdict the same figure as the row it names.
           const first = model.opening.fraction, card = /<span>First 5K<\/span><strong>([^<]*)<\/strong>/.exec(html)[1];
-          assert.equal(lines.sections[0].change.replace(/^[+−]/, ''), Number(verdict.openingPct(first).slice(0, -1)) === 0 ? '0.0%' : verdict.openingPct(first), 'the 0–5K row says the first 5K card\'s figure');
-          assert.ok(card === 'Level' ? lines.sections[0].change === '0.0%' : card.startsWith(verdict.openingPct(first)), 'the card and the row');
-          assert.ok(lines.sections.slice(1).every((x) => /^[+−]?\d+\.\d{1,2}%$/.test(x.change)), 'every section in one decimal (two only beside a threshold)');
+          assert.equal(lines.sections[0].change.replace(/^[+−]/, ''), Number(verdict.openingPct(first).slice(0, -1)) === 0 ? '0%' : verdict.openingPct(first), 'the 0–5K row says the first 5K card\'s figure');
+          assert.ok(card === 'Level' ? lines.sections[0].change === '0%' : card.startsWith(verdict.openingPct(first)), 'the card and the row');
+          assert.ok(lines.sections.slice(1).every((x) => /^[+−]?(?:\d+|0\.\d|2[45]\.\d{1,2})%$/.test(x.change)), 'every section in whole percent (decimals only under one half of a percent and beside 25%)');
           ok(12);
         }
         shown += 1;
@@ -285,7 +299,7 @@ ok();
   const lines = renderToStaticMarkup(React.createElement(RecordBlock, { id: 'r-record', Head: 'h4', record: recorded.record, units: 'mi' }));
   assert.match(lines, /class="race-report-block race-report-record"/); assert.match(lines, /<dl>/);
   assert.match(lines, /52\.7°F/); assert.match(lines, /395 ft/); assert.doesNotMatch(lines, /race-report-badge/, 'the foot carries the one data badge');
-  assert.match(lines, /\+12\.3%<\/strong> against its 5–20K pace; similar finishes in this edition: \+9\.5%\./, 'the late change beside the edition\'s similar finishes, with no second window or count');
+  assert.match(lines, /\+12%<\/strong> against its 5–20K pace; similar finishes in this edition: \+10%\./, 'the late change beside the edition\'s similar finishes, with no second window or count');
   assert.doesNotMatch(lines.replace(/<[^>]+>/g, ' '), METHOD_COPY, 'no method line in the edition lines either');
   assert.doesNotMatch(lines.replace(/<[^>]+>/g, ' '), /\byou\b|\byour\b|percentile|\brank\b|\brecord\b/i, 'the edition lines say "this race", and hold no rank, percentile or record');
   assert.doesNotMatch(JSON.stringify(report.reportLines(recorded, 'mi')), /4,999|1,200|\b76(?:\.0)?%|percentile|\brank\b|9\.5%|12\.3%|°|\bft\b/, 'the image never carries the record\'s placement');
@@ -293,6 +307,21 @@ ok();
     record: { edition: { city: 'Lakeside', year: 2021 }, context: { ...sample, comparisons: { all: null } , weather: null, weather_reason: 'No verified weather.', terrain: null, terrain_reason: null }, error: null, lateChange: 1 } });
   assert.ok('unavailable' in small.record.placement && 'unavailable' in small.record.late && small.record.weather.unavailable === 'Not available for this edition.' && small.record.climb.unavailable === 'Not available for this edition.', 'small or missing groups say so, with no data-screen reason (method copy)');
   ok(20);
+
+  // What the link and the image carry, one sentence in the share sheet and under a runner's record (December 23, 2026):
+  // it names what is in them, so each case is held to the link's keys and to the image's own title.
+  const { shareCarries } = require('../lib/report-carries.ts');
+  const COURSE = '/report?s=1&course=Boston', TIMES = '/report?s=1';
+  assert.deepEqual([shareCarries(COURSE, true), shareCarries(COURSE, false), shareCarries(TIMES, true), shareCarries(COURSE + '&g=M', true, 'women'), shareCarries(null, true), shareCarries(null, false)], [
+    'The link carries only the times and the course. The image also names the race and year. Neither carries a name.',
+    'The link carries only the times and the course. Neither it nor the image carries a name.',
+    'The link carries only the times. The image also names the race and year. Neither carries a name.',
+    'The link carries only the times and the course, and the women’s comparison. The image also names the race and year. Neither carries a name.',
+    'The image carries the times and names the race and year. It never carries a name.',
+    'The image carries the times. It never carries a name.']);
+  assert.match(report.reportLines(recorded, 'mi').race, /Lakeside.*2021/, 'the image of a recorded race names the race and its year');
+  for (const file of ['components/report/ReportActions.tsx', 'components/runner/RaceShare.tsx']) assert.match(fs.readFileSync(path.join(ROOT, file), 'utf8'), /shareCarries\(link, /, `${file} says it with the one sentence`);
+  ok(4);
 
   // One line of year context from the linked-records family (lib/linked-server.ts, under its own guard): the page's
   // table holds exactly the editions the helper reads, with the helper's words; the card prints the selected edition's
@@ -330,12 +359,14 @@ assert.equal(report.REPORT_IMAGE_NAME, 'pace-notes-race-report.png'); ok();
 {
   const g = (key, at20, finish) => ({ key, name: key, n: 500, ed: 3, at20, finish });
   const groups = [g('held', 6380, 12740), g('slowdown', 5944, 12750)];
-  assert.equal(report.at20Heading(6307, 12745, groups), 'Finishes like this one that had a sustained slowdown passed 20K 6:03 sooner, and finished at the same 3:32.', 'the lesson heading, with this race in the groups\' finishing minute');
-  assert.equal(report.at20Heading(6307, 12900, groups), 'Finishes like this one that had a sustained slowdown passed 20K 6:03 sooner, and finished at a median 3:32.', 'a race outside that minute reads "a median"');
-  assert.equal(report.at20Heading(5980, 12745, groups), null, 'under a minute sooner: the old heading');
-  assert.equal(report.at20Heading(6307, 12745, [g('held', 6380, 12740), g('slowdown', 5944, 12900)]), null, 'groups that finished apart: the old heading');
-  assert.equal(report.at20Heading(6307, 12745, [g('all', 6300, 12740)]), null, 'no slowdown group: the old heading');
-  ok(5);
+  // December 23, 2026 (review round 5, report-example-heading-sans): the words of the other heading, this race against a
+  // typical finish; the groups' shared finish is said by the line under the rows, always shown.
+  assert.equal(report.at20Heading(6307, groups), 'At 20K, 6:03 behind the typical finish with a sustained slowdown.', 'the lesson heading');
+  assert.equal(report.at20Heading(5980, groups), null, 'under a minute sooner: the old heading');
+  assert.equal(report.at20Heading(6307, [g('held', 6380, 12740), g('slowdown', 5944, 12900)]), null, 'groups that finished apart: the old heading');
+  assert.equal(report.at20Heading(6307, [g('all', 6300, 12740)]), null, 'no slowdown group: the old heading');
+  ok(4);
 }
 
+assert.ok(sameVerdict >= 20, 'too few races compared between the split check and the report');
 console.log(`Race report checks passed (${checks}, ${((Date.now() - started) / 1000).toFixed(1)} s): link forms (typed with its comparison group, from a record with s, course and via only), the same window, groups, pacing type and opening group as the split check on ${compared} published windows across every course and recorded gender (${unpublished} unpublished ones say so), every data block with its finishes and cohort, no group under 100 finishes, no "you", rank, percentile or record in the card or the image, no definition, citation or method line (the term and the badges link to /methodology), and the units shown.`);

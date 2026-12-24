@@ -3,13 +3,15 @@ import { readInsight } from '@/lib/insights-server';
 import { STORIES } from '@/lib/stories';
 import { getNugget, plain, sentenceOf } from '@/lib/nuggets';
 import { evenestType, sectionName } from '@/lib/nuggets/stories';
-import { count, matLabel, pct } from '@/lib/nuggets/format';
+import { count, countWord, matLabel, pct } from '@/lib/nuggets/format';
 import DotStrip from '@/components/viz/DotStrip';
 import Ruler from '@/components/viz/Ruler';
 import Values from '@/components/ui/Values';
+import { UnitLink as Link } from '@/components/UnitsProvider';
 import NameThatCourse, { type Round } from '../NameThatCourse.client';
 import Fingerprints from '../charts/Fingerprints';
 import { Beat, Moved, Say, StoryHero, StoryPage } from '../StoryPage';
+import { byRace, shortRace } from '@/lib/race-names';
 
 const PATH = '/stories/courses';
 const MID = [2.5, 7.5, 12.5, 17.5, 22.5, 27.5, 32.5, 37.5, 41.1];
@@ -30,7 +32,7 @@ function rounds(data: Courses): Round[] {
   return cities.map((city) => {
     const e = id.editions.filter((x) => x.city === city).reduce((a, b) => (b.n > a.n ? b : a));
     const near = [...shapes.entries()].filter(([c]) => c !== city && c !== e.predicted).sort((a, b) => dist(a[1], e.signature) - dist(b[1], e.signature)).map(([c]) => c);
-    const options = [...new Set([city, e.predicted, ...near])].slice(0, 3).sort((a, b) => a.localeCompare(b, 'en'));
+    const options = [...new Set([city, e.predicted, ...near])].slice(0, 3).sort(byRace);
     return { year: e.year, answer: city, model: e.predicted, options, signature: e.signature };
   });
 }
@@ -67,14 +69,14 @@ export default function CoursesBody() {
     <StoryPage path={PATH} numbers={[
       <Values key="cs-fingerprint" bare id="cs-fingerprint" caption="Section pace against the course's own average" count={shaped.length}
         columns={[{ key: 'c', label: 'Course', text: true }, ...data.sections.map((s, i) => ({ key: `s${i}`, label: sectionName(s) }))]}
-        rows={[['Typical course', ...data.typical_curve.map(signed)], ...shaped.map((c) => [c.city, ...c.curve!.map(signed)])]} reading={0} />,
+        rows={[['Typical course', ...data.typical_curve.map(signed)], ...shaped.map((c) => [shortRace(c.city), ...c.curve!.map(signed)])]} reading={0} />,
       <Values key="cs-steady" bare id="cs-steady" caption={`${evenName}s as a share of finishes, by course`}
         columns={[{ key: 'c', label: 'Course', text: true }, { key: 's', label: `${evenName}s` }, { key: 'n', label: 'Finishes' }]}
-        rows={[...big].sort((a, b) => a.shares[even] - b.shares[even]).map((c) => [c.city, pct(c.shares[even]), count(c.finishes)])} />,
+        rows={[...big].sort((a, b) => a.shares[even] - b.shares[even]).map((c) => [shortRace(c.city), pct(c.shares[even]), count(c.finishes)])} />,
     ]}>
       {/* The figure and its key say the finding; the ruler sets it against chance, as a share (so the identification
           set's course count never shows beside the shape cohort's). A failed guard shows the plain sentence instead. */}
-      <StoryHero path={PATH} title={story.heading ?? story.title} stacked
+      <StoryHero path={PATH} title={story.heading ?? story.title}
         figure={named.figure ? { ...named.figure } : undefined} unitLine={named.guard ? named.key : undefined} fallback={!named.guard}
         sentence={named.guard ? undefined : <Say nugget={named} />}
         instrument={named.guard ? (
@@ -87,7 +89,7 @@ export default function CoursesBody() {
       <Beat id="fingerprint" track="chapter-1" label="The fingerprint" title={slowest} dek="Courses with a pacing shape, each against its own average pace.">
         <Fingerprints x={MID} xDomain={[0, 42.195]} typical={data.typical_curve} common={common >= 0 ? common : typicalSlow}
           commonLabel={slowest.guard ? `${sectionName(String(slowest.values.section))} · ${count(Number(slowest.values.k))} courses` : sectionName(data.sections[typicalSlow])}
-          courses={shaped.map((c) => ({ id: c.city, label: c.city, curve: c.curve! }))}
+          courses={shaped.map((c) => ({ id: c.city, label: shortRace(c.city), curve: c.curve! }))}
           xTicks={[0, 10, 20, 30, 42.195].map((km) => ({ value: km, label: km ? (km > 42 ? 'Finish' : matLabel(km)) : 'Start' }))}
           label={`Section pace against each course's own average, for ${shaped.length} courses, with each course's slowest 5K marked. ${plain(sentenceOf(slowest))}`} />
       </Beat>
@@ -99,8 +101,9 @@ export default function CoursesBody() {
         </Beat>
       ) : null}
 
-      <Beat id="steadiness" track="chapter-3" label="How steady" title={steady} aliases={['matched', 'hills']}>
-        <DotStrip items={big.map((c) => ({ id: c.city, label: c.city, value: c.shares[even], display: pct(c.shares[even]), detail: count(c.finishes) }))}
+      <Beat id="steadiness" track="chapter-3" label="How steady" title={steady} aliases={['matched', 'hills']}
+        dek={<>The most even of the <Link href="/stories/pacing-types" className="term-link">{countWord(types.archetypes.length)} pacing types</Link>.</>}>
+        <DotStrip items={big.map((c) => ({ id: c.city, label: shortRace(c.city), value: c.shares[even], display: pct(c.shares[even]), detail: count(c.finishes) }))}
           domain={[sLo, sHi]} ticks={Array.from({ length: Math.round((sHi - sLo) * 10) + 1 }, (_, i) => sLo + i / 10).map((v) => ({ value: v, label: pct(v) }))}
           readoutKey="Finishes" mdScale={1.4}
           label={`${evenName}s as a share of each course's finishes, ${big.length} courses with 10,000 or more finishes and three or more editions; tap a dot to read it`} />

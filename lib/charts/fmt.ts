@@ -20,8 +20,10 @@ export function fmt(v: number, f: Fmt, units: UnitSystem = 'mi'): string {
     case 'dmins': { const m = Math.round(v / 60); return `${signed(String(Math.abs(m)), m)} min`; }
     case 'share': return `${Math.round(v * 100)}%`;
     case 'share1': return v === 0 ? '0%' : `${(v * 100).toFixed(1)}%`;
+    case 'share2': return `${(v * 100).toFixed(2)}%`;
     case 'dpct': { const p = Math.round(v * 100); return `${signed(String(Math.abs(p)), p)}%`; }
     case 'dpts': { const p = Math.round(v * 100) || 0; return `${signed(String(Math.abs(p)), p)} ${Math.abs(p) === 1 ? 'pt' : 'pts'}`; }
+    case 'dpts1': { const p = Number((v * 100).toFixed(1)); return `${signed(Math.abs(p).toFixed(1), p)} pts`; }
     case 'dpct1': { const p = Number((v * 100).toFixed(1)); return `${signed(Math.abs(p).toFixed(1), p)}%`; }
     case 'count': return count(v);
     case 'ratio': return `${v.toFixed(1)}×`;
@@ -34,6 +36,8 @@ export function fmt(v: number, f: Fmt, units: UnitSystem = 'mi'): string {
     case 'pace': return pace(v, units, false);
     case 'temp': return temp(v, units);
     case 'dtemp': { const t = tempGap(Math.abs(v), units); return v > 0 ? `+${t}` : v < 0 ? `${MINUS}${t}` : t; }
+    case 'tspan': return tempGap(v, units);
+    case 'tspan1': return tempGap(v, units, units === 'km' ? 1 : 0);
     case 'elev': { const e = Math.round(elevationValue(v, units)) || 0; return `${e < 0 ? MINUS : ''}${count(Math.abs(e))} ${units === 'mi' ? 'ft' : 'm'}`; }
   }
 }
@@ -57,7 +61,7 @@ export function ticksFor(min: number, max: number, f: Fmt, count = 4, units: Uni
     const step = [5, 10, 15, 30, 60, 120].find((s) => s >= raw) ?? 120;
     return range(min * k, max * k, step).map((v) => v / k);
   }
-  if (f === 'temp' || f === 'dtemp') {
+  if (f === 'temp' || f === 'dtemp' || f === 'tspan' || f === 'tspan1') {
     const toU = (c: number) => (units === 'mi' ? (f === 'temp' ? c * 1.8 + 32 : c * 1.8) : c);
     const fromU = (u: number) => (units === 'mi' ? (f === 'temp' ? (u - 32) / 1.8 : u / 1.8) : u);
     return nice(toU(min), toU(max), count).map(fromU);
@@ -83,3 +87,6 @@ function nice(min: number, max: number, count: number): number[] {
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? 10 * mag;
   return range(min, max, step);
 }
+
+/** How many races a list in words names ("New York, Austin and Paris" is three): a headline says the count, the chart's method names them. */
+export const raceCount = (names: string | number) => { const n = String(names).split(/, | and /).filter(Boolean).length; return ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n); };

@@ -1,4 +1,5 @@
 import type { ChartText } from '../types';
+import { shareText } from '../share';
 import { pct, time } from '@/lib/nuggets/format';
 
 const n = (v: number | string) => Number(v);
@@ -8,10 +9,10 @@ const hm = (s: number | string) => time(n(s), 'h:mm');
 /** The words of the Top 100 charts' pacing batch one. */
 export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
   'even-pace-1-in-13': {
-    title: 'Even pace is rare, and rarer in slower finishes',
+    title: 'Even pace is rarer in slower finishes',
     takeaway: (v) => ({
       guard: n(v.share) < 0.12 && n(v.sub3) > 3 * n(v.share) && n(v.slow) < n(v.share) && n(v.n_slow) >= 100,
-      headline: `*${pct(n(v.sub3), 1)}* of finishes under 3:00 kept every 5K within ${pct(n(v.tol))} of their average pace; ${pct(n(v.share), 1)} of all finishes did, ${pct(n(v.slow), 1)} at 6:00+.`,
+      headline: `*${shareText(n(v.sub3))}* of finishes under 3:00 kept every 5K within ${pct(n(v.tol))} of their average pace; ${pct(n(v.share), 1)} of all finishes did, ${pct(n(v.slow), 1)} at 6:00+.`,
       fallback: 'Finishes that kept every 5K near their average pace, by finish time.',
     }),
   },
@@ -19,7 +20,7 @@ export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
     title: 'Same 20K split, very different finishes',
     takeaway: (v) => ({
       guard: n(v.gap) > 600 && n(v.fast_n) >= 100 && n(v.even_n) >= 100,
-      headline: `Of finishes through 20K in ${hm(v.t20_lo)}–${hm(v.t20_hi)}, those who ran 0–5K ${pct(n(v.cut))}+ quicker than 5–20K pace finished a median *${mins(v.gap)} later* than steady starts.`,
+      headline: `Through 20K in ${hm(v.t20_lo)}–${hm(v.t20_hi)}, finishes that ran the first 5K ${pct(n(v.cut))}+ quicker came in a median *${mins(v.gap)} later* than steady starts.`,
       fallback: 'Finish times by first-5K pace, at the same 20K split.',
     }),
   },
@@ -27,7 +28,7 @@ export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
     title: 'Few finishes ran the second 20K quicker',
     takeaway: (v) => ({
       guard: n(v.all) < 0.15 && n(v.sub3) > n(v.all) && n(v.all) > n(v.slow),
-      headline: `Only *${pct(n(v.all), 1)}* of finishes ran 20–40K quicker than 0–20K; of finishes under 3:00, ${pct(n(v.sub3), 1)} did.`,
+      headline: `Only *${pct(n(v.all), 1)}* of finishes ran the second 20K quicker than the first.`,
       fallback: 'Finishes whose 20–40K took less time than 0–20K, by finish time.',
     }),
   },
@@ -35,12 +36,12 @@ export const CHARTS_PACING_1_TEXT: Record<string, ChartText> = {
     title: 'Two ways to run 3:59',
     takeaway: (v) => ({
       guard: n(v.early_min) >= 0.08 && n(v.early_max) <= 0.12 && n(v.rest_max) < n(v.tol) && n(v.n_slow) >= 100 && n(v.n_rest) >= 100,
-      headline: `Finishes of 3:59 with a sustained slowdown ran their first 15K about *${pct(n(v.early))} quicker* than their own average pace; the rest stayed within ${pct(n(v.tol))}.`,
+      headline: `3:59 finishes with a sustained slowdown ran their first 15K about *${pct(n(v.early))} quicker* than their own average pace.`,
       fallback: 'Section paces of 3:59 finishes, with and without a sustained slowdown.',
     }),
   },
   'slowed-in-every-5k': {
-    title: 'A third of finishes slowed every 5K after 20K',
+    title: 'A third slowed in every 5K after 20K',
     takeaway: (v) => ({
       guard: n(v.share) > 0.29 && n(v.share) < 0.37 && n(v.peak) > n(v.share) && n(v.peak_hi) < 30000
         && n(v.sub3) < n(v.peak) && n(v.slow6) < n(v.peak),

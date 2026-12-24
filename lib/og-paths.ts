@@ -4,6 +4,8 @@
  *
  * Most specific first:
  *   /stories/<slug>, /tools/<slug>, /courses/<slug>   their own card, public/og/<section>/<slug>.png
+ *   /charts/<n>                                       its own card, public/og/charts/<n>.png: its share card, or its
+ *                                                     neutral title while its takeaway is withdrawn
  *   /tools/<slug>/<more>                              its own card, public/og/tools/<slug>/<more>.png (the goal pages
  *                                                     /tools/marathon-pace/<goal>, the race pages /tools/qualifying/<race>),
  *                                                     else the parent tool's card, public/og/tools/<slug>.png
@@ -11,11 +13,13 @@
  *   /charts
  *   and every page below them                         also used by analysis and pack pages
  *   /<page> outside those sections                    its own card when it has one, public/og/pages/<page>.png
- *                                                     (/finish-times, /research)
+ *                                                     (/finish-times, /research, /half)
  *   anything else                                     public/og/default.png
  *
- * The cards are rendered by scripts/build-og-images.cjs (1200x630 PNG, words only); its card list says which pages
- * have their own card. scripts/verify-seo.cjs checks every og:image in the build exists and is 1200x630, and warns
+ * The cards are rendered by scripts/build-og-images.cjs (1200x630 PNG: a name or sentence in the share cards' frame), and the cards of the charts, the
+ * stories, the course pages and, since December 22, 2026, every other page with a guarded reading by
+ * scripts/build-chart-cards.cjs (the site-ten share cards: a figure, its sentence and the page's drawing;
+ * lib/share-card.ts, lib/share-pages.ts); their card lists say which pages have their own card. scripts/verify-seo.cjs checks every og:image in the build exists and is 1200x630, and warns
  * when a page uses a fallback although the script makes a more specific card for it. See docs/SEO.md.
  */
 import fs from 'node:fs';
@@ -24,7 +28,7 @@ import path from 'node:path';
 export const DEFAULT_OG_IMAGE = '/og/default.png';
 
 /** Sections whose pages each have their own card. */
-const PAGE_CARD_SECTIONS: ReadonlySet<string> = new Set(['stories', 'tools', 'courses']);
+const PAGE_CARD_SECTIONS: ReadonlySet<string> = new Set(['stories', 'tools', 'courses', 'charts']);
 
 /** Sections with a section card; every page below them falls back to it. */
 const SECTION_CARDS: Readonly<Record<string, string>> = {

@@ -44,7 +44,13 @@ const { finishesM } = require(path.join(ROOT, 'lib/seo.tsx'));
 const { ogImageCandidates } = require(path.join(ROOT, 'lib/og-paths.ts'));
 // The cards scripts/build-og-images.cjs makes (no browser needed), as image paths: /og/tools/qualifying/boston.png.
 const { plannedCards, cardStamp, sectionLabel } = require(path.join(ROOT, 'scripts/build-og-images.cjs'));
-const PLANNED_CARDS = new Set(plannedCards().map((file) => `/og/${file}`));
+// …and the share cards scripts/build-chart-cards.cjs makes for the charts, the stories and the course pages (lib/share-card.ts).
+const { plannedShareCards, shareKit } = require(path.join(ROOT, 'scripts/share/planned.cjs'));
+// Each chart, story and course page with its share card's model (lib/share-card.ts), or null while the card is withdrawn.
+// The half and pages sets (December 22, 2026) carry link images for pages whose rows are checked on their own terms.
+const SHARE_PAGES = new Map(['charts', 'stories', 'courses'].map((name) => shareKit().sets[name]).flatMap((set) => set.all().map((it) => [`/${set.name}/${it.id}`, it.card])));
+const WORDS_CARDS = new Set(plannedCards().map((file) => `/og/${file}`));
+const PLANNED_CARDS = new Set([...WORDS_CARDS, ...plannedShareCards().filter((file) => file.startsWith('/og/'))]);
 const { SITE_URL, NOINDEX, FORWARD_ONLY, ROBOTS_DISALLOW } = routes;
 const MOVED_PAGES = routes.movedPages();
 const MOVED_TEXT = 'This page has moved';
@@ -63,6 +69,7 @@ const CHECKS = {
   'moved-links': 'No page links a moved address: every link goes straight to where the page moved',
   'social-tags': 'Indexable pages have og:title, og:description, og:image, twitter:card, and og:url equal to the canonical',
   'og-image': 'Every og:image and twitter:image is a file in the export, on the production host, 1200x630',
+  'share-card': 'Every chart, story and page under /courses ends on the share row, and /half has one under its opening figure; while its reading holds, its og:image and twitter:image are its own share card (1200x630) and "Save image" links the card it saves (the 1080x1350 portrait where it has one), both in the export; a page whose card is withdrawn links no image to save and uses no share card',
   duplicates: 'Indexable pages have unique titles and descriptions',
   sitemap: 'sitemap.xml parses, lists exactly the indexable self-canonical pages (sitemapEntries()), with honest lastmod dates',
   'robots-txt': 'robots.txt names the sitemap and blocks only the runner-name folders, in every group (a crawler obeys only the group that names it)',
@@ -78,7 +85,7 @@ const CHECKS = {
   orphans: 'Every story and analysis page is linked from /research, and every other sitemap page from at least one other page',
   'hub-counts': 'A hub whose line counts its pages ("Ten stories, one finding each.") lists that many and says the same count in its meta description and og:description; the count in the title and descriptions of /analyses and in the label of its share card (the PNG\'s stamp) is the number of analyses it lists',
   'course-elevation': 'A course page names elevation in its title, description and their og/twitter copies exactly when it prints the route\'s climb; the title and descriptions of /courses count the rows it lists and the rows that print a climb, and a row prints a climb exactly when its course page does',
-  'home-form': "The home page's course list (#home-plan-course) has the planner's options (#plan-course), values and names in the same order",
+  'home-form': "The home page's course list (#home-plan-course) has the planner's options (#plan-course), values, names and groups in the same order",
   'title-brand': 'Every title ends " | Pace Notes", or names the brand itself, unless the suffix would take it past 60 characters (one rule for every page: courseTitle() and docs/SEO.md)',
   headers: 'vercel.json sends every address Referrer-Policy strict-origin, X-Content-Type-Options nosniff and the Permissions-Policy of scripts/lib/headers.cjs, which turns off only features no file in app/, components/ or lib/ uses and never clipboard-write or web-share',
   'methods-anchors': 'Every /methodology#<id> link (in the exported HTML, and as a literal in app/, components/ or lib/) and every #<id> link on /methodology names an element id on /methodology',
@@ -510,6 +517,73 @@ for (const page of pages) {
     if (size.error) fail('og-image', where, `${url.pathname} ${size.error}`);
     else if (size.width !== 1200 || size.height !== 630) fail('og-image', where, `${url.pathname} is ${size.width}x${size.height}, not 1200x630`);
   }
+  // The share row and the page's own card (the site-ten spec, section 6).
+  // 2026-12-22: the research pages with no card of their own share from the same one row, under the opening figure.
+  if (/^\/(finish-times|slowdown)$/.test(page.path) && !SHARE_PAGES.has(page.path)) {
+    const rows = (page.html.match(/data-share-row/g) || []).length;
+    if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
+  }
+  if (SHARE_PAGES.has(page.path) && !page.notFound) {
+    const card = SHARE_PAGES.get(page.path);
+    const rows = (page.html.match(/data-share-row/g) || []).length;
+    if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
+    // 2026-12-22, review round 3: one share row everywhere, so a chart's "Save image" is the same share-verb as a story's
+    // and a course's (for a few hours of the day it was a frame-act in the table's row, in another order and form).
+    const saves = [...page.html.matchAll(/<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '');
+    const used = images.map((image) => { try { return new URL(image).pathname; } catch { return image; } });
+    if (card) {
+      for (const key of ['og:image', 'twitter:image']) {
+        const value = (page.social[key] || [])[0];
+        const at = (() => { try { return new URL(value).pathname; } catch { return value || 'missing'; } })();
+        if (at !== card.wide) fail('share-card', where, `${key} is ${at}, not its share card ${card.wide}`);
+      }
+      const save = card.tall ?? card.wide;
+      if (saves.length !== 1 || saves[0] !== save) fail('share-card', where, `"Save image" links ${saves.join(', ') || 'nothing'}, not ${save}`);
+      const size = imageSize(path.join(OUT, save));
+      const [w, h] = card.tall ? [1080, 1350] : [1200, 630];
+      if (size.error) fail('share-card', where, `${save} ${size.error}`);
+      else if (size.width !== w || size.height !== h) fail('share-card', where, `${save} is ${size.width}x${size.height}, not ${w}x${h}`);
+      // Reversed on December 22, 2026: the page showed its card as a picture over the row, a smaller second copy of the
+      // reading above it. The card is the link's image and what "Save image" hands over, never a picture on the page.
+      if (page.html.includes(`src="${card.wide}"`)) fail('share-card', where, `shows its card ${card.wide} as a picture on the page`);
+    } else {
+      if (saves.length) fail('share-card', where, `its share card is withdrawn, but "Save image" links ${saves.join(', ')}`);
+      if (page.html.includes('class="share-card"')) fail('share-card', where, 'its share card is withdrawn, but the page shows a card over the share row');
+      // A withdrawn chart's image is its own title-only card (December 22, 2026; it was the section's card): one this
+      // repository's words-only script draws, never a share card left behind with the reading.
+      for (const at of used) if (at.startsWith('/og/charts/') && !WORDS_CARDS.has(at)) fail('share-card', where, `its share card is withdrawn, but its image is ${at}`);
+    }
+  }
+  // Every other page under /courses (a course that lists its editions, a results page) has no card and still has
+  // the share row, with no image to save (December 19, 2026: 37 of 63 course pages had no way to send the page).
+  else if (/^\/courses\/[^/]+$/.test(page.path) && !page.notFound && page.html.includes('class="course-page')) {
+    const rows = (page.html.match(/data-share-row/g) || []).length;
+    if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
+    if (/<a class="share-verb/.test(page.html) || page.html.includes('class="share-card"')) fail('share-card', where, 'has no share card, but its share row shows or saves an image');
+  }
+  // /half shares from its opening figure, once, and saves that figure's own card while it is drawn (2026-12-22, round 3).
+  else if (page.path === '/half' && !page.notFound) {
+    const rows = (page.html.match(/data-share-row/g) || []).length;
+    if (rows !== 1) fail('share-card', where, `has ${rows} share rows, not one`);
+    const want = fs.existsSync(path.join(OUT, 'charts/cards/half-under-2.png')) ? '/charts/cards/half-under-2.png' : '';
+    const saves = [...page.html.matchAll(/<a class="share-verb[^"]*"[^>]*>/g)].map((m) => attributes(m[0]).href ?? '').join(', ');
+    if (saves !== want) fail('share-card', where, `"Save image" links ${saves || 'nothing'}, not ${want || 'nothing'}`);
+  }
+  // 2026-12-23, review round 5: a course page is shared from the first line of its night panel, beside the way back
+  // (CourseBack), on all three templates. In round 4 the row had to stand directly under the panel, on the paper, where it
+  // read as a second row of tabs; before that it was 5,000 px down.
+  if (/^\/courses\/[^/]+$/.test(page.path) && !page.notFound && page.html.includes('class="course-page')) {
+    const top = /<section class="[^"]*\bcourse-top\b[^"]*"[\s\S]*?<\/section>/.exec(page.html)?.[0] ?? '';
+    if (!/<div class="course-back-row"><a class="course-back" href="\/courses">[\s\S]*?<\/a><div [^>]*class="share"[\s\S]*?data-share-row[\s\S]*?<h1\b/.test(top)) fail('share-card', where, 'its share row does not stand beside the way back, in the opening panel');
+  }
+  // The row to the tables at a page's foot says how many there are, in the words of the fold it opens (2026-12-23).
+  const jump = /<a class="frame-act" href="#tables">(.*?)<svg/.exec(page.html);
+  const fold = /<details class="values all-numbers[^"]*"[^>]*><summary><span>(.*?)<\/span><span class="values-glyph"/.exec(page.html);
+  if (jump) {
+    const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!fold) fail('share-card', where, 'its "Table" row leads to no fold of tables');
+    else if (words(jump[1]) !== words(fold[1])) fail('share-card', where, `its table row reads "${words(jump[1])}" and the fold at its foot "${words(fold[1])}"`);
+  } else if (fold && /class="page-acts"/.test(page.html) && !/^\/analyses\//.test(page.path)) fail('share-card', where, 'folds its tables at its foot, but the row under its figure does not lead there');
   for (const [key, want] of [['og:image:width', '1200'], ['og:image:height', '630']]) {
     for (const value of page.social[key] || []) if (value !== want) fail('og-image', where, `${key} is ${value}, not ${want}`);
   }
@@ -865,7 +939,8 @@ function analysesCountProblems({ rows, title, descriptions, card }) {
   for (const hub of ['/stories', '/analyses', '/tools']) {
     const page = byPath.get(hub);
     if (!page) continue;
-    const dek = /<p class="contents-dek">([\s\S]*?)<\/p>/.exec(page.html);
+    // 2026-12-19: the index pages share one head; the line that counts the pages is its dek (`index-dek`).
+    const dek = /<p class="(?:contents-dek|index-dek)">([\s\S]*?)<\/p>/.exec(page.html);
     const first = dek ? textOf(dek[1]).trim().split(/\s+/)[0].toLowerCase() : '';
     const n = WORDS.indexOf(first);
     if (n < 0) continue;
@@ -877,7 +952,7 @@ function analysesCountProblems({ rows, title, descriptions, card }) {
       if (WORDS.includes(said) && said !== first) fail('hub-counts', hub, `its ${label} opens on "${said}", its line on "${first}"`);
     }
   }
-  if (!counted) fail('hub-counts', '/stories', 'no hub line with a count was found (the check reads <p class="contents-dek">)');
+  if (!counted) fail('hub-counts', '/stories', 'no hub line with a count was found (the check reads <p class="index-dek">)');
 })();
 
 // ---------- Article markup ----------
@@ -1197,14 +1272,15 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 (function checkHomeForm() {
   const options = (pagePath, id) => {
     const select = (byPath.get(pagePath)?.html ?? '').match(new RegExp(`<select\\b[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)</select>`, 'i'));
-    return select ? [...select[1].matchAll(/<option\b([^>]*)>([\s\S]*?)<\/option>/gi)].map((m) => `${attributes(`<option${m[1]}>`).value ?? ''}=${textOf(m[2])}`) : null;
+    // Each group's name is read with the options, in its place (2026-12-23: both lists group the courses by what the paces do there).
+    return select ? [...select[1].matchAll(/<optgroup\b([^>]*)>|<option\b([^>]*)>([\s\S]*?)<\/option>/gi)].map((m) => m[3] === undefined ? `[${attributes(`<optgroup${m[1]}>`).label ?? ''}]` : `${attributes(`<option${m[2]}>`).value ?? ''}=${textOf(m[3])}`) : null;
   };
   const home = options('/', 'home-plan-course');
   const planner = options('/tools/plan', 'plan-course');
   if (!home || !planner) fail('home-form', home ? '/tools/plan' : '/', `no ${home ? '#plan-course' : '#home-plan-course'} select in the export`);
   else if (home.length < 2 || JSON.stringify(home) !== JSON.stringify(planner)) {
     const only = (a, b) => a.filter((option) => !b.includes(option));
-    fail('home-form', '/', `the course list differs from the planner's (home only: ${only(home, planner).join(', ') || 'none'}; planner only: ${only(planner, home).join(', ') || 'none'}; ${home.length} and ${planner.length} options)`);
+    fail('home-form', '/', `the course list differs from the planner's (home only: ${only(home, planner).join(', ') || 'none'}; planner only: ${only(planner, home).join(', ') || 'none'}; ${home.length} and ${planner.length} options and group names)`);
   }
 })();
 

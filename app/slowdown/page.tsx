@@ -1,9 +1,10 @@
 import Reading from '@/components/ui/Reading';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
-import Values, { AllNumbers } from '@/components/ui/Values';
-import ShareBar from '@/components/viz/ShareBar';
+import Values, { AllNumbers, tablesNote } from '@/components/ui/Values';
+import ShareBar, { type ShareSegment } from '@/components/viz/ShareBar';
 import ChapterRail from '@/components/ChapterRail';
 import ChapterEnd from '@/components/ChapterEnd';
+import PageActions from '@/components/share/PageActions';
 import Columns from '@/components/viz/Columns';
 import { Beat, Say } from '@/components/analysis/Shell';
 import { getStudyEvidence } from '@/lib/research-data';
@@ -42,9 +43,9 @@ export default function Page() {
   const rows = study?.timing.charts[0]?.rows ?? [];
   const total = rows.reduce((s, r) => s + Number(r.episodes ?? 0), 0) || 1;
   const late = rows.filter((r) => Number(r.label) >= 30).reduce((s, r) => s + Number(r.episodes ?? 0), 0);
-  const segments = [
-    // Ordinal 2 then 3: ordinal 1 is under 3:1 on paper and on night.
-    ...rows.filter((r) => Number(r.label) < 30).map((r, i) => ({ id: String(r.label), label: sectionLabel(Number(r.label), Number(r.label) + 5), share: Number(r.episodes) / total, display: pct(Number(r.episodes) / total), tone: (i ? 3 : 2) as 2 | 3 })),
+  // The two earlier sections are context, in one quiet tone, each named under its own segment.
+  const segments: ShareSegment[] = [
+    ...rows.filter((r) => Number(r.label) < 30).map((r) => ({ id: String(r.label), label: sectionLabel(Number(r.label), Number(r.label) + 5), share: Number(r.episodes) / total, display: pct(Number(r.episodes) / total), tone: 'quiet' as const })),
     // The big figure states this share, so the orange segment is named in place without it ("30K or later"): the reading
     // is on the bar, not carried across from the figure.
     { id: 'late', label: '30K or later', share: late / total, display: '', tone: 'signal' as const },
@@ -60,6 +61,10 @@ export default function Page() {
   // contents print, never typed here; until November 9, 2026 this page carried no structured data.
   const place = placeOf(PATH);
   const name = place && 'page' in place ? place.page.title : null;
+  const tables = [
+    first ? <Values key="history" bare id="sd-history" caption="Sustained slowdown by earlier recorded best" columns={[{ key: 'b', label: 'Earlier best', text: true }, { key: 's', label: 'Sustained slowdown' }, { key: 'n', label: 'Finishes' }]}
+      rows={bands.map((r) => [bestLabel(String(r.label)), pct(Number(r.value) / 100), count(Number(r.n_value))])} /> : null,
+  ];
   return (
     <>
     {/* Before the page's root, as on the analyses (app/analyses/[slug]/page.tsx), so the rail's layout is unchanged. */}
@@ -67,27 +72,25 @@ export default function Page() {
     <div className="analysis-page slowdown-page with-rail" {...readingAttrs(PATH)}>
       <ChapterRail path={PATH} />
       <article className="analysis-flow">
-        <section className="analysis-hero" id="answer" data-track-section="hero" data-beat="Where it began">
+        <section className="analysis-hero" id="answer" data-track-section="hero">
           <Reading crumbs={<ChapterCrumbs path={PATH} />} title={<Say nugget={title} />} titleSize="title"
             dek={Number.isFinite(rate) ? `${capitalize(approxWords(rate, 'finishes'))} had one.` : 'Where sustained slowdowns began.'}
             figure={onset.figure ? { ...onset.figure } : undefined}
             unitLine={<>of the {count(total)} <Link href={onset.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdowns</Link></>}
-            instrument={<ShareBar segments={segments} inside={false} label={barLabel} />} />
+            instrument={<ShareBar segments={segments} labels="each" title="Where they began, share of all sustained slowdowns" label={barLabel} />} />
+          <PageActions path={PATH} title="Sustained slowdown in the marathon" tables={tablesNote(tables)} />
         </section>
         {first ? (
           <Beat id="history" track="chapter-1" label="Earlier best" title={history}>
             {/* The accent is the H2's: the slowest band's share, the end the gradient rises to. */}
-            <Columns items={bands.map((r, i) => ({ id: String(i), label: bestLabel(String(r.label)), value: Number(r.value), display: pct(Number(r.value) / 100), tone: i === bands.length - 1 ? 'signal' : 'ink' }))}
-              max={Math.ceil(Math.max(...bands.map((r) => Number(r.value))) / 10) * 10 + 5}
+            <Columns items={bands.map((r, i) => ({ id: String(i), label: bestLabel(String(r.label)), value: Number(r.value), display: pct(Number(r.value) / 100), tone: i === bands.length - 1 ? 'signal' : 'quiet' }))}
+              axisTitle="Share with a sustained slowdown, by earlier best"
               label={`Sustained slowdown by earlier recorded best: ${bands.map((r) => `${r.label} ${pct(Number(r.value) / 100)}`).join(', ')}`} />
           </Beat>
         ) : null}
         {/* The page's tables in one row at its foot, as on every story and course page. */}
-        <AllNumbers tables={[
-          first ? <Values key="history" bare id="sd-history" caption="Sustained slowdown by earlier recorded best" columns={[{ key: 'b', label: 'Earlier best', text: true }, { key: 's', label: 'Sustained slowdown' }, { key: 'n', label: 'Finishes' }]}
-            rows={bands.map((r) => [bestLabel(String(r.label)), pct(Number(r.value) / 100), count(Number(r.n_value))])} /> : null,
-        ]} className="story-numbers" how={howWeKnowOf(PATH) ?? undefined} />
-        <ChapterEnd path={PATH} readingOf={settledReadingOf} how={!first} />
+        <AllNumbers tables={tables} className="story-numbers" how={howWeKnowOf(PATH) ?? undefined} />
+        <ChapterEnd path={PATH} readingOf={settledReadingOf} />
       </article>
     </div>
     </>

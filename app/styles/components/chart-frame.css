@@ -9,8 +9,6 @@
 .viz-frame {
   --plot-h: 200px;
   --plot-h-md: 260px;
-  --type: currentColor;
-  --type-night: currentColor;
   container-type: inline-size;
   position: relative;
   margin: 0;
@@ -18,25 +16,35 @@
   color: var(--ink);
 }
 
+/* A few columns keep to a width they fill (components/viz/Columns.tsx sets it). */
+.viz-frame.columns { max-width: var(--columns-w, var(--measure-figure)); }
+
 /* ---------- Lens, readout ---------- */
 .viz-frame .viz-lens { margin-bottom: var(--s-4); }
 /* A lens wider than a zoomed-in screen scrolls sideways rather than widening the page. */
 .viz-frame .viz-lens-control { display: block; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .viz-frame .viz-lens-control::-webkit-scrollbar { display: none; }
 .viz-frame .readout {
-  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-start; gap: var(--s-3) var(--s-6);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-4); align-items: end;
   min-height: 64px; padding-bottom: var(--s-3); margin-bottom: var(--figure-gap); border-bottom: 1px solid var(--rule);
 }
-.viz-frame .readout-main { display: grid; gap: 4px; min-width: 0; }
-.viz-frame .readout-key { font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
-.viz-frame .readout-value { font-size: var(--t-readout); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.viz-frame .readout-text { display: contents; }
+.viz-frame .readout-key { grid-column: 1 / -1; margin-bottom: 4px; font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); }
+.viz-frame .readout-figure { grid-column: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.viz-frame .readout-value { font-family: var(--figure); font-size: 2.5rem; font-weight: 660; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap; }
+/* A value too long for the figure beside the steppers ("+1.2 min per °F") keeps the earlier readout size. */
+.viz-frame .readout-value.is-long { font-size: var(--t-readout); line-height: 1.05; letter-spacing: -.02em; }
 .viz-frame .readout-value.is-signal { color: var(--signal-ink); }
-.viz-frame .readout-side { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); min-width: 0; margin: 0; }
-.viz-frame .readout-side div { display: grid; gap: 4px; }
-.viz-frame .readout-side dt { font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-3); white-space: nowrap; }
-.viz-frame .readout-side dd { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
-/* On a zoomed-in screen a long side label or value ("+1.2 min per °F") wraps rather than widening the page. */
-@container (max-width: 239.98px) { .viz-frame .readout-side dt, .viz-frame .readout-value { white-space: normal; } }
+.viz-frame .readout-unit { font-size: .9375rem; line-height: 1.3; color: var(--ink-2); }
+/* The steppers (components/viz/Steppers.tsx; the site-ten spec, sections 0.5 and 4): two 48 px round buttons level with
+   the figure, whatever the comparison line under it does. */
+.viz-frame .readout > .readout-steps { grid-column: 2; grid-row: 2; }
+/* Two comparisons stand 16 px apart, each whole; where the second does not fit beside the first it takes a line of its own
+   (December 23, 2026: a space between them read as one run-on line). */
+.viz-frame .readout-cmp { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 6px; font-size: .9375rem; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--ink-2); text-wrap: pretty; }
+.viz-frame .readout-cmp b { font-weight: 650; color: var(--ink); }
+/* On a zoomed-in screen a long value ("+1.2 min per °F") wraps rather than widening the page. */
+@container (max-width: 239.98px) { .viz-frame .readout-value { white-space: normal; } .viz-frame .readout > .readout-steps { grid-column: 1; grid-row: auto; } }
 
 /* ---------- The plot ---------- */
 .viz-frame .viz-plot { position: relative; height: var(--plot-h); }
@@ -50,8 +58,10 @@
 .viz-frame .l-quiet { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5; stroke-linejoin: round; }
 .viz-frame .l-signal { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .viz-frame .l-dash { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 4 4; }
-.viz-frame .l-type { fill: none; stroke: var(--type); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.viz-frame .a-silhouette { fill: var(--fill-quiet); }
+/* The one context grey of bars and areas, --context (December 23, 2026: a histogram in a paler fill with a darker outline,
+   columns in the mark itself and chart bars in a tint of it were three greys): opaque, so no gridline shows through. The
+   scale, the printed values and the table carry the reading; a dot or a line, which has only itself, keeps --mark-quiet. */
+.viz-frame .a-silhouette { fill: var(--context); }
 .viz-frame .a-edge { fill: none; stroke: var(--mark-quiet); stroke-width: 1.5; stroke-linejoin: round; }
 /* A band's two strengths: --band-wash, and --band-wash-thin where it rests on few finishes (LineProfile band.faint), so a
    noisy edge stays quiet; a chart may set both (the half profile does, for contrast in dark mode). The stretch between
@@ -70,16 +80,16 @@
 /* Marks drawn as shapes */
 .viz-frame .m-quiet { fill: var(--fill-quiet); stroke: var(--mark-quiet); stroke-width: 1.5; }
 .viz-frame .m-context { fill: var(--mark-quiet); }
+.viz-frame rect.m-context, .viz-frame rect.m-quiet { fill: var(--context); stroke: none; }
 .viz-frame .m-ink { fill: var(--ink); }
 .viz-frame .m-signal { fill: var(--signal); }
 .viz-frame .histo-tower { stroke: var(--paper); stroke-width: 0; }
 .viz-frame .histo-tower.m-ink { stroke: var(--ink); stroke-width: 1.5; }
 .viz-frame .histo-tower.m-signal { stroke: var(--signal); stroke-width: 1.5; }
-.viz-frame .scrub.is-away .histo-tower.m-signal.is-reading { stroke: var(--ink); }
 .viz-frame .m-hollow { fill: var(--paper); stroke: var(--mark-quiet); stroke-width: 1.5; }
+.viz-frame .m-hollow-signal { fill: var(--paper); stroke: var(--signal); stroke-width: 2; }
 .viz-frame .m-hollow-ink { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 .viz-frame .m-ring { fill: none; stroke: var(--signal); stroke-width: 2; }
-.viz-frame .m-type { fill: var(--type); }
 .viz-frame circle.m-context, .viz-frame circle.m-ink, .viz-frame circle.m-signal { stroke: var(--paper); stroke-width: 2; }
 /* A scatter's dots sit on one knockout layer (Scatter's m-halo), so a cluster's dots never cut crescents into each other;
    on the course pages only until 2026-11-20, which left the story's halos unpainted (black rings round every dot). */
@@ -104,7 +114,7 @@
 .viz-frame .viz-label.is-sm { font-size: 13px; }
 .viz-frame .viz-label.is-signal { fill: var(--signal-ink); }
 .viz-frame .viz-label.is-quiet { fill: var(--ink-3); font-weight: 500; }
-/* A year with no edition in the data, at the foot of a year strip or edition line: a faint tick, read out when scrubbed. */
+/* A year with no reading, at the foot of a year strip (the Fast and slow years story): a faint tick. */
 .viz-frame .gap-tick { fill: var(--rule-strong); }
 /* A label that had to sit on a reference line breaks the line under it. */
 .viz-frame .viz-label.is-knockout { stroke-width: 8px; }
@@ -126,11 +136,15 @@
 .viz-frame .viz-key-mark.is-ring { background: none; box-shadow: inset 0 0 0 2px var(--signal); }
 .viz-frame .viz-key-mark.is-hollow { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--mark-quiet); }
 .viz-frame .viz-key-mark.is-square { border-radius: 2px; }
+.viz-frame .viz-key-mark.is-small { width: 6px; height: 6px; margin: calc((1.4em - 6px) / 2) 2px 0; background: var(--mark-quiet); box-shadow: none; }
+.viz-frame .viz-key-mark.is-stub { width: 9px; height: 2px; margin-top: calc((1.4em - 2px) / 2); border-radius: 1px; background: var(--mark-quiet); box-shadow: none; }
+.viz-frame .m-stub { fill: var(--mark-quiet); }
 .viz-frame .viz-key-mark.is-line, .viz-frame .viz-key-mark.is-dash { width: 18px; height: 2px; margin-top: calc((1.4em - 2px) / 2); border-radius: 1px; }
 .viz-frame .viz-key-mark.is-dash { height: 0; background: none; border-top: 1px dashed var(--ink-3); }
 .viz-frame .viz-key-mark.is-band { width: 18px; height: 10px; border-radius: 2px; background: var(--fill-quiet); box-shadow: inset 0 0 0 1.5px var(--mark-quiet); }
 .viz-frame .viz-key-mark.is-band.is-signal { background: var(--signal-wash); box-shadow: inset 0 0 0 1px var(--signal); }
 .viz-frame .viz-key-mark.is-band.is-quiet { background: var(--paper-sunk); box-shadow: none; }
+.viz-frame .viz-key-mark.is-rest { background: var(--context); box-shadow: none; }
 /* A LineProfile wash keyed with the plot's own fill and strength (no edge: the plot's wash has none). */
 .viz-frame .viz-key-mark.is-wash, .viz-frame .viz-key-mark.is-wash-thin { position: relative; width: 18px; height: 10px; border-radius: 2px; background: none; box-shadow: none; }
 .viz-frame .viz-key-mark.is-wash::before, .viz-frame .viz-key-mark.is-wash-thin::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); opacity: var(--band-wash, .1); }
@@ -148,23 +162,16 @@
 /* ---------- Layers a lens switches: the chosen one shows, the rest fade ---------- */
 .viz-frame [data-layer] { transition: opacity var(--d-toggle) var(--ease-out); }
 .viz-frame [data-layer].is-off { opacity: 0; pointer-events: none; }
+/* A title for each lens, in one place. */
+.viz-frame .title-layers { display: grid; }
+.viz-frame .title-layers > * { grid-area: 1 / 1; }
 .viz-frame .readout[data-layer], .viz-frame .viz-key[data-layer] { transition: none; }
 .viz-frame .readout[data-layer].is-off, .viz-frame .viz-key[data-layer].is-off { display: none; }
-
-/* ---------- Night and dark: the pacing types take their night set ---------- */
-.night .viz-frame .l-type, [data-theme="dark"] .viz-frame .l-type { stroke: var(--type-night); }
-.night .viz-frame .m-type, [data-theme="dark"] .viz-frame .m-type { fill: var(--type-night); }
-/* The dark theme by the system setting: the same rules (a selector cannot test the media query). */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .viz-frame .l-type { stroke: var(--type-night); }
-  :root:not([data-theme="light"]) .viz-frame .m-type { fill: var(--type-night); }
-  :root:not([data-theme="light"]) .type-glyph path { stroke: var(--type-night); }
-}
 
 @media (min-width: 900px) {
   .viz-frame .viz-plot { height: var(--plot-h-md); }
   /* The readout's keys read beside its 28 px value, not as a caption under a desktop headline (round 6). */
-  .viz-frame .readout-key, .viz-frame .readout-side dt { font-size: .9375rem; }
+  .viz-frame .readout-key { font-size: .9375rem; }
 }
 
 /* ---------- Labels hide below the width they fit (200% zoom); they stay in Values ---------- */
@@ -172,15 +179,20 @@
 @container (max-width: 719.98px) { .viz-frame .w720 { display: none; } }
 /* Marks placed for the taller plot a 900 px screen draws (DotStrip's named labels) hide below it. */
 @media (max-width: 899.98px) { .viz-frame .md-only { display: none; } }
+@media (min-width: 900px) { .viz-frame .sm-only { display: none; } }
 @container (max-width: 599.98px) { .viz-frame .w600 { display: none; } }
 @container (max-width: 479.98px) { .viz-frame .w480 { display: none; } }
 @container (max-width: 419.98px) { .viz-frame .w420 { display: none; } }
 @container (max-width: 359.98px) { .viz-frame .w360 { display: none; } }
 @container (max-width: 319.98px) { .viz-frame .w320 { display: none; } }
+@container (max-width: 339.98px) { .viz-frame .w340 { display: none; } }
 @container (max-width: 287.98px) { .viz-frame .w288 { display: none; } }
 /* A tick centred at the reference width turns at the plot's edge below it rather than hiding (Tick `turn`, labels.ts). */
 @container (max-width: 287.98px) { .viz-frame .tick.turn-start { text-anchor: start; } .viz-frame .tick.turn-end { text-anchor: end; } }
 @container (max-width: 239.98px) { .viz-frame .w240 { display: none; } }
+/* What stands in for a w240 (or w288) label where that one does not fit. */
+@container (min-width: 240px) { .viz-frame .to-240 { display: none; } }
+@container (min-width: 288px) { .viz-frame .to-288 { display: none; } }
 @container (max-width: 199.98px) { .viz-frame .w200 { display: none; } }
 @container (max-width: 159.98px) { .viz-frame .w160 { display: none; } }
 
@@ -190,9 +202,9 @@
 }
 
 /* ---------- The pacing-type glyph, next to a type's name anywhere on a page ---------- */
-.type-glyph { --type: currentColor; --type-night: currentColor; flex: none; display: inline-block; vertical-align: middle; overflow: visible; }
-.type-glyph path { fill: none; stroke: var(--type); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.night .type-glyph path, [data-theme="dark"] .type-glyph path { stroke: var(--type-night); }
+.type-glyph { flex: none; display: inline-block; vertical-align: middle; overflow: visible; }
+.type-glyph path { fill: none; stroke: var(--mark-quiet); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.type-glyph.is-named path { stroke: var(--ink); }
 
 /* ---------- Ten-second bins: the columns spring to the chosen mark (data-k), only transform animates ---------- */
 
@@ -207,6 +219,12 @@
 .viz-frame.dumbbell .dumbbell-gap.is-signal { fill: var(--signal); }
 .viz-frame.dumbbell .dumbbell-value { align-self: center; font-size: var(--t-small); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--ink); }
 .viz-frame.dumbbell .dumbbell-axis { margin-top: 2px; }
+/* A direct list (Dumbbell `direct`): each mark's value beside it, the first row's names over its marks. */
+.viz-frame.dumbbell .dumbbell-n { font-size: 13px; font-weight: 600; fill: var(--ink-2); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.viz-frame.dumbbell .dumbbell-n.is-b { fill: var(--ink); }
+.viz-frame.dumbbell .dumbbell-name { font-size: 12px; font-weight: 500; fill: var(--ink-3); }
+.viz-frame.dumbbell .dumbbell-name.is-b { font-weight: 600; fill: var(--ink); }
+.viz-frame.dumbbell.is-direct .dumbbell-rows li:first-child .dumbbell-track { height: 50px; }
 /* Bare: no value column; a fixed label column (the same in the rows and the axis, so the ticks line up with the track)
    and the track the rest (Values holds the numbers). */
 .viz-frame.dumbbell.is-bare .dumbbell-rows, .viz-frame.dumbbell.is-bare .dumbbell-axis { grid-template-columns: 7.5rem minmax(0, 1fr); }
@@ -220,7 +238,7 @@
 
 /* ---------- Share bar: an HTML bar, exact proportions, 2 px gaps ---------- */
 .viz-frame.share-bar .share-bar-track { display: flex; gap: 2px; height: 28px; }
-.viz-frame.share-bar .share-bar-seg { display: flex; align-items: center; justify-content: center; min-width: 2px; flex-basis: 0; border-radius: 3px; overflow: hidden; transition: flex-grow var(--d-toggle) var(--spring); }
+.viz-frame.share-bar .share-bar-seg { display: flex; align-items: center; justify-content: center; min-width: 2px; flex-basis: 0; overflow: hidden; transition: flex-grow var(--d-toggle) var(--spring); }
 .viz-frame.share-bar .share-bar-in { padding: 0 6px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .viz-frame.share-bar .is-signal { background: var(--signal); color: var(--night); }
 .viz-frame.share-bar .share-bar-callout { position: relative; height: 28px; }
@@ -235,11 +253,37 @@
 .viz-frame.share-bar .share-bar-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: var(--s-3) 0 0; padding: 0; list-style: none; font-size: var(--t-small); color: var(--ink-2); }
 .viz-frame.share-bar .share-bar-key li { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
 .viz-frame.share-bar .share-bar-key b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
-.viz-frame.share-bar .share-bar-swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.viz-frame.share-bar .share-bar-swatch { flex: none; width: 10px; height: 10px; }
 /* Labels under: a thin data bar, each segment named under its own end (the first at the left, the last at the right). */
 .viz-frame.share-bar.is-under .share-bar-track { height: 12px; }
-.viz-frame.share-bar.is-under .share-bar-seg { border-radius: 2px; }
-.viz-frame.share-bar.is-under .is-quiet { background: var(--mark-quiet); box-shadow: none; }
+.viz-frame.share-bar.is-under .is-quiet { background: var(--context); box-shadow: none; }
+/* The reader's own share in ink (a ring or ink is you; orange is a reading): the rest is the quiet fill. */
+.viz-frame.share-bar .is-ink { background: var(--ink); color: var(--paper); }
+.viz-frame.share-bar.is-each .is-quiet { background: var(--context); box-shadow: none; }
+.viz-frame.share-bar .share-bar-each { display: flex; gap: 2px; margin: 8px 0 0; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
+.viz-frame.share-bar .share-bar-each > span { flex-basis: 0; display: flex; justify-content: flex-end; min-width: 2px; }
+.viz-frame.share-bar .share-bar-each > span:first-child { justify-content: flex-start; }
+.viz-frame.share-bar .share-bar-each > .is-lead { justify-content: center; font-weight: 600; color: var(--signal-ink); }
+.viz-frame.share-bar .share-bar-each > span > span { flex: none; white-space: nowrap; }
+.viz-frame.share-bar .share-bar-each b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+/* Every name from its own segment's left edge, wrapping there, with its share on the line above; the last ends with the bar.
+   Under 340 px, lines of their own. */
+.viz-frame.share-bar.is-starts .share-bar-each > span, .viz-frame.share-bar.is-starts .share-bar-each > .is-lead { justify-content: flex-start; }
+.viz-frame.share-bar.is-starts .share-bar-each > span:last-child { justify-content: flex-end; }
+@container (min-width: 340px) {
+  .viz-frame.share-bar.is-starts .share-bar-each > span > span { display: flex; flex: 0 1 auto; flex-direction: column-reverse; justify-content: flex-end; white-space: normal; }
+}
+@container (max-width: 339.98px) {
+  .viz-frame.share-bar.is-starts .share-bar-each { display: grid; }
+  .viz-frame.share-bar.is-starts .share-bar-each > span:last-child { justify-content: flex-start; }
+  .viz-frame.share-bar.is-starts .share-bar-each b { display: inline; margin-left: 6px; }
+}
+/* A plot under 320 px (a small phone, or 200% zoom): the names as lines of their own. */
+@container (max-width: 319.98px) {
+  .viz-frame.share-bar .share-bar-each { display: grid; }
+  .viz-frame.share-bar .share-bar-each > span, .viz-frame.share-bar .share-bar-each > .is-lead { justify-content: flex-start; }
+  .viz-frame.share-bar .share-bar-each b { display: inline; margin-left: 6px; }
+}
 .viz-frame.share-bar .share-bar-under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--s-4); margin: 8px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); }
 .viz-frame.share-bar .share-bar-under b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 
@@ -264,28 +308,26 @@
 /* ---------- Elevation and pace blocks ---------- */
 /* A block is as wide as its section, with a floor (24 px, or a ninth of the row at 200% zoom) the 5 km blocks give up
    for the 2.2 km last one, so its number always fits inside it. */
+/* A titled height scale's labels in their own gutter: the plot, its blocks and its axis start past it, the title on the
+   frame's edge (ElevationPace `heights`). */
+.viz-frame.has-gutter .scrub-area { padding-left: 40px; }
+.viz-frame .height-label { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); font-size: var(--t-tick); font-weight: 500; line-height: 1; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+.viz-frame.has-gutter .frame-axis-title { margin-left: -40px; }
 .viz-frame .pace-blocks { container: pace-row / inline-size; display: flex; gap: 2px; margin-top: 6px; }
 .viz-frame .pace-block { container: pace-block / inline-size; display: flex; align-items: center; justify-content: center; flex-basis: 0; min-width: min(24px, calc((100% - 16px) / 9)); height: 28px; border-radius: 3px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
-.viz-frame .pace-block { background: var(--bg); }
-.viz-frame .pace-block.is-on-paper { color: var(--night-ink); }
-.viz-frame .pace-block.is-on-ink { color: var(--night); }
-/* Dark mode: the blocks take the dark theme's own ramp (--bg-dark, lib/viz/format.ts PACE_RAMP_DARK), its even middle
-   close to the surface with a hairline edge, light ink on every step (round 5: the light ramp's cream "0" was the
-   brightest mark on the night page). */
-[data-theme="dark"] .viz-frame .pace-block { background: var(--bg-dark, var(--bg)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
-[data-theme="dark"] .viz-frame .pace-block.is-focus { box-shadow: inset 0 0 0 2px var(--ink); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .viz-frame .pace-block { background: var(--bg-dark, var(--bg)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
-  :root:not([data-theme="light"]) .viz-frame .pace-block.is-focus { box-shadow: inset 0 0 0 2px var(--ink); }
-}
+/* The blocks are ink tints (one hue, the site-ten spec, section 0.2; until December 22, 2026 a blue-to-crimson ramp, which
+   the course pages had already left on December 19): a section run slower is the quiet fill, a quicker or level one an
+   outline, the stretch the heading names outlined in ink. */
+.viz-frame .pace-block { background: transparent; box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.viz-frame .pace-block.is-slower { background: var(--fill-quiet); box-shadow: inset 0 0 0 1px var(--mark-quiet); }
 .viz-frame .pace-block.is-focus { box-shadow: inset 0 0 0 2px var(--ink); }
 /* A four-character value ("+10%") steps down to 12 px, so it never fills its block edge to edge on a phone. */
 .viz-frame .pace-block.is-long { font-size: 12px; }
 /* Every block keeps its number: by the block's own width (and the number's length, n1 to n3 characters), a block too
-   narrow for the % drops it (the readout says it), and the number may run a couple of px into the gaps either side, on
-   the block's own colour (so light text never lands on paper); it goes only where it would cross a neighbour's (200%
+   narrow for the % drops it (the readout says it), and the number may run a couple of px into the gaps either side;
+   it goes only where it would cross a neighbour's (200%
    zoom). */
-.viz-frame .pace-val { padding: 0 1px; border-radius: 3px; background: inherit; }
+.viz-frame .pace-val { padding: 0 1px; }
 /* Where the last block is too narrow for a "%" (a row under 560 px), no block has one, so every number reads in one
    unit (the readout gives it with its %). */
 @container pace-row (max-width: 559.98px) { .viz-frame .pace-pct { display: none; } }
@@ -304,3 +346,178 @@
 
 /* ---------- Columns (components/viz/Columns.tsx): a column's square foot takes its fill, never its edge ---------- */
 .viz-frame .column-foot { stroke: none; }
+.viz-frame .ref-line.is-signal { stroke: var(--signal); stroke-width: 1.5; }
+/* A quiet column is drawn as the ink and signal ones are, flat and square on the baseline (December 22, 2026: its edge
+   had rounded the feet and run under the baseline), in the one context grey. */
+.viz-frame .column.m-quiet, .viz-frame .column.m-context { fill: var(--context); stroke: none; }
+
+/* ---------- Steppers: previous and next mark (components/viz/Steppers.tsx) ---------- */
+.readout-steps { flex: none; display: inline-flex; gap: 8px; }
+.readout-steps button {
+  width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--rule-strong); display: grid; place-items: center; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background-color calc(120ms * var(--motion, 1)) var(--ease-out);
+}
+.readout-steps button::before { content: ''; width: 9px; height: 9px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateX(2px) rotate(45deg); }
+.readout-steps .step-next::before { transform: translateX(-2px) rotate(-135deg); }
+/* What one step moves, between the two (chart 1, whose sentence also picks the mark). */
+.readout-steps button:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.readout-steps button:active:not(:disabled) { background: var(--paper-sunk); }
+.readout-steps button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.readout-steps button:disabled { opacity: .35; cursor: default; }
+@media (forced-colors: active) { .readout-steps button { border: 1px solid ButtonText; } }
+
+/* ---------- The frame's head, axis title and actions (components/viz/FrameHead.tsx, FrameActions.client.tsx; the
+   site-ten spec, sections 0.5 and 4). Shared by every chart that takes the full frame. ---------- */
+.frame-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-3); min-height: 44px; }
+.frame-kicker { flex: 1 1 9em; min-width: 0; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.cframe .frame-kicker { letter-spacing: .03em; }
+.frame-kicker a { display: inline-block; padding-block: 15px; margin-block: -15px; color: inherit; text-decoration: none; }
+@media (max-width: 599.98px), (min-width: 900px) { .frame-topic { display: none; } }
+@media (min-width: 900px) { .frame-rest { display: none; } }
+.frame-kicker a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
+.frame-kicker a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+/* 12 px under it: with its own line's foot, 16 px or more from its last baseline to the first label in the plot. */
+.frame-axis-title { margin: 0 0 var(--s-3); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
+/* The table's row: its own rule over it, the share row's rule under it; the plus sign at the right end on a phone. From
+   900 px it is the one row of the frame's actions, the share verbs at its right end (share.css) and the mark beside its
+   words. A row that leads to the tables at the page's foot has a down arrow in place of the plus. */
+.page-acts { display: grid; grid-template-columns: minmax(0, 1fr); max-width: var(--measure-figure); margin-top: var(--s-4); }
+.page-acts > .frame-act { margin-top: 0; }
+.frame-act {
+  display: flex; align-items: center; width: 100%; min-height: 52px; margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; text-align: left; cursor: pointer;
+  font-family: var(--sans); font-size: .9375rem; font-weight: 600; line-height: 1.2; color: var(--ink); white-space: nowrap; text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.frame-act small { margin-left: 6px; font-size: var(--t-label); font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* The table's plus sign, a minus while it is open. */
+.frame-glyph { position: relative; flex: none; width: 14px; height: 14px; margin-left: auto; margin-right: 2px; }
+.frame-glyph::before, .frame-glyph::after { content: ''; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; background: currentColor; }
+.frame-glyph::after { left: 6px; top: 0; width: 2px; height: 14px; }
+[aria-expanded="true"] > .frame-glyph::after { display: none; }
+/* A page's tables: the count beside the word, and an arrow down to them (components/viz/TablesRow.client.tsx). */
+.frame-down { flex: none; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* The rule over the row belongs to the page: the base button's hover ink stayed on it after a tap. */
+.frame-act:hover { border-color: var(--rule); }
+/* Only where a pointer hovers (a tap left the line under the row on a phone), and only under the word. */
+@media (hover: hover) { .frame-act:hover .frame-word { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .25em; } }
+.frame-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.frame-table { padding: var(--s-2) 0 var(--s-5); }
+.frame-table .values-how { margin-bottom: 0; }
+
+/* ---------- A Top 100 chart in the frame (components/charts/ChartFrame.tsx, ChartWalk.client.tsx) ---------- */
+.viz-frame.cframe { max-width: none; }
+/* The headline is the finding: one claim with one figure, its accent the italic phrase in the signal ink (the site-ten
+   spec, sections 0.5 and 4), at most three lines. One size on every chart's page: 26 px on a phone, a section's H2 size
+   while the frame has the whole of a wider window (it stayed 26 px on a tablet until December 23, 2026), 28 to 34 px in
+   the desktop's column, as wide as three lines of it need. */
+.cframe-title {
+  margin: 2px 0 0; font-family: var(--serif); font-weight: 440; font-optical-sizing: auto; font-size: 1.625rem; line-height: 1.18;
+  letter-spacing: -.015em; color: var(--ink); text-wrap: pretty;
+}
+@media (min-width: 600px) { .cframe-title { font-size: var(--t-h2); line-height: 1.12; } }
+/* What the headline leaves out: the second figure and the conditions. */
+.cframe-dek { margin: var(--s-3) 0 0; max-width: 34rem; font-size: 1rem; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.cframe-dek a { color: inherit; text-decoration-color: var(--ink-3); }
+/* The two ends of a scale of rows, said over the first and under the last. */
+.cframe-end { margin: 0 0 6px; font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-2); }
+.cframe-plot + .cframe-end { margin: 6px 0 0; }
+.cframe-title em { font-style: italic; color: var(--signal-ink); }
+/* Figures of one width, so chart 1's sentence breaks at the same words for each mark and nothing under it moves. */
+.cframe-title .mark-pick, .cframe-title .mark-pick ~ em { font-variant-numeric: lining-nums tabular-nums; }
+.cframe-title a { color: inherit; text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--ink-3); text-underline-offset: .14em; }
+/* The mark inside chart 1's sentence is its control: the word underlined, a chevron, and a native select over both. */
+.mark-pick { position: relative; white-space: nowrap; }
+.mark-pick.is-ready > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .16em; }
+.mark-pick.is-ready::after { content: ''; display: inline-block; width: .3em; height: .3em; margin: 0 .1em 0 .28em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-.28em) rotate(45deg); }
+.mark-pick select { position: absolute; inset: -9px -4px; width: calc(100% + 8px); height: calc(100% + 18px); min-height: 48px; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 1rem; -webkit-appearance: none; appearance: none; }
+.mark-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+/* 24 px from the headline to what follows it, on every chart. The readout's lines keep their places from mark to mark. */
+.viz-frame .cframe-readout { display: flex; justify-content: space-between; gap: var(--s-3); min-height: 0; margin-top: var(--s-5); margin-bottom: 14px; align-items: flex-start; }
+.viz-frame .cframe-readout .readout-steps { margin-top: 20px; }
+.cframe-fig.is-still { margin-top: var(--s-5); }
+.cframe-layer { position: relative; isolation: isolate; }
+.cframe-layer > .cx { position: relative; z-index: 1; }
+/* One drawing for each width the plot takes (lib/charts/page.ts PAGE_CANVAS), so its type reads at 12 to 15 px on all. */
+.cframe-layer.is-mid, .cframe-layer.is-wide { display: none; }
+@media (min-width: 600px) { .cframe-layer.is-phone { display: none; } }
+@media (min-width: 600px) { .cframe-layer.is-mid { display: block; } }
+/* The plot's own width says which: under 480 px the phone's, from 680 px the widest. A browser without container queries
+   keeps the window's rule above: the phone's under 600 px, the middle one from there. */
+.cframe-fig { container: plot / inline-size; }
+@container plot (max-width: 479.98px) { .cframe-layer.is-phone { display: block; } .cframe-layer.is-mid, .cframe-layer.is-wide { display: none; } }
+@container plot (min-width: 480px) { .cframe-layer.is-mid { display: block; } .cframe-layer.is-phone, .cframe-layer.is-wide { display: none; } }
+@container plot (min-width: 680px) { .cframe-layer.is-wide { display: block; } .cframe-layer.is-phone, .cframe-layer.is-mid { display: none; } }
+/* On the page the sentence carries the reading's number in the signal ink and the readout carries the figure, so a
+   value printed at a bar's end reads in ink: the orange is the bar and its name. */
+.cframe .cx .cx-value.is-signal, .cframe .cx .cx-figure.is-signal { fill: var(--ink); }
+/* Context bars stand back on the page and the one comparator takes full ink (the spec's drawing s4); the image keeps
+   the series' softer comparator and its full context tone. */
+/* Opaque, so no gridline shows through a bar. */
+.cframe .cx rect.tf-quiet { fill: var(--context); }
+.cframe .cx rect.tf-ink { fill: var(--ink); }
+/* The evidence badge in a frame's kicker row is a 44 px target in its own box, not only in its hit area. */
+.frame-head a.evidence-badge { display: inline-flex; align-items: center; min-height: 44px; }
+.viz-frame .cframe-readout .readout-text { display: block; flex: 1 1 auto; }
+.cframe-readout .readout-key { display: block; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+.cframe-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.cframe-unit { font-size: .9375rem; line-height: 1.3; color: var(--ink-2); }
+.cframe-cmp { display: block; margin-top: 6px; font-size: .9375rem; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cframe-cmp b { font-weight: 650; color: var(--ink); }
+/* Orange is the reading: a comparison's number takes it only where it is the number the headline states. */
+.cframe-cmp.is-lit b { color: var(--signal-ink); }
+.cframe-plot { position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+/* Under 360 px the plot scrolls (pages/charts.css) and opens on the selected mark; a chart of rows opens on its left
+   edge, where its names stand (December 24, 2026: they were cut to "Corps", "erlin"), and takes the gutter at its right,
+   so all but a sliver is on screen and the cut reads as more to scroll to. */
+@media (max-width: 359.98px) {
+  .cframe-plot.is-rows { margin-right: calc(-1 * var(--gutter)); }
+  .cframe-plot.is-rows .cframe-ring { scroll-initial-target: none; }
+}
+.cframe-plot[role='slider'] { cursor: pointer; outline: none; }
+.cframe-plot[role='slider']:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; border-radius: var(--r-xs); }
+/* Where the reader is: an open ink ring (paper fill, 2 px ink) on the axis under the selected mark, on the end of a
+   selected bar, or drawn round the dot that stands for a row's value. It moves in 180 ms; a drag carries it without easing. */
+.cframe-ring {
+  position: absolute; z-index: 2; box-sizing: border-box; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%;
+  background: var(--paper); border: 2px solid var(--ink); pointer-events: none;
+  transition: left calc(180ms * var(--motion, 1)) var(--ease-out), top calc(180ms * var(--motion, 1)) var(--ease-out);
+}
+.cframe-ring.is-around { width: 22px; height: 22px; margin: -11px 0 0 -11px; background: none; }
+/* Under the drawing, so a label's halo knocks the needle out where the two meet. */
+.cframe-needle { position: absolute; z-index: 0; width: 1px; margin-left: -.5px; background: repeating-linear-gradient(to bottom, var(--ink) 0 2px, transparent 2px 5px); pointer-events: none; }
+.is-dragging .cframe-ring { transition: none; }
+@media (prefers-reduced-motion: reduce) { .cframe-ring { transition: none; } }
+:root[data-motion-off] .cframe-ring { transition: none; }
+/* From 900 px (1180 px until December 22, 2026, round 3) the words stand in a column of 320 to 400 px at the left and the plot, its axis title over it and its actions
+   under it, takes the rest of the window. The frame's own boxes step aside so the page's grid places their parts. */
+@media (min-width: 900px) {
+  .cframe-wrap { display: grid; grid-template-columns: clamp(340px, 31vw, 440px) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: clamp(40px, 4.4vw, 64px); align-items: start; }
+  .viz-frame.cframe, .cframe-walk { display: contents; }
+  .cframe-wrap > * > .frame-head, .cframe-title, .cframe-dek, .viz-frame .cframe-readout { grid-column: 1; }
+  .cframe-title { font-size: 1.75rem; line-height: 1.15; }
+  .viz-frame .cframe-readout { border-bottom: 0; }
+  .viz-frame .cframe-readout .readout-value:not(.is-long) { font-size: 3rem; }
+  .cframe-fig, .cframe-fig.is-still { grid-column: 2; grid-row: 1 / span 4; margin-top: 12px; }
+  .cframe-wrap > .frame-act, .cframe-wrap > .frame-act ~ .share-row { grid-column: 2; grid-row: 5; margin-top: 14px; }
+  .frame-act { border-bottom: 1px solid var(--rule); }
+  .frame-act .frame-glyph { margin-left: 10px; }
+  .frame-act .frame-down { margin-left: 8px; }
+  .page-acts > .frame-act, .page-acts > .frame-act ~ .share-row { grid-area: 1 / 1; }
+  .page-acts > .frame-act ~ .share-row { justify-self: end; }
+  .cframe-wrap > .frame-table { grid-column: 2; grid-row: 6; }
+}
+/* An analysis's table folds inside its answer, so its row and the verbs are two elements; from 900 px, while the fold is
+   closed, they still read as one row, as everywhere else. Open, the verbs stand under the table. */
+@supports selector(:has(a)) {
+  @media (min-width: 900px) {
+    .analysis-hero:has(> .reading details.values):not(:has(> .reading details[open])) .values { border-bottom: 1px solid var(--rule); }
+    .analysis-hero:has(> .reading details.values):not(:has(> .reading details[open])) .values > summary { min-height: 52px; justify-content: start; gap: 10px; }
+    .analysis-hero:has(> .reading details.values):not(:has(> .reading details[open])) > .page-acts { margin-top: -54px; pointer-events: none; }
+    .analysis-hero:has(> .reading details.values):not(:has(> .reading details[open])) > .page-acts > .share-row { justify-self: end; border-color: transparent; pointer-events: auto; }
+  }
+}
+@media (min-width: 1180px) { .cframe-title { font-size: clamp(1.9375rem, 2.4vw, 2.125rem); } }
+/* On the narrowest screens the steppers take their own row under the figure, so the figure is never crushed. */
+@container (max-width: 239.98px) { .viz-frame .cframe-readout.has-steps { flex-wrap: wrap; } }

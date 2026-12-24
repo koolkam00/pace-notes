@@ -6,6 +6,7 @@ import Arrow from '@/components/ui/Arrow';
 import { trackAnalytics, trackFailure } from '@/lib/analytics';
 import { chunkLoadFailed } from '@/lib/chunk-reload';
 import { REPORT_IMAGE_NAME, reportImageAlt, reportLines, type ReportGender, type ReportModel } from '@/lib/report';
+import { shareCarries } from '@/lib/report-carries';
 import type { UnitSystem } from '@/lib/units';
 
 type Note = { kind: 'ok' | 'error'; text: string } | null;
@@ -42,7 +43,9 @@ export function printCard(cardId: string) {
  * image was saved or a share went through (`report_exported`), a copied link and a print (`tool_used`), and a failure's
  * kind (`site_error` `export`): never a time, a course or the link.
  */
-export default function ReportActions({ id, model, units, link, cardId, gender, onward = null }: { id: string; model: ReportModel; units: UnitSystem; link: string | null; cardId: string; gender: ReportGender; onward?: string | null }) {
+export default function ReportActions({ id, model, units, link, cardId, gender, onward = null, openShare = false }: { id: string; model: ReportModel; units: UnitSystem; link: string | null; cardId: string; gender: ReportGender; onward?: string | null;
+  /** Opened from the runner view's "Save image": the share sheet opens with the report, on its picture. */
+  openShare?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState<Note>(null);
@@ -50,6 +53,7 @@ export default function ReportActions({ id, model, units, link, cardId, gender, 
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const close = useCallback(() => setOpen(false), []);
+  useEffect(() => { if (openShare) { setMounted(true); setOpen(true); } }, [openShare]);
   const sheetId = `${id}-share`;
   const made = useRef<{ key: string; blob: Blob } | null>(null);
   // The image follows the units and the numbers on screen: a change draws it again, and drops the preview of the last one.
@@ -125,7 +129,7 @@ export default function ReportActions({ id, model, units, link, cardId, gender, 
     } catch { setNote({ kind: 'error', text: 'This browser did not allow copying the link.' }); }
   };
 
-  const hint = `The link carries only the mat times${link?.includes('&course=') ? ' and the course' : ''}${gender === 'all' ? '' : `, and the ${gender} comparison`}${model.record ? '; nothing from this edition reaches it or the image' : ''}.`;
+  const hint = shareCarries(link, model.record !== null, gender);
   return (
     <div className="race-report-actions no-print" id={id}>
       <div className="tool-share share-bar">

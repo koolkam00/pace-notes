@@ -1,6 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+// 2026-12-24: the marathon keyed "Washington" is shown as the Marine Corps Marathon (the owner's decision of that day), so its name is read from the verifiers' own list.
+const NAMES = require('./lib/race-names.cjs');
 const assert = require('node:assert/strict');
 const Module = require('node:module');
 const ts = require('typescript');
@@ -120,6 +122,8 @@ async function main() {
   for(const units of ['mi','km']) {
     const html=render(FastStartResults,{row:allRow,focus:allFocus,start:starts.all,units});
     assert.match(html,/>Median finish</); assert.match(html,/than its own early-race pace/);
+    // 2026-12-24: the table says it counts every finish; the page's answer is of the matched ones (55% beside 51%).
+    assert.match(html,/Every opening, all finishes: All courses/); assert.match(html,/>All finishes</);
     assert.match(html,SLOWDOWN_LINK);
     noMethodCopy(html,`all-finisher results (${units})`);
     assert.match(html,/After 20K, the median finish ran /);
@@ -136,7 +140,7 @@ async function main() {
   assert.match(methodology,/href="\/analyses\/starting-pace"/,'Document and link the current fast-start analysis separately');
   for (const row of evidence.rows.filter(row=>row.city!=='All courses').slice(0,3)) {
     const html=render(FastStartResults,{row,focus:row.groups[0],start,units:'mi'});
-    assert.ok(html.includes(row.city==='New York'?'New York City':row.city));
+    assert.ok(html.includes(NAMES.display(row.city)));
   }
 
   const originalFetch=global.fetch; const calls=[]; let served=bytes,status=200;

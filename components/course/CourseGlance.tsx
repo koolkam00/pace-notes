@@ -4,12 +4,14 @@ import { getNugget, type Nugget } from '@/lib/nuggets';
 import type { CourseNugget } from '@/lib/nuggets/courses';
 import type { Courses } from '@/lib/insights';
 import { readInsight } from '@/lib/insights-server';
-import type { CoursePageData } from '@/lib/course-page';
+import { courseInstrument, type CoursePageData } from '@/lib/course-page';
+import { elevationAt } from '@/lib/course-profile';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { sectionLabel } from '@/lib/nuggets/format';
 import { SECTION_BOUNDS } from '@/lib/viz/format';
-import { CourseSection, Said } from './Fact';
+import { CourseSection, keptHyphens, Said } from './Fact';
 import { joinRanges } from '@/components/ui/keepTogether';
+import { TheRace, theRace } from '@/lib/race-names';
 
 /**
  * "What makes {city} {city}" (the redesign spec, section 7.10; "What sets {city} apart" for a name of two words or more,
@@ -36,9 +38,10 @@ const line = (p: readonly (readonly [number, number])[]) => p.map(([px, py], i) 
  * dashed level at the start's height, so the end sits plainly below it (or above). The figure beside it says how far.
  */
 function StartViz({ page }: { page: CoursePageData }) {
-  const g = page.geometry!;
-  const cut = Math.min(g.elevation_m.length - 1, Math.max(1, Math.round(5 / g.elevation_step_km)));
-  const first = g.elevation_m.slice(0, cut + 1);
+  // The profile the hero draws (firstFiveNet reads the same two ends); the row stands on no course without one.
+  const inst = courseInstrument(page), cut = 20;
+  if (!inst) return null;
+  const first = Array.from({ length: cut + 1 }, (_, i) => elevationAt(inst.profile, (5 * i) / cut));
   const lo = Math.min(...first), hi = Math.max(...first);
   const pad = 6;
   const x = (i: number) => pad + (i / cut) * (W - 2 * pad);
@@ -65,7 +68,7 @@ function LateViz({ curve, slowest }: { curve: number[]; slowest: number }) {
       <rect className="glance-axis" x="0" y={mid - 0.5} width={W} height="1" />
       {curve.map((v, i) => {
         const h = Math.max(1.5, (Math.abs(v) / span) * (mid - 2));
-        return <rect key={i} className={i === slowest ? 'glance-bar is-signal' : 'glance-bar'} x={i * bw + 1} width={bw - 2} y={v > 0 ? mid - h : mid} height={h} rx="1" />;
+        return <rect key={i} className={i === slowest ? 'glance-bar is-signal' : 'glance-bar'} x={i * bw + 1} width={bw - 2} y={v > 0 ? mid - h : mid} height={h} />;
       })}
     </svg>
   );
@@ -88,23 +91,26 @@ function SignatureViz({ curve, typical, at }: { curve: number[]; typical: number
 /**
  * One row alone is the section's finding (its sentence is the H2), so it gets a chart a runner can read (critic round 5:
  * a 96 × 40 sparkline beside its caption was the smallest mark on the page): the course's pace 5K by 5K against its own
- * average (slower up, the average a solid hairline), the typical course dashed, the section the sentence names washed,
- * its point in signal and its name on it, at the column's width.
+ * average (slower up), the typical course dashed and named in the
+ * axis title (the two lines run too close for a name beside either: at both ends it lay on the other line), on labelled lines at the average and 5%
+ * (10%) either side; the section the sentence names washed, its point in signal and, where the sentence gives the gap to
+ * the typical course, that gap bracketed with its figure (December 22, 2026, review round 3).
  */
-function ShapeChart({ display, curve, typical, at }: { display: string; curve: number[]; typical: number[]; at: number }) {
+function ShapeChart({ display, curve, typical, at, gap }: { display: string; curve: number[]; typical: number[]; at: number; gap?: string }) {
   const span = Math.max(2, ...curve.map((v) => Math.abs(v)), ...typical.map((v) => Math.abs(v)));
-  const top = Math.ceil(span + 0.5);
+  const step = span > 11 ? 10 : 5;
+  const top = Math.max(step + 1, Math.ceil(span + 1));
+  // The bracket's figure hangs under its foot: the scale runs on below until it clears the axis (about 32 of 176 px).
+  const foot = Math.min(curve[at], typical[at]), low = gap ? Math.min(-top, (foot - 0.18 * top) / 0.82) : -top;
   const name = SECTION_BOUNDS[at] ? sectionLabel(...SECTION_BOUNDS[at]) : '';
   return (
-    <LineProfile x={curve.map((_, i) => i + 0.5)} xDomain={[0, 9]} yDomain={[-top, top]}
+    <LineProfile x={curve.map((_, i) => i + 0.5)} xDomain={[-1.1, 9]} yDomain={[low, top]}
       xTicks={[{ value: 0, label: 'Start' }, { value: 2, label: '10K' }, { value: 4, label: '20K' }, { value: 6, label: '30K' }, { value: 8, label: '40K' }]}
-      refs={[{ value: 0, label: 'Average pace' }]} washes={[{ from: at, to: at + 1, fill: true }]}
+      title="Slower (+) or quicker (−) than average pace. Dashed: typical course." gridSide="left" gridMax={3} yTicks={[step, 0, -step].map((v) => ({ value: v, label: v ? `${v > 0 ? '+' : '−'}${step}%` : '0' }))} washes={[{ from: at, to: at + 1, fill: true }]}
       layers={[{ id: 'shape', label: display, series: [{ id: 'typical', values: typical, dashed: true }, { id: 'course', values: curve, tone: 'ink' }],
-        // The row's sentence names the section, so the chart marks it (the wash and the point) without a second label,
-        // which met "Average pace" at 195-320 px.
+        ...(gap ? { bracket: { x: at + 0.5, y0: typical[at], y1: curve[at], label: gap, under: true } } : {}),
         points: [{ x: at + 0.5, y: curve[at], kind: 'reading' }] }]}
-      keys={[{ label: `${display}, 5K by 5K`, mark: 'line' }, { label: 'The typical course', mark: 'dash' }]}
-      label={`${display}’s pace 5K by 5K against its own average, the typical course beside it; ${name} marked`} height={132} heightMd={176} />
+      label={`${TheRace(display)}’s pace 5K by 5K against its own average, the typical course beside it; ${name} marked`} height={176} heightMd={208} />
   );
 }
 
@@ -119,7 +125,8 @@ type GlanceId = 'course.start' | 'course.late' | 'course.signature';
  * #elevation's finding is the same 5K (its biggest climb is 0–5K), so one 5K never reads as two different climbs a
  * screen apart; the signature row stays out where it would be about the same stretch as another row (the first 5K
  * beside the start row; a section next to the slowest 5K beside the late row), since two big section names that close
- * read as a contradiction. Exported for the page's contents row, and recounted by scripts/verify-courses.cjs.
+ * read as a contradiction. Since December 23, 2026 the start row never stands alone: with no pace curve to draw the section
+ * was one 90 px sparkline in an empty column (Sydney), of the descent the hero's profile already shows. Exported for the page's contents row, and recounted by scripts/verify-courses.cjs.
  */
 export function glanceRows(page: CoursePageData): GlanceId[] {
   const { city, sections, summary: s } = page;
@@ -130,8 +137,11 @@ export function glanceRows(page: CoursePageData): GlanceId[] {
   });
   const sig = s.signature_section ? sections.indexOf(s.signature_section) : -1;
   const slowest = s.slowest_section ? sections.indexOf(s.slowest_section) : -1;
-  if (ids.includes('course.signature') && ((ids.includes('course.late') && Math.abs(sig - slowest) <= 1) || (ids.includes('course.start') && sig === 0))) {
-    ids = ids.filter((id) => id !== 'course.signature');
+  if (ids.includes('course.signature') && ids.includes('course.late') && Math.abs(sig - slowest) <= 1) ids = ids.filter((id) => id !== 'course.signature');
+  if (ids.includes('course.start')) {
+    // The start row stands only beside a pace curve of another stretch.
+    const beside = ids.filter((id) => id !== 'course.start' && !(id === 'course.signature' && sig === 0));
+    ids = beside.length ? ['course.start', ...beside] : ids.filter((id) => id !== 'course.start');
   }
   return ids.slice(0, 3);
 }
@@ -142,7 +152,7 @@ export default function CourseGlance({ page }: { page: CoursePageData }) {
   const typicalCurve = readInsight<Courses>('courses.json').typical_curve;
   const curve = s.curve?.length === 9 ? s.curve : null;
   if (!ids.length) return null;
-  const kept = display.replace(/ /g, '\u00a0');
+  const kept = keptHyphens(theRace(display).replace(/ /g, '\u00a0'));
   const single = ids.length === 1 ? getNugget(ids[0], { city }) : null;
   const rows: Row[] = ids.map((id) => {
     const n = getNugget(id, { city }) as CourseNugget;
@@ -161,7 +171,7 @@ export default function CourseGlance({ page }: { page: CoursePageData }) {
     const at = s.signature_section ? page.sections.indexOf(s.signature_section) : -1;
     // Alone, the H2 says the one figure (critic round 4: the two curves' percentages beside it read as three numbers), so
     // the row is its chart, drawn wide.
-    if (single && curve && at >= 0) return { id, figure: null, key: n.key!, wide: <ShapeChart display={display} curve={curve} typical={typicalCurve} at={at} /> };
+    if (single && curve && at >= 0) return { id, figure: null, key: n.key!, wide: <ShapeChart display={display} curve={curve} typical={typicalCurve} at={at} gap={n.figure?.value} /> };
     return { id, figure: figureOf(n), key: n.key!, viz: curve && at >= 0 ? <SignatureViz curve={curve} typical={typicalCurve} at={at} /> : undefined };
   });
   const wide = single ? rows[0].wide : null;

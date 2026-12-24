@@ -14,17 +14,17 @@ import MakeItYours from './ui/MakeItYours.client';
 import { keepTogether } from './ui/keepTogether';
 import { AnswerAbove, ExploreSubmit } from './analysis/ExploreSubmit';
 import { sendHero, showAnswerCard } from './analysis/hero-event';
-import { bandColumns, courseStrip } from './analysis/all-finisher-hero';
+import { AMONG, bandColumns, bandEnds, bandLook, courseStrip, listed } from './analysis/all-finisher-hero';
 import Segmented from './ui/Segmented.client';
 import Values from './ui/Values';
 import DotStrip from './viz/DotStrip';
 import LineProfile from './viz/LineProfile';
 import Columns from '@/components/viz/Columns';
 import { loadErrorText } from '@/lib/error-text';
+import { displayCity as cityName, inRace } from '@/lib/race-names';
 
 /** Shares in whole percent everywhere in the explorer, as the page's charts and answer show them. */
 const percent = (value: number) => `${Math.round(value)}%`;
-const cityName = (city: string) => city === 'New York' ? 'New York City' : city;
 const capital = (s: string) => s.replace(/^[a-z]/, c => c.toUpperCase());
 /** A signed % pace change in words: "8.1% slower", "2.0% faster". */
 const paceChange = (value: number) => Math.abs(value) < 0.05 ? 'about the same' : `${percent(Math.abs(value))} ${value < 0 ? 'faster' : 'slower'}`;
@@ -62,7 +62,7 @@ function headline(groups: AllFinisherGroup[], kind: AllFinisherKind, label: (gro
   const value = (group: AllFinisherGroup) => measure === 'late_pct' ? paceChange(group.late_pct)
     : measure === 'late_spread_pct' ? `${group.late_spread_pct.toLocaleString('en-US', { maximumFractionDigits: 1 })} percentage points` : percent(group.slowdown_pct);
   if (measure === 'late_spread_pct') return groups.length === 1 ? `Late-race pace changes spread over ${value(low)} (${label(low)}).`
-    : `Late-race experiences varied most in ${label(high)} (${value(high)}) and least in ${label(low)} (${value(low)})${few ? ` of ${few}` : ''}.`;
+    : `Late-race experiences varied most ${inRace(label(high))} (${value(high)}) and least ${inRace(label(low))} (${value(low)})${few ? ` of ${few}` : ''}.`;
   if (measure === 'late_pct') return groups.length === 1 ? `Late-race pace was ${value(low)} ${Math.abs(low.late_pct) < 0.05 ? 'as' : 'than'} early-race pace (${label(low)}).`
     : `Late-race pace ranged from ${value(low)} (${label(low)}) to ${value(high)} (${label(high)}) than early-race pace.`;
   const rates = opening ? `After a first 5K ${opening}, sustained slowdown rates` : 'Sustained slowdown rates';
@@ -75,12 +75,12 @@ function headline(groups: AllFinisherGroup[], kind: AllFinisherKind, label: (gro
  * The headline when the selection is drawn on the page's answer card (HeroSwap), in the grammar of the page's own H1 and
  * measured against it (critic round 5: "Sustained slowdown rates were 24% (50–59°F) and 35% (59–68°F)" read as a list).
  * Courses: the range across courses with three or more editions, against the example's. Start temperatures: the band
- * with the fewest among bands with five or more races, against the one with the most. '' keeps the plain headline.
+ * or bands with the fewest among those with five or more races (bandEnds), against the one with the most. '' keeps the plain headline.
  */
 function answerHeadline(groups: AllFinisherGroup[], kind: AllFinisherKind, label: (g: AllFinisherGroup) => string, example: AllFinisherStart['initial'], place: string): string {
   const ends = (list: AllFinisherGroup[]) => {
     const sorted = list.filter(g => g.n >= 100 && Number.isFinite(g.slowdown_pct)).sort((a, b) => a.slowdown_pct - b.slowdown_pct);
-    return sorted.length >= 2 ? { low: sorted[0], high: sorted[sorted.length - 1], n: sorted.length } : null;
+    return sorted.length >= 2 ? { low: sorted[0], high: sorted[sorted.length - 1] } : null;
   };
   if (kind === 'courses') {
     const mine = ends(groups.filter(g => g.edition_n >= 3)), ref = ends(example.courses.filter(g => g.edition_n >= 3));
@@ -90,11 +90,15 @@ function answerHeadline(groups: AllFinisherGroup[], kind: AllFinisherKind, label
   }
   if (kind === 'weather') {
     // Among bands with five or more races, as the H1 picks its band; with fewer than two of those, every band shown.
-    const mine = ends(groups.filter(g => g.edition_n >= 5)) ?? ends(groups);
-    if (!mine) return '';
-    const lower = (t: string) => t.replace(/^[A-Z]/, c => c.toLowerCase());
-    const lead = place ? `In ${place}, ${lower(label(mine.low))}` : capital(label(mine.low));
-    return `${lead} starts had the ${mine.n === 2 ? 'fewer' : 'fewest'} sustained slowdowns: ${percent(mine.low.slowdown_pct)}, against ${percent(mine.high.slowdown_pct)} at ${lower(label(mine.high))}.`;
+    // Said on the shares as printed: bands that tie are named together, and a band with fewer races that prints as low
+    // limits the claim (the finishing pass: "the fewest: 37%" stood over a column of 36% and another of 37%).
+    const { bands, firm, least, low, beaten } = bandEnds(groups);
+    if (firm.length < 2) return '';
+    const name = (g: AllFinisherGroup) => label(g).replace('Below', 'below');
+    const high = firm.reduce((a, b) => b.slowdown_pct > a.slowdown_pct ? b : a);
+    const starts = listed(low.map(name)) + ' starts', lead = [place && inRace(place), beaten && AMONG].filter(Boolean).map(s => s + ', ').join('');
+    return capital(low.length === firm.length ? `${lead}${starts} had level shares of sustained slowdowns: ${least}% each.`
+      : `${lead}${starts} had ${bands.length === 2 ? 'fewer' : 'the fewest'} sustained slowdowns: ${least}%${low.length > 1 ? ' each' : ''}, against ${percent(high.slowdown_pct)} ${high.lower_c == null ? '' : 'at '}${name(high)}.`);
   }
   return '';
 }
@@ -163,8 +167,8 @@ export function AllFinisherResults({ groups, kind, start, units, focus, comparis
       keyLabels={{ filled: 'Three or more editions', hollow: 'Fewer editions' }}
       label={`${headline(groups, kind, named)} One dot per course; tap a dot to read it.`} />;
   } else if (kind === 'weather') {
-    chart = <Columns items={groups.map(g => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: percent(g.slowdown_pct), tone: g.edition_n < 5 ? 'hollow' : g.id === focus.id ? 'signal' : 'ink' }))}
-      max={Math.ceil(Math.max(...groups.map(g => g.slowdown_pct)) / 10) * 10 + 5} label={headline(groups, kind, named)}
+    chart = <Columns items={groups.map(g => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: percent(g.slowdown_pct), ...bandLook(g, g.id === focus.id) }))}
+      max={Math.floor(Math.max(...groups.map(g => g.slowdown_pct)) / 5) * 5 + 5} fill label={headline(groups, kind, named)}
       keys={groups.some(g => g.edition_n < 5) ? [{ label: 'Fewer than five races', mark: 'hollow' }] : undefined} />;
   } else {
     const all = pair.flatMap(g => g.profile_pct).concat(0);
@@ -209,7 +213,7 @@ export function AllFinisherResults({ groups, kind, start, units, focus, comparis
  * The all-course example is in the page; anything else loads the published evidence, checked against its hash.
  */
 export type AllFinisherProps = {
-  kind: AllFinisherKind; start: AllFinisherStart; title?: string; description?: string; archive?: boolean; related?: ReactNode; linkTerm?: boolean;
+  kind: AllFinisherKind; start: AllFinisherStart; related?: ReactNode; linkTerm?: boolean;
   /** An archive page's own view of the earlier-result comparison, drawn under the form's switch. */
   history?: ReactNode;
   /** Downhill starts: the opening band the explorer opens on (the page picks it from the data). */
@@ -232,7 +236,7 @@ export default function AllFinisherAnalysis({ history, ...props }: AllFinisherPr
 }
 
 /** The explorer itself; `historyNode` is an archive page's own earlier-result view, drawn under the comparison switch. */
-function AllFinisherExplorer({ kind, start, historyNode, title, description, archive = false, linkTerm = true, opening = ALL_FINISHER_DEFAULT.opening, untouched: untouchedView = 'chart', hero = false }: Omit<AllFinisherProps, 'history'> & {
+function AllFinisherExplorer({ kind, start, historyNode, linkTerm = true, opening = ALL_FINISHER_DEFAULT.opening, untouched: untouchedView = 'chart', hero = false }: Omit<AllFinisherProps, 'history'> & {
   historyNode?: ReactNode;
 }) {
   const { units } = useUnits();
@@ -279,13 +283,15 @@ function AllFinisherExplorer({ kind, start, historyNode, title, description, arc
   };
   const pending = all && !initial && !data && !error;
   const label = (group: AllFinisherGroup) => allFinisherGroupLabel(group, kind, units);
+  // Courses and editions are listed A to Z by the name each is known by; temperatures in their own order.
+  const listed = kind === 'race-day' || kind.startsWith('course') ? [...groups].sort((a, b) => label(a).localeCompare(label(b), 'en', { numeric: true })) : groups;
   const field = (key: string) => `${formId}-${key}`;
   const follows = kind !== 'downhill' && groups.length > 1;
   const followLabel = kind === 'race-day' ? 'Race edition to follow' : kind === 'weather' || kind === 'weather-profile' ? 'Start temperature to follow' : kind === 'courses' || kind === 'course-consistency' || kind === 'course-profile' ? 'Course to follow' : 'Group to follow';
   // The selection row names only the choices that matter, the one that varies first: the opening band on downhill
   // starts, then the course; defaults ("All early paces", "All ages") are left out.
   const openingBand = kind === 'downhill' ? start.opening_bands.find(b => b.id === selection.opening) : undefined;
-  // A courses view names the course it follows ("Washington · all paces", critic round 5: "All courses" said nothing on a
+  // A courses view names the course it follows ("Berlin · all paces", critic round 5: "All courses" said nothing on a
   // page that compares courses).
   const courseView = kind === 'courses' || kind === 'course-consistency' || kind === 'course-profile';
   // Downhill starts across every course read as what the view compares ("Downhill starts"), so the row names the subject;
@@ -317,7 +323,6 @@ function AllFinisherExplorer({ kind, start, historyNode, title, description, arc
   const modes = hasHistory ? <div className="explore-mode"><Segmented label="Choose the comparison" block value={all ? 'all' : 'history'} onChange={value => mode(value as 'all' | 'history')}
     options={[{ value: 'all', label: 'All finishes' }, { value: 'history', label: 'With an earlier result' }]} /><p className="field-hint">{all ? 'No previous race needed' : 'Compared with recorded race history'}</p></div> : null;
   return <div className="analysis-layout explorer af-explorer">
-    {archive ? <header className="explorer-head"><h1 className="t-title">{title}</h1>{description ? <p className="t-body">{description}</p> : null}</header> : null}
     <MakeItYours id={`${formId}-miy`} summary={summary} busy={all && (pending || loading)}>
       <form className="explore-form" onSubmit={event => { event.preventDefault(); if (all && ready) apply(draft); }}>
         {modes}
@@ -328,8 +333,8 @@ function AllFinisherExplorer({ kind, start, historyNode, title, description, arc
             {kind === 'downhill' && <div className="field"><label className="field-label" htmlFor={field('opening')}>Opening pace</label><select id={field('opening')} className="select" value={draft.opening} onChange={event => setDraft({ ...draft, opening: event.target.value })}>{start.opening_bands.map(band => <option key={band.id} value={band.id}>{capital(bandWords(band.label))}</option>)}</select></div>}
             <div className="field"><label className="field-label" htmlFor={field('age')}>Age group</label><select id={field('age')} className="select" value={draft.age} onChange={event => setDraft({ ...draft, age: event.target.value })}>{start.ages.map(age => <option key={age} value={age}>{age === 'all' ? 'All ages' : age}</option>)}</select></div>
             <div className="field"><label className="field-label" htmlFor={field('gender')}>Recorded gender</label><select id={field('gender')} className="select" value={draft.gender} onChange={event => setDraft({ ...draft, gender: event.target.value })}>{GENDER_ORDER(start.genders).map(gender => <option key={gender} value={gender}>{gender === 'all' ? 'All' : gender}</option>)}</select></div>
-            {follows && focus && <div className="field"><label className="field-label" htmlFor={field('focus')}>{followLabel}</label><select id={field('focus')} className="select" value={focusDraft || focus.id} onChange={event => setFocusDraft(event.target.value)}>{groups.map(group => <option key={group.id} value={group.id}>{label(group)}</option>)}</select></div>}
-            {isProfileKind(kind) && focus && <div className="field"><label className="field-label" htmlFor={field('compare')}>Compare pacing with</label><select id={field('compare')} className="select" value={comparisonDraft || comparison?.id || 'none'} onChange={event => setComparisonDraft(event.target.value)}><option value="none">No comparison line</option>{groups.filter(group => group.id !== (focusDraft || focus.id)).map(group => <option key={group.id} value={group.id}>{label(group)}</option>)}</select></div>}
+            {follows && focus && <div className="field"><label className="field-label" htmlFor={field('focus')}>{followLabel}</label><select id={field('focus')} className="select" value={focusDraft || focus.id} onChange={event => setFocusDraft(event.target.value)}>{listed.map(group => <option key={group.id} value={group.id}>{label(group)}</option>)}</select></div>}
+            {isProfileKind(kind) && focus && <div className="field"><label className="field-label" htmlFor={field('compare')}>Compare pacing with</label><select id={field('compare')} className="select" value={comparisonDraft || comparison?.id || 'none'} onChange={event => setComparisonDraft(event.target.value)}><option value="none">No comparison line</option>{listed.filter(group => group.id !== (focusDraft || focus.id)).map(group => <option key={group.id} value={group.id}>{label(group)}</option>)}</select></div>}
           </div>
           <ExploreSubmit ready={ready} />
         </Fragment> : null}

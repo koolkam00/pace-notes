@@ -9,7 +9,7 @@ import { trackAnalytics } from '@/lib/analytics';
 const STORAGE_KEY = 'marathon-study-units';
 /**
  * `resolved` turns true once the URL and stored preference have been read; before that, units are only the default.
- * `inertOn` is the page's path when the header's switch is inert there (`unitSwitchShown`), else null.
+ * `inertOn` is the page's path when the header's switch is inert there (`unitSwitchShown`: a moved address's stub), else null.
  */
 type Units = { units: UnitSystem; setUnits: (units: UnitSystem) => void; resolved: boolean; inertOn: string | null };
 const UnitsContext = createContext<Units>({ units: DEFAULT_UNITS, setUnits: () => {}, resolved: false, inertOn: null });
@@ -17,13 +17,13 @@ const UnitsContext = createContext<Units>({ units: DEFAULT_UNITS, setUnits: () =
 /** In the server render (the static export's build), stops the build when a page whose switch is inert shows text that changes with the units. */
 function requireSwitch({ inertOn }: Units) {
   if (inertOn !== null && typeof window === 'undefined') {
-    throw new Error(`${inertOn} shows text that changes with the units, but the header's units switch is inert there: add the page to unitSwitchShown in lib/unit-preference.ts.`);
+    throw new Error(`${inertOn} shows text that changes with the units, but the header's units switch is inert there: a moved address's stub (lib/unit-preference.ts) shows no such text.`);
   }
 }
 
 /**
- * The visitor's units, for text and figures that change with them, so only on a page with the working switch (the
- * build stops otherwise). Links (UnitLink) and the switch read the context directly, since they belong on every page.
+ * The visitor's units, for text and figures that change with them, so only on a page with the working switch (every
+ * page but a moved address's stub; the build stops otherwise). Links (UnitLink) and the switch read the context directly, since they belong on every page.
  */
 export const useUnits = () => {
   const context = useContext(UnitsContext);
@@ -72,6 +72,24 @@ export function UnitSwitch() {
   return <div className="unit-switch" role="group" aria-label="Distance and pace units">
     <button type="button" aria-pressed={units === 'mi'} onClick={() => setUnits('mi')}><span className="unit-name">Miles</span><span className="unit-short" aria-hidden="true">mi</span></button>
     <button type="button" aria-pressed={units === 'km'} onClick={() => setUnits('km')}><span className="unit-name">Kilometers</span><span className="unit-short" aria-hidden="true">km</span></button>
+  </div>;
+}
+
+/**
+ * The same switch in the phone menu, in words (the site-ten spec, section 9): a row "Distances in" with Miles and
+ * Kilometers, the group named by the row's label. Nothing on a page whose text never changes with the units. Its class
+ * is its own (.units-choice), so `.unit-switch` still names the header's switch alone.
+ */
+export function UnitChoice() {
+  const { units, setUnits } = useContext(UnitsContext);
+  const path = usePathname();
+  if (!unitSwitchShown(path)) return null;
+  return <div className="menu-units">
+    <span id="menu-units-label">Distances in</span>
+    <div className="units-choice" role="group" aria-labelledby="menu-units-label">
+      <button type="button" aria-pressed={units === 'mi'} onClick={() => setUnits('mi')}>Miles</button>
+      <button type="button" aria-pressed={units === 'km'} onClick={() => setUnits('km')}>Kilometers</button>
+    </div>
   </div>;
 }
 

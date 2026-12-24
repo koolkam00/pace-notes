@@ -1,4 +1,4 @@
-import InfoNext from '@/components/InfoNext';
+import CourseToc from '@/components/course/CourseToc';
 import RailBeats from '@/components/RailBeats.client';
 import MethodsAnalyses from '@/components/methods/MethodsAnalyses';
 import MethodsCharts from '@/components/methods/MethodsCharts';
@@ -13,7 +13,6 @@ import MethodsStories from '@/components/methods/MethodsStories';
 import MethodsTools from '@/components/methods/MethodsTools';
 import { Part, Topic, n } from '@/components/methods/shared';
 import { raceFiles } from '@/lib/nuggets/core';
-import { readingAttrs } from '@/lib/chapters';
 import { getInsightsManifest } from '@/lib/insights-server';
 import { STORIES, courseSpan, halfManifest, storyPublished } from '@/lib/stories';
 import { JsonLd, absoluteUrl, pageMetadata } from '@/lib/seo';
@@ -25,11 +24,12 @@ export const metadata = pageMetadata({
   path: '/methodology',
 });
 
-/** The five parts, for the "Jump to" row (phones and tablets; from 1180 px the rail lists them, RailBeats). */
-const PARTS: { id: string; label: string }[] = [
-  { id: 'data', label: 'Data' }, { id: 'definitions', label: 'Definitions' }, { id: 'calculations', label: 'Calculations' },
-  { id: 'limits', label: 'Limits' }, { id: 'downloads', label: 'Downloads' },
-];
+/**
+ * The five parts, for the pinned tabs (phones and tablets; from 1180 px the rail lists them, RailBeats): the course
+ * page's own component, so both pinned rows mark the part in view and keep its tab on screen (December 22, 2026: they
+ * were chips that never said where the reader was). As on a course page, the tabs take the place of a reading bar.
+ */
+const PARTS: [string, string][] = [['data', 'Data'], ['definitions', 'Definitions'], ['calculations', 'Calculations'], ['limits', 'Limits'], ['downloads', 'Downloads']];
 
 /**
  * schema.org Dataset for the aggregate story summaries (Dataset Search only). Every number is read from the
@@ -82,14 +82,17 @@ const additions = [
  * (MethodsHash). Every id is a stable anchor: verify-seo fails when a link on any page names an id this page lacks.
  * Under the dek, the short version (the owner's orientation request, October 22, 2026): four facts, each linking to the
  * topic that holds its detail, so a visitor who reads no further still learns where the numbers come from, what they
- * mean, how they are checked and where to download them.
+ * mean, how they are checked and where to download them. Each fact is one short sentence with one link (two lines at
+ * most on a phone; December 19, 2026: the first had grown to eleven lines and four links). What it used to add (the
+ * weather and the routes as context, the half-marathon results, counted editions, and the tools' research and
+ * standards) is said where it belongs, in Part 1 (#sources, #edition-tiers) and under Downloads.
  */
 export default function MethodologyPage() {
   const dataset = storyDataset();
   const half = halfManifest();
   // The races of the race list (copies set aside), the number #sources and #data-coverage print too.
   const races = raceFiles().summary.races.total.n;
-  return <div className="methods-page with-rail" {...readingAttrs('/methodology', 'How we know')}>
+  return <div className="methods-page with-rail">
     <aside className="rail methods-rail">
       <nav aria-label="On this page">
         <p className="rail-title">On this page</p>
@@ -104,17 +107,13 @@ export default function MethodologyPage() {
       <section className="methods-short" aria-labelledby="methods-short-title">
         <h2 id="methods-short-title" className="sr-only">In short</h2>
         <ul className="info-facts">
-          <li>Findings come from <a href="#sources">recorded results of {n(races)} marathons</a>, down to each finish’s 5K splits where the race published them, with modeled weather and each course’s route as context{half ? <>, and, on the half-marathon pages, <a href="#half-data">recorded half-marathon results</a>, some linked to marathons by name</> : null}. Only <a href="#edition-tiers">counted editions</a> supply pooled figures. The tools also use <a href="#evidence">published research and official standards</a>, each labelled.</li>
-          <li>Percentages describe what past finishes did: <a href="#interpretation">an association, not a forecast</a>.</li>
-          <li>A new data release reaches the pages only after every calculation is <a href="#release">rerun and checked</a>.</li>
-          {half
-            ? <li>Every file is public, with no account or key: <a href="#downloads">the full records, every release and the code</a>, and the owner’s <a href="#downloads-half">half-marathon releases</a>; the half pages show totals.</li>
-            : <li>Every file is public, with no account or key: <a href="#downloads">the full records, every release and the code</a>.</li>}
+          <li>Findings come from the <a href="#sources">recorded results of {n(races)} marathons</a>, down to 5K splits.</li>
+          <li>Percentages describe past finishes, <a href="#interpretation">not{'\u00a0'}a{'\u00a0'}forecast</a>.</li>
+          <li>New data reaches a page only after it is <a href="#release">rerun and checked</a>.</li>
+          <li>Every file is public, with no account: <a href="#downloads">the records and the code</a>.</li>
         </ul>
       </section>
-      <nav className="methods-jump" aria-label="Jump to a part">
-        <ol>{PARTS.map((part) => <li key={part.id}><a className="methods-jump-link" href={`#${part.id}`}>{part.label}</a></li>)}</ol>
-      </nav>
+      <CourseToc sections={PARTS} />
 
       <MethodsData />
       <MethodsDefinitions />
@@ -132,15 +131,15 @@ export default function MethodologyPage() {
           <p>They describe associations. Runners who choose different strategies can also differ in fitness, experience, goals or conditions. A fast opening and a fast finish can go together because a runner is fitter; that does not mean the faster start caused the result. Comparisons should account for these differences and report sample sizes and uncertainty.</p>
           <p>Each analysis shows its actual comparison group, and names any broader comparison it used when a narrow selection had too few records. Missing ages, splits and route history stay missing; nothing is filled in.</p>
           <p>Predictions must use only what is known at the checkpoint being studied and be tested on unseen race editions. Declared goals are kept apart from inferred time landmarks. An absence from the database does not show that a runner stopped racing.</p>
-          <p>Splits measure time and pace. Effort, fuelling, intentions and training need other evidence. Terrain-adjusted pace is an estimated proxy, especially when a 5 km section has both climbs and descents.</p>
+          <p>Splits measure time and pace. Effort, fueling, intentions and training need other evidence. Terrain-adjusted pace is an estimated proxy, especially when a 5 km section has both climbs and descents.</p>
           {half ? <HalfLimitsLine /> : null}
         </Topic>
-        <Topic id="follow-up" title="Return and missing follow-up">
+        <Topic id="follow-up" title="Runners with no later race on record">
           <p>The near-miss analysis includes runners who have no later observed race. It needs two later years of observed editions in the original city and leaves out the latest two years as index races. Return means an eligible linked appearance anywhere in the export in the next two calendar years. Missing follow-up is never called retirement.</p>
         </Topic>
         <Topic id="additional-data" title="Data that could strengthen the study">
           <p>Start with dated course routes, hourly weather and start times. These are proposed sources for extending and checking the dataset; listing one here does not mean it has already been joined.</p>
-          {half ? <p>For the half marathon, pace after 10K and race-morning weather wait on the producer: a valid 10 km mat in more verified results, and half results placed and timed correctly enough to match weather to them. Neither is shown yet.</p> : null}
+          {half ? <p>For the half marathon, race-morning weather waits on half results placed and timed correctly enough to match weather to them.</p> : null}
           {additions.map((item) => <section key={item.name}>
             <h4>{item.name}</h4>
             <p>{item.fields} {item.benefit}</p>
@@ -151,12 +150,11 @@ export default function MethodologyPage() {
           <p>Do not infer a withdrawal from one missing timing read, or a debut marathon from a runner’s first appearance in this database.</p>
           <h4>Preserve the evidence</h4>
           <p>For every added field, keep its source URL, race edition, retrieval date, original unit, and whether it was observed, modeled or inferred. Keep one weather record per place and time, then join it to estimated segment exposure. Between timing mats, a runner’s exact location is an estimate.</p>
-          <p>Hourly wind plus route direction can estimate headwind exposure. Route geometry can estimate turn counts. Crowd density, shade, training, shoes and individual fuelling are harder to reconstruct consistently over 20 years and should not be assumed.</p>
+          <p>Hourly wind plus route direction can estimate headwind exposure. Route geometry can estimate turn counts. Crowd density, shade, training, shoes and individual fueling are harder to reconstruct consistently over 20 years and should not be assumed.</p>
         </Topic>
       </Part>
 
       <MethodsDownloads />
-      <InfoNext />
       <MethodsHash />
     </article>
     {dataset ? <JsonLd data={dataset} /> : null}

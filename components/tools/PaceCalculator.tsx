@@ -2,12 +2,14 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
-import { Choice, DurationField, ShareBar } from '@/components/tools/ui';
+import { Choice, ShareBar } from '@/components/tools/ui';
+import TimeField from '@/components/tools/TimeField';
 import Values from '@/components/ui/Values';
-import { MarathonHandoffs, ToolHandoffs } from '@/components/tools/Handoffs';
+import Arrow from '@/components/ui/Arrow';
 import { useQueryState } from '@/components/tools/useQueryState';
-import { DISTANCES, MARATHON_KM, SPLIT_KM, kmh, mph, paceChart, paceFrom, perKm, perUnit, splitTable, unitKm, type SplitInterval } from '@/lib/tools/pace';
-import { formatDuration, formatHM, parseDuration } from '@/lib/tools/time';
+import { DISTANCES, HALF_KM, MARATHON_KM, SPLIT_KM, kmh, mph, paceChart, paceFrom, perKm, perUnit, splitTable, unitKm, type SplitInterval } from '@/lib/tools/pace';
+import { formatDuration, formatHM, readTime, roundRange, type TimeRange } from '@/lib/tools/time';
+import { planHref } from '@/lib/tools/links';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
 
 type Field = 'distance' | 'time' | 'pace';
@@ -19,7 +21,7 @@ const fmtDistance = (km: number, units: UnitSystem) => {
 };
 const fmtPace = (secondsPerKm: number, units: UnitSystem) => `${formatDuration(perUnit(secondsPerKm, units))}/${units}`;
 const INTERVALS: { value: SplitInterval; label: string }[] = [
-  { value: '400m', label: '400 m' }, { value: 'quarter', label: '¼ mi' }, { value: 'km', label: 'Every km' }, { value: 'mi', label: 'Every mile' }, { value: '5k', label: '5K mats' },
+  { value: '400m', label: '400 m' }, { value: 'quarter', label: '¼ mi' }, { value: 'km', label: 'Every km' }, { value: 'mi', label: 'Every mile' }, { value: '5k', label: 'Every 5K' },
 ];
 /** The splits offered as buttons; 400 m and ¼ mi rows stay readable from a link that asks for them. */
 const SHOWN_INTERVALS: SplitInterval[] = ['5k', 'mi', 'km'];
@@ -31,6 +33,20 @@ const MIN_KM = 0.1;
 const MAX_KM = 1000;
 /** Split tables never pass this many rows: shorter intervals are offered only while they fit. */
 const MAX_ROWS = 500;
+/**
+ * The paces the calculator reads, per mile or kilometre: from a sprinter's (a 400 m lap at 1:30/km is 36 seconds) to a slow
+ * walk. Round in each unit, so the message can name them. A time is checked against the same paces over its distance, so
+ * no pair of fields can give 94,000 mph or a 30-hour marathon.
+ */
+const calcPace = (units: UnitSystem): TimeRange => (units === 'mi' ? { context: 'pace', min: 150, max: 1920 } : { context: 'pace', min: 90, max: 1200 });
+/** With no distance to check it against (the distance is the value worked out): any time from 10 seconds to 99:59:59. */
+const ANY_TIME: TimeRange = { context: 'long', min: 10, max: 359999 };
+/** The times a distance (in the visitor's units) can take at those paces; hours first from 15 km, minutes first below. */
+const timeRange = (km: number, units: UnitSystem): TimeRange => {
+  const pace = calcPace(units);
+  const d = km / unitKm(units);
+  return roundRange({ context: km >= 15 ? 'long' : 'short', min: Math.max(1, d * pace.min), max: d * pace.max });
+};
 const PLAIN_DECIMAL = /^\d*[.,]?\d*$/;
 type DistanceCheck = { km: number | null; problem: 'format' | 'range' | 'incomplete' | null };
 /**
@@ -87,9 +103,12 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
     : distCheck.problem === 'range' || (distCheck.problem === 'incomplete' && (distText === null || distBlurred)) ? rangeMessage(units)
     : null;
   const distanceKm = preset ? preset.km : stored.km;
-  const timeS = q.t ? parseDuration(q.t, 'race') : null;
-  const paceUnitS = q.p ? parseDuration(q.p, 'pace') : null;
   const solve = (['distance', 'time', 'pace'].includes(q.solve) ? q.solve : 'pace') as Field;
+  // Each field has its own range and says so itself: a pace from calcPace, a time from the same paces over the distance.
+  const paceField = calcPace(units);
+  const timeField = solve !== 'distance' && distanceKm ? timeRange(distanceKm, units) : ANY_TIME;
+  const timeS = q.t ? readTime(q.t, timeField).seconds : null;
+  const paceUnitS = q.p ? readTime(q.p, paceField).seconds : null;
 
   // The field being solved is derived from the other two.
   let km = distanceKm;
@@ -129,6 +148,11 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
   const halfMinute = shownSeconds !== null && preset?.key === 'half' && solve !== 'distance' ? Math.round(shownSeconds / 60) * 60 : null;
   const halfHandoff = halfMinute !== null && halfRange !== null && halfMinute >= halfRange[0] && halfMinute <= halfRange[1];
 
+  const planner = goalMinutes === null ? null : planHref(undefined, goalMinutes);
+  const door = planner ? { href: planner, title: `Plan a race at ${formatHM(goalMinutes! * 60)}` }
+    : halfHandoff ? { href: `/tools/predictor?d=half&t=${formatDuration(shownSeconds!, true)}`, title: `Predict a marathon from a ${formatHM(Math.floor(shownSeconds! / 60) * 60)} half` }
+      : null;
+
   const speedText = ready ? (units === 'mi' ? `${mph(paceKm!).toFixed(1)} mph` : `${kmh(paceKm!).toFixed(1)} km/h`) : '';
   const status = ready
     ? `${preset && solve !== 'distance' ? preset.label : fmtDistance(km!, units)} in ${formatDuration(seconds!, seconds! >= 3600)}: ${formatDuration(perUnit(paceKm!, units))} per ${units === 'mi' ? 'mile' : 'km'}, ${speedText}.`
@@ -144,24 +168,6 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
       </div>
       {q.view === 'chart' ? <PaceChart units={units} from={chartFrom} setFrom={setChartFrom} /> : (
         <div className="tool-workspace">
-          {/* The answer first (round 6: the solved value sat in a filled field that read as disabled): the third value of
-              the two typed, as a result reading on the night card with the pace in the other unit and the treadmill speed.
-              The solved field stays under it, editable, for solving the other way. */}
-          <div className="tool-results tool-answer">
-            {ready ? (
-              <section className="tool-reading night pace-calculator-headline" aria-labelledby="pace-calculator-title">
-                <div className="tool-reading-head">
-                  <p className="tool-reading-kicker">{solve === 'distance'
-                    ? `${formatDuration(seconds!, seconds! >= 3600)} at ${fmtPace(paceKm!, units)}`
-                    : `${preset ? preset.label : fmtDistance(km!, units)} ${solve === 'pace' ? `in ${formatDuration(seconds!, seconds! >= 3600)}` : `at ${fmtPace(paceKm!, units)}`}`}</p>
-                  <h2 className="tool-reading-figure" id="pace-calculator-title">
-                    {solve === 'distance' ? fmtDistance(km!, units) : solve === 'time' ? formatDuration(Math.round(seconds!), seconds! >= 3599.5) : formatDuration(Math.round(perUnit(paceKm!, units)))}
-                    <small>{solve === 'pace' ? `per ${units === 'mi' ? 'mile' : 'km'} · ` : solve === 'time' ? 'finish · ' : ''}{solve === 'pace' ? fmtPace(paceKm!, units === 'mi' ? 'km' : 'mi') : fmtPace(paceKm!, units)} · {speedText}</small>
-                  </h2>
-                </div>
-              </section>
-            ) : null}
-          </div>
           <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Pace calculator inputs">
             <h2>Any two of three</h2>
             <div className="tool-field">
@@ -170,7 +176,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
                 {DISTANCES.map((d) => (
                   <button key={d.key} type="button" aria-pressed={q.d === d.key} onClick={() => pickDistance({ d: d.key, km: '' })}>{d.label}</button>
                 ))}
-                <button type="button" aria-pressed={!preset} onClick={() => pickDistance({ d: 'custom', km: q.km || String(Math.round((km ?? 10) * 1e6) / 1e6) })}>Custom</button>
+                <button type="button" aria-pressed={!preset} onClick={() => pickDistance({ d: 'custom', km: q.km || String(Math.round((km ?? 10) * 1e6) / 1e6) })}>Other</button>
               </div>
               {!preset ? (
                 <>
@@ -192,17 +198,36 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
               ) : null}
             </div>
             {/* The solved box holds the third value, and typing in it makes it one of the two. */}
-            <DurationField label={`Time${solve === 'time' ? ' (solved)' : ''}`} large solved={solve === 'time'}
-              value={solve === 'time' ? (ready ? Math.round(seconds!) : null) : timeS}
-              onChange={(s) => edit('time', { t: s === null ? '' : formatDuration(s, true) })}
-              placeholder="4:00:00" />
-            <DurationField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometre'}${solve === 'pace' ? ' (solved)' : ''}`} mode="pace" large solved={solve === 'pace'}
-              value={solve === 'pace' ? (ready ? Math.round(perUnit(paceKm!, units)) : null) : paceUnitS}
-              onChange={(s) => edit('pace', { p: s === null ? '' : formatDuration(s) })}
-              placeholder={units === 'mi' ? '8:00' : '5:00'} />
-            {/* The card above gives the pace in the other unit and the treadmill speed. */}
+            <TimeField label={`Time${solve === 'time' ? ' (solved)' : ''}`} big solved={solve === 'time'} {...timeField} step={timeField.context === 'short' ? 10 : 60} stepNames={timeField.context === 'short' ? ['Ten seconds quicker', 'Ten seconds slower'] : ['One minute quicker', 'One minute slower']} stepStart={4 * 3600}
+              value={solve === 'time' ? (ready ? Math.round(seconds!) : null) : timeS} rejected={solve === 'time' ? '' : q.t}
+              onChange={(s) => { if (s !== null) edit('time', { t: formatDuration(s, true) }); }}
+              format={(s) => formatDuration(s, true)} formatRange={(s) => formatDuration(s, s >= 3600)} result="splits"
+              hint={timeField.context === 'short' ? 'Type 2230 or 22:30' : 'Type 345 or 3:59:30'} placeholder="4:00:00" />
+            <TimeField label={`Pace per ${units === 'mi' ? 'mile' : 'kilometer'}${solve === 'pace' ? ' (solved)' : ''}`} solved={solve === 'pace'} {...paceField}
+              value={solve === 'pace' ? (ready ? Math.round(perUnit(paceKm!, units)) : null) : paceUnitS} rejected={solve === 'pace' ? '' : q.p}
+              onChange={(s) => { if (s !== null) edit('pace', { p: formatDuration(s) }); }} result="splits"
+              hint={units === 'mi' ? 'Type 8:45 or 845' : 'Type 5:30 or 530'} placeholder={units === 'mi' ? '8:00' : '5:00'} />
             {ready ? null : <p className="tool-empty">{solvedOutOfRange ? solvedMessage(km!, units) : 'Enter two of distance, time and pace to see splits.'}</p>}
           </form>
+
+          {/* The three fields, then the answer (December 23, 2026, review round 4: on a phone the pace field stood under the
+              card, though "any two of three" asks for it first): the third value of the two typed, on the night card with
+              the pace in the other unit and the treadmill speed. */}
+          <div className="tool-results tool-answer">
+            {ready ? (
+              <section className="tool-reading night pace-calculator-headline" aria-labelledby="pace-calculator-title">
+                <div className="tool-reading-head">
+                  <p className="tool-reading-kicker">{solve === 'distance'
+                    ? `${formatDuration(seconds!, seconds! >= 3600)} at ${fmtPace(paceKm!, units)}`
+                    : `${preset ? preset.label : fmtDistance(km!, units)} ${solve === 'pace' ? `in ${formatDuration(seconds!, seconds! >= 3600)}` : `at ${fmtPace(paceKm!, units)}`}`}</p>
+                  <h2 className="tool-reading-figure" id="pace-calculator-title">
+                    {solve === 'distance' ? fmtDistance(km!, units) : solve === 'time' ? formatDuration(Math.round(seconds!), seconds! >= 3599.5) : formatDuration(Math.round(perUnit(paceKm!, units)))}
+                    <small>{solve === 'pace' ? `per ${units === 'mi' ? 'mile' : 'km'} · ` : solve === 'time' ? 'finish · ' : ''}{solve === 'pace' ? fmtPace(paceKm!, units === 'mi' ? 'km' : 'mi') : fmtPace(paceKm!, units)} · {speedText}</small>
+                  </h2>
+                </div>
+              </section>
+            ) : null}
+          </div>
 
           <div className="tool-results">
             {ready ? (
@@ -216,34 +241,34 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
                     <Choice label="Split every" small value={interval} onChange={(v) => setQ({ split: v })} options={shownIntervals} />
                   </div>
                   {intervalOptions.length < INTERVALS.length ? <p className="tool-note no-print">Shorter splits are not offered for {fmtDistance(km!, units)}: they would need more than {MAX_ROWS} rows.</p> : null}
-                  <ol className="tool-laps pace-calculator-laps" aria-label={`Elapsed time at each split${diff ? '' : ' at an even pace'}`}>
-                    {rows.map((r, i) => {
-                      // A cell's second line appears only when its pace differs from the average (a faster or slower
-                      // second half), labelled as a pace. At an even pace no cell has one: a short lap's time to halfway
-                      // or the finish read as a stray number.
-                      const len = r.km - (rows[i - 1]?.km ?? 0);
-                      const pace = Math.abs(r.split / len - paceKm!) > 0.5 / (units === 'mi' ? KM_PER_MILE : 1) ? fmtPace(r.split / len, units) : null;
-                      return (
-                        <li key={r.km} className={r.finish ? 'is-finish' : undefined}>
-                          <span>{r.finish ? 'Finish' : r.halfway ? 'Halfway' : r.mat ? `${r.km}K` : fmtDistance(r.km, units)}{units === 'mi' && (r.mat || ((r.halfway || r.finish) && rows.some((x) => x.mat))) ? <small>{(r.km / KM_PER_MILE).toFixed(1)} mi</small> : null}</span>
-                          <b>{formatDuration(r.elapsed, r.elapsed >= 3599.5)}</b>
-                          {pace ? <small className="pace-calculator-split">{pace}</small> : null}
-                        </li>
-                      );
-                    })}
-                  </ol>
+                  {/* The race plan's ruled rows (December 23, 2026, review round 4: a grid of cells here and a table there were
+                      two designs for one list). The pace column appears only when the halves differ; at an even pace the
+                      card's figure is every row's. */}
+                  <table className="plan-splits-table pace-calculator-table">
+                    <caption className="sr-only">Elapsed time at each split{diff ? '' : ' at an even pace'}</caption>
+                    <thead><tr><th scope="col">Distance</th>{diff ? <th scope="col">Pace</th> : null}<th scope="col">Clock</th></tr></thead>
+                    <tbody>
+                      {rows.map((r, i) => (
+                        <tr key={r.km} className={r.finish ? 'is-finish' : undefined}>
+                          <th scope="row">{r.finish ? 'Finish' : r.halfway && r.km === HALF_KM ? 'Half' : r.mat ? `${r.km}K` : fmtDistance(r.km, units)}{units === 'mi' && (r.mat || ((r.halfway || r.finish) && rows.some((x) => x.mat))) ? <small>{(r.km / KM_PER_MILE).toFixed(1)} mi</small> : null}</th>
+                          {diff ? <td className="is-pace">{fmtPace(r.split / (r.km - (rows[i - 1]?.km ?? 0)), units)}</td> : null}
+                          <td className="is-clock">{formatDuration(r.elapsed, r.elapsed >= 3599.5)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                   <details className="tool-more pace-calculator-more no-print" open={diff !== 0 || undefined}>
                     <summary>A faster or slower second half</summary>
                     <div className="tool-more-body">
-                      <label className="pace-calculator-diff">
-                        <span>Second half</span>
-                        <select value={String(diff)} onChange={(e) => setQ({ diff: e.target.value })} aria-label="Second half faster or slower, in total">
+                      <div className="tool-field pace-calculator-diff">
+                        <label htmlFor="pace-calculator-diff">Second half</label>
+                        <select id="pace-calculator-diff" value={String(diff)} onChange={(e) => setQ({ diff: e.target.value })}>
                           {DIFFS.map((v) => <option key={v} value={v}>{v === 0 ? 'Even' : `${v < 0 ? 'Faster' : 'Slower'} by ${Math.abs(v) / 60} min`}</option>)}
                         </select>
-                      </label>
+                      </div>
                     </div>
                   </details>
-                  <Values id="pace-calculator-watch" caption={`If your watch reads the course long, the average pace it shows for ${formatDuration(seconds!, true)}`} count={5}>
+                  <Values id="pace-calculator-watch" label="If your watch reads long" caption={`The average pace it shows for ${formatDuration(seconds!, true)}`}>
                     <table className="table">
                       <thead><tr><th scope="col">Watch reads</th><th scope="col">Average it shows</th></tr></thead>
                       <tbody>
@@ -257,6 +282,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
                     </table>
                   </Values>
                 </section>
+                <ShareBar print />
 
                 {/* Only the distances the splits above do not already give, and never the distance typed: a block for
                     two or more, else just the pointer to the predictor. */}
@@ -271,21 +297,19 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
                     <p className="tool-note">Not a predicted race time.</p>
                   </section>
                 ) : null}
-                {/* Where a marathon time goes next, after the last section, never between the answer and its splits: one row,
-                    the planner (the chapter end carries the rest). */}
-                {goalMinutes !== null ? <MarathonHandoffs label="With this marathon time" seconds={shownSeconds!} to={['plan', 'band']} /> : null}
-                {halfHandoff ? (
-                  <ToolHandoffs label="With this half time" links={[{
-                    href: `/tools/predictor?d=half&t=${formatDuration(shownSeconds!, true)}`,
-                    title: 'Finish-time predictor', text: `The marathons after a ${formatHM(Math.floor(shownSeconds! / 60) * 60)} half`,
-                  }]} />
-                ) : null}
-                <ShareBar print />
               </>
             ) : null}
           </div>
         </div>
       )}
+      {/* Where the time goes next, on the page's end: the ruled row every page's way on is (next-card.css), over the All
+          tools strip (December 23, 2026: it was a row of its own form under a label). A marathon time opens the planner, a
+          half time the predictor. It carries the visitor's time, so it is a left-out region (rule 18). */}
+      {q.view !== 'chart' && door ? (
+        <nav className="tool-results pace-calculator-door no-print" aria-label="With this time">
+          <Link className="next-door" href={door.href}><span className="next-door-title">{door.title}</span><Arrow /></Link>
+        </nav>
+      ) : null}
     </>
   );
 }
@@ -297,7 +321,7 @@ function PaceChart({ units, from, setFrom }: { units: UnitSystem; from: number; 
   return (
     <section className="tool-panel panel-plain pace-chart" data-tool-controls aria-labelledby="pace-chart-title">
       <header className="tool-panel-head">
-        <h2 className="tool-panel-title" id="pace-chart-title">Finish times from {formatDuration(from)} to {formatDuration(to)} per {units === 'mi' ? 'mile' : 'kilometre'}</h2>
+        <h2 className="tool-panel-title" id="pace-chart-title">Finish times from {formatDuration(from)} to {formatDuration(to)} per {units === 'mi' ? 'mile' : 'kilometer'}</h2>
         <p className="tool-panel-meta no-print">Know your goal instead? The <Link href="/tools/marathon-pace-chart">marathon</Link> and <Link href="/tools/half-marathon-pace-chart">half marathon</Link> pace charts list every goal.</p>
       </header>
       <div className="tool-share no-print">

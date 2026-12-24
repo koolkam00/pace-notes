@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import ChartFrame, { type KeyItem } from './ChartFrame';
+import { AxisTitle } from './FrameHead';
 import Axis from './Axis';
 import Plot, { Baseline, Gridlines, RefLine } from './Plot';
 import Lens from './Lens.client';
@@ -7,7 +8,6 @@ import Scrubber, { type ScrubPoints } from './Scrubber.client';
 import Annotation from './Annotation';
 import { fitClass, keepClearOf, placeLabels, REF_WIDTH, textWidth, WIDTH_STEPS, type Box, type LabelItem } from './labels';
 import { areaPath, extent, linear, linePath, pc, u, yScale } from './scale';
-import { typeStyle } from '@/lib/viz/palette';
 
 /**
  * A line profile (the redesign spec, section 3.6): x along the course (mats or sections) or along any continuous
@@ -19,7 +19,7 @@ import { typeStyle } from '@/lib/viz/palette';
  * `layers` are the lens: goal chips or the like. Each is drawn on the server and the chosen one shows (the lens fades
  * between them). `scrub` adds the needle, with detents at the values the headline names.
  */
-export type ProfileSeries = { id: string; values: number[]; tone?: 'ink' | 'quiet' | 'signal' | 'type'; typeIndex?: number; dashed?: boolean; fillAbove?: number;
+export type ProfileSeries = { id: string; values: number[]; tone?: 'ink' | 'quiet' | 'signal'; dashed?: boolean; fillAbove?: number;
   /** The `fillAbove` area's fill: the signal wash (default) or quiet, where the filled side is "behind" (slower is never orange). */
   fillTone?: 'signal' | 'quiet' };
 export type ProfileLayer = {
@@ -33,8 +33,9 @@ export type ProfileLayer = {
    * readout keeps its exact values). A chart that draws one keys it (KeyItem mark 'wash-thin').
    */
   band?: { lo: number[]; hi: number[]; edge?: boolean; faint?: boolean[] };
-  /** The span the sentence names, as a signal bracket at `x` from `y0` to `y1`, its label on the inside (left). */
-  bracket?: { x: number; y0: number; y1: number; label: string };
+  /** The span the sentence names, as a signal bracket at `x` from `y0` to `y1`, its label on the inside (left),
+   *  or `under` it, where a short span on a steep line leaves no room beside it. */
+  bracket?: { x: number; y0: number; y1: number; label: string; under?: boolean };
   labels?: { x: number; y: number; text: string; tone?: 'ink' | 'signal' | 'quiet'; priority?: number; prefer?: LabelItem['prefer']; gap?: number }[];
   points?: { x: number; y: number; kind: 'best' | 'reading' | 'compare' }[];
   /** A level two points share ("as often as"): a 1 px dashed --ink-3 connector at `y` from `x0` to `x1`. */
@@ -60,14 +61,16 @@ type Props = {
   initial?: string;
   lensLabel?: string;
   chips?: boolean;
-  refs?: { value: number; label?: string; dashed?: boolean }[];
+  refs?: { value: number; label?: string; dashed?: boolean; tone?: 'signal';
+    /** The label waits for a plot of 240 px (200% zoom), where the lines would cross it. */
+    wide?: boolean }[];
   /** A stretch of x the sentence is about ("after 20K"): its start drawn as a hairline with its label, washed with `fill`. */
   washes?: { from: number; to: number; label?: string; fill?: boolean }[];
   /**
    * `follow` names the series (by id) whose value at each scrub point the needle marks with a dot while it is away from
    * the headline's point, so a scrubbed needle always shows where it crosses the subject line.
    */
-  scrub?: { points: ScrubPoints; initial: number; detents: number[]; label: string; follow?: string;
+  scrub?: { points: ScrubPoints; initial: number; detents: number[]; label: string; stepName?: string; follow?: string;
     /** While the needle stands where it would run through the gridline labels (at the plot's edge on their side), the
      *  labels move to the other end of their lines instead of hiding (Gridlines flipAt), as on the half curve. 'needle'
      *  keeps them on their own side, just past the last such point, for a chart whose data fills the other end there (the half
@@ -75,6 +78,12 @@ type Props = {
      *  review, October 31, 2026). */
     flipGrid?: boolean | 'needle' };
   axisTitle?: { start?: string; end?: string };
+  /** The value axis's title in words, above the plot (the site-ten spec, section 0.5, step 4). */
+  title?: string;
+  /** A line between the readout and the axis title: who the readout's figure is about. */
+  note?: ReactNode;
+  /** The readout is the page's figure (a story's opener): its value at the figure size. */
+  hero?: boolean;
   /** A quiet direction cue at the plot's top left, where a y axis is read ("faster ↑"), for a scale drawn against habit
    * (slower down). */
   yCue?: string;
@@ -85,7 +94,7 @@ type Props = {
   heightMd?: number;
 };
 
-export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = [], gridSide = 'right', gridMax, layers, initial, lensLabel, chips, refs = [], washes = [], scrub, axisTitle, yCue, label, keys, values, height = 220, heightMd = 280 }: Props) {
+export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = [], gridSide = 'right', gridMax, layers, initial, lensLabel, chips, refs = [], washes = [], scrub, axisTitle, title, note, hero = false, yCue, label, keys, values, height = 220, heightMd = 280 }: Props) {
   const x = linear(xDomain ?? extent(xs));
   const all = layers.flatMap((l) => [...l.series.flatMap((s) => s.values), ...(l.band ? [...l.band.lo, ...l.band.hi] : [])]).concat(refs.map((r) => r.value));
   const [lo, hi] = yDomain ?? extent(all);
@@ -100,6 +109,14 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     const [d0, d1] = y.domain;
     const clamp = (v: number) => Math.max(Math.min(d0, d1), Math.min(Math.max(d0, d1), v));
     const pts = (values: number[], from = 0) => values.map((v, i) => [x(xs[from + i]), y(clamp(v))] as [number, number]);
+    // The filled side's edge: the line itself where it is over the level, with the point where each segment crosses the
+    // level put in, so the fill starts and ends on the line. (Until December 23, 2026 it ran from one point's level to the
+    // next point's value, a wedge of colour under a line that had not crossed yet.)
+    const fillEdge = (values: number[], level: number) => values.flatMap((v, i): [number, number][] => {
+      const at: [number, number] = [x(xs[i]), y(clamp(Math.max(v, level)))], prev = values[i - 1];
+      if (!i || (prev - level) * (v - level) >= 0) return [at];
+      return [[x(xs[i - 1]) + ((level - prev) / (v - prev)) * (x(xs[i]) - x(xs[i - 1])), y(clamp(level))], at];
+    });
     // The band in runs of equal strength: a stretch is faint where both of its ends are, and the stretch between a full
     // and a faint point fades from one to the other (a step there drew a hard vertical edge that read as a glitch).
     type Run = { from: number; to: number; tone: 'full' | 'faint' | 'fade-out' | 'fade-in' };
@@ -143,7 +160,8 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     const avoid = [...(layer.points ?? []).map((p) => ({ x: x(p.x), y: y(p.y), r: 7 })), ...layer.series.flatMap((sr) => along(sr.values))];
     // …and of a bracket's label (to the bracket's left, at its middle).
     if (layer.bracket) {
-      const bx = x(layer.bracket.x), by = (y(layer.bracket.y0) + y(layer.bracket.y1)) / 2, bw = (textWidth(layer.bracket.label, 14) + 14) / REF_WIDTH;
+      const b = layer.bracket, bw = (textWidth(b.label, 14) + (b.under ? 0 : 14)) / REF_WIDTH;
+      const bx = x(b.x) + (b.under ? bw / 2 : 0), by = b.under ? Math.max(y(b.y0), y(b.y1)) + 17 / height : (y(b.y0) + y(b.y1)) / 2;
       for (let t = 0; t <= 6; t++) avoid.push({ x: bx - (bw * t) / 6, y: by, r: 10 });
     }
     // …and of a level connector between two points.
@@ -152,9 +170,9 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     // Below the reference width the bracket's label keeps its place by the plot's edge while the others move with the
     // plot, so a label that would meet it there hides at that width (200% zoom; the Values table keeps it).
     if (layer.bracket) {
-      const b = layer.bracket, bw = textWidth(b.label, 14), base = ((y(b.y0) + y(b.y1)) / 2) * height + 5;
+      const b = layer.bracket, bw = textWidth(b.label, 14), base = b.under ? Math.max(y(b.y0), y(b.y1)) * height + 22 : ((y(b.y0) + y(b.y1)) / 2) * height + 5;
       // The bracket's text box is taken at its full glyph height (ascenders and descenders), measured in Chromium.
-      keepClearOf(placed, (w) => { const x1 = Math.min(1, Math.max(0, x(b.x))) * w - 12; return { x0: x1 - bw, x1, y0: base - 14 * 0.95, y1: base + 14 * 0.3 }; }, height);
+      keepClearOf(placed, (w) => { const x1 = Math.min(1, Math.max(0, x(b.x))) * w + (b.under ? bw / 2 : -12); return { x0: x1 - bw, x1, y0: base - 14 * 0.95, y1: base + 14 * 0.3 }; }, height);
     }
     // …and a label the resting needle would run through below the reference width hides there.
     if (needleX !== null) keepClearOf(placed, needleAt, height);
@@ -164,11 +182,10 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
           {layer.band ? bandRuns(layer.band).map((r) => bandPath(layer.band!, r)) : null}
           {layer.band?.edge ? <><path className="a-edge" d={linePath(pts(layer.band.hi))} /><path className="a-edge" d={linePath(pts(layer.band.lo))} /></> : null}
           {layer.series.filter((s) => s.fillAbove !== undefined).map((s) => (
-            <path key={`fill-${s.id}`} className={s.fillTone === 'quiet' ? 'a-silhouette' : 'a-signal'} d={areaPath(pts(s.values.map((v) => Math.max(v, s.fillAbove!))), pts(s.values.map(() => s.fillAbove!)))} />
+            <path key={`fill-${s.id}`} className={s.fillTone === 'quiet' ? 'a-silhouette' : 'a-signal'} d={areaPath(fillEdge(s.values, s.fillAbove!), pts(s.values.map(() => s.fillAbove!)))} />
           ))}
           {layer.series.map((s) => (
-            <path key={s.id} className={s.dashed ? 'l-dash' : s.tone === 'quiet' ? 'l-quiet' : s.tone === 'signal' ? 'l-signal' : s.tone === 'type' ? 'l-type' : 'l-ink'}
-              style={s.tone === 'type' ? typeStyle(s.typeIndex ?? 0) : undefined} d={linePath(pts(s.values))} />
+            <path key={s.id} className={s.dashed ? 'l-dash' : s.tone === 'quiet' ? 'l-quiet' : s.tone === 'signal' ? 'l-signal' : 'l-ink'} d={linePath(pts(s.values))} />
           ))}
         </svg>
         {(layer.links ?? []).map((k, i) => (
@@ -200,6 +217,8 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     for (const w of WIDTH_STEPS) { const n = needleAt(w), b = box(w); if (b.x0 < n.x1 + 2 && n.x0 < b.x1 + 2) min = WIDTH_STEPS.find((s) => s > w) ?? REF_WIDTH; }
     return min ? `w${min}` : undefined;
   };
+  // The direction cue stands at the plot's left, or its right end where the needle opens through it (Prague's first 5K).
+  const cueW = textWidth(yCue ?? '', 12, 500) + 4, cueAt = needleX !== null && needleX * REF_WIDTH < cueW + 2 ? REF_WIDTH - cueW : 0;
   // The scrub points whose needle runs through the gridline labels' column at the narrowest phone plot: there the labels
   // move to the other end of their lines (scrub.flipGrid).
   const gridW = Math.max(0, ...yTicks.map((t) => textWidth(t.label, 12, 500) + 6));
@@ -214,7 +233,7 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     const lines = firstLayer.series.map((sr) => sr.values.map((v, i) => [x(xs[i]) * REF_WIDTH, y(v) * height] as [number, number]));
     const washed = firstLayer.series.filter((sr) => sr.fillAbove !== undefined).map((sr) => sr.values.map((v, i) => [x(xs[i]) * REF_WIDTH, v > sr.fillAbove! ? 1 : 0] as [number, number]));
     const grid = yTicks.map((t) => { const gy = y(t.value) * height; const gw = textWidth(t.label, 12, 500) + 4; return gridSide === 'left' ? { x0: 0, x1: gw, y0: gy - 18, y1: gy } : { x0: REF_WIDTH - gw, x1: REF_WIDTH, y0: gy - 18, y1: gy }; });
-    if (yCue) grid.push({ x0: 0, x1: textWidth(yCue, 12, 500) + 4, y0: 0, y1: 18 });
+    if (yCue) grid.push({ x0: cueAt, x1: cueAt + cueW, y0: 0, y1: 18 });
     const clear = (x0: number, below: boolean) => {
       const x1 = x0 + w, y0 = below ? ry + 3 : ry - 19, y1 = below ? ry + 19 : ry - 3;
       if (x0 < 0 || x1 > REF_WIDTH) return false;
@@ -257,11 +276,11 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
         </g>
       ))}
       <Gridlines lines={gridLines} side={gridSide} flipAt={gridFlip} flipTo={flipTo} max={gridMax} part={gridMax ? 'lines' : 'all'} />
-      {yCue ? <text className="tick" x="0" y="0" dy={13}>{yCue}</text> : null}
+      {yCue ? <text className="tick" x={cueAt ? '100%' : 0} y="0" dy={13} textAnchor={cueAt ? 'end' : undefined}>{yCue}</text> : null}
       {refs.map((r) => {
         const spot = refSpot(r), rw = r.label ? textWidth(r.label, 13) + 4 : 0;
         const labelClass = r.label ? clearOfNeedle((pw) => { const x0 = spot.at !== undefined ? spot.at * pw : spot.side === 'left' ? 0 : pw - (spot.inset ?? 0) - rw; return { x0, x1: x0 + rw }; }) : undefined;
-        return <RefLine key={r.value} y={y(r.value)} label={r.label} dashed={r.dashed} labelClass={labelClass} {...spot} />;
+        return <RefLine key={r.value} y={y(r.value)} label={r.label} dashed={r.dashed} tone={r.tone} labelClass={r.wide ? 'w240' : labelClass} {...spot} />;
       })}
       {layers.map(drawLayer)}
       {gridMax ? <Gridlines lines={gridLines} side={gridSide} flipAt={gridFlip} flipTo={flipTo} max={gridMax} part="labels" /> : null}
@@ -276,10 +295,10 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     return { ...sc.points, dot: series.values.map((v) => (Number.isFinite(v) ? y(v) : NaN)) };
   };
   return (
-    <ChartFrame label={label} height={height} heightMd={heightMd} k={lensOn ? current : undefined}
+    <ChartFrame className={hero ? 'is-hero' : undefined} label={label} height={height} heightMd={heightMd} k={lensOn ? current : undefined}
       lens={lensOn ? <Lens label={lensLabel ?? 'Show'} options={layers.map((l) => ({ value: l.id, label: l.label }))} defaultValue={current} chips={chips} /> : undefined}
-      scrub={scrub ? <Scrubber points={followed(scrub)} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis}>{plot}</Scrubber> : undefined}
-      plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} keys={keys} values={values}
+      scrub={scrub ? <Scrubber points={followed(scrub)} initial={scrub.initial} detents={scrub.detents} label={scrub.label} axis={axis} stepName={scrub.stepName} title={title || note ? <>{note ? <p className="readout-note">{note}</p> : null}{title ? <AxisTitle>{title}</AxisTitle> : null}</> : undefined}>{plot}</Scrubber> : undefined}
+      plot={scrub ? undefined : plot} axis={scrub ? undefined : axis} axisTitle={scrub ? undefined : title} keys={keys} values={values}
     />
   );
 }
@@ -287,9 +306,9 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
 /**
  * A bracket on the plot: a 1.5 px signal line from y0 to y1 (fractions from the top) at x, with 6 px caps turned
  * inward (left), and its label inside it, level with its middle (the sentence's span: "49 min"). At the plot's right
- * edge it is held just inside, so the stroke never clips.
+ * edge it is held just inside, so the stroke never clips. `under` hangs the label from the bracket's foot instead.
  */
-function Bracket({ x, y0, y1, label }: { x: number; y0: number; y1: number; label: string }) {
+function Bracket({ x, y0, y1, label, under }: { x: number; y0: number; y1: number; label: string; under?: boolean }) {
   const top = Math.min(y0, y1), bottom = Math.max(y0, y1);
   const at = pc(Math.min(1, Math.max(0, x)));
   return (
@@ -297,7 +316,9 @@ function Bracket({ x, y0, y1, label }: { x: number; y0: number; y1: number; labe
       <rect className="bracket-line" x={at} y={pc(top)} width={1.5} height={pc(bottom - top)} transform="translate(-1.5 0)" />
       <rect className="bracket-line" x={at} y={pc(top)} width={7} height={1.5} transform="translate(-7 0)" />
       <rect className="bracket-line" x={at} y={pc(bottom)} width={7} height={1.5} transform="translate(-7 -1.5)" />
-      <text className="viz-label is-signal" x={at} y={pc((top + bottom) / 2)} dx={-12} dy={5} textAnchor="end">{label}</text>
+      {under
+        ? <text className="viz-label is-signal" x={at} y={pc(bottom)} dy={22} dx={x > 0.9 ? 8 : undefined} textAnchor={x > 0.9 ? 'end' : 'middle'}>{label}</text>
+        : <text className="viz-label is-signal" x={at} y={pc((top + bottom) / 2)} dx={-12} dy={5} textAnchor="end">{label}</text>}
     </g>
   );
 }

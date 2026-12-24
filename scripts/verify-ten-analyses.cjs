@@ -89,18 +89,6 @@ const METHOD_COPY = [/How we calculated this/, /How to read this/, /Keep in mind
   /at least 100/, /Runner comparison groups contain/, /source-quality rules/, /\d[\d,]* (?:complete |eligible |achieved )?finishes (?:across|in the displayed)/,
   /race editions\./, /historical intentions are unknown/, /not a confidence interval/, /Fewer than 100/, /middle 80% of complete finishes/, /Distances follow the recorded timing points/];
 const { insightHeadline } = require('../components/AnalysisExplorer.tsx');
-/** The inner HTML of every night surface on a page (answer cards and receipts), matched to its closing </div>. */
-function nightSurfaces(html) {
-  const out = [];
-  const open = /<div class="(?:answer-card|receipt) night[^"]*"[^>]*>/g;
-  for (let m; (m = open.exec(html));) {
-    const tags = /<\/?div\b[^>]*>/g; tags.lastIndex = m.index + m[0].length;
-    let depth = 1, t;
-    while (depth && (t = tags.exec(html))) depth += t[0][1] === '/' ? -1 : 1;
-    out.push(html.slice(m.index + m[0].length, t ? t.index : html.length));
-  }
-  return out;
-}
 for (const definition of TEN_ANALYSES.filter(item => item.id !== 'opening')) {
   const answer = answers.find(item => item.id === definition.id);
   const html = render(AnalysisExplorer, { definition, summary, initialAnswer: answer, weatherQuestions: [] });
@@ -124,6 +112,65 @@ for (const definition of TEN_ANALYSES.filter(item => item.id !== 'opening')) {
   // Course comparison and race-day weather use the all-finisher explorer (verify-all-finisher-context-client pins their
   // headlines); this explorer has no course or temperature headline of its own (October 19, 2026).
 }
+// 2026-12-24: parts printed over their total add up to it, on every course, time and age group the two explorers offer: the
+// time found by an improving finish (2:52, 8:03 and 8:06 stood over "in all 19:02") and the gap built section by section.
+{
+  const { explorerParts } = require('../components/analysis/ExplorerChart.tsx');
+  const { wholeParts } = require('../lib/whole-parts.ts');
+  const { getCityData } = require('../lib/analysis-server.ts');
+  const { buildGuide } = require('../lib/personalized.ts');
+  const { AGE_OPTIONS, GOAL_PRESETS } = require('../lib/personalized-catalog.ts');
+  assert.deepEqual([wholeParts([1.4, 1.4, 1.4]), wholeParts([1.6, 1.6, 1.6]), wholeParts([-1.4, -1.4, 5.1]), wholeParts([2, 3])], [[2, 1, 1], [1, 2, 2], [-2, -1, 5], [2, 3]], 'the parts take the total by largest remainder');
+  const read = (text) => { const m = /^([+−]?)(\d+):(\d\d)$/.exec(text); assert.ok(m, `a duration: ${text}`); return (m[1] === '−' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])); };
+  // 2026-12-24: a waterfall of three steps or fewer draws every step's value and its total (Prague near 5:00 dropped the
+  // first 10K's −0:50, so the values on its bars missed the total over the last), at every plot width from 288 px.
+  let bare = 0;
+  const drawn = (chart, name) => {
+    const { steps, total } = chart.props;
+    assert.ok(steps.length <= 3, `${name}: a short waterfall`);
+    const html = renderToStaticMarkup(chart);
+    const said = [...html.matchAll(/<g(?: class="([^"]*)")?><text class="viz-label[^"]*"[^>]*>([^<]*)<\/text>/g)].map((m) => ({ hides: Number((/\bw(\d+)\b/.exec(m[1] || '') || [])[1] || 0), text: m[2] }));
+    const named = steps.map((s) => `${s.label} ${s.display}`), values = steps.map((s) => s.display), sorted = (list) => [...list].sort();
+    const texts = sorted(said.map((l) => l.text)), full = sorted([...named, total.display]), short = sorted([...values, total.display]);
+    assert.ok([full, short].some((want) => JSON.stringify(want) === JSON.stringify(texts)), `${name}: every part's value and the total are drawn (${texts.join(', ')})`);
+    for (const l of said) assert.ok(l.hides <= 288, `${name}: "${l.text}" shows on a phone`);
+    if (JSON.stringify(short) === JSON.stringify(texts)) bare += 1;
+  };
+  const add = (id, answer, goal, name) => {
+    const { chart, values } = explorerParts({ id, answer, goal, units: 'mi', valuesId: 'v' });
+    const parts = chart.props.steps.map((s) => s.display), total = chart.props.total.display, rows = values.props.rows.map((r) => r[1]);
+    assert.equal(parts.reduce((sum, p) => sum + read(p), 0), read(total), `${name}: ${parts.join(' + ')} = ${total}`);
+    assert.deepEqual(rows, id === 'sections' ? [...parts, total] : parts, `${name}: the table prints the chart's parts`);
+    if (id === 'gains') drawn(chart, name);
+    else {
+      // The longer one draws the two numbers its headline is about: the section that added most, and the gap.
+      const texts = [...renderToStaticMarkup(chart).matchAll(/viz-label[^>]*>([^<]*)</g)].map((m) => m[1]), most = chart.props.steps.reduce((a, b) => (b.value > a.value ? b : a));
+      for (const want of [`${most.label} ${most.display}`, total]) assert.ok(texts.includes(want), `${name}: "${want}" is drawn (${texts.join(', ')})`);
+    }
+    chart.props.steps.forEach((s, i) => assert.ok(Math.abs(read(parts[i]) - s.value) < 1.5, `${name}: ${s.label} is its own time to the second`));
+    return parts.concat(total);
+  };
+  let sums = 0;
+  for (const { city } of summary.cities) for (const age of city === 'All courses' ? AGE_OPTIONS : ['all']) for (const goal of GOAL_PRESETS) {
+    const guide = buildGuide(getCityData(city), summary, { ...EXAMPLE_PROFILE, city, goal, age });
+    for (const id of ['gains', 'sections']) {
+      const answer = guide.find((item) => item.id === id);
+      if (answer?.charts.length) { add(id, answer, goal, `${id}, ${city}, ${age}, ${goal} min`); sums += 1; }
+    }
+  }
+  assert.ok(sums > 100, `the sums are checked (${sums})`);
+  assert.ok(bare > 0, 'some selections have a part that lost time beside a taller bar');
+  // A part that lost time in any place, and a total that did.
+  const Waterfall = require('../components/viz/Waterfall.tsx').default;
+  const signed = (s) => `${s < 0 ? '−' : ''}${Math.floor(Math.abs(s) / 60)}:${String(Math.abs(s) % 60).padStart(2, '0')}`;
+  for (const parts of [[-50, 435, 518], [-76, 400, 500], [300, -76, 500], [300, 500, -50], [-50, -60, 400], [-400, -300, 90], [-50, -60, -70], [-50, 600], [0, 435, 518]]) {
+    const labels = ['0–10K', '10–30K', '30K–finish'], sum = parts.reduce((a, b) => a + b, 0);
+    drawn(React.createElement(Waterfall, { steps: parts.map((value, i) => ({ id: String(i), label: labels[i], value, display: signed(value) })), total: { label: 'In all', display: signed(sum) }, label: 'x' }), `parts ${parts.join(', ')}`);
+  }
+  // The page's own answer prints the example's parts as the explorer does.
+  const html = renderToStaticMarkup(React.createElement(require('../components/UnitsProvider.tsx').default, null, React.createElement(require('../components/analysis/pages/FindingImprovement.tsx').default)));
+  for (const time of add('gains', answers.find((item) => item.id === 'gains'), 240, 'the example')) assert.ok(html.includes(`>${time}<`), `finding-improvement: the answer prints ${time}`);
+}
 const checkpointHtml = render(CheckpointExplorer, { summary, profile: EXAMPLE_PROFILE });
 for (const pattern of METHOD_COPY) assert.doesNotMatch(checkpointHtml, pattern, `checkpoint: method copy belongs on /methodology (${pattern})`);
 
@@ -132,6 +179,7 @@ for (const pattern of METHOD_COPY) assert.doesNotMatch(checkpointHtml, pattern, 
 // masked .analysis-layout, ending on the .analysis-pagination chapter end. No Recharts, no method copy.
 const UnitsProvider = require('../components/UnitsProvider.tsx').default;
 const AnalysisPage = require('../app/analyses/[slug]/page.tsx').default;
+const { getNugget } = require('../lib/nuggets/index.ts');
 const page = (slug) => renderToStaticMarkup(React.createElement(UnitsProvider, null, React.createElement(AnalysisPage, { params: { slug } })));
 // The pages whose H1 is the finding alone, their setup clause moved into the dek in place of the question.
 // WP9 round 4: checkpoint, finish-time context and downhill start state the fact their H1 needs (who passed the mat, the
@@ -153,10 +201,48 @@ for (const slug of [...TEN_ANALYSES.map(item => item.slug), 'downhill-start']) {
   // figure on another baseline than the receipt's), and it draws its chart once the visitor changes something.
   const hero = html.slice(answer, explore);
   assert.match(hero, /<figure class="viz|class="receipt/, `${slug}: the answer is a figure`);
-  // The night card holds the answer only: its "All numbers" sits on paper under it (critic round 5, October 19, 2026).
-  const nights = nightSurfaces(html);
-  assert.ok(nights.length >= 1 && nights.every((inside) => /<figure class="viz|receipt-/.test(inside)), `${slug}: the answer is on a night card`);
-  for (const inside of nights) assert.doesNotMatch(inside, /class="values[ "]/, `${slug}: no "All numbers" inside a night card`);
+  // 2026-12-23: the answer stands on paper, as a story's opener does; the night ground is the Next card's alone. Until then
+  // it was a night card, and this check asked for one (critic round 5, October 19, 2026: only the answer inside it).
+  assert.doesNotMatch(hero, /class="[^"]*\bnight\b/, `${slug}: the answer is on paper, not on a night card`);
+  if (slug === 'where-time-is-gained') {
+    // 2026-12-23: the H1 gives the share, its dek the gap and the distance left, both from the data the nugget reads.
+    const n = getNugget('sections.split'), gap = Math.round(n.values.gap_s);
+    const dek = /<p class="reading-dek">([\s\S]*?)<\/p>/.exec(html)[1];
+    assert.ok(!n.guard || (dek.includes(` ${Math.floor(gap / 60)}:${String(gap % 60).padStart(2, '0')} behind`) && dek.includes(`${Math.round(100 * (42.195 - 20) / 42.195)}% of the distance`)), `${slug}: the dek gives the gap and the distance left`);
+  }
+  if (slug === 'downhill-start') {
+    // 2026-12-23: the dek names every course the figure counts. Read off a table that leaves out a course with too few
+    // editions, it had named two of three and fallen back.
+    const { downhillCourses, courseName } = require('../lib/nuggets/analyses.ts');
+    const { getAllFinisherContextStart } = require('../lib/all-finisher-context-server.ts');
+    const af = getAllFinisherContextStart('downhill'), k = getNugget('downhill.opening').values.courses;
+    const held = new Set(af.initial.downhill.filter((g) => g.terrain === 'downhill').flatMap((g) => g.edition_indices));
+    const names = [...new Set(af.edition_labels.filter((e) => held.has(e.index)).map((e) => e.city))];
+    assert.deepEqual([...downhillCourses(af.initial.downhill, af.edition_labels)].sort(), names.sort(), `${slug}: the downhill-start courses, recounted`);
+    const dek = /<p class="reading-dek">([\s\S]*?)<\/p>/.exec(html)[1].replace(/<[^>]+>/g, '');
+    const missing = names.map(courseName).filter((c) => !dek.includes(c));
+    assert.ok(names.length === k && !missing.length, `${slug}: the dek names the ${k} courses the figure counts (missing: ${missing.join(', ') || 'none'}; ${names.length} in the data)`);
+  }
+  if (slug === 'finding-improvement') {
+    const n = getNugget('kick.recurrence');
+    assert.ok(html.includes(`<strong>${Math.round(100 * n.values.expected)} of 100</strong> at the same race and pace`), `${slug}: the second grid's caption is the comparison (2026-12-23: moved out of the heading)`);
+  }
+  if (slug === 'starting-pace') {
+    // 2026-12-24: the dek's share is the matched finishes' and the explorer's table counts every finish, so each says which.
+    const n = getNugget('kick.bank'), dek = /<p class="reading-dek">([\s\S]*?)<\/p>/.exec(html)[1].replace(/<[^>]+>/g, '');
+    if (n.guard && n.values.slowdown > n.values.expected) assert.ok(dek.includes(`matched with others at the same race and pace, ${Math.round(100 * n.values.slowdown)}% had a sustained slowdown, against ${Math.round(100 * n.values.expected)}% of the others.`), `${slug}: the dek says its finishes are the matched ones ("${dek}")`);
+    // 2026-12-23: the table's caption says how far its rows reach, read from the bins.
+    const bins = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/data/insights/kick.json'), 'utf8')).bank.curve.filter((c) => c.n >= 100).map((c) => c.lo);
+    assert.ok(html.includes(`first 5K up to ${-Math.min(...bins)}% faster or ${Math.max(...bins) + 1}% slower`), `${slug}: the caption's ends are the bins'`);
+  }
+  // 2026-12-23: the answer takes no row in the rail: the page's own name is current while it is on screen, as on a story.
+  assert.doesNotMatch(html, /id="answer"[^>]*data-beat/, `${slug}: the answer is no beat of the rail`);
+  if (slug === 'checkpoint') {
+    // 2026-12-23: the dots' two parts are counted under them and add up to the hundred drawn.
+    const ends = /<span class="dot-grid-ends">([\s\S]*?)<\/figcaption>/.exec(hero)[1];
+    const parts = [...ends.matchAll(/<b>(\d+)<\/b>/g)].map((m) => Number(m[1]));
+    assert.deepEqual(parts, [(hero.match(/class="is-lit"/g) || []).length, 100 - (hero.match(/class="is-lit"/g) || []).length], `${slug}: the counts under the dots are the dots`);
+  }
   assert.doesNotMatch(html, /class="explore-results"/, `${slug}: the untouched explorer is its selection row`);
   assert.match(html, /class="miy-chip"/, `${slug}: the Make it yours selection row`);
   assert.doesNotMatch(html, /Not enough results|Too few comparable|Loading the|recharts/i, `${slug}: no empty, loading or Recharts state`);
@@ -167,7 +253,6 @@ for (const slug of [...TEN_ANALYSES.map(item => item.slug), 'downhill-start']) {
 // that sets it as its title (lib/nuggets/analyses.ts NULL_FINDINGS).
 {
   const { NULL_FINDINGS } = require('../lib/nuggets/analyses.ts');
-  const { getNugget } = require('../lib/nuggets/index.ts');
   assert.ok(NULL_FINDINGS.includes('downhill.opening') && NULL_FINDINGS.includes('weather.wind'), 'the two nulls are listed');
   for (const id of NULL_FINDINGS) {
     const n = getNugget(id);

@@ -9,7 +9,7 @@ import Values from '@/components/ui/Values';
 import TypeRiver from '../charts/TypeRiver';
 import { Beat, Moved, Say, StoryHero, StoryPage, rich } from '../StoryPage';
 import { WhichArchetype } from '../ArchetypeStory';
-import { classifyTimes, parseClock } from '@/lib/pacing-type';
+import { TYPE_LOOKS, classifyTimes, parseClock } from '@/lib/pacing-type';
 
 const PATH = '/stories/pacing-types';
 /** The mat times the type finder opens on: an even-ish 3:51 that fades late. */
@@ -18,8 +18,8 @@ const EXAMPLE = ['0:25:30', '0:51:00', '1:16:40', '1:42:30', '2:08:50', '2:36:10
 /**
  * Six ways to run the same race (the redesign spec, section 7.5, under section 00): the reading (the two most common
  * types and their share together, the H1's finding) with the six shapes and their shares as its instrument, in share
- * order so the list reads in the H1's order, under one line that continues the home page's guess (how few ran a faster
- * second 20K); then who runs which shape as the clock runs, and the reader's own type. The animated six-runner race,
+ * order so the list reads in the H1's order, under one line on how few ran a faster second 20K
+ * (chart 3's figure); then who runs which shape as the clock runs, and the reader's own type. The animated six-runner race,
  * the barcode and the habits beat are cut (the habits are chapter 11's subject), and so is the women-and-men beat
  * (chapter 07 is about recorded gender, and its finding was given away here); their anchors land on these beats.
  */
@@ -31,8 +31,8 @@ export default function PacingTypesBody() {
   const all = types.flatMap((t) => t.profile);
   const domain: [number, number] = [Math.min(...all), Math.max(...all)];
   const even = evenestType(types);
-  // The legend in share order (the H1 names the two most common first); each type keeps its own index for its colour.
-  const ranked = types.map((t, i) => ({ t, i })).sort((a, b) => b.t.share - a.t.share);
+  // The legend in share order (the H1 names the two most common first).
+  const ranked = [...types].sort((a, b) => b.share - a.share);
   const bands = data.river;
   const width = bands.length > 1 ? bands[1].lo_min - bands[0].lo_min : 15;
   // The type finder's heading is its example's reading, from the same classifier the finder runs on a reader's times.
@@ -52,7 +52,7 @@ export default function PacingTypesBody() {
         columns={[{ key: 'b', label: 'Finish time' }, ...types.map((t) => ({ key: t.slug, label: t.name }))]}
         rows={bands.map((b) => [b.label, ...b.shares.map((s) => pct(s))])} />,
     ]}>
-      {/* The H1 names the two most common types; the line under it continues the home page's guess; the figure gives
+      {/* The H1 names the two most common types; the line under it says how few ran a faster second 20K; the figure gives
           the two types' share together, its unit line what that is out of (every finish, six types), and the legend
           marks the two in ink among the six. */}
       <StoryHero path={PATH} title={story.heading ?? story.title} dek={second.guard ? <Say nugget={second} /> : undefined}
@@ -61,23 +61,23 @@ export default function PacingTypesBody() {
         sentence={lead.figure ? undefined : <Say nugget={lead} />}
         instrument={(
           <ul className={`type-legend${lead.guard ? ' has-lead' : ''}`} aria-label={`The ${types.length} pacing types and their shares of finishes`}>
-            {ranked.map(({ t, i }) => (
-              <li key={t.slug} className={lead.guard && (t.name === lead.values.first || t.name === lead.values.second) ? 'is-lead' : undefined}>
-                <TypeGlyph profile={t.profile} index={i} domain={domain} /><span>{t.name}</span><b>{pct(t.share)}</b>
+            {ranked.map((t) => { const named = lead.guard && (t.name === lead.values.first || t.name === lead.values.second); return (
+              <li key={t.slug} className={named ? 'is-lead' : undefined}>
+                <TypeGlyph profile={t.profile} domain={domain} named={named} /><span>{t.name}<small>{TYPE_LOOKS[t.slug]}</small></span><b>{pct(t.share)}</b>
               </li>
-            ))}
+            ); })}
           </ul>
         )} />
 
       <Beat id="river" track="chapter-1" label="Who runs which way" title={river} aliases={['six', 'barcode', 'courses']}>
         <TypeRiver bands={bands.map((b) => ({ x: b.lo_min + width / 2, shares: b.shares }))}
-          types={types.map((t, i) => ({ id: t.slug, name: t.name, index: i }))} subject={even}
+          types={types.map((t) => ({ id: t.slug, name: t.name }))} subject={even}
           ticks={[180, 240, 300, 360].filter((v) => v > bands[0].lo_min && v < bands[bands.length - 1].lo_min + width).map((v) => ({ value: v, label: hm(v) }))}
           label={`Each pacing type's share of finishes, by finish time. ${types[even].name}s: ${pct(bands[0].shares[even])} of ${bands[0].label} finishes, ${pct(bands[bands.length - 1].shares[even])} of ${bands[bands.length - 1].label}.`} />
       </Beat>
 
       {/* The women-and-men beat is chapter 07's: an old link to it lands on this line, which shows only then. */}
-      <Moved id="gender" href="/stories/who-holds-pace">Women and men, at the same finish times, are now chapter 07: Who holds pace.</Moved>
+      <Moved id="gender" href="/stories/who-holds-pace">Women and men, at the same finish times, are now chapter 7: Who holds pace.</Moved>
 
       <Beat id="you" track="chapter-2" label="Your type" title={rich(youTitle)} dek={youDek} aliases={['habits']}>
         <WhichArchetype initial={EXAMPLE}

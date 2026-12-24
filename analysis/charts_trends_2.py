@@ -64,17 +64,20 @@ def most_records_appear_once(c):
     first = L['rank'] == 0
     records = L['records']
     records3 = require_cell(int((L['count'][first] >= 3).sum()), 'records with three or more finishes')
+    # The records with one finish and with two, so the page can count records by the finishes they hold (December 24, 2026).
+    records1, records2 = (int((L['count'][first] == k).sum()) for k in (1, 2))
     rec3 = records3 / records
     held3 = float((L['count'] >= 3).sum()) / c.n
     compare = [dict(label='Share of records', value=sh(rec3), tone='ink'),
                dict(label='Share of finishes', value=sh(held3), tone='signal')]
     return dict(
-        values=dict(rec3=sh(rec3), held3=sh(held3), one_in=sh(records / records3), records=records, records3=records3),
+        values=dict(rec3=sh(rec3), held3=sh(held3), one_in=sh(records / records3), records=records,
+                    records1=records1, records2=records2, records3=records3),
         plot=dict(form='big', value=sh(held3), fmt='share1', caption='of finishes are by names seen 3+ times',
                   compare=compare, compareFmt='share1'),
         cohort_n=int(c.n), editions_n=int(len(np.unique(c.edition))), weighting='pooled',
-        method=f'Every eligible finish ({int(c.n):,} finishes) grouped by its record linked by name ({records:,} records); the bars are the '
-               f'{records3:,} records with three or more finishes and the finishes they hold. Links differ by race, so repeat counts are approximate.',
+        method=f'Every eligible finish ({int(c.n):,} finishes) grouped by its record linked by name ({records:,} records), counted by the '
+               f'finishes each record holds: {records3:,} hold three or more. Links differ by race, so repeat counts are approximate.',
     )
 
 
@@ -297,11 +300,11 @@ def quicker_second_20k_again(c):
     other = float(quick[b][~qa].sum()) / d_other
     base = float(quick[keep].sum()) / int(keep.sum())
     ratio = after / other
-    compare = [dict(label='After a quicker 20–40K', value=sh(after), tone='ink'), dict(label='After a slower 20–40K', value=sh(other), tone='quiet')]
+    compare = [dict(label='After a quicker 20–40K', value=sh(after), tone='signal'), dict(label='After a slower 20–40K', value=sh(other), tone='quiet')]
     return dict(
         values=dict(after=sh(after), other=sh(other), ratio=sh(ratio), base=sh(base), n_after=d_after, n_other=d_other),
         plot=dict(form='big', value=sh(ratio), fmt='ratio', caption='as often as after a slower 20–40K',
-                  compare=compare, compareFmt='share'),
+                  compare=compare, compareFmt='share1'),
         cohort_n=int(len(a)), editions_n=int(len(np.unique(c.edition[a]))), weighting='pairs',
         method=f'Consecutive finishes of records linked by name, both in editions that pass the start-offset screen ({count_phrase(len(a), "pair")} on different days): '
                'whether the 20–40K took less clock time than the 0–20K, in the first finish and in the next.',
@@ -363,7 +366,7 @@ def same_records_years_later(c):
                   y=dict(min=-900, max=2700, fmt='dmins', ticks=[0, 900, 1800, 2700], title='vs first finish'),
                   refs=[dict(axis='y', value=0, tone='quiet'), dict(axis='x', value=8, tone='quiet')],
                   notes=[dict(x=8, y=sec(median(change[fifties])), text='{v}', value=sec(median(change[fifties])), fmt='dmins', tone='signal', anchor='end', dx=-8, dy=-14),
-                         dict(x=8, y=sec(median(change[young])), text='{v}', value=sec(median(change[young])), fmt='dmins', tone='ink', anchor='end', dx=-6, dy=18)]),
+                         dict(x=8, y=sec(median(change[young])), text='{v}', value=sec(median(change[young])), fmt='dmins', tone='ink', anchor='end', dx=-13, dy=18)]),
         cohort_n=int(total), editions_n=int(len(np.unique(c.edition[li]))), weighting='pairs',
         method='Records linked by name whose first linked finish was in an edition with exact ages, and each later finish of the same record: '
                'the median change in finish time by whole years since the first and age at the first (points with 100+ pairs; only records still finishing). '

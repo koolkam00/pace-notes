@@ -6,7 +6,6 @@ import { WEATHER_TAB_TITLES } from '@/lib/weather-catalog';
 import { JsonLd, articleLd, breadcrumbs, movedMetadata, pageMetadata, sitemapLastmod } from '@/lib/seo';
 import { movedTo } from '@/lib/seo-routes';
 import { PAGE_NUGGET, getNugget, sentenceOf, type NuggetId } from '@/lib/nuggets';
-import { hm } from '@/lib/nuggets/format';
 import StartingPace from '@/components/analysis/pages/StartingPace';
 import DownhillStart from '@/components/analysis/pages/DownhillStart';
 import PacingPattern from '@/components/analysis/pages/PacingPattern';
@@ -58,7 +57,7 @@ const TAIL: Record<string, string> = {
   checkpoint: 'What followed a time at the 20K, 30K or 35K mat.',
   'where-time-is-gained': 'Section by section, finishes just under and just over a goal time.',
   'finish-time-context': 'Where a marathon finish time falls among recorded finishes.',
-  'age-and-pacing': 'Second-20K slowing by age group.',
+  'age-and-pacing': 'Second-20K slowing at every age, across all finishes and at the same finish time.',
   'course-comparison': 'Every course with three or more editions, in an average year.',
   'hills-and-pacing': 'Each 5K’s pace beside a course’s climbs.',
   'race-day-weather': 'Start temperature, warming and wind against late slowing.',
@@ -87,9 +86,7 @@ function describe(slug: string, fallback: string): string {
   const nugget = getNugget(id);
   if (!nugget.guard) return fallback;
   const finding = sentenceOf(nugget, DEFAULT_UNITS).replace(/\*/g, '');
-  // Age says the size too: every age group near the goal slowed by the figure's range over the second 20K.
-  const age = slug === 'age-and-pacing' && nugget.figure ? `Near ${hm(Number(nugget.values.goal_min))}, every age group slowed ${nugget.figure.value}${nugget.figure.unit ?? ''} over the second 20K.` : null;
-  const both = `${finding} ${age ?? tail}`;
+  const both = `${finding} ${tail}`;
   return both.length <= 155 ? both : finding;
 }
 

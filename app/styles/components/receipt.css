@@ -1,49 +1,39 @@
-/* The race receipt (components/ui/Receipt.tsx): the analysis answer. A plain night card, its lines divided by
-   hairlines: at most four lines and the result. No torn edge or dashed tear lines (spec section 00, simple is
-   beautiful: nothing decorative). Direction is carried by sign and words, never by colour: only the result is signal.
-   The goal line sits under it on paper. Spec section 3.5. */
+/* The race receipt (components/ui/Receipt.tsx): the analysis answer that adds up. On paper, as a story's opener: the result
+   is the figure, what it counts under it, and its lines stand beside it from 900 px, divided by hairlines (December 23,
+   2026: it was a night card with the result last). Direction is carried by the words, never by colour. */
 
-.receipt-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); max-width: 34rem; }
-.receipt {
-  position: relative;
-  padding: 20px;
-  border-radius: var(--r-md);
-  background: var(--paper); color: var(--ink);
-  box-shadow: var(--night-edge);
-}
-.receipt-kicker { margin: 0; color: var(--ink-3); }
-.receipt-rule { height: 1px; margin: 16px 0; border: 0; background: var(--rule); }
-.receipt-kicker + .receipt-lines { margin-top: 14px; }
-.receipt-lines { display: grid; gap: 12px; margin: 0; }
-.receipt-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px var(--s-4); }
-.receipt-line dt { font-family: var(--sans); font-size: .9375rem; font-weight: 500; line-height: 1.3; color: var(--ink); }
-.receipt-key { display: block; margin-top: 2px; font-size: var(--t-label); font-weight: 400; line-height: 1.3; color: var(--ink-3); }
-.receipt-line dd { margin: 0; font-family: var(--sans); font-size: 1.75rem; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
-.receipt-result { display: grid; gap: 6px; }
-.receipt-result-label { font-family: var(--sans); font-size: .9375rem; font-weight: 500; line-height: 1.3; color: var(--ink-2); }
-.receipt-result .big-number { color: var(--signal); }
+.receipt-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+/* The result hangs a hair left of the column so its first figure's stem stands on the edge; the box holds it. */
+.receipt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); margin-left: -4px; padding-left: 4px; }
+.receipt-side { min-width: 0; max-width: 34rem; }
+.receipt-lines { display: grid; margin: 0; }
+.receipt-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px var(--s-4); padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.receipt-line:first-child { padding-top: 0; }
+.receipt-line:last-child { padding-bottom: 0; border-bottom: 0; }
+.receipt-line dt { font-size: var(--t-small); font-weight: 600; line-height: 1.3; color: var(--ink); }
+.receipt-key { display: block; margin-top: 2px; font-size: var(--t-label); font-weight: 400; line-height: 1.35; color: var(--ink-3); }
+.receipt-line dd { margin: 0; font-size: 1.375rem; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.receipt-line dd.receipt-part { grid-column: 1 / -1; height: 14px; margin-top: 6px; }
+.receipt-part i { display: block; height: 100%; background: var(--ink); }
+.receipt-part i.is-signal { background: var(--signal); }
+.receipt-result { display: grid; justify-items: start; align-content: start; gap: var(--s-2); }
+.receipt-result .big-number { margin-left: -.04em; }
 .receipt-result-fallback { color: var(--ink); }
-.receipt-extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px var(--s-4); margin-top: 14px; }
-.receipt-extra-label { font-size: .9375rem; font-weight: 500; line-height: 1.3; color: var(--ink); }
-.receipt-extra-value { font-family: var(--sans); font-size: 1.75rem; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
-.receipt-extra-key { grid-column: 1 / -1; font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); }
-.receipt-foot { margin: 16px 0 0; font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); }
+.receipt-foot { margin: var(--s-4) 0 0; font-size: var(--t-label); line-height: 1.3; color: var(--ink-3); }
 
-/* The goal line, on paper under the card. */
+/* The goal line, under it. */
 .receipt-goal { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-3); margin: 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
 .receipt-goal strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-@media (min-width: 600px) {
-  .receipt { padding-inline: 24px; }
-  .receipt-line { grid-template-columns: minmax(0, 1fr) auto; }
+@media (min-width: 900px) {
+  .receipt { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 32px; }
+  .receipt-result { grid-column: 1 / span 5; }
+  .receipt-side { grid-column: 6 / -1; max-width: none; }
+  /* Five columns are narrower than a phone's whole width: a long result ("5:06 behind") steps down. */
+  .receipt-result.is-long .big-number { font-size: min(3.5rem, 5vw); }
 }
 /* At 200% zoom the result may take two lines rather than overflow. */
 @media (max-width: 299.98px) {
-  .receipt { padding-inline: 14px; }
   .receipt-result .big-number { font-size: 2rem; white-space: normal; }
-  .receipt-line { grid-template-columns: minmax(0, 1fr); }
-  .receipt-line dd { font-size: 1.375rem; }
 }
-@media (forced-colors: active) {
-  .receipt { border: 1px solid CanvasText; }
-}
+@media (forced-colors: active) { .receipt-part i { background: CanvasText; } }

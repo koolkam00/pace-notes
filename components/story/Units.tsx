@@ -13,7 +13,7 @@ export function Distance({ km, digits = 1, unit = true }: { km: number; digits?:
 
 export function DistanceUnit({ plural = false }: { plural?: boolean }) {
   const { units } = useUnits();
-  return <>{units === 'mi' ? (plural ? 'miles' : 'mile') : plural ? 'kilometres' : 'km'}</>;
+  return <>{units === 'mi' ? (plural ? 'miles' : 'mile') : plural ? 'kilometers' : 'km'}</>;
 }
 
 export function Pace({ secondsPerKm }: { secondsPerKm: number }) {
@@ -31,6 +31,13 @@ export function Elevation({ metres }: { metres: number }) {
 export function Temperature({ c, digits = 0 }: { c: number; digits?: number }) {
   const { units } = useUnits();
   return <>{units === 'mi' ? `${(c * 1.8 + 32).toFixed(digits)}°F` : `${c.toFixed(digits)}°C`}</>;
+}
+
+/** A range of temperatures with its unit once: "37–68°F". */
+export function TemperatureRange({ from, to }: { from: number; to: number }) {
+  const { units } = useUnits();
+  const at = (c: number) => (units === 'mi' ? c * 1.8 + 32 : c).toFixed(0).replace('-', '−');
+  return <>{at(from)}–{at(to)}{units === 'mi' ? '°F' : '°C'}</>;
 }
 
 /** A temperature difference, e.g. 5 °C → "9°F". */

@@ -22,6 +22,7 @@ import { CHECKPOINTS, fmtGoal, fmtPace } from '@/lib/tools/pace-band-data';
 import type { TerrainCourse, TerrainFeature } from '@/lib/tools/terrain-data';
 import { formatDuration } from '@/lib/tools/time';
 import { KM_PER_MILE, type UnitSystem } from '@/lib/units';
+import { shortRace, theRace } from '@/lib/race-names';
 
 /** The two bands: the goal spread over the course's terrain, or spread evenly. */
 export type BandMode = 'terrain' | 'even';
@@ -157,19 +158,52 @@ export function climbs(goal: number, terrain: TerrainCourse, units: UnitSystem):
 }
 
 /**
- * The climbs in one line, each with the structure it crosses where it crosses one: "Climbs: mile 1 (Verrazzano) 12:50 ·
- * mile 15 (Queensboro, 59th St) 12:42 · mile 24 12:25"; where no unit is 2% slower than the average, "No mile more than
- * 2% slower than the 10:18/mi average."
+ * The slowest miles in one line, in race order, each with its pace and unit and the structure it crosses where it
+ * crosses one: "Slowest miles: 1 at 12:50/mi (Verrazzano), 15 at 12:42/mi (Queensboro, 59th St), 24 at 12:25/mi"; one
+ * alone is "Slowest km: 20 at 5:51/km (Tower Bridge)"; where no unit is 2% slower than the average, "No mile more than
+ * 2% slower than the 10:18/mi average." Until December 19, 2026 the line read "Climbs: mile 17 9:28 · …": a time with
+ * no unit, which a reader took for a clock time.
  */
 export function climbsLine(goal: number, terrain: TerrainCourse, units: UnitSystem): string {
   const word = units === 'mi' ? 'mile' : 'km';
   const list = climbs(goal, terrain, units);
   if (!list.length) return `No ${word} more than 2% slower than the ${fmtPace(goal / MARATHON_KM, units)} average.`;
-  return `Climbs: ${list.map((c) => {
+  const lead = units === 'km' ? 'Slowest km' : list.length === 1 ? 'Slowest mile' : 'Slowest miles';
+  return `${lead}: ${list.map((c) => {
     const f = featureFor(terrain.features, c.fromKm, c.toKm);
-    return `${word} ${c.n}${f ? ` (${f.short})` : ''} ${formatDuration(c.split)}`;
-  }).join(' · ')}`;
+    return `${c.n} at ${formatDuration(c.split)}/${units}${f ? ` (${f.short})` : ''}`;
+  }).join(', ')}`;
 }
+/** "a", "a and b", "a, b and c": words in a sentence. */
+const listed = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
+/**
+ * The planner's sentence over its mile list, the same miles as climbsLine, the slowest first: "Mile 21 is the slowest, at
+ * 9:42. Then 17 and 18 at 9:28." (December 22, 2026, review round 3: it opened on mile 17 and reached the answer last).
+ * Miles at one pace with no structure to name are said together. Its parts alternate, text then a phrase the page keeps
+ * on one line; joined they are the sentence. The plan's own splits only.
+ */
+export function slowestMiles(goal: number, terrain: TerrainCourse, units: UnitSystem): string[] {
+  const word = units === 'mi' ? 'mile' : 'km';
+  const list = [...climbs(goal, terrain, units)].sort((a, b) => b.split - a.split || a.n - b.n);
+  if (!list.length) return [`No ${word} is more than 2% slower than the ${formatDuration(unitAverage(goal, units))} average.`];
+  const groups: { ns: string[]; pace: string; place: string }[] = [];
+  for (const c of list) {
+    const pace = formatDuration(c.split), place = featureFor(terrain.features, c.fromKm, c.toKm)?.short ?? '';
+    const last = groups[groups.length - 1];
+    if (last && last.pace === pace && !last.place && !place) last.ns.push(String(c.n));
+    else groups.push({ ns: [String(c.n)], pace, place });
+  }
+  const named = (place: string) => (place ? ` (${place})` : '');
+  const [first, ...rest] = groups, many = first.ns.length > 1;
+  const out = ['', `${units === 'mi' ? (many ? 'Miles' : 'Mile') : 'Km'} ${listed(first.ns)}`, ` ${many ? 'are' : 'is'} the slowest, `, `at ${first.pace}${named(first.place)}`, rest.length ? '. Then ' : '.'];
+  rest.forEach((g, i) => {
+    out.push(`${listed(g.ns)} at ${g.pace}${named(g.place)}`);
+    out.push(i === rest.length - 1 ? '.' : i === rest.length - 2 ? ' and ' : ', ');
+  });
+  return out;
+}
+/** The line's parts, split between its miles and never inside a name ("Queensboro, 59th St"), so a page keeps each whole. */
+export const climbParts = (line: string) => line.split(/, (?=\d+ at )/);
 
 /**
  * The band's kicker: the goal and course, then the band in its mode ("terrain splits, avg 12:01/mi"; "9:09/mi even"), and
@@ -209,7 +243,7 @@ export function goalCell(pKm: number, overrun: number, units: UnitSystem, terrai
 /** The short disclaimer that ends the card line, kept on one line where it shows. */
 export const TERRAIN_DISCLAIMER = 'Not a prediction.';
 /** What the terrain band is: "Terrain splits: 5:15 spread over New York’s climbs and descents at an even effort." */
-export const terrainWhat = (goal: number, city: string) => `Terrain splits: ${fmtGoal(goal)} spread over ${city}’s climbs and descents at an even effort.`;
+export const terrainWhat = (goal: number, city: string) => `Terrain splits: ${fmtGoal(goal)} spread over ${theRace(city)}’s climbs and descents at an even effort.`;
 /** The card line, the same on both pages (the planner's card, under the pace band's kicker): what it is, and that it is not a prediction. */
 export const terrainCardLine = (goal: number, city: string) => `${terrainWhat(goal, city)} ${TERRAIN_DISCLAIMER}`;
 
@@ -217,17 +251,20 @@ export const terrainCardLine = (goal: number, city: string) => `${terrainWhat(go
     that did not pass its check, or none checked). The reasons are on /methodology#tools-terrain-profiles, since a page
     carries no coverage or method-caveat text (October 29, 2026). */
 export function noTerrainLine(city: string): string {
-  return `Even pace: no terrain splits for ${city}.`;
+  return `Even pace: no terrain splits for ${theRace(city)}.`;
 }
 
-/** The printed mat strip's caption on terrain. */
-export const terrainCaption = (place: string) => `Terrain splits · ${place} route · Published research`;
+/** Whose band a strip is, first in every caption: "Boston · 4:00", or the goal alone with no course chosen. */
+const bandName = (goal: number, city: string | null) => (city ? `${shortRace(city)} · ${fmtGoal(goal)}` : fmtGoal(goal));
+/** The printed mat strip's caption: "Boston · 4:00 · Terrain splits · Published research", "4:00 · Even pace". */
+export const matCaption = (terrain: boolean, goal: number, city: string | null) => `${bandName(goal, city)} · ${terrain ? 'Terrain splits · Published research' : 'Even pace'}`;
 /**
- * A printed split strip's caption ("Terrain splits (Published research) 5:15 · each mile · strip 1 of 3"; at even pace
- * "Even pace 5:15 · …"): each strip is cut out and worn on its own, so on terrain each names its source.
+ * A printed split strip's caption ("New York · 5:15 · Terrain splits (Published research) · each mile · strip 1 of 3"; at
+ * even pace "… · Even pace · …"): each strip is cut out and worn on its own, so each names its course and goal, and on
+ * terrain its source.
  */
-export const splitCaption = (terrain: boolean, goal: number, interval: SplitInterval, strip: number, strips: number) =>
-  `${terrain ? 'Terrain splits (Published research)' : 'Even pace'} ${fmtGoal(goal)} · ${interval === 'mi' ? 'each mile' : 'each km'} · strip ${strip} of ${strips}`;
+export const splitCaption = (terrain: boolean, goal: number, interval: SplitInterval, strip: number, strips: number, city: string | null) =>
+  `${bandName(goal, city)} · ${terrain ? 'Terrain splits (Published research)' : 'Even pace'} · ${interval === 'mi' ? 'each mile' : 'each km'} · strip ${strip} of ${strips}`;
 
 /** The term the forewarning links to its definition (the fourth of asRunLine's parts). */
 export const AS_RUN_TERM = 'sustained slowdown';

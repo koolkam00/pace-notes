@@ -87,6 +87,8 @@ export default function GuessFirst({ question, truth, answer, truthLabel, compar
     ? answer
     : `${gap <= Math.max(1, step) ? `You guessed ${fmt(guess)}, right on it.` : `You guessed ${fmt(guess)}${off}`} ${answer}`;
   const at = (v: number) => `${((Math.max(min, Math.min(max, v)) - min) / (max - min || 1)) * 100}%`;
+  // The comparison's words run away from the truth's side of the scale, or back from its end.
+  const side = compare && (compare.value - min) / (max - min || 1) > 0.5 ? ' is-left' : ' is-right';
   const edge = (v: number) => (v - min) / (max - min || 1) < 0.08 ? ' at-start' : (v - min) / (max - min || 1) > 0.92 ? ' at-end' : '';
 
   const range = (
@@ -106,7 +108,7 @@ export default function GuessFirst({ question, truth, answer, truthLabel, compar
         <div className="guess-ask">
           <div className="guess-readout">
             <label className="guess-readout-key" htmlFor={`${id}-range`}>Your guess</label>
-            <span className="guess-readout-value" aria-hidden="true">{Math.round(guess)}{unit === '%' ? <small className="is-pct">%</small> : <small>of 100</small>}</span>
+            <span className="guess-readout-value" aria-hidden="true">{Math.round(guess)}{unit === '%' ? <span className="big-number-unit is-sign">%</span> : <small>of 100</small>}</span>
           </div>
           {marks === 'dots' ? range : null}
         </div>
@@ -155,13 +157,12 @@ export default function GuessFirst({ question, truth, answer, truthLabel, compar
               ))}
               {range}
               <span aria-hidden="true">
-                {compare ? <span className="guess-mark is-compare" style={{ left: at(compare.value) }} /> : null}
+                {compare ? <><span className="guess-mark is-compare" style={{ left: at(compare.value) }} /><span className={`guess-mark-label is-compare${side}`} style={{ left: at(compare.value) }}>{compare.label} {fmt(compare.value)}</span></> : null}
                 <span className="guess-mark is-truth" style={{ left: at(truth) }} />
                 <span className={`guess-mark-label is-truth${edge(truth)}`} style={{ left: at(truth) }}>{truthLabel ? `${fmt(truth)} ${truthLabel}` : fmt(truth)}</span>
                 {state !== 'skipped' ? <><span className="guess-mark is-you" style={{ left: at(guess) }} /><span className={`guess-mark-label is-you${edge(guess)}`} style={{ left: at(guess) }}>You</span></> : null}
               </span>
             </div>
-            {compare ? <div className="guess-key" aria-hidden="true"><span><i />{compare.label}</span></div> : null}
           </>
         )}
       </div>

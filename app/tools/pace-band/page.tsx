@@ -1,3 +1,4 @@
+import { inRace } from '@/lib/race-names';
 import PaceBand, { type RouteProfile, type UnpublishedCourse } from '@/components/tools/PaceBand';
 import { ToolEnd, ToolHeader } from '@/components/tools/ToolShell';
 import { pageMetadata } from '@/lib/seo';
@@ -38,7 +39,7 @@ function unpublishedCourses(index: PaceBandIndex): Record<string, UnpublishedCou
   for (const city of [...cities].sort()) {
     const slug = courseSlug(city);
     if (!slug || published.has(slug) || out[slug]) continue;
-    out[slug] = { city, note: `No goal in ${city} has enough finishes for observed columns. The even-pace band still works.` };
+    out[slug] = { city, note: `No goal ${inRace(city)} has enough finishes for observed columns. The even-pace band still works.` };
   }
   return out;
 }
@@ -68,7 +69,7 @@ export default function PaceBandPage() {
     <div className="tool-page">
       <ToolHeader slug="pace-band" />
       <PaceBand indexSha={indexSha} profiles={profiles} unpublished={unpublished} cities={cities} terrain={terrain} why={terrainIndex ? why : null} how="/methodology#tools-pace-band" />
-      <ToolEnd path="/tools/pace-band" how="/methodology#tools-pace-band" numbers />
+      <ToolEnd path="/tools/pace-band" />
     </div>
   );
 }

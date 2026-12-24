@@ -1,15 +1,19 @@
-import type { ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type ComponentProps, type ReactNode } from 'react';
 import { joinRanges } from '@/components/ui/keepTogether';
+import { bindUnits, emClass } from '@/components/ui/bind';
 import Reading, { type Figure } from '@/components/ui/Reading';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import ChapterRail from '@/components/ChapterRail';
 import ChapterEnd from '@/components/ChapterEnd';
+import PageActions from '@/components/share/PageActions';
+import RelatedTool from './RelatedTool';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import ByUnits from '@/components/ui/ByUnits.client';
-import { AllNumbers } from '@/components/ui/Values';
+import { AllNumbers, tablesNote, type TablesNote } from '@/components/ui/Values';
 import type { TRACKED_SECTIONS } from '@/lib/analytics-policy';
 import { howWeKnowOf, readingAttrs } from '@/lib/chapters';
 import { readingOf, type Nugget, type NuggetText } from '@/lib/nuggets';
+import { STORIES } from '@/lib/stories';
 
 type Track = (typeof TRACKED_SECTIONS)[number];
 
@@ -42,13 +46,13 @@ function linkTerms(body: string, pending: Term[]): ReactNode {
  * name" (/methodology#half-linking). Pages pass them once, at the terms' first use (the redesign spec, section 3.10).
  */
 export function rich(text: string, { term = false, linked = false, plain = false }: { term?: boolean; linked?: boolean; plain?: boolean } = {}): ReactNode {
-  const parts = keep(text).split(/(\*[^*]+\*)/).filter(Boolean);
+  const parts = bindUnits(keep(text)).split(/(\*[^*]+\*)/).filter(Boolean);
   const pending: Term[] = [...(term ? [SLOWDOWN_TERM] : []), ...(linked ? [LINKED_TERM] : [])];
   return parts.map((part, i) => {
     const accent = part.startsWith('*') && part.endsWith('*') && part.length > 2;
     const body = accent ? part.slice(1, -1) : part;
     const node = linkTerms(body, pending);
-    return accent && !plain ? <em key={i}>{node}</em> : <span key={i}>{node}</span>;
+    return accent && !plain ? <em key={i} className={emClass(body)}>{node}</em> : <span key={i}>{node}</span>;
   });
 }
 
@@ -64,7 +68,7 @@ export function Say({ nugget, term = false }: { nugget: Nugget; term?: boolean }
 }
 
 /**
- * A story page (the redesign spec, section 4.1, under section 00): the reading, at most six beats, one "All numbers"
+ * A story page (the redesign spec, section 4.1, under section 00): the reading, at most six beats, one "Tables"
  * disclosure holding every chart's table (`numbers`, each a `<Values bare …/>`), and the closing stack, with the chapter
  * rail beside them from 1180 px. Every section is a tracked beat: hero, chapter-1 … chapter-n, related.
  */
@@ -74,17 +78,21 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
   halfScope?: 'verified' | 'linked';
   children: ReactNode;
 }) {
-  // The page's methods are the last line of its All numbers (they sit with the figures they explain), so the closing row
-  // is the way back alone; a page with no tables keeps "How we know" in that row (round 6: one methods link per screen).
-  const tables = numbers.some(Boolean);
-  const body = <>{children}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} /></>;
+  // A story ends on the tool that takes the reader's own race (RelatedTool), over the chapter's closing stack and its
+  // next card; an analysis or an explainer drawn with this shell has no tool row. Its row of actions stands under its
+  // lead figure (StoryHero).
+  const story = path.startsWith('/stories/') ? STORIES.find((s) => `/stories/${s.slug}` === path) : undefined;
+  // The row under the lead figure says what the fold at the foot holds: its count of tables, or a lone table's rows.
+  const note = tablesNote(numbers);
+  const beats = Children.map(children, (c) => (isValidElement<ComponentProps<typeof StoryHero>>(c) && c.type === StoryHero ? cloneElement(c, { tables: note }) : c));
+  const body = <>{beats}<AllNumbers tables={numbers} className="story-numbers" how={howWeKnowOf(path) ?? undefined} />{story ? <RelatedTool slug={story.slug} /> : null}</>;
   return (
     <div className={`story-page with-rail${className ? ` ${className}` : ''}`} {...readingAttrs(path)}>
       <ChapterRail path={path} />
       <article className="story-flow">
         {/* A half story's scope covers its own figures and tables, not the chapter end, whose next card is another page's. */}
         {halfScope ? <div className="story-half-scope" data-half-scope={halfScope}>{body}</div> : body}
-        <ChapterEnd path={path} readingOf={readingOf} how={!tables} />
+        <ChapterEnd path={path} readingOf={readingOf} />
       </article>
     </div>
   );
@@ -96,27 +104,36 @@ export function StoryPage({ path, className, numbers = [], halfScope, children }
  * place (the pacing types' continuation of the home page's guess). With no figure, sentence or instrument (the race
  * replay, whose replay is its reading), the hairline under the H1 goes too, so the H1 sits straight over the children.
  */
-export function StoryHero({ path, title, dek, figure, figures, variant, unitLine, sentence, instrument, fallback, stacked = false, label = 'The reading', crumbs, children }: {
+export function StoryHero({ path, title, dek, figure, figures, variant, unitLine, sentence, instrument, fallback, stacked = false, label = 'The reading', id, crumbs, tables, children }: {
   path: string; title: ReactNode; dek?: ReactNode; figure?: Figure; figures?: [Figure, Figure]; variant?: 'figure' | 'pair';
   unitLine?: ReactNode; sentence?: ReactNode; instrument?: ReactNode; fallback?: boolean;
-  /** The instrument runs under the figure across the whole column at every width, as on a phone: a scale (a ruler, a
-   *  line) reads as one unit with the figure it draws (round 6: from 900 px a ruler floated small in an empty right
-   *  half). A block instrument (a legend, a waffle) sits beside the figure from 900 px instead. */
+  /** The instrument runs under the figure across the whole column at every width, as on a phone: a plot that carries its
+   *  own readout (a line profile, a picker). Everything else, a ruler or a bar included, sits to the right of the figure
+   *  from 900 px, as /slowdown's opener does (December 23, 2026: a full-width ruler under a figure left the opener's
+   *  right half empty). */
   stacked?: boolean;
   label?: string;
+  /** Names the opener as the rail's first row (/half, whose rail has no row for the page itself). */
+  id?: string;
   /** The crumbs over the H1: the page's chapter (ChapterCrumbs) by default; a page off the chain (/half) passes its own. */
   crumbs?: ReactNode;
+  /** What the page's fold holds (tablesNote): StoryPage hands it over. */
+  tables?: TablesNote | null;
   children?: ReactNode;
 }) {
   const bare = !figure && !figures && !sentence && !instrument;
+  // Every story and /finish-times is shared from the row under its lead figure; the half pages place their own
+  // (components/half/HalfActions.tsx).
+  const shared = path.startsWith('/stories/') ? STORIES.find((s) => `/stories/${s.slug}` === path)?.title : path === '/finish-times' ? 'Marathon finish times' : undefined;
   return (
-    <section className={`story-hero-beat${bare ? ' is-bare' : ''}`} data-track-section="hero" data-beat={label}>
+    <section className={`story-hero-beat${bare ? ' is-bare' : ''}`} id={id} data-track-section="hero" data-beat={label}>
       {/* Every page in the chain sets its H1 at one size (round 4: stories 84 px beside analyses' and tools' 68 px
           read as two sites in one chapter): the title size. */}
       <Reading crumbs={crumbs ?? <ChapterCrumbs path={path} />} title={typeof title === 'string' ? rich(title) : title} titleSize="title" dek={dek}
         variant={variant ?? (figures ? 'pair' : 'figure')} figure={figure} figures={figures} unitLine={unitLine}
         sentence={sentence} instrument={instrument} fallback={fallback} stacked={stacked} />
       {children}
+      {shared ? <PageActions path={path} title={shared} tables={tables} /> : null}
     </section>
   );
 }
@@ -127,7 +144,7 @@ export function StoryHero({ path, title, dek, figure, figures, variant, unitLine
  */
 export function Beat({ id, track, label, title, dek, how, aliases = [], className, children }: {
   id: string; track: Track; label: string; title: Nugget | ReactNode; dek?: ReactNode;
-  /** How to use the beat's control ("Slide from 1:15 to 3:00, 5 minutes at a time."), after the dek: said only with
+  /** How to use the beat's control ("Step from 1:15 to 3:00, 5 minutes at a time."), after the dek: said only with
    *  JavaScript (.js-only, app/layout.tsx), since a static page's needle cannot move (round 5 review, October 31, 2026). */
   how?: string; aliases?: string[]; className?: string; children: ReactNode;
 }) {

@@ -41,7 +41,7 @@ export default function PredictorPage() {
     <div className="tool-page">
       <ToolHeader slug="predictor" />
       <Predictor indexSha={sha} half={halfPanel()} />
-      <ToolEnd path="/tools/predictor" how="/methodology#tools-predictor" />
+      <ToolEnd path="/tools/predictor" />
     </div>
   );
 }

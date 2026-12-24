@@ -13,10 +13,10 @@ import type { Archetypes, Courses, Demographics, FinishTimes, Kick, Positions, R
 import { getStudyEvidence, table } from '@/lib/research-data';
 import { MARATHON_KM, type UnitSystem } from '@/lib/units';
 import { displayCity } from '@/lib/course-page';
-import { approxWords, count, countWord, distance, hm, inWords, matLabel, ms, pct, perDegree, sectionLabel, spokenPct, spokenTime, temp, tempGap } from './format';
+import { approxWords, count, countWord, hm, inWords, matLabel, minSec, ms, pct, perDegree, sectionLabel, spokenPct, spokenTime, temp, tempGap } from './format';
 import { capitalize, shareFigure, type Builder } from './build';
-import { HOME_NUGGETS } from './home';
 import type { Nugget, UnitsAware } from './types';
+import { shortRace } from '@/lib/race-names';
 
 const MINUS = '−';
 /** A signed number with the minus sign: −5.8, +2.2. */
@@ -106,7 +106,9 @@ export function fieldFrontFrom(eras: Courses['years']['eras']): Nugget {
     values: { p10_change: p10.change, p10_lo: p10.ci95[0], p10_hi: p10.ci95[1], p90_change: p90.change, p90_lo: p90.ci95[0], p90_hi: p90.ci95[1],
       p10_lower: p10.lower, courses: eras.high_coverage_courses.length, pre_from: eras.pre[0], pre_to: eras.pre[1], post_from: eras.post[0], post_to: eras.post[1] },
     guard: ok,
-    headline: `The front got *${countWord(minutes)} minutes faster*; the back didn’t clearly move.`,
+    // The minutes as the chart's row prints them ("−6.5 min"), so the sentence and its figure say one number (December
+    // 22, 2026: "six minutes faster" stood over "−6.5 min").
+    headline: `The front got *${Math.abs(p10.change).toFixed(1)} minutes faster*; the back didn’t clearly move.`,
     fallback: `${span}, the 10th-percentile finish changed by ${signed(p10.change)} min and the 90th by ${signed(p90.change)} min.`,
     figure: null,
   };
@@ -141,7 +143,7 @@ export function replayFirstFrom(editions: Pick<ReplayEditionMeta, 'slug' | 'city
     return { id: 'replay.first', page: '/stories/race-replay', denominator: 'positions', values: {}, guard: false, headline: '', fallback: 'Watch a marathon unfold, the whole field on one clock.', figure: null };
   }
   const { e, share } = scored.reduce((a, b) => (b.share > a.share ? b : a));
-  const race = `${e.city} ${e.year}`;
+  const race = `${shortRace(e.city)} ${e.year}`;
   return {
     id: 'replay.first', page: '/stories/race-replay', denominator: 'positions',
     values: { slug: e.slug, city: e.city, year: e.year, finishes: e.finishes, not_past_20: e.moments!.not_past_20_at_first, share, first_finish_s: e.moments!.first_finish_s },
@@ -226,33 +228,42 @@ const NBSP = '\u00a0';
  * Chapter 03 lead and the pacing-types reading (the six types are its instrument): the two commonest types, named from
  * the data, and their share of finishes together. "Most" needs the two to hold more than half.
  */
-export function typesTopFrom(types: Pick<Archetypes['archetypes'][number], 'name' | 'share'>[]): Nugget {
+export function typesTopFrom(types: Pick<Archetypes['archetypes'][number], 'name' | 'share' | 'median_after20_min'>[]): Nugget {
   const [a, b] = [...types].sort((x, y) => y.share - x.share);
   const share = a && b ? a.share + b.share : NaN;
   const names = a && b ? `${typeName(a.name)}s or ${typeName(b.name)}s` : '';
+  // The figure is the sum of the two shares as the list beside it prints them (30% and 29% are 59%; the raw sum rounds
+  // to 58%: two numbers on one screen must add up; December 23, 2026).
+  const shown = a && b ? (Math.round(a.share * 100) + Math.round(b.share * 100)) / 100 : NaN;
+  // Always by their names, and what they are in plain words beside them, for a reader who has not met the names: the two
+  // types that lost the least time after 20K, while they are. (December 24, 2026: "held an even pace or slowed gently"
+  // gave "even pace" a second meaning beside chart 34's, every 5K within 3%, which 7.7% of finishes kept.)
+  const least = a && b ? types.every((t) => t === a || t === b || t.median_after20_min > Math.max(a.median_after20_min, b.median_after20_min)) : false;
   return {
     id: 'types.top', page: '/stories/pacing-types', denominator: 'shape',
-    values: { first: a?.name ?? '', first_share: a?.share ?? NaN, second: b?.name ?? '', second_share: b?.share ?? NaN, share, types: types.length },
+    values: { first: a?.name ?? '', first_share: a?.share ?? NaN, second: b?.name ?? '', second_share: b?.share ?? NaN, share, shown, types: types.length, least: least ? 1 : 0 },
     guard: Number.isFinite(share) && share > 0.5 && share < 1,
     // The reading is the accent (round 4: the one story H1 without one), the pair the figure under it counts.
-    headline: `Most finishes were *${names}*.`,
+    headline: `Most finishes were *${names}*${least ? ', the pacing types that slowed least' : ''}.`,
     fallback: types.length ? `${capitalize(countWord(types.length))} ways to run *the same race*.` : 'Ways to run the same race.',
-    figure: shareFigure(share),
-    key: `were ${names}`,
+    figure: shareFigure(shown),
+    key: `were ${names}${least ? ', the types that slowed least' : ''}`,
   };
 }
 
 /**
- * The line under the pacing-types H1: the home page's guess (home.second20k) said where its hand-off lands, so the
- * reader's answer continues on the page it opens ("Only 1 in 25 finishes ran their second 20K faster than their
- * first."). Same guard and figure as the guess's answer; the eligible family, as the guess counts it.
+ * The line under the pacing-types H1: the share of finishes whose 20–40K took less time than their first 20K, the six
+ * types' own shares weighted by their finishes. The measure, the finishes and the printed figure are chart 3's
+ * (second-20k-rarely-quicker), so the story and the chart say one number (December 23, 2026; until then the line read a
+ * row that counted only finishes more than 2% faster, "1 in 25"). "Only" needs the share under one half.
  */
-export function typesSecondFrom(guess: Pick<Nugget, 'guard' | 'figure' | 'values'>): Nugget {
-  const words = guess.figure?.value ?? '';
+export function typesSecondFrom(types: Pick<Archetypes['archetypes'][number], 'n' | 'negative_20km_share'>[]): Nugget {
+  const total = types.reduce((sum, t) => sum + t.n, 0);
+  const share = total > 0 ? types.reduce((sum, t) => sum + t.n * t.negative_20km_share, 0) / total : NaN;
   return {
-    id: 'types.second20k', page: '/stories/pacing-types', denominator: 'eligible',
-    values: { share: Number(guess.values.share ?? NaN) }, guard: guess.guard && !!words,
-    headline: `Only ${words} finishes ran their second 20K faster than their first.`,
+    id: 'types.second20k', page: '/stories/pacing-types', denominator: 'shape',
+    values: { share, total }, guard: Number.isFinite(share) && share > 0 && share < 0.5,
+    headline: `Only ${pct(share, 1)} of finishes ran their second 20K faster than their first.`,
     fallback: 'The second 20K against the first, finish by finish.',
     figure: null,
   };
@@ -474,15 +485,16 @@ export function kickStayFrom(stay: Kick['recovery']['stay']): Nugget {
  * last 2.2K faster than 35–40K, and how few of them got back to their early pace. "Even so" needs a majority.
  */
 export function kickMagnetFrom(k: Pick<Kick['kick'], 'slowdown_share' | 'slowdown_final_below_baseline'>): Nugget {
-  const last = MARATHON_KM - 40;
   const ok = k.slowdown_share > 0.5 && k.slowdown_final_below_baseline < 0.1;
   return {
     id: 'kick.magnet', page: '/stories/final-kick#magnet', denominator: 'kick',
     values: { share: k.slowdown_share, back: k.slowdown_final_below_baseline }, guard: ok,
     // The group it counts (finishes with a sustained slowdown) is the beat's dek, as for kick.stay; the comparator is the
     // 5K before the last stretch (round 6: "sped up" had none).
-    headline: both((u) => `Even so, *${pct(k.slowdown_share)}* ran the last ${distance(last, u)} faster than ${sectionLabel(35, 40)}.`),
-    fallback: both((u) => `Of finishes with a sustained slowdown, ${pct(k.slowdown_share)} ran the last ${distance(last, u)} faster than ${sectionLabel(35, 40)}; ${pct(k.slowdown_final_below_baseline, 1)} got back to their early pace.`),
+    // The stretch is named by its mats, as the chart under it names it (December 22, 2026: "the last 1.4 mi" named no
+    // place a runner knows, beside "35–40K").
+    headline: `Even so, *${pct(k.slowdown_share)}* ran from 40K to the finish faster than ${sectionLabel(35, 40)}.`,
+    fallback: `Of finishes with a sustained slowdown, ${pct(k.slowdown_share)} ran from 40K to the finish faster than ${sectionLabel(35, 40)}; ${pct(k.slowdown_final_below_baseline, 1)} got back to their early pace.`,
     figure: null,
   };
 }
@@ -503,21 +515,28 @@ export function finishBusiestFrom(histogram: FinishTimes['histogram']): Nugget {
 }
 
 /**
- * The round-numbers reading: the minute before the round mark that stands tallest against the smooth curve. The figure
- * gives its ratio; the sentence gives the count and the minute, and "far above" needs the ratio at one and a half or more.
+ * The round-numbers reading: the minute before the round mark that stands tallest against the smooth curve. Its figure
+ * is chart 1's: how many times the finishes of the minute after it (December 22, 2026: the chapter and story rows said
+ * "1.73× as many as expected" where the home page and chart 1 said "1.73× the minute after", two claims with one
+ * number). The sentence gives the count, which the story opens on; the story's axis shows the minute after
+ * beside it. The guard needs one and a half times the curve, and one and a half times a minute after of 100 finishes or more;
+ * without it the figure is the count.
  */
-export function roundTopFrom(marks: FinishTimes['marks']): Nugget {
+export function roundTopFrom(marks: FinishTimes['marks'], histogram: Pick<FinishTimes['histogram'][number], 'minute' | 'all'>[] = []): Nugget {
   const top = marks.length ? marks.reduce((a, b) => (b.ratio > a.ratio ? b : a)) : null;
   if (!top) return { id: 'round.top', page: '/stories/round-numbers', denominator: 'story', values: {}, guard: false, headline: '', fallback: 'Finish times, minute by minute.', figure: null };
   const before = hm(top.minutes - 1);
+  const after = histogram.find((b) => b.minute === top.minutes)?.all ?? NaN, times = top.minute_before / after;
+  const guard = top.ratio >= 1.5 && after >= 100 && times >= 1.5;
   return {
     id: 'round.top', page: '/stories/round-numbers', denominator: 'story',
-    values: { mark: top.mark, minutes: top.minutes, ratio: top.ratio, n: top.minute_before, expected: top.expected_minute_before }, guard: top.ratio >= 1.5,
-    // The figure and its key say how far above expected; the sentence gives the count and the minute.
+    values: { mark: top.mark, minutes: top.minutes, ratio: top.ratio, n: top.minute_before, expected: top.expected_minute_before, after, times_after: times }, guard,
+    // The figure and its key compare the two minutes either side of the mark; the sentence gives the count and the minute.
     headline: `${count(top.minute_before)} finishes landed between ${before}:00 and ${before}:59.`,
     fallback: `${count(top.minute_before)} finishes landed between ${before}:00 and ${before}:59.`,
-    // One decimal: the figure is a size a reader feels ("1.7×"); the towers' Values keep the two-decimal ratios.
-    figure: { value: top.ratio.toFixed(1), unit: '×', sr: `${top.ratio.toFixed(1)} times` }, key: `as many finishes as expected in the minute before ${top.mark}`,
+    // Two decimals (2026-12-19, the site-ten spec 0.4: a ratio is two decimals everywhere), as chart 1 prints it.
+    figure: guard ? { value: times.toFixed(2), unit: '×', sr: `${times.toFixed(2)} times` } : { value: count(top.minute_before), sr: count(top.minute_before) },
+    key: guard ? `as many finishes in the minute before ${top.mark} as in the minute after` : `finishes in the minute before ${top.mark}`,
   };
 }
 
@@ -531,7 +550,7 @@ export function roundMarksFrom(marks: FinishTimes['marks']): Nugget {
     values: { marks: big.length, above: big.filter((m) => m.ratio > 1.05).length, quarters: quarters.length, flat }, guard: ok,
     // The beat's H2, the H1's finding widened (the H1 names 3:00): no accent, since the towers it names are ink.
     headline: 'A crowd gathers before every hour and half-hour.',
-    fallback: 'The minute before each round mark, against the curve.',
+    fallback: 'Finishes in the minute before each round mark.',
     figure: null,
   };
 }
@@ -548,8 +567,8 @@ export function roundQuarterFrom(marks: FinishTimes['marks']): Nugget {
   return {
     id: 'round.quarter', page: '/stories/round-numbers#towers', denominator: 'story',
     values: { mark: q?.mark ?? '', minutes: q?.minutes ?? NaN, ratio: q?.ratio ?? NaN, n: q?.minute_before ?? NaN }, guard: marked.guard && !!q,
-    headline: q ? `Against the curve, the minute before every hour and half-hour stands tall; before a quarter-hour like *${q.mark}*, it mostly doesn’t.` : '',
-    fallback: 'Against the curve, the minute before each round mark.',
+    headline: q ? `Every hour and half-hour drew more finishes than expected just before it; a quarter-hour like *${q.mark}* mostly didn’t.` : '',
+    fallback: 'The minute before each round mark, against what the minutes around it suggest.',
     figure: null,
   };
 }
@@ -612,10 +631,9 @@ export function holdsUnmaskFrom(o: Pick<Demographics['overall'], 'pooled_women_b
     id: 'holds.unmask', page: '/stories/who-holds-pace#unmask', denominator: 'demographics',
     values: { pooled_women: o.pooled_women_block, pooled_men: o.pooled_men_block, women: o.women_block, men: o.men_block, pooled_gap: pooled, matched_gap: matched, ratio: r },
     guard: pooled > 0 && matched > 0 && r >= 2,
-    // One clause that names its measure and its number (round 6: "the gap was three times as wide" switched from the
-    // opener's sustained-slowdown shares to second-20K slowing without saying so): the matched gap, in points, from the
-    // same unrounded value as its bars' label (pointsApart). The ratio to the gap over all finishes is the beat's dek.
-    headline: `Like for like, recorded men’s second 20K slowed *${(Math.round(Math.abs(matched) * 10) / 10).toFixed(1)} points* more.`,
+    // The two bars' own figures (December 23, 2026: "5.6 points more" asked a first-time reader to subtract); the gap
+    // between them is the bracket's label, and what is compared is the beat's dek and the bars' title.
+    headline: `At the same finish time, recorded men slowed *${o.men_block.toFixed(1)}%*, women ${o.women_block.toFixed(1)}%.`,
     fallback: `Second 20K against the first, pooled: women ${signed(o.pooled_women_block)}%, men ${signed(o.pooled_men_block)}%. Same race and finish minute: ${signed(o.women_block)}% and ${signed(o.men_block)}%.`,
     figure: null,
   };
@@ -637,7 +655,8 @@ export function holdsGhostFrom(bands: Pick<Demographics['bands'][number], 'label
     // The selection is the frame and the gap the finding: these finishes share a finish band, so their meeting at the
     // line is true by construction and is never told as a result (round 5: "then gave it all back" read as one). The
     // guard (`together`) keeps the band one whose two groups finished within 30 seconds of each other.
-    headline: b ? `Finishing in ${b.label}, recorded men were *${ms(gap)}* ahead at ${matLabel(mats[k])}.` : '',
+    // Told from the women's side, as the chart's title, scale and readout are (December 23, 2026), in twelve words; the chart's title says behind whom.
+    headline: b ? `At ${matLabel(mats[k])}, women finishing in ${b.label} were *${minSec(gap)}* behind.` : '',
     fallback: b ? `Finishing in ${b.label}: recorded men and women, mat by mat.` : 'Recorded men and women, mat by mat.',
     figure: null,
   };
@@ -683,10 +702,12 @@ export function coursesSteadyFrom(data: Pick<Archetypes, 'archetypes' | 'courses
   const shares = big.map((c) => c.shares[m]);
   const lo = shares.length ? Math.min(...shares) : NaN, hi = shares.length ? Math.max(...shares) : NaN;
   const name = data.archetypes[m]?.name ?? '';
+  // The type by its name (December 23, 2026): "even-paced" is the charts' measure (every full 5K within 3% of average),
+  // which gave other shares for the same cities. The beat's dek says what the name means.
   return {
     id: 'courses.steady', page: '/stories/courses#steadiness', denominator: 'shape',
     values: { type: name, courses: big.length, low: lo, high: hi }, guard: big.length >= 2 && hi >= 1.5 * lo,
-    headline: `${name}s ran from *${pct(lo)} to ${pct(hi)}* of finishes, course by course.`,
+    headline: `${name}s made up *${pct(lo)} to ${pct(hi)}* of finishes, by course.`,
     fallback: `${name}s, course by course.`,
     figure: null,
   };
@@ -775,7 +796,7 @@ export const STORY_NUGGETS: Record<string, Builder> = {
   'replay.packs': () => { const slug = String(replayFirst().values.slug ?? ''); return replayPacksFrom(readInsight<ReplayIndex>('replay.json').editions.find((e) => e.slug === slug) ?? null); },
   'types.top': () => typesTopFrom(archetypes().archetypes),
   'types.river': () => typesRiverFrom(archetypes()),
-  'types.second20k': () => typesSecondFrom(HOME_NUGGETS['home.second20k']()),
+  'types.second20k': () => typesSecondFrom(archetypes().archetypes),
   'places.gap': () => placesGapFrom(positions().coin_flip),
   'places.title': () => placesTitleFrom(positions().coin_flip),
   'places.coin': () => placesCoinFrom(positions().coin_flip),
@@ -789,7 +810,7 @@ export const STORY_NUGGETS: Record<string, Builder> = {
   'kick.stay': () => kickStayFrom(kick().recovery.stay),
   'kick.magnet': () => kickMagnetFrom(kick().kick),
   'finish.busiest': () => finishBusiestFrom(finish().histogram),
-  'round.top': () => roundTopFrom(finish().marks),
+  'round.top': () => roundTopFrom(finish().marks, finish().histogram),
   'round.marks': () => roundMarksFrom(finish().marks),
   'round.quarter': () => roundQuarterFrom(finish().marks),
   'round.rescue': () => roundRescueFrom(finish().bubble),

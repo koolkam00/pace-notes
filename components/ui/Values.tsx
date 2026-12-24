@@ -1,19 +1,12 @@
 import { Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import Arrow from './Arrow';
+import HowLink from './HowLink';
 import ScrollCue from './ScrollCue.client';
-import { UnitLink as Link } from '@/components/UnitsProvider';
 
 /**
- * The page's one deep link to its methods, at the foot of its numbers (round 6: a "How we know" in the closing row and the
- * footer's were two paths to /methodology on one phone screen): the method sits with the figures it explains.
- */
-export function HowLink({ href }: { href: string }) {
-  return <p className="values-how"><Link href={href} className="values-how-link">How these were measured<Arrow /></Link></p>;
-}
-
-/**
- * Values: a chart's table twin, in a disclosure (spec section 3.5). The summary reads "All numbers" and the row count,
- * the one name every table fold on the site carries (a page's foot gathers its tables under the same name, AllNumbers);
+ * Values: a chart's table twin, in a disclosure (spec section 3.5). The summary reads "Table" and the row count, the one
+ * name every table fold on the site carries, as the button under a chart does (a page's foot gathers its tables as
+ * "Tables 5", AllNumbers; "All numbers" until December 22, 2026);
  * inside, a focusable scroll region labelled by the visible caption holds the table (first column sticky, tabular
  * figures, 44 px rows). When the table is wider than the column, the right edge fades (24 px) and a "Scroll" cue shows.
  * Order the columns key first, then the finding the page's sentence names, then supporting counts, so a narrow screen
@@ -32,20 +25,25 @@ type Props = {
   reading?: number;
   count?: number;
   open?: boolean;
-  /** One table of a page's "All numbers" (AllNumbers): its caption and table without a disclosure of its own. */
+  /** One table of a page's tables (AllNumbers): its caption and table without a disclosure of its own. */
   bare?: boolean;
   /** The page's /methodology anchor, linked at the foot of the open fold ("How these were measured"). */
   how?: string;
   /**
    * A short name before the row count, for a fold that sits beside another one of the same size, so the two read apart
-   * while closed ("All numbers · each 5K and mile · 36 rows"); without it the summary is "All numbers" and the count alone.
+   * while closed ("Table each 5K and mile · 36 rows"); without it the summary is "Table" and the count alone.
    */
   name?: string;
+  /**
+   * The fold's name in place of "Table", for one table that sits inside a panel and is named by what it holds
+   * ("Table clock times of Boston finishes near 4:00 · 10 rows", the planner's; the site-ten spec, section 0.5).
+   */
+  label?: string;
   children?: ReactNode;
   className?: string;
 };
 
-export default function Values({ id, caption, columns, rows, reading, count, open = false, bare = false, how, name, children, className }: Props) {
+export default function Values({ id, caption, columns, rows, reading, count, open = false, bare = false, how, name, label = 'Table', children, className }: Props) {
   const n = count ?? rows?.length;
   const captionId = `${id}-caption`;
   const body = (
@@ -75,9 +73,8 @@ export default function Values({ id, caption, columns, rows, reading, count, ope
   return (
     <details className={`values${className ? ` ${className}` : ''}`} id={id} open={open || undefined}>
       <summary>
-        {/* A real space opens the count, so the name reads "All numbers 9 rows" (it ran together as "All numbers9 rows")
-            and a narrow line breaks before the count, not inside "All numbers" (round 5 review). */}
-        <span>All numbers{typeof n === 'number' ? <span className="values-count"> {name ? `${name} · ` : ''}{n.toLocaleString('en-US')} {n === 1 ? 'row' : 'rows'}</span> : null}</span>
+        {/* A real space opens the count, so the name reads "Table 9 rows" and a narrow line breaks before the count. */}
+        <span>{label}{typeof n === 'number' ? <span className="values-count"> {name ? `${name} · ` : ''}{n.toLocaleString('en-US')} {n === 1 ? 'row' : 'rows'}</span> : null}</span>
         <span className="values-glyph" aria-hidden="true" />
       </summary>
       <div className="values-body">{body}{how ? <HowLink href={how} /> : null}</div>
@@ -85,30 +82,49 @@ export default function Values({ id, caption, columns, rows, reading, count, ope
   );
 }
 
+/** "9 rows" from a Values element, or nothing where the table is built elsewhere. */
+function rowsOf(node: ReactNode): string {
+  const p = isValidElement(node) ? (node.props as Props) : null;
+  const n = p?.count ?? p?.rows?.length;
+  return typeof n === 'number' ? `${n.toLocaleString('en-US')} ${n === 1 ? 'row' : 'rows'}` : '';
+}
+
+/** What a page's fold of tables is called and holds: "Tables 3", or a lone table by its rows, "Table 9 rows" (the chart pages' form). */
+export type TablesNote = { word: 'Table' | 'Tables'; note: string };
+export function tablesNote(tables: ReactNode[]): TablesNote | null {
+  const list = tables.filter(Boolean);
+  if (!list.length) return null;
+  return list.length === 1 ? { word: 'Table', note: rowsOf(list[0]) } : { word: 'Tables', note: String(list.length) };
+}
+
 /**
- * "All numbers" (the redesign spec, section 00, cut 7, the course pages' pattern): a page's tables in one disclosure at
+ * "Tables 5" (the redesign spec, section 00, cut 7, the course pages' pattern): a page's tables in one disclosure at
  * its foot, each with its caption, instead of a Values row under every chart. Pass the tables as `<Values bare …/>`
  * (or a ByUnits pair of them); empty entries are skipped and nothing renders without a table.
  */
 export function AllNumbers({ tables, id = 'all-numbers', className, how }: { tables: ReactNode[]; id?: string; className?: string; how?: string }) {
   const list = tables.filter(Boolean);
-  if (!list.length) return null;
+  const said = tablesNote(list);
+  if (!said) return null;
+  // The methods door is one visible line under the fold (December 19, 2026: inside the closed fold nobody met it), so
+  // a reader of the findings is one tap from how they were measured without opening the tables.
   return (
-    <details className={`values all-numbers${className ? ` ${className}` : ''}`} id={id}>
-      <summary>
-        {/* A real space opens the count: the name reads "All numbers 3 tables" (it ran together as "All numbers3
-            tables"), and at 200% zoom the line breaks there, not inside "All numbers" (round 5 review). */}
-        <span>All numbers<span className="values-count"> {list.length}{'\u00a0'}{list.length === 1 ? 'table' : 'tables'}</span></span>
-        <span className="values-glyph" aria-hidden="true" />
-      </summary>
-      <div className="values-body all-numbers-body">{list.map((t, i) => <Fragment key={i}>{t}</Fragment>)}{how ? <HowLink href={how} /> : null}</div>
-    </details>
+    <>
+      <details className={`values all-numbers${className ? ` ${className}` : ''}`} id={id}>
+        <summary>
+          <span>{said.word}{said.note ? <span className="values-count"> {said.note}</span> : null}</span>
+          <span className="values-glyph" aria-hidden="true" />
+        </summary>
+        <div className="values-body all-numbers-body" id="tables">{list.map((t, i) => <Fragment key={i}>{t}</Fragment>)}</div>
+      </details>
+      {how ? <HowLink href={how} door /> : null}
+    </>
   );
 }
 
 /**
  * A Values element with the page's methods link at the foot of its fold (`how`); anything else is returned as it is. For
- * a table built elsewhere (an explorer's parts, a chart's frame) that becomes the page's "All numbers": every page with
+ * a table built elsewhere (an explorer's parts, a chart's frame) that becomes the page's table fold: every page with
  * one carries its methods there, and its closing row is the way back alone (release, October 20, 2026).
  */
 export function withHow(node: ReactNode, how: string | null | undefined): ReactNode {

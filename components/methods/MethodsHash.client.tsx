@@ -15,6 +15,13 @@ import { useEffect } from 'react';
  * skips the animation (info.css, values.css), and the scroll waits two animation frames for it to be drawn open (the
  * first comes before that rendering, the second after it); the mark is then removed, so the reader's own toggles
  * animate. The scroll also comes after the router's own.
+ *
+ * Every fold around the target is marked, open or not: following a link to an #id, the browser itself opens the closed
+ * folds around it before `hashchange`, so they were found open, still 0 px tall, and the page stayed where it was or ran
+ * past the topic (December 24, 2026: "what each tool counts" in #totals opened the tools and never moved to them).
+ *
+ * Before a link on the page is followed, --tabs-land says whether the phone's header will stand over the place it lands
+ * on (methodology.css): a jump up brings the header back, a jump down sends it away, and with less motion it never leaves.
  */
 export default function MethodsHash() {
   useEffect(() => {
@@ -29,24 +36,44 @@ export default function MethodsHash() {
       cancelAnimationFrame(frame);
       settle();
       for (let node: Element | null = target; node; node = node.parentElement) {
-        if (node instanceof HTMLDetailsElement && !node.open) { node.dataset.landing = ''; node.open = true; landing.push(node); }
+        if (node instanceof HTMLDetailsElement) { node.dataset.landing = ''; node.open = true; landing.push(node); }
       }
       const show = () => { target.scrollIntoView({ block: 'start' }); settle(); };
       if (landing.length) frame = requestAnimationFrame(() => { frame = requestAnimationFrame(show); });
       else if (scroll) show();
     };
-    reveal(false);
     const changed = () => reveal(true);
     const again = (event: MouseEvent) => {
       const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
       if (link && link.getAttribute('href') === window.location.hash) requestAnimationFrame(() => reveal(true));
     };
+    const page = document.querySelector<HTMLElement>('.methods-page');
+    const still = () => document.documentElement.hasAttribute('data-motion-off') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const aim = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest('a') : null;
+      if (!page || !link?.hash || link.pathname !== window.location.pathname) return;
+      let at: Element | null = document.getElementById(link.hash.slice(1));
+      for (let node = at; node; node = node.parentElement) if (node instanceof HTMLDetailsElement && !node.open) at = node; // what is drawn of it
+      if (at && !window.matchMedia('(min-width: 1000px)').matches) page.style.setProperty('--tabs-land', still() || at.getBoundingClientRect().top < 0 ? 'var(--header-h)' : '0px');
+    };
+    reveal(false);
+    // Arriving from another page, the header may leave as the page jumps down to the link: the place it left is taken.
+    const arrive = requestAnimationFrame(() => requestAnimationFrame(() => {
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (!page || !target || !document.querySelector('.site-header[data-hidden]')) return;
+      const landed = parseFloat(getComputedStyle(target).scrollMarginTop) + parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      page.style.setProperty('--tabs-land', '0px');
+      if (Math.abs(target.getBoundingClientRect().top - landed) < 3) target.scrollIntoView({ block: 'start' });
+    }));
+    document.addEventListener('click', aim, true);
     window.addEventListener('hashchange', changed);
     document.addEventListener('click', again);
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(arrive);
       settle();
       window.removeEventListener('hashchange', changed);
+      document.removeEventListener('click', aim, true);
       document.removeEventListener('click', again);
     };
   }, []);

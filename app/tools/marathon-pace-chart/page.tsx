@@ -17,7 +17,7 @@ export const metadata = pageMetadata({
 export default function MarathonPaceChartPage() {
   return (
     <div className="tool-page goal-chart-page">
-      <ToolPageHeader path="/tools/marathon-pace-chart" title="Marathon pace chart" trail={[['Reference'], ['Marathon pace chart']]}
+      <ToolPageHeader path="/tools/marathon-pace-chart" title="Marathon pace chart" trail={[['Marathon pace chart']]}
         dek={<>Every goal from {first} to {last}: the pace per mile and per km, and the time at each 5K mat and halfway at an even pace.</>}>
         <p className="print-only goal-chart-print-note">Pace Notes marathon pace chart. Even pace for each goal. splithappens.run/tools/marathon-pace-chart</p>
       </ToolPageHeader>
@@ -25,14 +25,14 @@ export default function MarathonPaceChartPage() {
       <PaceChartTable race="marathon" />
 
       <nav className="tools-goals goal-chart-goals no-print" aria-labelledby="goal-chart-goals-title">
-        <h2 id="goal-chart-goals-title" className="tool-handoffs-label">Even pace beside what finishes ran</h2>
+        <h2 id="goal-chart-goals-title" className="tool-handoffs-label">Even pace and recorded finishes, by goal</h2>
         <ul className="tools-goal-links">
           {GOAL_PAGE_MINUTES.map((m) => <li key={m}><Link href={goalPagePath(m)}>{goalLabel(m)}</Link></li>)}
         </ul>
         <p className="tool-note">Running a half? The <Link href="/tools/half-marathon-pace-chart">half marathon pace chart</Link> covers {halfRange}.</p>
       </nav>
 
-      <ToolEnd path="/tools/marathon-pace-chart" how="/methodology#tools-pace-charts" />
+      <ToolEnd path="/tools/marathon-pace-chart" />
     </div>
   );
 }

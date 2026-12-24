@@ -10,12 +10,13 @@ import ChartFrame from '@/components/viz/ChartFrame';
  */
 export type PairView = { id: string; label: string; bars: { label: string; value: number; display: string }[]; gap: string };
 
-export default function PairBars({ views, highlight, max, label, values }: {
+export default function PairBars({ views, highlight, max, label, values, axisTitle }: {
+  axisTitle?: string;
   views: PairView[]; highlight: string; max: number; label: string; values?: ReactNode;
 }) {
   const at = (v: number) => `${Math.max(0, Math.min(1, v / max)) * 100}%`;
   return (
-    <ChartFrame className="pair-bars" label={label}
+    <ChartFrame className="pair-bars" label={label} axisTitle={axisTitle}
       plot={(
         <div className="pair-bars-views">
           {views.map((view) => {

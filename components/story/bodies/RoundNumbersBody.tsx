@@ -4,16 +4,16 @@ import { STORIES } from '@/lib/stories';
 import { getNugget, sentenceOf } from '@/lib/nuggets';
 import { count, hm } from '@/lib/nuggets/format';
 import Histogram from '@/components/viz/Histogram';
-import Ruler from '@/components/viz/Ruler';
 import Scrolly from '@/components/ui/Scrolly.client';
 import GuessFirst from '@/components/ui/GuessFirst.client';
 import Values from '@/components/ui/Values';
 import { Beat, Say, StoryHero, StoryPage } from '../StoryPage';
+import PlaceShift from '../charts/PlaceShift';
 import ScrollyLens from '../ScrollyLens.client';
 
 const PATH = '/stories/round-numbers';
 const LO = 140, HI = 380;
-const LENS = { count: 'Finishes per minute', ratio: 'Against the curve' };
+const LENS = { count: 'Finishes per minute', ratio: 'Against expected' };
 
 /**
  * The round-number effect (the redesign spec, section 7.8, under section 00): the reading (the minute that stands
@@ -53,39 +53,40 @@ export default function RoundNumbersBody() {
   const steps = [
     { text: sentenceOf(busiest), still: false },
     ...(hasQuarter ? [{ text: sentenceOf(quarter) }] : []),
-    { text: top.guard ? `Tallest of all: the minute before ${top.values.mark}.` : `The minute before ${top.values.mark}, against the curve.` },
+    { text: top.guard ? `Furthest above expected: the minute before ${top.values.mark}.` : `The minute before ${top.values.mark}, against what the minutes around it suggest.` },
   ];
   const last = steps.length - 1;
   const ratioFrom = hasQuarter ? last - 1 : last;
   // A one-minute bin named as the minute it is ("Finishes in 3:58"), and the minute before a round mark by that mark
   // (round 6: "from 3:58 to 3:59" read as two minutes of finishes).
   const before = new Map(ft.marks.map((m) => [m.minutes - 1, m.mark]));
-  const binKey = (minute: number) => (before.has(minute) ? `In the minute before ${before.get(minute)}` : `Finishes in ${hm(minute)}`);
+  const binKey = (minute: number) => (before.has(minute) ? `In the minute before ${before.get(minute)}` : `At ${hm(minute)}`);
 
   const bubbleMark = String(rescue.values.mark);
-  // The opener's instrument: the H1's minute against the curve, as two marks on one count scale (what the curve expected,
-  // what came), so the figure's "1.7×" is drawn, not only said, and a desktop opener's right half holds it.
+  // The opener's instrument: the sentence's own comparison, the minute before the mark and the minute after it, as two
+  // bars from zero (December 23, 2026: it showed the expected count, a second comparison that is 1.73× too).
   const topRow = ft.marks.find((m) => m.mark === top.values.mark);
-  const scaleTop = topRow ? Math.ceil(Math.max(topRow.minute_before, topRow.expected_minute_before) / 5000) * 5000 : 0;
-  const instrument = top.guard && topRow && scaleTop > 0 ? (
-    <Ruler min={0} max={scaleTop} ticks={[0, scaleTop / 2, scaleTop].map((v) => ({ value: v, label: count(v) }))}
-      marks={[{ value: topRow.expected_minute_before, kind: 'typical', label: `Expected ${count(topRow.expected_minute_before)}` },
-        { value: topRow.minute_before, kind: 'reading', label: `${hm(topMinute)} ${count(topRow.minute_before)}` }]}
-      label={`${binKey(topMinute)}: ${count(topRow.minute_before)} finishes, against ${count(topRow.expected_minute_before)} on the smooth curve.`} />
+  const after = Number(top.values.after);
+  const instrument = topRow && Number.isFinite(after) ? (
+    <PlaceShift
+      rows={[{ id: 'before', label: `At ${hm(topMinute)}`, share: topRow.minute_before, display: count(topRow.minute_before), tone: top.guard ? 'signal' : 'ink' },
+        { id: 'after', label: `At ${top.values.mark}`, share: after, display: count(after), tone: 'ink' }]}
+      label={`${binKey(topMinute)}: ${count(topRow.minute_before)} finishes, against ${count(after)} in the minute after.`} />
   ) : undefined;
 
   return (
     <StoryPage path={PATH} numbers={[
-      <Values key="marks" bare id="rn-marks" caption="The minute before each round mark, against the smooth curve"
-        columns={[{ key: 'm', label: 'Mark' }, { key: 'r', label: '× curve' }, { key: 'n', label: 'Finishes' }, { key: 'e', label: 'Expected' }]}
+      <Values key="marks" bare id="rn-marks" caption="The minute before each round mark, against what the minutes around it suggest"
+        columns={[{ key: 'm', label: 'Mark' }, { key: 'r', label: 'Times expected' }, { key: 'n', label: 'Finishes' }, { key: 'e', label: 'Expected' }]}
         rows={ft.marks.map((m) => [m.mark, `${m.ratio.toFixed(2)}×`, count(m.minute_before), count(m.expected_minute_before)])}
         reading={ft.marks.findIndex((m) => m.mark === top.values.mark)} />,
     ]}>
-      {/* The figure is how many times the expected count the minute held and its unit line says so in a runner's
-          words; the count itself is the scrolly's last readout (a sentence here restated the H1 a third time). */}
-      <StoryHero path={PATH} title={story.heading ?? story.title} stacked
-        figure={top.figure ? { ...top.figure } : undefined} unitLine={top.key} fallback={!top.guard}
-        sentence={top.figure ? undefined : <Say nugget={top} />} instrument={instrument} />
+      {/* The story opens on the count (December 22, 2026: the ratio to the expected count read "1.73×", the number that
+          chart 1, the home page and this story's rows give for another comparison, the minute after the mark). Its
+          sentence is that comparison, 1.73×, and the axis draws its two minutes. */}
+      <StoryHero path={PATH} title={story.heading ?? story.title}
+        figure={top.figure ? { value: count(Number(top.values.n)), sr: count(Number(top.values.n)) } : undefined} unitLine={top.figure ? <>{`finishes in the minute before ${top.values.mark}`}{top.guard ? <span className="unit-more">{`${Number(top.values.times_after).toFixed(2)}× as many as in the minute after it.`}</span> : null}</> : undefined} fallback={!top.guard}
+        sentence={!top.figure ? <Say nugget={top} /> : undefined} instrument={instrument} />
 
       <Beat id="towers" track="chapter-1" label="The towers" aliases={['scoreboard', 'seconds', 'my-finish']} title={marksNugget}>
         <Scrolly className="towers-scrolly" steps={steps} graphic={(
@@ -96,16 +97,21 @@ export default function RoundNumbersBody() {
               // The steps turn the lens (ScrollyLens), so the beat draws no lens control of its own (round 5: a lens, a
               // scrubber and four steps were three controls on one beat).
               lens={{ label: 'Show', ...LENS }} lensControl={false} ratioAt={ratioAt}
-              keyLabels={{ bin: 'Each minute', mark: 'Minute before a round mark', curve: 'The curve: where finishes would fall if no minute were special' }}
+              // Named on the plot, no key (the site-ten spec, 0.5): the reading's minute and the busiest one by their
+              // marks, the curve on its own line. No name says a colour: "Dark:" named the light bars at night (2026-12-22).
+              axisTitle="Finishes in each minute" ratioTitle={'Finishes in each minute, against what is expected'}
+              labels={[{ x: topMinute, text: `minute before ${top.values.mark}`, tone: 'signal', lines: ['minute', `before ${top.values.mark}`] },
+                ...(before.has(bins[busiestAt].x) && busiestAt !== topAt ? [{ x: bins[busiestAt].x, text: `minute before ${before.get(bins[busiestAt].x)}`, tone: 'ink' as const }] : [])]}
+              curveLabel={{ x: 316, text: 'expected' }}
               ratioBase="1×"
               scrub={{
                 label: `Finish minute, ${hm(LO)} to ${hm(HI)}`,
-                points: { x: xs, keys: bins.map((b) => binKey(b.x)), values: bins.map((b) => count(b.n)),
-                  // One decimal, as the figure above it says "1.7×" (the marks' two-decimal ratios are in All numbers).
-                  side: [{ label: 'Against the curve', values: bins.map((b) => (Number.isFinite(ratio(b)) ? `${ratio(b).toFixed(1)}×` : '—')) }] },
+                points: { x: xs, keys: bins.map((b) => binKey(b.x)), values: bins.map((b) => count(b.n)), unit: 'finishes',
+                  // Two decimals, as the figure above it and All numbers say it (2026-12-19, the site-ten spec 0.4).
+                  side: [{ label: 'Against expected', values: bins.map((b) => (Number.isFinite(ratio(b)) ? `${ratio(b).toFixed(2)}×` : '—')), after: ' as many as expected' }] },
                 // The chart opens on step one (the busiest minute), so its first readout adds to the reading above;
                 // the reading's minute is its home, the tower that stays orange.
-                initial: busiestAt, home: topAt, detents,
+                initial: busiestAt, home: topAt, detents, stepName: 'minute',
               }} />
             <ScrollyLens lens={{ 0: LENS.count, [ratioFrom]: LENS.ratio }} values={{ [LENS.count]: 'count', [LENS.ratio]: 'ratio' }}
               needle={{ 0: busiestAt, ...(hasQuarter ? { [ratioFrom]: quarterAt } : {}), [last]: topAt }} stillAt={topAt} />
@@ -114,7 +120,8 @@ export default function RoundNumbersBody() {
       </Beat>
 
       <Beat id="rescue" track="chapter-2" label="The last stretch"
-        title={rescue.guard ? 'The pull works late, too.' : 'Just over a round mark at 40K.'}>
+        // Where the question under it starts, never its answer (December 22, 2026: "The pull works late, too." gave a cause).
+        title={bubbleMark ? `Just over ${bubbleMark} at 40K.` : 'Just over a round mark at 40K.'}>
         <GuessFirst marks="ruler" min={0} max={100} step={1} unit="%"
           question={`At 40K, a finish is on course for just over ${bubbleMark}. What share still got under ${bubbleMark}?`}
           truth={Number(rescue.values.under) * 100} truthLabel="got under"

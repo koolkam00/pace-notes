@@ -3,7 +3,7 @@ import ChartFrame from './ChartFrame';
 import Axis from './Axis';
 import Plot, { Gridlines, RefLine } from './Plot';
 import Annotation from './Annotation';
-import { placeLabels, widthClass, type LabelItem } from './labels';
+import { placeLabels, REF_WIDTH, widthClass, type LabelItem, type Places } from './labels';
 import { linear, pc, yScale } from './scale';
 
 /**
@@ -40,17 +40,24 @@ export default function Waterfall({ steps, total, yTicks = [], xTicks, label, va
   });
   // Three steps or fewer: every block carries its value, so none reads as missing. More: the signal and the first.
   const every = steps.length <= 3;
-  const items: LabelItem[] = [
+  const itemsOf = (named: boolean, totalFirst: boolean): LabelItem[] => { const said = (s: WaterfallStep) => (named ? `${s.label} ${s.display}` : s.display); return [
     ...(washed ? [{ id: 'span', text: washed.text, x: x(washed.from + 0.1), y: 0.02, priority: 4, prefer: 'right', tone: 'signal', gap: 8 } as LabelItem] : []),
     // Over a washed stretch every bar is ink, so the largest step's label stands a little higher on a leader down to its
     // own bar: a label wider than the bars never reads as its neighbour's.
-    { id: 'big', text: `${steps[big].label} ${steps[big].display}`, x: x(big + 0.5), y: bars[big].top, priority: 3, tone: washed ? 'ink' : 'signal', gap: washed ? 16 : 8, ...(washed ? { prefer: 'above' as const, only: 'above' as const } : {}) },
-    ...steps.flatMap((s, i) => (i !== big && (every || i === 0) ? [{ id: i === 0 ? 'first' : `s${i}`, text: `${s.label} ${s.display}`, x: x(i + 0.5), y: bars[i].top, priority: 2, size: 13, gap: 8 } as LabelItem] : [])),
+    { id: 'big', text: said(steps[big]), x: x(big + 0.5), y: bars[big].top, priority: 3, tone: washed ? 'ink' : 'signal', gap: washed ? 16 : 8, ...(washed ? { prefer: 'above' as const, only: 'above' as const } : {}) },
+    ...steps.flatMap((s, i) => (i !== big && (every || i === 0) ? [{ id: i === 0 ? 'first' : `s${i}`, text: said(s), x: x(i + 0.5), y: bars[i].top, priority: 2, size: 13, gap: 8 } as LabelItem] : [])),
     // Over a washed stretch the sentence names the stretch and the total ("66% of the 4:51 gap"), so the total's value
     // outranks the largest step's label: both of the sentence's numbers are drawn.
-    { id: 'total', text: total.display, x: x(n - 0.5), y: y(Math.max(0, ends[ends.length - 1])), priority: washed ? 3.5 : 2, size: 13, gap: 8 },
-  ];
-  const placed = placeLabels(items, { height, boxes: [...bars.map((b) => ({ x0: x(b.i + 0.18), x1: x(b.i + 0.82), y0: b.top, y1: b.bottom })), { x0: x(n - 1 + 0.18), x1: x(n - 1 + 0.82), y0: Math.min(y(0), y(ends[ends.length - 1])), y1: Math.max(y(0), y(ends[ends.length - 1])) }] });
+    { id: 'total', text: total.display, x: x(n - 0.5), y: y(Math.max(0, ends[ends.length - 1])), priority: totalFirst ? 3.5 : 2, size: 13, gap: 8 },
+  ]; };
+  const place = (named: boolean, totalFirst = !!washed, wide?: Places) => placeLabels(itemsOf(named, totalFirst), { height, places: wide, boxes: [...bars.map((b) => ({ x0: x(b.i + 0.18), x1: x(b.i + 0.82), y0: b.top, y1: b.bottom })), { x0: x(n - 1 + 0.18), x1: x(n - 1 + 0.82), y0: Math.min(y(0), y(ends[ends.length - 1])), y1: Math.max(y(0), y(ends[ends.length - 1])) }] });
+  // 2026-12-24: a part that lost time starts beside a taller bar, where its name and value do not fit on a phone, and the
+  // value went undrawn (Prague's first 10K near 5:00, −0:50: 7:15 and 8:38 stood over 15:03). When a label of such a short
+  // chart finds no place, every bar carries its value alone; the axis names them.
+  // On a longer chart the total is drawn whatever stands beside it (Gold Coast near 4:30: the last section's label took
+  // the room of the gap its headline names), from 320 px of plot where a taller last bar leaves it no room on the narrowest phone.
+  const full = place(true), undrawn = full.filter((l) => l.minWidth === null).map((l) => l.id);
+  const placed = every && undrawn.length ? place(false) : undrawn.includes('total') ? place(true, true, (_, usual) => [[REF_WIDTH, usual], [320, usual]]) : full;
   const plot = (
     <Plot>
       {/* The stretch as a hairline bracket over its bars, its share named under it (a wash read as a muddy band on the
@@ -64,9 +71,9 @@ export default function Waterfall({ steps, total, yTicks = [], xTicks, label, va
       ) : null}
       <Gridlines lines={yTicks.map((t) => ({ y: y(t.value), label: t.label }))} side="right" />
       {bars.map(({ s, i, top, bottom }) => (
-        <rect key={s.id} className={i === big && !washed ? 'm-signal' : s.value >= 0 ? 'm-ink' : 'm-quiet'} x={pc(x(i + 0.18))} width={pc(x(0.64) - x(0))} y={pc(top)} height={pc(Math.max(0.004, bottom - top))} rx={2} />
+        <rect key={s.id} className={i === big && !washed ? 'm-signal' : s.value >= 0 ? 'm-ink' : 'm-quiet'} x={pc(x(i + 0.18))} width={pc(x(0.64) - x(0))} y={pc(top)} height={pc(Math.max(0.004, bottom - top))} />
       ))}
-      <rect className="m-ink waterfall-total" x={pc(x(n - 1 + 0.18))} width={pc(x(0.64) - x(0))} y={pc(Math.min(y(0), y(ends[ends.length - 1])))} height={pc(Math.abs(y(0) - y(ends[ends.length - 1])))} rx={2} />
+      <rect className="m-ink waterfall-total" x={pc(x(n - 1 + 0.18))} width={pc(x(0.64) - x(0))} y={pc(Math.min(y(0), y(ends[ends.length - 1])))} height={pc(Math.abs(y(0) - y(ends[ends.length - 1])))} />
       <RefLine y={y(0)} />
       {washed ? placed.filter((l) => l.id === 'big' && l.minWidth !== null && l.dy < 0).map((l) => {
         const from = l.y + (l.dy + 3) / height, to = bars[big].top - 3 / height;

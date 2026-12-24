@@ -1,31 +1,33 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import ChartFrame from './ChartFrame';
 import Axis from './Axis';
 import Plot, { Baseline, Gridlines } from './Plot';
 import Scrubber from './Scrubber.client';
+import { AxisTitle } from './FrameHead';
 import { areaPath, linear, linePath, pc } from './scale';
 import { fitClass, textWidth } from './labels';
-import { PACE_RAMP_DARK, paceColour, paceText } from '@/lib/viz/format';
 
 /**
  * Elevation and pace (the redesign spec, section 3.6): the course profile as a 2 px ink line over a quiet area with an
  * edge, on ONE height scale shared by every course page (0 to the largest relief in the release, rounded up to 50 m,
  * passed in as `relief`), so a flat course looks flat. With `fit`, the plot is only as tall as this course's own relief
  * on that scale (two fifths of the full height at least), so a flat course is a low, compact profile rather than a squiggle
- * at the foot of an empty box, and the needle is only that tall. Under it, one block per section on the diverging pace
- * ramp with its value on the block (each block at least 24 px, so the 2.2 km last one fits its number; on a row too
+ * at the foot of an empty box, and the needle is only that tall. Under it, one block per section with its
+ * value on it, an ink tint where the section is slower and an outline where it is not (each block at least 24 px, so the 2.2 km last one fits its number; on a row too
  * narrow for the last block's "%", no block shows one, and the readout says it); the section the sentence is about is
  * washed above. Scrub along the course: the readout leads with the number the
  * sentence gives (`lead`: the section's pace against the course's own average, or on a course page its climb) and gives
  * the other beside it. A chart on its own course's scale (`reliefLabel`) labels its top line instead.
  */
-export type PaceSection = { label: string; startKm: number; endKm: number; pct: number; display: string; climb: string };
+export type PaceSection = { label: string; startKm: number; endKm: number; pct: number; display: string; climb: string;
+  /** The readout's words for the section's pace where the block's signed figure is not enough ("4% slower"); default `display`. */
+  said?: string };
 
 /** The lowest a fitted plot goes, as a share of the full height: 48 px of a 120 px phone plot, so the plot (the slider)
  * keeps a 44 px touch target. */
 const FIT_MIN = 0.4;
 
-export default function ElevationPace({ km, metres, relief, reliefLabel, sections, focus, focusTo, initial, label, readoutKeys, lead = 'pace', values, height = 150, heightMd = 190, fit = false }: {
+export default function ElevationPace({ km, metres, relief, reliefLabel, sections, focus, focusTo, initial, label, readoutKeys, lead = 'pace', values, height = 150, heightMd = 190, fit = false, blocksTitle, against, heights, title, stretch }: {
   km: number[]; metres: number[]; relief: number; sections: PaceSection[]; focus?: number;
   /** The last section of a washed stretch that starts at `focus` (two neighbouring climbs named as one). */
   focusTo?: number;
@@ -39,17 +41,30 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   /** What the readout leads with: the section's pace (`display`, the analyses) or its climb (the course pages, whose
    * heading names the climb); the other is the side value. */
   lead?: 'pace' | 'climb';
+  /** What a section's pace is measured against, in the readout's sentence ("the same 5K on every course"). */
+  against?: string;
   values?: ReactNode; height?: number; heightMd?: number;
   /** Size the plot to this course's relief on the shared scale (the course pages). */
   fit?: boolean;
+  /** What the blocks' figures are, in words with their unit, on a line above the blocks. */
+  blocksTitle?: ReactNode;
+  /** A height scale: labelled gridlines at these heights (metres, on the profile's own datum), with the axis's `title`. */
+  heights?: { value: number; label: string }[];
+  title?: ReactNode;
+  /** The washed stretch of two or more sections as one stop of its own, where the readout opens: the climb the heading
+   *  names ("25–35K, climbing 334 ft"), before the steppers go 5K by 5K. It stands between its sections. */
+  stretch?: { label: string; climb: string; said?: string; after?: string };
 }) {
   const total = km[km.length - 1] || 42.195;
   const x = linear([0, total]);
-  const floor = Math.min(...metres);
-  const top = reliefLabel ? 0.2 : 0.08;
+  // A labelled height scale stands on its own lowest line and reaches its highest; without one, the profile's extremes.
+  const floor = heights?.length ? heights[0].value : Math.min(...metres);
+  const ceiling = heights?.length ? heights[heights.length - 1].value : Math.max(...metres);
+  // Room over the highest line: its label's 18 px where the heights are labelled.
+  const top = reliefLabel ? 0.2 : heights?.length ? 18 / height : 0.08;
   // The share of the full height this course's relief takes on the shared scale (with the same top margin), so a metre
   // is as many pixels here as on every other course page.
-  const share = fit ? Math.min(1, Math.max(FIT_MIN, top + (1 - top) * ((Math.max(...metres) - floor) / Math.max(1, relief)))) : 1;
+  const share = fit ? Math.max(FIT_MIN, Math.min(heights?.length ? Infinity : 1, top + (1 - top) * ((ceiling - floor) / Math.max(1, relief)))) : 1;
   // On its own labelled scale the lowest point stands a little above the baseline, so the line never runs along it and
   // reads as clipped; the labelled top line stays at the lowest point plus the relief.
   const bottom = reliefLabel ? 0.05 : 0;
@@ -68,6 +83,10 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
       {/* The wash stays inside the plot: under a labelled top line it starts there, not above it. */}
       {focus !== undefined && sections[focus] ? <rect className="a-signal" x={pc(x(sections[focus].startKm))} width={pc(x(sections[last].endKm) - x(sections[focus].startKm))} y={reliefLabel ? pc(top) : '0'} height={reliefLabel ? pc(1 - top) : '100%'} /> : null}
       {/* The top line's label hides below the plot width it fits (200% zoom); the chart's name keeps the relief. */}
+      {/* A height scale's labels stand in a gutter at the plot's left, level with their lines, where no part of the profile
+          runs through them (chart-frame.css .has-gutter; December 23, 2026, review round 4: inside the plot the line and
+          the fill ran through "250" and "0"). */}
+      {heights?.length ? <Gridlines max={heights.length} part="lines" lines={heights.map((h) => ({ y: y(h.value) }))} /> : null}
       {reliefLabel ? <Gridlines lines={[{ y: top }]} /> : null}
       {/* On the side away from where the needle opens, so the needle never runs through it (critic round 5: a flat
           course opened on 5–10K, under a label at the left). */}
@@ -78,15 +97,12 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   const blocks = (
     <div className="pace-blocks" aria-hidden="true">
       {sections.map((s, i) => {
-        const bg = paceColour(s.pct, 12);
-        // The dark theme takes its own ramp (critic round 5: the light ramp's cream middle was the brightest mark on the
-        // night page while it means "no difference"); chart-frame.css picks the variable by theme.
         // The number, and its % sign apart, so a block too narrow for the sign drops it (chart-frame.css, by the
         // block's own width and the number's length).
         const unit = s.display.endsWith('%');
         const num = unit ? s.display.slice(0, -1) : s.display;
         return (
-          <span key={s.label} className={`pace-block is-on-${paceText(bg)}${focus !== undefined && i >= focus && i <= last ? ' is-focus' : ''}${s.display.length > 3 ? ' is-long' : ''}`} style={{ flexGrow: s.endKm - s.startKm, '--bg': bg, '--bg-dark': paceColour(s.pct, 12, PACE_RAMP_DARK) } as CSSProperties}>
+          <span key={s.label} className={`pace-block ${/^\+/.test(s.display) ? 'is-slower' : /^[−-]/.test(s.display) ? 'is-quicker' : 'is-even'}${focus !== undefined && i >= focus && i <= last ? ' is-focus' : ''}${s.display.length > 3 ? ' is-long' : ''}`} style={{ flexGrow: s.endKm - s.startKm }}>
             <span className={`pace-val n${Math.min(3, num.length)}`}>{num}{unit ? <span className="pace-pct">%</span> : null}</span>
           </span>
         );
@@ -95,19 +111,28 @@ export default function ElevationPace({ km, metres, relief, reliefLabel, section
   );
   const axis = (
     <>
+      {blocksTitle ? <p className="pace-blocks-title" aria-hidden="true">{blocksTitle}</p> : null}
       {blocks}
       <Axis ticks={[0, 10, 20, 30, 40].map((k) => ({ x: x(k), label: k === 0 ? 'Start' : `${k}K` })).concat([{ x: 1, label: 'Finish' }])} />
     </>
   );
+  // The stops: the sections, and the washed stretch between the two halves of itself.
+  type Stop = { label: string; km: number; pct: string; climb: string; after: string };
+  const stops: Stop[] = sections.map((s) => ({ label: s.label, km: (s.startKm + s.endKm) / 2, pct: s.said ?? s.display, climb: s.climb, after: ` ${s.said === 'level' ? 'with' : 'than'} ${against}` }));
+  const spot = stretch && focus !== undefined && last > focus ? focus + Math.ceil((last - focus) / 2) : -1;
+  if (stretch && spot >= 0) stops.splice(spot, 0, { label: stretch.label, km: (sections[focus!].startKm + sections[last].endKm) / 2, pct: stretch.said ?? '', climb: stretch.climb, after: stretch.after ?? '' });
+  const opens = spot >= 0 ? spot : start;
   const points = {
-    x: sections.map((s) => x((s.startKm + s.endKm) / 2)),
-    keys: sections.map((s) => `${s.label}, ${readoutKeys[lead === 'climb' ? 0 : 1].toLowerCase()}`),
-    values: sections.map((s) => (lead === 'climb' ? s.climb : s.display)),
-    side: [{ label: readoutKeys[lead === 'climb' ? 1 : 0], values: sections.map((s) => (lead === 'climb' ? s.display : s.climb)) }],
+    x: stops.map((s) => x(s.km)),
+    keys: stops.map((s) => `${s.label}, ${readoutKeys[lead === 'climb' ? 0 : 1].toLowerCase()}`),
+    values: stops.map((s) => (lead === 'climb' ? s.climb : s.pct)),
+    // "4% slower than the same 5K on every course" where the page says what the pace is against.
+    side: [{ label: readoutKeys[lead === 'climb' ? 1 : 0], values: stops.map((s) => (lead === 'climb' ? s.pct : s.climb)),
+      ...(against && lead === 'climb' ? { after: stops.map((s) => s.after) } : {}) }],
   };
   return (
-    <ChartFrame className="elevation-pace" label={label} height={Math.round(height * share)} heightMd={Math.round(heightMd * share)}
-      scrub={<Scrubber points={points} initial={start} detents={[...new Set([start, ...(focus !== undefined ? [focus] : [])])]} label={label} axis={axis}>{plot}</Scrubber>}
+    <ChartFrame className={`elevation-pace${heights?.length ? ' has-gutter' : ''}`} label={label} height={Math.round(height * share)} heightMd={Math.round(heightMd * share)}
+      scrub={<Scrubber points={points} initial={opens} title={title ? <AxisTitle>{title}</AxisTitle> : undefined} detents={[...new Set([opens, ...(spot < 0 && focus !== undefined ? [focus] : [])])]} label={label} axis={axis} stepName="section">{plot}{heights?.map((h) => <span key={h.value} className="height-label" aria-hidden="true" style={{ top: pc(y(h.value)) }}>{h.label}</span>)}</Scrubber>}
       values={values}
     />
   );

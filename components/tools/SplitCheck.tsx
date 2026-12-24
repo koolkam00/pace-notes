@@ -4,24 +4,26 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import DotGrid from '@/components/viz/DotGrid';
-import { Choice, ReadingFoot } from '@/components/tools/ui';
+import { Choice, CopyLink, ShareBar } from '@/components/tools/ui';
 import BigNumber from '@/components/ui/BigNumber';
 import Values from '@/components/ui/Values';
+import HowLink from '@/components/ui/HowLink';
 import { useQueryState } from '@/components/tools/useQueryState';
 import KeypadHint from '@/components/KeypadHint';
 import { useWidth } from '@/components/viz/useSize';
 import { fitTicks } from '@/components/tools/ticks';
 import { runnerHandoff } from '@/lib/analytics-policy';
 import { loadInsight, type Archetype, type Archetypes } from '@/lib/insights';
-import { pctSigned, qualifies, reportLink, toneOf, windowCells, windowCheck } from '@/lib/report-shared';
+import { pctSigned, qualifies, reportLink, sectionSpan, timesVerdict, toneOf, verdictWords, windowCells, windowCheck } from '@/lib/report-shared';
 import { loadShard, type PaceBandIndex, type PaceBandShard } from '@/lib/tools/data';
 import type { PaceBandCell } from '@/lib/tools/pace-band-data';
 import { MARATHON_KM, MATS_KM, perUnit } from '@/lib/tools/pace';
 import { SECTION_KM, SECTION_NAMES, SPLIT_EXAMPLE, classify, readSplits, validateSplits, type SplitReading } from '@/lib/tools/splits';
-import { formatDuration, formatHM, parseDuration } from '@/lib/tools/time';
+import { digitsToClock, formatDuration, formatHM, parseDuration } from '@/lib/tools/time';
 import { keypadInput } from '@/lib/keypad';
 import { KM_PER_MILE, matLabel, sectionLabel, type UnitSystem } from '@/lib/units';
 import { SECTION_BOUNDS, count, signedPct } from '@/lib/viz/format';
+import { byRace, inRace, raceNoun, shortRace } from '@/lib/race-names';
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                           */
@@ -46,11 +48,14 @@ const GENDER_OPTIONS: { value: Gender; label: string }[] = [{ value: 'all', labe
  * One elapsed mat time as trackers print it. Three groups are h:mm:ss. Two groups are mm:ss when the first is 10 or more
  * ("25:50") and h:mm below 10 ("3:58"): no marathon mat is passed in under ten minutes. Given the previous mat's time, a
  * two-group entry that would go backwards as mm:ss is read as h:mm up to 12 hours ("10:30" after a 9:20:00 40 km mat).
- * Also "2h05m31s" and keypad dots.
+ * Also "2h05m31s", keypad dots and digits alone ("2550", "14554").
  */
 export function parseMatTime(input: string, prev: number | null = null, typed = false): number | null {
-  const text = typed ? input.trim().toLowerCase().replace(/,/g, '.') : input.trim().toLowerCase();
-  if (!text) return null;
+  const raw = typed ? input.trim().toLowerCase().replace(/,/g, '.') : input.trim().toLowerCase();
+  if (!raw) return null;
+  // Digits alone, as a phone's number pad gives them, are the clock they stand for (lib/tools/time.ts): "2550" is 25:50,
+  // "14554" is 1:45:54 and "4" is 4:00, each then read as the same clock typed with its colons.
+  const text = digitsToClock(raw) ?? raw;
   const twoGroups = (a: number, b: number, fraction: number) => {
     if (a < 10) return a * 3600 + b * 60;
     const mmss = Math.round(a * 60 + b + fraction);
@@ -79,6 +84,27 @@ export function parseMatTime(input: string, prev: number | null = null, typed = 
   const seconds = parseDuration(text, 'race');
   return seconds !== null && seconds > 0 ? Math.round(seconds) : null;
 }
+
+/**
+ * Each field's problem, so the exact box is marked: text that is no time, a time not later than the mat before it, a
+ * stretch faster than 2:00 or slower than 20:00 per km, a finish outside 1:30:00 to 12:00:00.
+ */
+export function fieldIssues(texts: string[], parsed: (number | null)[]): (FieldIssue | null)[] {
+  return parsed.map((t, i): FieldIssue | null => {
+    if (texts[i].trim() && t === null) return 'unreadable';
+    if (t === null) return null;
+    const prev = i ? parsed[i - 1] : 0;
+    if (prev === null) return null;
+    if (t <= prev) return 'order';
+    const pace = (t - prev) / SECTION_KM[i];
+    if (pace < 120 - 1e-6 || pace > 1200 + 1e-6) return 'pace';
+    if (i === 8 && (t < 5400 || t > 43200)) return 'finish';
+    return null;
+  });
+}
+
+/** The address follows the nine fields this long after the last key (and at once when a field is left). */
+const MIRROR_MS = 400;
 
 /** The nine fields in order, each read in the context of the last earlier mat that has a time. */
 export function parseAll(texts: string[]): (number | null)[] {
@@ -301,7 +327,6 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
   // The field being typed in: changed since it took focus. Cleared when focus leaves it.
   const [typing, setTyping] = useState<number | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [pasteNote, setPasteNote] = useState<string | null>(null);
   // The course slug a link named that this comparison does not have; it falls back to All courses.
@@ -325,18 +350,39 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
 
   const parsed = useMemo(() => parseAll(texts), [texts]);
   const setTimes = (next: (number | null)[]) => {
+    window.clearTimeout(mirror.current);
+    latest.current = null;
     setTouched(true);
-    setTexts(displayAll(next));
-    setQ({ s: serialize(next) });
+    const shown = displayAll(next);
+    setTexts(shown);
+    // Pasted times the page flags stay out of the address too; a cleared grid (no times) clears it.
+    if (fieldIssues(shown, parseAll(shown)).every((issue) => issue === null)) setQ({ s: serialize(next) });
   };
   const editField = (i: number, value: string) => {
     const next = texts.map((t, k) => (k === i ? value : t));
     setTyping(i);
     setTouched(true);
     setTexts(next);
-    setQ({ s: serialize(parseAll(next)) });
+    // The address follows the fields once the typing pauses, and only while every time in them passes its checks, so a
+    // copied link never carries a half-typed time or one the page flags (December 18, 2026; before, each key went into
+    // the address, a 5K box holding 5:45:00 included).
+    latest.current = next;
+    window.clearTimeout(mirror.current);
+    mirror.current = window.setTimeout(mirrorNow, MIRROR_MS);
   };
+  const latest = useRef<string[] | null>(null);
+  const mirror = useRef<number | undefined>(undefined);
+  const mirrorNow = () => {
+    window.clearTimeout(mirror.current);
+    const next = latest.current;
+    latest.current = null;
+    if (!next) return;
+    const times = parseAll(next);
+    if (fieldIssues(next, times).every((issue) => issue === null)) setQ({ s: serialize(times) });
+  };
+  useEffect(() => () => window.clearTimeout(mirror.current), []);
   const blurField = (i: number) => {
+    mirrorNow();
     setTyping(null);
     const s = parsed[i];
     if (s !== null) setTexts((prev) => prev.map((t, k) => (k === i ? displayTime(s, i) : t)));
@@ -355,24 +401,14 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
       const got = read.times.map((t, i) => (t === null ? null : i === 8 ? 'the finish' : `${CHECKPOINTS[i]}`)).filter(Boolean);
       setPasteNote(`Read ${read.found} of the nine: ${got.join(', ')}${got.includes('the finish') ? '' : ' km'}. Type the rest below.`);
     } else if (read.tokens > 0) {
-      setPasteNote(`Found ${read.tokens} time${read.tokens === 1 ? '' : 's'}, not nine. Paste the nine mat times in order (5 km to the finish), or keep each time on a line with its label (5K, 10K … Finish). Halfway and mile splits are skipped only when labelled.`);
+      setPasteNote(`Found ${read.tokens} time${read.tokens === 1 ? '' : 's'}, not nine. Paste the nine mat times in order (5 km to the finish), or keep each time on a line with its label (5K, 10K … Finish). Halfway and mile splits are skipped only when labeled.`);
     } else {
       setPasteNote('No times found yet. Times look like 25:50 or 1:45:54.');
     }
   };
 
   // Field-level problems, so the exact box is marked, plus the shared eligibility rules for the whole race.
-  const fieldProblem = parsed.map((t, i): FieldIssue | null => {
-    if (texts[i].trim() && t === null) return 'unreadable';
-    if (t === null) return null;
-    const prev = i ? parsed[i - 1] : 0;
-    if (prev === null) return null;
-    if (t <= prev) return 'order';
-    const pace = (t - prev) / SECTION_KM[i];
-    if (pace < 120 - 1e-6 || pace > 1200 + 1e-6) return 'pace';
-    if (i === 8 && (t < 5400 || t > 43200)) return 'finish';
-    return null;
-  });
+  const fieldProblem = fieldIssues(texts, parsed);
   const entered = parsed.filter((t) => t !== null).length;
   const complete = entered === 9;
   const problem = complete ? validateSplits(parsed) : null;
@@ -409,8 +445,8 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
   const shardPath = `tools/pace-band/${q.course}/${gender}.json`;
   const { result: shard, retry: retryShard } = useShard(index.data, shardPath);
   const scope = index.data?.scopes.find((s) => s.slug === q.course) ?? null;
-  const place = q.course === 'all' ? 'all courses' : scope?.city ?? q.course;
-  const where = q.course === 'all' ? 'on all courses' : `in ${place}`;
+  const place = q.course === 'all' ? 'all courses' : shortRace(scope?.city ?? q.course);
+  const where = q.course === 'all' ? 'on all courses' : inRace(place);
   const genderWord = gender === 'all' ? '' : gender;
 
   // A link naming a course this comparison does not have falls back to All courses, with a note by the course list: a plain
@@ -422,8 +458,6 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
     setQ({ course: 'all' });
   }, [ready, knownCourses, q.course, setQ]);
   const droppedCity = droppedCourse ? otherCourses[droppedCourse] ?? null : null;
-  // The comparison options open on arrival when a link chose them, or to say why a linked course was replaced.
-  useEffect(() => { if (droppedCourse) setCompareOpen(true); }, [droppedCourse]);
 
   const indexError = index.error;
   const retryIndex = index.retry;
@@ -473,57 +507,52 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
   // One short status line for screen readers, updated only when no field is being typed in.
   const verdict = reading ? verdictOf(reading) : null;
   // The grid's own line announces a problem (role="alert"), so the status line says nothing then.
-  const settled = view === 'l' ? '' : verdict && shownTimes && !stale ? `${verdict.kicker}. ${pctSigned(verdict.value, 0)}: ${verdict.line} Finish ${formatDuration(shownTimes[8], true)}.` : '';
+  const settled = view === 'l' ? '' : verdict && shownTimes && !stale ? `${verdict.kicker}. ${verdict.change ? `${verdict.change}: ` : ''}${verdict.line} Finish ${formatDuration(shownTimes[8], true)}.` : '';
   const status = useHeld(settled, editing);
 
   const hintId = `${formId}-grid-hint`;
   const gridMessage = hintIssue ?? (!complete ? (entered ? `${entered} of 9 entered. Every mat is needed; gaps are never filled in.` : 'Type or paste your nine mat times.') : null);
 
-  // The comparison's course and recorded gender sit in "All numbers" with the section table: they change the data beat
-  // (never your own reading), so the page keeps one fold under the times and the beat opens on its number.
-  const compareOptions = (
+  // The comparison's course is a word in its own sentence and its recorded gender a switch under it (December 23, 2026,
+  // review round 5: both had been inside a fold named "Table"). They change the data beat, never your own reading.
+  const courseSaid = raceNoun(place);
+  const coursePick = (
     <>
-      <div className="tool-field">
-        <label htmlFor={`${formId}-course`}>Compare with finishes on</label>
-        <select id={`${formId}-course`} value={q.course} onChange={(e) => { setDroppedCourse(null); setQ({ course: e.target.value }); }}
-          aria-describedby={`${formId}-course-hint`}>
+      {/* The words before the name are inRace's: "on", "in" or "at the". */}
+      {where.slice(0, -courseSaid.length)}
+      <span className="mark-pick is-ready split-check-course">
+        <span aria-hidden="true">{courseSaid}</span>
+        <select aria-label="Compare with finishes on" value={q.course} onChange={(e) => { setDroppedCourse(null); setQ({ course: e.target.value }); }}
+          aria-describedby={droppedCourse ? `${formId}-course-hint` : undefined}>
           <option value="all">All courses</option>
-          {index.data ? index.data.scopes.filter((s) => s.slug !== 'all').map((s) => <option key={s.slug} value={s.slug}>{s.city ?? s.slug}</option>)
+          {index.data ? index.data.scopes.filter((s) => s.slug !== 'all').sort((a, b) => byRace(a.city ?? a.slug, b.city ?? b.slug)).map((s) => <option key={s.slug} value={s.slug}>{shortRace(s.city ?? s.slug)}</option>)
             : q.course !== 'all' ? <option value={q.course}>{q.course}</option> : null}
         </select>
-        <p className={`tool-field-hint${droppedCourse && !droppedCity ? ' is-error' : ''}`} id={`${formId}-course-hint`}>
-          {droppedCity ? `${droppedCity} is not one of the split check’s courses, so you are compared with All courses. Your own sections, slowdown reading and pacing type do not depend on the course.`
-            : droppedCourse ? 'The course in this link is not in the current data, so All courses is shown.'
-            : 'Race not listed? All courses compares you with finishes from other races.'}
-        </p>
-      </div>
-      <div className="tool-field">
-        <span className="tool-label" id={`${formId}-gender`}>Recorded gender <span className="split-check-optional">optional</span></span>
-        <div role="group" aria-labelledby={`${formId}-gender`} className="ph-no-capture"><Choice label="Recorded gender" value={gender} onChange={(v) => setQ({ g: v })} options={GENDER_OPTIONS} small /></div>
-      </div>
+      </span>
     </>
   );
+  const compareOptions = (
+    <div className="split-check-options no-print">
+      {droppedCourse ? <p className={`tool-field-hint${droppedCity ? '' : ' is-error'}`} id={`${formId}-course-hint`}>
+        {droppedCity ? `${droppedCity} is not one of the split check’s courses, so you are compared with all courses.` : 'The course in this link is not in the current data, so all courses are shown.'}
+      </p> : null}
+      <div className="split-check-gender">
+        <span className="tool-label" id={`${formId}-gender`}>Recorded gender</span>
+        <div role="group" aria-labelledby={`${formId}-gender`} className="ph-no-capture"><Choice label="Recorded gender" value={gender} onChange={(v) => setQ({ g: v })} options={GENDER_OPTIONS} small /></div>
+      </div>
+    </div>
+  );
   const hasReading = reading && shownTimes && view !== 'l';
+  // The race report reads the same times, course and comparison group (none from a runner's record); the made-up example
+  // gets no report.
+  const report = shownTimes && !isExample ? reportLink(shownTimes, q.course !== 'all' ? scope?.city ?? null : null, gender, fromRunner) : null;
   return (
     <div className="split-check-root">
       <div className="tool-workspace split-check-workspace">
-        {/* The chapter's lead first (round 6: the card into the chapter promises its 23%, so the page opens on it): of
-            finishes at this race's time, how many had a sustained slowdown, on 100 dots. Then the race itself on the
-            night card (a plain calculation from the times, so no badge), the nine times that make it yours, and one fold
-            of numbers. Shown from the first paint (a quiet placeholder while the finishes load), so nothing below moves. */}
-        <div className={`tool-results split-check-results split-check-data${stale ? ' is-stale' : ''}`}>
-          {hasReading || view === 'l' ? <ComparisonPanel comparison={view === 'l' ? { state: 'loading' } : comparison} where={where} genderWord={genderWord} fallbacks={fallbacks} type={type} isExample={isExample} /> : null}
-        </div>
-
-        <div className={`tool-results tool-answer split-check-results${stale ? ' is-stale' : ''}`}>
-          {stale ? <p className="split-check-updating" aria-hidden="true">Showing your last complete race</p> : null}
-          {view === 'l' ? <div className="tool-state">Reading the times…</div>
-            : reading && shownTimes ? <ResultCard reading={reading} units={units} isExample={isExample} finish={shownTimes[8]} />
-            : (
-              <div className="tool-empty">Enter all nine elapsed times (5, 10, 15, 20, 25, 30, 35 and 40 km, and the finish) to read your race. {entered ? `${entered} of 9 so far.` : ''} Missing mats are never estimated.</div>
-            )}
-        </div>
-
+        {/* A tool opens on its inputs (the site-ten spec, section 10, item 4; review round 1, December 19, 2026: the nine
+            fields sat under two phone screens of the example's reading): the nine times, then the race on the night card
+            (a plain calculation from the times, so no badge), then the page's one Pace Notes data beat, then one fold of
+            numbers. */}
         <form className="tool-inputs split-check-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Split check inputs">
           {/* The card above says the race is an example; the line under the times says what the example is. */}
           <h2>Your nine mat times</h2>
@@ -546,14 +575,14 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
           </fieldset>
           {/* The example's line takes the hint's place, under the times it describes (the data beat above links the term). */}
           <p className={`tool-field-hint${hintIssue ? ' is-error' : ''}`} id={hintId}>
-            {gridMessage ?? (isExample ? 'A made-up race with a sustained slowdown from 30K. Type over it or paste your own.' : 'Chip time at each mat (h:mm:ss or mm:ss).')}<KeypadHint />
+            {gridMessage ?? (isExample ? 'A made-up race with a sustained slowdown from 30K. Type over it or paste your own.' : 'Chip time at each mat: 25:50 or 2550, 1:45:54 or 14554.')}<KeypadHint />
           </p>
           {/* An issue is announced from a live region that is always in the page (role="alert" as a plain attribute), so a
               recording never differs by an attribute that says whether a typed time was accepted. */}
           <p className="sr-only" role="alert">{hintIssue ?? ''}</p>
           {/* Paste and Clear share one row with the privacy line; the paste box opens under it. */}
           <div className="split-check-buttons">
-            <button type="button" className="btn btn-secondary is-compact split-check-paste-toggle" aria-expanded={pasteOpen} aria-controls={`${formId}-paste-box`}
+            <button type="button" className={`btn ${isExample ? 'btn-primary' : 'btn-secondary'} is-compact split-check-paste-toggle`} aria-expanded={pasteOpen} aria-controls={`${formId}-paste-box`}
               onClick={() => { const next = !pasteOpen; setPasteOpen(next); if (next) requestAnimationFrame(() => document.getElementById(`${formId}-paste`)?.focus()); }}>Paste times</button>
             <button type="button" className="btn btn-secondary is-compact" onClick={() => { setTimes(Array(9).fill(null)); setPasteText(''); setPasteNote(null); }}>Clear</button>
             {loaded && !isExample ? <button type="button" className="btn btn-secondary is-compact" onClick={() => {
@@ -570,11 +599,25 @@ export default function SplitCheck({ indexSha, archetypesSha, bandCourses, other
           </div>
         </form>
 
+        <div className={`tool-results tool-answer split-check-results${stale ? ' is-stale' : ''}`}>
+          {stale ? <p className="split-check-updating" aria-hidden="true">Showing your last complete race</p> : null}
+          {view === 'l' ? <div className="tool-state">Reading the times…</div>
+            : reading && shownTimes ? <ResultCard reading={reading} units={units} isExample={isExample} finish={shownTimes[8]} report={report} />
+            : (
+              <div className="tool-empty">Enter all nine elapsed times (5, 10, 15, 20, 25, 30, 35 and 40 km, and the finish) to read your race. {entered ? `${entered} of 9 so far.` : ''} Missing mats are never estimated.</div>
+            )}
+        </div>
+
+        {/* The chapter's lead, after the race it gives context to: of finishes at this race's time, how many had a
+            sustained slowdown, on 100 dots. Shown from the first paint (a quiet placeholder while the finishes load), so
+            nothing below moves. */}
+        <div className={`tool-results split-check-results split-check-data${stale ? ' is-stale' : ''}`}>
+          {hasReading || view === 'l' ? <ComparisonPanel comparison={view === 'l' ? { state: 'loading' } : comparison} where={where} coursePick={coursePick} options={compareOptions} genderWord={genderWord} fallbacks={fallbacks} type={type} isExample={isExample} /> : null}
+        </div>
+
         <div className={`tool-results split-check-results split-check-rest${stale ? ' is-stale' : ''}`}>
           {hasReading ? (
-            <ResultRest times={shownTimes!} reading={reading!} units={units} gender={gender} compareOptions={compareOptions}
-              compareOpen={compareOpen} onCompareToggle={setCompareOpen}
-              isExample={isExample} reportCity={q.course !== 'all' ? scope?.city ?? null : null} fromRunner={fromRunner} />
+            <ResultRest times={shownTimes!} reading={reading!} units={units} isExample={isExample} />
           ) : null}
         </div>
       </div>
@@ -593,9 +636,12 @@ type TypeResult = { name: string; arch: Archetype; index: number; all: Archetype
  * The night card: the verdict and every section against the runner's own 5–20K pace. A plain calculation from the
  * visitor's own times, so it carries no badge (AGENTS.md); the data beat under it carries the page's one.
  */
-function ResultCard({ reading, units, isExample, finish }: { reading: SplitReading; units: UnitSystem; isExample: boolean; finish: number }) {
-  const verdict = verdictOf(reading, isExample);
+export function ResultCard({ reading, units, isExample, finish, report = null }: { reading: SplitReading; units: UnitSystem; isExample: boolean; finish: number;
+  /** The race report of these times: the tool's one way on with a race of the visitor's own (none for the example). */
+  report?: string | null }) {
+  const verdict = verdictOf(reading);
   return (
+    <>
     <section className="tool-reading night split-check-headline" aria-labelledby="split-check-title">
       <div className="tool-reading-head">
         {/* Round 6: the race is the card's headline (the page's figure is the lead's share above), and the section that
@@ -604,79 +650,48 @@ function ResultCard({ reading, units, isExample, finish }: { reading: SplitReadi
         <h2 className="tool-reading-title" id="split-check-title">{verdict.kicker}</h2>
       </div>
       <p className="split-check-readout">
-        <b>{pctSigned(verdict.value, 0)}</b>
+        {verdict.change ? <b>{verdict.change}</b> : null}
         <span>{verdict.line}</span>
       </p>
       <SectionBars reading={reading} units={units} example={isExample} />
-      {/* A plain calculation: no badge (the lead above carries the page's one), only the card's Copy link. */}
-      <ReadingFoot />
     </section>
+    {/* The report is the answer's own action, right under it with Copy link beside it (December 22, 2026: it stood alone
+        under the dots, the table and the methods row, 1,600 px down a phone). */}
+    {report ? <ShareBar extra={<Link className="btn btn-primary" href={report}>Make a race report</Link>} /> : <CopyLink />}
+    </>
   );
 }
 
-/**
- * Everything after the inputs: one "All numbers" fold (the comparison's course and recorded gender, which change the data
- * beat, then every section as a table), the print line and the copy link. The chapter's next card is the one way forward.
- */
-function ResultRest({ times, reading, units, gender, compareOptions, compareOpen, onCompareToggle, isExample, reportCity, fromRunner }: {
-  times: number[]; reading: SplitReading; units: UnitSystem; gender: Gender;
-  /** The comparison's course and gender controls, first in the fold. */
-  compareOptions: ReactNode;
-  compareOpen: boolean; onCompareToggle: (open: boolean) => void;
-  isExample: boolean;
-  /** The compared course's name for the race report link (null for all courses). */
-  reportCity: string | null;
-  /** The page was opened from a runner's record (via=runner). */
-  fromRunner: boolean;
+/** Everything after the comparison: every section as a table, the methods row and the print line. */
+function ResultRest({ times, reading, units, isExample }: {
+  times: number[]; reading: SplitReading; units: UnitSystem; isExample: boolean;
 }) {
-  // The race report reads the same times, course and comparison group (none from a runner's record); the made-up example
-  // gets no report.
-  const report = isExample ? null : reportLink(times, reportCity, gender, fromRunner);
   return (
     <>
-      {/* The site's one fold name and summary (components/ui/Values.tsx), holding the comparison's options and the table. */}
-      <details className="values split-check-compare-options" id="split-check-sections" open={compareOpen || undefined}
-        onToggle={(e) => onCompareToggle(e.currentTarget.open)}>
-        <summary>
-          <span>All numbers<span className="values-count"> 9 rows</span></span>
-          <span className="values-glyph" aria-hidden="true" />
-        </summary>
-        <div className="values-body split-check-numbers">
-          <div className="split-check-options">{compareOptions}</div>
-          <Values bare id="split-check-sections-table" caption={`Every section: its time, its pace and its difference from your ${BASE} pace (positive is slower)`}>
-            <SectionTable reading={reading} times={times} units={units} />
-          </Values>
-        </div>
-      </details>
+      {/* A row per section, then the 5–20K pace they are measured from and the whole race. */}
+      <Values id="split-check-sections" count={reading.vsBaseline.length + 2} caption={`Every section: its time, its pace and its difference from your ${BASE} pace (positive is slower)`}>
+        <SectionTable reading={reading} times={times} units={units} />
+      </Values>
+
+      <HowLink href="/methodology#tools-split-check" door />
 
       <div className="print-only split-check-print">
         <p>Pace Notes split check{isExample ? ' (example race)' : ''}. Mat times entered: {CHECKPOINTS.map((km, i) => `${matLabel(km)} ${formatDuration(times[i], true)}`).join(' · ')}.</p>
       </div>
-
-      {/* One way forward: the chapter's next card. The race report is this tool's own action (Copy link sits on the card). */}
-      {report ? <p className="split-check-report no-print"><Link className="btn btn-primary is-compact" href={report}>Make a race report</Link></p> : null}
     </>
   );
 }
 
 /**
- * The reading on the night card: the section that decides the verdict, against the runner's own 5–20K pace. With a
- * sustained slowdown, the section it began in; without one, the slowest 5K after 20K.
+ * The reading on the night card: the verdict the race report and the runner view give for the same nine times, from the
+ * one function they share (lib/report-verdict.ts timesVerdict), so the section and the percentage are the same on all
+ * three (scripts/verify-report.cjs renders the card and the report side by side).
  */
-function verdictOf(r: SplitReading, example = false): { kicker: string; value: number; qualifies: boolean; line: string } {
-  const vs = r.vsBaseline;
-  // "You" is the visitor's own race: the made-up example is spoken of in the third person until they type (critic round 5).
-  const [own, base] = example ? ['This race’s', `its ${BASE}`] : ['Your', `your ${BASE}`];
-  if (r.slowdown && r.onsetKm !== null) {
-    const i0 = (r.onsetKm - 20) / 5 + 4;
-    return { kicker: `Sustained slowdown from ${matLabel(r.onsetKm)}`, value: vs[i0], qualifies: true,
-      line: `${own} ${secName(i0)} against ${base} pace.` };
-  }
-  let worst = 4;
-  for (let i = 5; i < 8; i += 1) if (vs[i] > vs[worst]) worst = i;
-  const v = vs[worst];
-  return { kicker: 'No sustained slowdown', value: v, qualifies: false,
-    line: v > -0.02 ? `${own} slowest 5K after 20K, ${secName(worst)}, against ${base} pace.` : `Every 5K after 20K was quicker than ${base} pace; ${secName(worst)} came closest.` };
+function verdictOf(r: SplitReading): { kicker: string; change: string | null; line: string } {
+  const v = timesVerdict(r);
+  return { kicker: v.slowdown ? `Sustained slowdown from ${v.onsetKm}K` : 'No sustained slowdown',
+    change: v.worst ? `+${v.worst.off}` : null,
+    line: v.worst ? `Slowest ${sectionSpan(v.worst.index)}, against the pace from 5K to 20K.` : verdictWords(v).rest };
 }
 
 /* ------------------------------------------------------------------ */
@@ -685,9 +700,11 @@ function verdictOf(r: SplitReading, example = false): { kicker: string; value: n
 
 /**
  * Each section's pace as a bar from the runner's own 5–20K pace (the solid line): quicker up, slower down. The 25%-slower
- * line runs from 20K to the finish; sections at or past it after 20K are in ink, the others quiet (critic round 5: the
- * page's one orange is the data beat's reading, the finishes near this time, never the race's own bar). Drawn in pixels
- * at the measured width, on the night card.
+ * line runs from 20K to the finish; sections at or past it after 20K are in signal, the others quiet: the sustained
+ * slowdown is the reading, drawn as the race report and the 100 dots draw it (review round 1, December 19, 2026; it was
+ * ink since critic round 5, which left one reading in two colours on one page). The two lines are named on the plot, at
+ * an end no bar reaches, and the value axis is named above it (the site-ten spec, section 0.5): no key under the plot.
+ * Drawn in pixels at the measured width, on the night card.
  */
 function SectionBars({ reading, units, example = false }: { reading: SplitReading; units: UnitSystem; example?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -714,8 +731,10 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
   const yB = y(B);
   const yT = y(T);
   const gap = narrow ? 2 : 3;
-  // Percentage labels (12 px) beyond the end of each bar, kept clear of every other bar, of the 25% line and of each
-  // other: a label that would touch one steps on, away from the base line, 13 px at a time.
+  // Percentage labels (12 px): inside the foot of its own bar where a slower bar is tall enough to hold one clear of the
+  // 25% line (December 22, 2026: set under the bars, a value ran into the next bar), else beyond the bar's end, kept clear
+  // of every other bar, of the 25% line and of each other: a label that would touch one steps on, away from the base line,
+  // 13 px at a time.
   type Box = { x0: number; x1: number; y0: number; y1: number };
   const hit = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
   const bars: Box[] = reading.paces.map((_, i) => {
@@ -724,34 +743,57 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     return { x0: x(a) + gap, x1: x(b) - gap, y0: Math.min(yp, yB), y1: Math.min(yp, yB) + Math.max(Math.abs(yp - yB), 2) };
   });
   const rule: Box = { x0: x(20), x1: m.l + iw, y0: yT - 3, y1: yT + 3 };
+  // The two lines' names (12 px): each at the first of its places that no bar and no earlier name reaches (the right
+  // end over the line, the right end under it, then the line's left end over and under it); the last one stands if
+  // every place is taken, on its halo.
   const placed: Box[] = [];
-  // On a phone the sections are too narrow for every figure: only the accent bars keep theirs (or, with none, the
-  // slowest 5K after 20K); the Values table under the card has every section.
-  const anyQualify = reading.vsBaseline.some((_, i) => toneOf(reading, i) === 'qualify');
+  const right = m.l + iw;
+  const lineName = (text: string, yLine: number, from: number, also: Box[], atStart = false) => {
+    const w = text.length * 6.3 + 4;
+    const all = [{ x: right, anchor: 'end' as const, dy: -6 }, { x: right, anchor: 'end' as const, dy: 14 }, { x: from + 2, anchor: 'start' as const, dy: -6 }, { x: from + 2, anchor: 'start' as const, dy: 14 },
+      // Beside the line's own start, at its height: on a phone the name is wider than a section, and this place is clear of every bar.
+      { x: from - 4, anchor: 'end' as const, dy: 4 }];
+    // The 25% line starts at 20K, over the quicker sections' empty space: its name stands at that end first, clear of the
+    // last bars' figures (December 22, 2026: "25% slower" was printed over the finish's "+22%").
+    const spots = atStart ? [all[4], all[2], all[3], all[0], all[1]] : all;
+    const boxOf = (p: typeof spots[number]): Box => ({ x0: p.anchor === 'end' ? p.x - w : p.x, x1: p.anchor === 'end' ? p.x : p.x + w, y0: yLine + p.dy - 11, y1: yLine + p.dy + 3 });
+    const spot = spots.find((p) => { const box = boxOf(p); return box.x0 >= m.l && box.y0 >= 0 && box.y1 <= H - m.b + 2 && ![...bars, ...also, ...placed].some((other) => hit(box, other)); }) ?? spots[0];
+    placed.push(boxOf(spot));
+    return { text, x: spot.x, y: yLine + spot.dy, anchor: spot.anchor };
+  };
+  const baseLine: Box = { x0: m.l, x1: right, y0: yB - 2, y1: yB + 2 };
+  // On a phone the sections are too narrow for every figure: only the slowest section after 20K keeps its
+  // own, the figure the card says (December 22, 2026: the last two bars' figures ran together); the Values table under the card has every section.
   let worst = 4;
   for (let i = 5; i < reading.vsBaseline.length; i += 1) if (reading.vsBaseline[i] > reading.vsBaseline[worst]) worst = i;
-  const labelled = (i: number) => !narrow || (anyQualify ? toneOf(reading, i) === 'qualify' : i === worst);
+  const labelled = (i: number) => !narrow || i === worst;
   const labels = reading.vsBaseline.map((v, i) => {
     const [a, b] = SECTION_BOUNDS[i];
     const cx0 = (x(a) + x(b)) / 2;
-    const text = pctSigned(v, 0);
-    if (text === '0%' || !labelled(i)) return { i, cx: cx0, ly: 0, text: '0%', tone: toneOf(reading, i) };
+    const text = pctSigned(v);
+    if (Math.abs(v) < 0.005 || !labelled(i)) return { i, cx: cx0, ly: 0, text: '0%', tone: toneOf(reading, i), inside: false };
     const w = text.length * 8.4 + 4; // 12 px semibold figures, measured, with 2 px either side
     const cx = Math.max(w / 2 + 1, Math.min(cx0, width - w / 2 - 1));
+    const foot: Box = { x0: cx0 - w / 2, x1: cx0 + w / 2, y0: bars[i].y1 - 18, y1: bars[i].y1 - 5 };
+    if (v > 0 && bars[i].y1 - bars[i].y0 >= 22 && bars[i].x1 - bars[i].x0 >= w && !hit(foot, rule)) return { i, cx: cx0, ly: bars[i].y1 - 7, text, tone: toneOf(reading, i), inside: true };
     // Slower sections label below their bar, quicker ones above; a label with no room there goes to the other side.
     let below = v >= 0;
     const start = (side: boolean) => (side ? bars[i].y1 + 14 : bars[i].y0 - 5);
     let ly = start(below);
     if (below && ly > H - 2) { below = false; ly = start(false); }
     if (!below && ly < 12) { below = true; ly = start(true); }
+    // A figure never stands on the 25% line: it moves to just under it.
+    if (below && i >= 4 && ly - 11 < yT && ly + 2 > yT) ly = yT + 15;
     for (let k = 0; k < 10; k += 1) {
       const box = { x0: cx - w / 2, x1: cx + w / 2, y0: ly - 11, y1: ly + 2 };
-      if (![...bars.filter((_, j) => j !== i), rule, ...placed].some((p) => hit(box, p))) { placed.push(box); break; }
+      if (!bars.some((p, j) => j !== i && hit(box, p))) { placed.push(box); break; }
       ly += below ? 13 : -13;
     }
     ly = Math.max(12, Math.min(ly, H - m.b + 10));
-    return { i, cx, ly, text, tone: toneOf(reading, i) };
+    return { i, cx, ly, text, tone: toneOf(reading, i), inside: false };
   });
+  // The lines' names go where the figures leave room, so a figure always sits right under its own bar.
+  const names = [lineName(`${BASE} pace ${fmtPace(reading.baseline, units)}`, yB, m.l, [rule]), lineName('25% slower', yT, x(20), [baseLine], true)];
   const xTicks = fitTicks([0, 10, 20, 30, 40].map((km) => ({ x: x(km), label: km ? `${km}K` : 'Start' })), width);
   const qualifying = reading.vsBaseline.map((v, i) => (i >= 4 && i <= 7 && qualifies(v) ? secName(i) : null)).filter(Boolean);
   const aria = `Each section's pace against ${example ? 'the race’s' : 'your'} ${BASE} pace of ${fmtPace(reading.baseline, units)}; 25% slower is ${fmtPace(reading.baseline * 1.25, units)}. `
@@ -759,6 +801,7 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
     + `. ${qualifying.length ? `At least 25% slower after 20K: ${qualifying.join(', ')}.` : 'No 5K section after 20K was 25% or more slower.'}`;
   return (
     <div ref={ref} className="split-check-bars">
+      <p className="split-check-axis" aria-hidden="true">Pace per {units === 'mi' ? 'mile' : 'kilometer'}</p>
       <svg width={width} height={H} role="img" aria-label={aria}>
         {ticks.map((v) => (
           <g key={v} className="split-check-gridline">
@@ -772,19 +815,16 @@ function SectionBars({ reading, units, example = false }: { reading: SplitReadin
           const yp = y(paces[i]);
           const top = Math.min(yp, yB);
           const h = Math.max(Math.abs(yp - yB), 2);
-          return <rect key={i} className={`split-check-bar is-${toneOf(reading, i)}`} x={x(a) + gap} y={top} width={Math.max(1, x(b) - x(a) - 2 * gap)} height={h} rx={2} />;
+          return <rect key={i} className={`split-check-bar is-${toneOf(reading, i)}`} x={x(a) + gap} y={top} width={Math.max(1, x(b) - x(a) - 2 * gap)} height={h} />;
         })}
         <line className="split-check-base" x1={m.l} x2={m.l + iw} y1={yB} y2={yB} />
         <line className="split-check-threshold" x1={x(20)} x2={m.l + iw} y1={yT} y2={yT} />
+        {names.map((n) => <text key={n.text} className="split-check-line-name" x={n.x} y={n.y} textAnchor={n.anchor}>{n.text}</text>)}
         {/* An even section (0%) is the base line itself: no label, so the ones that moved stand out. */}
         {labels.filter((l) => l.text !== '0%').map((l) => (
-          <text key={l.i} x={l.cx} y={l.ly} textAnchor="middle" className={`split-check-bar-label is-${l.tone}`}>{l.text}</text>
+          <text key={l.i} x={l.cx} y={l.ly} textAnchor="middle" className={`split-check-bar-label is-${l.tone}${l.inside ? ' is-inside' : ''}`}>{l.text}</text>
         ))}
       </svg>
-      <ul className="split-check-key" aria-hidden="true">
-        <li className="is-base"><i />{BASE} pace, {fmtPace(reading.baseline, units)}</li>
-        <li className="is-threshold"><i />25% slower after 20K</li>
-      </ul>
     </div>
   );
 }
@@ -815,8 +855,12 @@ function SectionTable({ reading, times, units }: { reading: SplitReading; times:
 /* Comparison with finishes in your window (Pace Notes data)           */
 /* ------------------------------------------------------------------ */
 
-function ComparisonPanel({ comparison, where, genderWord, fallbacks, type, isExample }: {
+function ComparisonPanel({ comparison, where, coursePick, options, genderWord, fallbacks, type, isExample }: {
   comparison: Comparison; where: string; genderWord: string; fallbacks: ReactNode;
+  /** The course, a native select drawn as a word of the sentence ("on all courses"). */
+  coursePick: ReactNode;
+  /** The recorded gender's switch, and why a linked course was replaced. */
+  options: ReactNode;
   /** This race's pacing type, once the types load: one line under the dots. */
   type: TypeResult;
   isExample: boolean;
@@ -825,12 +869,6 @@ function ComparisonPanel({ comparison, where, genderWord, fallbacks, type, isExa
   return (
     <section className={`tool-lead split-check-compare is-${comparison.state}`} id="split-check-compare" aria-labelledby="split-check-compare-title">
       <EvidenceTag kind="data" />
-      {comparison.state === 'loading' ? (
-        <>
-          <p className="tool-lead-title split-check-loading" id="split-check-compare-title"><span className="tool-lead-line">Reading the finishes at your time…</span></p>
-          <DotGrid lit={0} label="Loading the finishes at your time" />
-        </>
-      ) : null}
       {comparison.state === 'off' ? (
         <div className="tool-state is-error split-check-off">
           <p className="tool-panel-title" id="split-check-compare-title">{comparison.message}</p>
@@ -841,16 +879,10 @@ function ComparisonPanel({ comparison, where, genderWord, fallbacks, type, isExa
             </div>
           ) : null}
         </div>
-      ) : null}
-      {comparison.state === 'unavailable' ? (
-        <div className="split-check-unavailable">
-          <p className="tool-panel-title" id="split-check-compare-title">{comparison.title}</p>
-          <p className="tool-note">{comparison.message}</p>
-          {fallbacks ? <div className="tool-share no-print">{fallbacks}</div> : null}
-        </div>
-      ) : null}
-      {ok ? <ComparisonBody ok={ok} where={where} genderWord={genderWord} fallbacks={fallbacks} /> : null}
+      ) : <ComparisonBody comparison={comparison} where={where} coursePick={coursePick} genderWord={genderWord} />}
+      {comparison.state === 'unavailable' && fallbacks ? <div className="tool-share no-print">{fallbacks}</div> : null}
       {type && comparison.state !== 'loading' ? <p className="tool-panel-meta split-check-shape">{isExample ? 'This race’s shape' : 'Your shape'}: <b>{type.name}</b>, like {share(type.arch.share)} of finishes.</p> : null}
+      {options}
     </section>
   );
 }
@@ -865,29 +897,30 @@ const windowEnd = (seconds: number) => formatHM(Math.floor(seconds / 60) * 60);
  * number a reader taps there is the one this page shows. The verdict above says whether this race had one; this says how
  * common it was. The term is linked here, its first use in a sentence on the page.
  */
-function ComparisonBody({ ok, where, genderWord, fallbacks }: {
-  ok: Extract<Comparison, { state: 'ok' }>; where: string; genderWord: string; fallbacks: ReactNode;
+function ComparisonBody({ comparison, where, coursePick, genderWord }: {
+  comparison: Exclude<Comparison, { state: 'off' }>; where: string; coursePick: ReactNode; genderWord: string;
 }) {
-  const { all, held, slow } = ok;
-  const sd = all.sd ?? (slow ? slow.n / all.n : null);
-  const range = `${windowEnd(ok.lo)} to ${windowEnd(ok.hi)}`;
+  const ok = comparison.state === 'ok' ? comparison : null;
+  const sd = ok ? ok.all.sd ?? (ok.slow ? ok.slow.n / ok.all.n : null) : null;
+  const range = ok ? `${windowEnd(ok.lo)} to ${windowEnd(ok.hi)}` : '';
   const recorded = genderWord ? `, recorded as ${genderWord}` : '';
   const lit = sd === null ? 0 : Math.round(sd * 100);
-  // The figure says the share once; the dots draw it, so they carry no caption that says it again (round 6).
+  // One heading and one sentence in every state, so the course's select keeps its place (and the keyboard its focus)
+  // while the finishes of a newly chosen course load. The figure says the share once; the dots draw it, so they carry no
+  // caption that says it again (round 6).
   return (
     <>
-      {sd !== null ? (
-        <>
-          <h2 className="tool-lead-title" id="split-check-compare-title">
-            <BigNumber value={String(lit)} unit="%" size="l" sr={`${lit} percent`} />
-            <span className="tool-lead-line">of finishes from {range} {where}{recorded} had a <SlowdownTerm />.</span>
-          </h2>
-          <DotGrid className="split-check-dots" lit={lit} label={`${lit} of 100 of the ${count(all.n)} finishes from ${range} ${where}${recorded} had a sustained slowdown`} />
-        </>
-      ) : (
-        <p className="tool-nugget-text" id="split-check-compare-title">{count(all.n)} finishes from {range} {where}{recorded}.</p>
-      )}
-      {(!held || !slow) && fallbacks ? <div className="tool-share no-print">{fallbacks}</div> : null}
+      <h2 className="tool-lead-title" id="split-check-compare-title">
+        {sd !== null ? <BigNumber value={String(lit)} unit="%" size="l" sr={`${lit} percent`} /> : comparison.state === 'loading' ? <span className="split-check-loading" aria-hidden="true" /> : null}
+        <span className="tool-lead-line">
+          {ok ? `${sd === null ? `${count(ok.all.n)} ` : 'of '}finishes from ${range} ` : comparison.state === 'unavailable' ? `${comparison.title} Compared ` : 'Reading the finishes at your time '}
+          {coursePick}{recorded}
+          {ok && sd !== null ? <> had a <SlowdownTerm />.</> : comparison.state === 'loading' ? '…' : '.'}
+        </span>
+      </h2>
+      {comparison.state === 'unavailable' ? <p className="tool-note">{comparison.message}</p>
+        : ok && sd === null ? null
+          : <DotGrid className="split-check-dots" lit={lit} label={ok ? `${lit} of 100 of the ${count(ok.all.n)} finishes from ${range} ${where}${recorded} had a sustained slowdown` : 'Loading the finishes at your time'} />}
     </>
   );
 }

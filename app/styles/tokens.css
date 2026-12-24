@@ -49,6 +49,7 @@
   --rule: #DCD3C2;                  /* hairlines and gridlines */
   --rule-strong: #C9BFAB;           /* axis baseline, input borders */
   --mark-quiet: #857F73;            /* context marks: 3.50:1 on paper */
+  --context: #B0AA9F;               /* bars, columns and areas that are not the reading: --mark-quiet at 62% over the page, 2.0:1 */
   --fill-quiet: #C9BFAB;            /* silhouettes and tracks, only with a 1.5 px --mark-quiet edge */
   --signal: #E5461A;                /* the reading: the finding mark, the needle, the reader's ring. 3.54:1 */
   --signal-ink: #B4380D;            /* italic accent words and text in the signal role. 5.26:1 */
@@ -65,11 +66,13 @@
   --ordinal-2: #8A8273;
   --ordinal-3: #676155;
   --ordinal-4: #444038;
+  --cell-mid: var(--ink);           /* a value on a half-ink heatmap cell: ink on paper, the surface's colour on a dark ground */
   --mark-lit: var(--ink-2);         /* a dense field of lit tiles (a waffle): soft ink by day, a softer light by night */
 
   /* ---------- Night (the race and the answer) ---------- */
   --night-ink-3: #8E897E;
   --night-mark-quiet: #6B7180;
+  --night-context: #484D58;
   --night-fill-quiet: #2A303B;
   --night-signal: #FF6A3D;          /* also the replay's dots at sustained-slowdown pace */
   --night-signal-ink: #FF7A50;
@@ -115,6 +118,8 @@
   --t-label: .8125rem;
   --t-direct: .875rem;
   --t-kicker: .75rem;
+  /* The one tracking of every small capital label (kickers, group titles, column headers, marker plates). */
+  --kicker-track: .09em;
   --t-tick: .75rem;                 /* 12 px, the minimum everywhere */
 
   /* ---------- Space (4 px base) and rhythm ---------- */
@@ -128,7 +133,8 @@
   --s-8: 64px;
   --s-9: 96px;
   --s-10: 128px;
-  --beat-gap: clamp(64px, 12vw, 120px);
+  --title-gap: 12px;                /* from an H1 to the line under it, on every page (December 23, 2026: it was 6, 8, 12 or 16) */
+  --beat-gap: clamp(64px, 12vw, 96px); /* 120 px at a desktop until December 23, 2026: with a figure's own margins it left half-empty screens */
   --head-gap: 20px;
   --figure-gap: 16px;
 
@@ -214,6 +220,7 @@
   --ink-2: var(--night-ink-2);
   --ink-3: var(--night-ink-3);
   --mark-quiet: var(--night-mark-quiet);
+  --context: var(--night-context);
   --fill-quiet: var(--night-fill-quiet);
   --signal: var(--night-signal);
   --signal-ink: var(--night-signal-ink);
@@ -223,6 +230,7 @@
   --ordinal-2: var(--night-ordinal-2);
   --ordinal-3: var(--night-ordinal-3);
   --ordinal-4: var(--night-ordinal-4);
+  --cell-mid: var(--paper);
   --shadow-raise: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .3);
 }
 
@@ -240,6 +248,7 @@
   --ink-2: #CFC9BD;
   --ink-3: #A39D91;
   --mark-quiet: #7A808C;
+  --context: #525760;
   --fill-quiet: #2E3440;
   --signal: #FF6A3D;
   --signal-ink: #FF8A63;
@@ -252,6 +261,7 @@
   --ordinal-2: #6B7180;
   --ordinal-3: #9097A5;
   --ordinal-4: #B9BECA;
+  --cell-mid: var(--paper);
   --mark-lit: #9097A5;
   /* The legacy surface names follow, so the section sheets that still read them stay legible on the dark page. */
   --paper-2: #1F242D;
@@ -280,6 +290,7 @@
     --ink-2: #CFC9BD;
     --ink-3: #A39D91;
     --mark-quiet: #7A808C;
+    --context: #525760;
     --fill-quiet: #2E3440;
     --signal: #FF6A3D;
     --signal-ink: #FF8A63;
@@ -292,6 +303,7 @@
     --ordinal-2: #6B7180;
     --ordinal-3: #9097A5;
     --ordinal-4: #B9BECA;
+    --cell-mid: var(--paper);
     --mark-lit: #9097A5;
     /* The legacy surface names follow, so the section sheets that still read them stay legible on the dark page. */
     --paper-2: #1F242D;

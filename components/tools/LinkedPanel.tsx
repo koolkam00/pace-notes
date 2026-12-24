@@ -9,7 +9,7 @@ import { withEm } from '@/components/ui/withEm';
 import { Choice, DataState } from '@/components/tools/ui';
 import { loadHalf } from '@/lib/half';
 import type { HalfGroup, HalfTool } from '@/lib/half-types';
-import { HALF_TOOL_FILE, LINKED_LINE, NOT_A_PREDICTION, floorHM, linkedSentence, nearestMark, slowdownSentence, tooFewSentence, windowFor } from '@/lib/tools/half-to-full';
+import { HALF_TOOL_FILE, LINKED_LINE, NOT_A_PREDICTION, floorHM, linkedSentence, slowdownSentence, tooFewSentence, windowFor } from '@/lib/tools/half-to-full';
 import { FinishStrip } from './FinishStrip';
 import { loadErrorText } from '@/lib/error-text';
 
@@ -38,7 +38,7 @@ const GROUPS: HalfGroup[] = ['all', 'F', 'M'];
  * The predictor's "After a half" panel (Pace Notes data, records linked by name): for a recent half and a marathon to
  * predict, the marathons 3 to 16 weeks after a half within 2:30 of the typed half's whole minute (the window of
  * lib/tools/half-to-full.ts), their typical time and the 8 in 10 between, the strip of their finishes with the round
- * times the data publishes (one axis for the three groups at the typed half, the signal at all marathons' round time),
+ * times the data publishes and the typical finish in signal (one axis for the three groups at the typed half),
  * their share with a sustained slowdown, and a choice of recorded women's or men's marathons. It replaces the 20K-pace
  * panel for half inputs inside the published range; the research card above is untouched and no
  * figure combines the two badges. Loaded (next/dynamic) only once a half input exists; the file is checked against the
@@ -73,15 +73,12 @@ export default function LinkedPanel({ sha, seconds, group, onGroup, speakFirst =
   }, [sha, attempt]);
 
   const win = tool ? windowFor(tool, seconds, group) : null;
-  // One axis for the three groups at this half (every published window's 5th to 95th percentile and marks), and the
-  // signal at the round time nearest all marathons' median, so the chips move and narrow the bars in place and the
-  // orange share always answers the same question ("under 4:00").
+  // One axis for the three groups at this half (every published window's 5th to 95th percentile and marks), so the chips
+  // move and narrow the bars in place.
   const groupWins = tool ? GROUPS.map((g) => windowFor(tool, seconds, g)).filter((w): w is NonNullable<typeof w> => !!w) : [];
   const domain: [number, number] | undefined = groupWins.length
     ? [Math.min(...groupWins.map((w) => Math.min(w.q[0], ...w.marks.map(([t]) => t)))), Math.max(...groupWins.map((w) => Math.max(w.q[w.q.length - 1], ...w.marks.map(([t]) => t))))]
     : undefined;
-  const allWin = tool ? windowFor(tool, seconds, 'all') : null;
-  const signalAt = allWin ? nearestMark(allWin)?.[0] : undefined;
   // The panel's own sentence, spoken politely once it settles after the chips or the half change; the predictor's status
   // line speaks only the research estimate, so the new answer here was silent (post-merge review, round 3, October 31,
   // 2026). Its first sentence is spoken only when the panel opened after the page (`speakFirst`): a panel opened by a
@@ -102,7 +99,7 @@ export default function LinkedPanel({ sha, seconds, group, onGroup, speakFirst =
     let clear = 0;
     const id = window.setTimeout(() => {
       spoken.current = true;
-      // Led by the words of the badge and chip above it, read from the panel ("Pace Notes data, includes unverified half
+      // Led by the words of the badge and chips under it, read from the panel ("Pace Notes data, includes unverified half
       // results: After a half near 1:40, …"): the predictor's status line speaks the research card's estimate about
       // 0.2 s earlier, and both name a "typical" marathon (post-merge review, round 6, October 31, 2026).
       const tags = Array.from(panel.current?.querySelector('.predictor-linked-tags')?.children ?? [], (t, i) => (i ? t.textContent!.replace(/^./, (c) => c.toLowerCase()) : t.textContent));
@@ -129,21 +126,25 @@ export default function LinkedPanel({ sha, seconds, group, onGroup, speakFirst =
     });
     return () => cancelAnimationFrame(frame);
   }, [group]);
+  // The question, the answer, then what it rests on (December 23, 2026, review round 5: three badges led the panel).
+  const tags = <p className="predictor-linked-tags"><EvidenceTag kind="data" /><ScopeTag /><DistanceTag /></p>;
   return (
     <section className="tool-panel predictor-linked" id="predictor-linked" data-half-scope="linked" aria-labelledby="predictor-linked-title" ref={panel} tabIndex={-1}>
-      <p className="predictor-linked-tags"><EvidenceTag kind="data" /><ScopeTag /><DistanceTag /></p>
+      <p className="tool-panel-kicker">What runners actually ran</p>
       <p className="sr-only" aria-live="polite">{announce}</p>
       <DataState error={error} loading={!error && !tool}>
         {tool && win ? (
           <>
             <p className="tool-nugget-text" id="predictor-linked-title">{withEm(linkedSentence(win, tool.Q, group))}</p>
+            {tags}
             <p className="tool-panel-meta">{linkedText(LINKED_LINE)}</p>
-            <FinishStrip q={win.q} Q={tool.Q} marks={win.marks.map(([s, share]) => ({ s, share }))} format={floorHM} domain={domain} signalAt={signalAt} bracketName="8 in 10" />
+            <FinishStrip q={win.q} Q={tool.Q} marks={win.marks.map(([s, share]) => ({ s, share }))} format={floorHM} domain={domain} bracketName="8 in 10" />
             <p className="predictor-linked-sus">{slowdownText(slowdownSentence(win, group))}</p>
           </>
         ) : tool ? (
           <>
             <p className="tool-state" id="predictor-linked-title">{tooFew}</p>
+            {tags}
             <p className="tool-panel-meta">{linkedText(LINKED_LINE)}</p>
           </>
         ) : null}

@@ -1,11 +1,10 @@
-/* The split check (/tools/split-check; the redesign spec, section 7.13): the chapter's lead first (finishes at the same
-   time as the race, as 100 dots: chapter 10's Pace Notes data reading), then the race on one night card (the section that
-   decides it, every section as a bar against the runner's own 5–20K pace; a plain calculation, no badge), the nine mat
-   times, then one "All numbers" fold. Every class here is prefixed split-check-. Imported by
+/* The split check (/tools/split-check; the redesign spec, section 7.13; the site-ten spec, section 10, item 4): the nine
+   mat times first, then the race on one night card (the section that decides it, every section as a bar against the
+   runner's own 5–20K pace; a plain calculation, no badge), then the chapter's lead (finishes at the same time as the
+   race, as 100 dots: chapter 10's Pace Notes data reading), then one "All numbers" fold. Every class here is prefixed split-check-. Imported by
    app/tools/split-check/layout.tsx. */
 
 .split-check-root { min-width: 0; }
-.split-check-optional { margin-left: 6px; font-size: var(--t-label); font-weight: 400; color: var(--ink-3); }
 
 /* ---------- Inputs ---------- */
 /* Paste opens a box under the one row of buttons (Paste times, Clear), never a hairline row of its own. */
@@ -22,7 +21,7 @@
 /* The miles sit right after their mat name, so "5K 3.1 mi" never runs into the next column's name. */
 .split-check-cell label { position: absolute; top: 7px; left: 10px; right: 6px; z-index: 1; display: flex; align-items: baseline; justify-content: flex-start; gap: 5px;
   font-size: .75rem; font-weight: 600; line-height: 1.2; color: var(--ink-2); white-space: nowrap; overflow: hidden; pointer-events: none; }
-.split-check-cell label small { font-size: .6875rem; font-weight: 400; color: var(--ink-3); }
+.split-check-cell label small { font-size: .75rem; font-weight: 400; color: var(--ink-3); }
 .tool-page .split-check-cell input { width: 100%; min-height: 56px; padding: 20px 6px 5px 10px; border: 1px solid var(--rule-strong); border-radius: var(--r-sm); background: var(--paper-raised); color: var(--ink);
   box-shadow: none; text-align: left; font-family: var(--sans); font-size: 1.0625rem; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .tool-page .split-check-cell input:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -30,7 +29,7 @@
 .tool-page .split-check-cell input[aria-invalid='true'] { color: var(--signal-ink); box-shadow: inset 0 -2px 0 var(--signal); }
 .tool-page .split-check-cell.is-finish input { border-color: var(--ink); font-weight: 600; }
 .split-check-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
-.split-check-buttons .split-check-privacy { flex: 1 1 13rem; margin: 0 0 0 var(--s-2); }
+.split-check-buttons .split-check-privacy { flex: 1 1 100%; margin: 0; }
 
 /* ---------- The night card: the race, the section that decides it, every section ---------- */
 /* The section that decides the verdict, as a readout over the bars (round 6: the page's figure is the lead's share). */
@@ -42,20 +41,21 @@
 .split-check-bars svg text { font-family: var(--sans); font-size: 12px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
 .split-check-gridline line { stroke: var(--rule); }
 /* On the night card every bar is a mark (3:1 or more against the card): quicker and even sections in the quiet mark tone,
-   slower ones a step lighter, the section the verdict names in ink (the page's one orange is the data beat's reading under
-   the card, round 5). The track fill (--fill-quiet) is 1.4:1 there, too faint for a bar the reader has to see to read
-   the race from its start. */
-.split-check-bar { fill: var(--mark-quiet); stroke: none; }
+   slower ones a step lighter, the sections of a sustained slowdown in signal, the reading, as the race report's rows and
+   the 100 dots draw it (review round 1, December 19, 2026). The track fill (--fill-quiet) is 1.4:1 there, too faint for
+   a bar the reader has to see to read the race from its start. */
+.split-check-bar { fill: var(--context); stroke: none; }
 .split-check-bar.is-slow { fill: var(--ordinal-3); }
-.split-check-bar.is-qualify { fill: var(--ink); stroke: var(--ink); }
+.split-check-bar.is-qualify { fill: var(--signal); stroke: var(--signal); }
 .split-check-base { stroke: var(--ink); stroke-width: 1.5; }
 .split-check-threshold { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.split-check-key { display: flex; flex-wrap: wrap; gap: 4px var(--s-4); margin: var(--s-2) 0 0; padding: 0; list-style: none; font-size: var(--t-label); color: var(--ink-2); }
-.split-check-key li { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
-.split-check-key i { flex: none; width: 18px; height: 0; border-top: 1.5px solid var(--ink); }
-.split-check-key .is-threshold i { border-top: 1.5px dashed var(--ink-3); }
+/* The value axis named above the plot, and the two lines named on it, each on the card's halo. */
+.split-check-axis { margin: 0 0 var(--s-1); font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
+.split-check-bars svg .split-check-line-name { font-size: 12px; font-weight: 500; fill: var(--ink-2); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .split-check-bars svg .split-check-bar-label { font-size: 12px; font-weight: 600; fill: var(--ink-2); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .split-check-bars svg .split-check-bar-label.is-qualify { fill: var(--ink); }
+/* Inside its bar: the card's own ground on the signal or the light grey, no halo. */
+.split-check-bars svg .split-check-bar-label.is-inside { fill: var(--paper); stroke: none; }
 
 /* While a field is being typed and does not read yet, the last complete race stays, dimmed, instead of the column jumping. */
 .split-check-results { position: relative; }
@@ -66,20 +66,23 @@
 /* While the finishes load the lead keeps its shape (badge, a figure's height, 100 quiet dots), so nothing under it moves. */
 /* Without a reading (an empty or wrong set of times) the lead holds nothing and takes no room. */
 .split-check-data:empty { display: none; }
-.split-check-compare.is-loading .split-check-loading { min-height: calc(var(--t-figure-l) * .9 + var(--s-2) + 1.0625rem * 1.4 * 2); align-content: end; }
+.split-check-loading { display: block; height: calc(var(--t-figure-l) * .9); }
 .split-check-compare.is-loading .tool-lead-line { color: var(--ink-3); }
-.split-check-unavailable { display: grid; gap: var(--s-2); }
 .split-check-off { display: grid; gap: var(--s-3); padding: 0; }
 .split-check-compare .tool-panel-title { max-width: 30ch; }
-.split-check-report { margin: 0; }
+/* The card's actions, one step under it: the race report, then Copy link. */
+.split-check-headline + .tool-share:not(.tool-copy) { margin-top: calc(-1 * var(--s-4)); }
 /* The race's pacing type: one line under the dots. */
 .split-check-shape { margin: 0; }
 .split-check-shape b { font-weight: 600; color: var(--ink); }
 
-/* ---------- All numbers: the comparison's options, then the table ---------- */
-.split-check-numbers { display: grid; gap: var(--s-5); }
-.split-check-options { display: grid; gap: var(--s-4); max-width: 26rem; }
-.split-check-numbers .values-table { margin: 0; }
+/* The comparison's own controls: the course is a word of the sentence (.mark-pick), the recorded gender one row under it. */
+.split-check-course { font-weight: 600; }
+.split-check-options { display: grid; gap: var(--s-3); }
+.split-check-gender { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
+
+/* On the narrowest phones "Finish 26.2 mi" is wider than its tile's label (December 24, 2026): it keeps its miles, closer. */
+@media (min-width: 300px) and (max-width: 359.98px) { .split-check-cell.is-finish label { left: 8px; right: 2px; gap: 3px; } }
 
 /* A phone at 200% text: two mats a row, and a label may wrap under its time. */
 @media (max-width: 299.98px) {
@@ -89,19 +92,32 @@
   .tool-page .split-check-cell input { min-height: 48px; padding: 0 6px; text-align: center; }
 }
 
-/* The nine mats and the paste box make a column taller than most windows: it scrolls with the page instead of sticking,
-   so no line of it is ever cut off under a fade. */
+/* On a phone the 100 dots are one strip of five rows of twenty (80 px tall, not 192), so the data beat under the card
+   keeps to part of a screen (review round 1, December 19, 2026). */
+@media (max-width: 599.98px) {
+  .split-check-dots .dot-grid-dots { grid-template-columns: repeat(20, 12px); gap: 4px; max-width: none; }
+}
+@media (max-width: 359.98px) {
+  .split-check-dots .dot-grid-dots { grid-template-columns: repeat(20, 9px); gap: 3px; }
+  .split-check-dots .dot-grid-dots li { width: 9px; height: 9px; }
+}
+/* A phone at 200% zoom: ten to a row, as every other dot grid (December 22, 2026: twenty scrolled the page sideways). */
+@media (max-width: 299.98px) {
+  .split-check-dots .dot-grid-dots { grid-template-columns: repeat(10, 9px); }
+}
+
+/* From 900 px the nine times are the sticky left column, as every tool's inputs are (they are three rows of tiles and
+   the workspace's own rule keeps the panel inside the window), and the right column reads in the phone's order: the
+   race's card, the data beat (its figure and line beside its dots), then the fold. The last row is flexible, so neither
+   column waits for the other (review round 1, December 19, 2026: the lead ran across the top and the left column
+   stood empty under the times). */
 @media (min-width: 900px) {
-  .tool-page .split-check-root .tool-inputs { position: static; max-height: none; overflow: visible; background: none; }
-  /* The lead runs across the page (its figure and line on the left column, its dots on the right, where the card under
-     it starts), then the times on the left and the race's card on the right, then the fold. The last row is flexible, so
-     neither column waits for the other. */
-  .tool-workspace.split-check-workspace { grid-template-rows: auto auto auto 1fr; }
-  .tool-workspace.split-check-workspace > .split-check-data { grid-column: 1 / -1; grid-row: 1; }
-  .tool-workspace.split-check-workspace > .tool-inputs { grid-column: 1; grid-row: 2 / span 3; }
-  .tool-workspace.split-check-workspace > .tool-answer { grid-column: 2; grid-row: 2; }
+  .tool-workspace.split-check-workspace { grid-template-rows: auto auto 1fr; }
+  .tool-workspace.split-check-workspace > .tool-inputs { grid-column: 1; grid-row: 1 / span 3; }
+  .tool-workspace.split-check-workspace > .tool-answer { grid-column: 2; grid-row: 1; }
+  .tool-workspace.split-check-workspace > .tool-answer ~ .split-check-data { grid-column: 2; grid-row: 2; }
   .tool-workspace.split-check-workspace > .tool-answer ~ .split-check-rest { grid-column: 2; grid-row: 3; }
-  .split-check-compare.is-ok { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--s-7); align-items: end; }
-  .split-check-compare.is-ok > :not(.split-check-dots) { grid-column: 1; }
-  .split-check-compare.is-ok > .split-check-dots { grid-column: 2; grid-row: 1 / span 3; align-self: end; }
+  .split-check-compare:is(.is-ok, .is-loading) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-6); align-items: end; }
+  .split-check-compare:is(.is-ok, .is-loading) > :not(.split-check-dots) { grid-column: 1; }
+  .split-check-compare:is(.is-ok, .is-loading) > .split-check-dots { grid-column: 2; grid-row: 1 / span 3; align-self: end; }
 }

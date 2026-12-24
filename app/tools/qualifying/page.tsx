@@ -19,7 +19,7 @@ export default function QualifyingPage() {
         <h2 id="qrace-index-title" className="tool-handoffs-label">Every standard by age group</h2>
         <QualifyingRaceLinks races={STANDARDS} />
       </nav>
-      <ToolEnd path="/tools/qualifying" how="/methodology#tools-qualifying" />
+      <ToolEnd path="/tools/qualifying" />
     </div>
   );
 }

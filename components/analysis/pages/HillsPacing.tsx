@@ -5,9 +5,8 @@ import AnalysisShell, { AnswerCard, ExploreBeat } from '../Shell';
 import HeroSwap from '../HeroSwap.client';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { analysisBySlug } from '@/lib/ten-analyses';
-import { getAnalysisAnswers, getCityData, getTerrainDefault, terrainBaselines, terrainHidden, terrainProfiles, terrainSections } from '@/lib/analysis-server';
+import { getAnalysisAnswers, getCityData, getCourseSummary, getTerrainDefault, terrainBaselines, terrainHidden, terrainProfiles, terrainSections } from '@/lib/analysis-server';
 import { EXAMPLE_PROFILE } from '@/lib/analysis-profile';
-import { getPersonalSummary } from '@/lib/personalized-data';
 import { signedWhole } from '@/lib/terrain-reading';
 import { readInsight } from '@/lib/insights-server';
 import type { CourseGeometry } from '@/lib/insights';
@@ -32,7 +31,7 @@ const elevation = (m: number, u: UnitSystem) => `${Math.round(elevationValue(m, 
  */
 export default function HillsPacing() {
   const definition = analysisBySlug('hills-and-pacing')!;
-  const summary = getPersonalSummary()!;
+  const summary = getCourseSummary();
   const { city } = getTerrainDefault();
   const start = { ...EXAMPLE_PROFILE, city };
   const n = getNugget('terrain.climb');
@@ -51,30 +50,31 @@ export default function HillsPacing() {
   const scale = (u: UnitSystem) => `${elevation(own, u)} above the low point`;
   const label = (i: number) => sectionLabel(i ? MARATHON_SECTION_ENDS[i - 1] : 0, MARATHON_SECTION_ENDS[i]);
   const climb = (g: number, u: UnitSystem) => (Number.isFinite(g) ? `+${elevation(g, u)}` : '—');
-  const net = (d: number, u: UnitSystem) => (!Number.isFinite(d) ? '—' : Math.round(Math.abs(elevationValue(d, u))) === 0 ? '0' : `${d > 0 ? '+' : '−'}${elevation(Math.abs(d), u)}`);
   const chart = (u: UnitSystem) => sections ? (
     <ElevationPace km={km} metres={metres} relief={own} reliefLabel={scale(u)} focus={v.climb_i} readoutKeys={['Climbing', 'Against every course']}
       sections={sections.map((s, i) => ({ label: label(i), startKm: i ? MARATHON_SECTION_ENDS[i - 1] : 0, endKm: s.end, pct: s.vs, display: signedWhole(s.vs), climb: climb(s.gain, u) }))}
       label={`${courseName(city)}'s elevation, its top line ${elevation(own, u)} above its lowest point, with each 5K's pace near ${hm(v.goal_min)} against the same 5K on every course combined; ${label(v.climb_i)}, its climb, is washed`} />
   ) : null;
-  // Climbing is the gain only (Boston's downhill first 5K still climbs 83 ft), so the net change sits beside it.
+  // The climbing alone, as the explorer's own table prints it. December 24, 2026: a "Net" column gave the supplied route's
+  // net change of each 5K (Boston's 0–5K −238 ft, 20–25K −22 ft) where the planner gives the corrected profile's (−235 and
+  // −41 ft). How far a 5K ends above or below its start is said from one profile only (firstFiveNet, the planner's ground).
   const values = (u: UnitSystem) => sections ? (
-    <Values id={`hills-answer-${u}`} how={HOW} caption={`${courseName(city)} by section: the climbing, the net change, and the pace near ${hm(v.goal_min)} against the same 5K on every course combined`} columns={[{ key: 's', label: 'Section' }, { key: 'c', label: 'Climbing' }, { key: 'n', label: 'Net' }, { key: 'p', label: 'Against elsewhere' }]}
-      rows={sections.map((s, i) => [label(i), climb(s.gain, u), net(s.net, u), signedWhole(s.vs)])} reading={v.climb_i} />
+    <Values id={`hills-answer-${u}`} how={HOW} caption={`${courseName(city)} by section: the climbing, and the pace near ${hm(v.goal_min)} against the same 5K on every course combined`} columns={[{ key: 's', label: 'Section' }, { key: 'c', label: 'Climbing' }, { key: 'p', label: 'Against elsewhere' }]}
+      rows={sections.map((s, i) => [label(i), climb(s.gain, u), signedWhole(s.vs)])} reading={v.climb_i} />
   ) : null;
   const answer = sections ? (
-    // The course and the time, kept on one line each ("near\u00a04:00"); the climb is in the readout.
+    // No line of its own over the example: the H1 names the course and the dek the time (December 23, 2026: the kicker
+    // said both again). A selection names itself (HeroSwap).
     <AnswerCard values={<HeroSwap slot="values" how={HOW}><ByUnits mi={values('mi')} km={values('km')} /></HeroSwap>}
       explore={(
         <ExploreBeat track="chapter-1" inCard>
           <AnalysisExplorer definition={definition} summary={summary} initialAnswer={getAnalysisAnswers(start).find((a) => a.id === definition.id)!} start={start} terrain={{ elevations, step, baselines: terrainBaselines(), hidden: terrainHidden() }} untouched="none" hero />
         </ExploreBeat>
       )}>
-      <HeroSwap kicker={`${courseName(city)}, finishes near\u00a0${hm(v.goal_min)}`}><ByUnits mi={chart('mi')} km={chart('km')} /></HeroSwap>
+      <HeroSwap><ByUnits mi={chart('mi')} km={chart('km')} /></HeroSwap>
     </AnswerCard>
   ) : null;
   return (
-    // The blocks' unit said once (on a phone they drop their % signs): each 5K's pace, in %, against the same 5K elsewhere.
-    <AnalysisShell path={PATH} numbers={!!sections} title={n} dek={`Each 5K’s pace near ${hm(v.goal_min)}, in % against the same 5K on every course combined.`} answer={answer} />
+    <AnalysisShell path={PATH} title={n} dek={`Finishes near ${hm(v.goal_min)}, against the same 5K elsewhere.`} answer={answer} />
   );
 }

@@ -5,6 +5,12 @@
 .linked-picker { display: grid; gap: var(--s-4); }
 .linked-picker-field { max-width: 22rem; }
 
+/* Two lines kept for the readout's words on a phone, so the strip never moves as the needle passes a year with fewer. */
+@media (max-width: 599.98px) { .linked-picker .viz-frame .readout-cmp { min-height: 2.8em; align-content: start; } }
+
+.linked-count { max-width: 34rem; margin: var(--s-4) 0 0; color: var(--ink-2); text-wrap: pretty; }
+.linked-count b { color: var(--ink); }
+
 .linked-panel-note { margin: var(--s-2) 0 0; color: var(--ink-2); font-size: var(--t-small); }
 
 /* Interval rows: label, track, words. On a phone the words sit beside the label and the track runs under both. */
@@ -43,8 +49,8 @@
 }
 
 @media (min-width: 600px) {
-  .linked-row { grid-template-columns: 11rem minmax(0, 1fr) 8.5rem; grid-template-areas: "group group group" "label track words"; }
+  .linked-row { grid-template-columns: 11rem minmax(0, 1fr) var(--words, 10rem); grid-template-areas: "group group group" "label track words"; }
   .linked-row-track { margin-top: 0; }
-  .linked-rows-scale { grid-template-columns: 11rem minmax(0, 1fr) 8.5rem; column-gap: var(--s-3); }
+  .linked-rows-scale { grid-template-columns: 11rem minmax(0, 1fr) var(--words, 10rem); column-gap: var(--s-3); }
   .linked-rows-spacer { display: block; }
 }

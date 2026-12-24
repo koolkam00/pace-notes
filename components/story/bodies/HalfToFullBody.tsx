@@ -9,14 +9,13 @@ import type { UnitSystem } from '@/lib/units';
 import { STORIES } from '@/lib/stories';
 import { ScopeTag } from '@/components/tools/EvidenceTag';
 import { DistanceTag } from '@/components/tools/DistanceTag';
-import Ruler from '@/components/viz/Ruler';
 import LineProfile from '@/components/viz/LineProfile';
 import { crowdedFlipLabels } from '@/components/viz/grid-crowded';
 import Dumbbell from '@/components/viz/Dumbbell';
 import GuessFirst from '@/components/ui/GuessFirst.client';
 import Values from '@/components/ui/Values';
 import PredictorLink from '@/components/half/PredictorLink.client';
-import { SaveImage } from '@/components/half/HalfCharts';
+import { OverDouble } from '@/components/half/HalfCharts';
 import { HalfWay } from '@/components/half/HalfWays';
 import { Beat, Say, SayText, StoryHero, StoryPage, rich } from '../StoryPage';
 
@@ -64,23 +63,15 @@ export default function HalfToFullBody() {
   // The reading's ruler: minutes over double the half, typical and the middle half of marathons.
   const e = linked.overall.extra_s;
   const underDouble = linked.overall.under_double_plus_min['0'];
-  // The hero's figure (8% under double) has its place on the scale: the line left of "Double" is thickened in the quiet
-  // tone and keyed with the figure, while the figure is that share (its own guard); orange stays the typical dot alone.
+  // The share under double (8%) stands over the stretch of the line it counts, while the nugget's figure is that share
+  // (its own guard); the H1's own minutes are the signal dot. Under the plain H1 the hero shows the count of pairs alone.
   const shaded = extra.values.figure_is_share === 1;
-  // The band's own label has no room beside "Typical" on a phone, so a key under the ruler names it. The scale's zero is
-  // double the half, named on the axis itself ("Double"), so the ink dot there keeps its name at every width (a label
-  // above it lost its place to "Typical" at 200% zoom). Under the key, the note that the minutes grow with the half, next
-  // to the H1 whose 21 it qualifies.
-  const ruler = (
+  const strip = (
     <>
-      <Ruler className="half-ruler" min={-20} max={60} ticks={[0, 15, 30, 45].map((v) => ({ value: v, label: v ? `+${v} min` : 'Double' }))}
-        marks={[{ value: 0, kind: 'compare' }, { value: minutes(e.p50), kind: 'reading', label: 'Typical' }]}
-        band={{ lo: minutes(e.p25), hi: minutes(e.p75) }} shade={shaded ? { lo: -20, hi: 0 } : undefined}
+      <OverDouble min={-20} max={60} ticks={[0, 15, 30, 45].map((v) => ({ value: v, label: v ? `+${v} min` : 'Double' }))}
+        typical={{ value: minutes(e.p50), text: `typical, ${plus(e.p50)} min` }} half={{ lo: minutes(e.p25), hi: minutes(e.p75), text: `half of them, ${plus(e.p25)} to ${plus(e.p75)} min` }}
+        under={shaded ? pct(underDouble) : null}
         label={`Minutes over double the half: typical plus ${roundMinutes(e.p50)}; half of these marathons between plus ${roundMinutes(e.p25)} and plus ${roundMinutes(e.p75)}${shaded ? `; ${pct(underDouble)} under double` : ''}.`} />
-      <ul className="half-ruler-key" aria-hidden="true">
-        {shaded ? <li><i className="is-shade" />Under double: <b>{pct(underDouble)}</b></li> : null}
-        <li><i />Half of them: <b>{plus(e.p25)} to {plus(e.p75)} min</b></li>
-      </ul>
       {deks.scale ? <p className="half-ruler-note">{deks.scale}</p> : null}
     </>
   );
@@ -89,6 +80,8 @@ export default function HalfToFullBody() {
   const bands = linked.windows.all.filter((w) => w.h % BAND_S === 0);
   const xs = bands.map((w) => w.h);
   const lo = xs[0], hi = xs[xs.length - 1];
+  // Where the lines are named: near their right end, clear of the needle's resting place.
+  const named = Math.max(0, bands.length - 3);
   const home = Math.max(0, bands.findIndex((w) => w.h === range.values.h));
   const markOf = bands.map((w) => readoutMark(w));
   const yLo = Math.min(...bands.map((w) => Math.min(q(w, 0.1), 2 * w.h))), yHi = Math.max(...bands.map((w) => Math.max(q(w, 0.9), 2 * w.h)));
@@ -96,7 +89,7 @@ export default function HalfToFullBody() {
   const yDomain: [number, number] = [Math.floor(yLo / 600) * 600, Math.ceil(yHi / 600) * 600];
   // The chart is drawn on the server; the lines under it (the pace against the half, "Not a prediction." and the link
   // into the predictor) follow its needle in the browser (PredictorLink). Each window's minutes over double are its
-  // typical marathon as printed minus double its half (windowOverDouble), so the readout's "Typical" and "double the
+  // typical marathon as printed minus double its half (windowOverDouble), so the readout's typical marathon and "double the
   // half plus N min", its pace against the half and the table's "Over double" add up with the times beside them.
   // The sentence ("Typical: double the half plus 24 min (55 s/mi slower than the half); 5 in 100 came in under
   // double.") states half.extra's two quantities, so it is passed only while half.extra's guard holds: under the plain
@@ -112,6 +105,12 @@ export default function HalfToFullBody() {
       // it fades into it from 2:25, and the key names it.
       band: { lo: bands.map((w) => q(w, 0.1)), hi: bands.map((w) => q(w, 0.9)), faint: bands.map((w) => w.n < THIN) },
       series: [{ id: 'median', values: bands.map((w) => w.q[9]), tone: 'ink' }, { id: 'double', values: xs.map((h) => 2 * h), dashed: true }],
+      labels: [
+        { x: xs[named], y: bands[named].q[9], text: 'typical', tone: 'ink', priority: 3, prefer: 'above-left' },
+        { x: xs[named], y: q(bands[named], 0.9), text: '8 in 10', tone: 'quiet', priority: 2, prefer: 'above-left' },
+        // Under the dashed line from its 2:00 half on: the line rises away from the words, so they stay clear at every width.
+        ...(xs.includes(DETENTS[2]) ? [{ x: DETENTS[2], y: 2 * DETENTS[2], text: 'double the half', tone: 'quiet' as const, priority: 2, prefer: 'below' as const }] : []),
+      ],
     }],
     // The spec's ticks: 1:15, 1:45, 2:15 and 2:45 on a phone, the half hours between them from a 600 px figure (on a
     // phone 2:30 crowded the end label, 2:45, set flush right). The first turns to start at the plot's edge on a phone
@@ -126,24 +125,18 @@ export default function HalfToFullBody() {
       .filter((s) => s > yDomain[0] && s < yDomain[1]).map((s) => ({ value: s, label: floorHM(s) })),
     gridMax: 4,
     gridSide: 'left',
-    // The key draws the wash as the plot does, and its lighter stretch where windows hold fewer than THIN pairs, named as
-    // the same range with less behind it ("Fewer marathons" read as a third band of rarer finishes; round 4 review).
-    keys: [{ label: 'Typical marathon', mark: 'line' }, { label: '8 in 10', mark: 'wash' },
-      ...(bands.some((w) => w.n < THIN) ? [{ label: '8 in 10, from fewer marathons', mark: 'wash-thin' as const }] : []), { label: 'Double the half', mark: 'dash' }],
-    axisTitle: { end: 'Half time' },
+    // The lines and the band are named on the plot, at their right end; the key keeps only the band's lighter stretch,
+    // where windows hold fewer than THIN pairs, named as the same range with less behind it.
+    keys: bands.some((w) => w.n < THIN) ? [{ label: '8 in 10, from fewer marathons', mark: 'wash-thin' as const }] : undefined,
+    title: 'Marathon time after each half time',
     scrub: {
       label: `Half time, ${floorHM(lo)} to ${floorHM(hi)}`,
       points: {
         x: xs.map((h) => (h - lo) / (hi - lo)),
         keys: bands.map((w) => `After a ${floorHM(w.h)} half`),
-        values: bands.map((w) => floorHM(w.q[9])),
+        values: bands.map((w) => floorHM(w.q[9])), unit: 'typical marathon',
         side: [
           { label: '8 in 10', values: bands.map((w) => `${floorHM(q(w, 0.1))}–${floorHM(q(w, 0.9))}`) },
-          // The round time rides in the value ("67% under 4:00") under a fixed key: keyed per point ("Under 4:00" over
-          // "67%"), the time changed in the small grey key at each half-hour switch and the share jumped up as the half
-          // got slower, 41% under 4:00 at 1:50 then 75% under 4:30 at 1:55, read as the slower half doing better
-          // (post-merge review, round 5, October 31, 2026). The words are the slider's own ("67% under 4:00").
-          { label: 'Round time', values: bands.map((_, i) => (markOf[i] ? `${pct(markOf[i]![1])} under ${floorHM(markOf[i]![0])}` : '—')) },
         ],
         // The slider's words name each value's measure, which the readout leaves to the chart's key (aria-hidden): "After
         // a 1:45 half: typical marathon 3:54; 8 in 10 marathons 3:35 to 4:22; 67% under 4:00" (post-merge review, round
@@ -166,6 +159,7 @@ export default function HalfToFullBody() {
     <div className="half-after-chart">
       <LineProfile {...profile} />
       <PredictorLink halves={bands.map((w) => floorHM(w.h))} initial={home} not={NOT_A_PREDICTION}
+        rounds={markOf.map((m) => (m ? { share: pct(m[1]), time: floorHM(m[0]) } : null))}
         {...(extra.guard ? { paces: { mi: paces('mi'), km: paces('km') }, extras: over, under: bands.map((w) => `${Math.round(w.under_double * 100)} in 100`) } : {})} />
     </div>
   );
@@ -203,12 +197,12 @@ export default function HalfToFullBody() {
         // plain H1 (review, October 30, 2026: the old verbless dek was written to qualify the reading H1).
         // "Find your half below." is said only with JavaScript: a static page's needle cannot move (round 5 review).
         dek={<>{rich(deks.hero, { linked: true })}<span className="js-only"> {deks.find}</span> <span className="reading-dek-tags"><ScopeTag /><DistanceTag /></span></>}
-        figure={figure ? { value: figure.value, unit: figure.unit, sr: figure.sr } : undefined} unitLine={figure ? extra.key : undefined}
-        instrument={extra.guard ? ruler : undefined} />
+        // The strip leads; a figure stands here only under the plain H1, where it is the count of pairs.
+        figure={figure && !extra.guard ? { value: figure.value, unit: figure.unit, sr: figure.sr } : undefined} unitLine={figure && !extra.guard ? extra.key : undefined}
+        instrument={extra.guard ? strip : undefined} />
 
       <Beat id="after" track="chapter-1" label="Half by half" title={range} dek={deks.rangeLead ?? undefined} how={deks.storySlide || undefined}>
         {chart}
-        <SaveImage slug="half-double" />
       </Beat>
 
       {/* With the guess, the heading is the beat's neutral line and the reading comes with the reveal, after the guess's
@@ -222,13 +216,12 @@ export default function HalfToFullBody() {
           <GuessFirst marks="dots" unit="of 100" initial={Number(guess.values.men_of_100)}
             question={deks.guess!} truth={women!.sus * 100} truthLabel="had a sustained slowdown" truthName={gridName('Recorded women’s')} compareName={gridName(M)}
             compare={{ value: men!.sus * 100, label: M }} answer={sexes.guard ? `${sentenceOf(guess)} ${sentenceOf(sexes).replace(/\*/g, '')}` : sentenceOf(guess)}
-            after={<>{deks.guessMore ? <p className="half-guess-more">{deks.guessMore}</p> : null}<SaveImage slug="half-same-half" /></>} />
+            after={deks.guessMore ? <p className="half-guess-more">{deks.guessMore}</p> : null} />
         ) : (
           <Dumbbell rows={both.map(({ h, f, m }) => ({ id: String(h), label: `${floorHM(h)} half`, a: m.sus, b: f.sus, display: `${pct(f.sus)} · ${pct(m.sus)}` }))}
             domain={[0, 0.6]} ticks={[0, 0.2, 0.4, 0.6].map((v) => ({ value: v, label: pct(v) }))} keyLabels={{ a: 'Recorded men’s', b: 'Recorded women’s' }}
             label={`Sustained slowdowns after the same half, recorded women’s and men’s marathons: ${both.map(({ h, f, m }) => `${hm(minutes(h))} ${pct(f.sus)} and ${pct(m.sus)}`).join('; ')}.`} />
         )}
-        {showGuess ? null : <SaveImage slug="half-same-half" />}
         {/* The way on to every half finish, not only those linked to a marathon: no figure of its own (spec 3.4). */}
         <HalfWay className="story-way" lead="Where your half sits among half finishes:">The half marathon</HalfWay>
       </Beat>

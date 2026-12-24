@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan a race | Pace Notes</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.page { padding: 16px 0 56px; }
+.page h1 { font-size: 2rem; margin-bottom: 12px; }
+.course { position: relative; display: grid; grid-template-columns: 56px 1fr; align-items: center; margin-top: 14px; height: 60px; background: var(--paper-raised); border: 1.5px solid var(--rule-strong); border-radius: var(--r-md); }
+.course svg { width: 40px; height: 26px; margin-left: 14px; }
+.course select { position: absolute; inset: 0; width: 100%; appearance: none; -webkit-appearance: none; border: 0; background: none; padding: 0 44px 0 68px; font-size: 1.0625rem; font-weight: 600; border-radius: var(--r-md); }
+.course::after { content: ''; position: absolute; right: 20px; top: 50%; width: 9px; height: 9px; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+
+.answer { margin-top: 14px; border-radius: var(--r-md); padding: 18px 20px 6px; }
+.answer .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.answer .big { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; }
+.answer .big .fig { font-size: 4.75rem; }
+.answer .big .unit { font-size: 1.0625rem; color: var(--ink-2); line-height: 1.25; }
+.answer .big .unit b { display: block; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.keys { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; margin-top: 16px; border-top: 1px solid var(--rule); padding: 12px 0 10px; }
+.keys dt { font-size: var(--t-label); color: var(--ink-3); font-weight: 550; }
+.keys dd { font: 600 1.125rem/1.3 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.basis { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; margin-top: 4px; }
+.basis p { font-size: var(--t-small); color: var(--ink-2); grid-column: 1 / -1; grid-row: 2; }
+.basis button { min-height: 44px; font-size: var(--t-small); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.splits { margin-top: 26px; }
+.splits .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+#actD { display: none; }
+.splits .seg button { letter-spacing: 0; font-size: .875rem; padding: 0 12px; white-space: nowrap; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { font-size: var(--t-label); font-weight: 550; color: var(--ink-3); text-align: right; padding: 0 0 8px; white-space: nowrap; }
+th:first-child, th.g { text-align: left; }
+td { height: 50px; text-align: right; border-top: 1px solid var(--rule); font-size: 1.0625rem; padding: 0; white-space: nowrap; }
+td:first-child { text-align: left; font-weight: 650; width: 62px; }
+td.g { text-align: left; }
+td.g div { display: flex; align-items: center; gap: 8px; }
+td.g svg { width: 56px; height: 24px; flex: none; }
+td.g span { color: var(--ink-3); font-size: .8125rem; }
+td.pace { font-weight: 500; width: 54px; }
+td.el { font-weight: 650; font-size: 1.1875rem; letter-spacing: -.01em; width: 104px; }
+tr.fin td { height: 58px; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+tr.fin td.el { font: 660 1.5rem/1 var(--figure); letter-spacing: -.03em; }
+
+.actions { display: grid; gap: 10px; margin-top: 24px; }
+.actions .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.actions .row button { min-height: 44px; font-size: .9375rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+.data { margin-top: 36px; border-top: 1.5px solid var(--ink); padding-top: 4px; }
+.data .lead { display: flex; align-items: flex-end; gap: 14px; margin-top: 2px; }
+.data .fig { font-size: 5rem; letter-spacing: -.045em; } .data .fig small { font-size: .42em; margin-left: 2px; letter-spacing: 0; }
+.data .t-sentence { font-size: 1.25rem; padding-bottom: 4px; }
+.data .strip { margin: 18px 0 2px; }
+.data .after { color: var(--ink-2); font-size: 1rem; border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 8px; }
+.data .after a { padding: 12px 0; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
+.data .not { font-weight: 600; color: var(--ink); }
+
+@media (min-width: 900px) {
+  .page { padding: 48px 0 96px; }
+  .page h1 { font-size: 3.25rem; margin-bottom: 24px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 88px; align-items: start; }
+  .answer { padding: 24px 28px 10px; margin-top: 20px; } .answer .big .fig { font-size: 6rem; }
+  .splits { margin-top: 8px; } td { height: 46px; } td.g svg { width: 140px; }
+  #actD { display: grid; }
+  .basis { grid-template-columns: auto 1fr auto; } .basis p { grid-column: auto; grid-row: auto; }
+  .data { margin-top: 56px; }
+  .actions { grid-template-columns: 1fr 1fr; } .actions .row { grid-column: 1 / -1; }
+}
+</style></head><body>
+<div id="hdr"></div>
+<main class="page"><div class="wrap">
+  <h1 class="t-title">Plan a race</h1>
+  <div class="cols">
+    <div>
+      <form onsubmit="return false">
+        <div id="gf"></div>
+        <label class="course"><span id="cg"></span><span class="sr">Course</span><select id="course" aria-label="Course"></select></label>
+      </form>
+
+      <section class="answer night" aria-live="polite" aria-atomic="true">
+        <div class="top"><span class="t-kicker" id="ak"></span><span class="t-kicker">Average pace</span></div>
+        <div class="big"><span class="fig" id="pmi"></span><span class="unit"><b>per mile</b><span id="pkm"></span></span></div>
+        <dl class="keys" id="keys"></dl>
+      </section>
+      <div class="basis"><a class="badge research" href="#">Published research</a><p>Paces follow Boston’s hills. The finish stays <span id="fin" class="num"></span>.</p><button aria-pressed="false">Use even pace</button></div>
+
+      <div class="actions" id="actD"></div>
+    </div>
+
+    <div>
+      <section class="splits">
+        <div class="head"><h2 class="t-sentence">Your splits</h2>
+          <div class="seg" role="tablist" aria-label="Split list"><button role="tab" aria-selected="true">Timing mats</button><button role="tab" aria-selected="false">Every mile</button></div></div>
+        <table><thead><tr><th id="th0">Mat</th><th class="g">Ground</th><th>Pace /mi</th><th>Clock</th></tr></thead><tbody id="rows"></tbody></table>
+      </section>
+      <div class="actions" id="actM">
+        <a class="btn btn-primary btn-block" href="s3-pacecard.html">Save pace card</a>
+        <button class="btn btn-line btn-block">Print wristband</button>
+        <div class="row"><span class="t-small">The pace card is an image for your lock screen.</span><button>Copy link</button></div>
+      </div>
+
+      <section class="data">
+        <a class="badge" href="#">Pace Notes data</a>
+        <div class="lead"><span class="fig" id="made"></span><p class="t-sentence">of <span id="dn"></span> Boston finishes on 4:00 pace through 20K made 4:00.</p></div>
+        <div class="strip" id="strip"></div>
+        <p class="after"><span id="sd"></span> of them had a <a href="#">sustained slowdown</a>. <span class="not">Not a prediction.</span></p>
+      </section>
+    </div>
+  </div>
+</div></main>
+
+<script src="data.js"></script><script src="lib.js"></script>
+<script>
+const P = PN, T = P.terrainBoston, M = T.strip.m, FT = 3.28084, wide = innerWidth >= 900;
+let G = 14400, mode = 'mats';
+document.getElementById('hdr').outerHTML = L.header('plan');
+L.$('#gf').innerHTML = L.goalField('goal', 'Goal time');
+L.$('#course').innerHTML = P.courses.map(c => `<option${c.city === 'Boston' ? ' selected' : ''}>${c.race}</option>`).join('');
+{ const r = L.route('Boston', 40, 26, 3); L.$('#cg').innerHTML = `<svg viewBox="0 0 40 26" aria-hidden="true"><path d="${r.d}" fill="none" stroke="var(--ink)" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${r.pts.at(-1)[0]}" cy="${r.pts.at(-1)[1]}" r="2.6" fill="var(--ink)"/></svg>`; }
+const elevAt = km => { const i = Math.min(M.length - 1, km / T.strip.step_km), a = Math.floor(i), b = Math.min(M.length - 1, a + 1); return M[a] + (M[b] - M[a]) * (i - a); };
+/* the ground under one stretch, every row on the course's one vertical scale */
+const sliver = (k0, k1) => { const w = wide ? 140 : 56, h = 24, X = L.scale(k0, k1, 0, w), Y = L.scale(T.strip.min, T.strip.max, h - 2, 2), pts = []; for (let k = k0; k < k1; k += .25) pts.push([X(k), Y(elevAt(k))]); pts.push([w, Y(elevAt(k1))]); return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${L.path(pts)}L${w} ${h}L0 ${h}Z" fill="var(--fill-quiet)" opacity=".6"/><path d="${L.path(pts)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/></svg>`; };
+const MATS = [[5, '5K'], [10, '10K'], [15, '15K'], [20, '20K'], [L.KM / 2, 'Half'], [25, '25K'], [30, '30K'], [35, '35K'], [40, '40K'], [L.KM, 'Finish']];
+const build = () => {
+  let pk = 0, pt = 0, rows;
+  if (mode === 'mats') { const frac = km => km === L.KM ? 1 : km === L.KM / 2 ? T.half : T.km[km - 1];
+    rows = MATS.map(([km, name]) => { const t = G * frac(km), half = name === 'Half'; const r = { name, t, k0: pk, k1: km, pace: half ? null : (t - pt) / (km - pk) * 1.609344, net: half ? null : (elevAt(km) - elevAt(pk)) * FT }; if (!half) { pk = km; pt = t; } return r; });
+  } else rows = T.mi.map((f, i) => { const km = (i + 1) * 1.609344, t = G * f, r = { name: String(i + 1), t, k0: pk, k1: km, pace: t - pt, net: (elevAt(km) - elevAt(pk)) * FT }; pk = km; pt = t; return r; }).concat([{ name: 'Finish', t: G, k0: pk, k1: L.KM, pace: (G - pt) / (L.KM - pk) * 1.609344, net: (elevAt(L.KM) - elevAt(pk)) * FT }]);
+  return rows;
+};
+const draw = () => {
+  const rows = build(), mats = mode === 'mats' ? rows : (mode = 'mats', build()); if (rows !== mats) mode = 'miles';
+  L.$('#th0').textContent = mode === 'mats' ? 'Mat' : 'Mile';
+  L.$('#rows').innerHTML = rows.map(r => `<tr class="${r.name === 'Finish' ? 'fin' : ''}"><td>${r.name}</td><td class="g">${r.pace ? `<div>${sliver(r.k0, r.k1)}<span>${(r.net > 0 ? '+' : '−') + Math.abs(Math.round(r.net))} ft</span></div>` : ''}</td><td class="pace">${r.pace ? L.pace(r.pace) : ''}</td><td class="el">${L.hms(r.t, r.t >= 3600)}</td></tr>`).join('');
+  L.$('#ak').textContent = 'Boston · ' + L.shortGoal(G); L.$('#fin').textContent = L.hms(G, true);
+  L.$('#pmi').textContent = L.pace(G / L.MI); L.$('#pkm').textContent = L.pace(G / L.KM) + ' per km';
+  L.$('#keys').innerHTML = ['5K', 'Half', '30K', 'Finish'].map(k => { const r = mats.find(x => x.name === k); return `<div><dt>${k}</dt><dd>${L.hms(r.t, r.t >= 3600)}</dd></div>`; }).join('');
+};
+L.wireGoal('goal', t => { G = t; draw(); });
+document.querySelectorAll('.splits .seg button').forEach((b, i) => b.onclick = () => { mode = i ? 'miles' : 'mats'; document.querySelectorAll('.splits .seg button').forEach((x, j) => x.setAttribute('aria-selected', i === j)); draw(); });
+draw();
+if (wide) L.$('#actD').append(...L.$('#actM').children), L.$('#actM').remove();
+
+/* Pace Notes data: finishes on 4:00 pace through 20K, course by course */
+const b = P.goal240.find(c => c.city === 'Boston'), others = P.goal240.filter(c => c.city !== 'Boston');
+L.$('#made').innerHTML = Math.round(b.under * 100) + '<small>%</small>'; L.$('#sd').textContent = L.pct(b.sd); L.$('#dn').textContent = L.int(b.n);
+const else_ = others.reduce((a, c) => a + c.under * c.n, 0) / others.reduce((a, c) => a + c.n, 0);
+const hi = others.reduce((a, c) => c.under > a.under ? c : a);
+const W = wide ? 560 : Math.min(innerWidth, 430) - 32, X = L.scale(0, .3, 10, W - 10);
+let s = `<svg viewBox="0 0 ${W} 88" width="100%" role="img" aria-label="Share of finishes on 4:00 pace through 20K that made 4:00, on ${P.goal240.length} courses: Boston ${Math.round(b.under * 100)}%, the other courses together ${Math.round(else_ * 100)}%.">`;
+s += `<line x1="10" x2="${W - 10}" y1="46" y2="46" stroke="var(--rule-strong)"/>`;
+[0, .1, .2, .3].forEach(v => s += `<line x1="${X(v)}" x2="${X(v)}" y1="46" y2="52" stroke="var(--mark-quiet)"/><text x="${X(v)}" y="68" font-size="12" fill="var(--ink-3)" text-anchor="${v === 0 ? 'start' : v === .3 ? 'end' : 'middle'}">${v * 100}%</text>`);
+others.forEach(c => s += `<circle cx="${X(c.under)}" cy="46" r="5" fill="var(--fill-quiet)" stroke="var(--mark-quiet)" stroke-width="1.5"/>`);
+s += `<circle cx="${X(b.under)}" cy="46" r="7" fill="var(--signal)"/><text x="${X(b.under)}" y="26" font-size="13" font-weight="650" fill="var(--signal-ink)" text-anchor="middle">Boston ${Math.round(b.under * 100)}%</text>`;
+s += `<text x="${Math.min(W - 2, X(hi.under) + 36)}" y="26" font-size="13" fill="var(--ink-2)" text-anchor="end">${hi.city} ${Math.round(hi.under * 100)}%</text>`;
+s += `<line x1="${X(else_)}" x2="${X(else_)}" y1="36" y2="56" stroke="var(--ink)" stroke-width="1.5"/><text x="${X(else_)}" y="86" font-size="13" fill="var(--ink-2)" text-anchor="middle">${Math.round(else_ * 100)}% on the other courses</text></svg>`;
+L.$('#strip').innerHTML = s;
+</script>
+</body></html>

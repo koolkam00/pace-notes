@@ -36,7 +36,7 @@ const CASES = {
   'pace-calculator': { path: '/tools/pace-calculator', async drive(page, v, log) { await step(log, 'time', () => type(page, label(page, 'Time'), v.marathon)); } },
   'pace-calculator-url': { path: v => `/tools/pace-calculator?t=${v.marathon}&split=5k` },
   'pace-band': { path: '/tools/pace-band', async drive(page, v, log) {
-    await step(log, 'goal', () => type(page, label(page, 'Goal finish time'), v.hm));
+    await step(log, 'goal', () => type(page, label(page, 'Goal time'), v.hm));
     await step(log, 'gender', () => page.locator('[aria-labelledby="pace-band-gender"] button').nth(v.genderIdx).click());
   } },
   'pace-band-url': { path: v => `/tools/pace-band?goal=${v.hm}&g=${v.genderIdx === 1 ? 'women' : 'men'}&course=boston` },
@@ -44,19 +44,19 @@ const CASES = {
   // courses are ones the page never names by itself (the method note names screened and duplicated editions' courses).
   'plan': { path: '/tools/plan', needles: { A: ['Berlin'], B: ['Rotterdam'] }, async drive(page, v, log) {
     await step(log, 'course', () => page.selectOption('#plan-course', v === V.A ? 'berlin' : 'rotterdam'));
-    await step(log, 'goal', () => type(page, label(page, 'Goal finish time'), v.hm));
+    // 2026-12-22 (review round 2): one goal field on every goal tool. 2026-12-23 (round 5): the planner's says the distance.
+    await step(log, 'goal', () => type(page, label(page, 'Marathon goal time'), v.hm));
   } },
   'plan-url': { path: v => `/tools/plan?course=${v === V.A ? 'berlin' : 'rotterdam'}&goal=${v.hm}`, needles: { A: ['Berlin'], B: ['Rotterdam'] } },
   'course-chooser': { path: '/tools/course-chooser', async drive(page, v, log) {
-    await step(log, 'goal', () => type(page, label(page, 'Goal finish time'), v.hm));
+    await step(log, 'goal', () => type(page, label(page, 'Goal time'), v.hm));
     await step(log, 'sort', () => page.selectOption('#course-chooser-sort', { index: 1 }));
   } },
   'course-chooser-url': { path: v => `/tools/course-chooser?goal=${v.hm}` },
   'split-check': { path: '/tools/split-check', async drive(page, v, log) {
     // Typed with a keypad's dots (0.23.11): each box turns them into colons as they are typed (S1 checks the box).
     for (let i = 0; i < 9; i++) await step(log, 't' + i, () => type(page, `input[id$="-t${i}"]`, v.splits[i].replace(/:/g, '.')));
-    // The comparison's course and gender wait in the one "All numbers" fold under the times.
-    await step(log, 'compare options', () => open(page, 'details.split-check-compare-options'));
+    // The comparison's recorded gender stands under its sentence (2026-12-23; it had waited in the table's fold).
     await step(log, 'gender', () => page.locator('.ph-no-capture[role=group] button').nth(v.genderIdx).click());
   } },
   'split-check-paste': { path: '/tools/split-check', async drive(page, v, log) {
@@ -105,15 +105,15 @@ const CASES = {
   'calculator-half': { path: '/tools/pace-calculator?d=half', async drive(page, v, log) {
     await step(log, 'half time', () => type(page, label(page, 'Time'), '1:45:00'));
     await page.waitForTimeout(1200);
-    await step(log, 'handoff', async () => { const link = page.locator('.tool-handoffs a:has-text("Finish-time predictor")'); await link.waitFor({ timeout: 5000 }); const href = await link.getAttribute('href'); if (href !== '/tools/predictor?d=half&t=1:45:00') throw new Error(`href ${href}`); });
+    await step(log, 'handoff', async () => { const link = page.locator('.pace-calculator-door a:has-text("Predict a marathon")'); await link.waitFor({ timeout: 5000 }); const href = await link.getAttribute('href'); if (href !== '/tools/predictor?d=half&t=1:45:00') throw new Error(`href ${href}`); });
   } },
   // The result's next step opens the planner with a time worked out from the typed one in its address: that page must
-  // record it no more than a time typed there. (The pace calculator's one row since the redesign's section 00: the
-  // predictor's next card is the planner itself, so it carries no row.)
+  // record it no more than a time typed there. (The pace calculator's one door: the
+  // predictor's next card is the planner itself, so it carries none.)
   'calculator-handoff': { path: '/tools/pace-calculator', async drive(page, v, log) {
     await step(log, 'time', () => type(page, label(page, 'Time'), v.marathon));
     await page.waitForTimeout(1200);
-    await step(log, 'planner', async () => { await page.locator('.tool-handoffs a:has-text("Plan this goal")').click(); await page.waitForURL(/\/tools\/plan\?goal=\d:\d\d$/); });
+    await step(log, 'planner', async () => { await page.locator('.pace-calculator-door a:has-text("Plan a race at")').click(); await page.waitForURL(/\/tools\/plan\?goal=\d:\d\d$/); });
     await page.waitForTimeout(2000); await wiggle(page, 5);
   } },
   'weather-match': { path: '/tools/weather-match', async drive(page, v, log) {
@@ -121,7 +121,7 @@ const CASES = {
     // The dew point waits in the disclosure with the race (it feeds the published-research estimates only).
     await step(log, 'more', () => open(page, 'details.weather-match-more'));
     await step(log, 'dew', () => type(page, '#weather-match-hum', v.dew));
-    await step(log, 'goal', () => type(page, label(page, 'Goal finish time'), v.marathon));
+    await step(log, 'goal', () => type(page, label(page, 'Goal time'), v.marathon));
   } },
   'weather-match-url': { path: v => `/tools/weather-match?temp=${v.temp}&dew=${v.dew}&goal=${v.marathon}` },
   'qualifying': { path: '/tools/qualifying', reload: true, async drive(page, v, log) {

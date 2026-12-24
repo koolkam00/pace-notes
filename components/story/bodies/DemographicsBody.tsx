@@ -2,17 +2,17 @@ import type { Demographics } from '@/lib/insights';
 import { readInsight } from '@/lib/insights-server';
 import { STORIES } from '@/lib/stories';
 import { getNugget } from '@/lib/nuggets';
-import { countWord, matLabel, ms, pct } from '@/lib/nuggets/format';
+import { countWord, matLabel, minSec, ms, pct } from '@/lib/nuggets/format';
 import { pointsApart } from '@/lib/nuggets/stories';
 import { MARATHON_KM } from '@/lib/units';
 import LineProfile from '@/components/viz/LineProfile';
-import Ruler from '@/components/viz/Ruler';
 import Values from '@/components/ui/Values';
 import { DistanceTag } from '@/components/tools/DistanceTag';
 import ArrowTail from '@/components/ui/ArrowTail';
 import PairBars from '../charts/PairBars';
 import { HalfWay, halfStoryLive } from '@/components/half/HalfWays';
 import { UnitLink as Link } from '@/components/UnitsProvider';
+import PlaceShift from '../charts/PlaceShift';
 import { Beat, Say, StoryHero, StoryPage, rich } from '../StoryPage';
 
 const PATH = '/stories/who-holds-pace';
@@ -50,11 +50,12 @@ export default function DemographicsBody() {
   const gapMin = [0, ...band.ghost_s.map((g) => g / 60)];
   const peak = gapMin.indexOf(Math.max(...gapMin));
   const gapTop = Math.max(1, Math.ceil(gapMin[peak] * 1.15));
+  const gapStep = gapTop > 3 ? 2 : 1;
   // The readout: the mat and who is behind as its key, the gap as its value (short, so it fits at 200% zoom).
   const secs = (min: number) => Math.round(min * 60);
   const place = (km: number) => (km ? `At ${matLabel(km)}` : 'At the start');
   const keyAt = (km: number, min: number) => (Math.abs(secs(min)) < 1 ? place(km) : `${place(km)}, ${secs(min) > 0 ? 'women' : 'men'} behind by`);
-  const gapAt = (min: number) => (Math.abs(secs(min)) < 1 ? 'Level' : ms(Math.abs(secs(min))));
+  const gapAt = (min: number) => (Math.abs(secs(min)) < 1 ? 'Level' : minSec(Math.abs(secs(min))));
 
   return (
     <StoryPage path={PATH} numbers={[
@@ -65,17 +66,17 @@ export default function DemographicsBody() {
         columns={[{ key: 'm', label: 'Mat' }, { key: 'g', label: 'Women behind' }]}
         rows={band.ghost_s.map((g, k) => [matLabel(MATS[k + 1]), ms(g)])} reading={peak - 1} />,
     ]}>
-      <StoryHero path={PATH} title={story.heading ?? story.title} fallback={!gender.guard} stacked
+      <StoryHero path={PATH} title={story.heading ?? story.title} fallback={!gender.guard}
         figures={[{ value: pct(w).replace('%', ''), unit: '%', sr: `${pct(w)} of recorded women's finishes`, key: 'Recorded women' }, { value: pct(m).replace('%', ''), unit: '%', sr: `${pct(m)} of recorded men's finishes`, key: 'Recorded men' }]}
         // The H1 says who had fewer; the pair says how often each did, and the key under it what is counted (the
         // term's first use, so it carries the link). A failed guard shows the plain sentence instead.
         unitLine={gender.guard ? rich('of finishes had a sustained slowdown, at the same finish times', { term: true }) : undefined}
         sentence={gender.guard ? undefined : <Say nugget={gender} term />}
         // The pair on one scale, so "more than twice" is a distance: the figures give the values, the dots their names.
-        instrument={gender.guard ? (
-          <Ruler min={0} max={Math.max(0.5, Math.ceil(m * 4) / 4)} ticks={[0, 0.25, 0.5, 0.75].filter((v) => v <= Math.max(0.5, Math.ceil(m * 4) / 4)).map((v) => ({ value: v, label: pct(v) }))}
-            label={`Sustained slowdown at the same finish times: recorded women ${pct(w)}, recorded men ${pct(m)}.`}
-            marks={[{ value: w, kind: 'reading', label: 'Women' }, { value: m, kind: 'compare', label: 'Men' }]} />
+        instrument={Number.isFinite(w) && Number.isFinite(m) ? (
+          <PlaceShift title="Share of finishes with a sustained slowdown"
+            rows={[{ id: 'women', label: 'Women', share: w, display: pct(w), tone: gender.guard ? 'signal' : 'ink' }, { id: 'men', label: 'Men', share: m, display: pct(m), tone: 'ink' }]}
+            label={`Sustained slowdown at the same finish times: recorded women ${pct(w)}, recorded men ${pct(m)}.`} />
         ) : undefined} />
 
       {/* The H2 names its measure (second-20K slowing) and the like-for-like gap, the first pair drawn under it; the gap
@@ -83,9 +84,9 @@ export default function DemographicsBody() {
           value the H2 and the dek's ratio are taken from. A runner's words, never "pooled" (round 5). */}
       <Beat id="unmask" track="chapter-1" label="Like for like" title={unmask}
         dek={unmask.guard
-          ? `Second 20K against the first. Same race and finish minute: ${Math.round(Number(unmask.values.ratio)) === 2 ? 'twice' : `${countWord(Math.round(Number(unmask.values.ratio)))} times`} the gap over all finishes.`
+          ? 'The second 20K against the first, in the same race and finish minute.'
           : 'How much slower the second 20K ran than the first, recorded women against men.'}>
-        <PairBars highlight="matched" max={Math.ceil(Math.max(o.men_block, o.pooled_men_block) / 5) * 5}
+        <PairBars axisTitle="How much slower the second 20K was than the first" highlight="matched" max={Math.ceil(Math.max(o.men_block, o.pooled_men_block) / 5) * 5}
           views={[
             { id: 'matched', label: 'Same race, same finish minute', bars: [{ label: 'Recorded women', value: o.women_block, display: slower(o.women_block) }, { label: 'Recorded men', value: o.men_block, display: slower(o.men_block) }], gap: pointsApart(Number(unmask.values.matched_gap)) },
             { id: 'pooled', label: 'All finishes', bars: [{ label: 'Recorded women', value: o.pooled_women_block, display: slower(o.pooled_women_block) }, { label: 'Recorded men', value: o.pooled_men_block, display: slower(o.pooled_men_block) }], gap: pointsApart(Number(unmask.values.pooled_gap)) },
@@ -107,14 +108,15 @@ export default function DemographicsBody() {
 
       {/* The gap at every finish time restated the opener's finding (at the same finish times), so it is cut; its
           anchors land here. */}
-      <Beat id="ghost" track="chapter-2" label="Mat by mat" title={ghost} aliases={['bands', 'age', 'field']}
-        dek="How far behind recorded women ran, mat by mat.">
+      <Beat id="ghost" track="chapter-2" label="Mat by mat" title={ghost} aliases={['bands', 'age', 'field']}>
         <LineProfile x={MATS} xDomain={[0, MARATHON_KM]} yDomain={[0, gapTop]}
           layers={[{ id: 'gap', label: 'Women behind', series: [{ id: 'gap', values: gapMin }], band: { lo: gapMin.map(() => 0), hi: gapMin },
             points: [{ x: MATS[peak], y: gapMin[peak], kind: 'reading' }] }]}
           xTicks={[0, 10, 20, 30, MARATHON_KM].map((km) => ({ value: km, label: matLabel(km) }))}
-          // One gridline, the whole minute under the peak, labelled on the left, where the line is still low.
-          yTicks={Math.floor(gapMin[peak]) >= 1 ? [{ value: Math.floor(gapMin[peak]), label: `${Math.floor(gapMin[peak])} min behind` }] : []} gridSide="left"
+          // The scale from level up, at even minutes under the peak ("0", "2 min", "4 min"), on the left, where the line is
+          // still low; the title says what they measure (review, December 23, 2026: one unlabelled line at 4).
+          title="Minutes recorded women were behind recorded men, at each mat"
+          yTicks={Array.from({ length: Math.floor(gapMin[peak] / gapStep) + 1 }, (_, i) => i * gapStep).map((v) => ({ value: v, label: v ? `${v} min` : '0' }))} gridSide="left"
           scrub={{ label: `Finishing in ${band.label}: recorded women behind recorded men, mat by mat`,
             // The mat's gap alone: the finish is level by construction (the band selects it), so it is no reading.
             points: { x: MATS.map((km) => km / MARATHON_KM), keys: MATS.map((km, k) => keyAt(km, gapMin[k])), values: gapMin.map(gapAt) },

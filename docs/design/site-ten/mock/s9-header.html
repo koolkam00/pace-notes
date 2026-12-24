@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Header and menu | Pace Notes</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* phone: the home page under the open menu sheet */
+.under { padding: 18px 0 0; height: calc(100vh - var(--header-h)); min-height: 760px; overflow: hidden; }
+.under .what { margin-top: 10px; font-size: 1.0625rem; color: var(--ink-2); }
+.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 6; }
+.dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; }
+.stage { position: relative; overflow: hidden; }
+.board { display: none; }
+@media (min-width: 900px) {
+  .stage > .under, .stage > .scrim, .stage > .dock { display: none; }
+  .board { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 24px 88px; padding: 48px 0 96px; align-items: start; }
+  .board > .full { grid-column: 1 / -1; }
+  .spec-row { margin-bottom: 28px; }
+  .spec-row .t-kicker { margin-bottom: 10px; }
+  .bar { border: 1px solid var(--rule); border-radius: var(--r-md); overflow: hidden; }
+  .bar .hdr { border-bottom: 0; } .bar .nav a { white-space: nowrap; } .bar .hdr .wrap { padding: 0 20px; }
+  .bar.focus .nav a:nth-child(2) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-sm); }
+  .bar.narrow { width: 390px; } .bar.narrow .nav, .bar.narrow .brand small { display: none; } .bar.narrow .menu-btn { display: inline-flex; }
+  .phone { position: relative; width: 390px; height: 760px; border: 1px solid var(--rule-strong); border-radius: 28px; overflow: hidden; }
+  .phone .nav, .phone .brand small { display: none; } .phone .menu-btn { display: inline-flex; } .phone .hdr .wrap { padding: 0 16px; } .phone .sheet { padding-left: 16px; padding-right: 16px; }
+  .phone .under { display: block; height: 704px; min-height: 0; padding: 18px 16px 0; } .phone .under h1 { font-size: 2.25rem; }
+}
+</style></head><body>
+<div class="stage">
+  <div id="hdr"></div>
+  <section class="under night"><div class="wrap"><h1 class="t-display">The same 26.2 miles, run <em>4.1 million</em> ways.</h1><p class="what">Free pacing research from the recorded splits of marathon finishes.</p></div></section>
+  <div class="scrim"></div>
+  <div class="dock" id="dock"></div>
+
+  <div class="wrap"><div class="board">
+    <div class="full">
+      <div class="spec-row"><p class="t-kicker">Desktop · on Plan a race, the current page underlined</p><div class="bar" id="b1"></div></div>
+      <div class="spec-row"><p class="t-kicker">Desktop · keyboard focus</p><div class="bar focus" id="b2"></div></div>
+    </div>
+    <div>
+      <div class="spec-row"><p class="t-kicker">Phone · closed</p><div class="bar narrow" id="b3"></div></div>
+      <div class="spec-row"><p class="t-kicker">Phone · kilometres chosen</p><div class="bar narrow" id="b4"></div></div>
+    </div>
+    <div>
+      <p class="t-kicker" style="margin-bottom:10px">Phone · menu open</p>
+      <div class="phone"><div id="ph"></div><section class="under night"><h1 class="t-display">The same 26.2 miles, run <em>4.1 million</em> ways.</h1></section><div class="scrim"></div><div class="dock" id="pd"></div></div>
+    </div>
+  </div></div>
+</div>
+<script src="data.js"></script><script src="lib.js"></script>
+<script>
+const wide = innerWidth >= 900;
+document.getElementById('hdr').outerHTML = L.header(wide ? '' : '');
+L.$('#dock').innerHTML = L.sheet();
+if (wide) { L.$('#b1').innerHTML = L.header('plan'); L.$('#b2').innerHTML = L.header(''); L.$('#b3').innerHTML = L.header(''); L.$('#b4').innerHTML = L.header('', 'km'); L.$('#ph').innerHTML = L.header(''); L.$('#pd').innerHTML = L.sheet(); }
+</script>
+</body></html>

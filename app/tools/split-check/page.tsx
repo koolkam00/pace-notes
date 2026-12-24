@@ -7,7 +7,7 @@ import type { PaceBandIndex } from '@/lib/tools/data';
 
 export const metadata = pageMetadata({
   title: 'Marathon Split Analysis: Check Your 5K Splits | Pace Notes',
-  description: 'Paste your nine mat times to see each section’s pace, whether you had a sustained slowdown, your pacing type and how finishes at your time paced.',
+  description: 'Enter your 5K splits to see each section’s pace, whether you had a sustained slowdown, your pacing type and how finishes at your time paced.',
   path: '/tools/split-check',
 });
 
@@ -25,7 +25,7 @@ export default function SplitCheckPage() {
       <ToolHeader slug="split-check" />
       <SplitCheck indexSha={indexSha} archetypesSha={archetypesSha}
         bandCourses={bandCourses} otherCourses={otherCourses(index)} />
-      <ToolEnd path="/tools/split-check" how="/methodology#tools-split-check" />
+      <ToolEnd path="/tools/split-check" />
     </div>
   );
 }

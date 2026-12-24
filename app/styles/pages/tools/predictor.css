@@ -14,11 +14,9 @@
 .predictor-target { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
 .predictor-target > .tool-choice.seg { flex: 0 1 auto; width: auto; min-width: 0; grid-auto-columns: auto; }
 .predictor-more { border-top: 1px solid var(--rule); }
-.predictor-more > summary { display: flex; align-items: center; gap: var(--s-2); min-height: 48px; padding: 0; list-style: none; cursor: pointer; font-size: .9375rem; font-weight: 600; color: var(--ink); }
+.predictor-more > summary { display: flex; align-items: center; gap: var(--s-2); min-height: 56px; padding: 0; list-style: none; cursor: pointer; font-size: .9375rem; font-weight: 600; color: var(--ink); }
 .predictor-more > summary::-webkit-details-marker { display: none; }
 .predictor-more > summary::marker { content: ''; }
-.predictor-more > summary::after { content: '+'; margin-left: auto; width: 22px; font-size: 1.25rem; font-weight: 400; line-height: 1; text-align: center; }
-.predictor-more[open] > summary::after { content: '−'; }
 .predictor-more > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .predictor-summary-value { font-size: var(--t-label); font-weight: 500; color: var(--ink-3); white-space: nowrap; }
 .predictor-more-body { display: grid; gap: var(--s-4); padding: 0 0 var(--s-4); }
@@ -74,6 +72,7 @@
 .predictor-strip .predictor-strip-base { stroke: var(--rule-strong); }
 .predictor-strip .predictor-marker-line { stroke-width: 2; }
 .predictor-strip .predictor-marker-line.is-median { stroke: var(--ink); }
+.predictor-strip .predictor-marker-line.is-signal { stroke: var(--signal); stroke-width: 3; }
 .predictor-strip .predictor-marker-line.is-est { stroke: var(--ink); stroke-dasharray: 4 3; stroke-width: 1.5; }
 .predictor-strip .predictor-marker-halo { fill: var(--paper); }
 .predictor-strip svg .predictor-marker { font-size: 12px; font-weight: 600; }
@@ -95,7 +94,7 @@
    prediction." on its own line and the way to the story. */
 .predictor-linked[tabindex="-1"]:focus { outline: none; }
 /* When the badge and the chip wrap onto two lines, 24 px between them keeps their 44 px hit areas apart. */
-.predictor-linked-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 24px var(--s-3); }
+.predictor-linked-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--s-3); }
 .predictor-linked-sus { max-width: var(--measure); font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }
 .predictor-linked-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
 .predictor-linked-group > .tool-choice.seg { flex: 0 1 auto; width: auto; min-width: 0; grid-auto-columns: auto; }
@@ -113,7 +112,7 @@
   .predictor-linked-group > .tool-choice.seg { display: flex; flex-direction: column; flex: 1 1 100%; width: 100%; overflow: visible; border-radius: var(--r-md); }
   .predictor-linked-group .seg-btn { width: 100%; min-width: 0; min-height: 44px; white-space: normal; text-align: center; }
   .predictor-linked-group .seg-btn::after { inset: 0; }
-  .predictor-linked-group .seg-btn[aria-pressed='true'] { background: var(--control-thumb); box-shadow: var(--shadow-raise), 0 0 0 1px var(--rule); }
+  .predictor-linked-group .seg-btn[aria-pressed='true'] { background: var(--control-thumb); box-shadow: 0 0 0 1px var(--rule-strong); }
 }
 .predictor-linked-not { font-size: var(--t-small); font-weight: 600; line-height: 1.5; color: var(--ink); }
 .predictor-linked-more { font-size: var(--t-small); line-height: 1.5; }

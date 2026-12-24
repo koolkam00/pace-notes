@@ -52,7 +52,7 @@ def _races(c, eds):
     return (', '.join(names[:-1]) + ' and ' + names[-1]) if len(names) > 1 else names[0], len(names)
 
 
-GAP_PCTS = [(0.01, '1st'), (0.05, '5th'), (0.10, '10th'), (0.25, '25th'), (0.50, '50th'), (0.75, '75th'), (0.90, '90th')]
+GAP_PCTS = [(0.01, '1% in'), (0.05, '5% in'), (0.10, '10% in'), (0.25, '25% in'), (0.50, '50% in'), (0.75, '75% in'), (0.90, '90% in')]
 
 
 @chart('gap-widest-at-the-front')
@@ -128,13 +128,13 @@ def younger_finishes_slowed_more(c):
         if tone == 'signal':
             s_.update(dots=True, width=2.5)
         series.append(s_)
-    # A line that stops before the last age band is named beside its own last point, not at the plot's right edge.
+    # A line that stops before the last age band is named over itself, left of its own last point, clear of the marker line there.
     short = []
     for s_ in series:
         if s_['points'][-1][0] < len(AGE_BANDS) - 1:
             s_['labelAt'] = 'none'
             x_, y_ = s_['points'][-1]
-            short.append(dict(x=x_, y=y_, text=s_['label'], tone='quiet', anchor='start', dx=10, dy=6))
+            short.append(dict(x=x_, y=y_, text=s_['label'], tone='quiet', anchor='end', dx=-6, dy=-22))
     return dict(
         values=dict(young=young, old=old, mono_cols=mono, cols=len(FINISH_COLS), mono_signal=mono_signal),
         plot=dict(form='lines', series=series,

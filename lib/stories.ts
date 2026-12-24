@@ -133,7 +133,7 @@ export const STORIES: StoryDefinition[] = [
     get seoDescription() {
       const types = pacingTypes();
       const top = getNugget('types.top');
-      const lead = top.guard ? `${Math.round(Number(top.values.share) * 100)}% of finishes were ${top.values.first}s or ${top.values.second}s: ` : '';
+      const lead = top.guard ? `${top.figure?.value}% of finishes ${(top.key ?? '').replace(/\u00a0/g, ' ')}: ` : '';
       return `${lead}${types ? `${types} ` : ''}pacing types from 5 km splits, and which one your splits match.`.replace(/^./, (c) => c.toUpperCase());
     } },
   { slug: 'round-numbers', file: 'finish-times.json', number: '02', kicker: 'Round numbers',
@@ -245,7 +245,7 @@ export const STORIES: StoryDefinition[] = [
     get seoDescription() {
       const n = getNugget('years.called');
       return n.guard
-        ? `${Math.round(Number(n.values.share) * 100)}% of race-years were fast or slow years for runners whose records are linked by name, against the race’s other years. Pick a race.`
+        ? `${Math.round(Number(n.values.share) * 100)}% of the race years compared were fast or slow for runners whose records are linked by name, against the race’s other years. Pick a race.`
         : 'Each year of a marathon against its other years, for runners whose records are linked by name. Pick a race.';
     } },
   { slug: 'race-to-race', file: 'races.json', source: 'linked', number: '10', kicker: 'Over the years',
@@ -270,7 +270,7 @@ export const STORIES: StoryDefinition[] = [
       // The turn, never the guess's answer (review round M6, November 20, 2026).
       const n = getNugget('bests.turn');
       return n.guard
-        ? `${Math.round(Number(n.values.share) * 100)}% of ${ordinal(Number(n.values.from_attempt))} recorded marathons were a recorded best, against ${Math.round(Number(n.values.shuffled) * 100)}% by order alone, for runners whose records are linked by name. Guess the second first.`
+        ? `${Math.round(Number(n.values.share) * 100)}% of ${ordinal(Number(n.values.from_attempt))} recorded marathons were a recorded best, against ${Math.round(Number(n.values.shuffled) * 100)}% in random order, for runners whose records are linked by name. Guess the second first.`
         : 'How often a second, third or later recorded marathon was a recorded best, for records linked by name.';
     } },
   { slug: 'getting-older', file: 'age.json', source: 'linked', number: '12', kicker: 'Over the years',

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import CourseEditionList from '@/components/course/CourseEditionList';
 import CourseElevation, { elevationShown } from '@/components/course/CourseElevation';
-import CourseFinishTimes, { timesShown } from '@/components/course/CourseFinishTimes';
+import CourseFinishTimes, { timesOnTop, timesShown } from '@/components/course/CourseFinishTimes';
 import CourseGlance, { glanceRows } from '@/components/course/CourseGlance';
 import CourseGoals from '@/components/course/CourseGoals';
 import CourseHero from '@/components/course/CourseHero';
@@ -12,11 +12,10 @@ import CourseSlowdown from '@/components/course/CourseSlowdown';
 import CourseToc from '@/components/course/CourseToc';
 import CourseWeatherByYear, { WEATHER_MIN_MORNINGS } from '@/components/course/CourseWeatherByYear';
 import ResultsPage from '@/components/races/ResultsPage';
-import { readingAttrs } from '@/lib/chapters';
 import { getNugget } from '@/lib/nuggets';
 import { profileUnderWater } from '@/lib/nuggets/courses';
 import { courseDescription, courseList, coursePage, courseRouteSlugs, courseTitle, MAX_DESCRIPTION, MAX_TITLE } from '@/lib/course-page';
-import { resultsPages } from '@/lib/races-server';
+import { placeOf, resultsPages } from '@/lib/races-server';
 import { raceDisplayName } from '@/lib/races-types';
 import { JsonLd, pageCrumbs, pageMetadata } from '@/lib/seo';
 import '@/app/styles/pages/course.css';
@@ -32,7 +31,7 @@ export function generateMetadata({ params }: { params: { city: string } }) {
     const name = raceDisplayName(results);
     const branded = `${name}: Finish Times by Year | Pace Notes`;
     const [first, last] = results.years;
-    const where = results.place ? ` in ${results.place}` : '';
+    const at = placeOf(results), where = at ? ` in ${at}` : '';
     const describe = (place: string) => `${name}${place}: the median finish of each year and every edition from ${first} to ${last}, with the status of its results.`;
     const plain = `${name}: Finish Times by Year`;
     // The longest wording that fits: the brand, then without it, then the race's name alone; the description likewise.
@@ -72,9 +71,13 @@ export function generateMetadata({ params }: { params: { city: string } }) {
  * One course page (the redesign spec, sections 4.3 and 7.10, cut under section 00): the night hero with the race's
  * reading, then one finding and one chart per section in the pinned order (at a glance, finish times, elevation,
  * pacing, sustained slowdown, goals, weather), each only where the course's data gives it something to show, every long
- * table in one "All numbers" disclosure, then the closing stack every page ends on (#other-courses). The hero's "Plan your
+ * table in one "All numbers" disclosure, then the doors to other courses (#other-courses). The hero's "Plan your
  * …" is #plan, the page's call to action. The contents row lists the findings only. Sections and their data are in docs/SEO.md ("Course pages"); every figure is
  * checked against its file by scripts/verify-courses.cjs and every sentence by scripts/verify-nuggets.cjs.
+ *
+ * A course page is a reference page, not a chapter to read through: since December 19, 2026 it carries no reading bar
+ * (the chapter's number and "min left" over a page of charts; the site-ten review, round 1). Its tabs stay under the
+ * header instead and follow the scroll (CourseToc).
  */
 export default function CityPage({ params }: { params: { city: string } }) {
   const results = resultsPages().get(params.city);
@@ -83,10 +86,10 @@ export default function CityPage({ params }: { params: { city: string } }) {
   const list = page ? null : courseList(params.city);
   if (list) {
     return (
-      <div className="course-page" {...readingAttrs(`/courses/${list.slug}`, list.race)}>
+      <div className="course-page">
         <JsonLd data={pageCrumbs(`/courses/${params.city}`, list.race, { parents: [['Courses', '/courses']] })} />
         <CourseEditionList course={list} />
-        <CourseOthers page={list} />
+        <CourseOthers />
       </div>
     );
   }
@@ -94,28 +97,29 @@ export default function CityPage({ params }: { params: { city: string } }) {
   // A section shows only when it has something to show: no heading over an empty chart.
   const glance = glanceRows(page);
   const shown: [string, string, boolean][] = [
-    ['at-a-glance', 'At a glance', glance.length > 0], ['finish-times', 'Finish times', timesShown(page)],
+    ['at-a-glance', 'At a glance', glance.length > 0], ['finish-times', 'Finish times', timesShown(page) && !timesOnTop(page)],
     ['elevation', 'Elevation', elevationShown(page)], ['pacing', 'Pacing', !!page.types], ['slowdown', 'Slowdowns', true], ['goals', 'Goals', page.goals.length > 0],
     // #weather only where its sentence is a finding (a pair of mornings): a span of temperatures is none (round 6).
     ['weather', 'Weather', !!page.hotCool && page.weather.length >= WEATHER_MIN_MORNINGS && getNugget('course.weather', { city: page.city }).guard],
   ];
   const sections = shown.filter(([, , on]) => on).map(([id, name]) => [id, name] as [string, string]);
   return (
-    <div className="course-page" {...readingAttrs(`/courses/${page.slug}`, page.race)}>
+    <div className="course-page">
       <JsonLd data={pageCrumbs(`/courses/${params.city}`, page.race, { parents: [['Courses', '/courses']] })} />
       <CourseHero page={page} />
       {/* The contents row only where it saves scrolling: four sections or more (round 6: three chips over a three-section
           page were chrome a single scroll does without). */}
       {sections.length >= 4 ? <CourseToc sections={sections} /> : null}
       <CourseGlance page={page} />
-      <CourseFinishTimes page={page} />
+      {/* On a course with no route to draw, the medians are the panel's own picture (CourseHero). */}
+      {timesOnTop(page) ? null : <CourseFinishTimes page={page} />}
       <CourseElevation page={page} />
       <CoursePacing page={page} />
       <CourseSlowdown page={page} />
       <CourseGoals page={page} />
       <CourseWeatherByYear page={page} />
       <CourseNumbers page={page} />
-      <CourseOthers page={page} />
+      <CourseOthers display={page.display} curve={page.summary.curve} alike={page.shapedLike} />
     </div>
   );
 }

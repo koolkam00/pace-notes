@@ -173,7 +173,7 @@ module.exports = {
     const b1 = sum(rows.map((r) => r.t * r.s)), b2 = sum(rows.map((r) => r.w * r.s)), det = a11 * a22 - a12 * a12;
     const bt = (a22 * b1 - a12 * b2) / det, bw = (a11 * b2 - a12 * b1) / det;
     const edges = [[-Infinity, -2], [-2, -0.5], [-0.5, 0.5], [0.5, 2], [2, Infinity]];
-    const labels = ['Least', 'Less', 'Usual', 'More', 'Most'];
+    const labels = ['Least', 'Less', 'Middle', 'More', 'Most'];
     const groups = edges.map(([lo, hi]) => rows.filter((r) => r.w >= lo && r.w < hi));
     const means = groups.map((g) => mean(g.map((r) => r.s - bt * r.t)));
     return {
@@ -187,7 +187,12 @@ module.exports = {
   },
 
   'climb-a-loose-guide': (C) => {
-    const gains = new Map((C.geometry.courses || []).map((g) => [g.city, g.gain_m]));
+    // The climb is the sum of the nine terrain sections of the runner-context shards; a route whose profile reads the
+    // water under a bridge has none, by the rule the course pages use (lib/terrain-reading.ts underWater), not by a list.
+    // verify-charts.cjs, which registers the TypeScript loader, runs this.
+    const { underWater } = require('../../lib/terrain-reading.ts');
+    const gains = C.sectionClimbs();
+    const wet = new Set(C.geometry.courses.filter((g) => underWater(g.city, g.elevation_m, g.elevation_step_km)).map((g) => g.city));
     const band = new Map();
     for (let i = 0; i < C.n; i++) {
       if (!inBand(C, i)) continue;
@@ -198,7 +203,7 @@ module.exports = {
     let total = 0;
     for (const city of C.cities) {
       const gain = gains.get(city);
-      if (gain === undefined || gain === null) continue;
+      if (gain === undefined || wet.has(city)) continue;
       const shares = [];
       let n = 0;
       for (const e of editionsOf(C, city)) {
@@ -220,7 +225,7 @@ module.exports = {
         boston: get('Boston'), gold: get('Gold Coast'), r, r_lo: Math.tanh(z - 1.96 * se), r_hi: Math.tanh(z + 1.96 * se),
         n_cities: pts.length, gap: get('Gold Coast') - get('Boston'),
       },
-      plot: { points: pts.map((p) => ({ x: p.x, y: p.y, tone: tone(p.city) })), fit: { x0: 0, y0: icpt, x1: 300, y1: icpt + slope * 300 } },
+      plot: { points: pts.map((p) => ({ called: p.city, x: p.x, y: p.y, tone: tone(p.city) })), fit: { x0: 0, y0: icpt, x1: 300, y1: icpt + slope * 300 } },
       cohort_n: total,
     };
   },

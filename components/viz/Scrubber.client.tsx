@@ -1,22 +1,24 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import Readout from './Readout';
+import Readout, { type ReadoutSide } from './Readout';
+import Steppers from './Steppers';
 
 /**
  * The scrubber (the redesign spec, section 3.5): touch the data.
  *
- * `mode="needle"` (default): a 1.5 px signal needle down the plot, drawn behind the marks, a gap for the tick labels,
- * then a stem to a 20 px crown in the row under the axis. With `points.y` (a histogram) the needle instead stops just
+ * `mode="needle"` (default): a dashed 1 px ink needle down the plot, drawn behind the marks, ending in an open ink
+ * ring on the axis (`.scrub-foot`). Orange stays the reading; the reader's selection is ink. The readout carries two
+ * 48 px steppers (`Steppers`, "Previous/Next {stepName}") that move one point, so nothing needs a drag. With `points.y` (a histogram) the needle instead stops just
  * above the top of the column it reads, so the column itself stays in view (`points.yAlt` gives the tops under the
  * figure's other lens); while it is away from the headline's point (`home`, default `initial`) the root carries
- * is-away, and the reading mark turns ink so only one orange mark shows. A horizontal drag (a 6 px move with
+ * is-away (the reading mark keeps its orange). A horizontal drag (a 6 px move with
  * |dx| > 1.2·|dy|) scrubs and a vertical one scrolls (touch-action: pan-y); a tap sets the needle; on desktop, hover moves
  * it and leaving returns it to the last tap. The needle sits on the nearest point and never eases; within 8 px of a detent
  * it snaps there, the detent's dot flashes and Android ticks (navigator.vibrate(3)).
  *
  * `mode="pick"`: the nearest point to a tap (in both directions) is ringed and read out, for dot strips, scatters and
- * waffles. No needle and no crown. With `prompt`, nothing is ringed or read out until the reader picks a point (a tap,
+ * waffles. No needle. With `prompt`, nothing is ringed or read out until the reader picks a point (a tap,
  * a key, or on desktop a hover): the readout holds the prompt in its reserved space, so nothing moves when it fills.
  *
  * Keyboard: role="slider"; arrows step one point, PageUp and PageDown go to the next and previous detent (with none that
@@ -26,7 +28,7 @@ import Readout from './Readout';
  * words first, not a reading before its H1 (the predictor's status line waits the same way; a scrolly's 'scrub-to'
  * moves the needle without speaking). It speaks only for a move the focused slider's own value does not announce, and
  * empties four seconds later. The default position is the detent the headline names, so the H1 and the readout agree.
- * Without JavaScript the slider is no focus stop and its crown row is hidden (app/layout.tsx), so nothing invites a
+ * Without JavaScript the slider is no focus stop and its steppers and axis ring are hidden (app/layout.tsx), so nothing invites a
  * move that cannot happen.
  */
 export type ScrubPoints = {
@@ -43,7 +45,11 @@ export type ScrubPoints = {
   values: string[];
   /** Up to two side values, each under one key. A key that changed from point to point ("Under 4:00", "Under 4:30") read
    *  as the same measure jumping (round 5 review), so a value that needs its own words carries them ("67% under 4:00"). */
-  side?: { label: string; values: string[] }[];
+  side?: (Omit<ReadoutSide, 'value' | 'after'> & { values: string[]; /** The words after the figure, one for all points or one each. */ after?: string | string[] })[];
+  /** What each value counts, beside it ("finishes", "of half finishes"). */
+  unit?: string;
+  /** …or one for each point ("slower per year", "faster per year"). */
+  units?: string[];
   /** The slider's words at each point (its aria-valuetext and live line), where the readout's keys and values run
    *  together would not say what each value is a share of ("Under 2:00: 55% of half finishes, 33% of recorded women’s,
    *  67% of recorded men’s"). Without it, "key: value, side label side value". */
@@ -67,11 +73,15 @@ type Props = {
   onIndex?: (index: number) => void;
   /** Pick mode: the readout's words until a point is picked ("Choose a dot to see its course"); nothing is ringed till then. */
   prompt?: string;
+  /** The value axis's title in words (FrameHead's AxisTitle), drawn between the readout and the plot. */
+  title?: ReactNode;
+  /** What one step of the steppers is, in the singular, for their names ("Previous minute"); "value" without it. */
+  stepName?: string;
 };
 
 const SNAP_PX = 8;
 
-export default function Scrubber({ points, initial, home, detents = [], label, mode = 'needle', children, axis, tone = 'ink', onIndex, prompt }: Props) {
+export default function Scrubber({ points, initial, home, detents = [], label, mode = 'needle', children, axis, tone = 'ink', onIndex, prompt, stepName = 'value', title }: Props) {
   const n = points.x.length;
   const clamp = (i: number) => Math.max(0, Math.min(n - 1, i));
   const [index, setIndex] = useState(clamp(initial));
@@ -93,8 +103,8 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
 
   const text = useCallback((i: number) => {
     if (points.spoken?.[i]) return points.spoken[i];
-    const side = points.side?.map((s) => `${s.label} ${s.values[i]}`).join(', ');
-    return `${points.keys[i]}: ${points.values[i]}${side ? `, ${side}` : ''}`;
+    const side = points.side?.map((s) => `${s.after === undefined ? `${s.label} ` : s.before ?? ''}${s.values[i]}${(Array.isArray(s.after) ? s.after[i] : s.after ?? '').replace(/,$/, '')}`).join(', ');
+    return `${points.keys[i]}: ${points.values[i]}${points.units || points.unit ? ` ${points.units?.[i] ?? points.unit}` : ''}${side ? `, ${side}` : ''}`;
   }, [points]);
 
   // The live line settles 150 ms after the last change, so a screen reader hears one value, not every frame; it says
@@ -235,19 +245,28 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
     setTouched(true);
   };
 
+  // The steppers: one point back or on, as the arrow keys do. A strip still waiting for its first pick takes the first
+  // press as that pick, so the readout fills with the point the ring then shows.
+  const onStep = (by: -1 | 1) => {
+    quiet.current = false;
+    if (!waiting) { const next = clamp(index + by); move(next, false); setCommitted(next); }
+    setTouched(true);
+  };
+  const steps = <Steppers name={stepName} onStep={onStep} atStart={!waiting && index === 0} atEnd={!waiting && index === n - 1} />;
+
   const x = points.x[index] ?? 0;
   const y = points.y?.[index];
   const yAlt = points.yAlt?.[index];
   const dot = points.dot?.[index];
   const pos = `${(x * 100).toFixed(3)}%`;
-  // The hint takes 20 px of gap and about 56 px of words; before the frame is measured, a phone's turn (0.8 across).
-  const hintLeft = width ? x * width + 76 > width : x > 0.8;
   return (
     <div ref={root} className={`scrub is-${mode}${dragging ? ' is-dragging' : ''}${touched ? ' is-touched' : ''}${index !== clamp(home ?? initial) ? ' is-away' : ''}`}>
-      {waiting ? <Readout hidden keyText={prompt} value="" />
-        : <Readout hidden keyText={points.keys[index]} value={points.values[index]} tone={tone} side={points.side?.map((s) => ({ label: s.label, value: s.values[index] }))} />}
+      {waiting ? <Readout hidden keyText={prompt} value="" steps={steps} />
+        : <Readout hidden keyText={points.keys[index]} value={points.values[index]} tone={tone} unit={points.units?.[index] ?? points.unit} side={points.side?.map(({ values: v, ...s }) => ({ ...s, value: v[index], after: Array.isArray(s.after) ? s.after[index] : s.after }))} steps={steps} />}
       <p className="sr-only" aria-live="polite">{settled}</p>
       <div className="scrub-area" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(e) => end(e, false)} onPointerCancel={(e) => end(e, true)} onPointerLeave={onPointerLeave}>
+        {/* The axis title belongs to the instrument: one focus outline takes in both (scrubber.css). */}
+        {title}
         {/* A focus stop only once the island runs (the frame measured): the static page's slider ignored every key
             (round 5 review). */}
         <div ref={plot} className="viz-plot scrub-plot" role="slider" tabIndex={width ? 0 : -1} aria-label={label}
@@ -260,18 +279,14 @@ export default function Scrubber({ points, initial, home, detents = [], label, m
               <span className="scrub-detents" aria-hidden="true">
                 {detents.map((d) => <i key={d} className={`${flash === d ? 'is-flash' : ''}${d === index ? ' is-on' : ''}`.trim() || undefined} style={{ left: `${(points.x[d] * 100).toFixed(3)}%` }} />)}
               </span>
+              {/* Where the reader is: an open ink ring on the axis under the mark the readout names (never orange). */}
+              <span className="scrub-foot" style={{ left: pos }} aria-hidden="true" />
             </>
           ) : (
             waiting ? null : <span className="scrub-ring" style={{ left: pos, top: `${((y ?? 0.5) * 100).toFixed(3)}%` }} aria-hidden="true" />
           )}
         </div>
         {axis}
-        {mode === 'needle' ? (
-          <div className="scrub-crown-row" aria-hidden="true">
-            <span className="scrub-crown" style={{ left: pos }} />
-            <span className={`scrub-hint${hintLeft ? ' is-left' : ''}`} style={{ left: pos }}>‹ drag ›</span>
-          </div>
-        ) : null}
       </div>
     </div>
   );

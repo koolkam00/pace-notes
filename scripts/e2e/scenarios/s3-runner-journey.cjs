@@ -34,7 +34,9 @@ function reportQuery(out) {
     const profiles = L.decodeShard(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, L.shardPath(shard))))), lookup.editions);
     for (let position = 0; position < profiles.length; position++) {
       const own = profiles[position].results.filter(result => result.confirmed || profiles[position].results.length === 1);
-      if (!own.length || own.length > 3 || !own.some(result => result.distance === 'marathon' && result.status === '0')) continue;
+      // Two or three races of the runner's own (December 22, 2026: one alone opens by itself with no chips to edit, so
+      // its record ID would be on no control the harvest below reads).
+      if (own.length < 2 || own.length > 3 || !own.some(result => result.distance === 'marathon' && result.status === '0')) continue;
       const words = L.searchWords(own[0].name);
       if (words.length < 2 || !words.every(word => /^[a-z]{3,}$/.test(word))) continue;
       const found = lookup.search(words.join(' '), 1, L.SEARCH_AUTO);
@@ -143,6 +145,9 @@ async function copyEditionJourney(h) {
   // One race report button, for the field the copies repeat; with the copies alone selected, none.
   const reports = await page.evaluate(() => ({ buttons: [...document.querySelectorAll('.rc-report button')].filter(b => b.textContent.includes('Make a race report')).length, title: document.querySelector('.rc-report h3')?.textContent || '' }));
   h.check('one race report button, for the eligible race only', reports.buttons === 1 && reports.title.startsWith(`${city} ${source}`) && !copies.some(copy => reports.title.includes(String(copy.year))), reports);
+  // December 19, 2026 (review round 1): once a reading is open the search and the profile fold to one line; Change
+  // opens them again.
+  await page.click('.runner-edit');
   await page.locator('#runner-profile .runner-race', { has: page.locator('strong', { hasText: `${city} ${source}` }) }).locator('input[type="checkbox"]').uncheck();
   await page.click('.runner-selection-actions .button-primary');
   await page.waitForSelector('.runner-analysis', { timeout: 30000 });
@@ -252,7 +257,14 @@ async function journey(h, blocklist) {
   const QUERY = reportQuery(h.out);
   const analysed = '#runner-profile .runner-race[data-offer="report"]:not(.is-possible)';
   const openProfile = async () => {
+    // December 19, 2026 (review round 1): a profile with one race of its own opens that race's reading at once, and an
+    // open reading folds the search and the profile to one line with Change. So the profile is waited for attached,
+    // Change is pressed where the fold is in place, and the view button is pressed only where there is one.
+    const unfold = async () => { if (await page.locator('.runner-edit').count()) { await page.click('.runner-edit'); await page.waitForTimeout(300); } };
+    // December 22, 2026: an open profile folds the form; New search brings it back, empty.
+    const fresh = async () => { if (await page.locator('.runner-new').count()) { await page.click('.runner-new'); await page.waitForTimeout(300); } };
     for (let match = 0; ; match++) {
+      await fresh();
       await page.waitForSelector('#runner-name:not([disabled])', { timeout: 30000 });
       await page.locator('#runner-name').fill('');
       await page.locator('#runner-name').pressSequentially(QUERY, { delay: 20 });
@@ -260,14 +272,16 @@ async function journey(h, blocklist) {
       await page.waitForSelector('.runner-matches li', { timeout: 30000 });
       if (match >= await page.locator('.runner-match').count()) throw new Error('no match of the chosen name has a race with its race report');
       await page.locator('.runner-match').nth(match).click();
-      await page.waitForSelector('.runner-profile', { timeout: 30000 });
+      await page.waitForSelector('.runner-profile', { timeout: 30000, state: 'attached' });
+      await page.waitForTimeout(600);
       if (await page.locator(analysed).count()) break;
     }
+    await unfold();
     // Up to three races, in the profile's order, with the first analysed one among them.
     const boxes = page.locator('.runner-races input[type="checkbox"]');
     for (let i = 0; i < Math.min(await boxes.count(), 3); i++) await boxes.nth(i).check();
     await page.locator(analysed).first().locator('input[type="checkbox"]').check();
-    await page.click('.runner-selection-actions .button-primary');
+    if (await page.locator('.runner-selection-actions .button-primary').count()) await page.click('.runner-selection-actions .button-primary');
     await page.waitForSelector('.runner-context', { timeout: 30000 });
     await page.waitForTimeout(1500);
     // A viewed selection folds to one quiet row (October 19, 2026); Edit opens its chips again, whose remove buttons
@@ -277,7 +291,7 @@ async function journey(h, blocklist) {
   const harvest = () => page.evaluate(() => {
     const text = ['#runner-profile', '.runner-selection', '.runner-context'].map(s => document.querySelector(s)?.innerText || '').join('\n');
     // The results fold to one row once a match is opened (round 5), so the opened group's own heading names it too.
-    const names = [...document.querySelectorAll('.runner-match strong, #runner-profile-title')].map(n => n.textContent.trim()).filter(Boolean).slice(0, 3);
+    const names = [...document.querySelectorAll('.runner-match strong, #runner-name-title')].map(n => n.textContent.trim()).filter(Boolean).slice(0, 3);
     // Record IDs no longer show in the view's visible copy (October 18, 2026): they are in each record's closed
     // disclosure, the selection's remove buttons (opened with Edit) and, where two races would read the same, a select
     // option.
@@ -406,12 +420,73 @@ async function journey(h, blocklist) {
   h.note(`recorded: ${recorded.join(', ')}; ${run.options.needles.length} of the runner's values searched for`);
 }
 
+/**
+ * Back and Forward on /runners (December 23, 2026): an opened result and an opened report each have an entry of their own
+ * on the same address, so Back goes from the report to the result to the list as it was, its race filter included, and
+ * Forward the other way; the page's own ways back land in the same places, and a reload keeps the view. The name and the
+ * lookup are made up (lookup-fixture.cjs), and neither the name nor the typed race reaches the address or PostHog.
+ */
+async function backAndForward(h, mobile) {
+  const { lookupFixture } = require('../lookup-fixture.cjs');
+  const made = lookupFixture(h.out), typed = made.race.toLowerCase();
+  const run = await h.run(mobile ? 'back and forward on a phone' : 'back and forward', { ...(mobile ? { mobile: true, viewport: { width: 390, height: 844 } } : {}), needles: [made.name, ...made.name.split(' '), typed] });
+  const page = await run.newPage();
+  let leaves = 0;
+  await page.route('**/data/runners/**', async route => {
+    const { pathname } = new URL(route.request().url()), body = made.answer(pathname);
+    if (/index\/\d/.test(pathname)) leaves++;
+    if (body) await route.fulfill({ status: 200, contentType: pathname.endsWith('.gz') ? 'application/gzip' : 'application/json', body }); else await route.fallback();
+  });
+  const view = () => page.evaluate(() => ({ at: location.pathname + location.search + location.hash, list: document.querySelectorAll('.runner-match').length, filter: document.querySelector('#runner-filter')?.value ?? null,
+    result: !!document.querySelector('.rc-hero'), report: !!document.querySelector('.rc-report .race-report-title') }));
+  const LIST = { at: '/runners', list: 0, filter: typed, result: false, report: false }, RESULT = { at: '/runners', list: 0, filter: null, result: true, report: false }, REPORT = { ...RESULT, result: false, report: true };
+  const lands = async (what, expected) => {
+    const seen = await waitFor(async () => JSON.stringify(await view()) === JSON.stringify(expected), 15000, 100);
+    h.check(`${what}${mobile ? ' (phone)' : ''}`, seen, await view());
+  };
+  await page.goto(SITE + '/runners', { waitUntil: 'load' });
+  await page.locator('#runner-name').fill(made.name);
+  await page.locator('#runner-name').press('Enter');
+  await page.waitForSelector('#runner-filter', { timeout: 30000 });
+  await page.locator('#runner-filter').fill(typed);
+  await waitFor(async () => (await view()).list < 25, 5000, 100);
+  LIST.list = (await view()).list;
+  h.check('the typed race shortens the list', LIST.list >= 1 && LIST.list < 25, LIST.list);
+  await page.locator('.runner-match').first().click();
+  await lands('a row opens its result, on the same address', RESULT);
+  const searched = leaves;
+  await page.goBack(); await lands('Back from a result: the filtered list', LIST);
+  h.check('the row that was opened is in focus', await page.evaluate(() => document.activeElement?.classList.contains('runner-match') ?? false));
+  await page.goForward(); await lands('Forward: the result', RESULT);
+  await page.locator('.rc-report button', { hasText: 'Make a race report' }).click();
+  await lands('the report opens on the same address', REPORT);
+  await page.goBack(); await lands('Back from the report: the result', RESULT);
+  await page.goBack(); await lands('Back again: the filtered list', LIST);
+  await page.goForward(); await lands('Forward: the result again', RESULT);
+  await page.goForward(); await lands('Forward: the report', REPORT);
+  await page.locator('.rc-report-back').click(); await lands('"Back to the analysis": the result', RESULT);
+  await page.locator('.runner-all').click(); await lands('"All matches": the filtered list', LIST);
+  h.check('no step searched again', leaves === searched, { before: searched, after: leaves });
+  await page.goForward(); await page.goForward(); await lands('Forward twice: the report', REPORT);
+  await page.reload({ waitUntil: 'load' }); await lands('a reload keeps the report', REPORT);
+  await page.goBack(); await lands('Back after a reload: the result', RESULT);
+  await page.goBack(); await lands('Back after a reload: the filtered list', LIST);
+  await page.locator('.runner-match').first().click(); await lands('the row opens again', RESULT);
+  await page.locator('.runner-new').click(); await lands('"New search": an empty page', { ...LIST, list: 0, filter: null });
+  await page.goBack(); await lands('Back from it: the result', RESULT);
+  await run.flush(page);
+  await run.close();
+  h.inspect.invariants(run);
+}
+
 module.exports = {
   id: 'S3',
-  title: 'Runner search journey: profile, its race report, handoff links, reload, Back and Forward; a copy-edition profile',
+  title: 'Runner search journey: profile, its race report, handoff links, reload, Back and Forward; Back and Forward over an opened result and report; a copy-edition profile',
   jobs: ({ quick }) => [
     { name: 'site rules alone', weight: 95, run: h => journey(h, false) },
     ...(quick ? [] : [{ name: 'with the project blocklist', weight: 95, run: h => journey(h, true) }]),
+    { name: 'back and forward', weight: 30, run: h => backAndForward(h, false) },
+    ...(quick ? [] : [{ name: 'back and forward on a phone', weight: 30, run: h => backAndForward(h, true) }]),
     { name: 'copy editions', weight: 30, run: copyEditionJourney },
   ],
 };

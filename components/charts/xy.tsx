@@ -6,20 +6,22 @@
 import type { ReactNode } from 'react';
 import type { Axis, Band, ColumnsSpec, HistogramSpec, LinesSpec, MultiplesSpec, Ref, RidgelineSpec, ScatterSpec, StripSpec } from '@/lib/charts/spec';
 import {
-  Notes, T, Txt, W, XTicks, YGrid, axisTicks, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, type Ctx,
+  Notes, T, Txt, clearOfLines, roomRight, isWide, plotHeight, widthOf, XTicks, YGrid, axisTicks, yLabelBoxes, fillOf, gutterFor, r1, relax, scale, strokeOf, textTone, tickText, tw, valueText, xTickLayout, figureText, refText, type Ctx,
 } from './kit';
+import { fmt } from '@/lib/charts/fmt';
 import type { Drawn } from './rows';
+import { PRINTED_MAX, mainSeries } from '@/lib/charts/walk';
 
 const path = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${r1(x)} ${r1(y)}`).join('');
 
 /** The plot box of an x–y form: the value labels sit inside it, the x ticks (and title) under it. */
-function box(height: number, x: Axis, rightGutter = 0) {
+function box(W: number, height: number, x: Axis, rightGutter = 0) {
   const top = 22;
   const bottom = height - 26 - (x.title ? 20 : 0);
   return { top, bottom, left: 0, right: W - rightGutter };
 }
 
-function XTitle({ a, y }: { a: Axis; y: number }) {
+function XTitle({ a, y, w: W }: { a: Axis; y: number; w: number }) {
   return a.title ? <Txt x={W / 2} y={y} cls="cx-tick is-quiet" anchor="middle">{a.title}</Txt> : null;
 }
 
@@ -52,7 +54,6 @@ function Bands({ bands, xs, ys, b }: { bands?: Band[]; xs: (v: number) => number
 
 function Refs({ refs, xs, ys, b, ctx }: { refs?: Ref[]; xs: (v: number) => number; ys: (v: number) => number; b: ReturnType<typeof box>; ctx: Ctx }) {
   if (!refs?.length) return null;
-  void ctx;
   return (
     <g>
       {refs.map((ref, i) => {
@@ -64,7 +65,7 @@ function Refs({ refs, xs, ys, b, ctx }: { refs?: Ref[]; xs: (v: number) => numbe
             <g key={i}>
               {/* The line starts a few units under its label's baseline, clear of descenders. */}
               <line className={cls} x1={r1(x)} x2={r1(x)} y1={ref.label ? b.top : b.top - 4} y2={b.bottom} />
-              {ref.label ? <Txt x={anchor === 'end' ? x - 4 : anchor === 'start' ? x + 4 : x} y={b.top - 8} cls={`cx-tick ${ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor={anchor}>{ref.label}</Txt> : null}
+              {ref.label ? <Txt x={anchor === 'end' ? x - 4 : anchor === 'start' ? x + 4 : x} y={b.top - 8} cls={`cx-tick ${ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor={anchor}>{refText(ref, ctx)}</Txt> : null}
             </g>
           );
         }
@@ -72,7 +73,7 @@ function Refs({ refs, xs, ys, b, ctx }: { refs?: Ref[]; xs: (v: number) => numbe
         return (
           <g key={i}>
             <line className={cls} x1={b.left} x2={b.right} y1={r1(y)} y2={r1(y)} />
-            {ref.label ? <Txt x={b.right} y={y - 8} cls={`cx-tick ${ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor="end" halo>{ref.label}</Txt> : null}
+            {ref.label ? <Txt x={b.right} y={y - 8} cls={`cx-tick ${ref.tone === 'signal' ? 'is-signal' : 'is-strong'}`} anchor="end" halo>{refText(ref, ctx)}</Txt> : null}
           </g>
         );
       })}
@@ -81,19 +82,36 @@ function Refs({ refs, xs, ys, b, ctx }: { refs?: Ref[]; xs: (v: number) => numbe
 }
 
 export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
-  const height = ctx.fit ?? s.height ?? 300;
+  const W = widthOf(ctx);
+  const height = plotHeight(ctx, s.height ?? 300);
   const ends = s.series.filter((se) => (se.labelAt ?? 'end') === 'end');
+  // A note under an end name is that name's second line: it takes the name's left edge and a line's height (chart 9).
+  const second = ends.map((se) => s.notes?.find((n) => n.under === se.label));
   const gutter = ends.length ? Math.min(130, Math.max(...ends.map((se) => tw(se.label, T.label, 'i600'))) + 10) : 6;
-  const b = box(height, s.x, gutter);
-  const xs = scale(s.x.min, s.x.max, b.left + 2, b.right);
-  const ys = s.y.invert ? scale(s.y.min, s.y.max, b.top + 8, b.bottom) : scale(s.y.min, s.y.max, b.bottom, b.top + 8);
   const yt = axisTicks(s.y, ctx, 4), xt = axisTicks(s.x, ctx, 5);
+  const b = { ...box(W, height, s.x, gutter), left: 0 };
+  // On the page the plot starts at its top gridline or its highest point, whichever is higher, as a histogram's does:
+  // the drawing's own room over the lines read as an empty band under the axis title (chart 9, December 22, 2026).
+  const peak = Math.max(...yt, ...s.series.flatMap((se) => se.points.map((q) => q[1])), ...(s.refs ?? []).filter((rf) => rf.axis === 'y').map((rf) => rf.value));
+  const yMax = ctx.page && !s.y.invert ? Math.min(s.y.max, peak) : s.y.max;
+  const level = [...yt, ...(s.refs ?? []).filter((rf) => rf.axis === 'y').map((rf) => rf.value)];
+  if (ctx.page && !s.y.invert) b.top = pageTop(b.top, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8), level);
+  const ys = s.y.invert ? scale(s.y.min, s.y.max, b.top + 8, b.bottom) : scale(s.y.min, yMax, b.bottom, b.top + 8);
+  // On a share card the value labels stand in a gutter left of the plot, clear of every line and note (December 22, 2026:
+  // "0%" and "same start" sat on the lines of chart 9); on the page they stay on their gridlines' left ends, and take the
+  // gutter where a line would run through one (December 23, 2026: "−10%" on chart 65).
+  const at0 = scale(s.x.min, s.x.max, 2, b.right), labels0 = yLabelBoxes(s.y, yt, ys, 0, ctx, s.y.title);
+  const struck = s.series.some((se) => se.points.some(([x, y], i) => i > 0 && labels0.some((l) => crosses([at0(se.points[i - 1][0]), ys(se.points[i - 1][1])], [at0(x), ys(y)], l))));
+  const gut = !ctx.page || struck ? gutterFor(s.y, yt, ctx) : 0;
+  b.left = gut;
+  b.right = roomRight(s.notes, ctx, b.left + 2, b.right, (n) => (n.x === undefined ? null : (n.x - s.x.min) / (s.x.max - s.x.min)));
+  const xs = scale(s.x.min, s.x.max, b.left + 2, b.right);
   const order = [...s.series].sort((a, c) => rank(a.tone) - rank(c.tone));
-  const endY = relax(ends.map((se) => ys(se.points[se.points.length - 1][1])), 17, b.top, b.bottom);
+  const endY = relax(ends.map((se) => ys(se.points[se.points.length - 1][1])), second.some(Boolean) ? 38 : 17, b.top, b.bottom - (second.some(Boolean) ? 17 : 0));
   const node = (
     <g>
       <Bands bands={s.bands} xs={xs} ys={ys} b={b} />
-      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={s.y.title} />
+      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={s.y.title} gutter={gut} />
       <Refs refs={s.refs} xs={xs} ys={ys} b={b} ctx={ctx} />
       {order.map((se) => {
         const pts = se.points.map(([x, y]) => [xs(x), ys(y)] as [number, number]);
@@ -107,76 +125,127 @@ export function Lines(s: LinesSpec, ctx: Ctx): Drawn {
         );
       })}
       {ends.map((se, i) => {
-        const last = se.points[se.points.length - 1];
-        return <Txt key={se.label} x={b.right + 6} y={endY[i] + 5} cls={`cx-label is-end ${textTone(se.tone)}`}>{se.label}</Txt>;
-        void last;
+        const n = second[i];
+        return (
+          <g key={se.label}>
+            <Txt x={b.right + 6} y={endY[i] + 5} cls={`cx-label is-end ${textTone(se.tone)}`}>{se.label}</Txt>
+            {n ? <Txt x={b.right + 6} y={endY[i] + 22} cls={`cx-note${n.tone === 'signal' ? ' is-signal' : n.tone === 'quiet' ? ' is-quiet' : ''}`}>{n.value !== undefined && n.fmt ? n.text.replace('{v}', fmt(n.value, n.fmt, ctx.units)) : n.text}</Txt> : null}
+          </g>
+        );
       })}
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
-      <XTitle a={s.x} y={height - 4} />
-      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} />
+      <XTitle a={s.x} y={height - 4} w={W} />
+      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} avoid={gut ? undefined : yLabelBoxes(s.y, yt, ys, b.left, ctx, s.y.title)} rules={level.map(ys)} />
     </g>
   );
-  return { height, node };
+  const main = mainSeries(s);
+  return { height, node, marks: main.points.map(([x, y]) => ({ x: xs(x), y: b.bottom, from: ys(y) })) };
+}
+
+/** Whether a line from p to q runs through a label's box (or within 2 units of it). */
+function crosses(p: [number, number], q: [number, number], l: { x0: number; x1: number; y0: number; y1: number }): boolean {
+  const steps = 24;
+  for (let i = 0; i <= steps; i++) {
+    const x = p[0] + ((q[0] - p[0]) * i) / steps, y = p[1] + ((q[1] - p[1]) * i) / steps;
+    if (x >= l.x0 && x <= l.x1 + 2 && y >= l.y0 - 1 && y <= l.y1 + 2) return true;
+  }
+  return false;
+}
+
+/**
+ * The top margin of a value plot on the page: `base`, grown until every note set over a mark keeps its text inside the
+ * canvas (a note's first line is about 12 units tall over its baseline).
+ */
+function pageTop(base: number, notes: { y?: number; dy?: number; text: string }[] | undefined, ysAt: (top: number) => (v: number) => number, level: number[] = []): number {
+  let top = base;
+  for (let pass = 0; pass < 4; pass++) {
+    const ys = ysAt(top);
+    const lowest = Math.min(Infinity, ...(notes ?? []).filter((n) => n.y !== undefined).map((n) => clearOfLines(ys(n.y!) + (n.dy ?? -10), n.dy ?? -10, n.text.split('\n').length, level.map(ys)) - 12));
+    if (lowest >= 1) break;
+    top += Math.ceil(1 - lowest);
+  }
+  return top;
 }
 
 const rank = (t: string) => (t === 'signal' ? 3 : t === 'ink' ? 2 : t === 'ink2' ? 1 : 0);
 
 export function Histogram(s: HistogramSpec, ctx: Ctx): Drawn {
-  const height = ctx.fit ?? s.height ?? 280;
-  const yMax = Math.max(s.y.max, ...s.bins.map((bin) => bin.v));
-  const yt = axisTicks({ ...s.y, max: yMax }, ctx, 3), xt = axisTicks(s.x, ctx, 5);
+  const W = widthOf(ctx);
+  const height = plotHeight(ctx, s.height ?? 280);
+  const tallest = Math.max(...s.bins.map((bin) => bin.v));
+  const full = Math.max(s.y.max, tallest);
+  const yt = axisTicks({ ...s.y, max: full }, ctx, 3), xt = axisTicks(s.x, ctx, 5);
+  // On the page the plot starts at its top gridline (the axis title sits right over it): the domain ends at the top
+  // tick when every bar fits under it, and the top margin is only what a label over the plot needs.
+  const yMax = ctx.page && yt.length && tallest <= yt[yt.length - 1] ? yt[yt.length - 1] : full;
   const gut = gutterFor(s.y, yt, ctx);
-  const b = { ...box(height, s.x), left: gut };
+  const b = { ...box(W, height, s.x), left: gut };
+  if (ctx.page) b.top = pageTop(s.refs?.some((rf) => rf.axis === 'x' && rf.label) ? 22 : 4, s.notes, (top) => scale(s.y.min, yMax, b.bottom, top + 8), yt);
+  b.right = roomRight(s.notes, ctx, b.left, b.right, (n) => (n.x === undefined ? null : (n.x - s.x.min) / (s.x.max - s.x.min)));
   const xs = scale(s.x.min, s.x.max, b.left, b.right);
   const ys = scale(s.y.min, yMax, b.bottom, b.top + 8);
-  const gap = (xs(s.bins[0].x1) - xs(s.bins[0].x0)) > 5 ? 0.8 : 0;
+  // Two units between bars on the page, where a bar has the width for it; the card keeps its hairline.
+  const slot = xs(s.bins[0].x1) - xs(s.bins[0].x0);
+  const gap = ctx.page && slot >= 8 ? 2 : slot > 5 ? 0.8 : 0;
   const node = (
     <g>
       <Bands bands={s.bands} xs={xs} ys={ys} b={b} />
-      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={s.y.title} gutter={gut} />
+      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={ctx.bare ? undefined : s.y.title} gutter={gut} />
       {s.bins.map((bin, i) => {
         const x0 = xs(bin.x0) + gap / 2, x1 = xs(bin.x1) - gap / 2, y = ys(bin.v);
         return <rect key={i} className={fillOf(bin.tone)} x={r1(x0)} y={r1(y)} width={r1(Math.max(0.6, x1 - x0))} height={r1(Math.max(0, b.bottom - y))} />;
       })}
-      {s.overlay ? <path className={`cx-line ${strokeOf(s.overlay.tone ?? 'ink')} is-dash`} d={path(s.overlay.points.map(([x, y]) => [xs(x), ys(y)]))} /> : null}
+      {s.overlay ? <path className={`cx-line ${strokeOf(s.overlay.tone ?? 'ink')} ${s.overlay.solid ? 'is-thin' : 'is-dash'}`} d={path(s.overlay.points.map(([x, y]) => [xs(x), ys(y)]))} /> : null}
       <Refs refs={s.refs} xs={xs} ys={ys} b={b} ctx={ctx} />
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
-      <XTitle a={s.x} y={height - 4} />
-      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} />
+      <XTitle a={s.x} y={height - 4} w={W} />
+      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} rules={yt.map(ys)} card />
     </g>
   );
-  return { height, node };
+  return { height, node, marks: s.bins.map((bin) => ({ x: (xs(bin.x0) + xs(bin.x1)) / 2, y: b.bottom })) };
 }
 
 export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
-  const height = ctx.fit ?? s.height ?? 280;
+  const W = widthOf(ctx);
+  const height = plotHeight(ctx, s.height ?? 280);
   const n = s.cols.length;
-  const [y0, y1] = [Math.min(s.y.min, ...s.cols.map((c) => c.value)), Math.max(s.y.max, ...s.cols.map((c) => c.value))];
-  const yt = axisTicks({ ...s.y, min: y0, max: y1 }, ctx, 3);
+  const tallest = Math.max(...s.cols.map((c) => c.value));
+  const [y0, full] = [Math.min(s.y.min, ...s.cols.map((c) => c.value)), Math.max(s.y.max, tallest)];
+  const yt = axisTicks({ ...s.y, min: y0, max: full }, ctx, 3);
+  // On the page the plot starts at its top gridline, as a histogram's does.
+  const y1 = ctx.page && yt.length && tallest <= yt[yt.length - 1] ? yt[yt.length - 1] : full;
   const gut = gutterFor(s.y, yt, ctx);
-  const b = { top: 22, bottom: height - 26, left: gut, right: W };
+  const b = { top: ctx.page && n <= PRINTED_MAX ? 34 : ctx.page && !s.ref?.label ? 12 : 22, bottom: height - 26, left: gut, right: W };
   const slot = (b.right - b.left) / n;
   const bw = Math.max(2, slot * (n > 24 ? 0.78 : 0.66));
   const cx = (i: number) => b.left + slot * (i + 0.5);
   const ys = scale(y0, y1, b.bottom, b.top + 10);
-  const show = s.values ?? 'toned';
-  const labels = xTickLayout(s.cols.map((_, i) => i), cx, (i) => s.cols[i].label, b.left, b.right);
+  // Six columns or fewer on the page print every value, large: there is no readout to say them (lib/charts/walk.ts).
+  const few = !!ctx.page && n <= PRINTED_MAX;
+  const show = few ? 'all' : s.values ?? 'toned';
+  const size = few ? (n <= 3 ? 34 : isWide(ctx) ? 28 : 21) : T.value;
+  // A note standing on a column with words of its own for the value ("under 0.1%", where the value rounds to 0%) is what
+  // that column prints; both together overprinted.
+  const said = (i: number) => (few ? s.notes?.find((nt) => nt.x === i && nt.y === s.cols[i].value && nt.value !== undefined && nt.value !== s.cols[i].value) : undefined);
+  const notes = few ? s.notes?.filter((nt) => !s.cols.some((c, i) => c.value === nt.value || said(i) === nt)) : s.notes;
+  const labels = xTickLayout(s.cols.map((_, i) => i), cx, (i) => s.cols[i].label, b.left, b.right, !ctx.page);
   const zero = ys(Math.max(s.y.min, 0));
   const node = (
     <g>
-      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={s.y.title} gutter={gut} />
+      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={ctx.bare ? undefined : s.y.title} gutter={gut} />
       {s.cols.map((c, i) => {
         const y = ys(c.value);
         const tone = c.tone ?? 'quiet';
-        const text = valueText(c.value, s.fmt, ctx);
+        const own = said(i);
+        const text = own ? own.text.replace('{v}', fmt(own.value!, own.fmt ?? s.fmt, ctx.units)) : valueText(c.value, s.fmt, ctx);
         // A value prints over its column only when it fits two slots, so it never sits on a neighbour's label.
-        const print = (show === 'all' || (show === 'toned' && c.tone && c.tone !== 'quiet')) && tw(text, T.value, 'i600') <= slot * 2 - 4;
+        const print = (show === 'all' || (show === 'toned' && c.tone && c.tone !== 'quiet')) && (few || tw(text, T.value, 'i600') <= slot * 2 - 4);
         return (
           <g key={`${c.label}-${i}`}>
-            <rect className={fillOf(tone)} x={r1(cx(i) - bw / 2)} y={r1(Math.min(y, zero))} width={r1(bw)} height={r1(Math.max(0.8, Math.abs(zero - y)))} rx={bw > 8 ? 1.5 : 0} />
-            {print ? <Txt x={cx(i)} y={c.value >= 0 ? y - 6 : y + 17} cls={`cx-value ${textTone(tone)}`} anchor="middle" halo>{text}</Txt> : null}
+            <rect className={fillOf(tone)} x={r1(cx(i) - bw / 2)} y={r1(Math.min(y, zero))} width={r1(bw)} height={r1(Math.max(0.8, Math.abs(zero - y)))} rx={bw > 8 && !ctx.page ? 1.5 : 0} />
+            {print ? <Txt x={cx(i)} y={c.value >= 0 ? y - (few ? 9 : 6) : y + (few ? size + 2 : 17)} size={few ? (own ? Math.min(size, 20) : size) : undefined} cls={few ? `cx-figure ${textTone(tone === 'quiet' ? undefined : tone)}` : `cx-value ${textTone(tone)}`} anchor="middle" halo>{few ? figureText(text, size) : text}</Txt> : null}
           </g>
         );
       })}
@@ -185,21 +254,23 @@ export function Columns(s: ColumnsSpec, ctx: Ctx): Drawn {
       <g className="cx-xticks">
         {labels.map((t) => <Txt key={t.v} x={t.tx} y={b.bottom + 20} cls={`cx-tick ${s.cols[t.v].tone === 'signal' ? 'is-signal' : ''}`} anchor={t.anchor}>{t.t}</Txt>)}
       </g>
-      <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.x === undefined || nt.y === undefined ? null : [cx(nt.x), ys(nt.y)])} />
+      <Notes notes={notes} ctx={ctx} px={(nt) => (nt.x === undefined || nt.y === undefined ? null : [cx(nt.x), ys(nt.y)])} />
     </g>
   );
-  return { height, node };
+  return { height, node, marks: s.cols.map((_, i) => ({ x: cx(i), y: b.bottom })) };
 }
 
 type Box = { x0: number; y0: number; x1: number; y1: number };
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 export function Scatter(s: ScatterSpec, ctx: Ctx): Drawn {
-  const height = ctx.fit ?? s.height ?? 320;
-  const b = box(height, s.x);
+  const W = widthOf(ctx);
+  const height = plotHeight(ctx, s.height ?? 320);
+  const yt = axisTicks(s.y, ctx, 4), xt = axisTicks(s.x, ctx, 5);
+  const gut = ctx.page ? 0 : gutterFor(s.y, yt, ctx); // as in Lines
+  const b = { ...box(W, height, s.x), left: gut };
   const xs = scale(s.x.min, s.x.max, b.left + 4, b.right - 4);
   const ys = scale(s.y.min, s.y.max, b.bottom - 4, b.top + 10);
-  const yt = axisTicks(s.y, ctx, 4), xt = axisTicks(s.x, ctx, 5);
   const order = s.points.map((p, i) => ({ p, i })).sort((a, c) => rank(a.p.tone ?? 'quiet') - rank(c.p.tone ?? 'quiet'));
   // Labels: the first free spot of right, left, above, below; skipped when none is free.
   const placed: Box[] = s.points.map((p) => { const x = xs(p.x), y = ys(p.y), r = p.r ?? 3.5; return { x0: x - r, y0: y - r, x1: x + r, y1: y + r }; });
@@ -219,15 +290,17 @@ export function Scatter(s: ScatterSpec, ctx: Ctx): Drawn {
   }
   const node = (
     <g>
-      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={s.y.title} />
+      <YGrid a={s.y} ticks={yt} at={ys} left={b.left} right={b.right} ctx={ctx} title={s.y.title} gutter={gut} />
       <Refs refs={s.refs} xs={xs} ys={ys} b={b} ctx={ctx} />
       {s.fit ? <line className="cx-fit" x1={r1(xs(s.fit.x0))} y1={r1(ys(s.fit.y0))} x2={r1(xs(s.fit.x1))} y2={r1(ys(s.fit.y1))} /> : null}
+      {/* The line's name over its upper end, clear of the last dots; a share card has no room clear of them. */}
+      {ctx.page && s.fit?.label ? <Txt x={xs(s.fit.x1)} y={ys(s.fit.y1) - 8} cls="cx-tick is-quiet" anchor="end" halo>{s.fit.label}</Txt> : null}
       {order.map(({ p, i }) => <circle key={i} className={`cx-dot ${fillOf(p.tone)}`} cx={r1(xs(p.x))} cy={r1(ys(p.y))} r={p.r ?? 3.5} />)}
       {labels.map((l) => <Txt key={l.t} x={l.x} y={l.y} cls={`cx-tick is-label ${textTone(l.tone as never)}`} anchor={l.anchor} halo>{l.t}</Txt>)}
       <line className="cx-axis" x1={b.left} x2={b.right} y1={b.bottom} y2={b.bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={b.bottom} left={b.left} right={b.right} ctx={ctx} />
-      <XTitle a={s.x} y={height - 4} />
-      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} />
+      <XTitle a={s.x} y={height - 4} w={W} />
+      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined || n.y === undefined ? null : [xs(n.x), ys(n.y)])} avoid={gut ? undefined : yLabelBoxes(s.y, yt, ys, b.left, ctx, s.y.title)} rules={[...yt, ...(s.refs ?? []).filter((rf) => rf.axis === 'y').map((rf) => rf.value)].map(ys)} />
     </g>
   );
   return { height, node };
@@ -253,6 +326,7 @@ function swarm(xs: number[], r: number): number[] {
 }
 
 export function Strip(s: StripSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const many = s.groups.length > 1;
   const xt = axisTicks(s.x, ctx, 5);
   const titleH = s.x.title ? 20 : 0;
@@ -261,31 +335,42 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
   const labelRows = many ? 0 : labelled.length;
   const head = labelRows * 18 + (labelRows ? 6 : 0);
   // The dot radius shrinks (to 2.5) until every swarm fits the frame.
-  const avail = (ctx.fit ?? s.height ?? 300) - 28 - titleH - head - 8;
-  let r = s.r ?? 4.5, rows: { g: StripSpec['groups'][number]; offs: number[]; lo: number; hi: number }[] = [];
+  const avail = plotHeight(ctx, s.height ?? 300) - 28 - titleH - head - 8;
+  let r = (s.r ?? 4.5) * (isWide(ctx) ? 1.5 : 1), rows: { g: StripSpec['groups'][number]; offs: number[]; lo: number; hi: number }[] = [];
+  // A mean marked at its place on the axis (a note with `mark`) is named under its row.
+  const footOf = (i: number) => (s.notes?.some((n) => n.mark && (n.row ?? 0) === i) ? 20 : 0);
   const layout = () => {
     const xs = scale(s.x.min, s.x.max, r + 2, W - r - 2);
     rows = s.groups.map((g) => {
       const offs = swarm(g.dots.map((d) => xs(d.v)), r);
       return { g, offs, lo: Math.min(0, ...offs) - r, hi: Math.max(0, ...offs) + r };
     });
-    return rows.reduce((h, row) => h + (many ? 20 : 0) + (row.hi - row.lo) + 12, 0);
+    return rows.reduce((h, row, i) => h + (many ? 20 : 0) + (row.hi - row.lo) + 12 + footOf(i), 0);
   };
   let need = layout();
   while (need > avail && r > 2.5) { r = Math.max(2.5, r - 0.25); need = layout(); }
   const xs = scale(s.x.min, s.x.max, r + 2, W - r - 2);
   // In a fixed frame a single swarm sits midway between its labels and the axis (the leaders grow to reach it).
+  // Rows of dots share a taller frame's spare height evenly, so they never crowd into its top half.
+  const between = ctx.fit && many ? Math.max(0, ctx.fit - 28 - titleH - (4 + head) - need) / rows.length : 0;
   const spare = ctx.fit && !many ? Math.max(0, ctx.fit - 28 - titleH - (4 + head) - need) : 0;
   // A note set above the first swarm needs room over it, which a page (no spare height) does not otherwise give.
   const lo0 = rows[0]?.lo ?? 0;
-  const lift = Math.max(0, ...(s.notes ?? []).filter((n) => (n.row ?? 0) === 0 && (n.dy ?? -10) < 0)
+  const lift = Math.max(0, ...(s.notes ?? []).filter((n) => !n.mark && (n.row ?? 0) === 0 && (n.dy ?? -10) < 0)
     .map((n) => 0.75 * T.note + 2 - (n.dy ?? -10) + lo0 - 4 - head));
-  let y = 4 + head + Math.max(lift, spare / 2);
-  const laid = rows.map((row) => {
-    const top = y;
-    const centre = y + (many ? 20 : 0) - row.lo + 2;
-    y += (many ? 20 : 0) + (row.hi - row.lo) + 12;
-    return { ...row, centre, top };
+  // On the page a named reference line's name stands clear over the first swarm, and a note under a swarm over the axis.
+  const over = ctx.page && !head && s.refs?.some((rf) => rf.label) ? 26 : 0;
+  const below = (i: number, hi: number) => (ctx.page ? Math.max(0, ...(s.notes ?? []).filter((n) => (n.row ?? 0) === i && (n.dy ?? -10) > hi).map((n) => (n.dy ?? 0) - hi - 4)) : 0);
+  let y = 4 + head + Math.max(lift, over, spare / 2);
+  // Under a group's name, a note set over a flat swarm (small dots in a short frame, as on a share card) would run
+  // into the name, so the swarm drops by what the note lacks.
+  const under = (i: number, lo: number) => (many ? Math.max(0, ...(s.notes ?? []).filter((n) => !n.mark && (n.row ?? 0) === i && (n.dy ?? -10) < 0)
+    .map((n) => 0.75 * T.note - (n.dy ?? -10) + lo - 4)) : 0);
+  const laid = rows.map((row, i) => {
+    const top = y, pad = under(i, row.lo);
+    const centre = y + between / 2 + (many ? 20 : 0) + pad - row.lo + 2;
+    y += between + (many ? 20 : 0) + pad + (row.hi - row.lo) + 12 + footOf(i) + below(i, row.hi);
+    return { ...row, centre, top: top + between / 2 };
   });
   const bottom = Math.max(y, ctx.fit ? ctx.fit - 28 - titleH : 0);
   const height = bottom + 28 + titleH;
@@ -298,6 +383,8 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
       {laid.map(({ g, offs, centre, top }) => (
         <g key={g.label}>
           {/* A ref line passes behind the group heading, which knocks it out. */}
+          {/* On a share card the name stands on a patch of the ground, so no gridline runs up to its letters. */}
+          {many && !ctx.page ? <rect className="cx-ground" x={0} y={r1(top)} width={r1(tw(g.label, T.label, 'i600') + 8)} height={20} /> : null}
           {many ? <Txt x={0} y={top + 14} cls="cx-label is-strong" halo={!!s.refs?.length}>{g.label}</Txt> : null}
           {g.dots.map((d, k) => ({ d, k })).sort((a, c) => rank(a.d.tone ?? 'quiet') - rank(c.d.tone ?? 'quiet')).map(({ d, k }) => (
             <circle key={k} className={`cx-dot ${fillOf(d.tone)}`} cx={r1(xs(d.v))} cy={r1(centre + offs[k])} r={r1(r)} />
@@ -319,14 +406,19 @@ export function Strip(s: StripSpec, ctx: Ctx): Drawn {
       }) : null}
       <line className="cx-axis" x1={0} x2={W} y1={bottom} y2={bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={bottom} left={0} right={W} ctx={ctx} />
-      <XTitle a={s.x} y={height - 4} />
-      <Notes notes={s.notes} ctx={ctx} px={(n) => (n.x === undefined ? null : [xs(n.x), laid[n.row ?? 0]?.centre ?? 0])} />
+      <XTitle a={s.x} y={height - 4} w={W} />
+      {(s.notes ?? []).filter((n) => n.mark && n.x !== undefined).map((n, i) => {
+        const row = laid[n.row ?? 0], x = xs(n.x!), tone = n.tone === 'signal' ? 'signal' : 'ink';
+        return <line key={`m${i}`} className={`cx-mean ${strokeOf(tone)}`} x1={r1(x)} x2={r1(x)} y1={r1(row.centre + row.lo - 4)} y2={r1(row.centre + row.hi + 5)} />;
+      })}
+      <Notes notes={s.notes?.map((n) => (n.mark ? { ...n, dy: (laid[n.row ?? 0]?.hi ?? 0) + 19 } : n))} ctx={ctx} px={(n) => (n.x === undefined ? null : [xs(n.x), laid[n.row ?? 0]?.centre ?? 0])} />
     </g>
   );
   return { height, node };
 }
 
 export function Multiples(s: MultiplesSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const cols = s.cols;
   const gx = 12, gy = 14;
   const pw = (W - gx * (cols - 1)) / cols;
@@ -366,6 +458,7 @@ export function Multiples(s: MultiplesSpec, ctx: Ctx): Drawn {
 }
 
 export function Ridgeline(s: RidgelineSpec, ctx: Ctx): Drawn {
+  const W = widthOf(ctx);
   const n = s.rows.length;
   const over = s.overlap ?? 1.6;
   const natural = n <= 6 ? 40 : n <= 10 ? 30 : 22;
@@ -396,7 +489,7 @@ export function Ridgeline(s: RidgelineSpec, ctx: Ctx): Drawn {
       <Refs refs={s.refs} xs={xs} ys={() => 0} b={{ top: 8, bottom, left: lw, right: W }} ctx={ctx} />
       <line className="cx-axis" x1={lw} x2={W} y1={bottom} y2={bottom} />
       <XTicks a={s.x} ticks={xt} at={xs} y={bottom} left={lw} right={W} ctx={ctx} />
-      <XTitle a={s.x} y={height - 4} />
+      <XTitle a={s.x} y={height - 4} w={W} />
       <Notes notes={s.notes} ctx={ctx} px={(nt) => (nt.x === undefined ? null : [xs(nt.x), top + (nt.row ?? 0) * rh - rh])} />
     </g>
   );

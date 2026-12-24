@@ -61,8 +61,10 @@ async function chunkFails(h, name) {
   await page.goto(SITE + '/tools/pace-calculator', { waitUntil: 'load' });
   await type(page, page.getByLabel('Time', { exact: true }), '3:17:43');
   await page.waitForTimeout(800);
-  const status = await page.locator('.tool-workspace [role="status"], .tool-results').first().innerText().catch(() => '');
-  h.check('the tool still works', /\d:\d\d/.test(status), status.slice(0, 120));
+  // 2026-12-22 (review round 2): the tools open on their main field, so the first status line in the workspace is the
+  // field's own, empty while the time is good. The check reads the answer card, and now asks for the time just typed in it.
+  const answer = await page.locator('.tool-workspace .tool-answer').innerText().catch(() => '');
+  h.check('the tool still works', answer.includes('3:17:43') && /\d:\d\d\s*per (mile|km)/.test(answer), answer.slice(0, 120));
   await wiggle(page, 6);
   await page.locator('nav.main-nav a[href="/research"]').click();
   await page.waitForURL(url => new URL(url).pathname === '/research');

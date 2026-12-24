@@ -95,11 +95,15 @@ module.exports = function analyses({ json, eq, ok, core }) {
     p.forEach((v, i) => { if (v < p[fast]) fast = i; if (v > p[slow]) slow = i; });
     eq([n.values.fast_i, n.values.slow_i], [fast, slow], 'pattern.profile recounts the fastest and slowest 5K');
     eq(n.guard, p[fast] < even && even < p[slow] && fast < slow, 'pattern.profile: guard');
-    // In runner words: "25 seconds a mile fast early and *40 slow* late"; the figure is the late number.
-    const mi = (s) => Math.round(s * 1.609344);
-    if (n.guard) ok(shown(n, 'mi').includes(`${mi(even - p[fast])} seconds a mile fast`) && shown(n, 'mi').includes(`*${mi(p[slow] - even)} slow*`), 'pattern.profile: the miles headline names both gaps');
-    if (n.guard) ok(shown(n, 'km').includes(`${Math.round(even - p[fast])} seconds a kilometer fast`) && shown(n, 'km').includes(`*${Math.round(p[slow] - even)} slow*`), 'pattern.profile: the kilometres headline');
-    if (n.guard) eq([n.figure.value, n.figureKm.value], [String(mi(p[slow] - even)), String(Math.round(p[slow] - even))], 'pattern.profile: the figure is the late gap in both units');
+    // In runner words: "25 seconds a mile fast early and *41 slow* late"; the figure is the late number.
+    // 2026-12-23: each gap is the difference of the two paces as the page prints them (9:50/mi less 9:09/mi is 41). It was
+    // the raw gap rounded (40.4, said as 40), which disagreed with the two paces beside it.
+    const gap = (a, b, k) => Math.round(a * k) - Math.round(b * k);
+    const early = { mi: gap(even, p[fast], 1.609344), km: gap(even, p[fast], 1) }, late = { mi: gap(p[slow], even, 1.609344), km: gap(p[slow], even, 1) };
+    if (n.guard) ok(shown(n, 'mi').includes(`${early.mi} seconds a mile fast`) && shown(n, 'mi').includes(`*${late.mi} slow*`), 'pattern.profile: the miles headline names both gaps');
+    if (n.guard) ok(shown(n, 'km').includes(`${early.km} seconds a kilometer fast`) && shown(n, 'km').includes(`*${late.km} slow*`), 'pattern.profile: the kilometres headline');
+    if (n.guard) eq([n.figure.value, n.figureKm.value], [String(late.mi), String(late.km)], 'pattern.profile: the figure is the late gap in both units');
+    if (n.guard) eq([n.figure.sr, n.figureKm.sr], [`${late.mi} seconds a mile`, `${late.km} seconds a kilometer`], 'pattern.profile: the spoken figure');
   };
 
   const checkpointRows = () => json(`public/data/packs/ext_personalized_guide/tables/${guide.cities.find((c) => c.city === 'All courses').checkpoint_file}`).rows
@@ -131,7 +135,8 @@ module.exports = function analyses({ json, eq, ok, core }) {
     close(n.values.gap_s, total, 'sections.split recounts the gap', 1e-6);
     close(n.values.share, after / total, 'sections.split recounts the share after 20K', 1e-9);
     eq(n.guard, after / total > (KM - 20) / KM, 'sections.split: guard (more than its share of the distance)');
-    if (n.guard) ok(shown(n).includes(msOf(total)) && shown(n).includes(pct(after / total)), 'sections.split: the sentence names both');
+    // 2026-12-23: the H1 says who (just missing the goal) and the share; the gap itself is the page's dek (verify-ten-analyses).
+    if (n.guard) ok(shown(n).startsWith('Just missing 4:00: ') && shown(n).includes(pct(after / total)) && n.key.includes(msOf(total)), 'sections.split: the sentence names the share, the key the gap');
   };
 
   R['target.context'] = (n) => {
@@ -161,8 +166,13 @@ module.exports = function analyses({ json, eq, ok, core }) {
     // "The youngest and oldest" only on a U: the least slowing at a middle age, both ends a point or more above it.
     rows.sort((a, b) => parseInt(a.age, 10) - parseInt(b.age, 10));
     const u = rows.length >= 3 && lo !== rows[0] && lo !== rows[rows.length - 1] && rows[0].pooled - lo.pooled >= 1 && rows[rows.length - 1].pooled - lo.pooled >= 1;
-    // The finding alone (one clause, three lines on a phone); the pooled shape is the page's dek, from u_shape.
-    if (n.guard) ok(shown(n) === 'At the same finish time, age *barely mattered*.' && n.values.u_shape === (u ? 1 : 0), 'age.retention: the finding alone, and the pooled shape in values');
+    // 2026-12-24: the H1 states the recounted range near the goal. It said that age "barely mattered", which the pooled
+    // medians do not show (women's and men's move in opposite directions with age), so that claim may not come back. The
+    // pooled shape is the page's dek, from u_shape.
+    const whole = rows.map((r) => Math.round(r.same)), least = Math.min(...whole), most = Math.max(...whole);
+    const range = least === most ? `${least}` : `${least}–${most}`;
+    if (n.guard) ok(shown(n) === `Near ${hm(GOAL)}, every age group slowed *${range}%* over the second 20K.` && n.values.u_shape === (u ? 1 : 0), 'age.retention: the recounted range near the goal, and the pooled shape in values');
+    ok(!/barely mattered/i.test(shown(n).replace(/\*/g, '')), 'age.retention: the headline never says age barely mattered');
   };
 
   const courseRange = () => {
@@ -263,12 +273,17 @@ module.exports = function analyses({ json, eq, ok, core }) {
     const a = kick.recurrence.after_slowdown;
     eq([n.values.observed, n.values.expected], [a.observed, a.expected], 'kick.recurrence recounts');
     eq(n.guard, a.pairs >= 100 && a.observed > a.expected, 'kick.recurrence: guard');
-    ok(shown(n).includes(pct(a.observed)) && shown(n).includes(pct(a.expected)), 'kick.recurrence: the sentence names both');
+    // 2026-12-23: the comparison moved from the sentence ("34% typical") to the second grid's caption, which verify-ten-analyses
+    // reads on the page; the card's key keeps both.
+    ok(shown(n).includes(pct(a.observed)) && n.key.includes(pct(a.expected)), 'kick.recurrence: the sentence names the share, the key its comparison');
   };
   R['gains.final'] = (n) => {
     const g = allCourses().gains[String(GOAL)];
     close(n.values.share, g.values[2] / g.total, 'gains.final recounts the share');
-    eq(n.guard, g.n >= 100 && g.values[2] / g.total > (KM - 30) / KM && g.values[2] > g.values[1], 'gains.final: guard (more than its share of the distance, and more than the 20K before)');
+    // 2026-12-23: within 5% of each other the two stretches found "as much time" (6:21 against 6:18 read as "more").
+    const near = Math.abs(g.values[2] - g.values[1]) <= 0.05 * Math.max(g.values[2], g.values[1]);
+    eq(n.guard, g.n >= 100 && g.values[2] / g.total > (KM - 30) / KM && (near || g.values[2] > g.values[1]), 'gains.final: guard (more than its share of the distance, and as much as the 20K before, or more)');
+    if (n.guard) ok(shown(n).includes(near ? '*as much time after 30K* as' : '*more time after 30K* than'), 'gains.final: the sentence says as much, or more');
     if (n.guard) ok(!/\d+%/.test(shown(n)) && shown(n).includes('after 30K'), 'gains.final: the H1 gives the meaning, the receipt the share');
   };
 
@@ -296,9 +311,9 @@ module.exports = function analyses({ json, eq, ok, core }) {
     return [
       [A.kickBankFrom([band('More than 10% faster', -100, -20)]), 'How a fast first 5K finished, against the same pace.'],
       [A.kickSweetSpotFrom([{ lo: -3, n: 500, slowdown: 0.3, excess: 0, open_s: -10, after20_s: 0, finish_s: -20 }]), 'The best average finish went with a first 5K 2–3% faster than the pace that followed.'],
-      [A.downhillOpeningFrom([g('downhill', 'f', 300, 40), g('downhill', 's', 700, 20), g('other', 'f', 100, 40), g('other', 's', 900, 20)], bands), '30% of downhill-start finishes opened more than 5% fast; elsewhere 10%.'],
+      [A.downhillOpeningFrom([g('downhill', 'f', 300, 40), g('downhill', 's', 700, 20), g('other', 'f', 100, 40), g('other', 's', 900, 20)], bands), '30% of downhill-start finishes ran the first 5K more than 5% faster than the next 15K; elsewhere 10%.'],
       // Every band within a point: a null, said as one.
-      [A.downhillBandsFrom([g('downhill', 'f', 300, 40), g('downhill', 's', 700, 30), g('other', 'f', 300, 40.6), g('other', 's', 900, 30.4)], bands), 'Sustained slowdown by opening band, downhill-start courses against the rest.'],
+      [A.downhillBandsFrom([g('downhill', 'f', 300, 40), g('downhill', 's', 700, 30), g('other', 'f', 300, 40.6), g('other', 's', 900, 30.4)], bands), 'Sustained slowdown by first-5K pace: downhill starts and the rest.'],
       [A.patternFrom([300, 300, 300, 300, 300, 300, 300, 300, 300]), 'How finishes near 4:00 paced each 5K, against even 4:00 pace.'],
       [A.checkpointUnderFrom({ n: 500, elapsed: 170, finish: [0, 14000, 0] }, 0.6), 'On even 4:00 pace at 30K, 60% of finishes got under 4:00.'],
       [A.checkpointCushionFrom([{ elapsed: 170, n: 500, share: 0.4, median: 0 }]), 'At 30K, the share that got under 4:00, by split.'],

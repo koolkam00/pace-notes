@@ -1,10 +1,9 @@
 import AnalyticsPreference from '@/components/AnalyticsPreference';
-import InfoNext from '@/components/InfoNext';
 import type { AnalyticsEvents } from '@/lib/analytics-policy';
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata = pageMetadata({
-  title: 'Privacy & Analytics | Pace Notes',
+  title: 'Privacy | Pace Notes',
   description: 'How Pace Notes counts visits and records anonymous session replays, what it never records, such as runner names or what you type, and how to turn it off.',
   path: '/privacy',
 });
@@ -38,14 +37,14 @@ const MEASURED = [
 const Glyph = () => <span className="fold-glyph" aria-hidden="true" />;
 
 /**
- * Privacy & analytics (the redesign spec, sections 7.15, 6.7 and 00): four short facts, the visitor's switch, then the
+ * Privacy (the redesign spec, sections 7.15, 6.7 and 00): four short facts, the visitor's switch, then the
  * full account in folds: what is counted (the COUNTED list names every event, verify-analytics), what replays show,
  * what identifies a visitor and what does not, what stays on this device, and analysis requests.
  */
 export default function PrivacyPage() {
   return <article className="info-page">
     <header className="info-hero">
-      <h1 className="t-title">Privacy &amp; analytics</h1>
+      <h1 className="t-title">Privacy</h1>
       <p className="info-dek">How we measure use of the site, what we never record, and how to switch it off.</p>
     </header>
     <div className="info-body">
@@ -89,7 +88,7 @@ export default function PrivacyPage() {
           <summary><h2 className="fold-title">Runner searches, and what stays on this device</h2><Glyph /></summary>
           <div className="fold-body">
             <p>Runner lookup uses public race records. Comparison filters and tool inputs, such as a goal time or recorded splits, can appear in the page address, so they can be included when you share a link and in requests to the website host. Runner-name searches are kept out of the page address: the search text stays in this browser tab’s history, so Back and Forward return to your results. Filters and search text are removed from PostHog analytics events, and runner-search pages are never recorded.</p>
-            <p>If you open a page from a runner’s results, this tab notes only that fact in its session storage, so the pages you reach from there in this tab are not recorded either, even after a reload, until you open another part of the site. The site stores your miles or kilometers preference locally, and your analytics choice when you change it. When we test two designs of a page, this tab’s session storage keeps which one you were given, so the page stays the same while the tab is open; it holds nothing else, and goes away when the tab is closed. If a page’s files fail to load, the tab also notes the time it reloaded the page, so it does not keep reloading.</p>
+            <p>If you open a page from a runner’s results, this tab notes only that fact in its session storage, so the pages you reach from there in this tab are not recorded either, even after a reload, until you open another part of the site. The site stores your miles or kilometers preference locally, and your analytics choice when you change it. When you plan a race, the planner keeps the course and goal on this device, so the home page and the tools page can offer them back as “Your race”. They are never sent to us or to PostHog, the row is masked in replays, and Clear on that row removes them. When we test two designs of a page, this tab’s session storage keeps which one you were given, so the page stays the same while the tab is open; it holds nothing else, and goes away when the tab is closed. If a page’s files fail to load, the tab also notes the time it reloaded the page, so it does not keep reloading.</p>
             <p>The public marathon dataset is separate from visitor analytics. Searching for a runner does not identify you as that runner.</p>
           </div>
         </details>
@@ -100,7 +99,6 @@ export default function PrivacyPage() {
           </div>
         </details>
       </div>
-      <InfoNext />
     </div>
   </article>;
 }

@@ -6,7 +6,7 @@ const n = (v: number | string) => Number(v);
 /** The words of the charts_more Top 100 charts. */
 export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
   'women-median-matches-older-men': {
-    title: "Women's median, matched by men decades older",
+    title: 'Far older men match women’s median',
     takeaway: (v) => ({
       guard: n(v.eds) >= 10 && n(v.eds_m50_ahead) === n(v.eds) && n(v.min_lead50) > 0 && n(v.eds_m55_ahead) > 0 && n(v.eds_m55_ahead) < n(v.eds) && n(v.m55) < n(v.w30) && n(v.m60) > n(v.w30),
       headline: `The men's median at 50–54 was ahead of the women's at 30–34 in *all ${count(n(v.eds))} editions* compared; at 55–59, in ${count(n(v.eds_m55_ahead))}.`,
@@ -14,15 +14,15 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     }),
   },
   'boston-packed-front-long-back': {
-    title: "Boston's field: packed in front, long behind",
+    title: 'Boston: packed front, long back',
     takeaway: (v) => ({
       guard: n(v.boston_min) > n(v.next_max) && n(v.ratio) > 1.25 * n(v.typ) && n(v.ratio) > 1.25 * n(v.typ_ed) && n(v.other_eds) >= 20 && n(v.men_ratio) > 1.5 && n(v.women_ratio) > 1.5,
-      headline: `In the typical Boston edition, the 90th percentile finish trails the median *${ratio(n(v.ratio), 1)} as far* as the 10th leads it; elsewhere, ${ratio(n(v.typ_ed), 1)}.`,
+      headline: `In Boston, the 90th percentile finish trails the median *${ratio(n(v.ratio), 1)} as far* as the 10th leads it; elsewhere, ${ratio(n(v.typ_ed), 1)}.`,
       fallback: "How far each race's 10th and 90th percentile finishes sit from its median.",
     }),
   },
   'mornings-vary-by-year': {
-    title: 'Race mornings vary more by year than by race',
+    title: 'Mornings vary more by year than race',
     // November 4, 2026 (master-20261103b): one race's spread (7.0 °C) fell under the gap between typical mornings
     // (7.1 °C), so "each of" no longer holds; the count form has its own guard (most races wider, and more of the
     // variance within races than between them), and "each of" returns only under its original guard.
@@ -40,15 +40,17 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     title: 'Half of editions pace most like their own race',
     // The title while the guard fails (November 14, 2026: it fails on the combined release; the reading and its
     // guard are unchanged and return when the data meet them).
-    neutral: "Pace profiles of a race's editions",
+    // December 24, 2026: it was "How alike a race’s years are paced", over two shares that say nothing race by race.
+    neutral: 'How often a race’s years are paced alike',
     takeaway: (v) => ({
       guard: n(v.share) >= 0.5 && n(v.share) < 0.55 && n(v.share) > 3 * n(v.chance) && n(v.men) > 3 * n(v.men_chance) && n(v.women) > 3 * n(v.women_chance) && n(v.gap3) > 3 * n(v.chance),
       headline: `*${pct(n(v.share))}* of editions paced most like another edition of the same race; a random pick would give ${pct(n(v.chance))}.`,
-      fallback: "How similar each edition's pace profile is to other editions of the same race.",
+      fallback: "How often an edition paces most like another of its own race, against a random pick.",
     }),
   },
   'late-climber-came-in-first': {
-    title: 'Level at 40K? Behind at 30K usually ends ahead',
+    pageNotes: () => [], // the axis title says it on the page
+    title: 'Level at 40K, the chaser finishes ahead',
     takeaway: (v) => ({
       guard: n(v.share) > 0.6 && n(v.eds_above_half) === n(v.eds) && n(v.eds) >= 100 && n(v.g30_60) > 0.5 && n(v.g10) > n(v.g30_60),
       headline: `In the typical edition, when two finishes were level at 40K, the one behind at 30K finished ahead *${pct(n(v.share))}* of the time.`,
@@ -56,7 +58,7 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     }),
   },
   'steady-climbers-twice-fallers': {
-    title: 'After 20K, twice as many always gained as lost',
+    title: 'More move up steadily than drop back',
     takeaway: (v) => ({
       guard: n(v.ratio) >= 1.8 && n(v.ratio) < 2.5 && n(v.up) >= 1.8 * n(v.down) && n(v.up) < 2.5 * n(v.down) && n(v.gain_med_min) > 0.5 && n(v.eds_up_gt_down) === n(v.eds) && n(v.men_eds_up_gt_down) >= 0.95 * n(v.men_eds) && n(v.women_up) > n(v.women_down),
       headline: `In the typical edition, *${pct(n(v.up))}* of finishes gained places at every mat after 20K; ${pct(n(v.down))} lost places at every mat.`,
@@ -64,18 +66,21 @@ export const CHARTS_MORE_TEXT: Record<string, ChartText> = {
     }),
   },
   'in-step-and-close-in-age': {
-    title: 'Step for step, and close in age',
+    // The title says it in plain words (December 22, 2026; it was "Step for step, and close in age", which a list of titles left a reader to decode).
+    title: 'Runners in step all race are closer in age',
     takeaway: (v) => ({
       guard: n(v.ratio) > 2 && n(v.eds_obs_gt_exp) === n(v.eds_100) && n(v.n_pairs) >= 100 && n(v.hump) > 1 && n(v.trough) < 1 && n(v.back) >= 25,
-      headline: `Pairs of finishes in step at every mat were within two years in recorded age *${ratio(n(v.ratio), 1)}* as often as pairs level only at the finish.`,
+      headline: `Pairs in step at every mat were within two years in recorded age *${ratio(n(v.ratio), 1)}* as often as pairs level only at the finish.`,
       fallback: 'How far apart in recorded age pairs of finishes in step at every mat were, against pairs level only at the finish.',
     }),
   },
   'in-step-once-in-step-again': {
-    title: 'In step once, often in step again',
+    // The title says it in plain words (December 22, 2026; it was "In step once, often in step again", which a list of titles left a reader to decode).
+    // December 23, 2026: "Some pairs", since 30% is not "often".
+    title: 'Some pairs in step once are in step again',
     takeaway: (v) => ({
       guard: n(v.n_later) >= 100 && n(v.again) >= 0.2 && n(v.again4) >= 0.2 && n(v.ctrl_later) >= 100 && n(v.again) > 20 * n(v.ctrl_again) && n(v.ctrl_again) < n(v.under),
-      headline: `When two records linked by name ran in step at every mat, they were in step again in *${pct(n(v.again))}* of the later editions both finished.`,
+      headline: `Two records linked by name ran in step once, within 5 seconds at every mat. In *${pct(n(v.again))}* of the later editions both finished, they did again.`,
       fallback: 'How often two records linked by name that ran in step at every mat were in step again in a later edition.',
     }),
   },

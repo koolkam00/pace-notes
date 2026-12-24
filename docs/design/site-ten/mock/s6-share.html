@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share | Pace Notes</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* ---- share cards: image pixels, their own night palette ---- */
+.sc { position: relative; overflow: hidden; background: #0E1116; color: #F5F0E6; font-family: var(--sans); }
+.sc .k { font: 600 22px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: #8E897E; }
+.sc .f { font: 660 200px/.9 var(--figure); letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: #FF6A3D; }
+.sc .s { font: 440 46px/1.16 var(--serif); letter-spacing: -.012em; text-wrap: balance; }
+.sc .foot { position: absolute; left: 64px; right: 64px; bottom: 44px; display: flex; align-items: center; gap: 14px; font-size: 24px; font-weight: 550; color: #B9B3A6; }
+.sc .foot svg { width: 40px; height: 40px; } .sc .foot b { font: 440 32px/1 var(--serif); color: #F5F0E6; margin-right: auto; }
+.sc svg text { font-family: var(--sans); }
+.sc.wide { width: 1200px; height: 630px; }
+.sc.wide .txt { position: absolute; left: 64px; top: 60px; width: 560px; }
+.sc.wide .f { margin: 34px 0 22px; }
+.sc.wide .ch { position: absolute; right: 64px; top: 84px; width: 480px; }
+.sc.tall { width: 1080px; height: 1350px; }
+.sc.tall .txt { position: absolute; left: 72px; right: 72px; top: 84px; }
+.sc.tall .f { font-size: 300px; margin: 44px 0 30px; }
+.sc.tall .s { font-size: 62px; }
+.sc.tall .ch { position: absolute; left: 72px; right: 72px; top: 650px; }
+.sc.tall .foot { left: 72px; right: 72px; bottom: 60px; font-size: 28px; }
+
+/* ---- the page ---- */
+.page { padding: 20px 0 56px; }
+.blocks { display: grid; gap: 56px; }
+.blk h2 { font-size: 1.625rem; line-height: 1.16; margin: 6px 0 16px; } .blk h2 em { color: var(--signal-ink); }
+.holder { position: relative; overflow: hidden; border-radius: var(--r-md); box-shadow: var(--night-edge); margin-bottom: 14px; }
+.holder .sc { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.blk .note { font-size: var(--t-small); color: var(--ink-3); margin-top: 10px; }
+@media (min-width: 900px) {
+  .page { padding: 48px 0 96px; }
+  .blocks { grid-template-columns: 7fr 5fr; gap: 72px 88px; align-items: start; }
+  .blk h2 { font-size: 2.125rem; }
+}
+body.raw { background: none; } body.raw > :not(#raw) { display: none; }
+</style></head><body>
+<div id="hdr"></div><div id="raw"></div>
+<main class="page"><div class="wrap"><div class="blocks">
+  <section class="blk">
+    <p class="t-kicker">At the end of a chart</p>
+    <h2 class="t-h2">The minute before 3:00 holds <em id="hr"></em> the finishes of the minute after.</h2>
+    <div class="holder" data-v="wide"></div>
+    <div id="v1"></div>
+    <p class="note">The picture is what a link to this page shows in a message.</p>
+  </section>
+  <section class="blk">
+    <p class="t-kicker">Save image · portrait</p>
+    <div class="holder" data-v="tall" style="margin-top:12px"></div>
+    <div id="v2"></div>
+  </section>
+  <section class="blk">
+    <p class="t-kicker">On a course page · after Copy link</p>
+    <div class="holder" data-v="wide" data-k="course" style="margin-top:12px"></div>
+    <div id="v3"></div>
+  </section>
+</div></div></main>
+
+<script src="data.js"></script><script src="lib.js"></script>
+<script>
+const P = PN, V = P.c1.values, bins = P.c1.bins;
+const chart = (w, h, fs) => {
+  const pl = 0, pb = fs * 2, pt = fs * 1.8, X = L.scale(bins[0].x0, bins[29].x1, pl, w), Y = L.scale(0, 20000, h - pb, pt), bw = w / 30;
+  let s = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`;
+  bins.forEach(b => { const y = Y(b.v), on = b.x1 === 10800, af = b.x0 === 10800; s += `<rect x="${X(b.x0) + bw * .08}" y="${y}" width="${bw * .84}" height="${Y(0) - y}" fill="${on ? '#FF6A3D' : af ? '#F5F0E6' : '#6B7180'}" opacity="${on || af ? 1 : .8}"/>`; });
+  s += `<line x1="0" x2="${w}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8E897E" stroke-width="2"/>`;
+  [[9600, 'start'], [10800, 'middle'], [11400, 'end']].forEach(([t, a]) => s += `<text x="${X(t)}" y="${h - fs * .3}" font-size="${fs}" fill="${t === 10800 ? '#F5F0E6' : '#8E897E'}" font-weight="${t === 10800 ? 650 : 500}" text-anchor="${a}">${L.hm(t)}</text>`);
+  const iB = bins.findIndex(b => b.x1 === 10800);
+  s += `<text x="${X(bins[iB].x1)}" y="${Y(bins[iB].v) - fs * .5}" font-size="${fs}" font-weight="650" fill="#FF7A50" text-anchor="end">${L.int(bins[iB].v)} finishes</text>`;
+  s += `<text x="${X(bins[iB + 1].x0) + bw * .1}" y="${Y(bins[iB + 1].v) - fs * .5}" font-size="${fs}" font-weight="650" fill="#F5F0E6">${L.int(bins[iB + 1].v)}</text>`;
+  return s + '</svg>';
+};
+const courseArt = (w, h, fs) => {
+  const g = P.geo.Boston, R = L.route('Boston', w, h * .42, 8), X = L.scale(0, g.dist, 0, w), Y = L.scale(0, 160, h - fs * 2, h * .5);
+  const pts = g.elev.map((e, i) => [X(Math.min(g.dist, i * g.step)), Y(e)]);
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><path d="${R.d}" fill="none" stroke="#F5F0E6" stroke-width="${fs / 5}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${R.pts.at(-1)[0]}" cy="${R.pts.at(-1)[1]}" r="${fs / 2.6}" fill="#FF6A3D"/>
+  <path d="${L.path(pts)}L${w} ${Y(0)}L0 ${Y(0)}Z" fill="#2A303B"/><path d="${L.path(pts)}" fill="none" stroke="#F5F0E6" stroke-width="${fs / 7}"/><line x1="0" x2="${w}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8E897E" stroke-width="2"/>
+  <text x="0" y="${h - fs * .3}" font-size="${fs}" fill="#8E897E">Hopkinton</text><text x="${w}" y="${h - fs * .3}" font-size="${fs}" fill="#8E897E" text-anchor="end">Boston, 26.2 mi</text></svg>`;
+};
+const KIND = {
+  chart: { k: 'Finish times · No. 1 of 100', f: V.ratio.toFixed(2) + '×', s: 'as many finishes in the minute before 3:00 as in the minute after.', url: 'splithappens.run/charts/1', art: chart },
+  story: { k: 'The finish line · Chapter 06', f: V.ratio.toFixed(1) + '×', s: 'as many finishes in the minute before 3:00 as in the minute after.', url: 'splithappens.run/stories/round-numbers', art: chart },
+  course: { k: 'Boston Marathon', f: Math.round(P.courses.find(c => c.city === 'Boston').slowdown * 100) + '%', s: 'of finishes in an average year had a sustained slowdown.', url: 'splithappens.run/courses/boston', art: courseArt },
+};
+const card = (v, kind = 'chart') => { const c = KIND[kind]; return `<div class="sc ${v}"><div class="txt"><div class="k">${c.k}</div><div class="f">${c.f}</div><p class="s">${c.s}</p></div>
+  <div class="ch">${v === 'wide' ? c.art(480, 400, 22) : c.art(936, 540, 30)}</div>
+  <div class="foot">${L.mark}<b>Pace Notes</b>${c.url}</div></div>`; };
+const raw = new URLSearchParams(location.search).get('raw');
+if (raw) { document.body.className = 'raw'; L.$('#raw').innerHTML = card(raw, new URLSearchParams(location.search).get('kind') || 'chart'); }
+else {
+  document.getElementById('hdr').outerHTML = L.header('research');
+  L.$('#hr').textContent = V.ratio.toFixed(2) + '×'; L.$('#v1').innerHTML = L.verbs(); L.$('#v2').innerHTML = L.verbs(); L.$('#v3').innerHTML = L.verbs('copied');
+  document.querySelectorAll('.holder').forEach(h => { const wide = h.dataset.v === 'wide', cw = wide ? 1200 : 1080, ch = wide ? 630 : 1350; const w = Math.min(h.parentNode.clientWidth, wide ? 680 : 440); h.style.width = w + 'px'; h.style.height = w * ch / cw + 'px'; h.innerHTML = card(h.dataset.v, h.dataset.k || 'chart'); h.firstChild.style.transform = `scale(${w / cw})`; });
+}
+</script>
+</body></html>

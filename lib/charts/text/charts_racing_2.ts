@@ -7,7 +7,7 @@ const minutes = (s: number | string) => Math.round(n(s) / 60);
 /** The words of the racing charts (second batch). */
 export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
   'ahead-at-20k-gone-by-40k': {
-    title: 'The 3:59 crowd banked minutes, then spent them',
+    title: 'The 3:59 crowd spent its early lead',
     takeaway: (v) => ({
       guard: n(v.peak) > 180 && n(v.ahead40) < 90 && n(v.ahead40) > 0,
       headline: `Finishes of 3:59 were a median *${minutes(v.peak)} minutes* ahead of 4:00 splits at ${v.peak_mat}, and only ${Math.round(n(v.ahead40))} seconds ahead at 40K.`,
@@ -15,10 +15,10 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'front-settles-early': {
-    title: 'The middle of the field settles late',
+    title: 'Mid-field places settle late',
     takeaway: (v) => ({
       guard: n(v.d35) > n(v.d20) + 0.3,
-      headline: `At 20K, only *${pct(n(v.d20))}* of mid-field finishes were already near their final place; by 35K, ${pct(n(v.d35))} were.`,
+      headline: `At 20K, only *${pct(n(v.d20))}* of mid-field finishes were within 5 places per 100 of where they finished; by 35K, ${pct(n(v.d35))} were.`,
       fallback: 'How settled each part of the field was at every mat.',
     }),
   },
@@ -39,7 +39,8 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'order-shuffled-faster-after-20k': {
-    title: 'The fewest place changes come just before 20K',
+    pageNotes: () => [], // the sentence says it on the page, and the bar's value stands there
+    title: 'Places change least just before 20K',
     takeaway: (v) => ({
       guard: v.low_section === '15–20K' && n(v.ratio) > 1.2 && n(v.above1) >= 0.9 * n(v.eds),
       headline: `Finishes changed places least during 15–20K, then *${ratio(n(v.ratio), 1)}* as much during 30–35K, more in ${n(v.above1)} of ${n(v.eds)} editions.`,
@@ -50,15 +51,15 @@ export const CHARTS_RACING_2_TEXT: Record<string, ChartText> = {
     title: 'The field spreads out more late in the race',
     takeaway: (v) => ({
       guard: n(v.extra) > 600 && n(v.spread40) > 1.1 * n(v.linear40),
-      headline: `In the typical edition, the middle 80% of finishes spanned ${minutes(v.spread40)} minutes at 40K, *${minutes(v.extra)} minutes more* than the first-5K rate would give.`,
+      headline: `The middle 80% of finishes spanned ${minutes(v.spread40)} minutes at 40K, *${minutes(v.extra)} minutes more* than the first-5K rate would give.`,
       fallback: 'How far each field had spread out at every mat.',
     }),
   },
   'warm-mornings-reshuffle': {
-    title: 'Warmest mornings: often more late reordering',
+    title: 'Warm mornings: more late place changes',
     takeaway: (v) => ({
       guard: n(v.warm_count) >= 0.5 * n(v.cities) && n(v.cool_count) === 0 && n(v.level_count) === n(v.cities) - n(v.warm_count) && n(v.cities) >= 10,
-      headline: `In *${n(v.warm_count)} of ${n(v.cities)}* races compared, more of the order changed after 20K on the warmest morning than the coolest; in ${n(v.level_count)}, about the same.`,
+      headline: `In *${n(v.warm_count)} of ${n(v.cities)}* races compared, more of the order changed after 20K on the warmest morning than on the coolest.`,
       fallback: 'Each race’s coolest and warmest edition, by how much of the order changed after 20K.',
     }),
   },

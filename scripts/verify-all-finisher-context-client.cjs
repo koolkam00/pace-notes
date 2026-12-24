@@ -74,7 +74,8 @@ async function main() {
         const redrawn=render(AllFinisherResults,{groups,kind,start,units,focus,comparison,linkTerm:false,redrawn:true,place:kind==='weather'?'Berlin':''});
         const said=(markup)=>markup.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)[1].replace(/<[^>]*>/g,'');
         if(kind==='courses') assert.match(said(redrawn),/^Sustained slowdown ran from \d+% \([^)]+\) to \d+% \([^)]+\), course by course[,.]/,'courses: the redrawn headline in the H1 grammar');
-        if(kind==='weather') assert.match(said(redrawn),/^In Berlin, .+ starts had the fewe(?:r|st) sustained slowdowns: \d+%, against \d+% at .+\.$/,'weather: the redrawn headline in the H1 grammar');
+        // 2026-12-24: of two bands one "had fewer"; the page had said "had the fewer sustained slowdowns".
+        if(kind==='weather') assert.match(said(redrawn),/^In Berlin, .+ starts had (?:the fewest|fewer) sustained slowdowns: \d+%(?: each)?, against \d+% .+\.$/,'weather: the redrawn headline in the H1 grammar');
         assert.doesNotMatch(redrawn,/class="viz |class="values/,kind+': no second chart or table under the form');
         assert.doesNotMatch(redrawn,/Drawn in the answer above/,kind+': no pointer up to the card it sits under');
       }
@@ -114,6 +115,31 @@ async function main() {
     assert.doesNotMatch(page,/>Target time</);
     assert.doesNotMatch(page,/HISTORY RESULT/,'History output must not leak into all-mode results');
     noMethodCopy(page,`${kind} page`);
+  }
+  // 2026-12-24: a start band is called the fewest only as the columns print it, on every selection the explorer offers. Of
+  // ages 65–69 the page said "Below 41°F starts had the fewest: 37%" over columns of 37%, 37%, 42% and 36%.
+  {
+    const {bandColumns}=require('../components/analysis/all-finisher-hero.tsx');
+    const seen={ties:0,limited:0,plain:0,level:0};
+    for(const row of evidence.rows) for(const units of ['mi','km']) {
+      const groups=row.weather.filter(g=>g.n>=100); if(groups.length<2) continue;
+      const html=render(AllFinisherResults,{groups:row.weather,kind:'weather',start,units,focus:groups[0],linkTerm:false,redrawn:true,place:''});
+      const text=html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)[1].replace(/<[^>]*>/g,'').replace(/&lt;/g,'<').toLowerCase();
+      const columns=bandColumns(row.weather,units,{id:'v'}), where=`${row.city}, ${row.age}, ${row.gender}, ${row.early_pace}, ${units}: "${text}"`;
+      const bands=columns.values.props.rows.map(([name,share,races])=>({name:name.toLowerCase(),share:parseInt(share,10),races}));
+      assert.deepEqual(columns.chart.props.items.map(i=>parseInt(i.display,10)),bands.map(b=>b.share),`${where}: the columns print the table's shares`);
+      const five=bands.filter(b=>b.races>=5), firm=five.length>=2?five:bands, least=Math.min(...firm.map(b=>b.share));
+      const named=firm.filter(b=>b.share===least), [claim,rest]=text.split(' had '), limited=bands.some(b=>!firm.includes(b)&&b.share<=least);
+      for(const b of bands) assert.equal(claim.includes(b.name),named.includes(b),`${where}: names every lowest band and no other (${b.name}, ${b.share}%)`);
+      assert.equal(claim.includes('among bands with five or more races'),limited,`${where}: says so when a band with fewer races prints as low`);
+      if(named.length===firm.length) { assert.ok(rest.includes(`level shares of sustained slowdowns: ${least}% each.`),where); seen.level++; }
+      else {
+        assert.ok(rest.includes(`sustained slowdowns: ${least}%${named.length>1?' each':''}, against `),where);
+        const [,high,at]=/against (\d+)% (?:at )?(.+)\.$/.exec(rest); assert.ok(Number(high)>least&&firm.some(b=>b.name===at&&b.share===Number(high)),`${where}: the band it is measured against`);
+        seen[limited?'limited':named.length>1?'ties':'plain']++;
+      }
+    }
+    assert.ok(seen.ties&&seen.limited&&seen.plain,`ties, limited claims and plain ones are all checked (${JSON.stringify(seen)})`);
   }
   const temperature=start.initial.weather.find(group=>group.lower_c===5);
   assert.equal(allFinisherGroupLabel(temperature,'weather','mi'),'41–50°F');

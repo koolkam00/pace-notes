@@ -1,48 +1,48 @@
-import Arrow from './ui/Arrow';
-import ChapterLink from './ChapterLink';
+import EndStrip from './EndStrip';
 import NextCard, { FinishCard } from './NextCard';
+import NextDoor from './NextDoor';
 import PageFeedback from './PageFeedback';
-import { UnitLink as Link } from './UnitsProvider';
-import { howWeKnowOf, nextOf, placeOf, prevOf, type ReadingOf } from '@/lib/chapters';
+import { nextOf, parentOf, placeOf, type ReadingOf } from '@/lib/chapters';
+
+/** The pages read one after another: between them the way on is the night card. Every other page's is a ruled row. */
+const RESEARCH = ['story', 'analysis', 'explainer'];
 
 /**
  * The closing stack of every page in the race (the redesign spec, section 2.6, cut under section 00), in one phone
- * screen: the next card (or, on /tools/plan, the finish card), a row with "← previous" and "How we know", then "Was
- * this useful?". One way forward and one way back: a chapter's off-chain pages are listed in the contents and the
- * menu, not here. Nobody is dropped at a footer. One way to the page's methods per screen (round 6): where the row
- * carries "How we know", the footer's own link to /methodology steps aside (footer.css); a story keeps its methods at
- * the foot of its "All numbers" (`how={false}` here), so its row is the way back alone.
+ * screen and in one order: the way on, then one ruled strip (EndStrip) with the way back at the left and "Was this
+ * useful?" at the right. The way on is the night next card on a research page (a story, an analysis, /slowdown), and one
+ * ruled row (NextDoor) on a tool, a course page, the runner search and the race report (December 22, 2026: the night
+ * card closed nearly every page and outweighed a tool's own answer). One way forward, and one way back, always up
+ * to the page's parent (lib/chapters.ts parentOf; a place the menu names has none): a chapter's
+ * off-chain pages are listed in the contents and the menu, not here. Nobody is dropped at a footer. The page's methods
+ * are not in the stack: a page with measured figures ends its tables on "How these were measured", and the footer
+ * carries "How we know" on every page.
  *
  * - `readingOf` resolves the next page's reading (lib/nuggets); without it the card shows no figure.
  * - `variant`: the card sits in nav.analysis-pagination on analyses (S2 and S3 follow `.analysis-pagination a`) and in
  *   nav.story-pagination elsewhere.
  * - `track` (default true) marks the stack as the page's `related` section; a course page renders it inside its own
  *   #other-courses section with `track={false}`, so the page keeps one. `feedback={false}` leaves PageFeedback to a
- *   page that places its own. `how={false}` leaves the methods link to the page's "All numbers" (AllNumbers `how`).
+ *   page that places its own.
  */
-export default function ChapterEnd({ path, readingOf, variant = 'story', track = true, feedback = true, how: withHow = true }: {
-  path: string; readingOf?: ReadingOf; variant?: 'story' | 'analysis'; track?: boolean; feedback?: boolean; how?: boolean;
+export default function ChapterEnd({ path, readingOf, variant = 'story', track = true, feedback = true, card = true }: {
+  path: string; readingOf?: ReadingOf; variant?: 'story' | 'analysis'; track?: boolean; feedback?: boolean;
+  /** Leave the next card out (a course page with no figures: its way on is its own door back to the courses). */
+  card?: boolean;
 }) {
   const place = placeOf(path);
   if (!place) return feedback ? <PageFeedback /> : null;
-  const next = nextOf(path), how = withHow ? howWeKnowOf(path) : null;
-  // One way forward, one way back: a page whose way back is also its next card (the planner's off-chain tools) keeps the card only.
-  const back = prevOf(path);
-  const prev = back && next && back.href === next.page.href ? null : back;
+  const next = nextOf(path);
   const reading = next && readingOf ? readingOf(next.opensChapter ? next.chapter.lead : next.page.nugget) : null;
+  const door = !!next && !('page' in place && RESEARCH.includes(place.page.kind));
   return (
     <div className="chapter-end" {...(track ? { 'data-track-section': 'related' } : {})}>
-      <nav className={`chapter-next ${variant}-pagination`} aria-label={next ? 'Next page' : 'Finish'}>
-        {next ? <NextCard next={next} reading={reading} /> : <FinishCard />}
-      </nav>
-      {prev || how ? (
-        <p className="chapter-end-links">
-          {prev ? <ChapterLink href={prev.href} className="chapter-prev"><Arrow dir="left" /><span><span className="sr-only">Previous: </span>{prev.short}</span></ChapterLink> : null}
-          {/* An internal page, so the plain arrow (↗ is for links that leave the site); alone, it sits on the left. */}
-          {how ? <Link href={how} className="chapter-how">How we know<Arrow /></Link> : null}
-        </p>
+      {card ? (
+        <nav className={`chapter-next ${variant}-pagination`} aria-label={next ? 'Next page' : 'Finish'}>
+          {next ? (door ? <NextDoor next={next} reading={reading} /> : <NextCard next={next} reading={reading} />) : <FinishCard />}
+        </nav>
       ) : null}
-      {feedback ? <PageFeedback /> : null}
+      <EndStrip back={parentOf(path)} feedback={feedback} />
     </div>
   );
 }

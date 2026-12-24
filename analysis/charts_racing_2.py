@@ -78,8 +78,8 @@ def ahead_at_20k_gone_by_40k(c):
     # Every margin is 0 at the start by definition, so each line leaves the 4:00-splits line there.
     line = lambda p: [[0, 0]] + [[x, sh(y)] for x, y in zip(xs, q[p])]
     series = [
-        dict(label='Upper quartile', points=line(0.75), tone='faint', labelAt='none'),
-        dict(label='Lower quartile', points=line(0.25), tone='faint', labelAt='none'),
+        dict(label='Upper quartile', points=line(0.75), tone='quiet', labelAt='none'),
+        dict(label='Lower quartile', points=line(0.25), tone='quiet', labelAt='none'),
         dict(label='Median', points=line(0.5), tone='signal', dots=True, labelAt='none'),
     ]
     hi = 240 * math.ceil(max(q[0.75]) / 240)
@@ -91,11 +91,11 @@ def ahead_at_20k_gone_by_40k(c):
                   y=dict(min=-100, max=hi, fmt='delta', ticks=list(range(240, hi + 1, 240)), title='ahead'),
                   refs=[dict(axis='y', value=0, tone='ink')],
                   notes=[dict(x=sh(POINTS[pk] / 5), y=sh(q[0.5][pk]), text='median {v}', value=sh(q[0.5][pk]), fmt='delta',
-                              tone='signal', anchor='middle', dy=28),
-                         dict(x=8, y=sh(q[0.5][7]), text='{v} at 40K', value=sh(q[0.5][7]), fmt='delta', tone='ink',
-                              anchor='end', dx=-4, dy=34, leader=True),
-                         dict(x=sh(POINTS[pk] / 5), y=sh((q[0.5][pk] + q[0.75][pk]) / 2), text='middle half', tone='quiet',
-                              anchor='middle', dy=5),
+                              tone='signal', anchor='middle', dy=-12),
+                         dict(x=8, y=0, text='{v} at 40K', value=sh(q[0.5][7]), fmt='delta', tone='ink',
+                              anchor='end', dx=-6, dy=20),
+                         dict(x=sh(POINTS[pk] / 5 - 0.95), y=sh(0.65 * q[0.25][pk - 1] + 0.35 * q[0.5][pk - 1]), text='middle half',
+                              tone='quiet', anchor='middle', dy=5),
                          dict(x=0.6, y=0, text='4:00 splits', tone='quiet', anchor='start', dy=20)]),
         cohort_n=n, editions_n=int(len(np.unique(c.edition[keep]))), weighting='pooled',
         method=f'Finishes from 3:59:00 to 3:59:59 in editions that pass the start-offset screen ({finishes(n)}), '
@@ -127,7 +127,7 @@ def front_settles_early(c):
         values=dict(d20=sh(full[2][3]), d35=sh(full[2][6]), d30=sh(full[2][5]), front5=sh(full[0][0]), back5=sh(full[4][0]),
                     front20=sh(full[0][3]), back20=sh(full[4][3])),
         plot=dict(form='heatmap', rows=[label for _, label in TENTHS], cols=[MATS[k] for k in SETTLE_COLS], cells=cells,
-                  fmt='share', domain=[0.2, 1], highlight=[[2, 2]], rowTitle='Finishing place', colTitle='Near the final place at'),
+                  fmt='share', domain=[0.2, 1], highlight=[[2, 2]], rowTitle='Finishing place'),
         cohort_n=n, editions_n=int(len(np.unique(c.edition[keep]))), weighting='pooled',
         method=f'Every finish in start-screened editions of at least 1,000 finishes ({finishes(n)}): its clock place within '
                'the edition at each mat against its place at the finish, counted as near when the two differ by at most 5% '
@@ -186,11 +186,13 @@ def three_hour_windows(km):
 
 @chart('three-hour-crowd-at-20k')
 def three_hour_crowd_at_20k(c):
-    """Finishes on 2:59 splits against those on 3:00 splits, at every mat, in equal whole-second windows."""
+    """Finishes on 2:59 splits against those on 3:00 splits, at every mat, in equal whole-second windows.
+    The start-offset screen protects times at the mats. The finish needs none, so its row counts every eligible finish,
+    as chart 1 does for the same two minutes (December 23, 2026: the two pages printed 74% and 73%)."""
     keep = c.shape_keep
     rows, vals = [], {}
     for k, km in enumerate(POINTS):
-        t = c.times[keep, k]
+        t = c.times[:, k] if k == 8 else c.times[keep, k]
         lo, hi, top = three_hour_windows(km)
         inside = int(((t >= lo) & (t < hi)).sum())
         outside = int(((t >= hi) & (t < top)).sum())
@@ -206,7 +208,8 @@ def three_hour_crowd_at_20k(c):
         cohort_n=n, editions_n=int(len(np.unique(c.edition[keep]))), weighting='pooled',
         method=f'Finishes in start-screened editions ({finishes(n)}) whose elapsed time at a mat falls in the whole-second '
                'window of 2:59 splits (a constant pace for 2:59:00 to 2:59:59, scaled to that mat) against the next window '
-               'of the same number of seconds (3:00 splits).',
+               'of the same number of seconds (3:00 splits). The finish row counts every eligible finish '
+               f'({finishes(len(c.times))}), because the start screen concerns times at the mats.',
     )
 
 
@@ -346,7 +349,7 @@ def warm_mornings_reshuffle(c):
     for label, pick, tone in (('more on the warmest morning', lambda r: r['more'], 'signal'),
                               ('about the same', lambda r: not r['more'] and not r['less'], 'ink'),
                               ('less on the warmest morning', lambda r: r['less'], 'quiet')):
-        dots = [dict(v=sh(gap(r)), tone=tone) for r in rows if pick(r)]
+        dots = [dict(called=r['city'], v=sh(gap(r)), tone=tone) for r in rows if pick(r)]
         if dots:
             groups.append(dict(label=f"{count_phrase(len(dots), 'race')}: {label}", dots=dots))
     used = [e for r in rows for e in r['eds']]
@@ -361,9 +364,9 @@ def warm_mornings_reshuffle(c):
                     level_count=sum(not r['more'] and not r['less'] for r in rows),
                     up_count=sum(r['b'] > r['a'] for r in rows), cities=len(cities), top_city=top['city'],
                     top_cool=sh(top['a']), top_warm=sh(top['b'])),
-        plot=dict(form='strip', groups=groups, r=7, refs=[dict(axis='x', value=0, tone='quiet')],
+        plot=dict(form='strip', called='Race', groups=groups, r=7, refs=[dict(axis='x', value=0, tone='quiet')],
                   x=dict(min=sh(lo), max=sh(hi), fmt='dpts', ticks=ticks,
-                         title='Order changed after 20K, warmest minus coolest')),
+                         title='Order changed after 20K, warmest minus coolest', head='Warmest minus coolest')),
         cohort_n=n, editions_n=len(used), weighting='pairs',
         method=f'The {len(cities)} races with at least five start-screened editions of 1,000+ finishes and a reviewed weather row: '
                'in the coolest and the warmest of them (temperature at the scheduled start, edition context only), the share of '

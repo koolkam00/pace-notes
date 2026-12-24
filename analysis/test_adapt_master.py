@@ -1,5 +1,7 @@
 """analysis/adapt_master.py on small synthetic releases: the folder it writes, determinism, and each loud failure."""
+import contextlib
 import hashlib
+import io
 import json
 import shutil
 import sys
@@ -7,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from urllib.error import HTTPError, URLError
 
 import duckdb
 
@@ -233,6 +236,49 @@ class Fixture:
 
 def offline():
     raise AssertionError('the tests never touch the network')
+
+
+class Download(unittest.TestCase):
+    URL = 'https://github.com/example/pace-notes/releases/download/t/a.bin'
+
+    def run_download(self, answers, digest=None):
+        """Run one download against a list of answers (bytes, or an error to raise); returns the waits and the bytes kept."""
+        answers = iter(answers)
+
+        class Opener:
+            def open(self, request, timeout):
+                answer = next(answers)
+                if isinstance(answer, Exception):
+                    raise answer
+                return io.BytesIO(answer)
+
+        waits = []
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(adapt_master, '_opener', Opener), \
+                mock.patch.object(adapt_master.time, 'sleep', waits.append), contextlib.redirect_stderr(io.StringIO()):
+            target = Path(folder) / 'a.bin'
+            try:
+                adapt_master.download(self.URL, target, digest or hashlib.sha256(b'good').hexdigest())
+            except Exception as error:
+                self.assertEqual(list(Path(folder).iterdir()), [])
+                return waits, error
+            return waits, target.read_bytes()
+
+    def http(self, code):
+        return HTTPError(self.URL, code, 'x', {}, None)
+
+    def test_a_temporary_error_is_tried_again(self):
+        self.assertEqual(self.run_download([self.http(502), URLError('reset'), b'good']), ([5, 20], b'good'))
+
+    def test_a_lasting_error_still_fails(self):
+        waits, error = self.run_download([self.http(502)] * 4)
+        self.assertEqual((waits, error.code), ([5, 20, 60], 502))
+
+    def test_a_missing_file_and_wrong_bytes_fail_at_once(self):
+        waits, error = self.run_download([self.http(404)])
+        self.assertEqual((waits, error.code), ([], 404))
+        waits, error = self.run_download([b'bad'])
+        self.assertEqual(waits, [])
+        self.assertIsInstance(error, adapt_master.AdaptError)
 
 
 IDENTITY = {'versions': {'v4_20261030': ['high', 'medium', 'low']}, 'preliminary_versions': ['nyc2026_incremental_preliminary'],

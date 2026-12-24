@@ -112,13 +112,16 @@ const keys = Object.fromEntries(N.CHAPTER_LEAD.map((id) => [id, N.getNugget(id).
 eq(keys['field.median'], 'median finish', 'chapter 01 key');
 ok(/^behind same-pace runners at the finish, after a first 5K over \d+% fast$/.test(keys['kick.bank']), 'chapter 02 key');
 eq(keys['slowdown.onset'], 'of sustained slowdowns began at 30K or later', 'chapter 05 key');
-ok(/^as many finishes as expected in the minute before \d:\d\d$/.test(keys['round.top']), 'chapter 06 key');
+// December 22, 2026: chart 1's comparison (the minute after the mark), no longer the count the curve expected, so one
+// figure ("1.73×") makes one claim on the home page, the rows and the chart.
+ok(/^as many finishes in the minute before (\d:\d\d) as in the minute after$/.test(keys['round.top']), 'chapter 06 key');
 eq(keys['holds.gender'], 'of recorded women’s and men’s finishes had a sustained slowdown, at the same finish times', 'chapter 07 key');
 ok(/^of races traced to their course by pacing shape alone, against \d+% by chance$/.test(keys['courses.named']), 'chapter 08 key');
 eq(keys['weather.pairs'], 'same-course pairs: the warmer year had more sustained slowdowns', 'chapter 09 key');
 // November 20, 2026 (decision D47): the chapter 10 lead is counted from the verdicts, no longer from point readings
 // beyond 2% ("of race-years more than 2% off the race’s other years, for linked runners", November 19, 2026).
-eq(keys['years.called'], 'of race-years were fast or slow years for linked runners', 'chapter 10 key (Over the years)');
+// 2026-12-23: the key says what was compared, and "race years" as two words (the finishing pass, tools-5).
+eq(keys['years.called'], 'of the race years compared were fast or slow for runners linked by name', 'chapter 10 key (Over the years)');
 ok(/^of finishes (?:just over \d:\d\d|from \d:\d\d to \d:\d\d) had a sustained slowdown$/.test(keys['splitcheck.share']), 'chapter 11 key');
 ok(/^of finishes on even \d:\d\d pace at 30K still got under \d:\d\d$/.test(keys['checkpoint.under']), 'chapter 04 key');
 // Since the stamp correction (October 30, 2026) the flagship's verified-halves checks fail (2,024 verified pairs: +16 minutes
@@ -269,25 +272,25 @@ RECOUNT['replay.first'] = (n) => {
   eq(n.figure.value, String(Math.round(best.share * 100)), 'replay.first: the figure');
   ok(core.sentenceOf(n).includes(`${best.e.city} ${best.e.year}`), 'replay.first: the sentence names the edition the data chose');
 };
-// home.second20k (WP1, the home page's guess): the pacing-shapes row read as text, its percentage over 100 (the pack's
-// other column), against the nugget's count over n; "Only" while under one half; the figure the closest "1 in d".
-RECOUNT['home.second20k'] = (n) => {
-  const lines = fs.readFileSync(path.join(ROOT, 'public/data/packs/ext_pacing_shapes/tables/patterns.csv'), 'utf8').trim().split(/\r?\n/);
-  const head = lines[0].split(',');
-  const cells = lines.map((l) => l.split(',')).find((c) => c[head.indexOf('label')] === 'Faster second 20 km');
-  ok(cells, 'home.second20k: the pack has its row');
-  const share = Number(cells[head.indexOf('value')]) / 100;
-  ok(Math.abs(n.values.share - share) < 1e-9, `home.second20k: the share recounts (${n.values.share} against ${share})`);
-  eq([n.values.faster, n.values.total], [Number(cells[head.indexOf('count')]), Number(cells[head.indexOf('n_value')])], 'home.second20k: count and n');
-  eq(n.values.total, insights.analysis_n, 'home.second20k: one family with the H1 above it (the eligible finishes)');
-  let best = null;
-  for (const d of [2, 3, 4, 5, 10, 20, 25, 50, 100]) { const err = Math.abs(1 / d - share) / share; if (err < 0.1 && (!best || err < best.err)) best = { d, err }; }
-  const words = best ? `1 in ${best.d}` : `${Math.round(share * 100)}%`;
-  eq(n.figure.value, words, 'home.second20k: the figure is the closest plain fraction');
-  eq(n.guard, share > 0 && share < 0.5, 'home.second20k: "Only" while the share is under one half');
-  const of100 = Math.round(share * 100);
-  eq(core.sentenceOf(n), !n.guard ? `About *${words}* did.` : best && of100 >= 1 ? `Only about *${of100}* did: ${words}.` : `Only about *${words}* did.`, 'home.second20k: the sentence, counted out of 100 as the guess is');
-};
+// The race-replay story's sentence under the field (lib/viz/replay.ts, `exact`; December 24, 2026): it stays on screen
+// at every clock time, so it names its own, the race clock at that race's first finish, with that race's two counts.
+{
+  const { editions } = json('public/data/insights/replay.json');
+  const { stageChoices } = require('../lib/viz/replay.ts');
+  const { getInsightsManifest, replayChoices } = require('../lib/insights-server.ts');
+  const stage = stageChoices(replayChoices(editions, getInsightsManifest(), new Map()), { exact: true });
+  const comma = (v) => String(v).replace(/\B(?=(\d{3})+$)/g, ',');
+  eq(stage.length, editions.length, 'replay: every edition is a choice');
+  for (const c of stage) {
+    const e = editions.find((x) => x.slug === c.slug), s = Math.floor(e.moments.first_finish_s);
+    const at = [Math.floor(s / 3600), String(Math.floor((s % 3600) / 60)).padStart(2, '0'), String(s % 60).padStart(2, '0')].join(':');
+    eq(c.moment, `At ${at}, *${comma(e.moments.not_past_20_at_first)}* of ${comma(e.finishes)} finishers had yet to reach 20K.`, `replay ${c.slug}: the sentence names its moment and that race's counts`);
+    eq(c.flag_s, e.moments.first_finish_s, `replay ${c.slug}: the flag frame's clock is the sentence's time`);
+  }
+}
+// 2026-12-23: home.second20k and its recount are gone. The home page asks no guess, and the nugget's row counted only
+// finishes more than 2% faster ("1 in 25") under words that said "faster"; types.second20k (scripts/nuggets/stories.cjs)
+// now counts every finish with a faster second 20K, as chart 3 does. Its three fixtures went with it.
 // The story nuggets (WP2): their recounts and fixtures live in scripts/nuggets/stories.cjs.
 const storyRecounts = require('./nuggets/stories.cjs')({ json, eq, ok, core });
 Object.assign(RECOUNT, storyRecounts.RECOUNT);
@@ -324,9 +327,6 @@ if (!args.has('--no-fixture')) {
     [stories.fieldMedianFrom({ all: 250, women: null, men: 239, total: 10 }), 'Half of all finishes took longer than *4:10*.'],
     [stories.fieldMedianFrom({ all: null, women: null, men: null, total: 0 }), 'Finish times, every recorded minute.'],
     [home.siteTotalsFrom({ results: 10, finishesEligible: 20, cities: 1, raceYears: 1, firstYear: 2020, lastYear: 2020, raw: { cities: 1, raceYears: 1, firstYear: 2020, lastYear: 2020 } }), 'Marathon finishes, mat by mat.'],
-    [home.second20kFrom({ count: 60, total: 100 }), 'About *60%* did.'],
-    [home.second20kFrom({ count: 50, total: 100 }), 'About *1 in 2* did.'],
-    [home.second20kFrom(null), 'The second 20K against the first, finish by finish.'],
     ...storyRecounts.fixtures(stories),
     ...analyses.fixtures(require('../lib/nuggets/analyses.ts')),
     ...toolNuggets.fixtures(require('../lib/nuggets/tools.ts')),
@@ -357,4 +357,4 @@ if (args.has('--no-placeholders') && remaining.length) {
   console.error(`verify-nuggets: ${remaining.length} placeholder nuggets remain: ${remaining.join(', ')}`);
   process.exit(1);
 }
-console.log(`verify-nuggets: ${all.length + 1} nuggets (${N.NUGGET_IDS.length} ids), ${checks + areaChecks} checks; the three reference nuggets (site.totals, field.median, replay.first), the home page's (home.second20k), the course nuggets (${areas[0].cities} courses) and runner.yours recount independently. Placeholders still to replace (${remaining.length}): ${remaining.join(', ')}`);
+console.log(`verify-nuggets: ${all.length + 1} nuggets (${N.NUGGET_IDS.length} ids), ${checks + areaChecks} checks; the three reference nuggets (site.totals, field.median, replay.first), the course nuggets (${areas[0].cities} courses) and runner.yours recount independently. Placeholders still to replace (${remaining.length}): ${remaining.join(', ')}`);

@@ -4,13 +4,11 @@
    and published research carry their badges; calculations from the race's own times carry none. It prints as one page,
    ink on paper. The lap list (components/report/LapList.tsx) is styled here for both pages. */
 
-.report-page { padding-top: var(--page-top); }
+.report-page { padding-top: var(--head-top); }
 /* The report's headings in the redesign's Fraunces (optical size following the size, weight 440), not the legacy
    h1/h2 display cut; inside the runner view too. */
 .report-page h1, .report-page h2, .report-page h3, .report-page h4, .race-report h1, .race-report h2, .race-report h3, .race-report h4 { font-optical-sizing: auto; font-variation-settings: normal; font-weight: 440; }
-/* Inside main.container, so the site's gutter and left edge: only a reading width of its own. */
-.report-page { max-width: 46rem; }
-/* .report-crumbs keeps the reading crumbs' own spacing, so the H1 lands where every chapter page's does. */
+/* Inside main.container: the site's whole column, from the page's left edge (December 22, 2026: no rail and no chapter line). */
 
 /* ---------- The card ---------- */
 .race-report-root { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); min-width: 0; }
@@ -22,9 +20,10 @@
 /* Each part on one line; on a zoomed-in phone the distance drops under "Race report" rather than breaking. */
 .race-report-kicker { flex-wrap: wrap; column-gap: var(--s-4); row-gap: 0; }
 .race-report-kicker > span { white-space: nowrap; }
-/* The example's longer kicker ("Example · a made-up race") may wrap on a very narrow screen. */
+/* A long kicker (a race with its results label) may wrap on a very narrow screen. */
 .race-report-kicker > span:first-child { white-space: normal; }
 .race-report .race-report-title { margin: var(--s-3) 0 0; font-family: var(--serif); font-weight: 440; font-size: clamp(1.75rem, 6vw + .2rem, 2.75rem); line-height: 1.05; letter-spacing: -.02em; color: var(--ink); text-wrap: balance; }
+.race-report .race-report-title:first-child { margin-top: 0; }
 .race-report-title:focus { outline: none; }
 .race-report-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: var(--r-xs); }
 .race-report-finish { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4); margin: var(--s-3) 0 0; }
@@ -32,15 +31,13 @@
 .race-report-average { font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .race-report-sentence { margin: var(--s-4) 0 0; max-width: 32rem; font-family: var(--serif); font-weight: 440; font-size: 1.25rem; line-height: 1.3; letter-spacing: -.01em; color: var(--ink); text-wrap: pretty; }
 .race-report-sentence em { font-style: italic; color: var(--signal-ink); }
-/* One orange thing per card: with a sustained slowdown its rows carry it, so the sentence keeps its italic in ink. */
-.race-report-sentence.is-quiet em { color: inherit; }
 
 /* The lap list: mat, split, pace and a bar from the race's own 5–20K pace (the zero line, --zero). */
 .lap-list { margin: var(--s-5) 0 0; min-width: 0; }
 .lap-head, .lap-rows li { display: grid; grid-template-columns: 2.75rem 3.75rem 4.5rem minmax(0, 1fr); align-items: center; column-gap: var(--s-2); }
 .lap-list.no-split .lap-head, .lap-list.no-split .lap-rows li { grid-template-columns: 3.25rem 4.5rem minmax(0, 1fr); }
 /* Named by section ("40K–finish"), the first column takes the longest name. */
-.lap-list.by-section .lap-head, .lap-list.by-section .lap-rows li { grid-template-columns: 5.25rem 3.75rem 4.5rem minmax(0, 1fr); }
+.lap-list.by-section .lap-head, .lap-list.by-section .lap-rows li { grid-template-columns: 5rem 3.5rem 4.25rem minmax(0, 1fr); }
 .lap-head { padding-bottom: 6px; border-bottom: 1px solid var(--rule); font-size: .75rem; font-weight: 600; line-height: 1.3; color: var(--ink-3); }
 .lap-head-bar { position: relative; align-self: stretch; min-width: 0; }
 /* The bar column's head names the zero line, from where it stands. */
@@ -54,18 +51,21 @@
 .lap-pace { font-size: .875rem; color: var(--ink-3); white-space: nowrap; }
 .lap-bar { position: relative; height: 36px; min-width: 0; }
 .lap-bar::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--zero, 0%); width: 1px; background: var(--ink-3); }
-.lap-bar i { position: absolute; top: 11px; height: 14px; border-radius: 3px; background: var(--mark-quiet); }
+.lap-bar i { position: absolute; top: 11px; height: 14px; background: var(--mark-quiet); }
 .lap-rows li.is-lit i { background: var(--signal); }
 /* The bars are the reading (orange where the sustained slowdown ran); the paces beside them stay ink, so a long
    slowdown is one orange run of bars, never a column of orange numerals (round 6: twelve orange marks in one chart). */
 .lap-rows li.is-lit .lap-pace { color: var(--ink); font-weight: 600; }
-.lap-list.is-ink .lap-rows li.is-lit i { background: var(--ink); }
-.lap-list.is-ink .lap-rows li.is-lit .lap-pace { color: var(--ink); font-weight: 600; }
+.lap-rows li.is-ink i { background: var(--ink); }
 .lap-caption { margin: var(--s-3) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
 .lap-caption .term-link { color: var(--ink); text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .lap-caption .term-link:hover { text-decoration-style: solid; }
 @media (max-width: 359.98px) {
   .lap-head, .lap-rows li { grid-template-columns: 2.5rem 3.5rem 4.25rem minmax(0, 1fr); column-gap: 6px; }
+  /* The narrowest phones keep the zero line and leave its name to the caption: "5–20K" ran past the card (December 23, 2026). */
+  .lap-head-bar > span { visibility: hidden; }
+  .lap-head-bar > span::before { visibility: visible; }
+  .lap-list.by-section .lap-head, .lap-list.by-section .lap-rows li { grid-template-columns: 4.75rem 3.25rem 4rem minmax(0, 1fr); column-gap: 6px; }
   .lap-mat, .lap-split { font-size: .875rem; }
   .lap-pace { font-size: .8125rem; }
 }
@@ -94,6 +94,8 @@
 .race-report-stat.is-type > small { padding-right: var(--s-2); }
 .race-report-stat .race-report-more { grid-column: 1 / -1; justify-self: start; }
 .race-report-stat .type-glyph { width: 32px; height: 15px; }
+/* The shape in ink: one accent on the page (a type's own hue needs the pacing types' key; spec section 0.2). */
+.race-report .race-report-stats .race-report-stat .type-glyph path { stroke: var(--ink); }
 .race-report-more { display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0 -10px; font-size: var(--t-small); font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: .2em; }
 .race-report-more:hover { text-decoration-color: var(--ink); }
 /* Under 360 px (a small phone, or zoom) each tile stacks: the label, the value (the type's glyph before its name), then
@@ -116,7 +118,7 @@
 
 /* ---------- Blocks: the comparison, and the edition in the runner view ---------- */
 .race-report-block { min-width: 0; margin-top: var(--s-6); }
-.race-report .race-report-block h2, .race-report .race-report-block h4 { margin: var(--s-2) 0 0; font-family: var(--serif); font-weight: 440; font-size: var(--t-sentence); line-height: 1.25; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
+.race-report .race-report-block :is(h2, h3, h4) { margin: var(--s-2) 0 0; font-family: var(--serif); font-weight: 440; font-size: var(--t-sentence); line-height: 1.25; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
 .race-report-block p { margin: var(--s-2) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); }
 .race-report-block p strong { color: var(--ink); }
 .race-report-block .race-report-meta, .race-report-meta { font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
@@ -124,7 +126,7 @@
 .race-report-block .tool-state.is-error p { margin: 0; color: inherit; font-size: inherit; }
 .race-report-table { margin-top: var(--s-4); }
 /* This race at 20K against each group's median: each row a one-line label over its track and value, at every width
-   (round 4: side-by-side labels wrapped to four lines in the card's column); the hollow ring is the median. */
+   (round 4: side-by-side labels wrapped to four lines in the card's column); the open ring is this race, the grey dot the median. */
 .at20 { margin: 0; }
 .at20-rows, .at20-axis { display: grid; grid-template-columns: minmax(0, 1fr) 6rem; column-gap: var(--s-3); }
 .at20-rows { margin: 0; padding: 0; list-style: none; }
@@ -138,16 +140,16 @@
 .at20-track i { position: absolute; top: calc(50% - 1px); height: 2px; background: var(--rule-strong); }
 .at20-rows li.is-lit .at20-track i { background: var(--ink-2); }
 .at20-track b { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; }
-.at20-median { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--mark-quiet); }
-.at20-race { background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+.at20-median { background: var(--mark-quiet); }
+.at20-track .at20-race { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--paper); box-shadow: inset 0 0 0 2.5px var(--ink); }
+/* The marks named on the first row: this race over its ring, the group under its dot, so the two never meet. */
+.at20-rows li:first-child .at20-track { height: 60px; }
+.at20-name { --at: 50%; position: absolute; left: clamp(2.75rem, var(--at), calc(100% - 2.75rem)); transform: translateX(-50%); font-size: .75rem; line-height: 1; white-space: nowrap; }
+.at20-name.is-race { top: 6px; font-weight: 600; color: var(--ink); }
+.at20-name.is-median { bottom: 6px; color: var(--ink-3); }
 .at20-value { align-self: center; font-size: var(--t-small); font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--ink); }
 .at20-ends { display: flex; justify-content: space-between; font-size: .75rem; line-height: 1; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .at20-finish { margin: var(--s-3) 0 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
-.at20-key { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); margin: var(--s-3) 0 0; padding: 0; list-style: none; font-size: var(--t-label); color: var(--ink-2); }
-.at20-key li { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
-.at20-key i { flex: none; width: 11px; height: 11px; border-radius: 50%; }
-.at20-key-median { box-shadow: inset 0 0 0 1.5px var(--mark-quiet); }
-.at20-key-race { background: var(--ink); }
 .race-report .term-link { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .race-report .term-link:hover { text-decoration-style: solid; }
 /* The record's edition lines print with the report; on screen the runner view's tabs above already say them. */
@@ -205,7 +207,7 @@ a.race-report-badge:focus-visible { outline: 2px solid var(--focus); outline-off
 
 /* ---------- Without a race in the link ---------- */
 .report-empty h1 { margin: 0; }
-.report-dek { margin: var(--s-4) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+.report-dek { margin: var(--s-3) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
 .report-example { margin-top: var(--s-6); }
 .report-make { max-width: 46rem; margin-top: var(--s-8); }
 .report-make-title { margin: 0; font-family: var(--serif); font-size: var(--t-h2); line-height: 1.15; color: var(--ink); }
@@ -214,41 +216,38 @@ a.race-report-badge:focus-visible { outline: 2px solid var(--focus); outline-off
 .report-make .report-starts { margin-top: var(--s-4); }
 .report-starts li { margin: 0; }
 .report-start { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 64px; padding: 12px 0; border-bottom: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
-.report-start b { display: block; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
-.report-start > span > span { display: block; margin-top: 2px; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
-.report-start .arrow-icon { width: 18px; height: 18px; transition: transform var(--d-quick) var(--ease-out); }
-.report-start:hover b { text-decoration: underline; text-underline-offset: .2em; }
-.report-start:hover .arrow-icon { transform: translateX(3px); }
+.report-start b { display: block; }
+.report-start > span > span { display: block; margin-top: 4px; }
 .report-start:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .report-page .chapter-end { margin-top: var(--s-8); }
 
 /* ---------- /report from 900 px: the lap screen at the left, the tiles and the comparison beside it ----------
    The runner view keeps one column inside its own; print keeps one column (a screen query). */
+/* .report-wide: /report, and a runner record's open report on /runners, which takes the view's place at the same width. */
 @media screen and (min-width: 900px) {
   .report-page { max-width: none; }
-  .report-page .race-report { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr auto; column-gap: var(--s-7); align-items: start; }
+  .report-wide .race-report { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr auto; column-gap: var(--s-7); align-items: start; }
   /* The lap screen stays in view beside the tiles and the comparison as they scroll, so the left column never empties. */
-  .report-page .race-report-screen { grid-column: 1; grid-row: 1 / -1; position: sticky; top: calc(var(--header-h) + var(--s-4)); }
-  .report-page .race-report-stats, .report-page .race-report-block, .report-page .race-report-foot { grid-column: 2; }
-  .report-page .race-report-foot { align-self: end; }
+  .report-wide .race-report-screen { grid-column: 1; grid-row: 1 / -1; position: sticky; top: calc(var(--header-h) + var(--s-4)); }
+  .report-wide .race-report-stats, .report-wide .race-report-block, .report-wide .race-report-foot { grid-column: 2; }
+  .report-wide .race-report-foot { align-self: end; }
   /* Beside the screen the tiles are rows again: the label at the left, the value at the right. */
-  .report-page .race-report-stats { margin-top: 0; grid-template-columns: minmax(0, 1fr); border-bottom: 0; }
-  .report-page .race-report-stat { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label value' 'small extra'; gap: 4px var(--s-4); padding: 14px 0; border-left: 0; border-bottom: 1px solid var(--rule); }
-  .report-page .race-report-stat > strong, .report-page .race-report-stat > .race-report-badge, .report-page .race-report-stat > .tool-state { justify-self: end; text-align: right; }
-  .report-page .race-report-stat > .race-report-badge { margin-top: 0; }
-  .report-page .race-report-stat.is-type > small { padding-right: var(--s-2); }
-  .report-page .race-report-block { margin-top: var(--s-6); }
+  .report-wide .race-report-stats { margin-top: 0; grid-template-columns: minmax(0, 1fr); border-bottom: 0; }
+  .report-wide .race-report-stat { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label value' 'small extra'; gap: 4px var(--s-4); padding: 14px 0; border-left: 0; border-bottom: 1px solid var(--rule); }
+  .report-wide .race-report-stat > strong, .report-wide .race-report-stat > .race-report-badge, .report-wide .race-report-stat > .tool-state { justify-self: end; text-align: right; }
+  .report-wide .race-report-stat > .race-report-badge { margin-top: 0; }
+  .report-wide .race-report-stat.is-type > small { padding-right: var(--s-2); }
+  .report-wide .race-report-block { margin-top: var(--s-6); }
   /* The actions continue the right column (the tiles, the comparison, the foot); the two columns end there, and the
      closing stack spans both, so its card ends on the report's own right edge (round 5: at its own width it lined up
      with nothing above it). */
-  .report-page .race-report-actions { max-width: none; margin-left: calc((100% - var(--s-7)) * 7 / 12 + var(--s-7)); }
-  .report-page .chapter-end { max-width: none; }
+  .report-wide .race-report-actions { max-width: none; margin-left: calc((100% - var(--s-7)) * 7 / 12 + var(--s-7)); }
 }
 
 /* ---------- Print: the card alone, one page, ink on paper ---------- */
 @media print {
   @page { margin: 11mm 12mm; }
-  [data-print-hide], .site-footer, .skip-link, .site-header, .report-empty, .report-crumbs, .chapter-end, .race-report-actions, .no-print { display: none !important; }
+  [data-print-hide], .site-footer, .skip-link, .site-header, .report-empty, .chapter-end, .race-report-actions, .no-print { display: none !important; }
   [data-print-path] { max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
   html, body { background: none !important; }
   .report-page { padding: 0; max-width: none; }
@@ -278,14 +277,14 @@ a.race-report-badge:focus-visible { outline: 2px solid var(--focus); outline-off
   .race-report-stat > .race-report-badge { justify-self: start; }
   .race-report-badge { font-size: 6.5pt; }
   .race-report-block { margin-top: 6pt; break-inside: avoid; }
-  .race-report .race-report-block h2, .race-report .race-report-block h4 { margin-top: 1pt; font-size: 10pt; }
+  .race-report .race-report-block :is(h2, h3, h4) { margin-top: 1pt; font-size: 10pt; }
   .race-report-block p, .race-report-record dd { margin-top: 1pt; font-size: 8pt; line-height: 1.35; }
   .race-report-table { margin-top: 3pt; }
   .at20-track { height: 18pt; }
+  .at20-rows li:first-child .at20-track { height: 34pt; }
+  .at20-name { font-size: 7pt; }
   .at20-label, .at20-value { font-size: 8pt; }
   .at20-ends { font-size: 7pt; }
-  .at20-key { margin-top: 3pt; font-size: 7pt; }
-  .at20-key i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .at20-track, .at20-track i, .at20-track b { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .race-report-record { display: block; }
   .race-report-record dl { margin-top: 2pt; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8pt; border-top: 0; }

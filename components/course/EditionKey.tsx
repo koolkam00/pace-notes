@@ -15,6 +15,10 @@ import { isGunTiming } from '@/lib/tiers';
  * three; otherwise it stays on every row it is true of. (Rimouski's key had been two exception lists of 8 and 6 years
  * whose rows showed no label, so a reader had to intersect two lists to learn one year's tier.) The label and its
  * ", except" (or ", every year.") never part at a line break; a long list of years may wrap after them.
+ *
+ * December 23, 2026 (the finishing pass): the key is a line of plain text ("Finish times only, except 2015."), its label
+ * underlined as a link in it: drawn as the rows' pill it read as a broken sentence. A label the page's top already says of
+ * every year is not said again (`said`).
  */
 
 /** One row of an edition table: its year and the codes its labels answer to. */
@@ -52,10 +56,10 @@ export function editionKey(rows: readonly KeyRow[]): EditionKeyModel {
 export const keySays = (key: EditionKeyModel) => !!(key.tier || key.split || key.gun);
 
 /** The key, above the table: each label once, then the years it is not true of, or "every year". */
-export function EditionKey({ model }: { model: EditionKeyModel }) {
+export function EditionKey({ model, said = {} }: { model: EditionKeyModel; /** The labels the page's top says of every edition. */ said?: { tier?: boolean; split?: boolean } }) {
   const items: { label: ReactNode; except: number[] }[] = [];
-  if (model.tier) items.push({ label: <TierTag tier={model.tier.code} weakerSource={model.tier.code === 'stamped_weaker_source'} />, except: model.tier.except });
-  if (model.split) items.push({ label: <SplitTierTag splitTier="finish_time_only" />, except: model.split.except });
+  if (model.tier && !(said.tier && !model.tier.except.length)) items.push({ label: <TierTag tier={model.tier.code} weakerSource={model.tier.code === 'stamped_weaker_source'} />, except: model.tier.except });
+  if (model.split && !(said.split && !model.split.except.length)) items.push({ label: <SplitTierTag splitTier="finish_time_only" />, except: model.split.except });
   if (model.gun) items.push({ label: <TimingClassTag timing="gun" />, except: model.gun.except });
   if (!items.length) return null;
   return (

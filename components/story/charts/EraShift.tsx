@@ -8,7 +8,8 @@ import { linear, pc } from '@/components/viz/scale';
 /**
  * How the front and the back of the field moved between two eras (the redesign spec, section 7.3, #front): one row per
  * percentile, one dot per course at its change in minutes, a zero line for "no change" below the row's name, and the
- * row's average as a bar, its value beside the name, so no key is needed. The row the sentence is about has ink
+ * row's average as a small triangle under the baseline, named ("average") in the first row, its value beside the row's name
+ * (December 22, 2026: a bar as tall as the row had stood over the dots it averages). The row the sentence is about has ink
  * dots and the signal average; the other row's dots and average stay quiet.
  */
 export type ShiftRow = { id: string; label: string; values: { id: string; v: number }[]; mean: number; display: string; tone: 'signal' | 'ink' };
@@ -17,6 +18,8 @@ export type ShiftRow = { id: string; label: string; values: { id: string; v: num
  *  the story's measure (round 6: 4.5 px dots on a 640 px line read as specks), the same picture stacked alike. */
 const SIZES = { phone: { r: 4.5, step: 10, width: REF_WIDTH }, wide: { r: 7, step: 16, width: 576 } } as const;
 const ROW_HEAD = 26;
+/** Under each row's baseline: the average's triangle and its word, and the space before the next row. */
+const MEAN_H = 20, GAP = 16;
 
 function stack(xs: number[], { r, width }: { r: number; width: number }): number[] {
   const placed: { px: number; level: number }[] = [];
@@ -29,7 +32,9 @@ function stack(xs: number[], { r, width }: { r: number; width: number }): number
   });
 }
 
-export default function EraShift({ rows, domain, ticks, label, axisTitle, values }: {
+export default function EraShift({ rows, domain, ticks, label, axisTitle, title, values }: {
+  /** The value axis's title in words, above the plot. */
+  title?: ReactNode;
   rows: ShiftRow[]; domain: [number, number]; ticks: { value: number; label: string }[]; label: string; axisTitle?: { start?: string; end?: string }; values?: ReactNode;
 }) {
   const x = linear(domain);
@@ -40,8 +45,8 @@ export default function EraShift({ rows, domain, ticks, label, axisTitle, values
       const lv = stack(order.map((p) => x(p.v)), SIZES[size]);
       return { order, lv, depth: Math.max(0, ...lv) + 1 };
     });
-    const rowH = stacks.map((st) => ROW_HEAD + st.depth * step + r + 6);
-    return { r, step, stacks, rowH, height: rowH.reduce((a, b) => a + b, 0) + 8 };
+    const rowH = stacks.map((st) => ROW_HEAD + st.depth * step + r + 6 + MEAN_H);
+    return { r, step, stacks, rowH, height: rowH.reduce((a, b) => a + b, 0) + GAP * (rows.length - 1) + 8 };
   };
   const phone = layout('phone'), wide = layout('wide');
   const draw = (size: keyof typeof SIZES, { r, step, stacks, rowH }: ReturnType<typeof layout>) => {
@@ -50,8 +55,8 @@ export default function EraShift({ rows, domain, ticks, label, axisTitle, values
       <g className={`es-${size}`}>
         {rows.map((row, k) => {
           const top = y0;
-          y0 += rowH[k];
-          const base = top + rowH[k] - r - 6;
+          y0 += rowH[k] + GAP;
+          const base = top + rowH[k] - MEAN_H - r - 6, line = base + r + 3;
           const { order, lv } = stacks[k];
           const meanX = x(row.mean);
           return (
@@ -60,7 +65,8 @@ export default function EraShift({ rows, domain, ticks, label, axisTitle, values
               <rect className="grid-line" x="0" width="100%" y={base + r + 3} height="1" />
               <line className="ref-line" x1={pc(x(0))} x2={pc(x(0))} y1={top + ROW_HEAD - 6} y2={base + r + 3} />
               {order.map((p, i) => <circle key={p.id} className={row.tone === 'signal' ? 'm-ink' : 'm-context'} cx={pc(x(p.v))} cy={base - lv[i] * step} r={r} />)}
-              <rect className={row.tone === 'signal' ? 'era-mean is-signal' : 'era-mean'} x={pc(meanX)} width="3" transform="translate(-1.5 0)" y={top + ROW_HEAD - 6} height={base + r - (top + ROW_HEAD - 6)} />
+              <svg x={pc(meanX)} y={line + 2} overflow="visible"><path className={row.tone === 'signal' ? 'era-mean is-signal' : 'era-mean'} d="M0 0L6 10H-6Z" /></svg>
+              <text className={`viz-label is-sm ${row.tone === 'signal' ? 'era-mean-text is-signal' : 'era-mean-text'}`} x={pc(meanX)} y={line + 13} dx={row.mean > 0 ? 11 : -11} textAnchor={row.mean > 0 ? 'start' : 'end'}>average</text>
             </g>
           );
         })}
@@ -74,7 +80,7 @@ export default function EraShift({ rows, domain, ticks, label, axisTitle, values
     </Plot>
   );
   return (
-    <ChartFrame className="era-shift" label={label} height={phone.height} heightMd={wide.height} plot={plot}
+    <ChartFrame className="era-shift" label={label} height={phone.height} heightMd={wide.height} plot={plot} axisTitle={title}
       axis={<Axis ticks={ticks.map((t) => ({ x: x(t.value), label: t.label }))} title={axisTitle} />}
       values={values} />
   );

@@ -27,7 +27,7 @@ export default function Sheet({ id, title, open, onClose, children, className }:
         <span className="sheet-grip" aria-hidden="true" />
         <div className="sheet-head">
           <h2 className="sheet-title" id={titleId}>{title}</h2>
-          <button type="button" className="sheet-close" onClick={onClose} aria-label="Close"><CloseIcon /></button>
+          <button type="button" className="sheet-close" onClick={onClose}>Close</button>
         </div>
         <div className="sheet-body">{children}</div>
       </div>

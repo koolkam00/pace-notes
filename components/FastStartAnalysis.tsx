@@ -17,10 +17,10 @@ import { AnswerAbove, ExploreSubmit } from './analysis/ExploreSubmit';
 import { trackAnalytics } from '@/lib/analytics';
 import { unitHref } from '@/lib/unit-preference';
 import { loadErrorText } from '@/lib/error-text';
+import { displayCity as cityName } from '@/lib/race-names';
 
 /** Shares in whole percent, as the page's answer and charts show them. */
 const percent = (n: number) => `${Math.round(n)}%`;
-const cityName = (city: string) => city === 'New York' ? 'New York City' : city;
 const capital = (s: string) => s.replace(/^[a-z]/, c => c.toUpperCase());
 const SECTION_MIDS = MARATHON_SECTION_ENDS.map((end, i) => ((i ? MARATHON_SECTION_ENDS[i - 1] : 0) + end) / 2);
 const signedPct = (v: number) => { const r = Math.round(v); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%`; };
@@ -76,8 +76,8 @@ export function FastStartResults({ row, focus, start, units: _units }: { row: Fa
         keys={[{ label: name(focus.band), mark: 'line' }, ...(steady ? [{ label: name('steady'), mark: 'line' as const, tone: 'quiet' as const }] : [])]}
         label={`Section pace against ${reference}, ${name(focus.band).toLowerCase()} openings${steady ? ' against steady ones' : ''}: slowest in the ${section(slowest)} section, ${percent(peak)} slower`}
         height={200} heightMd={240} />
-      <Values id={`${id}-values`} caption={`Every opening: ${cityName(row.city)} · ${row.age === 'all' ? 'All ages' : `Age ${row.age}`} · ${row.gender === 'all' ? 'All recorded genders' : row.gender}${all ? '' : ` · ${PRIOR_OPTIONS.find(p => p.id === row.prior)!.label}`}`}
-        columns={[{ key: 'b', label: 'Opening', text: true }, { key: 's', label: 'Sustained slowdown' }, { key: 'o', label: 'Most often began' }, { key: all ? 'f' : 'c', label: all ? 'Median finish' : 'Against the earlier best' }, { key: 'n', label: 'Finishes' }, { key: 'd', label: 'Sustained slowdowns' }]}
+      <Values id={`${id}-values`} caption={`Every opening, ${all ? 'all finishes' : 'finishes with an earlier result'}: ${cityName(row.city)} · ${row.age === 'all' ? 'All ages' : `Age ${row.age}`} · ${row.gender === 'all' ? 'All recorded genders' : row.gender}${all ? '' : ` · ${PRIOR_OPTIONS.find(p => p.id === row.prior)!.label}`}`}
+        columns={[{ key: 'b', label: 'Opening', text: true }, { key: 's', label: 'Sustained slowdown' }, { key: 'o', label: 'Most often began' }, { key: all ? 'f' : 'c', label: all ? 'Median finish' : 'Against the earlier best' }, { key: 'n', label: all ? 'All finishes' : 'Finishes' }, { key: 'd', label: 'Sustained slowdowns' }]}
         rows={row.groups.map(g => [name(g.band), percent(100 * g.slowdown_n / g.n), onsetOf(g), all ? clock(g.actual_finish_median_s!, true) : timeChange(g.finish_delta_median_s), g.n.toLocaleString('en-US'), g.slowdown_n.toLocaleString('en-US')])}
         reading={row.groups.indexOf(focus)} />
     </div>
@@ -88,10 +88,9 @@ export function FastStartResults({ row, focus, start, units: _units }: { row: Fa
  * The starting-pace explorer (Make it yours): the comparison (all eligible finishes, or those with an earlier result),
  * course, opening, age group and recorded gender in one form, in a sheet under 900 px and inline from 900 px. The
  * all-course example is in the page; anything else loads the published evidence, checked against its hash.
- * `archive` (the research-archive pages) puts the page's own title and description above it.
  */
-export default function FastStartAnalysis({ starts, defaultOpening = 'fast10', title = 'What happens after a very fast start?', description, archive = false, untouched: untouchedView = 'chart' }: {
-  starts: FastStartStarts; defaultOpening?: string; title?: string; description?: string; archive?: boolean;
+export default function FastStartAnalysis({ starts, defaultOpening = 'fast10', untouched: untouchedView = 'chart' }: {
+  starts: FastStartStarts; defaultOpening?: string; 
   /** What shows before the visitor changes anything: 'chart' the example's results, 'none' the selection row alone (the page's receipt already gives the example). */
   untouched?: 'chart' | 'none';
 }) {
@@ -140,7 +139,6 @@ export default function FastStartAnalysis({ starts, defaultOpening = 'fast10', t
   // Update comparison does something only once the form differs from the selection on screen.
   const ready = !same(draft, selection);
   return <div className="analysis-layout explorer fs-explorer">
-    {archive ? <header className="explorer-head"><h1 className="t-title">{title}</h1>{description ? <p className="t-body">{description}</p> : null}</header> : null}
     <MakeItYours id={`${formId}-miy`} summary={summary} busy={pending}>
       <form className="explore-form" onSubmit={event => { event.preventDefault(); if (ready) apply(draft); }}>
         <div className="explore-mode">

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { STORIES, storyHref, storyPublished, type StoryDefinition } from '@/lib/stories';
 import { JsonLd, articleLd, breadcrumbs, pageMetadata, sitemapLastmod } from '@/lib/seo';
-import { placeOf, chapterNumber } from '@/lib/chapters';
+import { placeOf, chapterLine } from '@/lib/chapters';
 import PacingTypesBody from '@/components/story/bodies/PacingTypesBody';
 import RoundNumbersBody from '@/components/story/bodies/RoundNumbersBody';
 import ReplayBody from '@/components/story/bodies/ReplayBody';
@@ -60,7 +60,7 @@ export default function StoryPage({ params }: { params: { slug: string } }) {
   // display title, "Round numbers" where the page opens on its finding). verify-seo's article check compares the two.
   const article = articleLd({ headline: story.heading ?? story.title, description: seo.description, path: seo.path, published: seo.published, modified: seo.modified });
   const place = placeOf(seo.path);
-  const crumb = place ? `Chapter ${chapterNumber(place.chapter)} · ${place.chapter.title}` : 'Stories';
+  const crumb = place ? chapterLine(place.chapter) : 'Stories';
   const Body = BODIES[story.slug];
   return (
     <>

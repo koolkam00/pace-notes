@@ -1,17 +1,20 @@
 import { DEFAULT_UNITS, type UnitSystem } from './units';
 
-// The pages whose header has the working miles/km switch: these pages, and these sections with every page under them.
-// Everywhere else the switch is an inert, hidden placeholder that keeps the header's layout. A page that renders text
-// that changes with the units must be listed: in the server render (the static export's build) useUnits, UnitText and
-// MarathonDistance (components/UnitsProvider.tsx) throw on any other page, so a page left out stops the build.
-// The moved addresses' stubs (/packs, /htw, /your-race …) and the 404 show no such text, so their switch stays inert
-// (unseen, it keeps the switch's room, so their header matches every other page's).
-const UNIT_PAGES = ['/', '/about', '/methodology', '/slowdown', '/research', '/privacy', '/request-analysis', '/half'];
-const UNIT_SECTIONS = ['/analyses', '/runners', '/report', '/courses', '/stories', '/tools', '/finish-times', '/charts'];
+// The header's miles/km switch works on every page (the site-ten spec, section 9: the header is the same everywhere),
+// the 404 and any page added later included, so a page may show text that changes with the units without being listed.
+// The exceptions are the moved addresses' stubs below (lib/seo-routes.ts movedTo; components/MovedPage.tsx): a stub
+// forwards as it is read and shows no such text, so its switch is an inert, hidden placeholder that keeps the switch's
+// room. In the server render (the static export's build) useUnits, UnitText and MarathonDistance
+// (components/UnitsProvider.tsx) throw on a stub, so unit-dependent text there stops the build.
+// Until December 19, 2026 the rule ran the other way (a list of pages with the working switch, UNIT_PAGES and
+// UNIT_SECTIONS, and the placeholder everywhere else), which left the 404 and /half/races with a header of another
+// shape: the placeholder is narrower than the switch, so the header's links sat elsewhere on those pages.
+const UNIT_INERT_PAGES = ['/htw', '/your-race', '/research/personalized'];
+const UNIT_INERT_SECTIONS = ['/packs'];
 
 /** Whether the header's units switch works on this page (a path without the base path, as usePathname gives it). */
 export function unitSwitchShown(path: string): boolean {
-  return UNIT_PAGES.includes(path) || UNIT_SECTIONS.some((section) => path === section || path.startsWith(section + '/'));
+  return !(UNIT_INERT_PAGES.includes(path) || UNIT_INERT_SECTIONS.some((section) => path === section || path.startsWith(section + '/')));
 }
 
 export function unitsFromSearch(search: string): UnitSystem | null {

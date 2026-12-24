@@ -6,11 +6,12 @@ import Cdf from '@/components/viz/Cdf';
 import ElevationPace from '@/components/viz/ElevationPace';
 import Columns from '@/components/viz/Columns';
 import { MARATHON_SECTION_ENDS, sectionLabel } from '@/lib/section-labels';
-import { elevationValue, paceLabel, type UnitSystem } from '@/lib/units';
+import { elevationValue, paceLabel, paceValue, type UnitSystem } from '@/lib/units';
 
 /** An elevation in whole feet or metres ("+171 ft"): a climb is never read to a tenth. */
 export const wholeElevation = (metres: number, units: UnitSystem) => `${Math.round(elevationValue(metres, units)).toLocaleString('en-US')}\u00a0${units === 'mi' ? 'ft' : 'm'}`;
 import type { GuideAnswer } from '@/lib/personalized';
+import { wholeParts } from '@/lib/whole-parts';
 import { againstElsewhere, signedWhole, terrainReading } from '@/lib/terrain-reading';
 
 /**
@@ -22,7 +23,15 @@ const SECTION_MIDS = MARATHON_SECTION_ENDS.map((end, i) => ((i ? MARATHON_SECTIO
 const KM_TICKS = [{ value: 0, label: 'Start' }, { value: 10, label: '10K' }, { value: 20, label: '20K' }, { value: 30, label: '30K' }, { value: 42.195, label: 'Finish' }];
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
 const hm = (min: number) => `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')}`;
-const signed = (s: number) => { const t = Math.round(Math.abs(s)); return `${s < 0 && t ? '−' : '+'}${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+/** A duration with no sign ("8:44"), whatever its direction. */
+export const mss = (s: number) => { const t = Math.round(Math.abs(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const signed = (s: number) => `${s <= -0.5 ? '−' : '+'}${mss(s)}`;
+
+/**
+ * How much slower one pace is than another (seconds per km), in whole seconds per mile or km: the difference of the two
+ * as paceLabel prints them, so a gap always agrees with the paces beside it.
+ */
+export const paceGap = (a: number, b: number, units: UnitSystem) => Math.round(paceValue(a, units)) - Math.round(paceValue(b, units));
 
 /** The hills chart's extras: the course's supplied profile, its step, and every course combined at the finish time. */
 export type TerrainExtras = { elevation: number[] | null; step: number; baseline?: number[] };
@@ -62,20 +71,20 @@ export function explorerParts({ id, answer, goal, units, terrain, valuesId, sele
 function paceProfile({ answer, goal, units, valuesId, reference }: { answer: GuideAnswer; goal: number; units: UnitSystem; valuesId: string; reference?: ChartProps['reference'] }, inFrame: boolean): ChartParts | null {
   const chart = answer.charts.find((c) => c.unit === 'min/km');
   if (!chart) return null;
-  const k = units === 'mi' ? 1.609344 : 1;
-  const rows = chart.rows.map((r) => ({ end: num(r.label), lo: num(r.low) * 60 * k, mid: num(r.value) * 60 * k, hi: num(r.high) * 60 * k }));
+  // Seconds per km throughout: paceLabel converts what is printed, and the plot has no axis figures.
+  const rows = chart.rows.map((r) => ({ end: num(r.label), lo: num(r.low) * 60, mid: num(r.value) * 60, hi: num(r.high) * 60 }));
   // The example's median, a quiet line beside a selection at the same time ("Every course"), so the change reads at once.
   const refChart = reference?.answer.charts.find((c) => c.unit === 'min/km');
-  const ref = refChart && refChart.rows.length === rows.length ? refChart.rows.map((r) => num(r.value) * 60 * k) : null;
-  const even = ((goal * 60) / 42.195) * k;
+  const ref = refChart && refChart.rows.length === rows.length ? refChart.rows.map((r) => num(r.value) * 60) : null;
+  const even = (goal * 60) / 42.195;
   // The domain fits the middle half and even pace with a little room; the readout carries the values, so no gridline
   // label sits where the needle opens and no label repeats the readout.
   const lo = Math.min(...rows.map((r) => r.lo), even, ...(ref ?? [])), hi = Math.max(...rows.map((r) => r.hi), even, ...(ref ?? []));
   const room = (hi - lo) * 0.12 || 5;
   const slowest = rows.reduce((b, r, i) => (r.mid > rows[b].mid ? i : b), 0);
-  const pace = (s: number) => paceLabel(s / k, units);
+  const pace = (s: number) => paceLabel(s, units);
   const values = <Values id={valuesId} caption="Median section pace, with the middle half of finishes" columns={[{ key: 's', label: 'Section' }, { key: 'm', label: 'Median' }, { key: 'r', label: 'Middle half' }]}
-    rows={rows.map((r, i) => [sectionLabel(MARATHON_SECTION_ENDS[i]), pace(r.mid), `${paceLabel(r.lo / k, units, false)}–${pace(r.hi)}`])} reading={slowest} />;
+    rows={rows.map((r, i) => [sectionLabel(MARATHON_SECTION_ENDS[i]), pace(r.mid), `${paceLabel(r.lo, units, false)}–${pace(r.hi)}`])} reading={slowest} />;
   return { values, chart: (
     // Slower is down, as on every pace chart on the site (the domain runs from slow at the foot to fast at the top).
     <LineProfile x={SECTION_MIDS} xDomain={[0, 42.195]} yDomain={[hi + room, lo - room]}
@@ -84,9 +93,9 @@ function paceProfile({ answer, goal, units, valuesId, reference }: { answer: Gui
       xTicks={KM_TICKS}
       // The dot marks where the needle meets the median, at rest too (round 6: the readout floated with no mark).
       scrub={{ label: 'Section pace, start to finish', initial: slowest, detents: [slowest], follow: 'm',
-        // The side value is the H1's measure: each section against even pace ("+40 s/mi"); the middle half is in Values.
+        // The side value is the H1's measure: each section against even pace ("+41 s/mi": 9:50/mi less 9:09/mi); the middle half is in Values.
         points: { x: SECTION_MIDS.map((m) => m / 42.195), keys: MARATHON_SECTION_ENDS.map((e) => `${sectionLabel(e)}, median pace`), values: rows.map((r) => pace(r.mid)),
-          side: [{ label: 'Against even', values: rows.map((r) => { const d = Math.round(r.mid - even); return `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} s/${units}`; }) }] } }}
+          side: [{ label: 'Against even', values: rows.map((r) => { const d = paceGap(r.mid, even, units); return `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} s/${units}`; }) }] } }}
       // Even pace is named on its own dashed line, so the key holds only the band; the cue says which way is faster.
       yCue="faster ↑"
       keys={[{ label: 'Middle half of finishes', mark: 'band' }, ...(ref && reference ? [{ label: reference.label, mark: 'line' as const, tone: 'quiet' as const }] : [])]}
@@ -142,7 +151,9 @@ function terrainChart({ answer, units, terrain, valuesId }: { answer: GuideAnswe
 function sections({ answer, goal, valuesId, example }: { answer: GuideAnswer; goal: number; valuesId: string; example: boolean }, inFrame: boolean): ChartParts | null {
   const rows = answer.charts[0]?.rows ?? [];
   if (!rows.length) return null;
-  const steps = rows.map((r, i) => ({ id: String(i), label: sectionLabel(MARATHON_SECTION_ENDS[i]), value: (num(r.above) - num(r.below)) * 60, display: signed((num(r.above) - num(r.below)) * 60) }));
+  // Each section in whole seconds, rounded so the nine add up to the gap printed under them.
+  const exact = rows.map((r) => (num(r.above) - num(r.below)) * 60), whole = wholeParts(exact);
+  const steps = exact.map((value, i) => ({ id: String(i), label: sectionLabel(MARATHON_SECTION_ENDS[i]), value, display: signed(whole[i]) }));
   const total = steps.reduce((s, x) => s + x.value, 0);
   const big = steps.reduce((a, b) => (b.value > a.value ? b : a));
   // The mats between the sections, evenly every 10K, then the finish gap under its own bar.
@@ -200,20 +211,23 @@ function gains({ answer, goal, units, valuesId }: { answer: GuideAnswer; goal: n
   const rows = answer.charts[0]?.rows ?? [];
   if (rows.length !== 3) return null;
   const labels = ['0–10K', '10–30K', '30K–finish'];
-  // Time found reads unsigned ("8:44"): on this site + means behind, and these minutes are found, not lost.
-  const plain = (s: number) => { const t = Math.round(Math.abs(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-  const steps = rows.map((r, i) => ({ id: String(i), label: labels[i], value: num(r.value) * 60, display: plain(num(r.value) * 60) }));
+  // Time found reads unsigned ("8:44"): on this site + means behind, and these minutes are found, not lost. A part that
+  // was slower than the earlier best (Prague's first 10K near 5:00) keeps its minus, or the parts miss their total.
+  const found = (s: number) => (s < 0 ? signed(s) : mss(s));
+  // The three add up to the total printed beside them, rounded as the page's answer rounds its own.
+  const exact = rows.map((r) => num(r.value) * 60), whole = wholeParts(exact);
+  const steps = exact.map((value, i) => ({ id: String(i), label: labels[i], value, display: found(whole[i]) }));
   const total = steps.reduce((s, x) => s + x.value, 0);
   // The page's finding is per distance (the most time found per mile late in the race), so the block with the most per
   // mile is the signal, not the one with the most minutes (the middle 20K is twice as long).
   const KM = [10, 20, 12.195];
-  const perKm = steps.map((s, i) => s.value / KM[i]);
+  const perKm = whole.map((s, i) => s / KM[i]);
   const focus = perKm.reduce((b, v, i) => (v > perKm[b] ? i : b), 0);
   const values = <Values id={valuesId} caption="Time found against the earlier best, by part of the race" columns={[{ key: 'b', label: 'Part of the race' }, { key: 'm', label: 'Time found' }, { key: 'k', label: units === 'mi' ? 'Per mile' : 'Per km' }]}
-    rows={steps.map((s, i) => [s.label, s.display, `${Math.round(perKm[i] * (units === 'mi' ? 1.609344 : 1))} s`])} reading={focus} />;
+    rows={steps.map((s, i) => [s.label, s.display, `${Math.round(perKm[i] * (units === 'mi' ? 1.609344 : 1))} s`.replace('-', '−')])} reading={focus} />;
   return { values, chart: (
-    <Waterfall steps={steps} total={{ label: 'In all', display: plain(total) }} focus={focus}
-      label={`Where improving finishes near ${hm(goal)} found their time against an earlier best: ${steps.map((s) => `${s.label} ${s.display}`).join(', ')}, ${plain(total)} in all`}
+    <Waterfall steps={steps} total={{ label: 'In all', display: found(total) }} focus={focus}
+      label={`Where improving finishes near ${hm(goal)} found their time against an earlier best: ${steps.map((s) => `${s.label} ${s.display}`).join(', ')}, ${found(total)} in all`}
       values={inFrame ? values : undefined} />
   ) };
 }
@@ -224,7 +238,7 @@ function ages({ answer, valuesId, selectedAge }: { answer: GuideAnswer; valuesId
   const rows = (answer.charts[0]?.rows ?? []).map((r) => ({ age: String(r.label).replace(' (selected)', ''), value: num(r.value), n: num(r.n_value) }));
   if (rows.length < 2) return null;
   const max = Math.ceil(Math.max(...rows.map((r) => r.value)) / 2) * 2 + 2;
-  const values = <Values id={valuesId} caption="The second 20K against the first, by age group" columns={[{ key: 'a', label: 'Age group' }, { key: 'v', label: 'Second 20K' }, { key: 'n', label: 'Finishes' }]}
+  const values = <Values id={valuesId} caption="Second 20K slower than the first, by age group" columns={[{ key: 'a', label: 'Age group' }, { key: 'v', label: 'Second 20K' }, { key: 'n', label: 'Finishes' }]}
     rows={rows.map((r) => [r.age, signedPct(r.value), Number.isFinite(r.n) ? r.n.toLocaleString('en-US') : '—'])} />;
   return { values, chart: (
     <Columns items={rows.map((r) => ({ id: r.age, label: r.age, value: r.value, display: signedPct(r.value), tone: r.age === selectedAge ? 'signal' : 'ink' }))} max={max}

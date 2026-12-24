@@ -1,11 +1,13 @@
 import { Fragment, type ReactNode } from 'react';
-import Reading from '@/components/ui/Reading';
+import Reading, { type Figure } from '@/components/ui/Reading';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { ChapterCrumbs } from '@/components/ui/ChapterHeader';
 import ChapterRail from '@/components/ChapterRail';
 import ChapterEnd from '@/components/ChapterEnd';
+import PageActions from '@/components/share/PageActions';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { keepTogether } from '@/components/ui/keepTogether';
+import { bindUnits, emClass } from '@/components/ui/bind';
 import { readingAttrs } from '@/lib/chapters';
 import { sentenceOf, settledReadingOf, textFor, type Nugget, type NuggetText } from '@/lib/nuggets';
 import { NULL_FINDINGS } from '@/lib/nuggets/analyses';
@@ -44,12 +46,12 @@ function run(text: string, link: { href?: string; done: boolean }): ReactNode {
 
 /** A sentence with its one *…* accent as <em>, its ranges unbroken and, given `term`, its first use of the term linked. */
 function sentence(s: string, plain: boolean, term?: string, quiet = false): ReactNode {
-  const m = /^([\s\S]*?)\*([^*]+)\*([\s\S]*)$/.exec(s);
-  const parts = m ? [{ t: m[1] }, { t: m[2], em: !plain }, { t: m[3] }] : [{ t: s.replace(/\*/g, '') }];
+  const m = /^([\s\S]*?)\*([^*]+)\*([\s\S]*)$/.exec(bindUnits(s));
+  const parts = m ? [{ t: m[1] }, { t: m[2], em: !plain }, { t: m[3] }] : [{ t: bindUnits(s).replace(/\*/g, '') }];
   const link = { href: term, done: false };
   return <>{parts.map((p, i) => {
     const node = run(p.t, link);
-    return p.em ? <em key={i} className={quiet ? 'is-null' : undefined}>{node}</em> : <Fragment key={i}>{node}</Fragment>;
+    return p.em ? <em key={i} className={quiet ? 'is-null' : emClass(p.t)}>{node}</em> : <Fragment key={i}>{node}</Fragment>;
   })}</>;
 }
 
@@ -66,38 +68,38 @@ export const said = (n: Nugget, units: 'mi' | 'km' = 'mi') => sentenceOf(n, unit
 export { textFor };
 
 /**
- * The analysis page (the redesign spec, section 4.2, under section 00): the finding H1 and its question, the answer on
- * one card, at most two beats, the explorer, then the closing stack. The whole page sits in .analysis-layout, masked in
+ * The analysis page (the redesign spec, section 4.2, under section 00): the finding H1 and its question, the answer
+ * on paper, at most two beats, the explorer, then the closing stack. The whole page sits in .analysis-layout, masked in
  * session replays (the Make it yours sheet, the goal line and every result the visitor picks are inside it). From
  * 1180 px the chapter rail runs beside it.
  */
-export default function AnalysisShell({ path, title, heading, dek, answer, numbers = false, children }: {
-  path: string; title: Nugget; answer: ReactNode; children?: ReactNode;
-  /** The page's "All numbers" ends on its methods link (Values `how`, withHow), so the closing row is the way back alone,
-   * as on a story; a page without one keeps "How we know" in that row (release: one pattern for every page). */
-  numbers?: boolean;
+export default function AnalysisShell({ path, title, heading, dek, answer, beside, figure, unitLine, instrument, children }: {
+  path: string; title: Nugget; answer?: ReactNode; children?: ReactNode;
+  /** The answer sets a figure beside its picture (a Receipt), so the hairline of a story's opener stands over it. A chart
+   *  across the column follows the dek with none. */
+  beside?: boolean;
+  /** Or a story's opener itself: the figure with its unit line, and the picture beside it from 900 px (`instrument`). */
+  figure?: Figure; unitLine?: ReactNode; instrument?: ReactNode;
   /** The line under the H1: the finding's setup when the H1 is one clause (its second clause moved here), else the question. */
   dek: ReactNode;
   /** The H1's content when it is not the title nugget's sentence alone (race-day weather's tab-driven finding). The H1
    * never links the term: a dotted underline in the display face outweighed its accent, so pages link it in the dek. */
   heading?: ReactNode;
 }) {
-  // The answer's beat is named in the rail by its finding, as a story's beats are (round 6: "The answer" read as chrome):
-  // the figure the card into the page carries, with its direction word when its key opens on one ("5:06 behind").
-  const lead = title.guard && title.figure ? `${title.figure.value}${title.figure.unit ?? ''}`.replace(/\u00a0/g, ' ') : '';
-  const word = /^(behind|ahead|slower|faster|later|earlier)\b/.exec(title.key ?? '')?.[1];
-  const beat = lead ? `${lead}${word && !lead.includes(word) ? ` ${word}` : ''}` : 'The answer';
+  // The answer takes no row in the rail: while it is on screen the page's own name carries the current-row bar, as on the
+  // stories (December 23, 2026: named by its figure, the row kept the first tab's number under race-day weather's others).
   return (
     <div className="analysis-page with-rail" {...readingAttrs(path)}>
       <ChapterRail path={path} />
       <div className="analysis-layout analysis-flow">
-        <section className="analysis-hero" id="answer" data-track-section="hero" data-beat={beat}>
+        <section className="analysis-hero" id="answer" data-track-section="hero">
           {/* While a Make it yours selection redraws the card, one quiet line under the dek says so (HeroSwap "scope"), so
               the H1's example figure and the card's selection never read as two numbers for one thing (round 6). */}
-          <Reading crumbs={<ChapterCrumbs path={path} />} title={heading ?? <Say nugget={title} quiet={NULL_FINDINGS.includes(title.id)} />} titleSize="title" dek={dek ? <>{dek}<HeroSwap slot="scope" /></> : undefined} variant="receipt" receipt={answer} />
+          <Reading crumbs={<ChapterCrumbs path={path} />} title={heading ?? <Say nugget={title} quiet={NULL_FINDINGS.includes(title.id)} />} titleSize="title" dek={dek ? <>{dek}<HeroSwap slot="scope" /></> : undefined} {...(answer ? { variant: 'receipt' as const, receipt: answer, rule: !!beside } : { figure, unitLine, instrument })} />
+          <PageActions path={path} title={said(title)} />
         </section>
         {children}
-        <ChapterEnd path={path} variant="analysis" readingOf={settledReadingOf} how={!numbers} />
+        <ChapterEnd path={path} variant="analysis" readingOf={settledReadingOf} />
       </div>
     </div>
   );
@@ -133,16 +135,16 @@ export function ExploreBeat({ track, inCard = false, children }: { track: Track;
 }
 
 /**
- * A night answer card for an answer that is a figure rather than a receipt (dot grids, a chart). The card holds the
- * answer only: the chart's "All numbers" (`values`) sits on paper directly under it, as at the foot of a story's beat,
- * never inside the night surface (critic round 5). `explore` is the Make it yours beat of a page whose selection
+ * The answer that is a chart across the column (or a pair of dot grids), on paper as every story's is, its axis title
+ * over it (December 23, 2026: it stood on a night card, so the analyses read as a second design beside the stories, and
+ * the night ground is the Next card's). The chart's "All numbers" (`values`) sits under it, as at the foot of a story's beat. `explore` is the Make it yours beat of a page whose selection
  * redraws this card (HeroSwap): it sits directly under the card, above "All numbers", with the selection's sentence, so
  * the control, the card it redraws and what it says are one moment (round 6).
  */
 export function AnswerCard({ kicker, children, foot, className, values, explore }: { kicker?: ReactNode; children: ReactNode; foot?: ReactNode; className?: string; values?: ReactNode; explore?: ReactNode }) {
   const card = (
-    <div className={`answer-card night${className ? ` ${className}` : ''}`}>
-      {kicker ? <p className="answer-kicker t-kicker">{kicker}</p> : null}
+    <div className={`answer-card${className ? ` ${className}` : ''}`}>
+      {kicker ? <p className="answer-kicker frame-axis-title">{kicker}</p> : null}
       {children}
       {foot ? <p className="answer-foot">{foot}</p> : null}
     </div>

@@ -27,9 +27,11 @@ type Pace = { gap: string; word: 'slower' | 'quicker' };
  * made LineProfile and its label placement client code on every story page (+7.7 KB of initial script on each, S8,
  * October 30, 2026).
  */
-export default function PredictorLink({ halves, paces, extras, under, initial, not }: {
+export default function PredictorLink({ halves, rounds, paces, extras, under, initial, not }: {
   /** The half at each scrub point, h:mm. */
   halves: string[];
+  /** The share of the window's marathons under its nearest round time ("66%", "4:00"), where it publishes one. */
+  rounds?: ({ share: string; time: string } | null)[];
   /** How much slower (or quicker) per mile and per km the typical marathon's pace was than that half's ("55 s/mi"). */
   paces?: Record<'mi' | 'km', Pace[]>;
   /** The window's typical marathon as printed minus double its half, whole minutes, at each point (24), so it adds up. */
@@ -59,8 +61,10 @@ export default function PredictorLink({ halves, paces, extras, under, initial, n
   const half = halves[index] ?? halves[initial];
   const pace = paces?.[units === 'km' ? 'km' : 'mi'][index];
   const extra = extras?.[index];
+  const round = rounds?.[index];
   return (
     <div ref={foot} className="half-after-foot">
+      {round ? <p className="half-pace-gap"><b>{round.share}</b> of marathons after a {half} half came in under {round.time}.</p> : null}
       {pace && extra !== undefined ? (
         <p className="half-pace-gap">
           Typical: double the half {extra >= 0 ? 'plus' : 'minus'} <b>{Math.abs(extra)} min</b> (<b>{pace.gap}</b> {pace.word} than the half){under?.[index] ? <>; <b>{under[index]}</b> came in under double.</> : '.'}

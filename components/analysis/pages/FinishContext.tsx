@@ -41,6 +41,6 @@ export default function FinishContext() {
     </AnswerCard>
   ) : null;
   return (
-    <AnalysisShell path={PATH} numbers={!!parts} title={n} dek={dek} answer={answer} />
+    <AnalysisShell path={PATH} title={n} dek={dek} answer={answer} />
   );
 }

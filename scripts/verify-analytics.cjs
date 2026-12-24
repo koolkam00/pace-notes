@@ -66,7 +66,7 @@ assert.equal(policy.analyticsPath('/tools/Private-Name'), '/other');
 // The search pages keep their own clean path; their inputs never survive. Lists come from the pages' own sources.
 const { GOAL_PAGE_MINUTES, goalPagePath } = require('../lib/tools/pace-chart.ts');
 const { STANDARDS } = require('../lib/tools/qualifying.ts');
-const searchPages = ['/tools/marathon-pace-chart', '/tools/half-marathon-pace-chart', '/finish-times', ...GOAL_PAGE_MINUTES.map(goalPagePath), ...STANDARDS.map(s => '/tools/qualifying/' + s.key)];
+const searchPages = ['/tools/marathon-pace-chart', '/tools/half-marathon-pace-chart', '/finish-times', '/tools/compare', ...GOAL_PAGE_MINUTES.map(goalPagePath), ...STANDARDS.map(s => '/tools/qualifying/' + s.key)];
 assert.ok(GOAL_PAGE_MINUTES.length >= 5 && STANDARDS.length >= 6, 'The goal and qualifying race lists loaded');
 for (const page of searchPages) {
   assert.equal(policy.analyticsPath(page), page, `${page} keeps its path`);
@@ -74,6 +74,14 @@ for (const page of searchPages) {
   const event = policy.sanitizeAnalyticsEvent({ ...dirty, properties: { ...dirty.properties, $current_url: `https://splithappens.run${page}?q=Private+Name#x`, $pathname: page } });
   assert.equal(event.properties.$current_url, 'https://splithappens.run' + page);
   assert.equal(event.properties.$pathname, page);
+}
+// Compare your finish keeps the typed time and the chosen group in its own address (?t=, race, sex, age): none of it is
+// in the path an event or a recording carries (rule 18; December 19, 2026).
+for (const query of ['?t=3:45', '?t=3:59:30&race=boston&sex=women&age=40-49', '?units=km&t=345#x']) {
+  assert.equal(policy.analyticsPath('https://splithappens.run/tools/compare' + query), '/tools/compare', `/tools/compare${query} is recorded as /tools/compare`);
+  const event = policy.sanitizeAnalyticsEvent({ ...dirty, properties: { ...dirty.properties, $current_url: 'https://splithappens.run/tools/compare' + query, $pathname: '/tools/compare', $prev_pageview_pathname: '/tools/compare' + query } });
+  assert.doesNotMatch(JSON.stringify(event), /3:45|3:59|345|boston|women|40-49|[?]t=/, `No part of /tools/compare${query} leaves in an event`);
+  assert.equal(replay.replayPageUrl('https://splithappens.run/tools/compare' + query), 'https://splithappens.run/tools/compare', 'A recording stores the compare page without its query');
 }
 for (const unknown of ['/tools/marathon-pace/3-15', '/tools/marathon-pace/Private-Name', '/tools/marathon-pace', '/tools/qualifying/Private-Name', '/finish-times/Private-Name']) assert.equal(policy.analyticsPath(unknown), '/other', `${unknown} is not a known page`);
 
@@ -492,8 +500,9 @@ let lookedUp = 0;
 assert.equal(replay.replayAttribute('d', 'M70.6 60.4 L131.7 58.9', () => { lookedUp++; return true; }), 'M70.6 60.4 L131.7 58.9');
 assert.equal(lookedUp, 0, 'The masked region is only looked up for attributes that can be masked');
 assert.equal(replay.maskText('Women'), '***'); assert.equal(replay.maskText('Non-binary'), '***'); assert.equal(replay.maskText('  '), '  ');
+const withoutCommentsOf = source => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 const maskedSelectors = replay.REPLAY_MASKED_TEXT.split(', ');
-for (const selector of ['.tool-workspace', '.analysis-layout', '.personalized-guide', '.which-card', '.finish-lookup', '.home-plan', '[role="status"]', '[role="alert"]', '[aria-live]']) assert.ok(maskedSelectors.includes(selector), `${selector} text is masked in replays`);
+for (const selector of ['.tool-workspace', '.analysis-layout', '.personalized-guide', '.which-card', '.finish-lookup', '.home-plan', '.my-race', '[role="status"]', '[role="alert"]', '[aria-live]']) assert.ok(maskedSelectors.includes(selector), `${selector} text is masked in replays`);
 const blockedSelectors = replay.REPLAY_BLOCKED_ELEMENTS.split(', ');
 for (const selector of ['.tool-results', '.tool-workspace svg', '.analysis-layout svg', '.personalized-guide svg', '.which-card svg', '.finish-lookup svg', '.viz svg', '.replay']) assert.ok(blockedSelectors.includes(selector), `${selector} is left out of replays`);
 
@@ -522,13 +531,27 @@ const toolComponents = TOOLS.map(tool => {
   return component;
 });
 assert.equal(new Set(toolComponents).size, TOOLS.length, 'Every registered tool has its own component');
+const COMPARE_COMPONENT = 'components/tools/CompareFinish.tsx';
+assert.ok(read('app/tools/compare/page.tsx').includes("from '@/components/tools/CompareFinish'") && hasClass(read(COMPARE_COMPONENT), 'tool-workspace') && hasClass(read(COMPARE_COMPONENT), 'tool-results'), 'Compare your finish renders the masked workspace and the left-out results region');
 const required = { 'tool-workspace': toolComponents, 'tool-results': toolComponents,
   // The analysis page wrapper (WP3: components/analysis/Shell.tsx holds the answer, the goal line and the explorer) and each explorer root.
   'analysis-layout': ['components/analysis/Shell.tsx', 'components/AnalysisExplorer.tsx', 'components/AllFinisherAnalysis.tsx', 'components/FastStartAnalysis.tsx', 'components/CheckpointExplorer.tsx', 'components/WeatherAnalysis.tsx'],
   // .personalized-guide stays in the policy (harmless) but has no file since the guide was removed (WP8, spec 6.6).
   // .finish-lookup stays in the policy (harmless) but has no file since the round-numbers lookup was cut (October 19, 2026).
   'which-card': ['components/story/ArchetypeStory.tsx', 'components/ui/GuessFirst.client.tsx'],
-  'home-plan': ['components/home/HomeDoors.tsx'] };
+  'home-plan': ['components/home/HomeDoors.tsx'],
+  // 2026-12-19 (site-ten): "Your race", the course and goal last planned on this device, shown on / and /tools.
+  'my-race': ['components/tools/MyRace.tsx'] };
+// The remembered race is read and written in one module, never named in an event, and its head script sends nothing.
+{
+  const myRace = read('lib/tools/my-race.ts');
+  assert.doesNotMatch(withoutCommentsOf(myRace), /trackAnalytics|posthog|fetch|sendBeacon|XMLHttpRequest|cookie|sessionStorage/, 'lib/tools/my-race.ts only reads and writes its own localStorage key');
+  for (const file of ['app', 'components', 'lib'].flatMap(sourceFiles)) {
+    if (file === path.join('lib', 'tools', 'my-race.ts')) continue;
+    assert.doesNotMatch(read(file), /pace-notes-my-race/, `${file} names the remembered race's storage key; use lib/tools/my-race.ts`);
+  }
+  assert.doesNotMatch(read('components/tools/MyRaceRow.client.tsx'), /trackAnalytics|data-track|aria-live|role="status"/, 'The "Your race" row sends no event');
+}
 for (const [token, files] of Object.entries(required)) {
   for (const file of files) assert.ok(hasClass(read(file), token), `${file} still renders .${token}`);
   assert.ok(maskedSelectors.includes('.' + token) || blockedSelectors.includes('.' + token), `.${token} is masked or left out`);
@@ -536,8 +559,14 @@ for (const [token, files] of Object.entries(required)) {
 // Every tool input sits in a component that renders the masked workspace.
 for (const file of sourceFiles('components/tools')) {
   const source = read(file);
-  if (file.endsWith('ui.tsx') || !/<(?:input|textarea|select|DurationField)\b/.test(source)) continue;
-  assert.ok(toolComponents.includes(file) && hasClass(source, 'tool-workspace'), `${file} has form fields outside a .tool-workspace`);
+  // 2026-12-18: the tools' one time field moved from ui.tsx (DurationField) to a file of its own, TimeField.tsx, which like
+  // ui.tsx is a shared part with no workspace of its own; every tool that uses it is still held to the workspace.
+  // 2026-12-18 (site-ten): the large goal field (GoalField.tsx) is the same kind of shared part, a wrapper of TimeField;
+  // a component that uses it is held to the workspace like one that uses TimeField (GoalField is in the list below).
+  if (file.endsWith('ui.tsx') || file.endsWith('TimeField.tsx') || file.endsWith('GoalField.tsx') || !/<(?:input|textarea|select|TimeField|GoalField|ElapsedField|RaceTimeField)\b/.test(source)) continue;
+  // 2026-12-19 (site-ten, section 8): Compare your finish (/tools/compare) is a tools page outside the registry, like the
+  // pace charts, with a field of its own; its component is held to the same workspace and left-out results region.
+  assert.ok((toolComponents.includes(file) || file === COMPARE_COMPONENT) && hasClass(source, 'tool-workspace'), `${file} has form fields outside a .tool-workspace`);
 }
 // The home page's form fields sit in its masked course-and-goal form, and the form goes to the planner by GET.
 for (const file of sourceFiles('components/home')) {
@@ -575,7 +604,8 @@ const pauseSource = read('lib/analytics.ts').match(/export function pauseRecordi
 assert.ok(pauseSource && !/startSessionRecording/.test(pauseSource) && /recordingBlocked\(value, basePath\(\)\) \|\| continuesRunnerHandoff\(value\)/.test(pauseSource), 'pauseRecordingBefore stops recording for a blocked or continued-handoff page, and never starts it itself (only syncRecording, which checks the page)');
 assert.ok(/replayPolicy\?\.pauseReplay\(\)/.test(pauseSource) && /leavingFrom === null && recordingAllowed\(\)/.test(read('lib/analytics.ts')), 'The pause drops what the stopped recorder still hands over, and keeps a recorder not yet started off while the blocked page is pending');
 // A split check opened from a runner's record keeps the marker in its race report link (reportLink drops g with it).
-assert.match(read('components/tools/SplitCheck.tsx'), /reportLink\(times, reportCity, gender, fromRunner\)/, 'The split check passes the runner handoff on to its race report link');
+// December 22, 2026 (review round 3): the link is built once, beside the result card, from the times shown; same four arguments.
+assert.match(read('components/tools/SplitCheck.tsx'), /reportLink\(shownTimes, q\.course !== 'all' \? scope\?\.city \?\? null : null, gender, fromRunner\)/, 'The split check passes the runner handoff on to its race report link');
 assert.match(read('components/tools/SplitCheck.tsx'), /setFromRunner\(runnerHandoff\(window\.location\.href\)\)/, 'The split check reads the handoff marker from its own address');
 for (const file of [...sourceFiles('components'), ...sourceFiles('app'), ...sourceFiles('lib')]) {
   if (file === path.join('components', 'report', 'ReportActions.tsx')) continue;
@@ -694,7 +724,8 @@ for (const file of ['app', 'components', 'lib', 'hooks', 'context'].flatMap(sour
 // .home-plan region it sits in (its value attribute). A new hidden field needs a masked region too (docs/ANALYTICS.md).
 const hiddenFields = ['app', 'components'].flatMap(sourceFiles).filter(file => /\btype=(?:"hidden"|'hidden'|\{\s*['"]hidden['"]\s*\})/.test(withoutComments(file)));
 assert.deepEqual(hiddenFields, [path.join('components', 'home', 'PlanFormUnits.tsx')], 'The only hidden input is the home form\'s units field');
-assert.match(read('components/home/HomeDoors.tsx'), /<form className="home-door home-plan"[^]*?<PlanFormUnits \/>[^]*?<\/form>/, 'The units field is inside the masked .home-plan form');
+// 2026-12-19: PlanFormUnits takes the example goal as a prop (it draws the button and its pace), so the tag has attributes.
+assert.match(read('components/home/HomeDoors.tsx'), /<form className="home-door home-plan"[^]*?<PlanFormUnits\b[^>]*\/>[^]*?<\/form>/, 'The units field is inside the masked .home-plan form');
 // Sections whose first view is counted: known ids only, and the home page marks its parts in reading order.
 for (const file of ['app', 'components'].flatMap(sourceFiles)) {
   for (const m of withoutComments(file).matchAll(/data-track-section=(?:"([^"]*)"|\{([^}]*)\})/g)) assert.ok(m[1] !== undefined && policy.TRACKED_SECTIONS.includes(m[1]), `${file}: data-track-section ${m[1] ?? m[2]} must be a literal id from TRACKED_SECTIONS`);
@@ -706,7 +737,10 @@ const homeSource = read('app/(home)/page.tsx').replace(/<HomeDoors\b/, tag => re
 const homeSections = [...withoutComments('app/(home)/page.tsx').replace(/<HomeDoors\b/, tag => withoutComments('components/home/HomeDoors.tsx') + tag).matchAll(/data-track-section="([^"]+)"/g)].map(m => m[1]);
 // Since the redesign (WP1, October 17, 2026, on feat/redesign) the home page is four things: the hero with the three
 // ways to start, one guess, the chapters and the closing call; the three steps and the story teaser are gone.
-assert.deepEqual(homeSections, ['hero', 'paths', 'stakes', 'guide', 'cta'], 'Home sections: hero, the three ways to start, the guess, the chapters and the closing call');
+// 2026-12-19: the home page was rebuilt to the site-ten spec (section 1). It keeps the five ids, so home_depth@v2 still
+// counts three sections below the hero, but they are now, in reading order: guide ("What do you want to do?", five
+// rows), stakes (the one finding, where the guess was) and cta (the closing trust line, where the night call was).
+assert.deepEqual(homeSections, ['hero', 'paths', 'guide', 'stakes', 'cta'], 'Home sections: hero, the ways to start, the five rows, the finding and the closing line');
 assert.ok(!homeSections.some(id => id.startsWith('chapter-')), 'The home page has no chapter-* sections');
 assert.match(homeSource, /<HomeDoors\b/, 'The home page renders its three ways to start');
 // autopilot/metrics.md @v2 (November 9, 2026) reads section ids by name. Renaming one would make a metric read zero

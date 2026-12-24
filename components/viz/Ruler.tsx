@@ -7,17 +7,16 @@ import { linear, pc } from './scale';
 
 /**
  * A one-line scale (the redesign spec, section 3.5): a hairline from `min` to `max` with four or five ticks. Marks: the
- * reading as a signal dot, typical or expected as a hollow ring, a comparison as an ink dot, you as an orange ring.
+ * reading as a signal dot, typical or expected as a quiet dot, a comparison as an ink dot, you as an orange ring.
  * With ticks, every label sits above the line and the ticks directly under it (8 px), so the scale reads as one
  * instrument: labels, line, ticks. Without ticks (the line alone), comparisons' and typical's labels sit below it on
  * two lines (the name, then its value), each turned away from the reading (a mark left of it reads leftwards, one right
  * of it rightwards), so long names ("Recorded women" / "4:30") fit beside each other. A label that would leave the plot
  * at a narrow width hides there (it stays in the sentence). An optional `band` lays a range (the middle 80% of
- * finishes) on the line as a quiet bar under the marks. An optional `shade` thickens the line over a stretch the page's
- * figure counts (the marathons under double the half: everything left of the "Double" mark), in the quiet mark tone,
- * so the figure has a place on the scale; the page names it in its key.
- */
-export type RulerMark = { value: number; kind: 'reading' | 'typical' | 'compare' | 'you'; label?: string };
+ * finishes) on the line as a quiet bar under the marks. */
+export type RulerMark = { value: number; kind: 'reading' | 'typical' | 'compare' | 'you'; label?: string;
+  /** The label ends at its dot, so the next mark's, a few points to the right, can start at its own. */
+  leftward?: boolean };
 
 /** Labels above and below the line (no ticks): the line a third of the way down. */
 const HEIGHT = 80;
@@ -27,10 +26,10 @@ const TIGHT = 46;
 const TIGHT_TRACK = 38;
 const SIZE = 13;
 
-export default function Ruler({ min, max, ticks, marks, label, className, band, shade }: {
+export default function Ruler({ min, max, ticks, marks, label, className, band, axisTitle }: {
+  /** What the scale measures, over the figure as every chart's title is. */
+  axisTitle?: string;
   min: number; max: number; ticks: { value: number; label: string }[]; marks: RulerMark[]; label: string; className?: string;
-  /** A stretch of the line the page's figure counts, drawn as a 4 px quiet run under the band and the marks. */
-  shade?: { lo: number; hi: number };
   /** A range drawn on the line under the marks (lo and hi on the scale's own values), named above its middle when it has
    *  a label (in quiet ink: the reading keeps the one accent). */
   band?: { lo: number; hi: number; label?: string; tone?: 'quiet' | 'signal' };
@@ -41,7 +40,7 @@ export default function Ruler({ min, max, ticks, marks, label, className, band, 
   const TRACK_Y = (tight ? TIGHT_TRACK : TRACK) / height;
   const order = { reading: 4, you: 3, compare: 2, typical: 1 } as const;
   const top = marks.filter((m) => m.label && (tight || m.kind === 'reading' || m.kind === 'you'));
-  const items: LabelItem[] = top.map((m, i) => ({ id: `t${i}`, text: m.label!, x: x(m.value), y: TRACK_Y, priority: order[m.kind], size: m.kind === 'reading' ? 14 : SIZE, gap: 12, tone: m.kind === 'reading' ? 'signal' : m.kind === 'typical' ? 'quiet' : 'ink', prefer: 'above' }));
+  const items: LabelItem[] = top.map((m, i) => ({ id: `t${i}`, text: m.label!, x: x(m.value), y: TRACK_Y, priority: order[m.kind], size: m.kind === 'reading' ? 14 : SIZE, gap: 12, tone: m.kind === 'reading' ? 'signal' : m.kind === 'typical' ? 'quiet' : 'ink', prefer: m.leftward ? 'above-left' : 'above' }));
   // A signal band is the reading itself (the stretch the headline names): a thin orange run on the line, named in signal.
   const signalBand = band?.tone === 'signal';
   if (band?.label && tight) items.push({ id: 'band', text: band.label, x: Math.max(0, Math.min(1, x((band.lo + band.hi) / 2))), y: TRACK_Y, priority: signalBand ? 5 : 0, size: signalBand ? 14 : SIZE, gap: 12, tone: signalBand ? 'signal' : 'quiet', prefer: 'above' });
@@ -61,16 +60,15 @@ export default function Ruler({ min, max, ticks, marks, label, className, band, 
     return { key: `b${i}`, lines, f, left, fit, quiet: m.kind === 'typical' };
   });
   return (
-    <ChartFrame className={`ruler${tight ? ' is-tight' : ''}${className ? ` ${className}` : ''}`} label={label} height={height} heightMd={height}
+    <ChartFrame className={`ruler${tight ? ' is-tight' : ''}${className ? ` ${className}` : ''}`} label={label} height={height} heightMd={height} axisTitle={axisTitle}
       plot={(
         <Plot>
           <rect className="ruler-track" x="0" y={pc(TRACK_Y)} width="100%" height="1" />
-          {shade ? <rect className="ruler-shade" x={pc(Math.max(0, x(shade.lo)))} y={pc(TRACK_Y)} width={pc(Math.max(0, Math.min(1, x(shade.hi)) - Math.max(0, x(shade.lo))))} height={4} transform="translate(0 -1.5)" /> : null}
           {band ? <rect className={signalBand ? 'a-band is-signal' : 'a-band'} x={pc(Math.max(0, x(band.lo)))} y={pc(TRACK_Y)} width={pc(Math.max(0, Math.min(1, x(band.hi)) - Math.max(0, x(band.lo))))}
             height={signalBand ? 4 : 10} rx={signalBand ? 2 : 5} transform={signalBand ? 'translate(0 -1.5)' : 'translate(0 -4.5)'} /> : null}
           {[...marks].sort((a, b) => order[a.kind] - order[b.kind]).map((m, i) => {
             const cx = pc(x(m.value)), cy = pc(TRACK_Y);
-            if (m.kind === 'typical') return <circle key={i} className="m-hollow" cx={cx} cy={cy} r={5.5} />;
+            if (m.kind === 'typical') return <circle key={i} className="m-context" cx={cx} cy={cy} r={6} />;
             if (m.kind === 'you') return <circle key={i} className="m-ring" cx={cx} cy={cy} r={7} />;
             return <circle key={i} className={m.kind === 'reading' ? 'm-signal' : 'm-ink'} cx={cx} cy={cy} r={6} />;
           })}

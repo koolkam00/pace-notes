@@ -11,6 +11,7 @@ import { getStudyFigures } from '@/lib/study-figures';
 import { EVIDENCE_LABEL, EVIDENCE_TEXT, TOOLS, type ToolEvidence } from '@/lib/tools/registry';
 import { SLOWDOWN_CITATION, SLOWDOWN_DEFINITION } from '@/lib/tools/splits';
 import { Definition, Part, and, dataHref, n, pctText } from './shared';
+import { halfManifest } from '@/lib/stories';
 import { HalfEvidenceLines, HalfMultipleDefinition } from './MethodsHalf';
 import MethodsTiers from './MethodsTiers';
 
@@ -46,9 +47,10 @@ export default function MethodsDefinitions() {
   const toolCohort = getInsightsManifest().files['tools/projector.json'] ? readInsight<{ cohort_n: number }>('tools/projector.json').cohort_n : NaN;
   const toolFinishes = Number.isFinite(toolCohort) ? `${(toolCohort / 1e6).toFixed(2)} million` : 'the';
   // The data badge says one total with its subset (round 4: "3.71 million" alone beside the site's 3.9 million read as two
-  // totals): the eligible finishes, then the tools' share of them, both read from the release.
+  // totals), and which tools count which (December 24, 2026: it said "the tools use the 3.97 million", while Compare your
+  // finish counts every one). What each tool counts is listed once, under #tools-data.
   const dataText = Number.isFinite(toolCohort)
-    ? `Observed from the ${finishesM()} million eligible finishes; the tools use the ${toolFinishes} without start delays or shifted mats. Descriptive, never a personal probability.`
+    ? `Observed finishes: all ${finishesM()} million eligible ones in Compare your finish, and the ${toolFinishes} without start delays or shifted mats in most other tools. Descriptive, never a personal probability.`
     : EVIDENCE_TEXT.data.replace('{finishes}', toolFinishes);
   // Each figure repeats the definition as its first line; it is shown once, above.
   const figures = getStudyFigures().map((figure) => ({ ...figure, method: figure.method.filter((line) => line !== definitionText) }));
@@ -71,6 +73,8 @@ export default function MethodsDefinitions() {
   const manifest = getInsightsManifest();
   const shown = TOOLS.filter((tool) => !tool.file || manifest.files[tool.file]);
   const kinds: ToolEvidence[] = ['data', 'research', 'official'];
+  // The pages outside the registry that carry the data badge (docs/TOOLS.md).
+  const unregistered = ['Compare your finish', 'the marathon pace goal pages', ...(halfManifest() ? ['the half marathon pace chart'] : [])];
 
   return <Part id="definitions" n={2} short="Definitions" title="Definitions" lead="The words every page uses, each with its rule.">
     <Definition id="sustained-slowdown" term="Sustained slowdown"
@@ -103,9 +107,10 @@ export default function MethodsDefinitions() {
 
     <Definition id="pacing-types" term="Pacing types"
       rule={<p>Every finish is the nearest of {countWord(types.archetypes.length)} race shapes, found from its own splits after the race. A shape, not a grade.</p>}
-      instrument={<ul className="methods-types" aria-label={`The ${types.archetypes.length} pacing types`}>
-        {types.archetypes.map((t, i) => <li key={t.slug}><TypeGlyph profile={t.profile} index={i} domain={domain} /><span>{t.name}</span></li>)}
-      </ul>}>
+      instrument={<><ul className="methods-types" aria-label={`The ${types.archetypes.length} pacing types`}>
+        {types.archetypes.map((t) => <li key={t.slug}><TypeGlyph profile={t.profile} domain={domain} named even /><span>{t.name}</span></li>)}
+      </ul>
+      <p className="methods-axis-note">Each line runs from start to finish. The thin line is the race’s average pace; above it is slower.</p></>}>
       <p>A pacing type is the shape of one race. Each section’s pace is compared with the finish’s whole-race average pace. Those nine numbers are clipped at the 0.1st and 99.9th percentiles, and the short final section counts for less (its weight is √(2.195 ÷ 5)). K-means grouping of {n(types.cohort_n)} complete finishes gives {countWord(types.classifier.names.length)} centroids: {and(types.classifier.names)}. The rules that name them are in the <a href="#story-pacing-types">pacing-types story’s method</a>.</p>
       <p>Every finish, on any page, gets the nearest of the centroids, assigned after the race from its own splits. A type describes a shape. It is not a grade and says nothing about fitness, physiology or advice. Shapes form a continuum, and the names mark common regions. Because each section is compared with the finish’s own average, a quick start partly reflects a slow ending.</p>
       <p>In a pacing sentence, F is a section more than 3% faster than the finish’s own average pace, E is within 3% and S is more than 3% slower.</p>
@@ -116,7 +121,7 @@ export default function MethodsDefinitions() {
       instrument={<dl className="methods-badges">
         {kinds.map((kind) => <div key={kind}><dt><EvidenceTag kind={kind} link={false} /></dt><dd>{kind === 'data' ? dataText : EVIDENCE_TEXT[kind].replace('{finishes}', toolFinishes)}</dd></div>)}
       </dl>}>
-      {kinds.map((kind) => <p key={kind}><strong>{EVIDENCE_LABEL[kind]}.</strong> {kind === 'data' ? 'Every share is an observed share of complete finishes, not a forecast for any one runner.' : kind === 'research' ? 'Shown as ranges where studies differ, or as one cited method where a tool needs a single plan (the terrain splits); each method on its own, and kept apart from Pace Notes results.' : 'Kept apart from the data.'} Used by the {and(shown.filter((tool) => tool.evidence.includes(kind)).map((tool) => tool.title.toLowerCase()))}.</p>)}
+      {kinds.map((kind) => <p key={kind}><strong>{EVIDENCE_LABEL[kind]}.</strong> {kind === 'data' ? 'Every share is an observed share of complete finishes, not a forecast for any one runner.' : kind === 'research' ? 'Shown as ranges where studies differ, or as one cited method where a tool needs a single plan (the terrain splits); each method on its own, and kept apart from Pace Notes results.' : 'Kept apart from the data.'} Used by {and([...shown.filter((tool) => tool.evidence.includes(kind)).map((tool) => tool.title), ...(kind === 'data' ? unregistered : [])])}.{kind === 'data' ? <> Each counts its own finishes: <a href="#tools-data">what each tool counts</a>.</> : null}</p>)}
       <p>Plain calculations from your own inputs carry no badge: even-pace splits and mile rows, pace charts, unit conversion and targets. They come straight from what you type and are not observations.</p>
       <HalfEvidenceLines />
       <p>The race report and the course pages use the same badges. On the race report, Published research marks the published sustained-slowdown definition. A plan is worked out from your own goal. Where a course has <a href="#tools-terrain">terrain splits</a>, the band spreads that goal over the corrected route with one published grade curve, so it carries the Published research badge; the finishes near your goal, as they ran, carry the Pace Notes data badge in their own panel. The two are never one figure.</p>
@@ -150,10 +155,10 @@ export default function MethodsDefinitions() {
       <p>Every section is compared as a pace or weighted by its distance, because the final 2.195 km is shorter than a 5 km section.</p>
     </Definition>
 
-    <Definition id="opening-groups" term="Opening groups" folded
+    <Definition id="opening-groups" term="How starts are grouped by pace" folded
       rule={<p>The first 5K’s pace against the same finish’s 5–20K pace, in six groups from more than 10% faster to more than 5% slower.</p>}>
       <p>The opening compares the first 5 km with the same finish’s 5–20K pace: 100 × (opening pace ÷ 5–20K pace − 1). Negative means faster. The first section is not part of the reference, so the two are compared directly. Six groups split the changes: below −10%, −10% to below −5%, −5% to below −2%, −2% through 2%, above 2% through 5%, and above 5%. Exact decimal timings keep these boundaries without rounding the source times.</p>
-      <p>Opening groups and opening-pace bands describe a start. They do not diagnose overreach.</p>
+      <p>These opening groups and opening-pace bands describe a start. They do not diagnose overreach.</p>
     </Definition>
 
     <Definition id="how-to-read" term="Reading the charts" folded
@@ -174,7 +179,7 @@ export default function MethodsDefinitions() {
       <p>In the analyses:</p>
       <ul>
         <li>In “Where is a target time won or lost?”, zero is the even-pace budget for the selected time. A positive bar means finishes spent more minutes than that budget in the section; a negative bar, fewer.</li>
-        <li>In “Where do hills and pace changes line up?”, a positive net elevation change means the section ends higher than it starts. The supplied climbing and descending estimates do not fully match the separately supplied net changes. Both are route proxies, not verified historical elevations, and a net change can hide a climb followed by a descent.</li>
+        <li>In “Where do hills and pace changes line up?”, a section’s climbing is the supplied route’s, a proxy and not a verified historical elevation. It leaves out the section’s descents, so it does not say whether the section ends higher or lower than it starts.</li>
         <li>In “Where do improving runners find time?”, positive values are minutes gained against the earlier best in the opening 10 km, the middle 20 km and the final 12.195 km. The three add up to the average improvement. A negative block means improving runners were, on average, slower there despite a faster finish.</li>
         <li>In “How does my target compare with the field?”, changing the target changes the threshold being counted, not the performances.</li>
         <li>Checkpoint finish-time percentiles show variation among complete eligible finishes, including repeat runners. Non-finishers and records with missing splits are absent.</li>

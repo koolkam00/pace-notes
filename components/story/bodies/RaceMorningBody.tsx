@@ -10,6 +10,7 @@ import LineProfile from '@/components/viz/LineProfile';
 import Values from '@/components/ui/Values';
 import ByUnits from '@/components/ui/ByUnits.client';
 import { Beat, Say, StoryHero, StoryPage, keep, rich } from '../StoryPage';
+import { shortRace } from '@/lib/race-names';
 
 const PATH = '/stories/race-morning';
 const MID = [2.5, 7.5, 12.5, 17.5, 22.5, 27.5, 32.5, 37.5, 41.1];
@@ -37,7 +38,7 @@ export default function RaceMorningBody() {
 
   // The pairs, cooler year first: the readout's key names what its values are (sustained slowdown) and the pair, and the
   // start temperatures beside them follow the same order, cooler then warmer.
-  const pairName = (x: (typeof p.list)[number]) => `${x.city} ${x.cool_year} · ${x.hot_year}`;
+  const pairName = (x: (typeof p.list)[number]) => `${shortRace(x.city)} ${x.cool_year} · ${x.hot_year}`;
   // A pair whose shares print the same is said with the fewest decimals (up to two) that tell them apart, so the colour
   // its square takes (which year had more) can be read from the numbers beside it.
   const shares = (x: (typeof p.list)[number]) => {
@@ -48,7 +49,7 @@ export default function RaceMorningBody() {
     const [cooler, warmer] = shares(x);
     return {
       id: `${x.city}-${x.cool_year}-${x.hot_year}`, lit: x.hotter_slowed_more,
-      key: `${x.city}: ${temp(x.cool_temp, u)} in ${x.cool_year} and ${temp(x.hot_temp, u)} in ${x.hot_year}; sustained slowdowns went from ${cooler} to ${warmer}.`, value: '',
+      key: `${shortRace(x.city)}: ${temp(x.cool_temp, u)} in ${x.cool_year} and ${temp(x.hot_temp, u)} in ${x.hot_year}; sustained slowdowns went from ${cooler} to ${warmer}.`, value: '',
       side: `${temp(x.cool_temp, u)} · ${temp(x.hot_temp, u)}`, value2: `${cooler} · ${warmer}`, pair: pairName(x),
     };
   });

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { AxisTitle } from './FrameHead';
 import { REF_WIDTH, textWidth } from './labels';
 
 /**
@@ -12,22 +13,28 @@ import { REF_WIDTH, textWidth } from './labels';
  * at the narrowest phone, so every segment is labelled the same way; else it keeps the callout. With `labels="under"`
  * (two segments), the bar is a thin data bar with no text on it and each segment is named under its own end, the first
  * at the left and the last at the right, so it never reads as a pair of buttons; the quiet segment takes the quiet mark
- * colour instead of an outline.
+ * colour instead of an outline. Tone `ink` is the reader's own share (a race, a typed time): ink, never signal, and
+ * with `labels="under"` its neighbour takes --fill-quiet so the two read as one mark and its rest.
  */
-export type ShareSegment = { id: string; label: string; share: number; display: string; tone?: 'signal' | 'quiet' | 1 | 2 | 3 | 4 };
+export type ShareSegment = { id: string; label: string; share: number; display: string; tone?: 'signal' | 'ink' | 'quiet' | 1 | 2 | 3 | 4 };
 
 const HOLDS_TEXT = new Set<ShareSegment['tone']>(['quiet', undefined, 1, 3, 4]);
 
-export default function ShareBar({ segments, label, values, inside: labelsInside = true, signalInside = false, labels = 'inside' }: {
+export default function ShareBar({ segments, label, values, inside: labelsInside = true, signalInside = false, labels = 'inside', title }: {
+  /** The bar's title in words, over it. */
+  title?: ReactNode;
   segments: ShareSegment[]; label: string; values?: ReactNode;
   /** false: no label inside any segment; the key names every other segment with its share, all in one style. */
   inside?: boolean;
   signalInside?: boolean;
-  labels?: 'inside' | 'under';
+  /** "each": every segment named under itself, its name over its share, the first from the left edge and the others to
+   *  their own right end, the signal one centred, so a 9% segment beside a 20% one keeps its name on a phone. "starts": the same, every name
+   *  from its own segment's left edge and wrapping there, where two narrow segments stand side by side. */
+  labels?: 'inside' | 'under' | 'each' | 'starts';
 }) {
   const drawn = segments.filter((s) => s.share > 0);
   const total = drawn.reduce((sum, s) => sum + s.share, 0) || 1;
-  const tone = (s: ShareSegment) => (s.tone === 'signal' ? 'is-signal' : s.tone === 'quiet' || s.tone === undefined ? 'is-quiet' : `is-ord-${s.tone}`);
+  const tone = (s: ShareSegment) => (s.tone === 'signal' ? 'is-signal' : s.tone === 'ink' ? 'is-ink' : s.tone === 'quiet' || s.tone === undefined ? 'is-quiet' : `is-ord-${s.tone}`);
   // Inside each segment: its name and share where both fit at the narrowest phone, else its share alone, else nothing.
   const inside = drawn.map((s) => {
     if (!labelsInside) return '';
@@ -47,6 +54,18 @@ export default function ShareBar({ segments, label, values, inside: labelsInside
   const centre = subject >= 0 ? ((spans[subject][0] + spans[subject][1]) / 2) * 100 : 0;
   const w = callout ? Math.ceil(textWidth(callout, 14)) + 2 : 0;
   const keyed = drawn.map((s, i) => ({ s, i })).filter(({ s, i }) => i !== subject && inside[i] !== `${s.label} ${s.display}`);
+  if (labels === 'each' || labels === 'starts') {
+    return (
+      <figure className={`viz viz-frame share-bar is-each${labels === 'starts' ? ' is-starts' : ''}`}>
+        {title ? <AxisTitle>{title}</AxisTitle> : null}
+        <div className="share-bar-track" role="img" aria-label={label}>
+          {drawn.map((s) => <span key={s.id} className={`share-bar-seg ${tone(s)}`} style={{ flexGrow: s.share / total } as CSSProperties} />)}
+        </div>
+        <p className="share-bar-each" aria-hidden="true">{drawn.map((s) => <span key={s.id} className={s.tone === 'signal' ? 'is-lead' : undefined} style={{ flexGrow: s.share / total } as CSSProperties}><span>{s.label}{s.display ? <b>{s.display}</b> : null}</span></span>)}</p>
+        {values}
+      </figure>
+    );
+  }
   if (labels === 'under') {
     return (
       <figure className="viz viz-frame share-bar is-under">

@@ -1,45 +1,74 @@
 import { UnitLink as Link } from '@/components/UnitsProvider';
-import { chartWords } from '@/lib/charts/registry';
-import { THEME_NAMES } from '@/lib/charts/types';
-import { CATALOG, chartHref, readChart } from '@/lib/charts-server';
+import { joinRanges } from '@/components/ui/keepTogether';
+import TopicInUrl from '@/components/charts/TopicInUrl.client';
+import Doors from '@/components/ui/Doors';
+import IndexLineText from '@/components/ui/IndexLine';
+import { IndexRowBody, indexRowClass } from '@/components/ui/IndexRow';
+import { CHAPTERS } from '@/lib/chapters';
+import { THEME_NAMES, type ChartTheme } from '@/lib/charts/types';
+import { chartRows } from '@/lib/index/rows';
+import { countWord } from '@/lib/nuggets/format';
 import { JsonLd, breadcrumbs, pageMetadata } from '@/lib/seo';
 
-const rowsOf = () => CATALOG.map((c) => ({ c, words: chartWords(c, readChart(c.slug)) }));
 /** "One finding each" is said only while every chart's guard holds; a chart in the fallback state shows no finding. */
-const everyFinding = (rows: ReturnType<typeof rowsOf>) => rows.every(({ words }) => words.guard);
+const everyFinding = (rows: ReturnType<typeof chartRows>) => rows.every((r) => r.guard);
+/** The count in words, with a capital: "One hundred" for 100, the figure for any other count above twelve. */
+const inWords = (n: number) => { const w = n === 100 ? 'one hundred' : countWord(n); return w.charAt(0).toUpperCase() + w.slice(1); };
 
 export function generateMetadata() {
+  const rows = chartRows();
   return pageMetadata({
-    title: 'Top 100 Marathon Charts | Pace Notes',
-    description: `One hundred charts from recorded marathon finishes${everyFinding(rowsOf()) ? ', one finding each' : ''}: finish times, pacing, racing, courses and weather, who runs and how it has changed.`,
+    title: `Top ${rows.length} Marathon Charts | Pace Notes`,
+    description: `${inWords(rows.length)} charts from recorded marathon finishes${everyFinding(rows) ? ', one finding each' : ''}: finish times, pacing, racing, courses and weather, who runs and how it has changed.`,
     path: '/charts',
   });
 }
 
-/** The hub: every chart in series order, each row its number, theme, title and takeaway (in ink: one accent per screen). */
+/**
+ * The hub (the site-ten spec, section 5): the charts in series order, 1 to 100, with the six topics they belong to
+ * (lib/charts/types.ts THEME_NAMES) as chips (December 22, 2026: grouped by topic under All, the numbers read 1, 10, 16,
+ * 22, as if scrambled). A topic's heading shows while its chip is chosen. A row: its number, its title, one line with its figure (lib/index/chart-lines.ts) and a glyph of
+ * the chart's own marks. A chart whose guard fails shows its neutral title, a neutral count and a drawing with no
+ * reading marked.
+ *
+ * The chips show one topic at a time without a script: one radio a topic, and the style sheet hides the rows of
+ * every other (app/styles/components/index-row.css). With one, the address keeps the topic (TopicInUrl).
+ */
 export default function ChartsHub() {
-  const rows = rowsOf();
+  const rows = chartRows();
+  const n = inWords(rows.length);
+  const themes = (Object.keys(THEME_NAMES) as ChartTheme[]).map((theme) => ({ theme, name: THEME_NAMES[theme], n: rows.filter((r) => r.theme === theme).length })).filter((t) => t.n);
   return (
-    <div className="contents-page charts-hub">
-      <JsonLd data={breadcrumbs([['Pace Notes', '/'], ['Top 100 charts']])} />
-      <header className="contents-hero" data-track-section="hero">
-        <h1 className="t-title">Top 100 charts</h1>
-        <p className="contents-dek">{everyFinding(rows) ? 'One hundred charts from the data, one finding each.' : 'One hundred charts from the data.'}</p>
+    <div className="index-page charts-hub">
+      <JsonLd data={breadcrumbs([['Pace Notes', '/'], [`Top ${rows.length} charts`]])} />
+      <header className="index-hero" data-track-section="hero">
+        <h1 className="t-title">Top {rows.length} charts</h1>
+        <p className="index-dek">{everyFinding(rows) ? `${n} findings, one picture each.` : `How marathons are run, in ${rows.length} pictures.`}</p>
       </header>
-      <ol className="charts-list" aria-label="Every chart">
-        {rows.map(({ c, words }) => (
-          <li key={c.slug}>
-            <Link href={chartHref(c.number)} className="charts-row">
-              <span className="charts-row-n" aria-hidden="true">{c.number}</span>
-              <span className="charts-row-body">
-                <span className="charts-row-theme">{THEME_NAMES[c.theme]}</span>
-                <span className="charts-row-title">{words.title}</span>
-                <span className="charts-row-take">{words.plain}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ol>
+      <fieldset className="chart-filter">
+        <legend className="sr-only">Show the charts of one topic</legend>
+        <div className="chart-filter-row">
+          <label className="chart-filter-chip"><input type="radio" name="chart-topic" value="all" defaultChecked /><span>All</span><i>{rows.length}</i></label>
+          {themes.map((t) => (
+            <label key={t.theme} className="chart-filter-chip"><input type="radio" name="chart-topic" value={t.theme} /><span>{t.name}</span><i>{t.n}</i></label>
+          ))}
+        </div>
+      </fieldset>
+      <TopicInUrl name="chart-topic" topics={themes.map((t) => t.theme)} />
+      <div className="chart-topics">
+        <h2 className="sr-only">Every chart</h2>
+        {themes.map((t) => <h2 key={t.theme} className="index-group-title chart-topic-title" data-theme={t.theme}>{t.name}</h2>)}
+        <ol className="irows is-grid">
+          {rows.map((r) => (
+            <li key={r.number} data-theme={r.theme}>
+              <Link href={r.href} className={indexRowClass({ lead: 'no', under: true })} data-index-row={r.number}>
+                <IndexRowBody lead={r.number} title={joinRanges(r.title).replace(/-(?=\d)/g, '-\u2060')} heading="h3" line={<IndexLineText line={{ mi: r.line }} />} glyph={r.glyph} />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <Doors doors={['research', 'plan']} />
     </div>
   );
 }

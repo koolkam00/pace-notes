@@ -290,7 +290,7 @@ def quicker_every_time(c):
                   caption='as often as a random order would give',
                   compare=[dict(label='Quicker', value=sh(dec), tone='signal'),
                            dict(label='Random order', value=sh(null), tone='ink')],
-                  compareFmt='share1'),
+                  compareFmt='share2'),
         cohort_n=records, editions_n=int(len(np.unique(c.edition[first_k(c, 5, False)]))), weighting='pooled',
         method=(f'Records linked by name with five or more finishes ({count_phrase(records, "record")}): their first five in race-date '
                 'order, each finish time against the one before; a shuffled order would give one in 120 for either.'),
@@ -398,17 +398,21 @@ def new_york_got_younger(c):
     u = dict(under)
     o = dict(over)
     hi_early = max(v for y, v in under if y <= 2019)
+    # The reading runs from the first plotted edition to the last one (December 23, 2026: it stopped at 2025 while the
+    # line went on to 2026).
+    y0, y1 = under[0][0], under[-1][0]
     return dict(
-        values=dict(u06=u[2006], u25=u[2025], o06=o[2006], o25=o[2025], hi_early=hi_early),
+        values=dict(y0=y0, y1=y1, u0=u[y0], u1=u[y1], o0=o[y0], o1=o[y1], hi_early=hi_early),
         plot=dict(form='lines',
                   series=[dict(label='Under 30', points=under, tone='signal', dots=True),
                           dict(label='60+', points=over, tone='ink', dots=True)],
-                  x=dict(min=2005.5, max=2025.5, fmt='year', ticks=[2006, 2010, 2015, 2019, 2025]),
-                  y=dict(min=0, max=0.26, fmt='share', ticks=[0, 0.1, 0.2]),
-                  notes=[dict(x=2006, y=u[2006], text='{v}', value=u[2006], fmt='share', tone='signal', dy=-12, anchor='start'),
-                         dict(x=2006, y=o[2006], text='{v}', value=o[2006], fmt='share', tone='ink', dy=-12, anchor='start'),
-                         dict(x=2025, y=u[2025], text='{v}', value=u[2025], fmt='share', tone='signal', dy=-12, anchor='end'),
-                         dict(x=2025, y=o[2025], text='{v}', value=o[2025], fmt='share', tone='ink', dy=26, anchor='end')]),
+                  # The axes hold every point: the line ran past the plot once the 2026 edition joined (December 21, 2026).
+                  x=dict(min=y0 - 0.5, max=y1 + 0.5, fmt='year', ticks=[y0, 2010, 2015, 2019, y1]),
+                  y=dict(min=0, max=0.3, fmt='share', ticks=[0, 0.1, 0.2, 0.3]),
+                  notes=[dict(x=y0, y=u[y0], text='{v}', value=u[y0], fmt='share', tone='signal', dy=-12, anchor='start'),
+                         dict(x=y0, y=o[y0], text='{v}', value=o[y0], fmt='share', tone='ink', dy=-12, anchor='start'),
+                         dict(x=y1, y=u[y1], text='{v}', value=u[y1], fmt='share', tone='signal', dy=-12, anchor='end'),
+                         dict(x=y1, y=o[y1], text='{v}', value=o[y1], fmt='share', tone='ink', dy=26, anchor='end')]),
         cohort_n=n, editions_n=len(under), weighting='editions-equal',
         method='New York finishes with an exact recorded age, edition by edition: the shares recorded under 30 and at 60 or older.',
     )

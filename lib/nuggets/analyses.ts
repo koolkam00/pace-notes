@@ -21,10 +21,11 @@ import { terrainReading } from '@/lib/terrain-reading';
 import { getWeatherEvidence } from '@/lib/weather-data';
 import { medianChange, slowingPair } from '@/lib/weather-display';
 import type { WeatherCandidate } from '@/lib/weather-types';
-import { MARATHON_KM, distance, type UnitSystem } from '@/lib/units';
+import { MARATHON_KM, distance, paceValue, type UnitSystem } from '@/lib/units';
 import { clock, count, countWord, delta, hm, ms, pct, sectionLabel, spokenPct, spokenTime, temp } from './format';
 import { capitalize, shareFigure, type Builder } from './build';
 import type { Nugget, NuggetFigure } from './types';
+import { displayCity } from '@/lib/race-names';
 
 const GOAL = EXAMPLE_PROFILE.goal;
 const both = (f: (u: UnitSystem) => string) => ({ mi: f('mi'), km: f('km') });
@@ -32,11 +33,14 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 /** Section i of the nine (0–5K … 40K–finish). */
 const section = (i: number) => sectionLabel(i ? MARATHON_SECTION_ENDS[i - 1] : 0, MARATHON_SECTION_ENDS[i]);
 /** A course's display name. */
-export const courseName = (city: string) => (city === 'New York' ? 'New York City' : city);
-/** Seconds per km as seconds per mile or per km, unrounded. */
-const perSec = (sPerKm: number, u: UnitSystem) => (u === 'mi' ? sPerKm * 1.609344 : sPerKm);
-/** The same in words: "25 seconds a mile", "15 seconds a kilometer". */
-const perWords = (sPerKm: number, u: UnitSystem) => `${Math.round(perSec(sPerKm, u))} seconds a ${u === 'mi' ? 'mile' : 'kilometer'}`;
+export { displayCity as courseName };
+/**
+ * How much slower pace a is than pace b (seconds per km), in whole seconds per mile or km: the difference of the two
+ * paces as paceLabel prints them (9:50/mi less 9:09/mi is 41), never the raw gap rounded (40).
+ */
+const paceGap = (a: number, b: number, u: UnitSystem) => Math.round(paceValue(a, u)) - Math.round(paceValue(b, u));
+/** A gap in words: "25 seconds a mile", "15 seconds a kilometer". */
+const gapWords = (s: number, u: UnitSystem) => `${s} seconds a ${u === 'mi' ? 'mile' : 'kilometer'}`;
 /** One decimal, en-US. */
 const one = (v: number) => (Math.round(v * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -113,7 +117,8 @@ export function kickSweetSpotFrom(curve: CurvePoint[]): Nugget {
     guard: !!band && !!best && band.from >= 0 && best.lo > 0 && band.bins.every((c) => c.finish_s < 0),
     // Short: the band only, against the 5–20K pace it is measured on ("the rest" read as the rest of the field, critic
     // round 5); the washed band on the curve shows how flat its top is.
-    headline: `Best: a first 5K *${words}* than the next 15K.`,
+    // An observed average, said as one (December 19, 2026: "Best: a first 5K …" read as advice; rule 12).
+    headline: `Best average finish: a first 5K *${words}* than the next 15K.`,
     fallback: best ? `The best average finish went with a first 5K ${openingWords(best.lo)} than the pace that followed.` : 'The finish against the same pace, by first 5K.',
     figure: best ? { value: delta(best.finish_s), sr: `${spokenTime(Math.abs(best.finish_s))} ${best.finish_s < 0 ? 'ahead' : 'behind'}` } : null,
   };
@@ -145,16 +150,27 @@ export function downhillOpeningFrom(groups: AllFinisherGroup[], bands: OpeningBa
     id: 'downhill.opening', page: '/analyses/downhill-start', denominator: 'eligible',
     values: { downhill: a.share, other: b.share, downhill_n: a.total, other_n: b.total, courses: a.courses, bands: fast.size },
     guard: ok,
-    headline: 'A downhill start didn’t mean a *faster opening*.',
-    fallback: `${pct(a.share)} of downhill-start finishes opened more than 5% fast; elsewhere ${pct(b.share)}.`,
+    headline: 'A downhill start didn’t mean *more fast starts*.',
+    fallback: `${pct(a.share)} of downhill-start finishes ran the first 5K more than 5% faster than the next 15K; elsewhere ${pct(b.share)}.`,
     // One number when both sides round to it (the finding is that they match), else the pair.
     figure: !finite(a.share) ? null : pct(a.share) === pct(b.share)
       ? { value: pct(a.share).replace('%', ''), unit: '%', sr: `${spokenPct(a.share)} on downhill-start courses and elsewhere`, spoken: spokenPct(a.share) }
       : { value: `${pct(a.share).replace('%', '')} · ${pct(b.share).replace('%', '')}`, unit: '%', sr: `${spokenPct(a.share)} on downhill-start courses, ${spokenPct(b.share)} elsewhere`, spoken: `${spokenPct(a.share)} and ${spokenPct(b.share)}` },
     // A null reads as one: the key says the share was the same either way.
-    // A subject and the null said plainly (round 6: "opened over 5% fast, downhill start or not" had neither).
-    key: pct(a.share) === pct(b.share) ? 'of finishes opened over 5% fast, with or without a downhill start' : 'of finishes opened over 5% fast: downhill-start courses · every other course',
+    // A subject and the null said plainly (round 6: "opened over 5% fast, downhill start or not" had neither),
+    // and what "fast" is measured against (December 23, 2026: "opened over 5% fast" named no comparison).
+    key: pct(a.share) === pct(b.share) ? 'of finishes ran the first 5K over 5% faster than the next 15K, downhill start or not' : 'of finishes ran the first 5K over 5% faster than the next 15K: downhill-start courses · every other course',
   };
+}
+
+/**
+ * The downhill-start courses, from the data: the course of every edition the downhill groups hold, by the edition's label
+ * (December 23, 2026: read off the courses table, which leaves out a course with too few editions for a row of its own, it
+ * named two of the three the figure counts, so the page's dek fell back).
+ */
+export function downhillCourses(groups: Pick<AllFinisherGroup, 'terrain' | 'edition_indices'>[], editions: { index: number; city: string }[]): string[] {
+  const down = new Set(groups.filter((g) => g.terrain === 'downhill').flatMap((g) => g.edition_indices ?? []));
+  return [...new Set(editions.filter((e) => down.has(e.index)).map((e) => e.city))].sort((a, b) => a.localeCompare(b, 'en'));
 }
 
 /** Two shares "differ" from 2 whole percentage points; within a point or so they are the same. */
@@ -184,7 +200,7 @@ export function downhillBandsFrom(groups: AllFinisherGroup[], bands: OpeningBand
     guard: pattern !== null,
     headline: pattern === 'same' ? 'Band by band, downhill starts had *about the same* sustained slowdowns.'
       : 'Band by band, downhill starts had *similar or slightly fewer* sustained slowdowns.',
-    fallback: 'Sustained slowdown by opening band, downhill-start courses against the rest.',
+    fallback: 'Sustained slowdown by first-5K pace: downhill starts and the rest.',
     figure: null,
   };
 }
@@ -199,17 +215,18 @@ export function patternFrom(paces: number[], goal = GOAL): Nugget {
   const slow = ok0 ? paces.reduce((b, p, i) => (p > paces[b] ? i : b), 0) : -1;
   const turn = ok0 ? paces.findIndex((p, i) => i > fast && p > even) : -1;
   const ok = ok0 && paces[fast] < even && even < paces[slow] && fast < slow && turn > 0;
+  const late = (u: UnitSystem) => paceGap(paces[slow], even, u);
   return {
     id: 'pattern.profile', page: '/analyses/pacing-pattern', denominator: 'eligible',
     values: ok0 ? { goal_min: goal, even_s: even, fast_i: fast, slow_i: slow, turn_i: turn, fast_s: paces[fast], slow_s: paces[slow] } : {},
     guard: ok,
     // In words a runner says ("25 seconds a mile"); the page's dek says where the slowing began and peaked.
-    headline: both((u) => `Near ${hm(goal)}, finishes ran ${perWords(even - paces[fast], u)} fast early and *${Math.round(perSec(paces[slow] - even, u))} slow* late.`),
+    headline: both((u) => `Near ${hm(goal)}, finishes ran ${gapWords(paceGap(even, paces[fast], u), u)} fast early and *${late(u)} slow* late.`),
     fallback: `How finishes near ${hm(goal)} paced each 5K, against even ${hm(goal)} pace.`,
     // The figure is the H1's late number (how far the slowest 5K ran behind even pace), never the slowest 5K's name: that
     // 35–40K is the slowest 5K is true on almost every course, so the name alone teaches nothing.
-    figure: ok ? { value: String(Math.round(perSec(paces[slow] - even, 'mi'))), unit: '\u00a0s/mi', sr: `${Math.round(perSec(paces[slow] - even, 'mi'))} seconds a mile` } : null,
-    ...(ok ? { figureKm: { value: String(Math.round(perSec(paces[slow] - even, 'km'))), unit: '\u00a0s/km', sr: `${Math.round(perSec(paces[slow] - even, 'km'))} seconds a kilometer` } } : {}),
+    figure: ok ? { value: String(late('mi')), unit: '\u00a0s/mi', sr: gapWords(late('mi'), 'mi') } : null,
+    ...(ok ? { figureKm: { value: String(late('km')), unit: '\u00a0s/km', sr: gapWords(late('km'), 'km') } } : {}),
     key: `slower than even pace at ${ok ? section(slow) : ''}, for finishes near ${hm(goal)}`,
   };
 }
@@ -270,8 +287,9 @@ export function sectionsSplitFrom(near: { below: { durations: number[]; n: numbe
     id: 'sections.split', page: '/analyses/where-time-is-gained', denominator: 'eligible',
     values: { goal_min: goal, gap_s: total, after20_s: after, share, widest_i: widest, widest_s: d[widest] ?? NaN, below_n: near?.below.n ?? NaN, above_n: near?.above.n ?? NaN },
     guard: ok && share > distance,
-    // One clause: the page's dek names the two groups and how far apart they ended.
-    headline: `*${pct(share)}* of the ${ms(total)} gap opened after 20K.`,
+    // Who comes first, then the share (December 23, 2026: "66% of the 4:51 gap" opened on a gap nobody had been told of);
+    // the page's dek says whose gap it is and how wide.
+    headline: `Just missing ${hm(goal)}: *${pct(share)}* of the gap opened after 20K.`,
     fallback: `Just under and just over ${hm(goal)}: ${ms(total)} apart at the finish, section by section.`,
     // The figure is where the gap opened (the H1's accent), not its size: two neighbouring five-minute bands are always
     // about five minutes apart, so the size alone teaches nothing.
@@ -328,13 +346,16 @@ export function ageRetentionFrom(rows: AgeRow[], goal = GOAL): Nugget {
   // A U: the least slowing at a middle age, both the youngest and the oldest group a point or more above it.
   const first = rows[0], last = rows[rows.length - 1];
   const both = !!lo && rows.length >= 3 && lo !== first && lo !== last && first.pooled - lo.pooled >= 1 && last.pooled - lo.pooled >= 1;
+  const fallback = 'How the second 20K changed with age, pooled and at the same finish time.';
   return {
     id: 'age.retention', page: '/analyses/age-and-pacing', denominator: 'eligible',
     values: { groups: rows.length, pooled_lo_age: lo?.age ?? '', pooled_hi_age: hi?.age ?? '', pooled_spread: pooled, same_spread: same, goal_min: goal, u_shape: both ? 1 : 0 },
     guard: rows.length >= 2 && older && same <= 1.5 && same < pooled / 2,
-    // The finding alone; the pooled shape (u_shape) is the page's dek.
-    headline: 'At the same finish time, age *barely mattered*.',
-    fallback: 'How the second 20K changed with age, pooled and at the same finish time.',
+    // 2026-12-24: the pooled range the figure gives is stated, never that age did not matter: this line pools women and
+    // men, whose own medians near the goal move with age in opposite directions, and late slowing still differed by age
+    // at matched finish times. The pooled shape (u_shape) is the page's dek. No rows, no range: the fallback stands.
+    headline: rows.length ? `Near ${hm(goal)}, every age group slowed *${sameRange(rows)}%* over the second 20K.` : fallback,
+    fallback,
     // Not the spread (a null drawn as a big number), but what every age group near the goal did: its second 20K ran
     // this much slower than its first, the same few percent whatever the age.
     figure: rows.length ? { value: sameRange(rows), unit: '%', sr: `${sameRange(rows).replace('–', ' to ')} percent slower`, spoken: `${sameRange(rows).replace('–', ' to ')} percent` } : null,
@@ -377,7 +398,7 @@ export function coursesCompareFrom(groups: AllFinisherGroup[]): Nugget {
 export function terrainClimbFrom(city: string, sections: TerrainSection[] | null, goal = GOAL): Nugget {
   const ok0 = !!sections && sections.length === MARATHON_SECTION_ENDS.length && sections.every((s) => finite(s.pace) && finite(s.vs));
   const reading = ok0 ? terrainReading(sections!.map((s) => s.gain), sections!.map((s) => s.vs)) : null;
-  const name = courseName(city);
+  const name = displayCity(city);
   const at = reading ? section(reading.i) : '';
   const r = reading ? Math.round(reading.vs) : NaN;
   return {
@@ -476,26 +497,32 @@ export function kickRecurrenceFrom(r: Recurrence): Nugget {
     id: 'kick.recurrence', page: '/analyses/finding-improvement#next-race', denominator: 'kick', term: '/methodology#sustained-slowdown',
     values: { observed, expected, pairs: after?.pairs ?? NaN, none_observed: r.after_none?.observed ?? NaN, none_pairs: r.after_none?.pairs ?? NaN },
     guard: !!after && after.pairs >= 100 && observed > expected,
-    headline: `After a sustained slowdown, *${pct(observed)}* of next races had another (${pct(expected)} typical).`,
+    headline: `After a sustained slowdown, *${pct(observed)}* of next races had another.`,
     fallback: `After a sustained slowdown, ${pct(observed)} of next races had one too; ${pct(expected)} was typical.`,
     figure: shareFigure(observed), key: `had another sustained slowdown in the next race (${pct(expected)} typical)`,
   };
 }
 
+/** Two stretches' minutes within this share of the larger are "as much time" (December 23, 2026: "more" was said of 3 seconds). */
+export const GAINS_NEAR = 0.05;
+
 /**
  * Improving finishes near the goal: the share of their gain found from 30K to the finish, against its share of the
- * distance. The H1 gives the meaning (round 6: it and the receipt both said 44%): more time found after 30K than in the
- * 20K before it, a stretch of more than half the race. The share is the receipt's result and the card's figure.
+ * distance. The H1 gives the meaning (round 6: it and the receipt both said 44%): as much time found after 30K as in the
+ * 20K before it, or more, a stretch of more than half the race. The share is the receipt's result and the card's figure.
  */
 export function gainsFinalFrom(row: { values: number[]; total: number; n: number } | null, goal = GOAL): Nugget {
   const share = row && row.total > 0 ? row.values[2] / row.total : NaN;
   const stretch = (MARATHON_KM - 30) / MARATHON_KM;
+  const middle = row?.values[1] ?? NaN, final = row?.values[2] ?? NaN;
+  const even = Math.abs(final - middle) <= GAINS_NEAR * Math.max(final, middle);
   return {
     id: 'gains.final', page: '/analyses/finding-improvement', denominator: 'eligible',
     values: row ? { goal_min: goal, open_min: row.values[0], middle_min: row.values[1], final_min: row.values[2], total_min: row.total, share, n: row.n } : {},
-    guard: !!row && row.n >= 100 && row.values.length === 3 && share > stretch && row.values[2] > row.values[1],
+    guard: !!row && row.n >= 100 && row.values.length === 3 && share > stretch && (even || final > middle),
     // The stretch as a distance against its share of the race is the page's dek; the share itself is the receipt's.
-    headline: `Near ${hm(goal)}, improving finishes found *more time after 30K* than in the 20K before it.`,
+    headline: even ? `Near ${hm(goal)}, improving finishes found *as much time after 30K* as in the 20K before it.`
+      : `Near ${hm(goal)}, improving finishes found *more time after 30K* than in the 20K before it.`,
     fallback: `Where improving finishes near ${hm(goal)} found their time.`,
     // "Of the minutes", never "of the time": read first as "44% of the time" (how often), it said something else.
     figure: shareFigure(share), key: 'of the minutes improving finishes gained came after 30K',

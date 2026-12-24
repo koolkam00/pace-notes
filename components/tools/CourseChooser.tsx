@@ -4,17 +4,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import Arrow from '@/components/ui/Arrow';
-import { DataState, DurationField, GoalBar, ReadingFoot, Stepper } from '@/components/tools/ui';
+import HowLink from '@/components/ui/HowLink';
+import { CopyLink, DataState, GoalBar, ReadingFoot } from '@/components/tools/ui';
+import GoalField from '@/components/tools/GoalField';
 import { fmtGoal } from '@/lib/tools/pace-band-data';
 import { useQueryState } from '@/components/tools/useQueryState';
 import { loadInsight } from '@/lib/insights';
 import type { CourseContext, CourseGoal, CourseGoalRow } from '@/lib/tools/data';
 import { planHref } from '@/lib/tools/links';
 import { MARATHON_KM, perUnit } from '@/lib/tools/pace';
-import { formatDuration, formatHM, parseDuration } from '@/lib/tools/time';
+import { formatDuration, formatHM, readTime } from '@/lib/tools/time';
 import type { UnitSystem } from '@/lib/units';
 import { count } from '@/lib/viz/format';
 import { loadErrorText } from '@/lib/error-text';
+import { byRace, displayCity, inRace } from '@/lib/race-names';
 
 /* ------------------------------------------------------------------ */
 /* Constants and pure helpers                                          */
@@ -54,18 +57,19 @@ const paceText = (sPerKm: number, units: UnitSystem) => `${formatDuration(perUni
 
 const inMonth = (c: CourseContext, m: number | null) => m === null || c.months.includes(m);
 const inOpening = (c: CourseContext, o: Opening) => o === '' || (o === 'downhill') === c.downhill_opening;
-/** A course's name as every page writes it (the data's "New York" is New York City, as on the analyses). */
-const displayCity = (city: string) => (city === 'New York' ? 'New York City' : city);
 const monthText = (months: number[]) => (months.length ? months.map((m) => MONTHS[m - 1]).join(', ') : '—');
 
 /**
  * Read ?goal= and snap it to the published 5-minute grid, saying so when the link asked for something else.
  * An empty value (a link with goal=) is not read here: the tool shows its prompt instead of a goal.
  */
+/** A goal from a link: any marathon time from an hour up is read, then shown at the nearest published goal with a note. */
+const LINK_GOAL = { context: 'marathon', min: 3600, max: 24 * 3600 } as const;
+
 function readGoal(text: string, range: [number, number], step: number): { minutes: number; note: string | null } {
-  // A bare 2 to 6 in a hand-typed link means hours (goal=4 is 4:00); other bare numbers are minutes (goal=210 is 3:30).
-  const seconds = /^\s*[2-6]\s*$/.test(text) ? Number(text) * 3600 : parseDuration(text, 'race');
-  if (seconds === null || seconds < 3600) {
+  // Digits alone in a hand-typed link are the clock they stand for (goal=4 is 4:00, goal=345 is 3:45), as in every field.
+  const { seconds } = readTime(text, LINK_GOAL);
+  if (seconds === null) {
     return { minutes: DEFAULT_GOAL, note: `“${text.slice(0, 12)}” is not a marathon time (try H:MM, such as 3:30), so this shows ${hm(DEFAULT_GOAL)}.` };
   }
   const exact = seconds / 60;
@@ -81,9 +85,9 @@ function sortItems(items: Item[], key: SortKey, dir: Dir): Item[] {
   const sign = dir === 'asc' ? 1 : -1;
   const value = (it: Item) => (key === 'under' ? it.row.under : key === 'sd' ? it.row.sd : key === 'after20' ? it.row.after20 : it.row.n);
   return [...items].sort((a, b) => {
-    if (key === 'name') return sign * a.course.city.localeCompare(b.course.city);
+    if (key === 'name') return sign * byRace(a.course.city, b.course.city);
     const d = value(a) - value(b);
-    return d !== 0 ? sign * d : a.course.city.localeCompare(b.course.city);
+    return d !== 0 ? sign * d : byRace(a.course.city, b.course.city);
   });
 }
 
@@ -132,7 +136,7 @@ function useCourseGoal(sha: string | null) {
 
 /**
  * Where each course's share sits between the fewest and the most: one tick per course, the two named on the card in ink
- * (taller), every other one quiet. The names are the card's figures, so the strip carries no labels of its own.
+ * (taller), every other one quiet. The ends are named only: their shares are the card's two figures just above.
  */
 function ShareStrip({ items, goalText }: { items: Item[]; goalText: string }) {
   if (items.length < 2) return null;
@@ -141,10 +145,12 @@ function ShareStrip({ items, goalText }: { items: Item[]; goalText: string }) {
   const span = hi.row.under - lo.row.under || 1;
   const at = (it: Item) => `${((it.row.under - lo.row.under) / span) * 100}%`;
   return (
-    <figure className="viz cc-strip" aria-label={`Share that made ${goalText}, course by course: from ${pctText(lo.row.under)} in ${displayCity(lo.course.city)} to ${pctText(hi.row.under)} in ${displayCity(hi.course.city)}.`} role="img">
+    <figure className="viz cc-strip" aria-label={`Share that made ${goalText}, course by course: from ${pctText(lo.row.under)} ${inRace(displayCity(lo.course.city))} to ${pctText(hi.row.under)} ${inRace(displayCity(hi.course.city))}.`} role="img">
+      <p>Share that made {goalText}, a line per course</p>
       <div className="cc-strip-track">
         {sorted.map((it) => <i key={it.course.slug} className={it === lo || it === hi ? 'is-end' : undefined} style={{ left: at(it) }} />)}
       </div>
+      <figcaption>{[lo, hi].map((it) => <span key={it.course.slug}>{displayCity(it.course.city)}</span>)}</figcaption>
     </figure>
   );
 }
@@ -176,7 +182,8 @@ export default function CourseChooser({ sha, screened }: {
 
   const setGoal = (m: number) => setQ({ goal: hm(Math.min(range[1], Math.max(range[0], m))) });
   // The field shows the goal as typed or linked (it snaps for the results only), so typing is never overwritten.
-  const typed = noGoal ? null : (() => { const sec = parseDuration(q.goal, 'race'); return sec !== null && sec >= 3600 ? sec : goal * 60; })();
+  const fieldRange = { context: 'marathon', min: range[0] * 60, max: range[1] * 60 } as const;
+  const typed = noGoal ? null : readTime(q.goal, fieldRange).seconds ?? goal * 60;
   // The steppers stay focusable at the ends of the range (aria-disabled, not disabled), so keyboard focus never drops to the page.
   const canFaster = !noGoal && goal > range[0];
   const canSlower = !noGoal && goal < range[1];
@@ -220,7 +227,7 @@ export default function CourseChooser({ sha, screened }: {
   // The course where the most made the goal and the one where the fewest did (the card's two figures), when they differ.
   const ends = useMemo(() => {
     if (published.length < 2) return null;
-    const sorted = [...published].sort((a, b) => a.row.under - b.row.under || a.course.city.localeCompare(b.course.city));
+    const sorted = [...published].sort((a, b) => a.row.under - b.row.under || byRace(a.course.city, b.course.city));
     const lo = sorted[0], hi = sorted[sorted.length - 1];
     return pctText(lo.row.under) === pctText(hi.row.under) ? null : { lo, hi };
   }, [published]);
@@ -241,11 +248,22 @@ export default function CourseChooser({ sha, screened }: {
     <div className="course-chooser">
       <p className="sr-only" role="status">{srStatus}</p>
       <div className="tool-workspace">
-        {/* The answer first (the analyses' grammar): the spread for the example goal, then the goal that makes it yours. */}
+        <form className="tool-inputs is-bare" onSubmit={(e) => e.preventDefault()} aria-label="Course chooser goal">
+          {/* The goal control every goal tool shares (a typed goal snaps to the published 5-minute grid, and the note
+              under it says so); the − / + buttons step a grid goal at a time. */}
+          <GoalField className="course-chooser-goal" id="course-chooser-goal" value={typed} {...fieldRange}
+            step={step * 60} stepNames={[`${step} minutes quicker`, `${step} minutes slower`]} stepStart={DEFAULT_GOAL * 60} result="courses"
+            onChange={(sec) => { if (sec !== null) setQ({ goal: fmtGoal(sec) }); }}
+            hint={`Type 3:45 or 345, from ${hm(range[0])} to ${hm(range[1])} in ${step}-minute steps`} />
+          {note ? <p className="tool-field-hint">{note}</p> : null}
+        </form>
+
+        {/* The goal first (the site-ten spec, section 10, item 4), then the spread of the courses at it. */}
         <div className="tool-results tool-answer">
           <DataState error={error} loading={!data && !error}>
             {data && noGoal ? <p className="tool-empty">Choose a goal from {hm(range[0])} to {hm(range[1])} to see how finishes at that pace held up on each course.</p>
             : data && pooled ? (
+              <>
               <section className="tool-reading night course-chooser-headline" aria-labelledby="course-chooser-title">
                 {/* Round 6: the chooser's own reading is the courses by name, the fewest and the most at the goal (the
                     planner shows only where its share sits), over the strip of every course. */}
@@ -253,38 +271,24 @@ export default function CourseChooser({ sha, screened }: {
                 {ends ? (
                   <h2 className="cc-pair" id="course-chooser-title">
                     {/* Fewest first, as the strip under them runs. */}
-                    <span className="cc-pair-item"><b>{pctText(ends.lo.row.under)}</b><span>{displayCity(ends.lo.course.city)}</span></span>
-                    <span className="cc-pair-item"><b>{pctText(ends.hi.row.under)}</b><span>{displayCity(ends.hi.course.city)}</span></span>
-                    <span className="cc-pair-line">made {goalText} from within {Math.round((data.tolerance ?? 0.02) * 100)}% of its pace through 20K: the fewest and the most of any course.</span>
+                    <span className="cc-pair-line">Of finishes on {goalText} pace through 20K</span>
+                    {[ends.lo, ends.hi].map((e) => <span key={e.course.slug} className="cc-pair-item"><b>{pctText(e.row.under).slice(0, -1)}<span className="big-number-unit is-sign">%</span></b><span>made it {inRace(displayCity(e.course.city))}</span></span>)}
                   </h2>
                 ) : (
                   <h2 className="tool-reading-figure course-chooser-title" id="course-chooser-title">
                     {range2(published.map((p) => p.row.under))}
-                    <small>of finishes within {Math.round((data.tolerance ?? 0.02) * 100)}% of {goalText} pace through 20K made {goalText}</small>
+                    <small>of finishes on {goalText} pace through 20K made {goalText}</small>
                   </h2>
                 )}
                 <ShareStrip items={published} goalText={goalText} />
-                {/* The badge and Copy link at the card's foot, as on every other tool card. */}
                 <ReadingFoot badge={<EvidenceTag kind="data" />} />
               </section>
+              <CopyLink />
+              </>
             ) : data ? <p className="tool-empty">No course has a published row at {goalText}.</p> : null}
           </DataState>
           {error && retry ? <button type="button" className="btn btn-secondary is-compact course-chooser-retry" onClick={retryLoad}>Try again</button> : null}
         </div>
-
-        <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Course chooser goal">
-          <h2>Your goal</h2>
-          {/* The goal control every goal tool shares (a typed goal snaps to the published 5-minute grid, and the note
-              under it says so); the − / + buttons step a grid goal at a time. */}
-          <div className="tool-goal course-chooser-goal">
-            <Stepper label="Goal" step={step * 60} onStep={(d) => setGoal((noGoal ? DEFAULT_GOAL : goal) + d / 60)}>
-              <DurationField id="course-chooser-goal" label="Goal finish time" large value={typed} placeholder="4:00" format={fmtGoal}
-                onChange={(sec) => { if (sec !== null && sec >= 3600) setQ({ goal: fmtGoal(sec) }); }}
-                hint={`h:mm, from ${hm(range[0])} to ${hm(range[1])} in ${step}-minute steps.`} />
-            </Stepper>
-          </div>
-          {note ? <p className="tool-field-hint">{note}</p> : null}
-        </form>
 
         <div className="tool-results">
           {data && !noGoal ? (
@@ -350,7 +354,7 @@ export default function CourseChooser({ sha, screened }: {
                             second number for the course): its month, and the value it is sorted by when that is not the share. */}
                         <span className="cc-sub">{sortValue(sort, row, units)}{monthText(course.months)}{course.downhill_opening ? ' · downhill start' : ''}<span className="sr-only"> · {count(row.n)} finishes</span></span>
                         {/* The whole row is the link: its name says where it goes, so no visible label repeats on every row. */}
-                        <span className="cc-plan"><span className="sr-only">Plan {goalText} in {displayCity(course.city)}</span><Arrow /></span>
+                        <span className="cc-plan"><span className="sr-only">Plan {goalText} {inRace(displayCity(course.city))}</span><Arrow /></span>
                       </Link>
                     </li>
                   ))}
@@ -364,6 +368,7 @@ export default function CourseChooser({ sha, screened }: {
               {unpublished.length ? <p className="tool-note">Not published at {goalText}: {unpublished.map(displayCity).join(', ')}.</p> : null}
             </section>
           </div>
+          <HowLink href="/methodology#tools-course-chooser" door />
             </>
           ) : null}
           {data && !noGoal ? (

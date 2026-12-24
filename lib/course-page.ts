@@ -29,6 +29,10 @@ import type { CourseContext, CourseGoal, CourseGoalRow, PaceBandIndex } from './
 import { courseSlug } from './tools/links';
 import { courseGoalReason, screenedReason, tooFewEditions } from './tools/plan';
 import { qualifyingKeyForCity } from './tools/qualifying';
+import { TERRAIN_FILE, type TerrainIndex } from './tools/terrain-data';
+import { underWater } from './terrain-reading';
+import { climbOver, MARATHON_KM, openingKm, type CourseProfile } from './course-profile';
+import { displayCity, raceNoun } from '@/lib/race-names';
 
 /** The five goals a course page tabulates (whole minutes): the goal pages' 3:00 to 5:00. */
 export const COURSE_GOALS = [180, 210, 240, 270, 300] as const;
@@ -253,6 +257,31 @@ export function pooledGoal(rows: Pick<CourseGoalRow, 'city' | 'goal' | 'n' | 'un
   const under = kept.reduce((a, r) => a + Math.round(r.under * r.n), 0);
   return { under: under / n, n, courses: kept.length };
 }
+/** The most a stretch's supplied climb may differ from the corrected profile's before the two are two courses to a reader. */
+export const PROFILE_PART = 0.2;
+/**
+ * Whether the supplied route and the corrected profile the page's top draws part on the course's biggest climb: the
+ * climb of the 5K (or the pair) the elevation heading names, read off the two profiles alike (both every 0.5 km of the
+ * marathon distance), more than a fifth apart. Then the page draws no #elevation and prints no climb by 5K: Madrid's
+ * first 5K climbed 189 ft at the top of the page and 272 ft below it (December 23, 2026). Never on a course without a
+ * corrected profile, whose top draws the supplied one.
+ */
+export function profilesPart(page: Pick<CoursePageData, 'city' | 'slug' | 'geometry' | 'terrain'>): boolean {
+  const g = page.geometry, t = page.terrain, inst = courseInstrument(page);
+  if (!g || !t || inst?.source !== 'corrected') return false;
+  const [from, to] = biggestClimb(t);
+  const a = from * 5, b = Math.min(MARATHON_KM, to * 5 + 5);
+  const own = climbOver({ m: g.elevation_m, step: g.elevation_step_km, len: g.distance_km }, a, b), corrected = climbOver(inst.profile, a, b);
+  return Math.abs(own - corrected) > PROFILE_PART * corrected;
+}
+/** Two neighbouring 5K climbs within 10% of each other are one stretch: the heading names the pair, never a near tie. */
+export const CLIMB_TIE = 0.9;
+/** The 5K section with the most climbing, or it and its neighbour where that climbs nearly as much: the first and last section. */
+export function biggestClimb(t: TerrainSection[]): [number, number] {
+  const i = t.reduce((b, s, j) => (s.gain_m > t[b].gain_m ? j : b), 0);
+  const next = [i - 1, i + 1].filter((j) => j >= 0 && j < t.length).reduce((b, j) => (b < 0 || t[j].gain_m > t[b].gain_m ? j : b), -1);
+  return next >= 0 && t[next].gain_m >= CLIMB_TIE * t[i].gain_m ? [Math.min(i, next), Math.max(i, next)] : [i, i];
+}
 type HotCool = Courses['weather']['hot_cool'][number];
 /** One course on the strip of every course: its sustained-slowdown share from courses.json, as its own page prints it. */
 export type FieldCourse = { city: string; slug: string; display: string; slowdown: number; editions: number; finishes: number };
@@ -314,11 +343,10 @@ export const SPONSOR_PREFIX = /^PZU\s+/;
  * " Marathon", without a sponsor's name in front, as every other course is titled ("Berlin Marathon", not "BMW …").
  */
 export function raceName(city: string, geometry?: CourseGeometry | null, summary?: { race?: string } | null): string {
-  return (geometry?.race || summary?.race || `${city} Marathon`).replace(SPONSOR_PREFIX, '');
+  return raceNoun((geometry?.race || summary?.race || `${city} Marathon`).replace(SPONSOR_PREFIX, ''));
 }
 
-/** How a page names a city in prose: New York's race is the New York City Marathon. */
-export const displayCity = (city: string) => (city === 'New York' ? 'New York City' : city);
+export { displayCity };
 
 /** The fewest editions a course needs before its fingerprint is compared with another's ("Shaped like …"). */
 export const SHAPE_MIN_EDITIONS = 5;
@@ -514,4 +542,27 @@ export function routeClimb(page: Pick<CoursePageData, 'terrain' | 'geometry'>): 
   const tenth = (v: number) => Math.round(v * 10) / 10;
   if (t && t.length === 9) return { gain_m: tenth(t.reduce((a, x) => a + x.gain_m, 0)), loss_m: tenth(t.reduce((a, x) => a + x.loss_m, 0)), key: 'route' };
   return page.geometry ? { gain_m: page.geometry.gain_m, loss_m: page.geometry.loss_m, key: 'geo' } : null;
+}
+
+/**
+ * The route instrument at the top of a course page (the site-ten spec, section 7): the route's outline with the
+ * distance of each of its points, and the elevation profile the reader scrubs. The profile is the corrected, audited one
+ * (tools/course-terrain.json, on the official distance axis) where the course has one, and grades are read only from
+ * it; any other course draws its route file's own profile, without grades, unless that profile reads the water under a
+ * bridge (lib/terrain-reading.ts), in which case the course has no instrument. Null without a route. Context only:
+ * nothing here adjusts a time or a figure (AGENTS rules 6 and 7).
+ */
+export type CourseInstrumentData = {
+  route: [number, number][]; routeKm: number[]; routeLen: number;
+  profile: CourseProfile; source: 'corrected' | 'route';
+  /** Where it opens (openingKm): a whole mile, in km along the marathon distance. */
+  openKm: number;
+};
+export function courseInstrument(page: Pick<CoursePageData, 'city' | 'slug' | 'geometry'>): CourseInstrumentData | null {
+  const g = page.geometry;
+  if (!g || g.route.length < 2 || g.route_km.length !== g.route.length) return null;
+  const corrected = optional<TerrainIndex>(TERRAIN_FILE)?.courses.find((c) => c.slug === page.slug)?.strip ?? null;
+  if (!corrected && underWater(page.city, g.elevation_m, g.elevation_step_km)) return null;
+  const profile: CourseProfile = corrected ? { m: corrected.m, step: corrected.step_km, len: 42.195 } : { m: g.elevation_m, step: g.elevation_step_km, len: g.distance_km };
+  return { route: g.route, routeKm: g.route_km, routeLen: g.distance_km, profile, source: corrected ? 'corrected' : 'route', openKm: openingKm(profile) };
 }

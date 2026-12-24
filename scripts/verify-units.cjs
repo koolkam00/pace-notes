@@ -318,22 +318,86 @@ for (const [units, ending] of [['mi', /:(?:00|15|30|45)$/], ['km', /:(?:00|15|30
   assert.ok(axis.domain[0] <= Math.min(...shown) && axis.domain[1] >= Math.max(...shown), `${units}: the pacing-pattern axis covers every pace`);
   for (const text of tickLabels(axis, units)) assert.match(text, ending, `${units}: pacing-pattern tick ${text} is on the round grid`);
 }
+// 2026-12-23: a gap between two paces is the difference of the two as printed. The page said "+40 s/mi" beside 9:50/mi
+// and even pace 9:09/mi, 41 apart. In both units: every section's readout, the H1, the figure a list repeats, and the
+// headline of a chosen course and time agree with the paces on the chart (read back from its own labels).
+{
+  const { explorerParts } = require('../components/analysis/ExplorerChart.tsx');
+  const { insightHeadline } = require('../components/AnalysisExplorer.tsx');
+  const { MARATHON_SECTION_ENDS } = require('../lib/section-labels.ts');
+  const { getCityData } = require('../lib/analysis-server.ts');
+  const { buildGuide } = require('../lib/personalized.ts');
+  const { getNugget } = require('../lib/nuggets/index.ts');
+  const summary = getAnalysisStart().summary, everyone = { age: 'all', gender: 'all', previous: null };
+  const read = (label, units) => { const m = new RegExp(`(\\d+):(\\d\\d)/${units}`).exec(label); assert.ok(m, `${units}: a printed pace in "${label}"`); return Number(m[1]) * 60 + Number(m[2]); };
+  /** The printed gaps of a drawn chart, each readout held to its two printed paces: the fastest and slowest section. */
+  const gapsOf = (answer, goal, units, name) => {
+    const { scrub, refs } = explorerParts({ id: 'profile', answer, goal, units, valuesId: 'v' }).chart.props;
+    const even = read(refs[0].label, units);
+    const gaps = scrub.points.values.map((pace) => read(pace, units) - even);
+    assert.deepEqual(scrub.points.side[0].values, gaps.map((d) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} s/${units}`), `${name}, ${units}: "Against even" is the difference of the two printed paces`);
+    // 2026-12-24: "fast early" is the fastest 5K up to 20K and "slow late" the slowest section after it. They were the
+    // extremes of all nine, so Prague's sentence gave its first 5K's 68 seconds as slow late.
+    const early = gaps.filter((_, i) => MARATHON_SECTION_ENDS[i] <= 20), late = gaps.filter((_, i) => MARATHON_SECTION_ENDS[i] > 20);
+    return { fast: -Math.min(...early), slow: Math.max(...late), first: gaps[0], slowest: Math.max(...gaps), opens: gaps[scrub.initial] };
+  };
+  const example = getAnalysisStart().answers.find((answer) => answer.id === 'profile'), n = getNugget('pattern.profile');
+  const text = (html) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ');
+  for (const units of ['mi', 'km']) {
+    const { fast, slow, opens } = gapsOf(example, Number(n.values.goal_min), units, 'pacing-pattern');
+    assert.equal(opens, slow, `${units}: the readout opens on the slowest section`);
+    if (n.guard) {
+      const said = `ran ${fast} seconds a ${units === 'mi' ? 'mile' : 'kilometer'} fast early and ${slow} slow late.`;
+      assert.ok(n.headline[units].replace(/\*/g, '').endsWith(said), `${units}: the H1 gives the printed gaps (${said})`);
+      if (units === 'mi') assert.ok(text(/<h1[\s\S]*?<\/h1>/.exec(profileHtml)[0]).includes(said), 'The served H1 gives the printed gaps');
+      const figure = units === 'mi' ? n.figure : n.figureKm;
+      assert.equal(`${figure.value}${figure.unit}`, `${slow}\u00a0s/${units}`, `${units}: the figure is the readout's`);
+    }
+  }
+  let headlines = 0, slowFirst = 0;
+  // 2026-12-24: every course, not All courses and Boston alone (Prague's first 5K is its slowest section).
+  for (const { city } of summary.cities) {
+    const data = getCityData(city);
+    assert.ok(data, `${city}: its aggregate`);
+    for (const goal of [180, 195, 210, 225, 240, 255, 270, 285, 300]) for (const units of ['mi', 'km']) {
+      const answer = buildGuide(data, summary, { city, goal, ...everyone }).find((item) => item.id === 'profile');
+      const headline = answer.charts.length ? insightHeadline('profile', answer, goal, units, city) : '';
+      if (!headline) continue;
+      const { fast, slow, first, slowest, opens } = gapsOf(answer, goal, units, `${city} at ${goal} min`);
+      const per = units === 'mi' ? 'mile' : 'kilometer', opened = first * 2 >= slow;
+      const said = opened ? `ran the first 5K ${first} seconds a ${per} slow, then up to ${fast} fast before 20K and ${slow} slow after it.` : `ran ${fast} seconds a ${per} fast early and ${slow} slow late.`;
+      assert.ok(headline.endsWith(said) && fast > 0 && slow > 0, `${city} at ${goal} min, ${units}: "${headline}" says its chart's gaps (${said})`);
+      assert.ok(opens === slowest && (opens === slow || (opened && opens === first)), `${city} at ${goal} min, ${units}: the readout opens on a gap the sentence says (${opens})`);
+      headlines += 1;
+      if (city === 'Prague' && opens === first) slowFirst += 1;
+    }
+  }
+  assert.ok(slowFirst > 0, 'A course whose first 5K is its slowest section is among those checked (Prague)');
+  assert.ok(headlines >= 18, `The headlines of chosen courses and times are checked (${headlines})`);
+}
 // November 11, 2026: the two source checks that the Recharts pace axes (QuestionViz, QuestionLineChart) took these ticks
 // were removed with those components (architecture review P1-6), the last users of Recharts.
 const chartSource = name => fs.readFileSync(path.join(__dirname, '../components', name), 'utf8');
 // The runner view's pace chart (LineProfile, no Recharts since the October 18, 2026 redesign) takes the same ticks: its
 // domain and every gridline come from paceTicks, labelled with paceLabel.
 assert.match(chartSource('RunnerContext.tsx'), /const axis = paceTicks\([^;]*, units, 6\);\n\s*const grid = axis \? \[\.\.\.new Set\(\[axis\.ticks\[0\][^;]*axis\.ticks\[axis\.ticks\.length - 1\]\]\)\] : \[\];/);
-assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis \? axis\.domain : undefined\}[\s\S]*?yTicks=\{grid\.map\(v => \(\{ value: v, label: clear\(v\) \? tick\(v\) : '' \}\)\)\}/);
+assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis \? axis\.domain : undefined\}[\s\S]*?yTicks=\{grid\.map\(v => \(\{ value: v, label: tick\(v\) \}\)\)\}/);
+// December 19, 2026 (review round 1): every gridline keeps its figure. The labels moved to the plot's left edge, above
+// their lines (gridSide="left"), so the rule that blanked a figure a line would cross at the right end ("clear(v) ?
+// tick(v) : ''") went with the place it guarded; the ticks are still paceTicks' and still labelled by paceLabel.
 
-// The header's units switch works on every page that shows text changing with the units (lib/unit-preference.ts), and
-// the server render stops (so the build stops) when such text is on a page where the switch is inert.
+// The header's units switch works on every page but the moved addresses' stubs (lib/unit-preference.ts), and the server
+// render stops (so the build stops) when text changing with the units is on a page where the switch is inert.
+// December 19, 2026: the rule was a list of pages with the working switch and the placeholder everywhere else, so the
+// 404 and /half/races had a header of another shape (a review finding). The 404 (/_not-found, and any unknown address
+// such as /toolsx) now has the working switch; the stubs keep the placeholder, and the build guard is unchanged there.
 {
   const { unitSwitchShown } = require('../lib/unit-preference.ts');
   for (const page of ['/', '/about', '/slowdown', '/research', '/methodology', '/analyses', '/analyses/pacing-pattern', '/runners',
-    '/courses', '/courses/boston', '/stories', '/stories/final-kick', '/tools', '/tools/plan', '/tools/qualifying/boston', '/finish-times', '/charts', '/charts/1', '/privacy', '/request-analysis']) assert.ok(unitSwitchShown(page), `The units switch works on ${page}`);
+    '/courses', '/courses/boston', '/stories', '/stories/final-kick', '/tools', '/tools/plan', '/tools/qualifying/boston', '/finish-times', '/charts', '/charts/1', '/privacy', '/request-analysis',
+    '/half', '/half/races', '/_not-found', '/toolsx', '/research-notes', '/methodology-notes', '/packsx', '/htw-notes']) assert.ok(unitSwitchShown(page), `The units switch works on ${page}`);
   // The moved addresses' stubs (lib/seo-routes.ts movedTo) show no text that changes with the units.
-  for (const page of ['/research/personalized', '/htw', '/your-race', '/packs', '/packs/smyth_htw', '/packs/r01_banking_time', '/_not-found', '/toolsx', '/research-notes', '/methodology-notes']) assert.equal(unitSwitchShown(page), false, `${page} keeps the inert placeholder`);
+  for (const page of ['/research/personalized', '/htw', '/your-race', '/packs', '/packs/smyth_htw', '/packs/r01_banking_time']) assert.equal(unitSwitchShown(page), false, `${page} keeps the inert placeholder`);
   // A second copy of the provider whose next/navigation reports a chosen page, as the static export's render does.
   const providerFile = require.resolve('../components/UnitsProvider.tsx');
   let pathname = '/htw';
@@ -356,6 +420,8 @@ assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis
   assert.match(page(e(units.UnitSwitch), e(units.UnitLink, { href: '/tools' }, 'Tools')), /^<div class="unit-switch unit-switch-placeholder" aria-hidden="true">.*<a href="\/tools">Tools<\/a>$/, 'Links and the placeholder render on every page');
   const storyUnits = require('../components/story/Units.tsx');
   assert.equal(page(e(storyUnits.Checkpoint, { km: 30 }), ' ', e(storyUnits.Section, { i: 8 })), '30K 40K–finish', 'Mat names read the same everywhere, so they may go on any page');
+  pathname = '/_not-found';
+  assert.match(page(e(units.UnitSwitch)), /^<div class="unit-switch" role="group" aria-label="Distance and pace units">/, 'The 404 has the working switch, as every page that is not a stub');
   pathname = '/research';
   assert.equal(page(e(units.UnitText, null, 'From the first 5 km to the finish.')), 'From the first 3.11 mi to the finish.');
   assert.match(page(e(units.UnitSwitch)), /^<div class="unit-switch" role="group" aria-label="Distance and pace units">/, '/research has the working switch');
@@ -395,9 +461,25 @@ assert.match(chartSource('RunnerContext.tsx'), /<LineProfile [^>]*yDomain=\{axis
   assert.match(nextCard, /<ReadingFigure reading=\{reading\}/, 'NextCard draws its reading through ReadingFigure');
   const list = fs.readFileSync(path.join(__dirname, '../components/ui/ChapterList.tsx'), 'utf8');
   assert.doesNotMatch(list, /<BigNumber\s|from '\.\/ReadingFigure'|ByUnits/, 'ChapterList draws a reading only through the Figure its page passes, and imports no units island');
-  for (const file of ['app/(home)/page.tsx', 'app/research/(hub)/page.tsx', 'app/stories/page.tsx', 'app/analyses/page.tsx']) {
+  // 2026-12-19: the home page no longer lists the chapters (the site-ten spec, section 1; the list is on /research), so
+  // it passes no readings.
+  for (const file of ['app/stories/page.tsx', 'app/analyses/page.tsx']) {
     const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-    assert.ok(/readingOf=\{\w+\}/.test(source) && /Figure=\{ReadingFigure\}/.test(source), `${file} passes ReadingFigure with its readings`);
+    // 2026-12-19: /stories and /analyses draw the same index row as /research (review round 1: three row shapes), so
+    // they pass IndexFigure, the same units pair at the line's size (rendered below for every reading with a twin).
+    assert.ok(/readingOf=\{\w+\}/.test(source) && /Figure=\{IndexFigure\}/.test(source), `${file} passes IndexFigure with its readings`);
+  }
+  // 2026-12-19: /research draws each chapter as an index row (the site-ten spec, section 5), whose figure sits inside
+  // the row's line at the line's size. It passes IndexFigure, which follows the reader's unit the same way (a ByUnits pair,
+  // the miles figure in the served HTML).
+  {
+    const source = fs.readFileSync(path.join(__dirname, '../app/research/(hub)/page.tsx'), 'utf8');
+    assert.ok(/readingOf=\{\w+\}/.test(source) && /Figure=\{IndexFigure\}/.test(source), '/research passes IndexFigure with its readings');
+    const { IndexFigure } = require('../components/ui/IndexLine.tsx');
+    for (const [id, r] of twins) {
+      const html = renderToStaticMarkup(e(require('../components/UnitsProvider.tsx').default, null, e(IndexFigure, { reading: r })));
+      assert.ok(html.includes(r.sr), `${id}: an index row's served figure is the miles figure`);
+    }
   }
 }
 

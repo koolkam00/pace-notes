@@ -4,6 +4,8 @@
 // deliberately plain implementation, then checks the guard and that the sentence the page shows names the recounted
 // figures. `fixtures()` builds each nugget from data whose guard fails and returns the neutral fallback it must render.
 // field.median and replay.first are WP0-C's reference nuggets, recounted in verify-nuggets itself.
+// 2026-12-24: the marathon keyed "Washington" is shown as the Marine Corps Marathon (the owner's decision of that day).
+const NAMES = require('../lib/race-names.cjs');
 module.exports = function stories({ json, eq, ok, core }) {
   const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
   const close = (a, b, message, tol = 1e-9) => ok(near(a, b, tol), `${message}: ${a} vs ${b}`);
@@ -53,7 +55,8 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq([n.values.p10_change, n.values.p90_change], [s.p10.change, s.p90.change], 'field.front reads the era changes');
     const mins = Math.round(-s.p10.change);
     eq(n.guard, s.p10.ci95[1] < 0 && s.p90.ci95[0] < 0 && s.p90.ci95[1] > 0 && mins >= 1, 'field.front: guard (front interval below zero, back interval straddles it)');
-    if (n.guard) has(n, `*${word(mins)} minutes faster*`, 'field.front names the minutes');
+    // 2026-12-22 (round 3 of the site-ten review): the minutes to one decimal, as the chart's row under the H2 prints them.
+    if (n.guard) has(n, `*${Math.abs(s.p10.change).toFixed(1)} minutes faster*`, 'field.front names the minutes its chart prints');
     eq([n.values.pre_from, n.values.pre_to, n.values.post_from, n.values.post_to], [...e.pre, ...e.post], 'field.front carries the eras (the beat names them under its H2)');
     has({ ...n, guard: false }, `From ${e.pre[0]}–${String(e.pre[1]).slice(2)} to ${e.post[0]}–${String(e.post[1]).slice(2)}`, 'field.front: the fallback names the eras');
   };
@@ -73,7 +76,7 @@ module.exports = function stories({ json, eq, ok, core }) {
     // The H1 names its race (round 6): the share is the most extreme replay's, never a rule for every race. While the
     // guard fails the H1 is the story's plain title and states no reading, so it names no race and no share (AGENTS rule
     // 13; November 14, 2026: this recount had required the race's name in either state, which the fallback never had).
-    if (n.guard) ok(shown(n).includes(`${first.e.city === 'New York' ? 'New York City' : first.e.city} ${first.e.year}’s first finish`), 'replay.title: the H1 names the race it is true of');
+    if (n.guard) ok(shown(n).includes(`${NAMES.display(first.e.city)} ${first.e.year}’s first finish`), 'replay.title: the H1 names the race it is true of');
     else eq(shown(n), 'Watch a marathon unfold', 'replay.title: the fallback is the plain title, with no race, share or reading');
   };
 
@@ -86,7 +89,7 @@ module.exports = function stories({ json, eq, ok, core }) {
     // One decimal in both units, kept when it is whole ("8.0 km" beside "4.9 mi"), held to its unit.
     has(n, `${(km / 1.609344).toFixed(1)}\u00a0mi`, 'replay.back: one-decimal miles', 'mi');
     has(n, `${km.toFixed(1)}\u00a0km`, 'replay.back: one-decimal kilometres', 'km');
-    has(n, `When the first runner finished ${least.city === 'New York' ? 'New York City' : least.city} ${least.year},`, 'replay.back: the home band names the edition the data chose');
+    has(n, `When the first runner finished ${NAMES.display(least.city)} ${least.year},`, 'replay.back: the home band names the edition the data chose');
   };
 
   R['replay.packs'] = (n) => {
@@ -105,12 +108,42 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq([n.values.first, n.values.second], [sorted[0].name, sorted[1].name], 'types.top: the two commonest types');
     close(n.values.share, share, 'types.top recounts their share together');
     eq(n.guard, share > 0.5 && share < 1, 'types.top: "most" needs more than half');
-    eq(n.figure.value, String(Math.round(share * 100)), 'types.top: the figure');
+    // 2026-12-23: the figure is the two shares as the page prints them, added up (30% and 29% stood beside a 58%).
+    eq(n.figure.value, String(Math.round(sorted[0].share * 100) + Math.round(sorted[1].share * 100)), 'types.top: the figure is the sum of the two shares shown');
     // Each name is held on one line (a no-break space inside it), so "Gentle / faders" never splits in a heading.
     const nb = (name) => name.replace(/ /g, '\u00a0');
-    if (n.guard) has(n, `were *${nb(sorted[0].name)}s or ${nb(sorted[1].name)}s*.`, 'types.top names both types, the reading as its accent');
-    eq(n.key, `were ${nb(sorted[0].name)}s or ${nb(sorted[1].name)}s`, 'types.top: the key names both types');
+    // 2026-12-24: always by name, with what they are in plain words while it holds: the two types that lost the least time
+    // after 20K against their own 5–20K pace. ("Held an even pace or slowed gently", of 2026-12-23, gave "even pace" a
+    // second meaning: chart 34 counts 7.7% of finishes that kept one, every 5K within 3%.)
+    const lost = [...types.archetypes].sort((a, b) => a.median_after20_min - b.median_after20_min);
+    const least = lost[1].median_after20_min < lost[2].median_after20_min && [sorted[0].name, sorted[1].name].sort().join() === [lost[0].name, lost[1].name].sort().join();
+    const named = `${nb(sorted[0].name)}s or ${nb(sorted[1].name)}s`;
+    eq(n.values.least, least ? 1 : 0, 'types.top: whether the two are the types that slowed least');
+    if (n.guard) has(n, `Most finishes were *${named}*${least ? ', the pacing types that slowed least' : ''}.`, 'types.top names both types, the names as its accent');
+    eq(n.key, `were ${named}${least ? ', the types that slowed least' : ''}`, 'types.top: the key names both types');
+    ok(!/even[- ]pace/i.test(`${shown(n)} ${n.key}`), 'types.top never says "even pace": that is chart 34’s rule');
   };
+
+  // 2026-12-23: the line says chart 3's claim, so it is recounted over every finish and must print chart 3's figure (it had
+  // read a row that counts only finishes more than 2% faster, "1 in 25" against the chart's 8.7%).
+  R['types.second20k'] = (n) => {
+    let total = 0, faster = 0;
+    for (const t of types.archetypes) { total += t.n; faster += t.n * t.negative_20km_share; }
+    eq([n.values.total, n.denominator], [types.cohort_n, 'shape'], "types.second20k: every shaped finish, the family of the H1's figure");
+    eq(total, types.cohort_n, 'types.second20k: the six types hold every shaped finish');
+    close(n.values.share, faster / total, 'types.second20k recounts the share from the six types');
+    eq(n.guard, faster / total > 0 && faster / total < 0.5, 'types.second20k: "Only" needs less than half');
+    const chart = json('public/data/charts/second-20k-rarely-quicker.json');
+    const all = chart.plot.compare.find((row) => row.label === 'All finishes');
+    eq([chart.plot.compareFmt, chart.cohort_n], ['share1', total], 'types.second20k: chart 3 prints one decimal, over the same finishes');
+    if (n.guard) eq(shown(n), `Only ${pct(all.value, 1)} of finishes ran their second 20K faster than their first.`, "types.second20k prints chart 3's figure");
+  };
+
+  // The caption under the Metronome (TYPE_LOOKS: "The most even of the six") holds while that type has the lowest median
+  // pace variation of six (2026-12-23; "Even all the way" claimed more than its finishes show).
+  eq([types.archetypes[even].slug, types.archetypes.length], ['metronome', 6], 'the Metronome is the most even of the six types');
+  ok(types.archetypes.every((t, i) => i === even || t.median_cv > types.archetypes[even].median_cv), 'no type ties the Metronome as the most even');
+  eq(require('../../lib/pacing-type.ts').TYPE_LOOKS.metronome, 'The most even of the six', "the Metronome's caption is the claim checked here");
 
   R['types.river'] = (n) => {
     const a = types.river[0].shares[even], b = types.river[types.river.length - 1].shares[even];
@@ -201,11 +234,11 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq(n.values.share, kick.kick.slowdown_share, 'kick.magnet: the sentence counts the slowdown group, not all finishes');
     eq(n.guard, kick.kick.slowdown_final_below_baseline < 0.1 && kick.kick.slowdown_share > 0.5, 'kick.magnet: guard');
     // The group is the beat's dek ("Finishes with a sustained slowdown."); the fallback names it in the sentence.
-    if (n.guard) has(n, `Even so, *${pct(kick.kick.slowdown_share)}* ran the last`, 'kick.magnet: the share');
+    if (n.guard) has(n, `Even so, *${pct(kick.kick.slowdown_share)}* ran from 40K to the finish`, 'kick.magnet: the share');
     has(n, 'faster than 35–40K', 'kick.magnet: the comparator, the 5K before the last stretch');
     has({ ...n, guard: false }, `Of finishes with a sustained slowdown, ${pct(kick.kick.slowdown_share)}`, 'kick.magnet: the fallback names its denominator');
-    has(n, 'last 1.4 mi', 'kick.magnet: the last 2.2 km in one-decimal miles', 'mi');
-    has(n, 'last 2.2 km', 'kick.magnet: the last 2.2 km in kilometres', 'km');
+    // 2026-12-22 (round 3 of the site-ten review): the stretch is named by its mats in both units, not "the last 1.4 mi".
+    for (const u of ['mi', 'km']) has(n, 'ran from 40K to the finish', 'kick.magnet: the last stretch, by its mats', u);
   };
 
   R['finish.busiest'] = (n) => {
@@ -221,11 +254,19 @@ module.exports = function stories({ json, eq, ok, core }) {
     let top = ft.marks[0];
     for (const m of ft.marks) if (m.ratio > top.ratio) top = m;
     eq([n.values.mark, n.values.ratio, n.values.n], [top.mark, top.ratio, top.minute_before], 'round.top: the mark with the largest ratio');
-    eq(n.guard, top.ratio >= 1.5, 'round.top: "far above" needs one and a half times the curve or more');
+    // 2026-12-22: the figure compares the minute before the mark with the minute after it, as chart 1 does (it was the
+    // ratio to the curve, a second claim that also rounds to 1.73), under a guard of its own.
+    const after = ft.histogram.find((h) => h.minute === top.minutes).all, before = ft.histogram.find((h) => h.minute === top.minutes - 1).all, times = before / after;
+    eq([n.values.after, before], [after, top.minute_before], 'round.top: the minutes either side of the mark, from the histogram');
+    eq(n.guard, top.ratio >= 1.5 && after >= 100 && times >= 1.5, 'round.top: one and a half times the curve, and one and a half times a minute after of 100 finishes');
     has(n, `${top.minute_before.toLocaleString('en-US')} finishes landed between ${hm(top.minutes - 1)}:00 and ${hm(top.minutes - 1)}:59`, 'round.top: the count and the minute (the mark less one, never typed)');
     ok(!/curve/.test(shown(n)), 'round.top: the opener never names the smooth curve before the chart draws it');
-    eq(n.key, `as many finishes as expected in the minute before ${top.mark}`, 'round.top: the key');
-    eq(n.figure.value, top.ratio.toFixed(1), 'round.top: the figure, one decimal');
+    eq(n.key, n.guard ? `as many finishes in the minute before ${top.mark} as in the minute after` : `finishes in the minute before ${top.mark}`, 'round.top: the key');
+    const chart1 = json('public/data/charts/minute-before-the-hour.json').values;
+    if (n.guard && top.mark === '3:00') eq([before, after, times.toFixed(2)], [chart1.before, chart1.after, chart1.ratio.toFixed(2)], 'round.top: the same two counts and ratio as chart 1');
+    // 2026-12-19: the figure is two decimals (was one), as every ratio on the site now is (site-ten spec 0.4): the
+    // hero said 1.7× where the towers' table and chart 1 said 1.73×.
+    eq(n.figure.value, n.guard ? times.toFixed(2) : top.minute_before.toLocaleString('en-US'), 'round.top: the figure, two decimals; the count without its guard');
     ok(!shown(n).includes(top.ratio.toFixed(2)) && !shown(n).includes(`${top.ratio.toFixed(1)}×`), 'round.top: the sentence leaves the ratio to the figure');
   };
   R['round.marks'] = (n) => {
@@ -263,7 +304,8 @@ module.exports = function stories({ json, eq, ok, core }) {
     const S = require('../../lib/nuggets/stories.ts');
     eq(S.pointsApart(n.values.matched_gap), `${(o.men_block - o.women_block).toFixed(1)} points apart`, 'holds.unmask: the matched bars\' gap label is the unrounded difference');
     eq(S.pointsApart(n.values.pooled_gap), `${(o.pooled_men_block - o.pooled_women_block).toFixed(1)} points apart`, 'holds.unmask: the pooled bars\' gap label');
-    if (n.guard) has(n, `Like for like, recorded men’s second 20K slowed *${(o.men_block - o.women_block).toFixed(1)} points* more.`, 'holds.unmask names its measure and the matched gap its bars label');
+    // 2026-12-23: the heading gives the two bars' own figures; the gap between them is the bracket's label.
+    if (n.guard) has(n, `At the same finish time, recorded men slowed *${o.men_block.toFixed(1)}%*, women ${o.women_block.toFixed(1)}%.`, 'holds.unmask names the two matched figures its bars print');
   };
   R['holds.ghost'] = (n) => {
     let b = demo.bands[0];
@@ -271,9 +313,9 @@ module.exports = function stories({ json, eq, ok, core }) {
     const gap = Math.max(...b.ghost_s);
     eq([n.values.band, n.values.gap_s], [b.label, gap], 'holds.ghost: the band with the most matched finishes, its widest gap');
     eq(n.guard, Math.abs(b.ghost_s[b.ghost_s.length - 1]) < 30 && gap >= 60, 'holds.ghost: "finished together" within 30 seconds');
-    // The band is the frame, the gap at its widest mat the finding; the meeting at the line (true by construction) is
+    // 2026-12-23: told from the women's side, as the chart's scale and readout are. The band is the frame, the gap at its widest mat the finding; the meeting at the line (true by construction) is
     // never told as a result.
-    if (n.guard) ok(core.sentenceOf(n).startsWith(`Finishing in ${b.label}, recorded men were *`) && !/gave it all back/.test(core.sentenceOf(n)), 'holds.ghost: the band frames the gap');
+    if (n.guard) ok(core.sentenceOf(n).replace(/\u00a0/g, ' ').includes(`, women finishing in ${b.label} were *${`${Math.floor(Math.round(gap) / 60)} min ${Math.round(gap) % 60 ? `${Math.round(gap) % 60} s` : ''}`.trimEnd()}* behind.`) && !/gave it all back/.test(core.sentenceOf(n)), 'holds.ghost: the band frames the gap');
   };
   R['holds.title'] = (n) => {
     const o = demo.overall;
@@ -310,6 +352,9 @@ module.exports = function stories({ json, eq, ok, core }) {
     const big = types.courses.filter((c) => c.finishes >= 10000 && c.editions >= 3).map((c) => c.shares[even]);
     eq([n.values.low, n.values.high], [Math.min(...big), Math.max(...big)], 'courses.steady recounts the range');
     eq(n.guard, big.length >= 2 && Math.max(...big) >= 1.5 * Math.min(...big), 'courses.steady: guard');
+    // 2026-12-23: the type by its name; "even-paced" is the charts' within-3% measure, with other shares for the same cities.
+    if (n.guard) eq(n.headline, `${types.archetypes[even].name}s made up *${pct(Math.min(...big))} to ${pct(Math.max(...big))}* of finishes, by course.`, 'courses.steady names the type and its recounted range');
+    ok(!/even-paced/i.test(shown(n)), 'courses.steady never says "even-paced"');
   };
 
   R['weather.pairs'] = (n) => {
@@ -351,8 +396,10 @@ module.exports = function stories({ json, eq, ok, core }) {
       [S.fieldFrontFrom(eras), 'From 2015–19 to 2022–26, the 10th-percentile finish changed by −0.4 min and the 90th by +1.0 min.'],
       [S.fieldByRaceFrom([{ city: 'A', finishes: 500, editions: 3, median_s: 15000 }]), 'Median finish, course by course.'],
       [S.typesTopFrom([{ name: 'Even', share: 0.3 }, { name: 'Odd', share: 0.15 }]), 'Two ways to run *the same race*.'],
+      [S.typesSecondFrom([{ n: 100, negative_20km_share: 0.8 }, { n: 100, negative_20km_share: 0.2 }]), 'The second 20K against the first, finish by finish.'],
+      [S.typesSecondFrom([]), 'The second 20K against the first, finish by finish.'],
       [S.replayBackFrom({ city: 'A', year: 2020, moments: { back_km_at_first: 30 } }), 'When the first runner finished A 2020, the back of the field had covered 18.6\u00a0mi.'],
-      [S.kickMagnetFrom({ slowdown_share: 0.4, slowdown_final_below_baseline: 0.02 }), 'Of finishes with a sustained slowdown, 40% ran the last 1.4 mi faster than 35–40K; 2.0% got back to their early pace.'],
+      [S.kickMagnetFrom({ slowdown_share: 0.4, slowdown_final_below_baseline: 0.02 }), 'Of finishes with a sustained slowdown, 40% ran from 40K to the finish faster than 35–40K; 2.0% got back to their early pace.'],
       [S.typesRiverFrom({ archetypes: [{ name: 'Even', median_cv: 1 }, { name: 'Odd', median_cv: 9 }], river: [{ label: '2:30–2:45', shares: [0.3, 0.7] }, { label: '6:00–6:15', shares: [0.2, 0.8] }] }), 'Evens: 30% of 2:30–2:45 finishes, 20% of 6:00–6:15.'],
       [S.placesCoinFrom({ 30: [{ gap_lo_s: 60, share: 0.3 }, { gap_lo_s: 300, share: 0.1 }], 40: [{ gap_lo_s: 60, share: 0.2 }] }), 'How often a finish beat the runner ahead to the line, by how far back it was, from 30K and from 40K.'],
       [S.placesBreakevenFrom(null), 'Places gained after 30K, by the pace of 30–40K against a finish’s own 5–20K pace.'],

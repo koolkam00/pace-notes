@@ -4,15 +4,9 @@
  *
  * - site.totals (one of WP0-C's reference nuggets): the H1's "N million" and the kicker's cities and years, all from the
  *   eligible family.
- * - home.second20k: the page's one guess (#stakes). Of every eligible finish, the share whose second 20K was faster
- *   than its first, from the pacing-shapes pack (the "Faster second 20 km" row, its count over its n). "Only" needs the
- *   share under one half; the answer counts out of 100, as the guess does, then gives the plain fraction (inWords):
- *   "Only about 4 did: 1 in 25." The figure is that fraction. Same family as the
- *   H1 above it: the pack's n is the eligible count.
  */
 import { MARATHON_KM } from '@/lib/units';
-import { table } from '@/lib/research-data';
-import { count, distance, inWords, millions } from './format';
+import { count, distance, millions } from './format';
 import { siteTotals, type SiteTotals } from './core';
 import type { Builder } from './build';
 import type { Nugget } from './types';
@@ -33,38 +27,6 @@ export function siteTotalsFrom(t: SiteTotals): Nugget {
   };
 }
 
-/** The pack row the guess reads: finishes with a faster second 20K (`count`) of every finish shaped (`total`). */
-export type Second20kRow = { count: number; total: number };
-
-/**
- * The guess's answer, said after "You guessed …": "Only about 1 in 25 did." With no usable row there is no figure, and
- * the page shows the neutral sentence without a guess.
- */
-export function second20kFrom(row: Second20kRow | null): Nugget {
-  const share = row && row.total > 0 && row.count >= 0 && row.count <= row.total ? row.count / row.total : NaN;
-  const known = Number.isFinite(share) && share > 0 && share < 1;
-  const words = known ? inWords(share) : '';
-  // The guess counts finishes out of 100, so the answer does too, then says it as a fraction: "Only about 4 did: 1 in 25."
-  const of100 = known ? Math.round(share * 100) : NaN;
-  const counted = words.startsWith('1 in ') && of100 >= 1;
-  return {
-    id: 'home.second20k', page: '/#stakes', denominator: 'eligible',
-    values: { share, faster: row?.count ?? NaN, total: row?.total ?? NaN },
-    guard: known && share < 0.5,
-    headline: counted ? `Only about *${of100}* did: ${words}.` : `Only about *${words}* did.`,
-    fallback: known ? `About *${words}* did.` : 'The second 20K against the first, finish by finish.',
-    figure: known ? { value: words, sr: inWords(share, 'finishes') } : null,
-    key: 'ran their second 20K faster than their first',
-  };
-}
-
-function second20k(): Nugget {
-  const row = table('ext_pacing_shapes', 'patterns.csv').find((r) => r.label === 'Faster second 20 km');
-  const faster = Number(row?.count), total = Number(row?.n_value);
-  return second20kFrom(row && Number.isFinite(faster) && Number.isFinite(total) ? { count: faster, total } : null);
-}
-
 export const HOME_NUGGETS: Record<string, Builder> = {
   'site.totals': () => siteTotalsFrom(siteTotals()),
-  'home.second20k': second20k,
 };

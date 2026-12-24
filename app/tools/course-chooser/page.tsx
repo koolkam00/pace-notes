@@ -42,7 +42,7 @@ export default function CourseChooserPage() {
     <div className="tool-page">
       <ToolHeader slug="course-chooser" />
       <CourseChooser sha={sha} screened={screened} />
-      <ToolEnd path="/tools/course-chooser" how="/methodology#tools-course-chooser" />
+      <ToolEnd path="/tools/course-chooser" />
     </div>
   );
 }

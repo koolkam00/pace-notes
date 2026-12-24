@@ -112,9 +112,8 @@ input[type='range'] { padding: 0; border: 0; background: none; min-height: 32px;
 .t-h2 { font-size: var(--t-h2); line-height: 1.1; letter-spacing: -.018em; text-wrap: balance; }
 .t-sentence { font-size: var(--t-sentence); line-height: 1.25; letter-spacing: -.01em; text-wrap: pretty; }
 .t-display em, .t-title em, .t-h2 em, .t-sentence em { font-style: italic; font-weight: inherit; color: var(--signal-ink); }
-/* One accent per screen, the reading's: the H1 carries it. A beat's H2 keeps its italic in ink, so orange marks the page's
-   one reading and the chart marks under each H2, never every heading down the page. */
-.t-h2 em { color: inherit; }
+/* One italic phrase per sentence headline, in signal ink, in an H1 and an H2 alike (December 19, 2026, the site-ten
+   spec 0.5; until then a beat's H2 kept its italic in ink). A fallback headline has no phrase, so it carries no accent. */
 /* A null result's accent: italic, in ink (a null result looks null). */
 .t-display em.is-null, .t-title em.is-null, .t-h2 em.is-null, .t-sentence em.is-null { color: var(--ink-2); }
 .t-body { font-family: var(--sans); font-size: var(--t-body); font-weight: 400; line-height: 1.6; color: var(--ink-2); }
@@ -122,8 +121,17 @@ input[type='range'] { padding: 0; border: 0; background: none; min-height: 32px;
 .t-label { font-family: var(--sans); font-size: var(--t-label); font-weight: 600; line-height: 1.3; letter-spacing: 0; color: var(--ink-3); }
 .t-direct { font-family: var(--sans); font-size: var(--t-direct); font-weight: 600; line-height: 1.2; color: var(--ink); }
 .t-kicker {
-  font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: .08em;
+  font-family: var(--sans); font-size: var(--t-kicker); font-weight: 600; line-height: 1.4; letter-spacing: var(--kicker-track);
   text-transform: uppercase; color: var(--ink-3); font-variant-numeric: tabular-nums;
+}
+/* A term linked to its definition on /methodology reads the same wherever it stands: a dotted underline, solid on
+   hover. Zero specificity, so a page's own rule for it still wins. */
+:where(.term-link) { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+:where(.term-link):hover { text-decoration-style: solid; }
+/* In a heading or a reading's own line the link stands alone, so on a touch screen it takes a 44 px target and no more, so
+   it stays off the controls near it: padding above and below an inline link, which moves nothing. In running text it stays the text's own height. */
+@media (pointer: coarse) {
+  :is(h1, h2, h3, .tool-lead-line, .tool-reading-figure small) .term-link { padding-block: calc((45px - 1.2em) / 2); }
 }
 .t-tick { font-family: var(--sans); font-size: var(--t-tick); font-weight: 500; line-height: 1; letter-spacing: .01em; font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .t-readout { font-family: var(--sans); font-size: var(--t-readout); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -131,6 +139,8 @@ input[type='range'] { padding: 0; border: 0; background: none; min-height: 32px;
 /* ---------- Utilities ---------- */
 /* A figure with its unit, a range or a hyphenated word that never breaks across lines ("41–50°F", "finish-line"). */
 .nowrap { white-space: nowrap; }
+/* On the narrowest screens (200% zoom) a headline's accent may break: kept whole it ran past the page. */
+@media (max-width: 299.98px) { em.nowrap { white-space: normal; } }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .hairline { height: 1px; margin: 0; border: 0; background: var(--rule); }
 

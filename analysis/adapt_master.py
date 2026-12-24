@@ -49,6 +49,7 @@ import sys
 import tarfile
 import time
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, build_opener
 
@@ -257,8 +258,25 @@ def _opener():
     return build_opener()
 
 
+RETRY_STATUS = {429, 500, 502, 503, 504}
+RETRY_WAITS = (5, 20, 60)  # seconds
+
+
 def download(url, destination, expected_sha256):
-    """Stream one public asset to `destination`, checking its digest; nothing is left behind on a mismatch."""
+    """Stream one public asset to `destination`, checking its digest; nothing is left behind on a mismatch. A temporary
+    server or connection error is tried again after each of RETRY_WAITS (2026-12-22: one 502 from the asset host failed a
+    whole run). Any other status, and bytes that differ from the digest, fail at once."""
+    for wait in (*RETRY_WAITS, None):
+        try:
+            return _download_once(url, destination, expected_sha256)
+        except (HTTPError, URLError, ConnectionError, TimeoutError) as error:
+            if wait is None or (isinstance(error, HTTPError) and error.code not in RETRY_STATUS):
+                raise
+            print(f'{destination.name}: {error}; trying again in {wait} s', file=sys.stderr)
+            time.sleep(wait)
+
+
+def _download_once(url, destination, expected_sha256):
     digest = hashlib.sha256()
     tmp = destination.with_name(destination.name + '.download')
     try:

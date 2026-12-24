@@ -32,10 +32,18 @@
 .goal-pace-more a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 /* The pace band link belongs to the splits on the card above it: just under it, not a whole gap away. */
 .goal-pace-stack > .goal-pace-band { margin-top: calc(var(--s-2) - var(--s-6)); }
-/* From 900 px a goal page is one column at the chain frame's content start (the rail beside it from 1180 px), as the
-   analyses and the other chapter tools are (critic round 5: a centred 720 px column made the chapter's tools jump). */
+/* The tables' fold and the methods row are one ruled list, with no gap between them. */
+.goal-pace-stack > .values + .values-how.is-door { margin-top: calc(-1 * var(--s-6)); max-width: none; }
+/* The dots stand clear of the sentence's own underline. */
+.goal-pace-slowdown .dot-grid { margin-top: var(--s-2); }
+/* From 900 px a goal page is a tool page: its title at the page's edge, the even pace across the page (the figure at the
+   left, the nine times at the right), then the beats two to a row. The half before stands last, one block: across the page,
+   or beside the slowdown where the goal has no pile-up beat. */
 @media (min-width: 900px) {
-  .goal-pace-page { max-width: var(--measure-figure); }
+  .goal-pace-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-8); max-width: none; }
+  .goal-pace-stack > * { grid-column: 1 / -1; }
+  .goal-pace-stack > .goal-pace-bunching, .goal-pace-stack > .goal-pace-slowdown, .goal-pace-stack > .goal-pace-band + .goal-pace-slowdown + .goal-pace-half { grid-column: auto; align-content: start; }
+  .goal-pace-headline { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--s-7); align-items: center; padding: 28px; }
 }
 
 @media print {
@@ -44,7 +52,13 @@
 }
 
 /* ---------- The half pace chart's observed panel (components/half/HalfFieldPanel.tsx) ---------- */
-.half-field .viz-frame { max-width: var(--measure-figure); }
+/* From 900 px the sentence and its two links at the left, the curve at the right to the table's right edge (December 23,
+   2026: a wide headline over a narrow curve left the right third of the page empty). */
+@media (min-width: 900px) {
+  .half-field { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: repeat(3, auto) 1fr; column-gap: var(--s-7); }
+  .half-field > * { grid-column: 1; }
+  .half-field > .viz-frame { grid-column: 2; grid-row: 1 / span 4; }
+}
 .half-field-more a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--t-small); font-weight: 600; color: var(--ink); }
 /* The way on to the predictor: a lead in the panel's quiet ink, then the link (.arrow-line a pads it to 44 px). */
 .half-field-next { margin: 0; font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }

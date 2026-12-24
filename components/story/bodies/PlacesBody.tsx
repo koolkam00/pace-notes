@@ -4,7 +4,6 @@ import { STORIES } from '@/lib/stories';
 import { getNugget } from '@/lib/nuggets';
 import { ms, pct } from '@/lib/nuggets/format';
 import LineProfile from '@/components/viz/LineProfile';
-import Ruler from '@/components/viz/Ruler';
 import PlaceShift from '../charts/PlaceShift';
 import Values from '@/components/ui/Values';
 import { Beat, Say, StoryHero, StoryPage } from '../StoryPage';
@@ -71,13 +70,16 @@ export default function PlacesBody() {
       {/* The H1 says the comparison (twice as often), so the reading is the figure and what it counts, and the ruler
           draws the H1: the same gap from 30K (the figure's dot) against from 40K, on a scale that ends at a coin flip.
           With no figure, the sentence stands in. */}
-      <StoryHero path={PATH} title={story.heading ?? story.title} stacked
+      <StoryHero path={PATH} title={story.heading ?? story.title}
         figure={gap.figure ? { ...gap.figure } : undefined} unitLine={gap.figure ? gap.key : undefined} fallback={!gap.guard}
         sentence={gap.figure ? undefined : <Say nugget={gap} />}
-        instrument={gap.guard ? (
-          <Ruler min={0} max={0.5} ticks={[0, 0.25, 0.5].map((v) => ({ value: v, label: pct(v) }))}
-            label={`Beat the runner ahead to the line from the same gap: ${pct(Number(gap.values.at30))} from 30K, ${pct(Number(gap.values.at40))} from 40K.`}
-            marks={[{ value: Number(gap.values.at30), kind: 'reading', label: 'From 30K' }, { value: Number(gap.values.at40), kind: 'compare', label: `From 40K ${pct(Number(gap.values.at40))}` }]} />
+        instrument={Number.isFinite(Number(gap.values.at30)) && Number.isFinite(Number(gap.values.at40)) ? (
+          <PlaceShift
+            rows={[
+              { id: 'at30', label: 'From 30K', share: Number(gap.values.at30), display: pct(Number(gap.values.at30)), tone: gap.guard ? 'signal' : 'ink' },
+              { id: 'at40', label: 'From 40K', share: Number(gap.values.at40), display: pct(Number(gap.values.at40)), tone: 'ink' },
+            ]}
+            label={`Beat the runner ahead to the line from the same gap: ${pct(Number(gap.values.at30))} from 30K, ${pct(Number(gap.values.at40))} from 40K.`} />
         ) : undefined} />
 
       <Beat id="gap" track="chapter-1" label="How far back" title={coin} className={coin.guard ? 'pl-pair' : undefined}
@@ -121,7 +123,7 @@ export default function PlacesBody() {
           // "20%" under a needle at the H2's 17%.
           xTicks={[0, 20, 40].filter((v) => v >= be[0].x && v <= be[be.length - 1].x && (v === 0 || Math.abs(v - be[beAt].x) > 6)).map((v) => ({ value: v, label: v === 0 ? 'Even' : `${v}% slower`, priority: v === 0 ? 3 : 1 }))}
           // The top of the scale only: a gridline at the bottom of the domain would double the axis rule.
-          yTicks={[{ value: beTop, label: `+${beTop}` }]}
+          yTicks={[{ value: beTop, label: `+${beTop} per 100 runners` }]}
           // The key always names where the needle is. It opens on the H2's point, the break-even pace, as its value
           // ("17% slower", against 5–20K in the key); scrubbed away, the key is the pace and the value what it did to places
           // (round 6: "30–40K pace: no places gained" glued two clauses and never said "break-even").

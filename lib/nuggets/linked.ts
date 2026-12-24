@@ -10,10 +10,11 @@
  */
 import type { UnitSystem } from '@/lib/units';
 import { getLinkedEditions, getLinkedRaces, readLinked } from '@/lib/linked-server';
-import type { LinkedEditions, LinkedRaces } from '@/lib/linked-types';
+import type { LinkedEditionRow, LinkedEditions, LinkedRaces } from '@/lib/linked-types';
 import { count, pct, spokenPct, temp } from './format';
 import type { Builder } from './build';
 import type { Nugget, UnitsAware } from './types';
+import { byRace, theRace } from '@/lib/race-names';
 
 const MINUS = '−';
 const both = (f: (units: UnitSystem) => string): UnitsAware<string> => ({ mi: f('mi'), km: f('km') });
@@ -90,21 +91,63 @@ export function yearsHold(e: Pick<LinkedEditions, 'summary'>, c: Pick<LinkedChec
   return c.slowdown.verdict === 'holds' && (e.summary.by_verdict.slow ?? 0) > 0 && (e.summary.by_verdict.fast ?? 0) > 0;
 }
 
-export function yearsTitleFrom(e: Pick<LinkedEditions, 'summary'>, c: Pick<LinkedChecks, 'slowdown'>): Nugget {
+/** The finish time the years story turns a percentage into minutes at. The page always says it ("on a 4:00 marathon"). */
+export const YEARS_EXAMPLE_MINUTES = 240;
+/** The years a page may read: chip- or net-timed editions with a verdict, in year order (one without states nothing). */
+export const readableYears = (years: Record<string, LinkedEditionRow>): { year: number; r: LinkedEditionRow }[] => Object.entries(years)
+  .filter(([, r]) => r.basis === 'chip_or_net' && r.verdict !== null)
+  .map(([year, r]) => ({ year: Number(year), r }))
+  .sort((a, b) => a.year - b.year);
+/**
+ * A year against its race's other years, in words: "4.5% slower than" and "about 11 min" (that printed percentage of a
+ * 4:00 finish, so the two agree on one screen; plain conversion, nobody's adjusted time). A reading that prints 0.0% is
+ * "Level with" the other years and has no minutes.
+ */
+export function yearWords(reading: number): { size: string; than: string; minutes: string } {
+  const tenths = Math.abs(Math.round(Number(reading.toFixed(1)) * 10));
+  if (!tenths) return { size: 'Level', than: 'with', minutes: '' };
+  const m = Math.round((tenths / 1000) * YEARS_EXAMPLE_MINUTES);
+  return { size: `${pctOf(tenths / 10)} ${reading > 0 ? 'slower' : 'faster'}`, than: 'than', minutes: m ? `about ${m} min` : 'under 1 min' };
+}
+/** The race the story opens on: the one with the most years in the file, the first in label order on a tie. */
+export function yearsOpeningRace(races: LinkedEditions['races']): string {
+  const labels = Object.keys(races).sort((a, b) => a.localeCompare(b, 'en')).filter((l) => readableYears(races[l]).length > 0);
+  return labels.reduce((best, l) => (Object.keys(races[l]).length > Object.keys(races[best]).length ? l : best), labels[0]);
+}
+
+/**
+ * The years story opens on one year of one race (December 24, 2026: "Some years of a race run fast, and some slow." told
+ * a runner nothing): the slowest readable year of the race its picker opens on, the year its strip opens on too. Guard:
+ * the story's own, and that year reads slow by its verdict, at least three readable years stand beside it, and it is not
+ * an edition a review released (the sentence would have to say so).
+ */
+export function yearsExampleFrom(e: Pick<LinkedEditions, 'summary' | 'races'>, c: Pick<LinkedChecks, 'slowdown'>): { title: Nugget; size: Nugget } {
+  const label = yearsOpeningRace(e.races), years = label ? readableYears(e.races[label]) : [];
+  const top = years.length ? years.reduce((a, b) => (b.r.reading_pct > a.r.reading_pct ? b : a)) : null;
+  const w = yearWords(top?.r.reading_pct ?? 0);
+  const guard = yearsHold(e, c) && !!top && years.length > 3 && top.r.verdict === 'slow' && top.r.reading_pct > 0 && !top.r.reviewed_release && w.minutes.startsWith('about ');
+  const values = { label: label ?? '', year: top?.year ?? 0, reading_pct: top?.r.reading_pct ?? NaN, minutes_at: YEARS_EXAMPLE_MINUTES, field_check: c.slowdown.verdict === 'holds' ? 1 : 0 };
   return {
-    id: 'years.title', page: YEARS_PATH, denominator: 'records',
-    values: { slow: e.summary.by_verdict.slow ?? 0, fast: e.summary.by_verdict.fast ?? 0, field_check: c.slowdown.verdict === 'holds' ? 1 : 0 },
-    guard: yearsHold(e, c),
-    headline: 'Some years of a race run *fast*, and some slow.',
-    fallback: 'Fast years and slow years',
-    figure: null,
+    title: {
+      id: 'years.title', page: YEARS_PATH, denominator: 'records', values, guard,
+      headline: `${label} ${top?.year} was a *slow year*.`,
+      fallback: 'Fast years and slow years',
+      figure: null,
+    },
+    size: {
+      id: 'years.size', page: YEARS_PATH, denominator: 'records', term: LINKED_TERM, values, guard,
+      headline: `Runners whose records are linked by name finished ${w.size} than in ${theRace(label)}’s other years: ${w.minutes.replace(' min', ' minutes')} on a 4:00 marathon.`,
+      fallback: 'Each year of a race against its other years, for runners whose records are linked by name.',
+      figure: null,
+    },
   };
 }
 
 /**
- * The years story's reading, counted from the verdicts beside it (decision D47, review round, November 20, 2026): the
+ * The years story's count, said under its first chart and on its cards, counted from the verdicts beside it (decision D47, review round, November 20, 2026): the
  * share of all the race-years read that are fast or slow years, with how many read as usual years and how many could
- * not be called either way. It replaced a share of point readings beyond 2%, a bar the verdicts do not use (121 of 443,
+ * not be called either way. The key says what was compared (December 23, 2026: "of race-years were fast or slow years for
+ * linked runners" took two readings to follow). It replaced a share of point readings beyond 2%, a bar the verdicts do not use (121 of 443,
  * eight of them with no verdict). Guard: the years story's own, and the four counts add up to the readings.
  */
 export function yearsCalledFrom(e: Pick<LinkedEditions, 'summary'>, c: Pick<LinkedChecks, 'slowdown'>): Nugget {
@@ -115,10 +158,10 @@ export function yearsCalledFrom(e: Pick<LinkedEditions, 'summary'>, c: Pick<Link
     id: 'years.called', page: YEARS_PATH, denominator: 'records', term: LINKED_TERM,
     values: { fast, slow, usual, no_verdict: none, editions: total, share },
     guard,
-    headline: `For runners whose records are linked by name, *${pct(share)}* of race-years were fast or slow years against the race’s other years.`,
-    fallback: `${count(total)} race-years, each read against the race’s other years, for records linked by name.`,
-    figure: guard ? { value: pct(share).replace('%', ''), unit: '%', sr: spokenPct(share) } : { value: count(total), sr: `${count(total)} race-years` },
-    key: guard ? 'of race-years were fast or slow years for linked runners' : 'race-years read for linked runners',
+    headline: `For runners whose records are linked by name, *${pct(share)}* of the race years compared were fast or slow against the race’s other years.`,
+    fallback: `${count(total)} race years, each read against the race’s other years, for records linked by name.`,
+    figure: guard ? { value: pct(share).replace('%', ''), unit: '%', sr: spokenPct(share) } : { value: count(total), sr: `${count(total)} race years` },
+    key: guard ? 'of the race years compared were fast or slow for runners linked by name' : 'race years compared for runners linked by name',
   };
 }
 
@@ -162,7 +205,7 @@ type RaceRow = LinkedRaces['races'][string];
 export function raceReadings(r: Pick<LinkedRaces, 'races' | 'series'>): { label: string; series: string | null; row: RaceRow }[] {
   const out = Object.entries(r.races).map(([label, row]) => ({ label, series: null as string | null, row }));
   for (const [label, named] of Object.entries(r.series ?? {})) for (const [series, row] of Object.entries(named)) out.push({ label, series, row });
-  return out.sort((a, b) => a.label.localeCompare(b.label, 'en') || (a.series ?? '').localeCompare(b.series ?? '', 'en'));
+  return out.sort((a, b) => byRace(a.label, b.label) || (a.series ?? '').localeCompare(b.series ?? '', 'en'));
 }
 
 export function racesTitleFrom(r: Pick<LinkedRaces, 'summary'>): Nugget {
@@ -223,7 +266,7 @@ export function bestsTitleFrom(b: Pick<LinkedBests, 'by_recorded_attempt'>): Nug
     id: 'bests.title', page: BESTS_PATH, denominator: 'records',
     values: { from_attempt: k },
     guard: t.holds,
-    headline: `From the ${ordinal(k)} recorded marathon on, a recorded best came *less often* than order alone.`,
+    headline: `From the ${ordinal(k)} recorded marathon on, a recorded best came *less often* than in random order.`,
     fallback: 'Recorded bests',
     figure: null,
   };
@@ -241,10 +284,10 @@ export function bestsTurnFrom(b: Pick<LinkedBests, 'by_recorded_attempt'>): Nugg
     id: 'bests.turn', page: `${BESTS_PATH}#later`, denominator: 'records', term: LINKED_TERM,
     values: { from_attempt: k, share: a?.share ?? NaN, shuffled: a?.shuffled_share ?? NaN, results: a?.results ?? NaN, recorded_bests: a?.recorded_bests ?? NaN },
     guard,
-    headline: `For runners whose records are linked by name, *${pct(a?.share ?? NaN)}* of ${ordinal(k)} recorded marathons were a recorded best, against ${pct(a?.shuffled_share ?? NaN)} by order alone.`,
+    headline: `For runners whose records are linked by name, *${pct(a?.share ?? NaN)}* of ${ordinal(k)} recorded marathons were a recorded best, against ${pct(a?.shuffled_share ?? NaN)} in random order.`,
     fallback: `${count(total)} recorded marathons after a first, for records linked by name.`,
     figure: guard ? { value: pct(a!.share).replace('%', ''), unit: '%', sr: spokenPct(a!.share) } : { value: count(total), sr: `${count(total)} recorded marathons` },
-    key: guard ? `of ${ordinal(k)} recorded marathons were a recorded best, against ${pct(a!.shuffled_share)} by order alone` : 'recorded marathons after a first, read for linked runners',
+    key: guard ? `of ${ordinal(k)} recorded marathons were a recorded best, against ${pct(a!.shuffled_share)} in random order` : 'recorded marathons after a first, read for linked runners',
   };
 }
 
@@ -257,7 +300,7 @@ export function bestsSecondFrom(b: Pick<LinkedBests, 'by_recorded_attempt'>): Nu
     id: 'bests.second', page: BESTS_PATH, denominator: 'records', term: LINKED_TERM,
     values: { share, shuffled: a?.shuffled_share ?? NaN, results: a?.results ?? NaN, recorded_bests: a?.recorded_bests ?? NaN },
     guard,
-    headline: `For runners whose records are linked by name, *${pct(share)}* of second recorded marathons were faster than the first, against ${pct(a?.shuffled_share ?? NaN)} by order alone.`,
+    headline: `For runners whose records are linked by name, *${pct(share)}* of second recorded marathons were faster than the first, against ${pct(a?.shuffled_share ?? NaN)} in random order.`,
     fallback: `${count(a?.results ?? NaN)} second recorded marathons, for records linked by name.`,
     figure: Number.isFinite(share) ? { value: pct(share).replace('%', ''), unit: '%', sr: spokenPct(share) } : null,
     key: 'of second recorded marathons were faster than the first recorded one',
@@ -281,7 +324,7 @@ export function bestsLaterFrom(b: Pick<LinkedBests, 'by_recorded_attempt'>): Nug
     id: 'bests.later', page: `${BESTS_PATH}#later`, denominator: 'records',
     values: { attempt: LATER_ATTEMPT, share: a?.share ?? NaN, shuffled: a?.shuffled_share ?? NaN, results: a?.results ?? NaN, recorded_bests: a?.recorded_bests ?? NaN },
     guard,
-    headline: `Of ${ordinal(LATER_ATTEMPT)} recorded marathons, *${pct(a?.share ?? NaN)}* were bests, against ${pct(a?.shuffled_share ?? NaN)} by order alone.`,
+    headline: `Of ${ordinal(LATER_ATTEMPT)} recorded marathons, *${pct(a?.share ?? NaN)}* were bests, against ${pct(a?.shuffled_share ?? NaN)} in random order.`,
     fallback: 'Recorded bests, marathon by recorded marathon.',
     figure: null,
   };
@@ -338,8 +381,8 @@ export function ageFiftyFrom(a: Pick<LinkedAge, 'bands'>): Nugget {
 }
 
 /**
- * #across: from 45 on, following the same recorded men shows a steeper yearly change than comparing different men of
- * the same age (the cross-section). Guard: every stated band from 45 holds both the men's pairs and the men's
+ * #across: from 45 on, following the same recorded men shows a steeper yearly change than comparing men of
+ * different ages (the cross-section: each age’s men are other men, so "different men of the same age" misnamed it). Guard: every stated band from 45 holds both the men's pairs and the men's
  * cross-section, and in each the pairs' median is above the cross-section's slope. Men only: the contract reads the
  * men's where the sexes may differ.
  */
@@ -350,8 +393,8 @@ export function ageAcrossFrom(a: Pick<LinkedAge, 'bands' | 'min_pairs'>): Nugget
     id: 'age.across', page: `${AGE_PATH}#across`, denominator: 'records',
     values: { bands: rows.length },
     guard,
-    headline: 'From 45, recorded men slowed *more per year* than different men suggest.',
-    fallback: 'Recorded men: pairs of recorded marathons and different men of the same age.',
+    headline: 'From 45, the same men slowed *more* than men of different ages.',
+    fallback: 'Recorded men: pairs of recorded marathons, and men of different ages.',
     figure: null,
   };
 }
@@ -391,7 +434,8 @@ export function againSlowdownFrom(r: LinkedReturn): Nugget {
 }
 
 export const LINKED_NUGGETS: Record<string, Builder> = {
-  'years.title': () => yearsTitleFrom(getLinkedEditions().data, checks()),
+  'years.title': () => yearsExampleFrom(getLinkedEditions().data, checks()).title,
+  'years.size': () => yearsExampleFrom(getLinkedEditions().data, checks()).size,
   'years.called': () => yearsCalledFrom(getLinkedEditions().data, checks()),
   'years.heat': () => yearsHeatFrom(checks()),
   'years.field': () => yearsFieldFrom(checks()),

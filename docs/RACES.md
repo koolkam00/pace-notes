@@ -338,9 +338,10 @@ input or an audit script changes, and review the notes when its list moves; run 
 - Tier words come from the code through `lib/tiers.ts`, and a list row's tier text from its `tierLine(race.tiers)`;
   a tier label links to `/methodology#edition-tiers`. No official count, coverage, note or reason on any page but
   `/methodology`.
-- A reading's years are named in the tier words (review m1, November 20, 2026): "verified year" where every one
-  is plainly verified, "year (verified, weaker source)" where every one is a weaker-source stamp, both counted where
-  they mix (`readingYears`, `verifiedYearWords` in `lib/nuggets/courses.ts`).
+- A reading's sentence says "a typical year"; a tier that every listed edition carries is said once, as its badge in the
+  page's meta line (December 23, 2026), and the sentence over the line says how many of the race's years it
+  rests on where that is not all of them (December 22, 2026; the replaced words are at the end of this file). Editions
+  of two tiers show no badge there; each year's own label is in the table.
 - A `null` reading is the fallback: no reading in any slot. Each sentence about a reading or an edition number is a
   nugget with its own guard and recount, as on every other page.
 - A reading may rest on years timed differently: `timing` counts them by class. Years whose class is `gun` or
@@ -354,10 +355,31 @@ input or an audit script changes, and review the notes when its list moves; run 
 - A race flagged `title_misleads` is shown by its `label` and its `place`, never by `name` (rule 6): in the list, in
   the edition table (`race` and `place`, not `race_name`) and wherever else a row names the race. `place` may be
   `null`; the label then stands alone.
+- A race's shown name carries no separator left hanging at either end ("Mid Mountain Marathon -" shows as "Mid Mountain
+  Marathon"; `raceDisplayName`, `lib/races-types.ts`, December 22, 2026). The data keeps the name as recorded.
+- Where a race's key states a state or a province and no city, the pages print the city from the reviewed table
+  `analysis/race-places.json` (`placeOf`, `lib/races-server.ts`; December 22, 2026: Colfax, Kentucky Derby Festival,
+  Manitoba, Philadelphia, St. George; December 24, 2026: Washington, DC, for the Marine Corps Marathon). Each entry names its evidence: a published half race of the same place, or the
+  page read. The registry, the directory and the race files keep the key's own place. `verify-races` checks the table.
+- One key is not its race's name: "Washington" is the Marine Corps Marathon (owner decision of December 24, 2026).
+  `lib/race-names.ts` names it, and every page, card and label takes the name from there: "Marine Corps" beside cities,
+  "Marine Corps Marathon" in a sentence or as a full name; lists sort by the name shown. The key stays in the data files,
+  the analytics allowlist, `/courses/washington` and `?race=Washington`. The finder's search also reads the words
+  "MCM", "Washington" and "DC" for it (`raceSearchWords`) and prints its place as Washington, DC (`race-places.json`).
+  Its forms: `shortRace` beside other cities in a list, an axis, a chip or a picker ("Marine Corps"); `displayCity` the
+  same, with New York as New York City; `raceNoun` before a noun ("the median Marine Corps Marathon finish") and for a
+  full name the data wrote; `theRace` and `TheRace` as a subject or an object; `inRace` where a city takes "in" ("at the
+  Marine Corps Marathon"); `inEdition` (`lib/report-verdict.ts`) the same for one edition ("in Copenhagen 2022", "at the 2018 Marine Corps
+  Marathon"); `shortLabel` for a label that opens on the key ("Marine Corps 2008"); `byRace` sorts by the
+  name shown. The file is copied into every tool's script, so it stays short ([first-load budgets](OPERATIONS.md#first-load-budgets-s8)).
+  `scripts/verify-race-names.cjs` fails on any slot that shows the key; other places called Washington are listed there. It
+  also renders what a page writes only after a touch (the course quiz's answer, a runner's recorded details) and checks
+  that the explorers' pickers, the race-day tables and a chart table listed A to Z stand in the order of the names shown.
 - An edition whose review is `copy` is not an edition of the race on a page: show the rows whose review is `none`
   or `possible_duplicate`. A race under `left_out` is not listed.
 - An alias is matched by the search and never displayed. The search must fold accents itself.
 - A typed filter is typed text (AGENTS rule 18): it stays out of the address, out of analytics and out of recordings.
+- The list on `/courses` (`RaceFinder.client.tsx`) shows no row until the visitor types or asks for every marathon (December 19, 2026; until then the first 50 rows of the A to Z list stood open). Its order sets aside an edition number that a recorded name opens on ("10th", "34éme", "1a") so the race files under its name; the name is printed as recorded, never rewritten, and the order is still alphabetical, never by tier.
 - New page slugs join the analytics allow-list as literals (plan decision D25); `pages.json` is the list.
 
 ## Measured
@@ -390,3 +412,15 @@ from the committed files; `verify-races` and the source recount count them again
   4,977,512 distinct recorded names.
 - `verify-races`: 116,091 checks pass; the self-test refuses 25 of 25 broken copies. The source recount compared 2,688
   editions, 487 sets of quartiles, 487 shares of women and 213 editions without results: 0 differences.
+
+## History
+
+Replaced on December 22, 2026 in "What a page builder must know", word for word:
+
+> - A reading's years are named in the tier words (review m1, November 20, 2026): "verified year" where every one
+>   is plainly verified, "year (verified, weaker source)" where every one is a weaker-source stamp, both counted where
+>   they mix (`readingYears`, `verifiedYearWords` in `lib/nuggets/courses.ts`).
+
+### Replaced on December 23, 2026 (the finishing pass: the tier's badge on a results page)
+
+In "What a page builder must know", word for word: "the tier its years share is said once, as its badge in the page's meta line (`readingYears` in `lib/nuggets/courses.ts`), and the sentence" and "Years of two tiers would show no badge there; each year's own label is in the table." The badge stood under "44 editions" of which 36 are not verified.

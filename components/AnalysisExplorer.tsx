@@ -15,17 +15,17 @@ import { MARATHON_SECTION_ENDS, sectionLabel } from '@/lib/section-labels';
 import KeypadHint from './KeypadHint';
 import { keepTogether } from './ui/keepTogether';
 import MakeItYours from './ui/MakeItYours.client';
-import ExplorerChart, { explorerParts, wholeElevation, type TerrainExtras } from './analysis/ExplorerChart';
+import ExplorerChart, { explorerParts, mss, paceGap, wholeElevation, type TerrainExtras } from './analysis/ExplorerChart';
 import { AnswerAbove, ExploreSubmit } from './analysis/ExploreSubmit';
 import { sendHero, showAnswerCard } from './analysis/hero-event';
 import { trackAnalytics } from '@/lib/analytics';
 import { unitHref } from '@/lib/unit-preference';
 import { loadErrorText } from '@/lib/error-text';
+import { displayCity as cityName, inRace } from '@/lib/race-names';
 
 const one = (value: number) => Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 1 });
 /** A % pace or finish change in words: "2.1% faster", "3.4% slower", "about the same". */
 const change = (value: number) => Math.abs(value) < 0.05 ? 'about the same' : `${one(value)}% ${value < 0 ? 'faster' : 'slower'}`;
-const cityName = (city: string) => city === 'New York' ? 'New York City' : city;
 type Row = { label: string; value: number };
 const extremes = (rows: Row[]) => rows.reduce((range, row) => ({ low: row.value < range.low.value ? row : range.low, high: row.value > range.high.value ? row : range.high }), { low: rows[0], high: rows[0] });
 
@@ -35,16 +35,22 @@ const extremes = (rows: Row[]) => rows.reduce((range, row) => ({ low: row.value 
  */
 export type HeadlineReference = { answer: GuideAnswer; goal: number; city: string; baseline?: number[] };
 
-/** The section paces' fast-early and slow-late gaps against even pace, in whole seconds a mile or km (or null). */
-function paceShape(answer: GuideAnswer, goal: number, units: UnitSystem): { fast: number; slow: number } | null {
+/**
+ * The section paces' gaps against even pace, as the paces print: whole seconds a mile or km. `fast` is the fastest 5K up
+ * to 20K and `slow` the slowest section after it, so "early" and "late" say where they are. `first` is the first 5K's own
+ * gap where it ran slower than even pace by at least half the late gap, else 0: "fast early" alone would be untrue there
+ * (Prague, whose first 5K is its slowest section, where the chart's readout opens). null, for the stored answer, where the
+ * race was not fast early and slow late, or where another early section was the slowest.
+ */
+function paceShape(answer: GuideAnswer, goal: number, units: UnitSystem): { fast: number; slow: number; first: number } | null {
   const chart = answer.charts[0];
-  const p = (chart?.rows ?? []).map(row => Number(row.value)).filter(Number.isFinite);
-  const even = goal / 42.195;
-  if (p.length < 2) return null;
-  const fast = Math.min(...p), slow = Math.max(...p);
-  if (!(fast < even && slow > even)) return null;
-  const per = (minPerKm: number) => Math.round(Math.abs(minPerKm) * 60 * (units === 'mi' ? 1.609344 : 1));
-  return { fast: per(even - fast), slow: per(slow - even) };
+  const p = (chart?.rows ?? []).map(row => Number(row.value) * 60).filter(Number.isFinite);
+  const even = (goal * 60) / 42.195;
+  if (p.length !== MARATHON_SECTION_ENDS.length) return null;
+  const gaps = p.map(s => paceGap(s, even, units)), late = gaps.splice(4);
+  const fast = -Math.min(...gaps), slow = Math.max(...late), early = Math.max(...gaps);
+  if (!(fast > 0 && slow > 0) || (early > slow && early > gaps[0])) return null;
+  return { fast, slow, first: gaps[0] * 2 >= slow ? gaps[0] : 0 };
 }
 
 /** The gap between finishes just over and just under the goal, in seconds, and its share after 20K (or null). */
@@ -74,8 +80,6 @@ function terrainShape(answer: GuideAnswer, baseline?: number[]) {
   return { gain, vs, reading: terrainReading(gain, vs) };
 }
 
-const mss = (s: number) => { const t = Math.round(Math.abs(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-
 /**
  * The headline for a selection, in the grammar of the page's own answer and measured against it (critic round 5: the
  * second sentence dropped the comparison the hero taught). Read from the chart rows on screen, so it always matches
@@ -86,11 +90,11 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
   const chart = answer.charts[0];
   if (!chart?.rows.length) return '';
   const rows = (key: string) => chart.rows.map(row => ({ label: String(row.label).replace(' (selected)', ''), value: Number(row[key]) })).filter(row => Number.isFinite(row.value));
-  const name = cityName(city), near = clock(goal * 60);
+  const name = cityName(city), near = clock(goal * 60), opening = inRace(name).replace(/^./, c => c.toUpperCase());
   const course = city && city !== 'All courses';
   // Where the example differs from the selection, in the words of the comparison: "on every course", "near 4:00".
   const against = (ref: HeadlineReference) => {
-    const where = ref.city !== city ? (ref.city === 'All courses' ? 'on every course' : `in ${cityName(ref.city)}`) : '';
+    const where = ref.city !== city ? (ref.city === 'All courses' ? 'on every course' : inRace(cityName(ref.city))) : '';
     const when = ref.goal !== goal ? `near ${clock(ref.goal * 60)}` : '';
     return [where, when].filter(Boolean).join(' ') || 'for every finish';
   };
@@ -105,7 +109,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
     const g = gapShape(answer);
     if (!g) return '';
     const ref = reference ? gapShape(reference.answer) : null;
-    const lead = course ? `In ${name}, near ${near}, ` : reference && reference.goal !== goal ? `Near ${near}, ` : '';
+    const lead = course ? `${opening}, near ${near}, ` : reference && reference.goal !== goal ? `Near ${near}, ` : '';
     const said = `${Math.round(g.share * 100)}% of the ${mss(g.total)} gap opened after 20K`;
     return `${lead}${said}${ref && reference ? `, against ${Math.round(ref.share * 100)}% ${against(reference)}` : ''}.`;
   }
@@ -115,7 +119,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
     if (!p) return '';
     const ref = reference ? paceShape(reference.answer, reference.goal, units) : null;
     const per = units === 'mi' ? 'mile' : 'kilometer';
-    return `${course ? `In ${name}, near` : 'Near'} ${near}, finishes ran ${p.fast} seconds a ${per} fast early and ${p.slow} slow late${ref && reference ? `, against ${ref.fast} and ${ref.slow} ${against(reference)}` : ''}.`;
+    return `${course ? `${opening}, near` : 'Near'} ${near}, finishes ran ${p.first ? `the first 5K ${p.first} seconds a ${per} slow, then up to ${p.fast} fast before 20K and ${p.slow} slow after it` : `${p.fast} seconds a ${per} fast early and ${p.slow} slow late`}${ref && reference ? `, against ${ref.fast} and ${ref.slow} ${against(reference)}` : ''}.`;
   }
   if (id === 'ambition') {
     // Whole percent, as the chart's readout shows it; against the example's curve at the same time.
@@ -125,7 +129,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
     const cmp = reference && Number.isFinite(ref)
       ? reference.city !== city ? `, against ${ref}% on every course` : reference.goal !== goal ? `, against ${ref}% under ${clock(reference.goal * 60)}` : ''
       : '';
-    return `${course ? `In ${name}, ` : ''}${at}% of finishes were under ${near}${cmp}.`;
+    return `${course ? `${opening}, ` : ''}${at}% of finishes were under ${near}${cmp}.`;
   }
   if (id === 'gains') {
     // As the H1 says it: the share of the time found after 30K, against the example's.
@@ -137,7 +141,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
     const mine = share(answer);
     if (!Number.isFinite(mine)) return '';
     const ref = reference ? share(reference.answer) : NaN;
-    return `${course ? `In ${name}, near` : 'Near'} ${near}, improving finishes found ${mine}% of their time after 30K${reference && Number.isFinite(ref) ? `, against ${ref}% ${against(reference)}` : ''}.`;
+    return `${course ? `${opening}, near` : 'Near'} ${near}, improving finishes found ${mine}% of their time after 30K${reference && Number.isFinite(ref) ? `, against ${ref}% ${against(reference)}` : ''}.`;
   }
   if (id === 'terrain') {
     // Each 5K against the same 5K on every course combined (lib/terrain-reading.ts), as the page's answer reads it.
@@ -156,7 +160,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
     }
     return t.reading.slower
       ? `${name}’s ${sectionLabel(MARATHON_SECTION_ENDS[t.reading.i])} climb ran ${Math.round(t.reading.vs)}% slower than elsewhere${cmp}.`
-      : `No climb on ${name} ran more than 1% slower than elsewhere${cmp}.`;
+      : `No climb ${inRace(name)} ran more than 1% slower than elsewhere${cmp}.`;
   }
   return '';
 }
@@ -208,7 +212,6 @@ function useGuideExplorer({ definition, summary, initialAnswer, start = EXAMPLE_
   const [refining, setRefining] = useState(false);
   const courseOnly = definition.id === 'terrain';
   const city = summary.cities.find(row => row.city === profile.city) ?? summary.cities.find(row => row.city === start.city)!;
-  const usesCityData = definition.id !== 'courses' && definition.id !== 'checkpoint';
   const setSelection = (next: Profile) => {
     setProfile(next); setDraft(next); setTimeText(clock(next.goal * 60)); setPreviousText(next.previous === null ? '' : clock(next.previous * 60));
     setRefining(next.age !== 'all' || next.gender !== 'all' || next.previous !== null);
@@ -230,16 +233,15 @@ function useGuideExplorer({ definition, summary, initialAnswer, start = EXAMPLE_
     return () => window.removeEventListener('popstate', restore);
   }, [summary, courseOnly, start.city, start.goal, terrain?.hidden]);
   useEffect(() => {
-    if (!usesCityData || sameProfile(profile, start)) { setLoading(false); setError(''); return; }
+    if (sameProfile(profile, start)) { setLoading(false); setError(''); return; }
     const controller = new AbortController();
     setLoading(true); setError('');
     loadAnalysisAggregate<CityData>(city.file, city.city, summary.as_of, controller.signal)
       .then(value => { if (!controller.signal.aborted) { setData(value); setLoading(false); } })
       .catch(reason => { if (!controller.signal.aborted) { setError(loadErrorText(reason, 'The comparison could not load. Check your connection and try again.')); setLoading(false); } });
     return () => controller.abort();
-  }, [city.file, city.city, summary.as_of, profile, retry, usesCityData, start]);
+  }, [city.file, city.city, summary.as_of, profile, retry, start]);
   const answer = useMemo(() => {
-    if (definition.id === 'courses') return buildGuide({ city: 'All courses', cohorts: {}, terrain: [] }, summary, profile).find(item => item.id === definition.id)!;
     if (sameProfile(profile, start)) return initialAnswer;
     if (data?.city !== profile.city) return null;
     return buildGuide(data, summary, profile).find(item => item.id === definition.id)!;

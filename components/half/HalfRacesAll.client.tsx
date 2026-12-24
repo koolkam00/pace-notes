@@ -58,7 +58,7 @@ export default function HalfRacesAll({ sha, total }: { sha: string; total: strin
           : !listing ? ''
             : matches.length === 1 ? '1 race' : `${matches.length.toLocaleString('en-US')} races${matches.length > shown.length ? `, the first ${shown.length} shown` : ''}`}
       </p>
-      {shown.map((race) => <RaceFold key={race.label} race={race} codes={directory!.codes} />)}
+      {shown.length ? <div className="half-race-folds">{shown.map((race) => <RaceFold key={race.label} race={race} codes={directory!.codes} />)}</div> : null}
       {listing && matches.length > shown.length ? <button type="button" className="btn btn-secondary is-compact" onClick={() => setLimit(limit + STEP)}>Show more</button> : null}
       {!listing && !wanted ? (
         <button type="button" className="btn btn-secondary is-compact half-races-browse" onClick={() => { setBrowse(true); open(); }} disabled={state === 'loading'}>{`Show all ${total} races`}</button>

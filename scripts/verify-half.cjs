@@ -785,9 +785,9 @@ const pageGuards = {};
   texts.push(['not a prediction', T.NOT_A_PREDICTION]);
   // The words of the "From the half" cards (lib/charts/text/half.ts), held to the Top 100's card rules: the guard
   // holds for this build, titles fit 47 characters, one accent, a takeaway of at most 150 characters; a card of records
-  // linked by name says so (and its footer carries the chip, scripts/half/card-images.cjs); a verified card does not.
+  // linked by name says so (and it carries both chips, lib/share-pages.ts; scripts/verify-share.cjs checks them); a verified card does not.
   // A card whose takeaway's guard fails for this build is withdrawn, never drawn with words its page has fallen back
-  // from: no PNG (scripts/half/card-images.cjs draws only holding cards; --check reports a leftover as an orphan) and no
+  // from: no PNG (the half set of scripts/share/cards.cjs draws only holding cards; --check reports a leftover as an orphan) and no
   // "Save the image" link (--html, section 9).
   const CW = require(path.join(ROOT, 'lib/charts/text/half.ts'));
   const docs = { field, women, linked };
@@ -1073,7 +1073,8 @@ if (opt.html) {
       // A reading link that shows a figure carries the distance label as plain words inside it (a link holds no link);
       // a figure-free pointer carries none.
       const labels = elements(el.html, DIST);
-      const figure = /class="[^"]*\bbig-number\b/.test(el.html);
+      // The index rows (/research, /stories) set their figure in .irow-figure since the shared row (December 22, 2026).
+      const figure = /class="[^"]*\b(?:big-number|irow-figure)\b/.test(el.html);
       eq(labels.length, figure ? 1 : 0, `${route}: a reading repeated as a link carries the distance label exactly when it shows a figure`);
       for (const l of labels) ok(!/^<a\b/.test(l.tag), `${route}: the distance label inside a reading link is not a link`);
       ok(!/half marathon finishes|half finishes|came in under 2:00/i.test(textOf(el.html)), `${route}: a reading link holds no other half figure`);
@@ -1210,6 +1211,36 @@ if (opt.html) {
       ok(mi > 0 && hi > 0 && di > 0 && rows.length === women.same_city.pairs.length, `${route}: the same-city table has its Marathon, Half and Gap columns, a row per pair (${rows.length})`);
       const tenths = (v) => Math.round(Number(v.replace('%', '').replace('−', '-').replace('+', '')) * 10);
       for (const r of rows) ok(tenths(r[hi]) - tenths(r[mi]) === tenths(r[di]), `${route}: ${r[0]} ${r[1]}: Half ${r[hi]} minus Marathon ${r[mi]} is the printed gap ${r[di]}`);
+    }
+    // The charts' own figures, recounted from the published files (December 23, 2026, review round 4): the opening
+    // histogram's two shares add to 100; each round time's extra finishes are its count less the whole expected count, so
+    // the column and the two counts of the line over it add up, with 2:00's the tallest while its column is the signal;
+    // and the change of pace names its median and the two sides of level, one hundred between them.
+    if (route === '/half') {
+      const opener = elements(html, /id="finish-times"/)[0];
+      const faster = Math.round(pacing ? pacing.overall.faster * 100 : NaN), median = Math.round(pacing ? pacing.overall.median * 100 : NaN);
+      const under = /(\d+)% under 2:00/.exec(opener ? textOf(opener.html).replace(/\s+/g, ' ') : ''), rest = /(\d+)% at 2:00 or over/.exec(opener ? textOf(opener.html) : '');
+      const share2 = field.under.find((u) => u.s === 7200).all;
+      ok(rest && Number(rest[1]) === 100 - Math.round(share2 * 100) && (!under || Number(under[1]) + Number(rest[1]) === 100), `${route}: the opening histogram's share at 2:00 or over is one hundred less the share under it (${rest && rest[0]})`);
+      const extra = elements(html, /class="[^"]*\bhalf-extra\b/)[0];
+      const shown = extra ? [...extra.html.matchAll(/<text\b[^>]*class="viz-label[^"]*"[^>]*>([+−][\d,]+)<\/text>/g)].map((m) => m[1]) : [];
+      const want = field.marks.map((m) => m.minute_before - Math.round(m.expected_minute_before));
+      eq(shown, want.map((v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toLocaleString('en-US')}`), `${route}: the extra finishes over the round times' columns`);
+      const lit = extra ? [...extra.html.matchAll(/half-extra-bar (m-signal|m-context)/g)].map((m) => m[1] === 'm-signal') : [];
+      const two = field.marks.findIndex((m) => m.minutes === 120);
+      ok(lit.length === want.length && lit.every((on, i) => !on || (i === two && want.every((v, j) => j === i || v < want[i]))), `${route}: the signal column is 2:00's, and the tallest`);
+      const change = elements(html, /id="pace"/)[0];
+      const words = change ? textOf(change.html).replace(/\s+/g, ' ') : '';
+      if (/the typical half\D/.test(words) && /class="half-typical"/.test(change.html)) {
+        ok(words.includes(`${median}% slower, the typical half`) && new RegExp(`${faster}% of halves ?sped up`).test(words) && new RegExp(`${100 - faster}% of halves ?slowed`).test(words), `${route}: the change of pace names its median (${median}%) and the shares either side of level (${faster}%, ${100 - faster}%)`);
+        // 2026-12-23 (round 5): each names the share ("28% of halves sped up"); "28% faster" beside "3% slower" read as a pace.
+        // The shares divide at the ink line at 0%, not at the orange median (December 23, 2026): the line stands left of
+        // the median and each share is written outside it, the faster one left and the slower one right.
+        const place = (re) => Number(re.exec(change.html)?.[1]);
+        const level = place(/class="half-level" x="([\d.]+)%"/), middle = place(/class="half-typical" x="([\d.]+)%"/);
+        const left = place(new RegExp(`x="([\\d.]+)%"[^>]*>${faster}% of halves<`)), right = place(new RegExp(`x="([\\d.]+)%"[^>]*>${100 - faster}% of halves<`));
+        ok(left < level && level < middle && middle < right, `${route}: the shares stand either side of the line at no change (${left} < ${level} < ${middle} < ${right})`);
+      }
     }
     // The same-city beat names each city alone: how many years a row pools is coverage, said on /methodology only
     // (AGENTS.md rule 15; November 4, 2026: round 2 had put "6 years" under each city and "Oslo over 6 years" in the

@@ -7,7 +7,7 @@ const minutes = (s: number | string) => `${Math.round(n(s) / 60)} minutes`;
 /** The words of the Top 100 charts, finish times (second batch). */
 export const CHARTS_FINISH_TIMES_2_TEXT: Record<string, ChartText> = {
   'men-bunch-at-round-marks': {
-    title: 'At 3:00, men’s finishes bunch more than women’s',
+    title: 'At 3:00, men bunch more than women',
     takeaway: (v) => ({
       guard: n(v.men) > n(v.women) + 0.2 && n(v.women) > 1.1 && n(v.men4) > n(v.women4) && n(v.n_min) >= 100,
       headline: `Men's finishes in the minute before 3:00 outnumbered the minute after *${ratio(n(v.men), 2)}*; women's, ${ratio(n(v.women), 2)}.`,
@@ -18,12 +18,12 @@ export const CHARTS_FINISH_TIMES_2_TEXT: Record<string, ChartText> = {
     title: "4:00 divides men's finishes in half",
     // The title while the guard fails (November 14, 2026: it fails on the combined release; the reading and its
     // guard are unchanged and return when the data meet them).
-    neutral: "Men's finishes under 4:00",
+    neutral: "Finishes under 4:00, men's and all",
     takeaway: (v) => ({
       guard: Math.round(n(v.men) / 60) === 240 && Math.abs(n(v.men_eq) - 14400) < 300 && Math.abs(n(v.men_under4) - 0.5) < 0.01
         && n(v.all_under4) < n(v.men_under4),
       headline: `*${pct(n(v.men_under4), 1)}* of men's finishes came in under 4:00; of all finishes, ${pct(n(v.all_under4), 1)}.`,
-      fallback: "The share of men's finishes, and of all finishes, under 4:00.",
+      fallback: "Finishes under 4:00, men's and all",
     }),
   },
   'long-back-of-the-field': {
@@ -36,7 +36,7 @@ export const CHARTS_FINISH_TIMES_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'even-ten-minute-marks': {
-    title: 'Ten-minute marks like 3:10 bunch finishes too',
+    title: 'Marks like 3:10 bunch finishes too',
     takeaway: (v) => ({
       guard: n(v.ten) > 1.1 && n(v.ten) > n(v.ten_late) + 0.1 && n(v.at310) > 1.1,
       headline: `Finishes dropped *${ratio(n(v.ten), 2)}* as sharply across marks like 3:10 as across nearby minutes; from 4:10 to 5:50, ${ratio(n(v.ten_late), 2)}.`,
@@ -60,7 +60,7 @@ export const CHARTS_FINISH_TIMES_2_TEXT: Record<string, ChartText> = {
     }),
   },
   'quick-double-mostly-slower': {
-    title: 'Sub-3:30 doubles: the second more often slower',
+    title: 'A marathon 3 weeks on is often slower',
     takeaway: (v) => ({
       // Under half quicker within three weeks (and most slower), well over half a year on at the same race pairs; every
       // group holds 100+ pairs. Until November 5, 2026 the band was singled out because its gap was over 1.5× any other
@@ -69,7 +69,7 @@ export const CHARTS_FINISH_TIMES_2_TEXT: Record<string, ChartText> = {
       // the headline says so under its own clause.
       guard: n(v.dbl) < 0.5 && n(v.slower_dbl) > 0.5 && n(v.yr) > 0.5 && n(v.gap_top) >= 0.15 && n(v.narrows) === 1
         && n(v.min_pairs) >= 100,
-      headline: `Under 3:30, records linked by name ran a double's second finish quicker *${pct(n(v.dbl))}* of the time; a year on, ${pct(n(v.yr))}. Slower bands, smaller gaps.`,
+      headline: `Under 3:30, records linked by name ran a second marathon within three weeks quicker *${pct(n(v.dbl))}* of the time; a year on, ${pct(n(v.yr))}.`,
       fallback: 'How often the second of two finishes by records linked by name was quicker, weeks apart and a year apart.',
     }),
   },

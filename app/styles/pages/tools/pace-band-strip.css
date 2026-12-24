@@ -9,19 +9,27 @@
    mid-number), and it is laid out before any script runs. */
 
 .pace-band-sheet-wrap { container-type: inline-size; margin: 0; padding: 4px 0 8px; }
+/* The sheet is a flat piece of paper with a hairline edge, never a card lifted on a shadow (the site-ten spec, section
+   11, item 8; review round 1, December 19, 2026). */
 .pace-band-held-dim { opacity: .45; transition: opacity var(--d-quick); }
 /* The strip's own colours, from the two tokens no theme redefines (--night-ink, the warm paper, and --on-accent, the
    ink), so the paper preview is ink on paper under the dark page theme too; the greys mix the two where supported. */
 .pace-band-sheet { --strip: 18.4em; --strip-paper: var(--night-ink); --strip-ink: var(--on-accent); --strip-ink-3: var(--on-accent); --strip-rule: var(--night-ink-2); --strip-paper-2: var(--night-ink);
   color-scheme: light; display: grid; gap: .32em; width: calc(var(--strip) + .9em); margin-inline: auto; padding: .35em .45em .45em; font-size: .45cm;
-  background: var(--strip-paper); color: var(--strip-ink); box-shadow: var(--shadow-raise); }
+  background: var(--strip-paper); color: var(--strip-ink); box-shadow: 0 0 0 1px var(--rule-strong); }
 @supports (width: 1cqw) {
   .pace-band-sheet { font-size: min(1cm, calc((100cqw - 2px) / 19.3)); }
 }
+/* How many bands a group of strips makes, in a sentence: every other word on the sheet is print-sized. */
+.pace-band-group { margin: .5em 0 0; font-family: var(--sans); font-size: .42em; font-weight: 700; line-height: 1.3; color: var(--strip-ink); }
+.pace-band-group:first-child { margin-top: 0; }
 .pace-band-sheet-head { font-family: var(--sans); font-size: .2293em; letter-spacing: .02em; color: var(--strip-ink-3); }
+.pace-band-sheet-head b { font-weight: 700; color: var(--strip-ink); }
+.pace-band-sheet-head span { margin-left: .6em; }
 .pace-band-strip { position: relative; display: grid; grid-template-columns: repeat(var(--cells, 10), minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto;
   width: var(--strip); height: 2.5em; border: 1px dashed var(--strip-ink); background: var(--strip-paper); break-inside: avoid; }
-.pace-band-strip::before { content: '\2702'; position: absolute; left: -.38em; top: -.24em; font-size: .3175em; line-height: 1; color: var(--strip-ink); }
+/* The scissors stand on the cut line's corner, wholly outside the band, so no part of them prints inside it. */
+.pace-band-strip::before { content: '\2702'; position: absolute; left: -1.25em; top: -.52em; font-size: .3175em; line-height: 1; color: var(--strip-ink); }
 .pace-band-cell { display: grid; align-content: center; justify-items: center; gap: .05em; min-width: 0; padding: .08em .03em; border-right: .5pt solid var(--strip-rule); text-align: center; }
 .pace-band-cell:nth-last-child(2) { border-right: 0; }
 .pace-band-cell .k { font-family: var(--sans); font-size: .2258em; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
@@ -32,17 +40,21 @@
 .pace-band-cell.is-lead .h { font-size: .1976em; font-weight: 500; white-space: normal; line-height: 1.2; }
 .pace-band-cell.is-finish b { text-decoration: underline; text-underline-offset: 2px; }
 .pace-band-cell.is-half { background: var(--strip-paper-2); }
-.pace-band-strip-caption { grid-column: 1 / -1; padding: .04em .15em .06em; border-top: .5pt solid var(--strip-rule); font-family: var(--sans); font-size: .1905em; line-height: 1.25; color: var(--strip-ink-3); }
+/* 2 mm of paper at each side and 1 mm under it, so a cut along the dashes never shaves the words (December 23, 2026). */
+.pace-band-strip-caption { grid-column: 1 / -1; padding: .3em 1.05em .55em; border-top: .5pt solid var(--strip-rule); font-family: var(--sans); font-size: .1905em; line-height: 1.25; color: var(--strip-ink-3); }
 .pace-band-strip.is-back { display: grid; grid-template-columns: 1fr; }
 /* Each stretch's pace under its time, when the visitor ticks "Add each stretch’s pace" (lib/tools/stretch-paces.ts): one
    short line in every 5K cell and every mile or km cell, sized from the cell like the times so it never runs past it; the
-   halfway cell has no pace but keeps an empty line of the same height, so the times stay level along the strip. */
+   halfway cell, and a mile band's finish, have no pace but keep an empty line of the same height, so the times stay
+   level along the strip. */
 .pace-band-strip.has-paces { --pace-size: min(.2258em, calc(var(--strip) / var(--cells, 10) / 5)); }
+.pace-band-strip.is-splits.has-paces .pace-band-cell.is-finish::after,
 .pace-band-cell .p, .pace-band-strip.has-paces .pace-band-cell.is-half::after { font-size: var(--pace-size); line-height: 1.1; }
 .pace-band-cell .p { margin-top: .03em; font-family: var(--sans); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--strip-ink-3); }
 .pace-band-cell .p small { font-size: .78em; font-weight: 500; }
 /* The finish time's underline sits close under it, clear of the pace line below. */
 .pace-band-strip.has-paces .pace-band-cell.is-finish b { text-underline-offset: 1px; }
+.pace-band-strip.is-splits.has-paces .pace-band-cell.is-finish::after,
 .pace-band-strip.has-paces .pace-band-cell.is-half::after { content: ''; display: block; height: 1.1em; margin-top: .03em; }
 .pace-band-strip.is-back svg { display: block; width: 100%; height: 100%; min-height: 0; padding: .1em .15em 0; }
 .pace-band-strip.is-back svg text { fill: var(--strip-ink); }
@@ -75,6 +87,9 @@
   .pace-band-sheet-wrap { margin: 0; padding: 0; background: none; }
   /* Width follows the printable area (strip 18.4 cm + .45 cm for the scissor marks), so A4 and Letter print unscaled. */
   .pace-band-sheet { font-size: 1cm; width: auto; max-width: calc(var(--strip) + .45em); margin-inline: 0; padding: 0 0 0 .45em; box-shadow: none; }
+  /* On paper the cells are the paper's own white between ink rules, so the band spends no ink on a tint; the halfway
+     cell alone keeps its grey (December 19, 2026: every cell printed cream). */
+  .pace-band-sheet { --strip-paper: transparent; --strip-rule: var(--strip-ink); background: none; }
   .pace-band-held-dim { opacity: 1 !important; }
   .pace-band-strip, .pace-band-cell, .pace-band-cell.is-half { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

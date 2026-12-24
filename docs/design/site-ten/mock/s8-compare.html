@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare your finish | Pace Notes</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.page { padding: 16px 0 56px; }
+.page h1 { font-size: 2rem; margin-bottom: 12px; }
+.among { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); min-height: 56px; }
+.among span { font-size: var(--t-label); color: var(--ink-3); display: block; }
+.among b { font-weight: 600; font-size: 1rem; }
+.among button { min-height: 48px; min-width: 48px; font-weight: 600; font-size: .9375rem; text-decoration: underline; text-underline-offset: 3px; }
+
+.ans { margin-top: 26px; }
+.ans .fig { display: block; font-size: var(--t-figure-xl); letter-spacing: -.05em; line-height: .86; margin: 12px 0 12px -.04em; }
+.ans .fig small { font-size: .42em; letter-spacing: 0; margin-left: .03em; }
+.ans .t-sentence { font-variant-numeric: lining-nums; }
+.crowd { margin-top: 18px; }
+.cap { font-size: var(--t-label); color: var(--ink-3); margin-top: 4px; }
+.near { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-top: 18px; }
+.near div { padding: 14px 0; } .near div + div { border-left: 1px solid var(--rule); padding-left: 16px; }
+.near span { display: block; font-size: var(--t-label); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.near b { display: block; font-size: 1.0625rem; font-weight: 650; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.else { margin-top: 28px; max-width: 22em; }
+.foot { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; border-top: 1px solid var(--rule); }
+.page .verbs { margin-top: 20px; }
+@media (min-width: 900px) {
+  .page { padding: 48px 0 96px; } .page h1 { font-size: 3.25rem; margin-bottom: 24px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 88px; align-items: start; }
+  .ans { margin-top: 0; border-top: 1.5px solid var(--ink); padding-top: 14px; }
+  .ans .lead { display: flex; align-items: flex-end; gap: 24px; } .ans .fig { font-size: 9.5rem; margin-bottom: 0; } .ans .t-sentence { padding-bottom: 10px; }
+  .else { margin-top: 40px; }
+}
+</style></head><body>
+<div id="hdr"></div>
+<main class="page"><div class="wrap">
+  <h1 class="t-title">Compare your finish</h1>
+  <div class="cols">
+    <div>
+      <form onsubmit="return false">
+        <div id="gf"></div>
+        <div class="among"><div><span>Compared with</span><b>All races · everyone · all ages</b></div><button aria-haspopup="dialog">Change</button></div>
+      </form>
+      <div id="elseD"></div>
+    </div>
+    <section class="ans" aria-live="polite" aria-atomic="true">
+      <p class="t-kicker" id="k"></p>
+      <div class="lead"><span class="fig" id="pct"></span><p class="t-sentence">of <span id="n"></span> recorded marathon finishes.</p></div>
+      <figure class="crowd"><div id="crowd"></div><figcaption class="cap" id="cap"></figcaption></figure>
+      <div class="near" id="near"></div>
+      <div id="elseM">
+        <p class="t-sentence else" id="else"></p>
+        <a class="door" href="s2-plan.html" id="plan" style="margin-top:6px"></a>
+      </div>
+      <div class="foot"><a class="badge" href="#">Pace Notes data</a><span class="t-small">Not a prediction</span></div>
+      <div id="verbs"></div>
+    </section>
+  </div>
+</div></main>
+
+<script src="data.js"></script><script src="lib.js"></script>
+<script>
+const P = PN, wide = innerWidth >= 900, h = P.hist.all, m0 = P.hist.m0;
+document.getElementById('hdr').outerHTML = L.header('tools');
+L.$('#gf').innerHTML = L.goalField('t', 'Marathon finish time'); L.$('#n').textContent = L.int(P.n); L.$('#verbs').innerHTML = L.verbs();
+if (wide) L.$('#elseD').append(...L.$('#elseM').children);
+const drawn = h.slice(0, 300).reduce((a, b) => a + b, 0), q25 = L.quantile(.25), q50 = L.quantile(.5), q75 = L.quantile(.75);
+const draw = t => {
+  const sh = L.slowerShare(t).slower, pc = Math.round(sh * 100), g = L.shortGoal(t);
+  L.$('#k').textContent = `A ${g} marathon is faster than`; L.$('#pct').innerHTML = pc + '<small>%</small>';
+  /* the crowd: every finish minute from 2:00 to 7:00; the slower side inked, the faster side quiet, a ring where you are */
+  const W = wide ? 640 : Math.min(innerWidth, 430) - 32, H = wide ? 300 : 232, pl = 0, pr = 0, pt = 38, pb = 52, top = 45000;
+  const X = L.scale(m0, m0 + 300, pl, W - pr), Y = L.scale(0, top, H - pb, pt), tm = Math.max(m0, Math.min(m0 + 300, t / 60)), nx = X(tm);
+  const area = (a, b) => { let d = `M${X(a).toFixed(1)} ${Y(0)}`; for (let i = Math.floor(a - m0); i < Math.ceil(b - m0) && i < 300; i++) { const x0 = Math.max(X(a), X(m0 + i)), x1 = Math.min(X(b), X(m0 + i + 1)); if (x1 > x0) d += `L${x0.toFixed(1)} ${Y(h[i]).toFixed(1)}L${x1.toFixed(1)} ${Y(h[i]).toFixed(1)}`; } return d + `L${X(b).toFixed(1)} ${Y(0)}Z`; };
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Finishes in each minute from 2:00 to 7:00. ${100 - pc}% finished before ${g} and ${pc}% after. The middle half finished between ${L.hm(q25)} and ${L.hm(q75)}.">`;
+  [20000, 40000].forEach(v => s += `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${W}" y="${Y(v) - 5}" font-size="12" fill="var(--ink-3)" text-anchor="end">${L.int(v)}${v === 40000 ? ' finishes a minute' : ''}</text>`);
+  s += `<path d="${area(m0, tm)}" fill="var(--fill-quiet)" stroke="var(--mark-quiet)" stroke-width="1"/><path d="${area(tm, m0 + 300)}" fill="var(--ink)"/>`;
+  s += `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--rule-strong)"/>`;
+  [2, 3, 4, 5, 6, 7].forEach((hr, k) => { const x = X(hr * 60); s += `<line x1="${x}" x2="${x}" y1="${Y(0)}" y2="${Y(0) + 5}" stroke="var(--mark-quiet)"/><text x="${x}" y="${Y(0) + 19}" font-size="12" fill="var(--ink-3)" text-anchor="${k === 0 ? 'start' : k === 5 ? 'end' : 'middle'}">${hr}:00</text>`; });
+  // you: a ring on a hairline, with the two shares named beside it
+  const flip = nx > W - 96, tight = nx < 96;
+  s += `<line x1="${nx}" x2="${nx}" y1="${pt - 12}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${nx}" cy="${pt - 18}" r="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>`;
+  s += `<text x="${nx - 13}" y="${pt - 14}" font-size="13" fill="var(--ink-3)" text-anchor="end" ${tight ? 'display="none"' : ''}>${100 - pc}% faster</text><text x="${flip ? nx - 13 : nx + 13}" y="${flip ? pt + 4 : pt - 14}" font-size="13" font-weight="650" fill="var(--ink)" text-anchor="${flip ? 'end' : 'start'}">${pc}% slower</text>`;
+  // the middle half, bracketed under the axis
+  const by = Y(0) + 34; s += `<path d="M${X(q25 / 60)} ${by - 5}v5H${X(q75 / 60)}v-5M${X(q50 / 60)} ${by - 5}v5" fill="none" stroke="var(--ink-2)" stroke-width="1.25"/><text x="${X(q75 / 60) + 8}" y="${by + 4}" font-size="12" fill="var(--ink-2)">Middle half, ${L.hm(q25)} to ${L.hm(q75)}</text>`;
+  L.$('#crowd').innerHTML = s + '</svg>';
+  L.$('#cap').textContent = `The ${L.int(P.n - drawn)} finishes after 7:00 are counted, not drawn.`;
+  const nb = d => { const u = t + d; return `<div><span>5 minutes ${d < 0 ? 'quicker' : 'slower'}, ${L.shortGoal(u)}</span><b>faster than ${Math.round(L.slowerShare(u).slower * 100)}%</b></div>`; };
+  L.$('#near').innerHTML = nb(-300) + nb(300);
+  // per-course shares exist in the data for 4:00 only (chart 10); any other time shows no sentence
+  const v = P.top[10].values, on = t === 14400;
+  L.$('#else').textContent = on ? `The same 4:00 is ahead of ${L.pct(v.wash)} of Washington’s finishes and ${L.pct(v.val)} of Valencia’s.` : ''; L.$('#else').style.display = on ? '' : 'none';
+  L.$('#plan').textContent = `Plan a race at ${g}`;
+};
+L.wireGoal('t', draw); draw(14400);
+</script>
+</body></html>

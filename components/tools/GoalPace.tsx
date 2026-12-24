@@ -36,11 +36,10 @@ export interface GoalObserved {
 }
 
 /**
- * Finishes in the minute before and after the goal mark (finish-times family), with the smooth-curve expectation, and the
- * pile-up: the run of minutes just before the mark each at least PILEUP_RATIO times the curve (null when none is).
+ * The minute before the goal mark (finish-times family): the finishes a smooth curve expects in it, how many times that it
+ * held, and whether that is a pile-up (PILEUP_RATIO times the curve or more).
  */
-export interface GoalBunching { before: number; after: number; expected: number; ratio: number; ci: [number, number];
-  run: { from: number; to: number; n: number; expected: number; ratio: number } | null }
+export interface GoalBunching { expected: number; ratio: number; pile: boolean }
 
 const CHECKPOINTS = [...MATS_KM, MARATHON_KM];
 const count = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -52,16 +51,16 @@ const paceText = (sPerKm: number, units: UnitSystem) => `${formatDuration(perUni
 const unitWord = (units: UnitSystem) => (units === 'mi' ? 'mile' : 'km');
 const other = (units: UnitSystem): UnitSystem => (units === 'mi' ? 'km' : 'mi');
 
-/** The dek under the H1 (ToolPageHeader wraps it): what the page sets the even-pace splits beside. Its numbers are on the night card below. */
+/** The dek under the H1 (ToolPageHeader wraps it): the splits, and what the open page says of recorded finishes. Its numbers are on the night card below. */
 export function GoalPaceDek({ goal, observed }: { goal: number; observed: GoalObserved | null }) {
   const label = goalLabel(goal);
   // No count here: the page's counts of finishes just under the goal are in its beats below.
-  return <>The even-pace splits for a {label} marathon{observed ? <>, beside what finishes just under {label} actually ran</> : null}.</>;
+  return <>The even-pace splits for a {label} marathon{observed ? <>, and how finishes just under {label} held up</> : null}.</>;
 }
 
 /** Everything below the header of a goal page. Static HTML in miles; redrawn in km once the units preference is read. */
-/** The pile-up's minutes as a table: each minute's finishes and the smooth curve's expectation, the reading row marked. */
-export interface PileupTable { caption: string; rows: [string, string, string][]; reading: number }
+/** The pile-up's minutes as a table: each minute's finishes, the reading row marked; what the curve expects there is in its caption. */
+export interface PileupTable { caption: string; rows: [string, string][]; reading: number }
 
 export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, how, halfBefore = null }: { goal: number; observed: GoalObserved | null; bunching: GoalBunching | null; peers?: GoalPeer[];
   /** "The half before" (components/half/HalfBefore.tsx, drawn on the server: records linked by name, linked.json
@@ -85,8 +84,6 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
   // ones go to each chart's description; the page shows one short sentence per beat from the same medians.
   const gapText = observed ? evenPaceGapText(goal, observed.e50) : null;
   const groupText = observed?.held && observed.slow ? groupGapText(observed.held.e50, observed.slow.e50) : null;
-  // A pile-up is a finding only when minutes before the mark stand well above the curve; a small bump reads as what it is.
-  const run = bunching?.run ?? null;
   const uneven = observed?.sd != null && observed.sd >= UNEVEN_SHARE;
 
   return (
@@ -96,7 +93,7 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
           <p className="tool-reading-kicker">Even pace for {label}</p>
           <h2 className="tool-reading-figure" id="goal-pace-title">
             {formatDuration(perUnit(pKm, units))}
-            <small>per {unitWord(units)} · {paceText(pKm, other(units))} · halfway {clock(seconds / 2)}</small>
+            <small>per {unitWord(units)} · {paceText(pKm, other(units))} · half {clock(seconds / 2)}</small>
           </h2>
         </div>
         <ol className="tool-laps" aria-label={`Elapsed time at each 5 km mat for an even-pace ${label}`}>
@@ -115,11 +112,12 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
         <section className="tool-panel goal-pace-bunching" aria-labelledby="goal-pace-bunching-title">
           <EvidenceTag kind="data" />
           <h2 className="tool-nugget-text" id="goal-pace-bunching-title">
-            {/* The minute before the mark, one decimal, as the round numbers story says every mark ("1.7×"), so a goal page
+            {/* A pile-up is a finding only where the minute stands well above the curve; a small bump reads as what it is. */}
+            {/* The minute before the mark, two decimals, as the round numbers story says every mark ("1.73×"), so a goal page
                 and the story never give one pile-up two figures (round 6). */}
-            {run
-              ? <>The minute before {label} held <em>{bunching.ratio.toFixed(1)}×</em> the finishes a smooth curve expects.</>
-              : <>Finishes near {label} stay close to the smooth curve: the minute before it holds {bunching.ratio.toFixed(1)}× the curve.</>}
+            {bunching.pile
+              ? <>The minute before {label} held <em>{bunching.ratio.toFixed(2)}×</em> the finishes a smooth curve expects.</>
+              : <>Finishes near {label} stay close to the smooth curve: the minute before it holds {bunching.ratio.toFixed(2)}× the curve.</>}
           </h2>
           {pileup}
         </section>
@@ -131,7 +129,7 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
           {bunching ? null : <EvidenceTag kind="data" />}
           <h2 className="tool-nugget-text" id="goal-pace-slowdown-title">{uneven
             ? <>Finishes just under {label} didn’t run even: <em>{pct(observed.sd)}</em> had a <SlowdownTerm />.</>
-            : <>Of finishes just under {label}, only <em>{pct(observed.sd)}</em> had a <SlowdownTerm />.</>}</h2>
+            : <>Of finishes just under {label}, <em>{pct(observed.sd)}</em> had a <SlowdownTerm />.</>}</h2>
           {/* The share on 100 dots. The two groups mat by mat (with and without a sustained slowdown) are the pace band's
               chart, one tap on; here they are a table in All numbers, so the two pages never draw the same chart. */}
           <DotGrid lit={Math.round(observed.sd * 100)} label={`Of 100 finishes from ${span}, ${Math.round(observed.sd * 100)} had a sustained slowdown. ${groupText ?? ''} ${gapText ?? ''}`.trim()} />
@@ -150,13 +148,13 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
       {/* Section 00, cut 7: the page's tables in one disclosure at its foot, each with its caption, not a Values row under
           every beat. */}
       <AllNumbers id="goal-pace-numbers" className="goal-pace-numbers" how={how} tables={[
-        <Values bare key="every" id="goal-pace-every" caption={`Elapsed time at an even pace for a ${label} marathon, every ${unitWord(units)}, with the 5 km mats and halfway`}>
+        <Values bare key="every" id="goal-pace-every" caption={`Elapsed time at an even pace for a ${label} marathon, every ${unitWord(units)}, with every 5K and the half`}>
           <table className="table">
             <thead><tr><th scope="col">Split</th><th scope="col">Elapsed</th></tr></thead>
             <tbody>
               {fine.map((r) => (
                 <tr key={r.km} className={r.mat || r.halfway || r.finish ? 'is-reading' : undefined}>
-                  <th scope="row">{r.finish ? 'Finish' : r.halfway ? 'Halfway' : r.mat && units === 'mi' ? `${r.km}K mat` : units === 'mi' ? `${Math.round(r.km / KM_PER_MILE)} mi` : `${Math.round(r.km)} km${r.mat ? ' mat' : ''}`}</th>
+                  <th scope="row">{r.finish ? 'Finish' : r.halfway ? 'Half' : r.mat && units === 'mi' ? `${r.km}K mat` : units === 'mi' ? `${Math.round(r.km / KM_PER_MILE)} mi` : `${Math.round(r.km)} km${r.mat ? ' mat' : ''}`}</th>
                   <td>{elapsed(r.elapsed)}</td>
                 </tr>
               ))}
@@ -185,10 +183,10 @@ export function GoalPaceBody({ goal, observed, bunching, pileup, pileupTable, ho
         pileupTable ? (
           <Values bare key="pileup" id="goal-pace-pileup" caption={pileupTable.caption}>
             <table className="table">
-              <thead><tr><th scope="col">Minute</th><th scope="col">Finishes</th><th scope="col">Smooth curve</th></tr></thead>
+              <thead><tr><th scope="col">Minute</th><th scope="col">Finishes</th></tr></thead>
               <tbody>
                 {pileupTable.rows.map((row, i) => (
-                  <tr key={row[0]} className={i === pileupTable.reading ? 'is-reading' : undefined}><th scope="row">{row[0]}</th><td>{row[1]}</td><td>{row[2]}</td></tr>
+                  <tr key={row[0]} className={i === pileupTable.reading ? 'is-reading' : undefined}><th scope="row">{row[0]}</th><td>{row[1]}</td></tr>
                 ))}
               </tbody>
             </table>

@@ -6,6 +6,9 @@ start-offset screen (c.shape_keep). Shares are pooled over finishes: every finis
 import numpy as np
 
 from charts_common import SECTIONS, median, quantile, require_cell, sec, sh
+from insights_data import faster_pace
+from insights_kick import grid_screen
+from insights_stats import count_phrase
 
 CHARTS = {}
 
@@ -108,7 +111,7 @@ def same_20k(c):
         values=dict(gap=gap, cut=0.08, fast_n=sizes[0], even_n=sizes[4], fast_med=sec(meds[0]), even_med=sec(meds[4]),
                     t20_lo=lo20, t20_hi=hi20),
         plot=dict(form='range', rows=rows, fmt='hm', x=dict(min=13800, max=18300, fmt='hm', ticks=[14400, 15300, 16200, 17100, 18000]),
-                  legend=dict(lo='', mid='', hi=''),
+                  legend=dict(lo='', mid='', hi=''), heads=dict(lo='10th percentile', mid='Median', hi='90th percentile'),
                   key=[dict(label='median', tone='ink', mark='dot'), dict(label='middle half', tone='o2', mark='square'),
                        dict(label='10th–90th', tone='quiet', mark='line')],
                   notes=[dict(row=0, x=rows[0]['mid'], text='{v}', value=gap, fmt='dmins', tone='signal', dy=-13)]),
@@ -153,7 +156,7 @@ def two_ways(c):
     early = sh(float(np.mean(first)))
     rest_max = sh(max(abs(p[1]) for p in a))
     ys = [p[1] for p in a + b]
-    # Slower is up; room under the lowest point for the note at the dip.
+    # Slower is up.
     lo, hi = 0.05 * np.floor(min(ys) / 0.05) - 0.05, 0.05 * np.ceil(max(ys) / 0.05)
     return dict(
         values=dict(early=early, early_min=sh(min(first)), early_max=sh(max(first)), rest_max=rest_max, tol=0.05,
@@ -164,9 +167,10 @@ def two_ways(c):
                   x=dict(min=-0.4, max=8.4, fmt='int', cats=list(SECTIONS), ticks=[0, 4, 7]),
                   y=dict(min=float(round(lo, 2)), max=float(round(hi, 2)), fmt='dpct', ticks=[-0.1, 0, 0.1, 0.2],
                          title='slower than average'),
-                  # The reading under the slowdown line's early dip.
-                  notes=[dict(x=1, y=b[1][1], text='{v} quicker to 15K', value=early, fmt='share', tone='signal',
-                              anchor='start', dx=-6, dy=30)]),
+                  # The reading under the slowdown line's first three sections, on a bracket that spans them: the figure is
+                  # their mean, and a note under one point read as that point's own value (December 23, 2026).
+                  notes=[dict(x=0, y=min(p[1] for p in b[:3]), span=[0, 2], text='about {v} quicker to 15K', value=early,
+                              fmt='share', tone='signal', anchor='start', dx=8, dy=30)]),
         cohort_n=n, editions_n=editions_in(c, keep), weighting='pooled',
         method=f'Finishes of 3:59:00–3:59:59 in {screened(c, n)}, split by whether a sustained slowdown was recorded; '
                'lines are the median pace of each section against the finish\'s own average pace.',
@@ -200,12 +204,20 @@ KICK_BANDS = [(0, 10800, 'Under 3:00'), (10800, 12600, '3:00–3:30'), (12600, 1
 
 @chart('kick-but-not-early-pace')
 def kick(c):
-    """The last 2.2 km against 35-40K pace and against the finish's own 5-20K pace, overall and by finish band."""
-    keep = c.shape_keep
-    n = require_cell(keep.sum(), 'start-screened finishes')
+    """The last 2.2 km against 35-40K pace and against the finish's own 5-20K pace, overall and by finish band.
+
+    The finishes and the tie rule are the final-kick story's (insights_kick.build), so the share of all finishes that sped
+    up is one number on the site: on top of the start-offset screen, the editions whose 40 km mat looks misplaced stay
+    out, since the last 2.2 km is measured from that mat (December 24, 2026: 76% here stood beside 75% there).
+    """
+    s = c.f.subset(c.shape_keep)
+    on_grid, left_out = grid_screen(s, s.paces / s.baseline[:, None] - 1, s.paces[:, 8] / s.paces[:, 7] - 1)
+    keep = c.shape_keep.copy()
+    keep[np.flatnonzero(c.shape_keep)] = on_grid
+    n = require_cell(keep.sum(), 'start-screened finishes on an unshifted grid')
     last = c.paces[:, 8]
-    k35 = last < c.paces[:, 7]
-    early = last < c.baseline
+    k35 = faster_pace(last, c.paces[:, 7])
+    early = faster_pace(last, c.baseline)
     rows = [dict(label='All finishes', a=sh(early[keep].mean()), b=sh(k35[keep].mean()), tone='signal')]
     for lo, hi, label in KICK_BANDS:
         m = keep & (c.finish >= lo) & (c.finish < hi)
@@ -221,8 +233,9 @@ def kick(c):
                   notes=[dict(row=0, x=rows[0]['a'], text='{v}', value=rows[0]['a'], fmt='share', tone='ink', anchor='middle', dy=-8),
                          dict(row=0, x=rows[0]['b'], text='{v}', value=rows[0]['b'], fmt='share', tone='signal', anchor='middle', dy=-8)]),
         cohort_n=n, editions_n=editions_in(c, keep), weighting='pooled',
-        method=f'Finishes in {screened(c)}: pace from 40K to the finish against the same finish\'s 35–40K pace and its '
-               '5–20K pace.',
+        method=f'Finishes in start-screened editions, without {count_phrase(len(left_out), "edition")} whose timing grid '
+               f'looks shifted ({n:,} finishes): pace from 40K to the finish against the same finish\'s 35–40K pace and '
+               'its 5–20K pace.',
     )
 
 
@@ -277,7 +290,7 @@ def bigger_fade(c):
         values=dict(fast=cells[0][3], slow=cells[-1][3], n_min=int(min(sizes)), fast_lo=FADE_ROWS[0][0], slow_lo=FADE_ROWS[-1][0],
                     band=1800, **last),
         plot=dict(form='heatmap', rows=[r[1] for r in FADE_ROWS], cols=[SECTIONS[k] for k in FADE_COLS], cells=cells, fmt='dpct',
-                  domain=[0, 0.22], highlight=[[5, 3]], rowTitle='Finish time', colTitle='Median pace against 5–20K pace',
+                  domain=[0, 0.22], highlight=[[5, 3]], rowTitle='Finish time',
                   values=True),
         cohort_n=n, editions_n=editions_in(c, union), weighting='pooled',
         method=f'Finishes in {screened(c, n)} in six 30-minute finish bands from 2:30 to 5:30; each cell is the median of a '

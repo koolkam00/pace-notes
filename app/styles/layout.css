@@ -11,6 +11,33 @@
 :where(body) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 .main-content { flex: 1 0 auto; }
 
+/* The space from the header to a page's first line. An H1 with no line over it starts --head-top under the header: 32 px
+   on a phone, 64 px from 900 px, on every index, tool, info and research page (December 22, 2026: a review measured the
+   desktop H1 at 96, 128 and 148 px). A page with a line over its H1 (chapter crumbs, a chart's kicker row, a course
+   page's "Courses", the 404's kicker) starts that 44 px row --page-top under the header. From 900 px the row is set in
+   the space over the title (12 + 44 + its 8 px margin = 64), so the H1 does not move; on a phone, where 32 px has no
+   room for a 44 px target, the row starts at 10 px, which puts its text 24 px under the header, and the H1 begins
+   12 px under that text (the row's bottom margin is -2 px). Beside the rail the crumbs are not drawn, so there
+   --page-top is --head-top. The home hero and the course hero keep their own offsets.
+   Set here, over the 16 px tokens.css gives --page-top on a phone, because the share cards' stamps hash tokens.css and
+   pages/charts.css (scripts/build-chart-cards.cjs): a page's spacing is no input of a card, and an edit there would
+   mark every card changed. The chart page's two rules below sit here for the same reason. */
+:root { --head-top: var(--s-6); --page-top: 10px; }
+@media (min-width: 900px) {
+  :root { --head-top: var(--s-8); --page-top: 12px; }
+  .with-rail { --measure-figure: 100%; }
+}
+@media (min-width: 1180px) {
+  .with-rail { --page-top: var(--head-top); }
+}
+/* An index page's top is here, over the padding in components/index-row.css, because the share cards' stamps hash that
+   file and a page's spacing is no input of a card: an edit there would mark every card changed. */
+.main-content > .index-page { padding: var(--head-top) 0 0; }
+@media (max-width: 899.98px) {
+  .main-content > .chart-page { padding-top: var(--page-top); }
+  .chart-page h1.cframe-title { margin-top: -2px; }
+}
+
 /* A beat: one claim, one figure, at most one control. Beats are separated by whitespace and hairlines, never cards. */
 .beat { padding-top: var(--beat-gap); }
 .beat + .beat.has-rule { margin-top: var(--beat-gap); padding-top: var(--beat-gap); border-top: 1px solid var(--rule); }
@@ -21,21 +48,13 @@
 
 /* The page hero: the Reading, with room under the header. */
 
-/* The chapter rail (lg): 200 px | 48 px gap | content, in a 1320 px container. */
+/* The chapter rail (lg): 200 px | 48 px gap | content, inside the page's own 1200 px container, so the rail starts under
+   the logo and the article ends under the header's right edge (December 22, 2026: a 1320 px container inside the
+   1200 px one had set both 48 px in). The article's figures, rules, folds and closing stack take the column's width
+   (--measure-figure); its prose keeps the text measure. */
 .with-rail { display: block; }
 
 @media (min-width: 1180px) {
-  .with-rail { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; width: min(calc(100% - 2 * var(--gutter)), var(--container-rail)); margin-inline: auto; }
-  .with-rail > .rail { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100vh - var(--header-h) - 48px); overflow: auto; }
-}
-
-/* The chain's frame for a page without a shell of its own (components/ChainFrame.tsx: the chain's tools and /runners):
-   the same rail and content column as a story or an analysis. */
-.chain-flow { min-width: 0; }
-/* Beside the rail the plan's card is about 470 px wide: its four mat times go under the pace, in one row, so the pace
-   ("9:09") never breaks across lines (round 4). */
-@media (min-width: 1180px) {
-  .chain-frame .plan-headline { grid-template-columns: minmax(0, 1fr); }
-  .chain-frame .plan-card-mats { grid-template-columns: repeat(4, auto); justify-content: start; gap: var(--s-2) var(--s-6); margin-top: var(--s-4); padding: var(--s-4) 0 0; border-left: 0; border-top: 1px solid var(--rule); }
-  .chain-frame .plan-card-mats dd { font-size: 1.125rem; }
+  .with-rail { --measure-figure: 100%; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; }
+  .with-rail > .rail { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100vh - var(--header-h) - 48px); margin-top: var(--head-top); overflow: auto; }
 }

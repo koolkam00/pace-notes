@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getPersonalSummary } from './personalized-data';
-import { buildGuide, percentUnder } from './personalized';
+import { percentUnder } from './personalized';
+import { buildWholeGuide } from './personalized-guide';
 import { EXAMPLE_PROFILE } from './analysis-profile';
 import { MARATHON_SECTION_ENDS } from './section-labels';
 import type { Profile } from './personalized-catalog';
@@ -9,31 +10,34 @@ import type { CheckpointData, CheckpointRow, CityData } from './personalized-typ
 import { readInsight } from './insights-server';
 import type { CourseGeometry } from './insights';
 import { againstAverage, againstElsewhere, terrainReading, underWater } from './terrain-reading';
+import { byRace } from '@/lib/race-names';
 
 const TABLES = path.join(process.cwd(), 'public/data/packs/ext_personalized_guide/tables');
 const cities = new Map<string, CityData>();
 let checkpoints: CheckpointData | null = null;
 
-function summary() {
+/** The personal summary with its courses in the pickers' order: every explorer takes it from here. */
+export function getCourseSummary() {
   const value = getPersonalSummary();
   if (!value) throw new Error('The analysis summary is missing.');
-  return value;
+  // The pickers list the courses A to Z by the name each is known by; "All courses" stays first.
+  return { ...value, cities: [...value.cities].sort((a, b) => byRace(a.city, b.city)) };
 }
 
 /**
- * The courses an explorer offers, in their own order: All courses and the courses with published comparisons, the
- * course pages' list. The all-finisher and fast-start files also hold courses that have no page (Melbourne, Tokyo…).
+ * The courses an explorer offers, A to Z by the name each is known by: All courses and the courses with published
+ * comparisons, the course pages' list. The all-finisher and fast-start files also hold courses that have no page (Melbourne, Tokyo…).
  */
 export function publishedCourses(cities: string[]): string[] {
-  const keep = new Set(summary().cities.map((row) => row.city));
-  return cities.filter((city) => keep.has(city));
+  const keep = new Set(getCourseSummary().cities.map((row) => row.city));
+  return cities.filter((city) => keep.has(city)).sort(byRace);
 }
 
 /** One course's comparison file (or All courses), read once per build. */
 export function getCityData(city: string): CityData {
   const hit = cities.get(city);
   if (hit) return hit;
-  const row = summary().cities.find(item => item.city === city);
+  const row = getCourseSummary().cities.find(item => item.city === city);
   if (!row) throw new Error(`No comparison file for ${city}.`);
   const data = JSON.parse(fs.readFileSync(path.join(TABLES, row.file), 'utf8')) as CityData;
   if (data.city !== city) throw new Error(`The comparison file for ${city} names ${data.city}.`);
@@ -42,20 +46,20 @@ export function getCityData(city: string): CityData {
 }
 
 export function getAnalysisStart() {
-  const s = summary();
-  return { summary: s, answers: buildGuide(getCityData(EXAMPLE_PROFILE.city), s, EXAMPLE_PROFILE) };
+  const s = getCourseSummary();
+  return { summary: s, answers: buildWholeGuide(getCityData(EXAMPLE_PROFILE.city), s, EXAMPLE_PROFILE) };
 }
 
 /** The answers for one profile at build (a page whose default is not the all-course example). */
 export function getAnalysisAnswers(profile: Profile) {
-  const s = summary();
-  return buildGuide(getCityData(profile.city), s, profile);
+  const s = getCourseSummary();
+  return buildWholeGuide(getCityData(profile.city), s, profile);
 }
 
 /** The all-course checkpoint shard, read once per build. */
 function allCheckpoints(): CheckpointData {
   if (checkpoints) return checkpoints;
-  const row = summary().cities.find(item => item.city === EXAMPLE_PROFILE.city)!;
+  const row = getCourseSummary().cities.find(item => item.city === EXAMPLE_PROFILE.city)!;
   checkpoints = JSON.parse(fs.readFileSync(path.join(TABLES, row.checkpoint_file), 'utf8')) as CheckpointData;
   return checkpoints;
 }
@@ -115,14 +119,14 @@ export function terrainProfiles(): Record<string, number[]> {
   const geometry = readInsight<{ courses: CourseGeometry[] }>('course-geometry.json').courses;
   const step = geometry[0]?.elevation_step_km ?? 0.5;
   return Object.fromEntries(geometry
-    .filter(g => g.elevation_step_km === step && summary().cities.some(c => c.city === g.city) && !underWater(g.city, g.elevation_m, step))
+    .filter(g => g.elevation_step_km === step && getCourseSummary().cities.some(c => c.city === g.city) && !underWater(g.city, g.elevation_m, step))
     .map(g => [g.city, g.elevation_m.map(m => Math.round(m * 10) / 10)]));
 }
 
 /** The courses with a supplied profile that reads the water under a bridge: the hills page offers them nowhere. */
 export function terrainHidden(): string[] {
   const geometry = readInsight<{ courses: CourseGeometry[] }>('course-geometry.json').courses;
-  return geometry.filter(g => summary().cities.some(c => c.city === g.city) && underWater(g.city, g.elevation_m, g.elevation_step_km)).map(g => g.city);
+  return geometry.filter(g => getCourseSummary().cities.some(c => c.city === g.city) && underWater(g.city, g.elevation_m, g.elevation_step_km)).map(g => g.city);
 }
 
 /**
@@ -132,7 +136,7 @@ export function terrainHidden(): string[] {
  */
 export function getTerrainDefault(): { city: string; matched: boolean } {
   const drawn = terrainProfiles();
-  const scored = summary().cities.filter(c => c.city !== EXAMPLE_PROFILE.city && drawn[c.city]).flatMap(c => {
+  const scored = getCourseSummary().cities.filter(c => c.city !== EXAMPLE_PROFILE.city && drawn[c.city]).flatMap(c => {
     const sections = terrainSections(getCityData(c.city));
     const reading = sections ? terrainReading(sections.map(s => s.gain), sections.map(s => s.vs)) : null;
     return reading ? [{ city: c.city, vs: reading.vs, matched: reading.slower }] : [];

@@ -23,4 +23,17 @@
 .dot-grid-key span { display: inline-flex; align-items: center; gap: 8px; }
 .dot-grid-key i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--fill-quiet); box-shadow: inset 0 0 0 1px var(--mark-quiet); }
 .dot-grid-key i.is-ink { background: var(--ink); box-shadow: none; }
+/* The two parts named under the ends they fill: the lit dots from the left, the rest to the last row's end. */
+.dot-grid-ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }
+.dot-grid-ends b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 .dot-grid-key i.is-signal { background: var(--signal); box-shadow: none; }
+
+/* 100 finishes as a band across the whole column: 20 by 5 on a phone, 25 by 4 from 900 px, at one dot size with air
+   between, so 84 lit dots read as a share and never as a slab, and the band ends where every other figure does
+   (December 23, 2026: it stopped at 30rem). Under 300 px (200% zoom) ten by ten. */
+.dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(20, 11px); justify-content: space-between; gap: 8px 0; width: 100%; max-width: var(--measure-figure); }
+.dot-grid.is-band .dot-grid-dots li { width: 100%; height: auto; aspect-ratio: 1; }
+/* Its two counts stand under the ends of the band they name. */
+.dot-grid.is-band .dot-grid-caption { max-width: var(--measure-figure); }
+@media (max-width: 299.98px) { .dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(10, 11px); } }
+@media (min-width: 900px) { .dot-grid.is-band .dot-grid-dots { grid-template-columns: repeat(25, 14px); gap: 13px 0; } }

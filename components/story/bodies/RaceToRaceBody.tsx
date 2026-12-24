@@ -8,6 +8,7 @@ import Values from '@/components/ui/Values';
 import IntervalRows, { type IntervalRow } from '@/components/linked/IntervalRows';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { Beat, Say, StoryHero, StoryPage } from '../StoryPage';
+import { shortRace } from '@/lib/race-names';
 
 const LINKED_HREF = '/methodology#linked-records';
 const WORDS = { faster: 'Faster', slower: 'Slower', about_the_same: 'About the same' } as const;
@@ -31,7 +32,7 @@ export default function RaceToRaceBody() {
   // Marathon has no reading here), so it never reads as the whole label (re-review m5, November 20, 2026).
   // A word joiner after the dash keeps the span on one line.
   const span = ([a, b]: [number, number]) => (a === b ? String(a) : `${a}–\u2060${b}`);
-  const name = (x: (typeof readings)[number]) => (x.series ? `${x.label} · ${x.series}, ${span(x.row.years)}` : x.label);
+  const name = (x: (typeof readings)[number]) => (x.series ? `${x.label} · ${x.series}, ${span(x.row.years)}` : shortRace(x.label));
   const rows: IntervalRow[] = [...road, ...trail].map((x) => {
     const r = x.row;
     return {
@@ -46,10 +47,12 @@ export default function RaceToRaceBody() {
   const ticks = [] as { value: number; label: string }[];
   for (let t = lo; t <= hi; t += 5) ticks.push({ value: t, label: t === 0 ? '0' : signedPct(t, 0) });
 
+  // The count above is the faster races, so that segment is the orange one; the rest is one grey, parted by the paper
+  // (December 23, 2026: three greys gave the other verdicts an order they do not have).
   const segments = [
-    { id: 'faster', label: 'Faster', share: v.faster / v.readings, display: count(v.faster), tone: 1 as const },
-    { id: 'same', label: 'About the same', share: v.about_the_same / v.readings, display: count(v.about_the_same), tone: 3 as const },
-    { id: 'slower', label: 'Slower', share: v.slower / v.readings, display: count(v.slower), tone: 2 as const },
+    { id: 'faster', label: 'Faster', share: v.faster / v.readings, display: count(v.faster), tone: 'signal' as const },
+    { id: 'same', label: 'About the same', share: v.about_the_same / v.readings, display: count(v.about_the_same), tone: 'quiet' as const },
+    { id: 'slower', label: 'Slower', share: v.slower / v.readings, display: count(v.slower), tone: 'quiet' as const },
     { id: 'none', label: 'No reading', share: v.no_verdict / v.readings, display: count(v.no_verdict), tone: 'quiet' as const },
   ];
 
@@ -59,13 +62,13 @@ export default function RaceToRaceBody() {
         columns={[{ key: 'r', label: 'Race', text: true }, { key: 'v', label: 'Reading' }, { key: 'i', label: 'Interval' }, { key: 'w', label: 'Verdict', text: true }, { key: 'e', label: 'Years' }, { key: 'f', label: 'Results' }]}
         rows={readings.map((x) => [name(x), x.row.verdict ? signedPct(x.row.reading_pct) : '—', `${signedPct(x.row.lo_pct)} to ${signedPct(x.row.hi_pct)}`, x.row.verdict ? WORDS[x.row.verdict] : 'No reading', String(x.row.editions), count(x.row.finishes)])} />,
     ]}>
-      <StoryHero path={RACES_PATH} title={story.heading ?? story.title} stacked
+      <StoryHero path={RACES_PATH} title={story.heading ?? story.title}
         figure={faster.figure ? { ...faster.figure } : undefined} fallback={!faster.guard}
         unitLine={faster.guard
           ? <>races where runners whose <Link href={LINKED_HREF} className="term-link">records are linked by name</Link> finished faster than at the other races of the same years</>
           : undefined}
         sentence={faster.guard ? undefined : <Say nugget={faster} />}
-        instrument={faster.guard ? <ShareBar segments={segments} labels="under" label={`Of ${count(v.readings)} races: ${segments.map((s) => `${s.label.toLowerCase()} ${s.display}`).join(', ')}.`} /> : undefined} />
+        instrument={faster.guard ? <ShareBar segments={segments} labels="starts" label={`Of ${count(v.readings)} races: ${segments.map((s) => `${s.label.toLowerCase()} ${s.display}`).join(', ')}.`} /> : undefined} />
 
       <Beat id="races" track="chapter-1" label="Every race" title="Every race, against the other races of its years"
         dek="Not a ranking, and not a time converter. Minus is faster; races in alphabetical order.">

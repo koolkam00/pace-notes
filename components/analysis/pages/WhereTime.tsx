@@ -5,7 +5,7 @@ import HeroSwap from '../HeroSwap.client';
 import { analysisBySlug } from '@/lib/ten-analyses';
 import { getAnalysisStart } from '@/lib/analysis-server';
 import { getNugget } from '@/lib/nuggets';
-import { hm, pct } from '@/lib/nuggets/format';
+import { hm, ms, pct } from '@/lib/nuggets/format';
 import { MARATHON_KM } from '@/lib/units';
 import { howWeKnowOf } from '@/lib/chapters';
 import { withHow } from '@/components/ui/Values';
@@ -25,22 +25,18 @@ export default function WhereTime() {
   const n = getNugget('sections.split');
   const goal = Number(n.values.goal_min);
   const initialAnswer = answers.find((a) => a.id === definition.id)!;
-  // The dek says whose gap the H1 means (critic round 4: the groups were only in the card's kicker), then the share's base.
-  const groups = `Finishes ${hm(goal)}–${hm(goal + 5)} against ${hm(goal - 5)}–${hm(goal)}.`;
-  // The share's base, as the comparison the H1 invites (critic round 5): after 20K is only about half the distance.
-  const after = `${groups} After 20K is just ${pct((MARATHON_KM - 20) / MARATHON_KM)} of the distance.`;
+  // The dek says whose gap the H1 means and how wide it is, then the share's base in plain words. The two five-minute
+  // groups are the chart's axis title.
+  const dek = `Finishes just over ${hm(goal)} were ${ms(Number(n.values.gap_s))} behind those just under it. Only ${pct((MARATHON_KM - 20) / MARATHON_KM)} of the distance is left after 20K.`;
   const parts = explorerParts({ id: 'sections', answer: initialAnswer, goal, units: 'mi', valuesId: 'wt-answer', example: true, apart: true });
   const answer = parts ? (
-    // The two groups are the dek's (right under the H1), so the card is the chart alone until a selection names its own.
     <AnswerCard values={<HeroSwap slot="values" how={HOW}>{withHow(parts.values, HOW)}</HeroSwap>}
       explore={<ExploreBeat track="chapter-1" inCard><AnalysisExplorer definition={definition} summary={summary} initialAnswer={initialAnswer} untouched="none" hero /></ExploreBeat>}>
-      <HeroSwap>{parts.chart}</HeroSwap>
+      <HeroSwap kicker={`How the gap built: finishes at ${hm(goal)}–${hm(goal + 5)} against ${hm(goal - 5)}–${hm(goal)}`}>{parts.chart}</HeroSwap>
     </AnswerCard>
   ) : null;
   return (
-    <AnalysisShell path={PATH} numbers title={n} answer={answer}
-      // The share's base: after 20K is a little over half the race, so the H1's share is read against it (the guard holds
-      // the share above it). The two groups are the card's kicker and the gap its total bar.
-      dek={n.guard ? after : groups} />
+    // The share's base (the guard holds the share above it) shows only with the finding; a fallback H1 gives the gap itself.
+    <AnalysisShell path={PATH} title={n} answer={answer} dek={n.guard ? dek : definition.title} />
   );
 }

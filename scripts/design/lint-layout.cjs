@@ -13,8 +13,11 @@
 //      answer card, a tool's night card) or a segmented button cut off at its edge or at an element that clips its
 //      overflow (a pace block's "+3" past the frame, a tile's "+4%", a next card's "improvemen", a button label running
 //      into the next button), by more than 1 px; a scroller's content and an ellipsis are exempt;
-//   9. more than one coloured heading accent (an em in an h1, h2 or h3 drawn in a colour other than its heading's) within
-//      one screen's height: orange marks the page's one reading, so H2s keep their italic in ink (round 3, October 19);
+//   9. more than one coloured heading accent (an em drawn in a colour other than its heading's) in one h1, h2 or h3: a
+//      sentence headline carries one italic signal-ink phrase (the site-ten spec 0.5). Until December 19, 2026 this
+//      check failed two accented headings within one screen's height, when only an H1's italic was orange and an H2's
+//      was ink (round 3, October 19); the site-ten review found the phrase drawn three ways, and the owner's spec
+//      decided it once: signal-ink in every sentence headline, one phrase each;
 //  10. a term link (.term-link) inside an h1: a dotted underline under display type outweighs the reading's accent; the
 //      term is linked from the unit line or the figure's key instead;
 //  11. a line crossing text inside a figure.viz: a label's leader (.leader) through another label, or the scrubber's
@@ -26,6 +29,8 @@
 //  13. text of two or more words crushed into a box narrower than 3 em, so it wraps a word or a letter to a line
 //      (October 20, 2026: the planner's course-shape labels 7 px wide at 900 px and four lines at 1024 px, which check 8
 //      passed because nothing was cut off). Tool routes are linted at 1024 px too (a tablet held sideways).
+//  14. a chart's name on /charts (.irow.is-no .irow-title) over two lines, or whose last line is one word (from 360 px;
+//      December 23, 2026: "Races peak just before round / times")
 //
 //   node scripts/design/lint-layout.cjs --routes=<comma list | @file> [--widths=195,320,390,1440] [--dir=out]
 //        [--json=<file>] [--only=1,2,3] [--max=12] [--nojs]
@@ -68,7 +73,7 @@ function inspect({ isHome }) {
     }
     return false;
   };
-  const findings = { overflow: [], tinyText: [], overlap: [], outside: [], orange: [], clipped: [], accents: [], termH1: [], crossed: [], gridX: [], crushed: [] };
+  const findings = { overflow: [], tinyText: [], overlap: [], outside: [], orange: [], clipped: [], accents: [], termH1: [], crossed: [], gridX: [], crushed: [], titles: [] };
 
   // 1. Horizontal overflow, with the elements that reach past the right edge.
   // Any overflow at all, even 1 px: a page that can move sideways under a thumb wobbles.
@@ -184,17 +189,12 @@ function inspect({ isHome }) {
     }
   }
 
-  // 9. Coloured heading accents: each heading's em whose colour differs from the heading's own, by its page position; two
-  // within one screen's height of each other fail.
-  const accented = [];
+  // 9. Coloured heading accents: each heading's ems whose colour differs from the heading's own; more than one in a
+  // heading fails (December 19, 2026: one phrase per headline, where it was one accented heading per screen).
   for (const h of document.querySelectorAll('h1, h2, h3')) {
     if (hidden(h)) continue;
-    const em = [...h.querySelectorAll('em')].find((e) => !hidden(e) && getComputedStyle(e).color !== getComputedStyle(h).color);
-    if (em) accented.push({ top: em.getBoundingClientRect().top + window.scrollY, what: describe(h) });
-  }
-  accented.sort((a, b) => a.top - b.top);
-  for (let i = 1; i < accented.length; i++) {
-    if (accented[i].top - accented[i - 1].top < vh) findings.accents.push(`${accented[i - 1].what} and ${accented[i].what}, ${Math.round(accented[i].top - accented[i - 1].top)}px apart`);
+    const ems = [...h.querySelectorAll('em')].filter((e) => !hidden(e) && getComputedStyle(e).color !== getComputedStyle(h).color);
+    if (ems.length > 1) findings.accents.push(`${describe(h)}: ${ems.length} coloured phrases`);
   }
   // 11. A leader or the needle through text in its figure: the line's box (a vertical hairline) against each visible text
   // box in the same SVG (a leader) or the same plot (the needle), its x inside the text's width and more than 2 px of
@@ -308,6 +308,21 @@ function inspect({ isHome }) {
     if (r.height < line * 1.8) continue;
     findings.crushed.push(`${describe(el)} ${Math.round(r.width)} px wide, ${Math.round(r.height / line)} lines`);
   }
+
+  // 14. A chart's name in the index of charts: at most two lines, the second never one word alone.
+  for (const el of document.querySelectorAll('.irow.is-no .irow-title')) {
+    if (hidden(el)) continue;
+    const range = document.createRange(), lines = new Map();
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) for (const m of node.textContent.matchAll(/[^\s]+/g)) {
+      range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
+      const box = range.getClientRects()[0];
+      if (box) { const top = Math.round(box.top / 4); lines.set(top, (lines.get(top) || 0) + 1); }
+    }
+    const counts = [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, n]) => n);
+    if (counts.length > 2) findings.titles.push(`"${el.textContent.trim()}" on ${counts.length} lines`);
+    else if (counts.length > 1 && counts[counts.length - 1] === 1) findings.titles.push(`"${el.textContent.trim()}" leaves one word on its last line`);
+  }
   return { findings, candidates };
 }
 
@@ -368,19 +383,20 @@ async function lintOne(browser, route, width, opts) {
     11: findings.crossed,
     12: findings.gridX,
     13: findings.crushed,
+    14: width >= 360 ? findings.titles : [],
   };
   for (const k of Object.keys(checks)) if (!opts.only.has(Number(k))) delete checks[k];
   return { route, width, checks, foreign };
 }
 
-const NAMES = { 1: 'horizontal overflow', 2: 'hit area under 44×44', 3: 'chart text under 12 px', 4: 'text overlaps text in a figure', 5: 'text outside its SVG', 6: 'console or page error', 7: 'more than one orange control on the first screen', 8: 'chart text clipped', 9: 'two coloured heading accents within one screen', 10: 'a term link inside an h1', 11: 'a leader or the needle crosses text in a figure', 12: 'gridline labels of one figure at different x', 13: 'words crushed into a box under 3 em wide' };
+const NAMES = { 1: 'horizontal overflow', 2: 'hit area under 44×44', 3: 'chart text under 12 px', 4: 'text overlaps text in a figure', 5: 'text outside its SVG', 6: 'console or page error', 7: 'more than one orange control on the first screen', 8: 'chart text clipped', 9: 'more than one coloured phrase in a heading', 10: 'a term link inside an h1', 11: 'a leader or the needle crosses text in a figure', 12: 'gridline labels of one figure at different x', 13: 'words crushed into a box under 3 em wide', 14: 'a chart title over two lines, or ending on one word' };
 
 async function main() {
   const a = args(process.argv.slice(2));
   const routes = readRoutes(a.routes);
   const widths = String(a.widths || '195,320,390,1440').split(',').map(Number).filter(Boolean);
   const dir = path.resolve(ROOT, a.dir || 'out');
-  const only = new Set(String(a.only || '1,2,3,4,5,6,7,8,9,10,11,12,13').split(',').map(Number));
+  const only = new Set(String(a.only || '1,2,3,4,5,6,7,8,9,10,11,12,13,14').split(',').map(Number));
   const max = Number(a.max || 12);
   if (!fs.existsSync(path.join(dir, 'index.html'))) throw new Error(`No export at ${dir}: run npm run build first.`);
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: ['--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=<-loopback>'] });

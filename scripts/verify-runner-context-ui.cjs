@@ -52,17 +52,22 @@ assert.doesNotMatch(mileConditions, /first 3\.11 mi|A recorded source note|examp
 assert.doesNotMatch(mileConditions, METHOD_COPY, 'No method or source copy in the conditions');
 assert.match(mileConditions, /Scheduled start: 09:00 local time/); assert.match(mileConditions, /Start-hour observation: 09:00/);
 assert.ok(mileConditions.indexOf('Scheduled start:') > mileConditions.indexOf('Hourly readings'), 'The observation times are in the hourly readings, not under the cells');
-assert.match(mileConditions, /The route climbs 328 ft and descends 197 ft\./, 'An even race has no slowest 5K: the terrain heading gives the route\'s totals');
+// December 21, 2026 (review round 1): a no-break space holds each figure to its unit (a phone broke "246 / ft").
+assert.match(mileConditions, /The route climbs 328\u00a0ft and descends 197\u00a0ft\./, 'An even race has no slowest 5K: the terrain heading gives the route\'s totals');
 const uneven = { ...race, times: RUNNER_POINTS.map((km, i) => km * 300 + (i >= 6 ? (i - 5) ** 2 * 60 : 0)) };
 // Round 4 (October 19, 2026): the heading is the route's totals for every race; "the slowest 5K climbs 98 ft" beside the
 // race's pacing read as the slowdown's cause.
 const climbing = render(RunnerConditions, { context: { ...context, terrain: { ...terrain, sections: terrain.sections.map(section => ({ ...section, net_m: 30 })) } }, metrics: runnerMetrics(uneven), units: 'mi' });
-assert.match(climbing, /The route climbs 328 ft and descends 197 ft\./); assert.doesNotMatch(climbing, /slowest 5K/, 'No heading ties the slowest 5K to its climb');
+assert.match(climbing, /The route climbs 328\u00a0ft and descends 197\u00a0ft\./); assert.doesNotMatch(climbing, /slowest 5K/, 'No heading ties the slowest 5K to its climb');
 // A route whose profile reads the water under a bridge (New York, Dubai) shows no climb, and no "not available" note.
 const wetConditions = render(RunnerConditions, { context, metrics, units: 'mi', wet: true });
 assert.match(wetConditions, /32°F near the start/); assert.doesNotMatch(wetConditions, /route climbs|Climbing|328 ft|Terrain is not available/, 'A wet profile: no climb at all');
-const falling = render(RunnerConditions, { context: { ...context, terrain: { ...terrain, sections: terrain.sections.map(section => ({ ...section, net_m: -4 })) } }, metrics, units: 'mi' });
-assert.match(falling, /−13 ft/); assert.doesNotMatch(falling, /-13 ft/, 'A descent is printed with a true minus');
+// 2026-12-24: each section gives its climbing, the figure the course page's table and the hills page print, and no net change: the
+// supplied route's net was a second number for the planner's and the course page's (Boston's first 5K −238 ft against −235).
+const falling = render(RunnerConditions, { context: { ...context, terrain: { ...terrain, sections: terrain.sections.map((section, i) => ({ ...section, gain_m: 10 + i, loss_m: 41, net_m: -40 })) } }, metrics, units: 'mi' });
+const climbRows = falling.slice(falling.indexOf('class="rc-terrain-rows"'));
+assert.deepEqual([...climbRows.matchAll(/<small>([^<]*)<\/small>/g)].map(m => m[1]), Array.from({ length: 9 }, (_, i) => `${Math.round((10 + i) / 0.3048)} ft`), 'Each section prints its climbing');
+assert.doesNotMatch(falling, /Net|131 ft|135 ft/, 'No section prints a net change, or a descent to subtract from its climb');
 const metricConditions = render(RunnerConditions, { context, metrics, units: 'km' });
 assert.match(metricConditions, /0°C near the start, 2°C warmer by 13:00\./); assert.match(metricConditions, /0 km\/h/); assert.match(metricConditions, /0 mm/); assert.match(metricConditions, /100 m/);
 assert.equal(JSON.stringify(context), original, 'Display conversions must not mutate the source context');
@@ -81,26 +86,28 @@ for (const units of ['mi', 'km']) {
   // The view leads with the race report's verdict (an even race: no sustained slowdown), the term linked.
   // November 20, 2026 (review m3): the verdict takes the one decimal of the lap list's rows, so the fixture's last
   // stretch, a second slower than the 5–20K pace over 2.195 km, reads as the 0.1% its row says (it read "held").
-  assert.match(html, /No <a [^>]*href="\/methodology#sustained-slowdown"[^>]*>sustained slowdown<\/a>: the slowest stretch after 20K, 40K–finish, ran 0\.1% off the 5–\u2060?20K pace\./);
+  // December 22, 2026 (review round 2): two short sentences, "slower than" in place of "off the pace".
+  assert.match(html.replace(/<!-- -->/g, ''), /No <a [^>]*href="\/methodology#sustained-slowdown"[^>]*>sustained slowdown<\/a>(?:<\/em>)?\. Slowest from 40K to the finish: 0\.1% slower than the pace from 5K to 20K\./);
   assert.match(html, /<span class="sr-only">40K–finish: [^<]*, \+0\.1% against the 5–20K pace<\/span>/, 'the row the verdict names says the same 0.1%');
 }
 const comparison = {
   key: 'age_gender', label: 'Women, ages 35–39', n: 201, other_n: 200, rank: 50, ties: 2, percentile: 75, median_finish: 13000,
   pace: { n: 101, from_sec: 12150, to_sec: 13050, q25: Array(9).fill(290), median: Array(9).fill(305), q75: Array(9).fill(320), late_change: { q25: 5, median: 12, q75: 20 } },
 };
-const milePeers = render(RunnerPeerComparison, { comparison, metrics, units: 'mi', edition: 'London 2020' });
+const milePeers = render(RunnerPeerComparison, { comparison, metrics, units: 'mi', where: 'in London 2020' });
 // One placement sentence, in the race report's words (whole numbers down); no rank line and no placing disclaimer.
 assert.match(milePeers, /Ahead of 75 in every 100 other finishes in this group\./); assert.doesNotMatch(milePeers, /of the 200 other/, 'No count in the placement: it would stand beside the pace group\'s different one'); assert.doesNotMatch(milePeers, /Finish \d+ of|share this time|official race placing|Slower finishes/);
 assert.match(milePeers, /<span>Behind it <b>75%<\/b><\/span><span>In front of it <b>25%<\/b><\/span>/, 'Both segments are named the same way, under the bar');
-assert.match(render(RunnerPeerComparison, { comparison: { ...comparison, key: 'all', percentile: 51.9 }, metrics, units: 'mi', edition: 'London 2020' }), /Ahead of 51 in every 100 other finishes in London 2020\./, 'Every eligible finish: the report\'s placement sentence, word for word, whole numbers down');
-assert.match(milePeers, /From 30K this race held its 5–\u2060?20K pace; the group’s median ran 12\.0% slower\./, 'The late pace as one named measure, this race then the group'); assert.doesNotMatch(milePeers, /percentage points/); assert.match(milePeers, /This race/); assert.match(milePeers, /Middle 50%/);
+assert.match(render(RunnerPeerComparison, { comparison: { ...comparison, key: 'all', percentile: 51.9 }, metrics, units: 'mi', where: 'in London 2020' }), /Ahead of 51 in every 100 other finishes in London 2020\./, 'Every eligible finish: the report\'s placement sentence, word for word, whole numbers down');
+assert.match(milePeers, /From 30K this race held its 5–\u2060?20K pace; the group’s median ran 12% slower\./, 'The late pace as one named measure, this race then the group'); assert.doesNotMatch(milePeers, /percentage points/); assert.match(milePeers, /This race/); assert.match(milePeers, /Middle 50%/);
 assert.doesNotMatch(milePeers, METHOD_COPY, 'No percentile definition or group caveat beside the peers');
 assert.match(milePeers, /8:03\/mi/); assert.match(milePeers, /8:11\/mi/);
-assert.match(render(RunnerPeerComparison, { comparison, metrics, units: 'km', edition: 'London 2020' }), /5:05\/km/);
+assert.match(render(RunnerPeerComparison, { comparison, metrics, units: 'km', where: 'in London 2020' }), /5:05\/km/);
 // November 20, 2026 (review m3): one decimal, as the race report prints the same measure (it read 14% and 9%, 2%).
-assert.equal(lateWords(13.8, 8.7), 'From 30K this race ran 13.8% slower than its 5–20K pace; the group’s median ran 8.7% slower.');
-assert.equal(lateWords(-2.04, 0.01), 'From 30K this race ran 2.0% faster than its 5–20K pace; the group’s median held its 5–20K pace.');
-const sparse = render(RunnerPeerComparison, { comparison: { ...comparison, pace: null }, metrics, units: 'mi', edition: 'London 2020' });
+// December 22, 2026 (review round 3): whole percentages, the report's and the split check's precision.
+assert.equal(lateWords(13.8, 8.7), 'From 30K this race ran 14% slower than its 5–20K pace; the group’s median ran 9% slower.');
+assert.equal(lateWords(-2.04, 0.01), 'From 30K this race ran 2% faster than its 5–20K pace; the group’s median held its 5–20K pace.');
+const sparse = render(RunnerPeerComparison, { comparison: { ...comparison, pace: null }, metrics, units: 'mi', where: 'in London 2020' });
 assert.match(sparse, /pace group is too small/); assert.doesNotMatch(sparse, /101 eligible finishes/); assert.doesNotMatch(sparse, /median ran 12%/);
 
 const paired = render(SectionComparison, { focus: { race, metrics }, reference: { race: reference, metrics: runnerMetrics(reference) }, manifest, id: 'pair' });
@@ -118,13 +125,15 @@ const copyManifest = { editions: [{ ...v2, index: 0, context: 0, city: 'Lakeside
 const source = { ...race, id: 31, key: 'f31', edition: 0 }, repeated = { ...race, id: 32, key: 'f32', edition: 1 };
 const screen = [{ city: 'Lakeside', year: 2025, duplicate_of: 2021, eligible_removed: 400, identical_nine_time_twins: 390 }];
 const contextView = copyEditions => render(RunnerContext, { races: [source, repeated], manifest: copyManifest, units: 'mi', copyEditions });
-const focusOptions = html => (html.match(/<select id="[^"]*-focus"[^>]*>([\s\S]*?)<\/select>/)?.[1].match(/<option /g) || []).length;
+// December 23, 2026 (review round 4): the finishes stand on a strip, a button per race, in place of the "Focus race" select; one race has no strip.
+const stripOf = html => html.match(/<div class="rc-strip-row[^"]*"[\s\S]*?<\/div>/)?.[0] ?? '';
+const focusOptions = html => (stripOf(html).match(/<button /g) || []).length;
 const without = contextView([]), withCopy = contextView(screen);
-assert.equal(focusOptions(without), 2); assert.match(without, /<option value="f32" selected="">Lakeside 2025/); assert.match(without, /class="rc-multi"/);
+assert.equal(focusOptions(without), 2); assert.match(stripOf(without), /aria-pressed="true" aria-label="Lakeside 2025/); assert.match(without, /class="rc-multi"/);
 assert.equal(without, render(RunnerContext, { races: [source, repeated], manifest: copyManifest, units: 'mi' }), 'An empty screen leaves the view as it was');
-assert.equal(focusOptions(withCopy), 1, 'One focus option');
-assert.equal((withCopy.match(/<option /g) || []).length, 1, 'No other race to compare with');
-assert.match(withCopy, /<option value="f31" selected="">Lakeside 2021/);
+assert.equal(focusOptions(withCopy), 0, 'One race left: no strip');
+assert.equal((withCopy.match(/<option /g) || []).length, 0, 'No other race to compare with');
+assert.match(withCopy, /class="rc-hero-race">Lakeside 2021/);
 assert.doesNotMatch(withCopy, /2025|record 32|rc-multi/, 'The copy appears nowhere in the view');
 assert.equal((withCopy.match(/split check/g) || []).length, 0, 'No split-check link in the view: the race report\'s share sheet has it');
 assert.equal(render(RunnerContext, { races: [repeated], manifest: copyManifest, units: 'mi', copyEditions: screen }), '', 'A selection of copies alone has no context view');

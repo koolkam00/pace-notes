@@ -6,12 +6,12 @@ import { usePathname } from 'next/navigation';
 const WPM = 238;
 const FIGURE_S = 12;
 
-type Page = { marker?: string; short?: string; ticks: number[] };
+type Page = { short?: string; ticks: number[] };
 
 /**
  * The reading bar (the redesign spec, sections 2.4 and 3.5), mounted by SiteHeader under its row: on a page whose root
  * carries data-reading (lib/chapters.ts readingAttrs), it takes the header's place while the header is away (scrolling
- * down, under 1180 px). Left, the chapter's marker and the page's short title; right, the minutes left; along the bottom
+ * down, under 1000 px). Left, the page's short title; right, the minutes left; along the bottom
  * a 2 px line, ink up to the reading position, a signal dot at it and a tick at every beat ([data-beat]) start.
  *
  * Minutes left: the words of the beats still below the screen ÷ 238 (Values tables left out), plus 12 s for each figure
@@ -62,7 +62,7 @@ export default function ReadingBar() {
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
     const remeasure = () => { if (!live) return; beats = count(); setPage((was) => (was ? { ...was, ticks: ticksOf() } : was)); onScroll(); };
-    setPage({ marker: root.dataset.marker, short: root.dataset.short, ticks: ticksOf() });
+    setPage({ short: root.dataset.short, ticks: ticksOf() });
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', remeasure);
@@ -83,7 +83,7 @@ export default function ReadingBar() {
   return (
     <div ref={bar} className="reading-bar" aria-hidden="true">
       <div className="container reading-bar-row">
-        <span className="reading-bar-place">{page.marker ? <span className="marker-badge">{page.marker}</span> : null}<span className="reading-bar-short">{page.short}</span></span>
+        <span className="reading-bar-place"><span className="reading-bar-short">{page.short}</span></span>
         <span ref={left} className="reading-bar-left" />
       </div>
       <span className="reading-bar-line">

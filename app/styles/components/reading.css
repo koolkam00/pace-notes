@@ -2,35 +2,42 @@
    Spec section 3.5: crumbs, H1, the question dek, a hairline, the figure, its unit line, the sentence, a small instrument
    (at most 120 px) and an optional foot. From 900 px the figure sits beside the sentence (5/12 and 7/12). */
 
-/* ---------- Big number: the reading figure, Bricolage 660 at every size, proportional, never wrapping ---------- */
+/* ---------- Big number: the reading figure, Bricolage 660 at every size, tabular lining figures (one "1" on the site: the
+   proportional face has another, without its foot; December 23, 2026), never wrapping ---------- */
 .big-number {
   display: inline-flex; align-items: baseline; gap: .04em;
-  font-family: var(--figure); font-weight: 660; font-variant-numeric: proportional-nums; font-feature-settings: normal;
+  font-family: var(--figure); font-weight: 660; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: normal;
   line-height: .86; letter-spacing: -.035em; white-space: nowrap; color: var(--ink);
 }
 .big-number.is-xl { font-size: var(--t-figure-xl); }
 .big-number.is-l { font-size: var(--t-figure-l); line-height: .9; letter-spacing: -.03em; }
 .big-number.is-m { font-size: var(--t-figure-m); line-height: .95; letter-spacing: -.025em; }
 .big-number.is-s { font-size: var(--t-figure-s); line-height: 1; letter-spacing: -.02em; }
-/* A suffix never drops under 12 px, so "1.73×" or "20 min" in a small figure still reads as one. */
-.big-number-unit { font-family: var(--sans); font-size: max(.36em, 12px); font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
-.big-number-unit.is-words { font-family: var(--figure); font-size: max(.5em, 12px); font-weight: inherit; letter-spacing: -.02em; color: inherit; }
-.big-number.is-night .big-number-unit.is-words { color: inherit; }
+/* One rule for a figure's unit, on every page and in every readout (December 22, 2026: the site had five sizes and two
+   greys for "%"). A sign (%, ×, °F) is part of the figure: half its size, its own face, weight and ink. A word (ft, min,
+   "slower") is Inter 500 at 1 rem in the second ink, 8 px on. Neither goes under 16 px. */
+.big-number-unit { font-size: max(.5em, 1rem); font-weight: inherit; letter-spacing: -.02em; color: inherit; }
+.big-number-unit.is-sign { margin-left: .04em; }
+.big-number-unit.is-word { margin-left: 8px; font-family: var(--sans); font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
+.big-number-unit.is-word.is-spaced { margin-left: 4px; }
+/* A readout's space is set at its 40 px, so it is the whole 8 px. */
+.readout-value .big-number-unit.is-word.is-spaced { margin-left: 0; }
 .big-number.is-signal { color: var(--signal); }
 .big-number.is-quiet { color: var(--ink-3); }
 .big-number.is-night { color: var(--night-ink); }
-.big-number.is-night .big-number-unit { color: var(--night-ink-3); }
+.big-number.is-night .big-number-unit.is-word { color: var(--night-ink-2); }
 
 /* ---------- The Reading ---------- */
 .reading { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: var(--s-5); }
-/* The crumbs (ChapterCrumbs in components/ui/ChapterHeader.tsx), one treatment on every page in the race: the marker,
-   the chapter and, from 600 px, the place. They wrap between their parts, never inside "Chapter 06" or "Page 1 of 2",
+/* The crumbs (ChapterCrumbs in components/ui/ChapterHeader.tsx), one treatment on every page in the race:
+   the chapter and, from 600 px, the place. They wrap between their parts, never inside "Chapter 6" or "Page 1 of 2",
    and the chapter's own lines are balanced, so no line is one orphan word. The place's "·" is drawn in the 10 px gap
    before it, outside its box: where the place starts a line the dot falls past the left edge and is clipped, so no line
    opens on it (the 3 px of padding, taken back by the margin, keeps focus rings inside the clip). */
 .reading-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 44px; margin: 0 -3px var(--s-2); padding-inline: 3px; overflow: hidden; }
+/* On a phone the H1 begins 12 px under the line's text (layout.css: the two offsets of a page's top). */
+@media (max-width: 899.98px) { .reading-crumbs { margin-bottom: -2px; } }
 .reading-crumbs > * { min-width: 0; }
-.reading-crumbs > .marker-badge { flex: none; }
 .reading-crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
 .reading-crumbs a:hover { color: var(--ink); text-decoration: none; }
 /* A crumb link is as tall as the row, so a row that clips on every side cut the top and bottom off the link's focus
@@ -40,7 +47,7 @@
 .reading-crumbs a:focus-visible { outline-offset: 1px; }
 .reading-crumbs .crumb-text { text-wrap: balance; }
 .reading-crumbs .crumb-number { white-space: nowrap; }
-/* Where the chapter must wrap (a phone at 200% zoom), it breaks after "Chapter 06 ·", and its name stays whole. */
+/* Where the chapter must wrap (a phone at 200% zoom), it breaks after "Chapter 6 ·", and its name stays whole. */
 .reading-crumbs .crumb-title { display: inline-block; }
 .reading-crumbs .crumb-place { position: relative; white-space: nowrap; }
 .reading-crumbs .crumb-place::before { content: "·"; position: absolute; right: calc(100% + 5px); top: 50%; transform: translate(50%, -50%); }
@@ -48,11 +55,15 @@
 @media (max-width: 599.98px) { .reading-crumbs .crumb-place { display: none; } }
 .reading-title { margin: 0; max-width: 18ch; }
 .reading-title.t-title { max-width: 22ch; }
-.reading-dek { margin: var(--s-4) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+.reading-dek { margin: var(--title-gap) 0 0; max-width: var(--measure); font-size: var(--t-body); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
 .reading-rule { height: 1px; margin: var(--s-6) 0 var(--s-5); border: 0; background: var(--rule); }
+/* No hairline over a full-width plot: its axis title stands 24 px under the dek (December 23, 2026). */
+.reading.is-unruled .reading-head { margin-bottom: var(--s-5); }
+.reading.is-unruled .reading-head + * { margin-top: 0; }
 .reading-figure { display: grid; justify-items: start; gap: var(--s-2); }
 .reading-figure .big-number { margin-left: -.04em; }
 .reading-unit-line { margin: 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.reading-unit-line .unit-more { display: block; margin-top: var(--s-2); }
 .reading-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin-top: var(--s-5); }
 .reading-sentence { margin: 0; max-width: 34rem; }
 .reading-instrument { max-width: 34rem; max-height: 120px; overflow: visible; }
@@ -86,7 +97,7 @@
   .reading-figure { grid-column: 1 / span 5; align-self: start; }
   .reading-main { grid-column: 6 / -1; margin-top: 0; align-content: start; }
   .reading.is-stacked .reading-figure, .reading.is-stacked .reading-main { grid-column: 1 / -1; }
-  .reading.is-stacked .reading-main { margin-top: var(--s-5); }
+  .reading.is-stacked:not(.is-unruled) .reading-main { margin-top: var(--s-5); }
   /* What the figure counts, at body size under a 144 px figure. */
   .reading-unit-line { font-size: var(--t-body); line-height: 1.5; max-width: 34rem; }
 }

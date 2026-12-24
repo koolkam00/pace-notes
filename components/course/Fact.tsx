@@ -37,31 +37,37 @@ export function Said({ nugget }: { nugget: Nugget }) {
   return <UnitsText mi={joinRanges(text.mi)} km={joinRanges(text.km)} />;
 }
 
+/** A name whose hyphen never breaks across lines ("Lévis-Québec"): a word joiner follows it. */
+export const keptHyphens = (text: string) => text.replace(/(\p{L})-(?=\p{L})/gu, '$1-\u2060');
+
 /**
  * A course section (the redesign spec, section 4.3, cut under section 00): one finding as its H2, one chart, nothing
  * boxed. Marked for section_viewed with its generic id, and a beat for the reading bar.
  */
-export function CourseSection({ id, track, beat, title, className = '', children }: {
+export function CourseSection({ id, track, beat, title, className = '', children, after }: {
   id: string; track?: TrackedSection; beat: string; title: ReactNode; className?: string; children?: ReactNode;
+  /** A second finding under the same tab: a row of its own in the section's two columns (`.course-second`). */
+  after?: ReactNode;
 }) {
   return (
     <section id={id} tabIndex={-1} className={`course-beat ${className}`.trim()} aria-labelledby={`${id}-title`} data-beat={beat} {...(track ? { 'data-track-section': track } : {})}>
       <h2 id={`${id}-title`} className="course-h2">{title}</h2>
       {children ? <div className="course-beat-body">{children}</div> : null}
+      {after}
     </section>
   );
 }
 
 /**
  * A course table in its sideways-scrolling wrapper: a named region that takes keyboard focus, so it can be scrolled
- * without a mouse, labelled by the table's own caption (a small heading, or for a table that is its section's chart,
+ * without a mouse, labelled by the table's own caption (a serif heading, or for a table that is its section's chart,
  * spoken only).
  */
 export function CourseTable({ id, caption, captionHidden = false, className = '', children }: { id: string; caption: ReactNode; captionHidden?: boolean; className?: string; children: ReactNode }) {
   return (
     <div className="tool-table-wrap course-table-wrap" role="region" aria-labelledby={id} tabIndex={0}>
       <table className={`tool-table course-table ${className}`.trim()}>
-        <caption id={id} className={captionHidden ? 'sr-only' : undefined}>{caption}</caption>
+        <caption id={id} className={captionHidden ? 'sr-only' : undefined}>{captionHidden ? caption : <h3 className="course-table-title">{caption}</h3>}</caption>
         {children}
       </table>
     </div>

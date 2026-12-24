@@ -17,7 +17,6 @@
    2026); the key beside it wraps instead. */
 .guess-readout-value { font-family: var(--sans); font-size: var(--t-readout); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
 .guess-readout-value small { margin-left: 4px; font-size: .5em; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
-.guess-readout-value small.is-pct { margin-left: 0; }
 
 /* The slider: a 2 px track, the guessed part in ink, a 30 px thumb with a 44 px hit area. */
 .guess input[type='range'].guess-range {
@@ -54,7 +53,7 @@
 .guess:not(.is-revealed) .guess-ruler { cursor: grab; }
 
 /* The marks: a ruler, or 100 dots. On the ruler, You labels the top row and the truth the row under it, both
-   directly above their marks; a comparison is a small filled dot named in the key below. */
+   directly above their marks; a comparison is a small filled dot named on the row under the scale's labels, from its own mark. */
 .guess-marks { position: relative; }
 .guess-ruler { position: relative; height: 76px; margin: 0 8px; }
 .guess-ruler-line { position: absolute; left: 0; right: 0; top: 48px; height: 1px; background: var(--rule-strong); }
@@ -67,25 +66,23 @@
 .guess-mark-label { position: absolute; transform: translateX(-50%); font-family: var(--sans); font-size: var(--t-direct); font-weight: 600; line-height: 16px; white-space: nowrap; color: var(--ink); }
 .guess-mark-label.is-you { top: 0; }
 .guess-mark-label.is-truth { top: 18px; color: var(--signal-ink); }
+.guess-mark-label.is-compare { top: 82px; font-weight: 500; color: var(--ink-2); }
+.guess-mark-label.is-compare.is-right { transform: translateX(-5px); }
+.guess-mark-label.is-compare.is-left { transform: translateX(calc(-100% + 5px)); }
+@supports selector(:has(a)) { .guess-ruler:has(.is-compare) { height: 100px; } }
+/* At 200% zoom a comparison's words take two lines at the end of the scale they would run past. */
+@media (max-width: 299.98px) { .guess-mark-label.is-compare { width: min-content; min-width: 6rem; white-space: normal; } .guess-mark-label.is-compare.is-right { transform: translateX(-50%); } }
 .guess-mark-label.at-start { transform: translateX(-6px); }
 .guess-mark-label.at-end { transform: translateX(calc(-100% + 6px)); }
-.guess-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 8px 0; font-size: var(--t-label); font-weight: 500; line-height: 1.3; color: var(--ink-2); }
-.guess-key span { display: inline-flex; align-items: center; gap: 6px; }
-.guess-key i { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); }
 
 /* A comparison's 100 beside the guess's (dots with a compare): two grids side by side where both fit 120 px (from a
    252 px column, so a 320 px phone keeps them on one screen with dots of about 11 px), else one under the other (200%
    zoom), each named under it; the comparison's lit dots in ink, so the truth stays the one orange, and the key shows
    both tones for the one meaning. */
 .guess-dots-set { display: grid; grid-template-columns: minmax(0, 300px); gap: var(--s-4) var(--s-5); }
-.guess-dots-set.has-compare { grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); column-gap: var(--s-3); max-width: calc(600px + var(--s-5)); }
+.guess-dots-set.has-compare { grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); column-gap: var(--s-3); }
 @media (min-width: 600px) { .guess-dots-set.has-compare { column-gap: var(--s-5); } }
-/* Beside two grids the readout and its slider end where the second grid ends (the set's own cap), not at a wide
-   column's edge, so the guess's number sits over the grids it moves (round 4 review, October 30, 2026: at 1440 px the
-   "30 of 100" stood 200 px right of the men's grid). Without :has() they keep the column's width, which loses nothing. */
-@supports selector(:has(*)) {
-  .guess:has(.guess-dots-set.has-compare) > .guess-question + div:not(.guess-marks) { max-width: calc(600px + var(--s-5)); }
-}
+/* Two grids, their readout and its slider take the block's whole width, so all end at one right edge (December 22, 2026). */
 /* Packed at the top, so two grids side by side keep the same row spacing when one name takes two lines. */
 .guess-dots-fig { display: grid; align-content: start; gap: 6px; min-width: 0; margin: 0; }
 .guess-dots-name { margin: 0; font-size: var(--t-label); font-weight: 600; line-height: 1.3; color: var(--ink-2); }
@@ -95,7 +92,9 @@
 @container guess-grid (max-width: 149.98px) { .guess-dots-name-head { display: block; } }
 .guess-dots-name b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
 .guess.is-revealed .guess-dots-name.is-truth b { color: var(--signal-ink); }
-.guess-dots-set.has-compare .guess-dots { gap: clamp(3px, 1.2vw, 8px); }
+.guess-dots-set.has-compare .guess-dots { max-width: none; gap: clamp(3px, 1.2vw, 8px); }
+/* On a wide screen each hundred is five rows of twenty, so the pair keeps the full width without filling the window. */
+@media (min-width: 900px) { .guess-dots-set.has-compare .guess-dots { grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 6px; } }
 .guess-dot.is-compare { border-color: var(--mark-lit); background: var(--mark-lit); }
 .guess-after { display: grid; gap: var(--s-2); }
 .guess-after > p { margin: 0; }
@@ -128,8 +127,8 @@
 
 /* Asking: the marks show only the guess. Revealed: the truth and the comparison arrive. */
 .guess:not(.is-revealed) .guess-mark.is-truth, .guess:not(.is-revealed) .guess-mark.is-compare { opacity: 0; transform: scale(.6); }
-.guess:not(.is-revealed) .guess-mark-label.is-truth, .guess:not(.is-revealed) .guess-key { opacity: 0; }
-.guess-mark-label, .guess-key { transition: opacity var(--d-reveal) var(--ease-out); }
+.guess:not(.is-revealed) .guess-mark-label.is-truth, .guess:not(.is-revealed) .guess-mark-label.is-compare { opacity: 0; }
+.guess-mark-label { transition: opacity var(--d-reveal) var(--ease-out); }
 .guess.is-revealed.is-skipped .guess-mark.is-you, .guess.is-revealed.is-skipped .guess-mark-label.is-you { display: none; }
 
 .guess-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); }

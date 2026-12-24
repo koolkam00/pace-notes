@@ -1,7 +1,6 @@
 import Arrow from './ui/Arrow';
 import { joinRanges } from '@/components/ui/keepTogether';
 import ReadingFigure from './ui/ReadingFigure';
-import MarkerBadge from './ui/MarkerBadge';
 import ChapterLink from './ChapterLink';
 import { DistanceTag } from './tools/DistanceTag';
 import { UnitLink as Link } from './UnitsProvider';
@@ -9,7 +8,7 @@ import { CHAPTERS, chapterHref, chapterNumber, type ChapterReading, type Next } 
 
 /**
  * The next card (the redesign spec, section 2.6): one night card that is one link to the next page. Its kicker says
- * where it goes ("Next in this chapter", or the next chapter's marker and "Next chapter · its title"), then the page's title, its
+ * where it goes ("Next in this chapter", or "Next chapter · its title"), then the page's title, its
  * reading when the page has one, and the go button. When the next page opens a new chapter, the reading is that
  * chapter's lead and key, so every chapter is announced by its headline number. States: hover (the go button moves 4 px
  * on), focus-visible (the card's ring), pressed.
@@ -28,7 +27,7 @@ export default function NextCard({ next, reading }: { next: Next; reading?: Chap
     <ChapterLink href={page.href} className="next-card night" {...half}>
       <span className="next-card-kicker t-kicker">
         {opensChapter
-          ? <><MarkerBadge marker={chapter.marker} /><span>Next chapter · {chapter.title}<span className="sr-only"> (chapter {chapterNumber(chapter)})</span></span></>
+          ? <span>Next chapter · {chapter.title}<span className="sr-only"> (chapter {chapterNumber(chapter)})</span></span>
           : 'Next in this chapter'}
       </span>
       <span className="next-card-title">{unbroken(page.title)}</span>
@@ -57,7 +56,7 @@ export function FinishCard() {
       <p className="finish-card-links">
         {/* Short enough for one line at 390 px (critic round 4: "· The field" left "field" alone on a line). */}
         <Link href={chapterHref(first)} className="finish-card-link">Back to the gun · Chapter {chapterNumber(first)} <Arrow /></Link>
-        <Link href="/runners" className="finish-card-link">Analyze a past race <Arrow /></Link>
+        <Link href="/runners" className="finish-card-link">Find a runner <Arrow /></Link>
       </p>
     </div>
   );
