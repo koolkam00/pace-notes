@@ -180,6 +180,16 @@ export const CONTENT_DATES: Readonly<Record<string, string>> = {
   '/half/races': '2026-11-20',
 };
 
+/**
+ * The merge day of the site-wide redesign (#110; the owner, December 24, 2026: "yes merge it and make it live"). Found by
+ * comparing the built visible text of every sitemap page with main's build (8ee2a493) on that day, not from memory: all
+ * 223 pages change, and /tools/compare is new. No page's lastmod is earlier than this day, except the pages in
+ * REDESIGN_UNCHANGED, where only the navigation line above the title changed. Dates above and below stay as the record
+ * of earlier merges; a later merge sets a later date where they are.
+ */
+export const REDESIGN_MERGED = '2026-12-24';
+const REDESIGN_UNCHANGED: readonly string[] = ['/tools/qualifying/chicago', '/tools/qualifying/london'];
+
 export type SitemapEntry = { path: string; lastmod?: string };
 
 /** The course pages (/courses/<slug>) were rewritten on this date; their lastmod is the later of it and their data's. */
@@ -312,12 +322,12 @@ const ANALYSIS_SOURCES: Record<AnalysisId, DataSource[]> = {
   ambition: ['personalized'], gains: ['personalized'], age: ['personalized'],
 };
 
-/** Every date a sitemap lastmod may take: the data as_of dates, the course pack's date, CONTENT_DATES, COURSE_PAGES_WRITTEN and the registered extra pages' dates. */
+/** Every date a sitemap lastmod may take: the data as_of dates, the course pack's date, CONTENT_DATES, REDESIGN_MERGED, COURSE_PAGES_WRITTEN and the registered extra pages' dates. */
 export function allSourceDates(): string[] {
   const sources: DataSource[] = ['insights', 'study', 'weather', 'personalized', 'fastStart', 'allFinisher', 'qualifying', 'charts', ...(halfManifest() ? ['half' as const] : [])];
   const extras = EXTRA_SITEMAP_PAGES.map(page => typeof page.lastmod === 'function' ? page.lastmod() : page.lastmod);
   const coursePack = extensionForQuestion('s3_course_breaks');
-  return [...new Set([...sources.map(dataDate), coursePack ? day(coursePack.asOf) : undefined, ...Object.values(CONTENT_DATES), COURSE_PAGES_WRITTEN, RESULTS_PAGES_WRITTEN, ...(halfManifest() ? [HALF_TEXT_WRITTEN, ...Object.values(HALF_TEXT_REWRITTEN)] : []), ...extras].filter((date): date is string => !!date))].sort();
+  return [...new Set([...sources.map(dataDate), coursePack ? day(coursePack.asOf) : undefined, ...Object.values(CONTENT_DATES), REDESIGN_MERGED, COURSE_PAGES_WRITTEN, RESULTS_PAGES_WRITTEN, ...(halfManifest() ? [HALF_TEXT_WRITTEN, ...Object.values(HALF_TEXT_REWRITTEN)] : []), ...extras].filter((date): date is string => !!date))].sort();
 }
 
 // ---------- Sitemap ----------
@@ -397,5 +407,5 @@ export function sitemapEntries(): SitemapEntry[] {
     seen.add(path);
     if (canonicalPathFor(path) !== path) throw new Error(`Sitemap paths must be indexable and their own canonical: ${path}`);
   }
-  return entries;
+  return entries.map((entry) => REDESIGN_UNCHANGED.includes(entry.path) ? entry : { ...entry, lastmod: latest(entry.lastmod, REDESIGN_MERGED) });
 }
