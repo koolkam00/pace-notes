@@ -345,6 +345,9 @@ module.exports = function stories({ json, eq, ok, core }) {
     const big = types.courses.filter((c) => c.finishes >= 10000 && c.editions >= 3).map((c) => c.shares[even]);
     eq([n.values.low, n.values.high], [Math.min(...big), Math.max(...big)], 'courses.steady recounts the range');
     eq(n.guard, big.length >= 2 && Math.max(...big) >= 1.5 * Math.min(...big), 'courses.steady: guard');
+    // 2026-12-23: the type by its name; "even-paced" is the charts' within-3% measure, with other shares for the same cities.
+    if (n.guard) eq(n.headline, `${types.archetypes[even].name}s made up *${pct(Math.min(...big))} to ${pct(Math.max(...big))}* of finishes, by course.`, 'courses.steady names the type and its recounted range');
+    ok(!/even-paced/i.test(shown(n)), 'courses.steady never says "even-paced"');
   };
 
   R['weather.pairs'] = (n) => {

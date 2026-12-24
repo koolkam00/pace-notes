@@ -3,10 +3,11 @@ import { readInsight } from '@/lib/insights-server';
 import { STORIES } from '@/lib/stories';
 import { getNugget, plain, sentenceOf } from '@/lib/nuggets';
 import { evenestType, sectionName } from '@/lib/nuggets/stories';
-import { count, matLabel, pct } from '@/lib/nuggets/format';
+import { count, countWord, matLabel, pct } from '@/lib/nuggets/format';
 import DotStrip from '@/components/viz/DotStrip';
 import Ruler from '@/components/viz/Ruler';
 import Values from '@/components/ui/Values';
+import { UnitLink as Link } from '@/components/UnitsProvider';
 import NameThatCourse, { type Round } from '../NameThatCourse.client';
 import Fingerprints from '../charts/Fingerprints';
 import { Beat, Moved, Say, StoryHero, StoryPage } from '../StoryPage';
@@ -99,7 +100,8 @@ export default function CoursesBody() {
         </Beat>
       ) : null}
 
-      <Beat id="steadiness" track="chapter-3" label="How steady" title={steady} aliases={['matched', 'hills']}>
+      <Beat id="steadiness" track="chapter-3" label="How steady" title={steady} aliases={['matched', 'hills']}
+        dek={<>The most even of the <Link href="/stories/pacing-types" className="term-link">{countWord(types.archetypes.length)} pacing types</Link>.</>}>
         <DotStrip items={big.map((c) => ({ id: c.city, label: c.city, value: c.shares[even], display: pct(c.shares[even]), detail: count(c.finishes) }))}
           domain={[sLo, sHi]} ticks={Array.from({ length: Math.round((sHi - sLo) * 10) + 1 }, (_, i) => sLo + i / 10).map((v) => ({ value: v, label: pct(v) }))}
           readoutKey="Finishes" mdScale={1.4}
