@@ -189,8 +189,9 @@
 /* A tick centred at the reference width turns at the plot's edge below it rather than hiding (Tick `turn`, labels.ts). */
 @container (max-width: 287.98px) { .viz-frame .tick.turn-start { text-anchor: start; } .viz-frame .tick.turn-end { text-anchor: end; } }
 @container (max-width: 239.98px) { .viz-frame .w240 { display: none; } }
-/* What stands in for a w240 label where that one does not fit. */
+/* What stands in for a w240 (or w288) label where that one does not fit. */
 @container (min-width: 240px) { .viz-frame .to-240 { display: none; } }
+@container (min-width: 288px) { .viz-frame .to-288 { display: none; } }
 @container (max-width: 199.98px) { .viz-frame .w200 { display: none; } }
 @container (max-width: 159.98px) { .viz-frame .w160 { display: none; } }
 
