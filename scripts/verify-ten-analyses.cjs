@@ -119,19 +119,39 @@ for (const definition of TEN_ANALYSES.filter(item => item.id !== 'opening')) {
   const { wholeParts } = require('../lib/whole-parts.ts');
   const { getCityData } = require('../lib/analysis-server.ts');
   const { buildGuide } = require('../lib/personalized.ts');
-  const { AGE_OPTIONS } = require('../lib/personalized-catalog.ts');
+  const { AGE_OPTIONS, GOAL_PRESETS } = require('../lib/personalized-catalog.ts');
   assert.deepEqual([wholeParts([1.4, 1.4, 1.4]), wholeParts([1.6, 1.6, 1.6]), wholeParts([-1.4, -1.4, 5.1]), wholeParts([2, 3])], [[2, 1, 1], [1, 2, 2], [-2, -1, 5], [2, 3]], 'the parts take the total by largest remainder');
   const read = (text) => { const m = /^([+−]?)(\d+):(\d\d)$/.exec(text); assert.ok(m, `a duration: ${text}`); return (m[1] === '−' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])); };
+  // 2026-12-24: a waterfall of three steps or fewer draws every step's value and its total (Prague near 5:00 dropped the
+  // first 10K's −0:50, so the values on its bars missed the total over the last), at every plot width from 288 px.
+  let bare = 0;
+  const drawn = (chart, name) => {
+    const { steps, total } = chart.props;
+    assert.ok(steps.length <= 3, `${name}: a short waterfall`);
+    const html = renderToStaticMarkup(chart);
+    const said = [...html.matchAll(/<g(?: class="([^"]*)")?><text class="viz-label[^"]*"[^>]*>([^<]*)<\/text>/g)].map((m) => ({ hides: Number((/\bw(\d+)\b/.exec(m[1] || '') || [])[1] || 0), text: m[2] }));
+    const named = steps.map((s) => `${s.label} ${s.display}`), values = steps.map((s) => s.display), sorted = (list) => [...list].sort();
+    const texts = sorted(said.map((l) => l.text)), full = sorted([...named, total.display]), short = sorted([...values, total.display]);
+    assert.ok([full, short].some((want) => JSON.stringify(want) === JSON.stringify(texts)), `${name}: every part's value and the total are drawn (${texts.join(', ')})`);
+    for (const l of said) assert.ok(l.hides <= 288, `${name}: "${l.text}" shows on a phone`);
+    if (JSON.stringify(short) === JSON.stringify(texts)) bare += 1;
+  };
   const add = (id, answer, goal, name) => {
     const { chart, values } = explorerParts({ id, answer, goal, units: 'mi', valuesId: 'v' });
     const parts = chart.props.steps.map((s) => s.display), total = chart.props.total.display, rows = values.props.rows.map((r) => r[1]);
     assert.equal(parts.reduce((sum, p) => sum + read(p), 0), read(total), `${name}: ${parts.join(' + ')} = ${total}`);
     assert.deepEqual(rows, id === 'sections' ? [...parts, total] : parts, `${name}: the table prints the chart's parts`);
+    if (id === 'gains') drawn(chart, name);
+    else {
+      // The longer one draws the two numbers its headline is about: the section that added most, and the gap.
+      const texts = [...renderToStaticMarkup(chart).matchAll(/viz-label[^>]*>([^<]*)</g)].map((m) => m[1]), most = chart.props.steps.reduce((a, b) => (b.value > a.value ? b : a));
+      for (const want of [`${most.label} ${most.display}`, total]) assert.ok(texts.includes(want), `${name}: "${want}" is drawn (${texts.join(', ')})`);
+    }
     chart.props.steps.forEach((s, i) => assert.ok(Math.abs(read(parts[i]) - s.value) < 1.5, `${name}: ${s.label} is its own time to the second`));
     return parts.concat(total);
   };
   let sums = 0;
-  for (const { city } of summary.cities) for (const age of city === 'All courses' ? AGE_OPTIONS : ['all']) for (const goal of [180, 210, 240, 270, 300]) {
+  for (const { city } of summary.cities) for (const age of city === 'All courses' ? AGE_OPTIONS : ['all']) for (const goal of GOAL_PRESETS) {
     const guide = buildGuide(getCityData(city), summary, { ...EXAMPLE_PROFILE, city, goal, age });
     for (const id of ['gains', 'sections']) {
       const answer = guide.find((item) => item.id === id);
@@ -139,6 +159,14 @@ for (const definition of TEN_ANALYSES.filter(item => item.id !== 'opening')) {
     }
   }
   assert.ok(sums > 100, `the sums are checked (${sums})`);
+  assert.ok(bare > 0, 'some selections have a part that lost time beside a taller bar');
+  // A part that lost time in any place, and a total that did.
+  const Waterfall = require('../components/viz/Waterfall.tsx').default;
+  const signed = (s) => `${s < 0 ? '−' : ''}${Math.floor(Math.abs(s) / 60)}:${String(Math.abs(s) % 60).padStart(2, '0')}`;
+  for (const parts of [[-50, 435, 518], [-76, 400, 500], [300, -76, 500], [300, 500, -50], [-50, -60, 400], [-400, -300, 90], [-50, -60, -70], [-50, 600], [0, 435, 518]]) {
+    const labels = ['0–10K', '10–30K', '30K–finish'], sum = parts.reduce((a, b) => a + b, 0);
+    drawn(React.createElement(Waterfall, { steps: parts.map((value, i) => ({ id: String(i), label: labels[i], value, display: signed(value) })), total: { label: 'In all', display: signed(sum) }, label: 'x' }), `parts ${parts.join(', ')}`);
+  }
   // The page's own answer prints the example's parts as the explorer does.
   const html = renderToStaticMarkup(React.createElement(require('../components/UnitsProvider.tsx').default, null, React.createElement(require('../components/analysis/pages/FindingImprovement.tsx').default)));
   for (const time of add('gains', answers.find((item) => item.id === 'gains'), 240, 'the example')) assert.ok(html.includes(`>${time}<`), `finding-improvement: the answer prints ${time}`);
