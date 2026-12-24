@@ -61,7 +61,7 @@ def women_median_matches_older_men(c):
     return dict(
         values=values,
         plot=dict(form='strip', called='Edition', groups=groups,
-                  x=dict(min=-900, max=1500, fmt='dmins', ticks=[0, 600, 1200], title="Ahead of the women's 30–34 median"),
+                  x=dict(min=-900, max=1500, fmt='dmins', ticks=[0, 600, 1200], title="Ahead of the women's 30–34 median", head='Men ahead by'),
                   refs=[dict(axis='x', value=0, tone='ink')],
                   notes=[dict(x=0, row=0, text='all {v} ahead', value=int(eds), fmt='int', tone='signal', dx=-10, anchor='end')]),
         cohort_n=int(base.sum()), editions_n=int(eds), weighting='editions-equal',

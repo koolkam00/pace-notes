@@ -395,7 +395,7 @@ def second_20k_quicker_by_city(c):
         values=dict(top_city=top['city'], top=top['v'], second=pts[1]['v'], ny=ny['v'], ratio=sh(top['v'] / ny['v']), lowest_city=pts[-1]['city'], cities=len(pts),
                     n_min=min(p['total'] for p in pts)),
         plot=dict(form='strip', called='Race', groups=[dict(label='Races', dots=dots)],
-                  x=dict(min=0, max=0.2, fmt='share', ticks=[0, 0.05, 0.1, 0.15, 0.2], title='Finishes with a quicker 20–40K than 0–20K'), r=9),
+                  x=dict(min=0, max=0.2, fmt='share', ticks=[0, 0.05, 0.1, 0.15, 0.2], title='Finishes with a quicker 20–40K than 0–20K', head='Share of finishes'), r=9),
         cohort_n=n, editions_n=len(used), weighting='editions-equal',
         method=(f'Finishes in start-screened editions of the {len(pts)} races with three or more screened editions of {MIN_CELL}+ finishes ({finishes(n)}, {len(used)} editions): '
                 'per edition, the share whose 20–40K took less time than their 0–20K; each race\'s mean over its editions.'),

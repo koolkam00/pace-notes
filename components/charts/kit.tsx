@@ -161,7 +161,7 @@ export function Notes({ notes, px, ctx, avoid, rules, card }: {
   notes?: Note[]; px: (n: Note) => [number, number] | null; ctx: Ctx;
   /** The heights of the horizontal lines behind the notes, on a chart's page: no note sits on one (clearOfLines). */
   rules?: number[];
-  /** The same on a share card (a histogram's notes). */
+  /** The same on a share card, for a note of one line (a histogram's): its gridlines stand closer than two lines. */
   card?: boolean;
   /** Text the notes must stay clear of (the value labels on the gridlines): a note that would touch one slides past it. */
   avoid?: Avoid[];
@@ -176,7 +176,7 @@ export function Notes({ notes, px, ctx, avoid, rules, card }: {
         let tx = x + (n.dx ?? 0);
         const text = n.value !== undefined && n.fmt ? n.text.replace('{v}', fmt(n.value, n.fmt, ctx.units)) : n.text;
         const lines = text.split('\n');
-        const ty = (ctx.page || card) && rules?.length ? clearOfLines(y + (n.dy ?? -10), n.dy ?? -10, lines.length, rules) : y + (n.dy ?? -10);
+        const ty = (ctx.page || (card && lines.length === 1)) && rules?.length ? clearOfLines(y + (n.dy ?? -10), n.dy ?? -10, lines.length, rules) : y + (n.dy ?? -10);
         const anchor = n.anchor ?? 'middle';
         // On a card no note runs past the drawing's right edge, the card's margin.
         if (!ctx.page) { const w = Math.max(...lines.map((l) => tw(l, T.note, 'i600'))); tx = Math.min(tx, widthOf(ctx) - 2 - (anchor === 'start' ? w : anchor === 'middle' ? w / 2 : 0)); }
