@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { goalCurve } from '@/lib/tools/goal-curve';
 import { PILEUP_RATIO } from '@/lib/tools/goal-facts';
 import { notFound } from 'next/navigation';
 import ChartFrame from '@/components/viz/ChartFrame';
@@ -69,25 +70,15 @@ function observedFor(minute: number): GoalObserved | null {
 
 /**
  * Finishes just under the goal mark, when the finish-time data shows bunching there (the ratio's whole 95% interval above
- * 1), and the pile-up itself: the run of minutes just before the mark that each held at least PILEUP_RATIO times the
- * smooth curve (3:56 to 3:59 before 4:00), with its finishes against the curve's, from the same minute histogram the
- * figure draws.
+ * 1): the minute before the mark, the count the smooth curve expects in it and their ratio, all three as the round
+ * numbers story prints them. A pile-up is a finding from PILEUP_RATIO times the curve.
  */
 function bunchingFor(minute: number): GoalBunching | null {
   try {
     if (!getInsightsManifest().files[FINISH_TIMES]) return null;
-    const ft = readInsight<FinishTimes>(FINISH_TIMES);
-    const mark = ft.marks.find((m) => m.minutes === minute);
+    const mark = readInsight<FinishTimes>(FINISH_TIMES).marks.find((m) => m.minutes === minute);
     if (!mark || !(mark.ratio_ci95[0] > 1)) return null;
-    const n = new Map(ft.histogram.map((h) => [h.minute, h.all]));
-    const e = new Map(ft.expected_curve.map((c) => [c.minute, c.expected]));
-    const above = (m: number) => (e.get(m) ?? 0) > 0 && (n.get(m) ?? 0) / e.get(m)! >= PILEUP_RATIO;
-    let from = minute;
-    while (from - 1 >= minute - 10 && above(from - 1)) from -= 1;
-    const minutes = Array.from({ length: minute - from }, (_, i) => from + i);
-    const runN = minutes.reduce((a, m) => a + (n.get(m) ?? 0), 0), runE = minutes.reduce((a, m) => a + (e.get(m) ?? 0), 0);
-    const run = minutes.length ? { from, to: minute - 1, n: runN, expected: runE, ratio: runN / runE } : null;
-    return { before: mark.minute_before, after: mark.minute_after, expected: mark.expected_minute_before, ratio: mark.ratio, ci: mark.ratio_ci95, run };
+    return { expected: mark.expected_minute_before, ratio: mark.ratio, pile: mark.ratio >= PILEUP_RATIO };
   } catch {
     return null;
   }
@@ -98,14 +89,15 @@ function bunchingFor(minute: number): GoalBunching | null {
  * minute before the goal in signal (in ink where no pile-up stands there). One window, the minute before, as the round
  * numbers story measures every mark (round 6: "the four minutes before 3:00 held 1.52×" beside the story's "1.7× in the
  * minute before 3:00" gave one idea two figures). Server-drawn (no script on the page), from the same finish-time file as
- * the sentence.
+ * the sentence. The curve is the one the sentence's ratio is measured against (goalCurve; December 24, 2026: it was the
+ * story's curve over every finish time, another fit, and the table under it gave 3:30 1.41× beside the sentence's 1.36×).
  */
 function pileupFigure(minute: number, bunching: GoalBunching): { figure: ReactNode; table: PileupTable } | null {
   try {
     const ft = readInsight<FinishTimes>(FINISH_TIMES);
     const lo = minute - 10, hi = minute + 10;
     const bins = ft.histogram.filter((h) => h.minute >= lo && h.minute < hi).map((h) => ({ x: h.minute, n: h.all }));
-    const curve = ft.expected_curve.filter((c) => c.minute >= lo && c.minute < hi).map((c) => ({ x: c.minute, v: c.expected }));
+    const curve = [...(goalCurve(ft, minute) ?? [])].filter(([m]) => m >= lo && m < hi).map(([x, v]) => ({ x, v }));
     if (bins.length < 15 || curve.length < 15) return null;
     const hm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
     const before = minute - 1;
@@ -116,14 +108,16 @@ function pileupFigure(minute: number, bunching: GoalBunching): { figure: ReactNo
     const height = 130;
     const x = linear([lo, hi]), w = 1 / (hi - lo);
     const y = yScale(0, Math.max(...bins.map((b) => b.n), ...curve.map((c) => c.v)), { top: 0.16 });
-    const pile = bunching.run !== null;
+    const { pile } = bunching;
     const towers = [before];
     const top = y(at(before));
     // The curve is named on its own line, near the window's end where the minutes run closest to it (December 19, 2026,
     // the site-ten spec 0.5: direct labels, no key under the plot).
     const tail = curve[curve.length - 3];
+    // Its name stands over the highest the curve and the minutes reach under it, so a falling curve never runs through it.
+    const under = Math.max(...curve.slice(-9, -2).map((c) => Math.max(c.v, at(c.x))));
     const placed = placeLabels([{ id: 'before', text: hm(before), x: x(before + 0.5), y: top, priority: 3, tone: pile ? 'signal' : 'ink', gap: 6 },
-      { id: 'curve', text: 'smooth curve', x: x(tail.x + 0.5), y: y(Math.max(tail.v, at(tail.x))), priority: 1, size: 13, gap: 8, prefer: 'above-left' }], { height });
+      { id: 'curve', text: 'smooth curve', x: x(tail.x + 0.5), y: y(under), priority: 1, size: 13, gap: 8, prefer: 'above-left' }], { height });
     const plot = (
       <Plot>
         <svg className="viz-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">
@@ -136,14 +130,15 @@ function pileupFigure(minute: number, bunching: GoalBunching): { figure: ReactNo
         <Baseline />
       </Plot>
     );
-    // The minutes as a table go to the page's one "All numbers" disclosure, not a Values row under the chart.
+    // The minutes as a table go to the page's one "All numbers" disclosure, not a Values row under the chart. Its caption
+    // gives the one count the sentence rests on, the story's own; the curve's other minutes stay in the picture.
     const table: PileupTable = {
-      caption: `Finishes per minute around ${hm(minute)}, and what a smooth curve expects`,
-      rows: bins.map((b) => [hm(b.x), b.n.toLocaleString('en-US'), Math.round(curve.find((c) => c.x === b.x)?.v ?? NaN).toLocaleString('en-US')]),
+      caption: `Finishes per minute around ${hm(minute)}. At ${hm(before)} a smooth curve expects ${Math.round(bunching.expected).toLocaleString('en-US')}.`,
+      rows: bins.map((b) => [hm(b.x), b.n.toLocaleString('en-US')]),
       reading: bins.findIndex((b) => b.x === before),
     };
     const figure = (
-      <ChartFrame label={`Finishes per minute from ${hm(lo)} to ${hm(hi)}, against a smooth curve: ${at(before).toLocaleString('en-US')} in the minute before ${hm(minute)}, ${bunching.ratio.toFixed(2)} times the curve`}
+      <ChartFrame label={`Finishes per minute from ${hm(lo)} to ${hm(hi)}, against a smooth curve: ${at(before).toLocaleString('en-US')} in the minute before ${hm(minute)}, ${bunching.ratio.toFixed(2)} times the ${Math.round(bunching.expected).toLocaleString('en-US')} the curve expects`}
         height={height} heightMd={150} plot={plot} axisTitle={`Finishes in each minute, ${hm(lo)} to ${hm(hi - 1)}`}
         axis={<Axis ticks={[lo, minute, hi].map((m) => ({ x: x(m), label: hm(m) }))} />} />
     );
