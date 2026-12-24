@@ -90,7 +90,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
   const chart = answer.charts[0];
   if (!chart?.rows.length) return '';
   const rows = (key: string) => chart.rows.map(row => ({ label: String(row.label).replace(' (selected)', ''), value: Number(row[key]) })).filter(row => Number.isFinite(row.value));
-  const name = cityName(city), near = clock(goal * 60);
+  const name = cityName(city), near = clock(goal * 60), opening = inRace(name).replace(/^./, c => c.toUpperCase());
   const course = city && city !== 'All courses';
   // Where the example differs from the selection, in the words of the comparison: "on every course", "near 4:00".
   const against = (ref: HeadlineReference) => {
@@ -109,7 +109,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
     const g = gapShape(answer);
     if (!g) return '';
     const ref = reference ? gapShape(reference.answer) : null;
-    const lead = course ? `In ${name}, near ${near}, ` : reference && reference.goal !== goal ? `Near ${near}, ` : '';
+    const lead = course ? `${opening}, near ${near}, ` : reference && reference.goal !== goal ? `Near ${near}, ` : '';
     const said = `${Math.round(g.share * 100)}% of the ${mss(g.total)} gap opened after 20K`;
     return `${lead}${said}${ref && reference ? `, against ${Math.round(ref.share * 100)}% ${against(reference)}` : ''}.`;
   }
@@ -119,7 +119,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
     if (!p) return '';
     const ref = reference ? paceShape(reference.answer, reference.goal, units) : null;
     const per = units === 'mi' ? 'mile' : 'kilometer';
-    return `${course ? `In ${name}, near` : 'Near'} ${near}, finishes ran ${p.first ? `the first 5K ${p.first} seconds a ${per} slow, then up to ${p.fast} fast before 20K and ${p.slow} slow after it` : `${p.fast} seconds a ${per} fast early and ${p.slow} slow late`}${ref && reference ? `, against ${ref.fast} and ${ref.slow} ${against(reference)}` : ''}.`;
+    return `${course ? `${opening}, near` : 'Near'} ${near}, finishes ran ${p.first ? `the first 5K ${p.first} seconds a ${per} slow, then up to ${p.fast} fast before 20K and ${p.slow} slow after it` : `${p.fast} seconds a ${per} fast early and ${p.slow} slow late`}${ref && reference ? `, against ${ref.fast} and ${ref.slow} ${against(reference)}` : ''}.`;
   }
   if (id === 'ambition') {
     // Whole percent, as the chart's readout shows it; against the example's curve at the same time.
@@ -129,7 +129,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
     const cmp = reference && Number.isFinite(ref)
       ? reference.city !== city ? `, against ${ref}% on every course` : reference.goal !== goal ? `, against ${ref}% under ${clock(reference.goal * 60)}` : ''
       : '';
-    return `${course ? `In ${name}, ` : ''}${at}% of finishes were under ${near}${cmp}.`;
+    return `${course ? `${opening}, ` : ''}${at}% of finishes were under ${near}${cmp}.`;
   }
   if (id === 'gains') {
     // As the H1 says it: the share of the time found after 30K, against the example's.
@@ -141,7 +141,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
     const mine = share(answer);
     if (!Number.isFinite(mine)) return '';
     const ref = reference ? share(reference.answer) : NaN;
-    return `${course ? `In ${name}, near` : 'Near'} ${near}, improving finishes found ${mine}% of their time after 30K${reference && Number.isFinite(ref) ? `, against ${ref}% ${against(reference)}` : ''}.`;
+    return `${course ? `${opening}, near` : 'Near'} ${near}, improving finishes found ${mine}% of their time after 30K${reference && Number.isFinite(ref) ? `, against ${ref}% ${against(reference)}` : ''}.`;
   }
   if (id === 'terrain') {
     // Each 5K against the same 5K on every course combined (lib/terrain-reading.ts), as the page's answer reads it.
@@ -160,7 +160,7 @@ export function insightHeadline(id: string, answer: GuideAnswer, goal: number, u
     }
     return t.reading.slower
       ? `${name}’s ${sectionLabel(MARATHON_SECTION_ENDS[t.reading.i])} climb ran ${Math.round(t.reading.vs)}% slower than elsewhere${cmp}.`
-      : `No climb on ${name} ran more than 1% slower than elsewhere${cmp}.`;
+      : `No climb ${inRace(name)} ran more than 1% slower than elsewhere${cmp}.`;
   }
   return '';
 }

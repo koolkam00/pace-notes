@@ -497,7 +497,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
             <section className={`night plan-headline${banded ? ' is-terrain' : ''}`} aria-labelledby="plan-headline-title">
               <div className="plan-headline-top">
                 {/* A long course name shortens; the goal after it never does. */}
-                <p className="t-kicker" id="plan-headline-title"><span>{place}</span> <span>· {fmtGoal(goal)}</span></p>
+                <p className="t-kicker" id="plan-headline-title"><span>{isAll || !course ? place : shortRace(course.city)}</span> <span>· {fmtGoal(goal)}</span></p>
                 <p className="t-kicker">Average pace</p>
               </div>
               <p className="plan-headline-big">

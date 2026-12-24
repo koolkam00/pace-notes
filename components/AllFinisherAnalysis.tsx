@@ -21,7 +21,7 @@ import DotStrip from './viz/DotStrip';
 import LineProfile from './viz/LineProfile';
 import Columns from '@/components/viz/Columns';
 import { loadErrorText } from '@/lib/error-text';
-import { displayCity as cityName } from '@/lib/race-names';
+import { displayCity as cityName, inRace } from '@/lib/race-names';
 
 /** Shares in whole percent everywhere in the explorer, as the page's charts and answer show them. */
 const percent = (value: number) => `${Math.round(value)}%`;
@@ -62,7 +62,7 @@ function headline(groups: AllFinisherGroup[], kind: AllFinisherKind, label: (gro
   const value = (group: AllFinisherGroup) => measure === 'late_pct' ? paceChange(group.late_pct)
     : measure === 'late_spread_pct' ? `${group.late_spread_pct.toLocaleString('en-US', { maximumFractionDigits: 1 })} percentage points` : percent(group.slowdown_pct);
   if (measure === 'late_spread_pct') return groups.length === 1 ? `Late-race pace changes spread over ${value(low)} (${label(low)}).`
-    : `Late-race experiences varied most in ${label(high)} (${value(high)}) and least in ${label(low)} (${value(low)})${few ? ` of ${few}` : ''}.`;
+    : `Late-race experiences varied most ${inRace(label(high))} (${value(high)}) and least ${inRace(label(low))} (${value(low)})${few ? ` of ${few}` : ''}.`;
   if (measure === 'late_pct') return groups.length === 1 ? `Late-race pace was ${value(low)} ${Math.abs(low.late_pct) < 0.05 ? 'as' : 'than'} early-race pace (${label(low)}).`
     : `Late-race pace ranged from ${value(low)} (${label(low)}) to ${value(high)} (${label(high)}) than early-race pace.`;
   const rates = opening ? `After a first 5K ${opening}, sustained slowdown rates` : 'Sustained slowdown rates';
@@ -96,7 +96,7 @@ function answerHeadline(groups: AllFinisherGroup[], kind: AllFinisherKind, label
     if (firm.length < 2) return '';
     const name = (g: AllFinisherGroup) => label(g).replace('Below', 'below');
     const high = firm.reduce((a, b) => b.slowdown_pct > a.slowdown_pct ? b : a);
-    const starts = listed(low.map(name)) + ' starts', lead = [place && `in ${place}`, beaten && AMONG].filter(Boolean).map(s => s + ', ').join('');
+    const starts = listed(low.map(name)) + ' starts', lead = [place && inRace(place), beaten && AMONG].filter(Boolean).map(s => s + ', ').join('');
     return capital(low.length === firm.length ? `${lead}${starts} had level shares of sustained slowdowns: ${least}% each.`
       : `${lead}${starts} had the ${bands.length === 2 ? 'fewer' : 'fewest'} sustained slowdowns: ${least}%${low.length > 1 ? ' each' : ''}, against ${percent(high.slowdown_pct)} ${high.lower_c == null ? '' : 'at '}${name(high)}.`);
   }
