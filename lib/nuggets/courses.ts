@@ -49,7 +49,7 @@ export function profileUnderWater(page: CoursePageData | null): boolean {
 const stretchOf = (i: number) => (i === SECTION_KM.length - 1 ? 'stretch' : '5K');
 /**
  * The glance's rows say only what sets a course apart: a 5K section "parts" from the typical course from 3 points of
- * pace against the course's own average (2 points rounds to look like 3 as whole percentages, and sets nothing apart).
+ * pace against the course's own average (2 points sets nothing apart).
  */
 export const SIGNATURE_MIN = 3;
 /** A pacing type's share differs from every course's from 3 percentage points. */
@@ -427,15 +427,17 @@ function courseSignature(ctx?: NuggetContext): Nugget {
   const here = curve && i >= 0 ? curve[i] : NaN, typical = i >= 0 ? (data.typical_curve[i] ?? NaN) : NaN;
   const pts = s?.signature_points ?? NaN;
   const solid = !!s && !!curve && s.editions >= MIN_EDITIONS && Number.isFinite(pts) && Number.isFinite(here) && Number.isFinite(typical);
-  const guard = solid && Math.abs(pts) >= SIGNATURE_MIN && Math.round(here) !== Math.round(typical);
+  const guard = solid && Math.abs(pts) >= SIGNATURE_MIN;
   const display = page?.display ?? 'This course';
   const name = sectionOf(i);
-  // The figure is how far the section parts from the typical course's, from the two whole percentages the words give
-  // (so the three numbers add up on the page); 3 points apart rounds to at least 3.
-  const apart = Math.round(here) - Math.round(typical);
+  // The figure is how far the section parts from the typical course's: the difference of the two curves, rounded once
+  // (2026-12-23, the finishing pass). It was the difference of two whole percentages, so that three printed numbers added
+  // up; those two are no longer printed, the tables give one decimal, and Dubai's 12.56 less 9.378 read 4% for a gap of
+  // 3.18. Never from the one-decimal values either (Austin's -3.41 would read -3.5). 3 points apart rounds to at least 3.
+  const apart = Math.round(here - typical);
   // One figure in runner words (critic round 4: the two percentages and their difference read as three numbers on one
   // screen): how far the section parts from the typical course's, each against its own average pace. The two
-  // percentages behind it are the glance row's note and "All numbers".
+  // percentages behind it are in the tables, to one decimal.
   const place = i === 0 ? 'over the first 5K' : i === SECTION_KM.length - 1 ? 'from 40K to the finish' : i > 0 ? `from ${SECTION_KM[i][0]}K to ${SECTION_KM[i][1]}K` : '';
   const side = apart > 0 ? 'slower' : 'quicker';
   return {
