@@ -217,6 +217,8 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     for (const w of WIDTH_STEPS) { const n = needleAt(w), b = box(w); if (b.x0 < n.x1 + 2 && n.x0 < b.x1 + 2) min = WIDTH_STEPS.find((s) => s > w) ?? REF_WIDTH; }
     return min ? `w${min}` : undefined;
   };
+  // The direction cue stands at the plot's left, or its right end where the needle opens through it (Prague's first 5K).
+  const cueW = textWidth(yCue ?? '', 12, 500) + 4, cueAt = needleX !== null && needleX * REF_WIDTH < cueW + 2 ? REF_WIDTH - cueW : 0;
   // The scrub points whose needle runs through the gridline labels' column at the narrowest phone plot: there the labels
   // move to the other end of their lines (scrub.flipGrid).
   const gridW = Math.max(0, ...yTicks.map((t) => textWidth(t.label, 12, 500) + 6));
@@ -231,7 +233,7 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
     const lines = firstLayer.series.map((sr) => sr.values.map((v, i) => [x(xs[i]) * REF_WIDTH, y(v) * height] as [number, number]));
     const washed = firstLayer.series.filter((sr) => sr.fillAbove !== undefined).map((sr) => sr.values.map((v, i) => [x(xs[i]) * REF_WIDTH, v > sr.fillAbove! ? 1 : 0] as [number, number]));
     const grid = yTicks.map((t) => { const gy = y(t.value) * height; const gw = textWidth(t.label, 12, 500) + 4; return gridSide === 'left' ? { x0: 0, x1: gw, y0: gy - 18, y1: gy } : { x0: REF_WIDTH - gw, x1: REF_WIDTH, y0: gy - 18, y1: gy }; });
-    if (yCue) grid.push({ x0: 0, x1: textWidth(yCue, 12, 500) + 4, y0: 0, y1: 18 });
+    if (yCue) grid.push({ x0: cueAt, x1: cueAt + cueW, y0: 0, y1: 18 });
     const clear = (x0: number, below: boolean) => {
       const x1 = x0 + w, y0 = below ? ry + 3 : ry - 19, y1 = below ? ry + 19 : ry - 3;
       if (x0 < 0 || x1 > REF_WIDTH) return false;
@@ -274,7 +276,7 @@ export default function LineProfile({ x: xs, xDomain, yDomain, xTicks, yTicks = 
         </g>
       ))}
       <Gridlines lines={gridLines} side={gridSide} flipAt={gridFlip} flipTo={flipTo} max={gridMax} part={gridMax ? 'lines' : 'all'} />
-      {yCue ? <text className="tick" x="0" y="0" dy={13}>{yCue}</text> : null}
+      {yCue ? <text className="tick" x={cueAt ? '100%' : 0} y="0" dy={13} textAnchor={cueAt ? 'end' : undefined}>{yCue}</text> : null}
       {refs.map((r) => {
         const spot = refSpot(r), rw = r.label ? textWidth(r.label, 13) + 4 : 0;
         const labelClass = r.label ? clearOfNeedle((pw) => { const x0 = spot.at !== undefined ? spot.at * pw : spot.side === 'left' ? 0 : pw - (spot.inset ?? 0) - rw; return { x0, x1: x0 + rw }; }) : undefined;
