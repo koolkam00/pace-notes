@@ -84,8 +84,6 @@
 }
 .explore-kicker { margin: 0 0 var(--s-3); color: var(--ink-3); }
 .explorer { display: block; min-width: 0; }
-.explorer-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); margin-bottom: var(--s-5); }
-.explorer-head > * { margin: 0; }
 
 .explore-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
 .explore-mode { display: grid; gap: var(--s-2); }

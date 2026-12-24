@@ -8,7 +8,8 @@ require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileMo
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
 }).outputText, filename);
 
-const { buildGuide, candidates, checkpointResult, chooseCohort, defaultProfile, parseMinutes, parseElapsed, parseSection, percentUnder, priorBand, targetBucket, finishBand } = require('../lib/personalized.ts');
+const { buildWholeGuide: buildGuide } = require('../lib/personalized-guide.ts'); // 2026-12-24: every question; the browser's buildGuide leaves out five
+const { candidates, checkpointResult, chooseCohort, defaultProfile, parseMinutes, parseElapsed, parseSection, percentUnder, priorBand, targetBucket, finishBand } = require('../lib/personalized.ts');
 const { PERSONAL_QUESTIONS, GOAL_PRESETS, GOAL_MIN, GOAL_MAX, AGE_OPTIONS } = require('../lib/personalized-catalog.ts');
 const { getPersonalSummary } = require('../lib/personalized-data.ts');
 const root = 'public/data/packs/ext_personalized_guide';

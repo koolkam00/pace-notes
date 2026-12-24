@@ -54,16 +54,32 @@ export function bandWordsOf(g: Pick<AllFinisherGroup, 'lower_c' | 'upper_c'>, u:
 }
 
 /**
+ * The start-temperature bands of a selection, coldest first, and what may be said of their ends: `firm`, the bands with
+ * five or more races (every band shown when fewer than two have five); `low`, each of them whose share prints lowest, so a
+ * tie on screen is a tie in words; and `beaten`, true when a band left out of `firm` prints as low or lower.
+ */
+export function bandEnds(groups: AllFinisherGroup[]) {
+  const bands = groups.filter((g) => g.n >= 100 && Number.isFinite(g.slowdown_pct)).sort((a, b) => (a.upper_c ?? Infinity) - (b.upper_c ?? Infinity));
+  const steady = bands.filter((g) => g.edition_n >= 5), firm = steady.length >= 2 ? steady : bands;
+  const least = Math.min(...firm.map((g) => Math.round(g.slowdown_pct)));
+  const lowest = bands.filter((g) => Math.round(g.slowdown_pct) <= least);
+  return { bands, firm, least, low: lowest.filter((g) => firm.includes(g)), beaten: lowest.some((g) => !firm.includes(g)) };
+}
+/** "a", "a and b", "a, b and c". */
+export const listed = (names: string[]) => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+/** The claim's limit when a band with fewer races prints as low. */
+export const AMONG = 'among bands with five or more races';
+
+/**
  * Sustained slowdown by start temperature, one column per band with 100 finishes or more. The band followed is the
  * signal; the example's is the fewest among bands with five or more races (the H1's band), or among every band shown
  * when fewer than two have five, as the H2 picks its end (October 22, 2026: Chicago had one such band, which the label
  * called the fewest while the H2 named a cooler one). A band with fewer races is hollow and keyed.
  */
 export function bandColumns(groups: AllFinisherGroup[], units: UnitSystem, { id, subject }: { id: string; subject?: string }): AnswerParts | null {
-  const bands = groups.filter((g) => g.n >= 100 && Number.isFinite(g.slowdown_pct)).sort((a, b) => (a.upper_c ?? Infinity) - (b.upper_c ?? Infinity));
+  const { bands, firm, low: lowest, beaten } = bandEnds(groups);
   if (!bands.length) return null;
-  const steady = bands.filter((g) => g.edition_n >= 5);
-  const low = (steady.length >= 2 ? steady : bands).reduce<AllFinisherGroup | undefined>((a, b) => (!a || b.slowdown_pct < a.slowdown_pct ? b : a), undefined);
+  const low = firm.reduce<AllFinisherGroup | undefined>((a, b) => (!a || b.slowdown_pct < a.slowdown_pct ? b : a), undefined);
   const focus = bands.find((g) => g.id === subject) ?? low;
   // The next five points above the tallest column.
   const top = Math.floor(Math.max(...bands.map((g) => g.slowdown_pct)) / 5) * 5 + 5;
@@ -72,7 +88,7 @@ export function bandColumns(groups: AllFinisherGroup[], units: UnitSystem, { id,
     chart: (
       <Columns items={bands.map((g) => ({ id: g.id, label: bandShort(g, units, false), value: g.slowdown_pct, display: pct(g.slowdown_pct / 100), tone: g === focus ? 'signal' : g.edition_n < 5 ? 'hollow' : 'quiet' }))}
         max={top} fill keys={bands.some((g) => g.edition_n < 5) ? [{ label: 'Fewer than five races', mark: 'hollow' }] : undefined}
-        label={`Sustained slowdown by start temperature, from ${bands.map((g) => `${bandWordsOf(g, units)} ${pct(g.slowdown_pct / 100)}`).join(', ')}${low ? `; the fewest at ${bandWordsOf(low, units)}` : ''}${focus && focus !== low ? `; following ${bandWordsOf(focus, units)}` : ''}`} />
+        label={`Sustained slowdown by start temperature, from ${bands.map((g) => `${bandWordsOf(g, units)} ${pct(g.slowdown_pct / 100)}`).join(', ')}; the fewest${beaten ? ` ${AMONG}` : ''} at ${listed(lowest.map((g) => bandWordsOf(g, units)))}${focus && focus !== low ? `; following ${bandWordsOf(focus, units)}` : ''}`} />
     ),
     values: (
       <Values id={id} caption="Sustained slowdown by start temperature" columns={[{ key: 't', label: 'At the start', text: true }, { key: 's', label: 'Sustained slowdown' }, { key: 'r', label: 'Races' }, { key: 'n', label: 'Finishes' }]}

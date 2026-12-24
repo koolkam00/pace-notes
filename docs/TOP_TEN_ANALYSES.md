@@ -70,6 +70,8 @@ Read `summary.cities`, the mapped shards and each selected answer to audit curre
 
 These are aggregate-data availability checks, not a claim that all age/gender/prior combinations exist. For the shared personalized engine (not the new rank-2 analysis), `candidates()` broadens age/gender first while retaining prior time, then drops prior time. `checkpointResult()` also broadens recent pace trend and never changes course. Always disclose the actual relaxation; do not silently substitute a nearby target, another city or a national weather comparison. A broader comparison can be offered as an explicit user action.
 
+**What a selection's sentence and parts say** (December 24, 2026). Pacing pattern's "fast early" is the fastest 5K up to 20K and "slow late" the slowest section after it; where the first 5K itself ran slower than even pace by at least half the late gap (Prague), the sentence gives the first 5K first, and the readout opens on a gap the sentence states (`verify-units`, every course). Time found (finding improvement) and gap built (where time is gained) print parts rounded by largest remainder to add up to their total (`lib/whole-parts.ts`), as the page's own answer does; a part slower than the earlier best keeps its minus (`verify-ten-analyses`). The browser's `buildGuide` answers only what an explorer redraws; the opening, downhill, courses, weather and return answers are in `lib/personalized-guide.ts` (`buildWholeGuide`), read on the server.
+
 ## Relationship to the extended packs
 
 The extended packs offer useful method context and additional questions. They cannot be spliced into a personalized card as if they used the same filters or denominator.

@@ -41,7 +41,7 @@ export const percentUnder = (row: Distribution, target: number): number | null =
 export const fmt = (value: number | null) => value === null ? 'Not available' : new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value);
 export const count = (value: number) => new Intl.NumberFormat('en-US').format(value);
 /** A % pace or finish change in words: "2.1% faster", "3.4% slower", "about the same". */
-const change = (value: number) => Math.abs(value) < 0.05 ? 'about the same' : `${fmt(Math.abs(value))}% ${value < 0 ? 'faster' : 'slower'}`;
+export const change = (value: number) => Math.abs(value) < 0.05 ? 'about the same' : `${fmt(Math.abs(value))}% ${value < 0 ? 'faster' : 'slower'}`;
 const pace = (seconds: number) => `${Math.floor(Math.round(seconds) / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}/km`;
 
 export function candidates(profile: Profile): string[] {
@@ -72,7 +72,7 @@ export function widening(profile: Profile, row: Pick<PersonalCohort, 'age' | 'ge
 }
 
 export type GuideAnswer = { id: string; title: string; answer: string; detail: string; method: string; charts: ChartSpec[]; comparison?: string; widened?: string; sample?: Sample };
-const bars = (title: string, unit: string, rows: ChartSpec['rows'], series = [{ key: 'value', label: title }], note = ''): ChartSpec => ({ title, unit, rows, series, xLabel: 'Group', kind: 'bars', note });
+export const bars = (title: string, unit: string, rows: ChartSpec['rows'], series = [{ key: 'value', label: title }], note = ''): ChartSpec => ({ title, unit, rows, series, xLabel: 'Group', kind: 'bars', note });
 const profileChart = (row: Distribution, title: string): ChartSpec => ({
   title, unit: 'min/km', xLabel: 'Section end (km)', xNumeric: true, kind: 'line', sectionEnds: MARATHON_SECTION_ENDS,
   band: { lower: 'low', upper: 'high' },
@@ -81,7 +81,15 @@ const profileChart = (row: Distribution, title: string): ChartSpec => ({
   note: 'The shaded middle 50% describes variation among finishes. It is not a confidence interval or a recommended pace range.',
 });
 
-export function buildGuide(data: CityData, summary: PersonalSummary, profile: Profile): GuideAnswer[] {
+/** Fills one question's answer: the questions no explorer redraws, kept out of the browser (lib/personalized-guide.ts). */
+export type RestOfGuide = (answer: GuideAnswer, use: (cohort: PersonalCohort, sample?: Sample) => void, data: CityData, summary: PersonalSummary, profile: Profile) => GuideAnswer;
+
+/**
+ * The answers the explorers redraw for a selection. The whole guide, with the opening, downhill, courses, weather and
+ * return answers, is buildWholeGuide (lib/personalized-guide.ts), which passes `rest`; without it those say there are not
+ * enough observations.
+ */
+export function buildGuide(data: CityData, summary: PersonalSummary, profile: Profile, rest?: RestOfGuide): GuideAnswer[] {
   const target = profile.goal, bucket = String(targetBucket(target));
   // Already every course and runner: there is nothing broader to suggest, and the finish time is what lacks finishes.
   const broadest = profile.city === 'All courses' && profile.age === 'all' && profile.gender === 'all' && profile.previous === null;
@@ -109,25 +117,6 @@ export function buildGuide(data: CityData, summary: PersonalSummary, profile: Pr
         answer.charts.unshift(bars('Net elevation change by section', 'm', segments.map(t => ({ label: sectionLabel(t.end), value: t.net })), undefined, 'Net change conceals climbs followed by descents. Historical route validity is unknown.'));
         const withClimb = segments.filter(t => t.gain !== null && t.loss !== null);
         if (withClimb.length) answer.charts.splice(1, 0, bars('Climbing and descending by section', 'm', withClimb.map(t => ({ label: sectionLabel(t.end), gain: t.gain, loss: Math.abs(t.loss!) })), [{ key: 'gain', label: 'Climbing' }, { key: 'loss', label: 'Descending' }], 'These supplied estimates do not fully reconcile with the separately supplied net changes. They are route proxies, not verified historical elevations.'));
-      }
-    } else if (question.id === 'opening' || question.id === 'downhill') {
-      const cohort = chooseCohort(data, profile, c => Object.values(c.openings).filter(row => question.id === 'downhill' || percentUnder(row, target) !== null).length >= 2);
-      if (!cohort) return answer;
-      const groups = ['Faster opening', 'Similar opening', 'Slower opening'].filter(g => cohort.openings[g] && (question.id === 'downhill' || percentUnder(cohort.openings[g], target) !== null));
-      const n = groups.reduce((sum, group) => sum + cohort.openings[group].n, 0);
-      use(cohort); answer.sample = undefined;
-      const rows = groups.map(label => ({ label, value: question.id === 'opening' ? percentUnder(cohort.openings[label], target) : cohort.openings[label].late, n_value: cohort.openings[label].n }));
-      if (question.id === 'opening') {
-        answer.answer = groups.map(group => `${group.replace(' opening', ' openings')}: ${fmt(percentUnder(cohort.openings[group], target))}% finished below ${clock(target * 60)}`).join('. ') + '.';
-        answer.detail = `Opening pace is compared with each runner’s earlier recorded best, not a known declared goal. ${count(n)} finishes are represented across the displayed groups; each group has its own denominator.`;
-        answer.charts = [bars('Finishes strictly below your threshold', '%', rows)];
-      } else {
-        const early = data.terrain.filter(t => t.end === 5 || t.end === 10);
-        const descent = early.length === 2 && early.reduce((sum, t) => sum + t.net, 0) < 0;
-        const late = `Median late pace change: ${groups.map(group => `${group.replace(' opening', ' openings').toLowerCase()} ${fmt(cohort.openings[group].late)}%`).join(', ')}.`;
-        answer.answer = descent ? `The first 10 km has a net descent of ${fmt(-early.reduce((sum, t) => sum + t.net, 0))} m. ${late}` : `No downhill start is shown for this selection. ${late}`;
-        answer.detail = groups.map(group => `${group}: ${fmt(cohort.openings[group].late)}% median late pace change`).join('; ') + '. Positive means slower over the final 12.195 km than the 5–20 km baseline. This does not establish a downhill effect.';
-        answer.charts = [bars('Late pace change by opening group', '% pace', rows)];
       }
     } else if (question.id === 'sections') {
       const cohort = chooseCohort(data, profile, c => c.near.some(x => x.target === target));
@@ -158,49 +147,18 @@ export function buildGuide(data: CityData, summary: PersonalSummary, profile: Pr
     } else if (question.id === 'checkpoint') {
       answer.answer = 'Compare a checkpoint time with the outcomes of runners at similar progress.';
       answer.detail = 'The starting example follows your selected target’s even-pace schedule. Enter an actual elapsed time to review a past race.';
-    } else if (question.id === 'courses') {
-      let rows: PersonalSummary['courses'] = [];
-      for (const key of candidates(profile)) {
-        const [age, gender, prior] = key.split('|');
-        rows = summary.courses.filter(row => row.age === age && row.gender === gender && row.prior === prior);
-        if (rows.length >= 2) break;
-      }
-      if (rows.length < 2) return answer;
-      rows.sort((a, b) => a.values[1] - b.values[1]);
-      answer.comparison = comparisonLabel('Each course', rows[0]); answer.widened = widening(profile, rows[0]);
-      answer.answer = `${rows[0].city} has the lowest median finish-time change relative to earlier recorded bests among these ${rows.length} comparable course groups: ${fmt(rows[0].values[1])}%.`;
-      answer.detail = 'Below zero means faster than the earlier benchmark. The 10th–90th percentile range describes outcome variation. Course, field selection, fitness changes and conditions remain mixed together.';
-      answer.charts = [bars('Outcome and spread by course', '% change', rows.map(r => ({ label: r.city, low: r.values[0], value: r.values[1], high: r.values[2], n_low: r.n, n_value: r.n, n_high: r.n })), [{ key: 'low', label: '10th percentile' }, { key: 'value', label: 'Median' }, { key: 'high', label: '90th percentile' }])];
-    } else if (question.id === 'weather') {
-      const cohort = chooseCohort(data, profile, c => c.weather.length >= 2) || chooseCohort(data, profile, c => c.weather.length > 0);
-      if (!cohort) return answer;
-      use(cohort); answer.sample = undefined;
-      const bands = ['Below 10°C', '10–14.9°C', '15–19.9°C', '20°C or warmer'];
-      const weather = [...cohort.weather].sort((a, b) => bands.indexOf(a.band) - bands.indexOf(b.band));
-      const low = weather.reduce((a, b) => b.value < a.value ? b : a), high = weather.reduce((a, b) => b.value > a.value ? b : a);
-      answer.answer = weather.length > 1 ? `Across ${weather.length} start-temperature bands, median finishes ranged from ${change(low.value)} (${low.band}) to ${change(high.value)} (${high.band}) than the same runners’ earlier bests.`
-        : `The median finish was ${change(weather[0].value)} ${Math.abs(weather[0].value) < 0.05 ? 'as' : 'than'} the same runners’ earlier best.`;
-      answer.detail = weather.map(w => `${w.band}: ${fmt(w.value)}% average of edition medians (${w.editions} editions)`).join('; ') + '. Values compare finishes with earlier recorded bests, not the visitor’s chosen target. Every edition has equal weight.';
-      answer.charts = [bars('Performance relative to earlier best, by start-hour temperature', '% change', weather.map(w => ({ label: w.band, value: w.value, n_value: w.n })), undefined, 'At least three editions and 100 finishes per band. This does not isolate a temperature penalty.')];
     } else if (question.id === 'ambition') {
       const cohort = chooseCohort(data, profile, c => percentUnder(c, target) !== null); if (!cohort) return answer; use(cohort);
       answer.answer = `${fmt(percentUnder(cohort, target))}% of these finishes were under ${clock(target * 60)}. The median finish was ${clock(cohort.finish[1], true)}.`;
       answer.detail = cohort.prior === 'all' ? 'This is a field comparison without an earlier-time restriction. It does not estimate your fitness or personal chance of success.' : 'These runners had earlier recorded bests in the displayed time band. The proportion is descriptive, not a calibrated prediction of your next race.';
       answer.charts = [{ title: 'Fraction finishing below each threshold', unit: '%', xLabel: 'Finish-time threshold', xUnit: 'finish', xNumeric: true, kind: 'line', rows: cohort.cdf.map((hits, i) => ({ label: (cohort.cdf_min ?? 150) + i, value: 100 * hits / cohort.n, n_value: cohort.n })), series: [{ key: 'value', label: 'Below threshold' }], note: 'Changing the target changes the threshold being counted, not the underlying performances.' }];
-    } else if (question.id === 'return') {
-      const cohort = chooseCohort(data, profile, c => !!c.repeat); if (!cohort) return answer;
-      const row = cohort.repeat!; use(cohort, row);
-      answer.answer = `Across ${count(row.n)} same-course pairs, the later finish averaged ${fmt(Math.abs(row.finish_change))} minutes ${row.finish_change < 0 ? 'faster' : 'slower'}.`;
-      answer.detail = 'Both appearances are normalized to their own marathon average. These paired changes can reflect fitness, conditions and route changes as well as familiarity. They are not selected by the visitor’s target.';
-      answer.charts = [{ title: 'How the same runners distributed their pace', unit: '% pace', xLabel: 'Section end (km)', xNumeric: true, kind: 'line', sectionEnds: MARATHON_SECTION_ENDS,
-        rows: MARATHON_SECTION_ENDS.map((end, i) => ({ label: end, previous: row.previous[i], current: row.current[i], n_previous: row.n, n_current: row.n })), series: [{ key: 'previous', label: 'Earlier appearance' }, { key: 'current', label: 'Later appearance' }] }];
     } else if (question.id === 'gains') {
       const cohort = chooseCohort(data, profile, c => !!c.gains[bucket]); if (!cohort) return answer;
       const row = cohort.gains[bucket]; use(cohort, row);
       answer.answer = `Improving finishes in ${finishBand(target)} were ${minSec(row.total * 60)} faster than an earlier recorded best: ${clock(row.previous, true)} to ${clock(row.current, true)}.`;
       answer.detail = 'The three block gains add to the mean total improvement. Negative means the improving runners were, on average, slower in that block despite a faster overall finish.';
       answer.charts = [bars('Where the mean finish improvement came from', 'min', ['Opening 10 km', 'Middle 20 km', 'Final 12.195 km'].map((label, i) => ({ label, value: row.values[i], n_value: row.n })))];
-    }
+    } else if (rest) return rest(answer, use, data, summary, profile);
     return answer;
   });
 }
