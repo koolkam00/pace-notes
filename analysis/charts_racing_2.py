@@ -186,11 +186,13 @@ def three_hour_windows(km):
 
 @chart('three-hour-crowd-at-20k')
 def three_hour_crowd_at_20k(c):
-    """Finishes on 2:59 splits against those on 3:00 splits, at every mat, in equal whole-second windows."""
+    """Finishes on 2:59 splits against those on 3:00 splits, at every mat, in equal whole-second windows.
+    The start-offset screen protects times at the mats. The finish needs none, so its row counts every eligible finish,
+    as chart 1 does for the same two minutes (December 23, 2026: the two pages printed 74% and 73%)."""
     keep = c.shape_keep
     rows, vals = [], {}
     for k, km in enumerate(POINTS):
-        t = c.times[keep, k]
+        t = c.times[:, k] if k == 8 else c.times[keep, k]
         lo, hi, top = three_hour_windows(km)
         inside = int(((t >= lo) & (t < hi)).sum())
         outside = int(((t >= hi) & (t < top)).sum())
@@ -206,7 +208,8 @@ def three_hour_crowd_at_20k(c):
         cohort_n=n, editions_n=int(len(np.unique(c.edition[keep]))), weighting='pooled',
         method=f'Finishes in start-screened editions ({finishes(n)}) whose elapsed time at a mat falls in the whole-second '
                'window of 2:59 splits (a constant pace for 2:59:00 to 2:59:59, scaled to that mat) against the next window '
-               'of the same number of seconds (3:00 splits).',
+               'of the same number of seconds (3:00 splits). The finish row counts every eligible finish '
+               f'({finishes(len(c.times))}), because the start screen concerns times at the mats.',
     )
 
 
