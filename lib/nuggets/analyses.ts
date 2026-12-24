@@ -21,7 +21,7 @@ import { terrainReading } from '@/lib/terrain-reading';
 import { getWeatherEvidence } from '@/lib/weather-data';
 import { medianChange, slowingPair } from '@/lib/weather-display';
 import type { WeatherCandidate } from '@/lib/weather-types';
-import { MARATHON_KM, distance, type UnitSystem } from '@/lib/units';
+import { MARATHON_KM, distance, paceValue, type UnitSystem } from '@/lib/units';
 import { clock, count, countWord, delta, hm, ms, pct, sectionLabel, spokenPct, spokenTime, temp } from './format';
 import { capitalize, shareFigure, type Builder } from './build';
 import type { Nugget, NuggetFigure } from './types';
@@ -33,10 +33,13 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const section = (i: number) => sectionLabel(i ? MARATHON_SECTION_ENDS[i - 1] : 0, MARATHON_SECTION_ENDS[i]);
 /** A course's display name. */
 export const courseName = (city: string) => (city === 'New York' ? 'New York City' : city);
-/** Seconds per km as seconds per mile or per km, unrounded. */
-const perSec = (sPerKm: number, u: UnitSystem) => (u === 'mi' ? sPerKm * 1.609344 : sPerKm);
-/** The same in words: "25 seconds a mile", "15 seconds a kilometer". */
-const perWords = (sPerKm: number, u: UnitSystem) => `${Math.round(perSec(sPerKm, u))} seconds a ${u === 'mi' ? 'mile' : 'kilometer'}`;
+/**
+ * How much slower pace a is than pace b (seconds per km), in whole seconds per mile or km: the difference of the two
+ * paces as paceLabel prints them (9:50/mi less 9:09/mi is 41), never the raw gap rounded (40).
+ */
+const paceGap = (a: number, b: number, u: UnitSystem) => Math.round(paceValue(a, u)) - Math.round(paceValue(b, u));
+/** A gap in words: "25 seconds a mile", "15 seconds a kilometer". */
+const gapWords = (s: number, u: UnitSystem) => `${s} seconds a ${u === 'mi' ? 'mile' : 'kilometer'}`;
 /** One decimal, en-US. */
 const one = (v: number) => (Math.round(v * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -211,17 +214,18 @@ export function patternFrom(paces: number[], goal = GOAL): Nugget {
   const slow = ok0 ? paces.reduce((b, p, i) => (p > paces[b] ? i : b), 0) : -1;
   const turn = ok0 ? paces.findIndex((p, i) => i > fast && p > even) : -1;
   const ok = ok0 && paces[fast] < even && even < paces[slow] && fast < slow && turn > 0;
+  const late = (u: UnitSystem) => paceGap(paces[slow], even, u);
   return {
     id: 'pattern.profile', page: '/analyses/pacing-pattern', denominator: 'eligible',
     values: ok0 ? { goal_min: goal, even_s: even, fast_i: fast, slow_i: slow, turn_i: turn, fast_s: paces[fast], slow_s: paces[slow] } : {},
     guard: ok,
     // In words a runner says ("25 seconds a mile"); the page's dek says where the slowing began and peaked.
-    headline: both((u) => `Near ${hm(goal)}, finishes ran ${perWords(even - paces[fast], u)} fast early and *${Math.round(perSec(paces[slow] - even, u))} slow* late.`),
+    headline: both((u) => `Near ${hm(goal)}, finishes ran ${gapWords(paceGap(even, paces[fast], u), u)} fast early and *${late(u)} slow* late.`),
     fallback: `How finishes near ${hm(goal)} paced each 5K, against even ${hm(goal)} pace.`,
     // The figure is the H1's late number (how far the slowest 5K ran behind even pace), never the slowest 5K's name: that
     // 35–40K is the slowest 5K is true on almost every course, so the name alone teaches nothing.
-    figure: ok ? { value: String(Math.round(perSec(paces[slow] - even, 'mi'))), unit: '\u00a0s/mi', sr: `${Math.round(perSec(paces[slow] - even, 'mi'))} seconds a mile` } : null,
-    ...(ok ? { figureKm: { value: String(Math.round(perSec(paces[slow] - even, 'km'))), unit: '\u00a0s/km', sr: `${Math.round(perSec(paces[slow] - even, 'km'))} seconds a kilometer` } } : {}),
+    figure: ok ? { value: String(late('mi')), unit: '\u00a0s/mi', sr: gapWords(late('mi'), 'mi') } : null,
+    ...(ok ? { figureKm: { value: String(late('km')), unit: '\u00a0s/km', sr: gapWords(late('km'), 'km') } } : {}),
     key: `slower than even pace at ${ok ? section(slow) : ''}, for finishes near ${hm(goal)}`,
   };
 }

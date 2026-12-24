@@ -95,11 +95,15 @@ module.exports = function analyses({ json, eq, ok, core }) {
     p.forEach((v, i) => { if (v < p[fast]) fast = i; if (v > p[slow]) slow = i; });
     eq([n.values.fast_i, n.values.slow_i], [fast, slow], 'pattern.profile recounts the fastest and slowest 5K');
     eq(n.guard, p[fast] < even && even < p[slow] && fast < slow, 'pattern.profile: guard');
-    // In runner words: "25 seconds a mile fast early and *40 slow* late"; the figure is the late number.
-    const mi = (s) => Math.round(s * 1.609344);
-    if (n.guard) ok(shown(n, 'mi').includes(`${mi(even - p[fast])} seconds a mile fast`) && shown(n, 'mi').includes(`*${mi(p[slow] - even)} slow*`), 'pattern.profile: the miles headline names both gaps');
-    if (n.guard) ok(shown(n, 'km').includes(`${Math.round(even - p[fast])} seconds a kilometer fast`) && shown(n, 'km').includes(`*${Math.round(p[slow] - even)} slow*`), 'pattern.profile: the kilometres headline');
-    if (n.guard) eq([n.figure.value, n.figureKm.value], [String(mi(p[slow] - even)), String(Math.round(p[slow] - even))], 'pattern.profile: the figure is the late gap in both units');
+    // In runner words: "25 seconds a mile fast early and *41 slow* late"; the figure is the late number.
+    // 2026-12-23: each gap is the difference of the two paces as the page prints them (9:50/mi less 9:09/mi is 41). It was
+    // the raw gap rounded (40.4, said as 40), which disagreed with the two paces beside it.
+    const gap = (a, b, k) => Math.round(a * k) - Math.round(b * k);
+    const early = { mi: gap(even, p[fast], 1.609344), km: gap(even, p[fast], 1) }, late = { mi: gap(p[slow], even, 1.609344), km: gap(p[slow], even, 1) };
+    if (n.guard) ok(shown(n, 'mi').includes(`${early.mi} seconds a mile fast`) && shown(n, 'mi').includes(`*${late.mi} slow*`), 'pattern.profile: the miles headline names both gaps');
+    if (n.guard) ok(shown(n, 'km').includes(`${early.km} seconds a kilometer fast`) && shown(n, 'km').includes(`*${late.km} slow*`), 'pattern.profile: the kilometres headline');
+    if (n.guard) eq([n.figure.value, n.figureKm.value], [String(late.mi), String(late.km)], 'pattern.profile: the figure is the late gap in both units');
+    if (n.guard) eq([n.figure.sr, n.figureKm.sr], [`${late.mi} seconds a mile`, `${late.km} seconds a kilometer`], 'pattern.profile: the spoken figure');
   };
 
   const checkpointRows = () => json(`public/data/packs/ext_personalized_guide/tables/${guide.cities.find((c) => c.city === 'All courses').checkpoint_file}`).rows

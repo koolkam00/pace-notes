@@ -6,7 +6,7 @@ import Cdf from '@/components/viz/Cdf';
 import ElevationPace from '@/components/viz/ElevationPace';
 import Columns from '@/components/viz/Columns';
 import { MARATHON_SECTION_ENDS, sectionLabel } from '@/lib/section-labels';
-import { elevationValue, paceLabel, type UnitSystem } from '@/lib/units';
+import { elevationValue, paceLabel, paceValue, type UnitSystem } from '@/lib/units';
 
 /** An elevation in whole feet or metres ("+171 ft"): a climb is never read to a tenth. */
 export const wholeElevation = (metres: number, units: UnitSystem) => `${Math.round(elevationValue(metres, units)).toLocaleString('en-US')}\u00a0${units === 'mi' ? 'ft' : 'm'}`;
@@ -23,6 +23,12 @@ const KM_TICKS = [{ value: 0, label: 'Start' }, { value: 10, label: '10K' }, { v
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
 const hm = (min: number) => `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')}`;
 const signed = (s: number) => { const t = Math.round(Math.abs(s)); return `${s < 0 && t ? '−' : '+'}${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+
+/**
+ * How much slower one pace is than another (seconds per km), in whole seconds per mile or km: the difference of the two
+ * as paceLabel prints them, so a gap always agrees with the paces beside it.
+ */
+export const paceGap = (a: number, b: number, units: UnitSystem) => Math.round(paceValue(a, units)) - Math.round(paceValue(b, units));
 
 /** The hills chart's extras: the course's supplied profile, its step, and every course combined at the finish time. */
 export type TerrainExtras = { elevation: number[] | null; step: number; baseline?: number[] };
@@ -62,20 +68,20 @@ export function explorerParts({ id, answer, goal, units, terrain, valuesId, sele
 function paceProfile({ answer, goal, units, valuesId, reference }: { answer: GuideAnswer; goal: number; units: UnitSystem; valuesId: string; reference?: ChartProps['reference'] }, inFrame: boolean): ChartParts | null {
   const chart = answer.charts.find((c) => c.unit === 'min/km');
   if (!chart) return null;
-  const k = units === 'mi' ? 1.609344 : 1;
-  const rows = chart.rows.map((r) => ({ end: num(r.label), lo: num(r.low) * 60 * k, mid: num(r.value) * 60 * k, hi: num(r.high) * 60 * k }));
+  // Seconds per km throughout: paceLabel converts what is printed, and the plot has no axis figures.
+  const rows = chart.rows.map((r) => ({ end: num(r.label), lo: num(r.low) * 60, mid: num(r.value) * 60, hi: num(r.high) * 60 }));
   // The example's median, a quiet line beside a selection at the same time ("Every course"), so the change reads at once.
   const refChart = reference?.answer.charts.find((c) => c.unit === 'min/km');
-  const ref = refChart && refChart.rows.length === rows.length ? refChart.rows.map((r) => num(r.value) * 60 * k) : null;
-  const even = ((goal * 60) / 42.195) * k;
+  const ref = refChart && refChart.rows.length === rows.length ? refChart.rows.map((r) => num(r.value) * 60) : null;
+  const even = (goal * 60) / 42.195;
   // The domain fits the middle half and even pace with a little room; the readout carries the values, so no gridline
   // label sits where the needle opens and no label repeats the readout.
   const lo = Math.min(...rows.map((r) => r.lo), even, ...(ref ?? [])), hi = Math.max(...rows.map((r) => r.hi), even, ...(ref ?? []));
   const room = (hi - lo) * 0.12 || 5;
   const slowest = rows.reduce((b, r, i) => (r.mid > rows[b].mid ? i : b), 0);
-  const pace = (s: number) => paceLabel(s / k, units);
+  const pace = (s: number) => paceLabel(s, units);
   const values = <Values id={valuesId} caption="Median section pace, with the middle half of finishes" columns={[{ key: 's', label: 'Section' }, { key: 'm', label: 'Median' }, { key: 'r', label: 'Middle half' }]}
-    rows={rows.map((r, i) => [sectionLabel(MARATHON_SECTION_ENDS[i]), pace(r.mid), `${paceLabel(r.lo / k, units, false)}–${pace(r.hi)}`])} reading={slowest} />;
+    rows={rows.map((r, i) => [sectionLabel(MARATHON_SECTION_ENDS[i]), pace(r.mid), `${paceLabel(r.lo, units, false)}–${pace(r.hi)}`])} reading={slowest} />;
   return { values, chart: (
     // Slower is down, as on every pace chart on the site (the domain runs from slow at the foot to fast at the top).
     <LineProfile x={SECTION_MIDS} xDomain={[0, 42.195]} yDomain={[hi + room, lo - room]}
@@ -84,9 +90,9 @@ function paceProfile({ answer, goal, units, valuesId, reference }: { answer: Gui
       xTicks={KM_TICKS}
       // The dot marks where the needle meets the median, at rest too (round 6: the readout floated with no mark).
       scrub={{ label: 'Section pace, start to finish', initial: slowest, detents: [slowest], follow: 'm',
-        // The side value is the H1's measure: each section against even pace ("+40 s/mi"); the middle half is in Values.
+        // The side value is the H1's measure: each section against even pace ("+41 s/mi": 9:50/mi less 9:09/mi); the middle half is in Values.
         points: { x: SECTION_MIDS.map((m) => m / 42.195), keys: MARATHON_SECTION_ENDS.map((e) => `${sectionLabel(e)}, median pace`), values: rows.map((r) => pace(r.mid)),
-          side: [{ label: 'Against even', values: rows.map((r) => { const d = Math.round(r.mid - even); return `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} s/${units}`; }) }] } }}
+          side: [{ label: 'Against even', values: rows.map((r) => { const d = paceGap(r.mid, even, units); return `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} s/${units}`; }) }] } }}
       // Even pace is named on its own dashed line, so the key holds only the band; the cue says which way is faster.
       yCue="faster ↑"
       keys={[{ label: 'Middle half of finishes', mark: 'band' }, ...(ref && reference ? [{ label: reference.label, mark: 'line' as const, tone: 'quiet' as const }] : [])]}
