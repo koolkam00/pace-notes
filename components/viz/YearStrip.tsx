@@ -20,7 +20,8 @@ import { extent, linear, pc, yScale } from './scale';
  * With `grid` the value scale is drawn: labelled gridlines whose labels sit in a gutter at the left, clear of the stems
  * (December 18, 2026: the course pages' strip had years on x and no y scale; the site-ten critique).
  */
-export type YearPoint = { year: number; value: number; display: string; side?: string[] };
+/** `after`: the words after each side value, for a readout that reads as a sentence (a hollow year then has neither). */
+export type YearPoint = { year: number; value: number; display: string; side?: string[]; after?: string[] };
 
 /** The wide plot a label with no room at the narrowest phone is placed on instead, shown from this width up. */
 const WIDE = 600;
@@ -56,16 +57,16 @@ export function yearPad(first: number, last: number): number {
 }
 
 /** A year with results that has no value on the strip (a course page's edition that is not counted): a hollow mark at the foot, a scrub point whose readout names it. */
-export type HollowYear = { year: number; display: string };
+export type HollowYear = { year: number; display: string; side?: string[]; after?: string[] };
 /** A labelled gridline of the value scale ("20%"). */
 export type GridTick = { value: number; label: string };
-type LayoutProps = { editions: YearPoint[]; selected?: number; valueDomain?: [number, number]; average?: number; height: number; extremeLabel?: (p: YearPoint) => string; labelled?: number[]; gaps?: string; hollow?: HollowYear[]; grid?: GridTick[] };
+type LayoutProps = { editions: YearPoint[]; selected?: number; valueDomain?: [number, number]; average?: number; height: number; extremeLabel?: (p: YearPoint) => string; labelled?: number[]; gaps?: string; hollow?: HollowYear[]; grid?: GridTick[]; base?: number };
 
 /** The px a value scale's labels take at the plot's left, so no stem stands in them. */
 const GRID_GUTTER = 38;
 
 /** The strip's scales, scrub points and placed labels (shared by the chart and stripLabels). */
-function layout({ editions, selected, valueDomain, average, height, extremeLabel, labelled, gaps, hollow = [], grid }: LayoutProps) {
+function layout({ editions, selected, valueDomain, average, height, extremeLabel, labelled, gaps, hollow = [], grid, base }: LayoutProps) {
   const sorted = [...editions].sort((a, b) => a.year - b.year);
   const open = hollow.filter((h) => !sorted.some((e) => e.year === h.year));
   const first = Math.min(sorted[0].year, ...open.map((h) => h.year)), last = Math.max(sorted[sorted.length - 1].year, ...open.map((h) => h.year));
@@ -75,7 +76,8 @@ function layout({ editions, selected, valueDomain, average, height, extremeLabel
   const padLeft = grid?.length ? Math.max(pad, (g * (last - first + pad)) / (1 - g)) : pad;
   const x = linear([first - padLeft, last + pad]);
   const [lo, hi] = valueDomain ?? [0, extent(sorted.map((e) => e.value))[1]];
-  const y = yScale(lo, hi, { top: 0.22 });
+  const y = yScale(lo, hi, { top: 0.22, bottom: base === undefined ? 0 : 0.18 });
+  const foot = base === undefined ? 1 : y(base);
   const maxI = sorted.reduce((b, e, i) => (e.value > sorted[b].value ? i : b), 0);
   const minI = sorted.reduce((b, e, i) => (e.value < sorted[b].value ? i : b), 0);
   const sel = Math.max(0, sorted.findIndex((e) => e.year === selected));
@@ -99,13 +101,16 @@ function layout({ editions, selected, valueDomain, average, height, extremeLabel
     // Never so high that the text's full line box (a font's ascent, not just its figures) leaves the plot.
     return Math.max(raised, (9 + 13) / height);
   };
-  const itemOf = (i: number): LabelItem => ({ id: `e${i}`, text: textOf(sorted[i]), x: x(sorted[i].year), y: lifted(i), priority: i === sel ? 2 : 3, size: 13, gap: 9, prefer: 'above', only: 'above', at: scrubOf(sorted[i].year), under: i === sel });
+  // A stem that hangs from the base carries its label under its dot.
+  const hangs = (i: number) => base !== undefined && sorted[i].value < base;
+  const itemOf = (i: number): LabelItem => (hangs(i) ? { id: `e${i}`, text: textOf(sorted[i]), x: x(sorted[i].year), y: y(sorted[i].value), priority: i === sel ? 2 : 3, size: 13, gap: 9, prefer: 'below', at: scrubOf(sorted[i].year), under: i === sel }
+    : { id: `e${i}`, text: textOf(sorted[i]), x: x(sorted[i].year), y: lifted(i), priority: i === sel ? 2 : 3, size: 13, gap: 9, prefer: 'above', only: 'above', at: scrubOf(sorted[i].year), under: i === sel });
   const items = sorted.map((e, i) => (named.has(e.year) ? i : -1)).filter((i) => i >= 0).map(itemOf);
   // Labels keep clear of the dots and the stems, and every label but the one it sits on keeps clear of the needle where
   // the strip opens (that one hides there). Of the average's dashed line too; a label with nowhere else to go may sit on
   // that line, which then breaks under it (a knockout halo), so the line never runs through the text.
   const avoid = sorted.map((e) => ({ x: x(e.year), y: y(e.value), r: 5 }));
-  const stems = sorted.map((e) => ({ x0: x(e.year), x1: x(e.year), y0: y(e.value), y1: 1, pad: 2 }));
+  const stems = sorted.map((e) => ({ x0: x(e.year), x1: x(e.year), y0: Math.min(y(e.value), foot), y1: Math.max(y(e.value), foot), pad: 2 }));
   const needle = { x0: x(sorted[sel].year), x1: x(sorted[sel].year), y0: 0, y1: 1, pad: 4 };
   const averageBox = average !== undefined ? { x0: 0, x1: 1, y0: y(average), y1: y(average), pad: 2 } : null;
   const place = (list: LabelItem[], boxes: { x0: number; x1: number; y0: number; y1: number; pad?: number }[], width?: number) => {
@@ -121,7 +126,7 @@ function layout({ editions, selected, valueDomain, average, height, extremeLabel
   const dropped = items.filter((it) => narrow.some((l) => l.id === it.id && l.minWidth === null));
   const wide = dropped.length ? place(dropped, [...taken, ...narrow.filter((l) => l.minWidth !== null).map((l) => placedBox(l, height))], WIDE).map((l) => (l.minWidth === null ? l : { ...l, minWidth: WIDE })) : [];
   const placed = [...own, ...narrow.map((l) => wide.find((w) => w.id === l.id) ?? l)];
-  return { sorted, first, last, x, y, maxI, minI, sel, scrubOf, placed, years, missing, open };
+  return { sorted, first, last, x, y, maxI, minI, sel, scrubOf, placed, years, missing, open, foot };
 }
 
 /**
@@ -134,7 +139,7 @@ export function stripLabels(props: LayoutProps): { year: number; minWidth: numbe
   return placed.map((l) => ({ year: sorted[Number(l.id.slice(1))].year, minWidth: l.minWidth, under: !!l.under }));
 }
 
-export default function YearStrip({ editions, selected, sideLabels = [], valueDomain, average, averageLabel = 'Average', averageOnLine = false, gaps, hollow, label, values, height = 160, heightMd = 200, extremeLabel, labelled, signal = false, grid, axisTitle, hollowKey, direct = false }: {
+export default function YearStrip({ editions, selected, sideLabels = [], valueDomain, average, averageLabel = 'Average', averageOnLine = false, gaps, hollow, label, values, height = 160, heightMd = 200, extremeLabel, labelled, signal = false, grid, axisTitle, hollowKey, direct = false, base }: {
   editions: YearPoint[]; selected?: number; sideLabels?: string[]; valueDomain?: [number, number]; average?: number; averageLabel?: string;
   /** Name the average on its own line (its right end, else its left, clear of every stem that crosses it), not in a key. */
   averageOnLine?: boolean;
@@ -161,12 +166,17 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
   labelled?: number[];
   /** The value scale: labelled gridlines (3 to 5 with the baseline), their labels in a gutter at the plot's left. */
   grid?: GridTick[];
+  /** The value the stems start from (0 for a year against the others: slower stands above the line, faster hangs below
+   *  it), instead of the plot's foot. */
+  base?: number;
   /** The value axis's title in words, above the plot. */
   axisTitle?: ReactNode;
 }) {
-  const { sorted, first, last, x, y, maxI, minI, sel, scrubOf, placed, years, missing, open } = layout({ editions, selected, valueDomain, average, height, extremeLabel, labelled, gaps, hollow, grid });
+  const { sorted, first, last, x, y, maxI, minI, sel, scrubOf, placed, years, missing, open, foot } = layout({ editions, selected, valueDomain, average, height, extremeLabel, labelled, gaps, hollow, grid, base });
   const hollowOf = new Map(open.map((h) => [h.year, h.display]));
   const byYear = new Map(sorted.map((e) => [e.year, e]));
+  // A readout that reads as a sentence (`after`): each year's words, a hollow year's own, and an empty side left unsaid.
+  const sentences = sorted.some((e) => e.after) ? new Map([...sorted, ...open].map((e) => [e.year, sideLabels.map((_, k) => [e.side?.[k] ?? '', e.after?.[k] ?? ''])])) : null;
   // The average's own label, on its line at the narrowest phone plot: at the right end, else the left, never across a
   // stem that rises through it (an edition above the average), the needle where the strip opens or another label.
   const spotAt = (plotW: number) => {
@@ -199,7 +209,7 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
         const mark = signal && i === sel ? 'm-signal is-reading' : 'm-context';
         return (
           <g key={e.year}>
-            <rect className={mark} x={pc(x(e.year))} width={2} transform="translate(-1 0)" y={pc(top)} height={pc(1 - top)} />
+            <rect className={mark} x={pc(x(e.year))} width={2} transform="translate(-1 0)" y={pc(Math.min(top, foot))} height={pc(Math.abs(foot - top))} />
             <circle className={mark} cx={pc(x(e.year))} cy={pc(top)} r={4.5} />
           </g>
         );
@@ -221,7 +231,10 @@ export default function YearStrip({ editions, selected, sideLabels = [], valueDo
     x: years.map((yr) => x(yr)),
     keys: years.map((yr) => String(yr)),
     values: years.map((yr) => byYear.get(yr)?.display ?? hollowOf.get(yr) ?? '—'),
-    side: sideLabels.map((l, k) => ({ label: l, values: years.map((yr) => (hollowOf.has(yr) ? '—' : byYear.get(yr)?.side?.[k] ?? '—')) })),
+    side: sideLabels.map((l, k) => (sentences
+      ? { label: l, values: years.map((yr) => sentences.get(yr)![k][0]), after: years.map((yr) => sentences.get(yr)![k][1]) }
+      : { label: l, values: years.map((yr) => (hollowOf.has(yr) ? '—' : byYear.get(yr)?.side?.[k] ?? '—')) })),
+    ...(sentences ? { spoken: years.map((yr) => `${yr}: ${[byYear.get(yr)?.display ?? hollowOf.get(yr), ...sentences.get(yr)!.map((s) => s.join(''))].filter(Boolean).join(', ')}`) } : {}),
     ...(signal ? { dot: years.map((yr) => { const e = byYear.get(yr); return e ? y(e.value) : NaN; }) } : {}),
   };
   return (
