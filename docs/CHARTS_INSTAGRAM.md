@@ -408,7 +408,7 @@ Chart 70 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 71. A finishing kick, but not back to early pace
 
-76% of finishes ran 40K to the finish at a quicker pace than 35–40K; only 18% got back under their 5–20K pace.
+75% of finishes ran 40K to the finish at a quicker pace than 35–40K; only 18% got back under their 5–20K pace.
 
 Chart 71 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/71
 

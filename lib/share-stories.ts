@@ -30,7 +30,7 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     const lit = [String(n.values.first), String(n.values.second)];
     const line = (name: string) => archetypes.find((a) => a.name === name)!.profile.map((p, i) => [i, p / 100] as [number, number]);
     return {
-      sentence: 'of finishes held nearly the same pace all the way or slowed only a little late on.',
+      sentence: `of finishes ${n.key}.`,
       art: chart('Pace through the race for the six pacing types, against each finish’s own average pace', {
         form: 'lines',
         series: [

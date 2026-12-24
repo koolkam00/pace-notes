@@ -25,7 +25,7 @@ export default function Cdf({ points, you, youLabel = 'You', ticks, scrub, label
   scrub: { points: ScrubPoints; initial: number; detents: number[]; label: string; stepName?: string }; label: string; values?: ReactNode; height?: number; heightMd?: number;
 }) {
   const x = linear([points[0].x, points[points.length - 1].x]);
-  const y = yScale(0, 1, { top: 0.06 });
+  const y = yScale(0, 1, { top: 0.09 }); // Room for "100%" over its line, inside the drawing.
   const you_ = you === undefined ? null : points.reduce((b, p) => (Math.abs(p.x - you) < Math.abs(b.x - you) ? p : b));
   const read_ = reading === undefined ? null : points.find((p) => p.x === reading) ?? null;
   // Paint order: the baseline and the gridlines first, then the curve over them, so where the curve runs along the

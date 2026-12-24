@@ -45,9 +45,11 @@ export default function HalfRaces() {
           <p className="half-races-csv arrow-line"><a href={dataHref('half/races/editions.csv')} download="pace-notes-half-marathon-races.csv">The whole list as a table (CSV)</a></p>
         </section>
 
-        <section id="listed" className="beat story-beat" aria-labelledby="listed-title" data-beat="Three or more verified years">
+        {/* "Checked", in plain words: "verified" is a label's word, and off /methodology only the labels say it
+            (December 24, 2026; verify-half --html). */}
+        <section id="listed" className="beat story-beat" aria-labelledby="listed-title" data-beat="Three or more checked years">
           <div className="beat-head">
-            <h2 id="listed-title" className="index-group-title">Races with {directory.full_list.min_verified_editions === 3 ? 'three' : directory.full_list.min_verified_editions} or more verified years</h2>
+            <h2 id="listed-title" className="index-group-title">Races with {directory.full_list.min_verified_editions === 3 ? 'three' : directory.full_list.min_verified_editions} or more checked years</h2>
             <p className="story-beat-dek">{WEAKER} years count too. Open a race for its years.</p>
           </div>
           <div className="half-race-folds">{full.map((race) => <RaceFold key={race.label} race={race} codes={directory.codes} />)}</div>

@@ -469,7 +469,7 @@ Dated notes of where the built page differs from the sections above, which stay 
 
 - *Chapters:* one number, 1 to 12, in plain grey, on `/research` and over a chapter's page ("Chapter 5 · After 30K"). The mat plates of section 5 and its mockup (START, 5K, 20K, 30K, 40K, FINISH) are gone: beside "Chapter 05" a first-time reader met two counts for one list. `/stories` and `/analyses` rows carry no chapter number.
 - *Chart titles* are at most 40 characters or so, two lines, never one word alone on the second; the 96 px glyph stays.
-- *Pacing types:* the H1 says the finding in plain words ("Most finishes held an *even pace or slowed gently*."), the figure is the sum of the two shares as the list prints them, and each type says under its name what it looks like.
+- *Pacing types:* the H1 names the two commonest types and says what they are in plain words ("Most finishes were *Gentle faders or Metronomes*, the pacing types that slowed least."; December 24, 2026: until then "Most finishes held an *even pace or slowed gently*.", a second meaning of "even pace" beside chart 34's), the figure is the sum of the two shares as the list prints them, and each type says under its name what it looks like.
 - *Analyses* open as a story does, on paper; the night ground is the Next card's alone. A chart across the column has no rule over it, on a story or an analysis.
 - *"Seen again"* is two dots on one 0 to 50% line; *the replay's* first finisher is Home's orange dot and words.
 - */half/races* opens on one row from 1000 px: the search, "Show all", the table; its group headings are the index pages' 26 px.

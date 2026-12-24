@@ -227,24 +227,26 @@ const NBSP = '\u00a0';
  * Chapter 03 lead and the pacing-types reading (the six types are its instrument): the two commonest types, named from
  * the data, and their share of finishes together. "Most" needs the two to hold more than half.
  */
-export function typesTopFrom(types: Pick<Archetypes['archetypes'][number], 'name' | 'share'>[]): Nugget {
+export function typesTopFrom(types: Pick<Archetypes['archetypes'][number], 'name' | 'share' | 'median_after20_min'>[]): Nugget {
   const [a, b] = [...types].sort((x, y) => y.share - x.share);
   const share = a && b ? a.share + b.share : NaN;
   const names = a && b ? `${typeName(a.name)}s or ${typeName(b.name)}s` : '';
   // The figure is the sum of the two shares as the list beside it prints them (30% and 29% are 59%; the raw sum rounds
   // to 58%: two numbers on one screen must add up; December 23, 2026).
   const shown = a && b ? (Math.round(a.share * 100) + Math.round(b.share * 100)) / 100 : NaN;
-  // What the two are, in plain words, while they are these two; any other pair is named.
-  const plain = new Set([a?.name, b?.name, 'Metronome', 'Gentle fader']).size === 2;
+  // Always by their names, and what they are in plain words beside them, for a reader who has not met the names: the two
+  // types that lost the least time after 20K, while they are. (December 24, 2026: "held an even pace or slowed gently"
+  // gave "even pace" a second meaning beside chart 34's, every 5K within 3%, which 7.7% of finishes kept.)
+  const least = a && b ? types.every((t) => t === a || t === b || t.median_after20_min > Math.max(a.median_after20_min, b.median_after20_min)) : false;
   return {
     id: 'types.top', page: '/stories/pacing-types', denominator: 'shape',
-    values: { first: a?.name ?? '', first_share: a?.share ?? NaN, second: b?.name ?? '', second_share: b?.share ?? NaN, share, shown, types: types.length },
+    values: { first: a?.name ?? '', first_share: a?.share ?? NaN, second: b?.name ?? '', second_share: b?.share ?? NaN, share, shown, types: types.length, least: least ? 1 : 0 },
     guard: Number.isFinite(share) && share > 0.5 && share < 1,
     // The reading is the accent (round 4: the one story H1 without one), the pair the figure under it counts.
-    headline: plain ? 'Most finishes held an *even pace or slowed gently*.' : `Most finishes were *${names}*.`,
+    headline: `Most finishes were *${names}*${least ? ', the pacing types that slowed least' : ''}.`,
     fallback: types.length ? `${capitalize(countWord(types.length))} ways to run *the same race*.` : 'Ways to run the same race.',
     figure: shareFigure(shown),
-    key: plain ? 'held an even pace or slowed gently' : `were ${names}`,
+    key: `were ${names}${least ? ', the types that slowed least' : ''}`,
   };
 }
 

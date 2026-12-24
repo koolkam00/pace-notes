@@ -110,11 +110,16 @@ module.exports = function stories({ json, eq, ok, core }) {
     eq(n.figure.value, String(Math.round(sorted[0].share * 100) + Math.round(sorted[1].share * 100)), 'types.top: the figure is the sum of the two shares shown');
     // Each name is held on one line (a no-break space inside it), so "Gentle / faders" never splits in a heading.
     const nb = (name) => name.replace(/ /g, '\u00a0');
-    // 2026-12-23: in plain words while the two are the even one and the gentle fade ("Metronomes or Gentle faders" are
-    // names a first-time reader has not met); any other pair is named.
-    const plain = [sorted[0].name, sorted[1].name].sort().join() === 'Gentle fader,Metronome', named = `were ${nb(sorted[0].name)}s or ${nb(sorted[1].name)}s`;
-    if (n.guard) has(n, plain ? 'Most finishes held an *even pace or slowed gently*.' : `Most finishes ${named.replace('were ', 'were *')}*.`, 'types.top says both types, the reading as its accent');
-    eq(n.key, plain ? 'held an even pace or slowed gently' : named, 'types.top: the key says both types');
+    // 2026-12-24: always by name, with what they are in plain words while it holds: the two types that lost the least time
+    // after 20K against their own 5–20K pace. ("Held an even pace or slowed gently", of 2026-12-23, gave "even pace" a
+    // second meaning: chart 34 counts 7.7% of finishes that kept one, every 5K within 3%.)
+    const lost = [...types.archetypes].sort((a, b) => a.median_after20_min - b.median_after20_min);
+    const least = lost[1].median_after20_min < lost[2].median_after20_min && [sorted[0].name, sorted[1].name].sort().join() === [lost[0].name, lost[1].name].sort().join();
+    const named = `${nb(sorted[0].name)}s or ${nb(sorted[1].name)}s`;
+    eq(n.values.least, least ? 1 : 0, 'types.top: whether the two are the types that slowed least');
+    if (n.guard) has(n, `Most finishes were *${named}*${least ? ', the pacing types that slowed least' : ''}.`, 'types.top names both types, the names as its accent');
+    eq(n.key, `were ${named}${least ? ', the types that slowed least' : ''}`, 'types.top: the key names both types');
+    ok(!/even[- ]pace/i.test(`${shown(n)} ${n.key}`), 'types.top never says "even pace": that is chart 34’s rule');
   };
 
   // 2026-12-23: the line says chart 3's claim, so it is recounted over every finish and must print chart 3's figure (it had

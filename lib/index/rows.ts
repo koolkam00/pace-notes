@@ -379,8 +379,8 @@ export function nuggetLine(id: NuggetId): IndexLine | null {
       return s >= 60 && fastest ? ['Runners with the fastest first 5K finished ', { b: `${Math.floor(s / 60)}\u00a0min ${s % 60}\u00a0s` }, ' behind others with the same pace from 5K to 20K'] : null;
     }
     case 'types.top':
-      // What the two commonest types are (lib/pacing-type.ts), while they are these two.
-      return new Set([v.first, v.second, 'Metronome', 'Gentle fader']).size === 2 ? [{ b: pct(num(v.shown)) }, ' of finishes held an even pace or slowed gently'] : null;
+      // The two by name, and what they are in plain words, as the story's H1 says it.
+      return v.least ? [{ b: pct(num(v.shown)) }, ` of finishes were ${v.first}s or ${v.second}s, the pacing types that slowed least`] : null;
     case 'round.top':
       return [{ b: `${num(v.times_after).toFixed(2)}×` }, ` as many finishes in the minute before ${v.mark} as in the minute after`];
     case 'years.called':
@@ -412,7 +412,7 @@ export function accentLine(headline: string): IndexLine {
 export function chartRows(): ChartRow[] {
   return CATALOG.map((item) => {
     const file = readChart(item.slug), { words, plot } = chartPageState(item, file);
-    const glyph = chartGlyph(plot, { held: words.guard, slug: item.slug, source: file.plot });
+    const glyph = chartGlyph(plot, { held: words.guard, slug: item.slug });
     const neutral = NEUTRAL_LINES[item.slug];
     return { number: item.number, href: chartHref(item.number), title: words.title, theme: item.theme, guard: words.guard,
       line: accentLine(words.guard ? typo(CHART_LINES[item.slug](file.values)) : neutral ? typo(neutral(file.values, glyph ? glyphMarks(glyph) : 0)) : words.headline), glyph };

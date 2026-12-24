@@ -50,10 +50,13 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
           // Over their marks where the two names clear each other on a phone, else each away from the other from its mark.
           const apart = Math.abs(xb - xa) * 200 > (textWidth(keyLabels.a, 12) + textWidth(keyLabels.b, 12)) / 2 + 10;
           const nameAt = (left: boolean) => (apart ? { textAnchor: 'middle' as const } : left ? { textAnchor: 'end' as const, dx: 2 } : { textAnchor: 'start' as const, dx: -2 });
+          // The first row of a direct list is 6 px taller, so the names over its marks stand inside the drawing.
+          const names = direct && i === 0;
           return (
             <li key={r.id} className={r.highlight ? 'is-highlight' : undefined}>
               <span className="dumbbell-label">{r.label}</span>
-              <svg className="dumbbell-track" width="100%" height="44" aria-hidden="true">
+              <svg className="dumbbell-track" width="100%" height={names ? 50 : 44} aria-hidden="true">
+                <g transform={names ? 'translate(0 6)' : undefined}>
                 <rect className="grid-line" x="0" y="22" width="100%" height="1" transform="translate(0 -0.5)" />
                 <rect className={r.highlight ? 'dumbbell-gap is-signal' : 'dumbbell-gap'} x={pc(Math.min(xa, xb))} y="21" width={pc(Math.abs(xb - xa))} height="2" />
                 <circle className="m-context" cx={pc(xa)} cy="22" r="5.5" />
@@ -62,10 +65,11 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
                   <>
                     <text className="tick dumbbell-n" x={pc(xa)} y="26" dx={aLeft ? -10 : 10} textAnchor={aLeft ? 'end' : 'start'}>{r.aText}</text>
                     <text className="tick dumbbell-n is-b" x={pc(xb)} y="26" dx={aLeft ? 11 : -11} textAnchor={aLeft ? 'start' : 'end'}>{r.bText}</text>
-                    {i === 0 ? <text className="tick dumbbell-name" x={pc(xa)} y="9" {...nameAt(aLeft)}>{keyLabels.a}</text> : null}
-                    {i === 0 ? <text className="tick dumbbell-name is-b" x={pc(xb)} y="9" {...nameAt(!aLeft)}>{keyLabels.b}</text> : null}
+                    {names ? <text className="tick dumbbell-name" x={pc(xa)} y="9" {...nameAt(aLeft)}>{keyLabels.a}</text> : null}
+                    {names ? <text className="tick dumbbell-name is-b" x={pc(xb)} y="9" {...nameAt(!aLeft)}>{keyLabels.b}</text> : null}
                   </>
                 ) : null}
+                </g>
               </svg>
               {bare || direct ? null : <span className="dumbbell-value">{r.display}</span>}
             </li>

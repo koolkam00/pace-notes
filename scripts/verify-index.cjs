@@ -400,16 +400,17 @@ for (const chapter of CHAPTERS) {
   // figure its nugget prints, recounted here.
   const SENTENCES = {
     'kick.bank': (v) => { const t = Math.round(v.finish_s); return [/* 2026-12-23 (review round 5): what the two groups share is named, the 5–20K pace they are matched on; "openers … at the same pace" read as a contradiction */ `Runners with the fastest first 5K finished ${Math.floor(t / 60)} min ${t % 60} s behind others with the same pace from 5K to 20K`, /* 2026-12-23: the band's threshold is the chapter's */ [`${Math.floor(t / 60)} min ${t % 60} s`]]; },
-    'types.top': () => { const f = FIGURE['types.top'](); return [`${f} of finishes held an even pace or slowed gently`, [f]]; },
+    'types.top': () => { const f = FIGURE['types.top'](); return [`${f} of finishes were Gentle faders or Metronomes, the pacing types that slowed least`, [f]]; }, // 2026-12-24: by name; "even pace" is chart 34's rule
     'round.top': (v) => { const f = FIGURE['round.top'](v); return [`${f} as many finishes in the minute before ${hm(v.minutes)} as in the minute after`, [f]]; },
     'years.called': (v) => { const f = FIGURE['years.called'](v); return [`In ${f} of race years, runners linked by name were clearly quicker or slower than usual`, [f]]; },
     // 2026-12-22: two more, each with its subject.
     'courses.named': () => { const id = insights('courses.json').identification, f = FIGURE['courses.named'](); return [`Pacing shape alone named the right course for ${f} of races, against ${pct(id.chance)} by chance`, [f]]; },
     'weather.pairs': () => { const f = FIGURE['weather.pairs'](); return [`Of two years on one course, the warmer had more sustained slowdowns in ${f} pairs`, [f]]; },
   };
-  { // "An even pace or slowed gently" is true of the two commonest types only while they are these two.
+  { // The two commonest types, by name, and the two that lost the least time after 20K (scripts/nuggets/stories.cjs types.top).
     const top = insights('archetypes.json').archetypes.slice().sort((a, b) => b.share - a.share).slice(0, 2).map((a) => a.name).sort();
-    eq(top, ['Gentle fader', 'Metronome'], 'chapter 03: the two commonest types are the even one and the gentle fade');
+    eq(top, ['Gentle fader', 'Metronome'], 'chapter 03: the two commonest types are the ones its line names');
+    eq(insights('archetypes.json').archetypes.slice().sort((a, b) => a.median_after20_min - b.median_after20_min).slice(0, 2).map((a) => a.name).sort(), top, 'chapter 03: and the two that slowed least');
     ok(nuggets.getNugget('kick.bank').values.band === 'More than 10% faster', 'chapter 02: the band is a first 5K more than 10% fast');
   }
   for (const c of CHAPTERS) if (c.lead !== 'holds.gender') {
@@ -483,9 +484,11 @@ function specTones(spec) {
  * bar lights the first; one whose reading is ink with no orange lights that bar; without its guard every mark is quiet
  * (the parts of a whole keep what tells them apart, and hold no orange).
  */
+const LIST = 6, aFew = (spec) => ['bars', 'big', 'columns'].includes(spec.form) && specValues(spec).length < LIST;
 function wantTones(spec, held) {
   const tones = specTones(spec);
-  if (!held) return ['stacked', 'waffle'].includes(spec.form) ? tones : tones.map(() => 'quiet');
+  // 2026-12-24: a few bars (under LIST) keep the tones of the page they stand for; chart 33's two were the other way round.
+  if (!held) return ['stacked', 'waffle'].includes(spec.form) || aFew(spec) ? tones : tones.map(() => 'quiet');
   if (!['bars', 'big', 'columns', 'histogram'].includes(spec.form)) return tones;
   if (tones.length > 1 && tones.every((t) => t === 'signal')) return tones.map((_, i) => (i ? 'quiet' : 'signal'));
   const needle = spec.form === 'histogram' && (spec.refs ?? []).some((r) => r.axis === 'x' && r.tone === 'signal');
@@ -530,7 +533,6 @@ const chartRows = rows.chartRows();
 eq(chartRows.map((r) => r.number), catalog.map((c) => c.number), 'one row a chart, in series order');
 eq(chartRows.length, 100, 'one hundred charts: the count the page says in words');
 let fallen = 0, withGlyph = 0;
-const { neutralSpec } = require('../lib/charts/neutral.ts');
 const { tableOf } = require('../lib/charts/table.ts');
 const { CHART_LINE_MAX } = require('../lib/index/chart-lines.ts');
 /** Every number in a sentence, whole ("1:59", "4.5", "18,450"), and the number words. */
@@ -543,7 +545,6 @@ const needles = (html) => (html.match(/class="[^"]*\big-needle\b[^>]*data-mark=/
 /** The charts whose reading is several marks apart, each said in the title (7: each round birthday). */
 const APART = new Set([7]);
 
-const neutralOr = (plot) => (plot.form === 'big' && plot.compare?.length ? plot : neutralSpec(plot));
 catalog.forEach((item, i) => {
   const r = chartRows[i], file = json(`public/data/charts/${item.slug}.json`), where = `/charts ${item.number}`;
   const words = chartWords(item, file), page = chartPageState(item, file).plot;
@@ -612,14 +613,15 @@ catalog.forEach((item, i) => {
   ok(Math.max(points, d.total, tones.length) >= 2, `${where}: two marks to tell apart at least`);
   ok(rectangles(d.html).every((area) => area <= 0.4 * 96 * 48), `${where}: no block over 40% of the picture (${Math.max(0, ...rectangles(d.html))})`);
   if (!words.guard && !['stacked', 'waffle'].includes(spec.form)) {
-    // 2026-12-22: no orange, and one neutral reference in ink (it was quiet throughout, a mute grey block): of two bars the
-    // one the chart itself compares with, of a list its median, of pairs of years each later end.
+    // 2026-12-22: no orange, and one neutral reference in ink (it was quiet throughout, a mute grey block): of a list its
+    // median, of pairs of years each later end. 2026-12-24: a few bars stand as their page draws them, the same tones and no
+    // rule (chart 23's three categories had a full-height rule their page does not draw).
     eq(d.tones.signal, 0, `${where}: no orange without its guard`);
     if (spec.form === 'dumbbell') eq(d.tones.ink, spec.rows.length, `${where}: each pair's later end in ink`);
-    else if (values.length === 2) eq(r.glyph.tones, specTones(neutralOr(file.plot)).map((t) => (t === 'ink' ? 'ink' : 'quiet')), `${where}: the comparison in ink`);
+    else if (aFew(spec)) { eq(r.glyph.tones, specTones(page), `${where}: its page's own tones`); eq(r.glyph.ref, undefined, `${where}: no rule its page does not draw`); ok(!/ig-needle/.test(d.html), `${where}: none drawn`); }
     else if (spec.form === 'strip') eq(r.glyph.rows.map((row) => row.filter((x) => x.tone === 'ink').map((x) => x.v)), spec.groups.map((g) => [[...g.dots.map((x) => x.v)].sort((a, b) => a - b)[Math.floor((g.dots.length - 1) / 2)]]), `${where}: the middle race in ink`);
     else { const sorted = [...values].sort((a, b) => a - b), m = sorted.length >> 1; near(r.glyph.ref, sorted.length % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2, `${where}: a rule at the median`); ok(/ig-needle/.test(d.html), `${where}: drawn`); }
-    ok(d.tones.ink > 0 || /class="ig-needle"/.test(d.html), `${where}: one mark in ink`);
+    if (!aFew(spec)) ok(d.tones.ink > 0 || /class="ig-needle"/.test(d.html), `${where}: one mark in ink`);
   }
   // Rows of more dots than fit apart (41: 40 editions three times) overlap on their line.
   if (spec.form === 'strip' && spec.groups.every((g) => g.dots.length <= 24)) apart(d.html, where);

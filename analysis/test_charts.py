@@ -258,7 +258,8 @@ class Binding(unittest.TestCase):
         self.assertEqual(manifest['source_scripts'], source['scripts'])
         # Every calculation script of the family, by the digest of the file in the checkout.
         here = Path(build_charts.__file__).resolve().parent
-        expected = {p.name for p in here.glob('charts_*.py')} | {'build_charts.py', 'build_insights.py', 'insights_data.py', 'insights_stats.py', 'build_fast_start.py'}
+        # insights_kick.py since December 24, 2026: chart 71 screens its finishes with the final-kick story's rule.
+        expected = {p.name for p in here.glob('charts_*.py')} | {'build_charts.py', 'build_insights.py', 'insights_data.py', 'insights_kick.py', 'insights_stats.py', 'build_fast_start.py'}
         self.assertEqual(set(manifest['scripts']), expected)
         for name, digest in manifest['scripts'].items():
             self.assertEqual(digest, hashlib.sha256((here / name).read_bytes()).hexdigest(), name)
@@ -327,7 +328,7 @@ class Binding(unittest.TestCase):
                 continue
             seen.add(name)
             todo += list(imports(ast.parse((here / f'{name}.py').read_text()), name in family))
-        own = family | {'build_insights', 'insights_data', 'insights_stats', 'build_fast_start'}
+        own = family | {'build_insights', 'insights_data', 'insights_kick', 'insights_stats', 'build_fast_start'}
         cohort_side = {Path(name).stem for name in insights_data.COHORT_SCRIPTS}
         self.assertEqual(seen - own - cohort_side, set(), 'an analysis module the chart build imports is in neither manifest')
         self.assertIn('cohort', seen & cohort_side, 'the builders read the cohort through analysis/cohort.py')

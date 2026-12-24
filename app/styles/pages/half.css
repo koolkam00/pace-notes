@@ -35,7 +35,8 @@
 /* The part of a half histogram its sentence counts, in the signal; its share is written over it, in two lines where the
    plot is under 240 px wide. */
 .half-page .viz-frame .half-words { font-size: 12px; }
-@container (max-width: 239.98px) { .half-histogram .frame-axis-title { margin-bottom: 14px; } }
+/* A unit under its figure (a 320 px phone) stands clear of it. */
+.half-page .viz-frame .readout-figure { row-gap: 4px; }
 .half-page .viz-frame .half-under { fill: var(--signal); }
 /* The same city's half and marathon: each row's two shares ("26% · 45%") need a wider value column than the form's
    4.5rem, and the city names need only their own width ("Amsterdam"), so the track gets the rest (about 170 px on a
@@ -96,6 +97,10 @@
   .half-races .half-races-all > .field-hint:empty { display: none; }
   .half-races .half-races-csv { position: absolute; top: calc(var(--s-5) + 37px); right: 0; margin: 0; }
 }
+/* In a plot under 240 px the first round time's number is wider than its column and ran past the plot's left edge. */
+@container (max-width: 239.98px) { .half-extra .half-first { transform: translateX(7px); } }
+/* At 195 px "under 2:00." is one word 3 px wider than the column, and its full stop fell onto a line of its own. */
+@media (max-width: 299.98px) { .half-page .reading-title { font-size: 1.875rem; } }
 /* The way on to the race list, at the distance a story's tool row keeps from the page's last rows (December 24, 2026:
    it stood a whole beat gap, 96 px at a desktop, under the row before it). */
 .chapter-end.half-end { margin-top: var(--s-6); }
