@@ -51,9 +51,11 @@ export default function StartingPace() {
   ) : null;
   return (
     // The dek is the band's sustained slowdowns against the same race and pace (the term linked here, once, under the H1).
+    // It says its finishes are the matched ones: the explorer's table counts every finish, so its share for the same
+    // opening differs (51% beside 55%, the finishing pass).
     <AnalysisShell path={PATH} title={bank} beside answer={answer}
       dek={bank.guard && Number(v.slowdown) > Number(v.expected)
-        ? <>Of these finishes, {pct(Number(v.slowdown))} had a <Link href={bank.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdown</Link>, against {pct(Number(v.expected))} at the same race and pace.</>
+        ? <>Of these finishes, matched with others at the same race and pace, {pct(Number(v.slowdown))} had a <Link href={bank.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdown</Link>, against {pct(Number(v.expected))} of the others.</>
         : definition.title}>
       <Beat id="sweet-spot" track="chapter-1" label="By first 5K" title={sweet}><OpeningCurve /></Beat>
       <ExploreBeat track="chapter-2"><FastStartAnalysis starts={starts} untouched="none" /></ExploreBeat>

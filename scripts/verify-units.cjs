@@ -324,6 +324,7 @@ for (const [units, ending] of [['mi', /:(?:00|15|30|45)$/], ['km', /:(?:00|15|30
 {
   const { explorerParts } = require('../components/analysis/ExplorerChart.tsx');
   const { insightHeadline } = require('../components/AnalysisExplorer.tsx');
+  const { MARATHON_SECTION_ENDS } = require('../lib/section-labels.ts');
   const { getCityData } = require('../lib/analysis-server.ts');
   const { buildGuide } = require('../lib/personalized.ts');
   const { getNugget } = require('../lib/nuggets/index.ts');
@@ -335,7 +336,10 @@ for (const [units, ending] of [['mi', /:(?:00|15|30|45)$/], ['km', /:(?:00|15|30
     const even = read(refs[0].label, units);
     const gaps = scrub.points.values.map((pace) => read(pace, units) - even);
     assert.deepEqual(scrub.points.side[0].values, gaps.map((d) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} s/${units}`), `${name}, ${units}: "Against even" is the difference of the two printed paces`);
-    return { fast: -Math.min(...gaps), slow: Math.max(...gaps), opens: gaps[scrub.initial] };
+    // 2026-12-24: "fast early" is the fastest 5K up to 20K and "slow late" the slowest section after it. They were the
+    // extremes of all nine, so Prague's sentence gave its first 5K's 68 seconds as slow late.
+    const early = gaps.filter((_, i) => MARATHON_SECTION_ENDS[i] <= 20), late = gaps.filter((_, i) => MARATHON_SECTION_ENDS[i] > 20);
+    return { fast: -Math.min(...early), slow: Math.max(...late), first: gaps[0], slowest: Math.max(...gaps), opens: gaps[scrub.initial] };
   };
   const example = getAnalysisStart().answers.find((answer) => answer.id === 'profile'), n = getNugget('pattern.profile');
   const text = (html) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ');
@@ -350,19 +354,25 @@ for (const [units, ending] of [['mi', /:(?:00|15|30|45)$/], ['km', /:(?:00|15|30
       assert.equal(`${figure.value}${figure.unit}`, `${slow}\u00a0s/${units}`, `${units}: the figure is the readout's`);
     }
   }
-  let headlines = 0;
-  for (const city of ['All courses', 'Boston']) {
+  let headlines = 0, slowFirst = 0;
+  // 2026-12-24: every course, not All courses and Boston alone (Prague's first 5K is its slowest section).
+  for (const { city } of summary.cities) {
     const data = getCityData(city);
     assert.ok(data, `${city}: its aggregate`);
     for (const goal of [180, 195, 210, 225, 240, 255, 270, 285, 300]) for (const units of ['mi', 'km']) {
       const answer = buildGuide(data, summary, { city, goal, ...everyone }).find((item) => item.id === 'profile');
       const headline = answer.charts.length ? insightHeadline('profile', answer, goal, units, city) : '';
       if (!headline) continue;
-      const { fast, slow } = gapsOf(answer, goal, units, `${city} at ${goal} min`);
-      assert.ok(headline.includes(`ran ${fast} seconds a ${units === 'mi' ? 'mile' : 'kilometer'} fast early and ${slow} slow late`), `${city} at ${goal} min, ${units}: "${headline}" says its chart's gaps (${fast} and ${slow})`);
+      const { fast, slow, first, slowest, opens } = gapsOf(answer, goal, units, `${city} at ${goal} min`);
+      const per = units === 'mi' ? 'mile' : 'kilometer', opened = first * 2 >= slow;
+      const said = opened ? `ran the first 5K ${first} seconds a ${per} slow, then up to ${fast} fast before 20K and ${slow} slow after it.` : `ran ${fast} seconds a ${per} fast early and ${slow} slow late.`;
+      assert.ok(headline.endsWith(said) && fast > 0 && slow > 0, `${city} at ${goal} min, ${units}: "${headline}" says its chart's gaps (${said})`);
+      assert.ok(opens === slowest && (opens === slow || (opened && opens === first)), `${city} at ${goal} min, ${units}: the readout opens on a gap the sentence says (${opens})`);
       headlines += 1;
+      if (city === 'Prague' && opens === first) slowFirst += 1;
     }
   }
+  assert.ok(slowFirst > 0, 'A course whose first 5K is its slowest section is among those checked (Prague)');
   assert.ok(headlines >= 18, `The headlines of chosen courses and times are checked (${headlines})`);
 }
 // November 11, 2026: the two source checks that the Recharts pace axes (QuestionViz, QuestionLineChart) took these ticks

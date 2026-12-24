@@ -112,6 +112,37 @@ for (const definition of TEN_ANALYSES.filter(item => item.id !== 'opening')) {
   // Course comparison and race-day weather use the all-finisher explorer (verify-all-finisher-context-client pins their
   // headlines); this explorer has no course or temperature headline of its own (October 19, 2026).
 }
+// 2026-12-24: parts printed over their total add up to it, on every course, time and age group the two explorers offer: the
+// time found by an improving finish (2:52, 8:03 and 8:06 stood over "in all 19:02") and the gap built section by section.
+{
+  const { explorerParts } = require('../components/analysis/ExplorerChart.tsx');
+  const { wholeParts } = require('../lib/whole-parts.ts');
+  const { getCityData } = require('../lib/analysis-server.ts');
+  const { buildGuide } = require('../lib/personalized.ts');
+  const { AGE_OPTIONS } = require('../lib/personalized-catalog.ts');
+  assert.deepEqual([wholeParts([1.4, 1.4, 1.4]), wholeParts([1.6, 1.6, 1.6]), wholeParts([-1.4, -1.4, 5.1]), wholeParts([2, 3])], [[2, 1, 1], [1, 2, 2], [-2, -1, 5], [2, 3]], 'the parts take the total by largest remainder');
+  const read = (text) => { const m = /^([+−]?)(\d+):(\d\d)$/.exec(text); assert.ok(m, `a duration: ${text}`); return (m[1] === '−' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])); };
+  const add = (id, answer, goal, name) => {
+    const { chart, values } = explorerParts({ id, answer, goal, units: 'mi', valuesId: 'v' });
+    const parts = chart.props.steps.map((s) => s.display), total = chart.props.total.display, rows = values.props.rows.map((r) => r[1]);
+    assert.equal(parts.reduce((sum, p) => sum + read(p), 0), read(total), `${name}: ${parts.join(' + ')} = ${total}`);
+    assert.deepEqual(rows, id === 'sections' ? [...parts, total] : parts, `${name}: the table prints the chart's parts`);
+    chart.props.steps.forEach((s, i) => assert.ok(Math.abs(read(parts[i]) - s.value) < 1.5, `${name}: ${s.label} is its own time to the second`));
+    return parts.concat(total);
+  };
+  let sums = 0;
+  for (const { city } of summary.cities) for (const age of city === 'All courses' ? AGE_OPTIONS : ['all']) for (const goal of [180, 210, 240, 270, 300]) {
+    const guide = buildGuide(getCityData(city), summary, { ...EXAMPLE_PROFILE, city, goal, age });
+    for (const id of ['gains', 'sections']) {
+      const answer = guide.find((item) => item.id === id);
+      if (answer?.charts.length) { add(id, answer, goal, `${id}, ${city}, ${age}, ${goal} min`); sums += 1; }
+    }
+  }
+  assert.ok(sums > 100, `the sums are checked (${sums})`);
+  // The page's own answer prints the example's parts as the explorer does.
+  const html = renderToStaticMarkup(React.createElement(require('../components/UnitsProvider.tsx').default, null, React.createElement(require('../components/analysis/pages/FindingImprovement.tsx').default)));
+  for (const time of add('gains', answers.find((item) => item.id === 'gains'), 240, 'the example')) assert.ok(html.includes(`>${time}<`), `finding-improvement: the answer prints ${time}`);
+}
 const checkpointHtml = render(CheckpointExplorer, { summary, profile: EXAMPLE_PROFILE });
 for (const pattern of METHOD_COPY) assert.doesNotMatch(checkpointHtml, pattern, `checkpoint: method copy belongs on /methodology (${pattern})`);
 
@@ -169,6 +200,9 @@ for (const slug of [...TEN_ANALYSES.map(item => item.slug), 'downhill-start']) {
     assert.ok(html.includes(`<strong>${Math.round(100 * n.values.expected)} of 100</strong> at the same race and pace`), `${slug}: the second grid's caption is the comparison (2026-12-23: moved out of the heading)`);
   }
   if (slug === 'starting-pace') {
+    // 2026-12-24: the dek's share is the matched finishes' and the explorer's table counts every finish, so each says which.
+    const n = getNugget('kick.bank'), dek = /<p class="reading-dek">([\s\S]*?)<\/p>/.exec(html)[1].replace(/<[^>]+>/g, '');
+    if (n.guard && n.values.slowdown > n.values.expected) assert.ok(dek.includes(`matched with others at the same race and pace, ${Math.round(100 * n.values.slowdown)}% had a sustained slowdown, against ${Math.round(100 * n.values.expected)}% of the others.`), `${slug}: the dek says its finishes are the matched ones ("${dek}")`);
     // 2026-12-23: the table's caption says how far its rows reach, read from the bins.
     const bins = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/data/insights/kick.json'), 'utf8')).bank.curve.filter((c) => c.n >= 100).map((c) => c.lo);
     assert.ok(html.includes(`first 5K up to ${-Math.min(...bins)}% faster or ${Math.max(...bins) + 1}% slower`), `${slug}: the caption's ends are the bins'`);

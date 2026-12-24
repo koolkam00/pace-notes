@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getPersonalSummary } from './personalized-data';
-import { buildGuide, percentUnder } from './personalized';
+import { percentUnder } from './personalized';
+import { buildWholeGuide } from './personalized-guide';
 import { EXAMPLE_PROFILE } from './analysis-profile';
 import { MARATHON_SECTION_ENDS } from './section-labels';
 import type { Profile } from './personalized-catalog';
@@ -43,13 +44,13 @@ export function getCityData(city: string): CityData {
 
 export function getAnalysisStart() {
   const s = summary();
-  return { summary: s, answers: buildGuide(getCityData(EXAMPLE_PROFILE.city), s, EXAMPLE_PROFILE) };
+  return { summary: s, answers: buildWholeGuide(getCityData(EXAMPLE_PROFILE.city), s, EXAMPLE_PROFILE) };
 }
 
 /** The answers for one profile at build (a page whose default is not the all-course example). */
 export function getAnalysisAnswers(profile: Profile) {
   const s = summary();
-  return buildGuide(getCityData(profile.city), s, profile);
+  return buildWholeGuide(getCityData(profile.city), s, profile);
 }
 
 /** The all-course checkpoint shard, read once per build. */

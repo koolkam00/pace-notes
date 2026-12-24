@@ -14,7 +14,7 @@ import MakeItYours from './ui/MakeItYours.client';
 import { keepTogether } from './ui/keepTogether';
 import { AnswerAbove, ExploreSubmit } from './analysis/ExploreSubmit';
 import { sendHero, showAnswerCard } from './analysis/hero-event';
-import { bandColumns, courseStrip } from './analysis/all-finisher-hero';
+import { AMONG, bandColumns, bandEnds, courseStrip, listed } from './analysis/all-finisher-hero';
 import Segmented from './ui/Segmented.client';
 import Values from './ui/Values';
 import DotStrip from './viz/DotStrip';
@@ -75,12 +75,12 @@ function headline(groups: AllFinisherGroup[], kind: AllFinisherKind, label: (gro
  * The headline when the selection is drawn on the page's answer card (HeroSwap), in the grammar of the page's own H1 and
  * measured against it (critic round 5: "Sustained slowdown rates were 24% (50–59°F) and 35% (59–68°F)" read as a list).
  * Courses: the range across courses with three or more editions, against the example's. Start temperatures: the band
- * with the fewest among bands with five or more races, against the one with the most. '' keeps the plain headline.
+ * or bands with the fewest among those with five or more races (bandEnds), against the one with the most. '' keeps the plain headline.
  */
 function answerHeadline(groups: AllFinisherGroup[], kind: AllFinisherKind, label: (g: AllFinisherGroup) => string, example: AllFinisherStart['initial'], place: string): string {
   const ends = (list: AllFinisherGroup[]) => {
     const sorted = list.filter(g => g.n >= 100 && Number.isFinite(g.slowdown_pct)).sort((a, b) => a.slowdown_pct - b.slowdown_pct);
-    return sorted.length >= 2 ? { low: sorted[0], high: sorted[sorted.length - 1], n: sorted.length } : null;
+    return sorted.length >= 2 ? { low: sorted[0], high: sorted[sorted.length - 1] } : null;
   };
   if (kind === 'courses') {
     const mine = ends(groups.filter(g => g.edition_n >= 3)), ref = ends(example.courses.filter(g => g.edition_n >= 3));
@@ -90,11 +90,15 @@ function answerHeadline(groups: AllFinisherGroup[], kind: AllFinisherKind, label
   }
   if (kind === 'weather') {
     // Among bands with five or more races, as the H1 picks its band; with fewer than two of those, every band shown.
-    const mine = ends(groups.filter(g => g.edition_n >= 5)) ?? ends(groups);
-    if (!mine) return '';
-    const lower = (t: string) => t.replace(/^[A-Z]/, c => c.toLowerCase());
-    const lead = place ? `In ${place}, ${lower(label(mine.low))}` : capital(label(mine.low));
-    return `${lead} starts had the ${mine.n === 2 ? 'fewer' : 'fewest'} sustained slowdowns: ${percent(mine.low.slowdown_pct)}, against ${percent(mine.high.slowdown_pct)} at ${lower(label(mine.high))}.`;
+    // Said on the shares as printed: bands that tie are named together, and a band with fewer races that prints as low
+    // limits the claim (the finishing pass: "the fewest: 37%" stood over a column of 36% and another of 37%).
+    const { bands, firm, least, low, beaten } = bandEnds(groups);
+    if (firm.length < 2) return '';
+    const name = (g: AllFinisherGroup) => label(g).replace('Below', 'below');
+    const high = firm.reduce((a, b) => b.slowdown_pct > a.slowdown_pct ? b : a);
+    const starts = listed(low.map(name)) + ' starts', lead = [place && `in ${place}`, beaten && AMONG].filter(Boolean).map(s => s + ', ').join('');
+    return capital(low.length === firm.length ? `${lead}${starts} had level shares of sustained slowdowns: ${least}% each.`
+      : `${lead}${starts} had the ${bands.length === 2 ? 'fewer' : 'fewest'} sustained slowdowns: ${least}%${low.length > 1 ? ' each' : ''}, against ${percent(high.slowdown_pct)} ${high.lower_c == null ? '' : 'at '}${name(high)}.`);
   }
   return '';
 }
@@ -209,7 +213,7 @@ export function AllFinisherResults({ groups, kind, start, units, focus, comparis
  * The all-course example is in the page; anything else loads the published evidence, checked against its hash.
  */
 export type AllFinisherProps = {
-  kind: AllFinisherKind; start: AllFinisherStart; title?: string; description?: string; archive?: boolean; related?: ReactNode; linkTerm?: boolean;
+  kind: AllFinisherKind; start: AllFinisherStart; related?: ReactNode; linkTerm?: boolean;
   /** An archive page's own view of the earlier-result comparison, drawn under the form's switch. */
   history?: ReactNode;
   /** Downhill starts: the opening band the explorer opens on (the page picks it from the data). */
@@ -232,7 +236,7 @@ export default function AllFinisherAnalysis({ history, ...props }: AllFinisherPr
 }
 
 /** The explorer itself; `historyNode` is an archive page's own earlier-result view, drawn under the comparison switch. */
-function AllFinisherExplorer({ kind, start, historyNode, title, description, archive = false, linkTerm = true, opening = ALL_FINISHER_DEFAULT.opening, untouched: untouchedView = 'chart', hero = false }: Omit<AllFinisherProps, 'history'> & {
+function AllFinisherExplorer({ kind, start, historyNode, linkTerm = true, opening = ALL_FINISHER_DEFAULT.opening, untouched: untouchedView = 'chart', hero = false }: Omit<AllFinisherProps, 'history'> & {
   historyNode?: ReactNode;
 }) {
   const { units } = useUnits();
@@ -317,7 +321,6 @@ function AllFinisherExplorer({ kind, start, historyNode, title, description, arc
   const modes = hasHistory ? <div className="explore-mode"><Segmented label="Choose the comparison" block value={all ? 'all' : 'history'} onChange={value => mode(value as 'all' | 'history')}
     options={[{ value: 'all', label: 'All finishes' }, { value: 'history', label: 'With an earlier result' }]} /><p className="field-hint">{all ? 'No previous race needed' : 'Compared with recorded race history'}</p></div> : null;
   return <div className="analysis-layout explorer af-explorer">
-    {archive ? <header className="explorer-head"><h1 className="t-title">{title}</h1>{description ? <p className="t-body">{description}</p> : null}</header> : null}
     <MakeItYours id={`${formId}-miy`} summary={summary} busy={all && (pending || loading)}>
       <form className="explore-form" onSubmit={event => { event.preventDefault(); if (all && ready) apply(draft); }}>
         {modes}

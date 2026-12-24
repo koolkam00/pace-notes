@@ -7,6 +7,7 @@ import { analysisBySlug } from '@/lib/ten-analyses';
 import { getAnalysisStart } from '@/lib/analysis-server';
 import { getNugget } from '@/lib/nuggets';
 import { hm, ms, pct, spokenTime } from '@/lib/nuggets/format';
+import { wholeParts } from '@/lib/whole-parts';
 import { MARATHON_KM, type UnitSystem } from '@/lib/units';
 
 const PATH = '/analyses/finding-improvement';
@@ -22,12 +23,8 @@ export default function FindingImprovement() {
   // Seconds per mile or km in the site's one style ("28 s/mi"), as the pacing pages write it; each line says its
   // direction ("28 s/mi faster"), so its time never reads as a split.
   const per = (s: number, km: number, u: UnitSystem) => `${Math.round((s / km) * (u === 'mi' ? 1.609344 : 1))} s/${u}`;
-  // Each block in whole seconds, rounded so the three add up to the total (largest remainder).
-  const exact = mins.map((m) => m * 60), whole = exact.map(Math.round);
-  for (let left = Math.round(g.total_min * 60) - whole.reduce((a, b) => a + b, 0), guard = 0; left !== 0 && guard < 3; guard++) {
-    const i = exact.map((e, k) => ({ k, gap: (e - whole[k]) * Math.sign(left) })).sort((a, b) => b.gap - a.gap)[0].k;
-    whole[i] += Math.sign(left); left -= Math.sign(left);
-  }
+  // Each block in whole seconds, rounded so the three add up to the total, as the explorer's chart and table round them.
+  const whole = wholeParts(mins.map((m) => m * 60), Math.round(g.total_min * 60));
   // The figure is the share of the minutes found after 30K; beside it the three parts it comes from, each a bar on one
   // scale, the last (the H1's) in signal, and the total they add up to.
   const total = whole.reduce((a, b) => a + b, 0), widest = Math.max(...whole);

@@ -69,6 +69,8 @@ Sustained slowdown retains the site's definition: pace at least **25% slower tha
 
 Only complete eligible finishes are observed. Withdrawals, non-finishers, fueling, training and exertion are not measured by these comparisons.
 
+**The start band called the fewest** (December 24, 2026). A selection's sentence on race-day weather is said on the shares as printed (`bandEnds`, `components/analysis/all-finisher-hero.tsx`). It names every band with five or more races whose printed share is lowest, so a tie on screen is a tie in words; where a band with fewer races prints as low or lower it is limited to "among bands with five or more races"; where fewer than two bands have five races, every band shown is compared. `verify-all-finisher-context-client` recounts it on every selection of the evidence, in both units.
+
 ## Weather and terrain
 
 Weather groups use validated modeled temperature at the supplied scheduled start, with half-open boundaries at **5, 10, 15 and 20°C**. Missing or rejected context is omitted, never converted to zero. Under 1050 the input context matches all **4,108,749 eligible finishes in 215 editions** before sample thresholds (since October 22, 2026, when Chicago 2025's 07:00 reading for its 07:35 start was accepted; on October 21, 4,055,130 finishes in 214 editions). These counts describe context availability; publication thresholds can further reduce a selected chart's denominator.

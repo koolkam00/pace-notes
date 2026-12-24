@@ -120,6 +120,8 @@ async function main() {
   for(const units of ['mi','km']) {
     const html=render(FastStartResults,{row:allRow,focus:allFocus,start:starts.all,units});
     assert.match(html,/>Median finish</); assert.match(html,/than its own early-race pace/);
+    // 2026-12-24: the table says it counts every finish; the page's answer is of the matched ones (55% beside 51%).
+    assert.match(html,/Every opening, all finishes: All courses/); assert.match(html,/>All finishes</);
     assert.match(html,SLOWDOWN_LINK);
     noMethodCopy(html,`all-finisher results (${units})`);
     assert.match(html,/After 20K, the median finish ran /);
