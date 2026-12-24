@@ -345,13 +345,16 @@ export function ageRetentionFrom(rows: AgeRow[], goal = GOAL): Nugget {
   // A U: the least slowing at a middle age, both the youngest and the oldest group a point or more above it.
   const first = rows[0], last = rows[rows.length - 1];
   const both = !!lo && rows.length >= 3 && lo !== first && lo !== last && first.pooled - lo.pooled >= 1 && last.pooled - lo.pooled >= 1;
+  const fallback = 'How the second 20K changed with age, pooled and at the same finish time.';
   return {
     id: 'age.retention', page: '/analyses/age-and-pacing', denominator: 'eligible',
     values: { groups: rows.length, pooled_lo_age: lo?.age ?? '', pooled_hi_age: hi?.age ?? '', pooled_spread: pooled, same_spread: same, goal_min: goal, u_shape: both ? 1 : 0 },
     guard: rows.length >= 2 && older && same <= 1.5 && same < pooled / 2,
-    // The finding alone; the pooled shape (u_shape) is the page's dek.
-    headline: 'At the same finish time, age *barely mattered*.',
-    fallback: 'How the second 20K changed with age, pooled and at the same finish time.',
+    // 2026-12-24: the pooled range the figure gives is stated, never that age did not matter: this line pools women and
+    // men, whose own medians near the goal move with age in opposite directions, and late slowing still differed by age
+    // at matched finish times. The pooled shape (u_shape) is the page's dek. No rows, no range: the fallback stands.
+    headline: rows.length ? `Near ${hm(goal)}, every age group slowed *${sameRange(rows)}%* over the second 20K.` : fallback,
+    fallback,
     // Not the spread (a null drawn as a big number), but what every age group near the goal did: its second 20K ran
     // this much slower than its first, the same few percent whatever the age.
     figure: rows.length ? { value: sameRange(rows), unit: '%', sr: `${sameRange(rows).replace('–', ' to ')} percent slower`, spoken: `${sameRange(rows).replace('–', ' to ')} percent` } : null,
