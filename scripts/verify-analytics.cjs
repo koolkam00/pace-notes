@@ -885,6 +885,23 @@ for (const [file, id, pathname] of [['components/tools/RacePlan.tsx', 'result', 
   assert.ok(withoutComments(file).includes(`data-track-section="${id}"`), `${file} marks the "${id}" section that an @v2 answer signal reads`);
   assert.ok(metricsText.includes(`properties.$pathname = '${pathname}' AND properties.section = '${id}'`), `autopilot/metrics.md reads "${id}" on ${pathname}`);
 }
+// December 25, 2026: every event a scorecard query names is one the site sends, and the two @v3 queries (the scorecard and
+// the experiment readout) leave out automated visits by one rule and read the events that came with @v3.
+{
+  const queries = [...metricsText.matchAll(/```sql\n([\s\S]*?)```/g)].map(m => m[1]);
+  const named = new Set(queries.flatMap(sql => [...sql.matchAll(/\bevent (?:!?= '([^']+)'|IN \(([^)]*)\))/g)].flatMap(m => m[1] ? [m[1]] : [...m[2].matchAll(/'([^']+)'/g)].map(quoted => quoted[1]))));
+  assert.ok(named.size >= 18); for (const name of named) assert.ok(sanitize(name, {}), `autopilot/metrics.md reads "${name}", an event the site must send`);
+  const readers = queries.filter(sql => sql.includes(' AS automated,')), rule = sql => sql.slice(sql.indexOf('    argMinIf(if('), sql.indexOf(' AS automated,'));
+  assert.equal(readers.length, 2, 'The @v3 scorecard and the @v3 experiment readout'); assert.equal(rule(readers[0]), rule(readers[1]), 'One rule says which visits are readers\'');
+  for (const sql of readers) { assert.match(sql, /'tool_used', 'report_exported', 'page_shared'\)/); assert.match(sql, /properties\.answer = 'yes' AND ifNull\(toString\(properties\.question\), ''\) != 'found'\)/); assert.match(sql, /HAVING (?:pageviews > 0 AND )?automated = 0/); }
+  // An error of a page being left is one nobody met. Weeks from before errors said when they came are told by how near the
+  // leave was, within the time the site itself allows (lib/analytics.ts); an experiment only runs after them.
+  const GOING = Number((read('lib/analytics.ts').match(/const GOING_MS = (\d+);/) || [])[1]);
+  assert.ok(readers[0].includes(`countIf(event = 'site_error' AND ifNull(toString(properties.phase), '') NOT IN ('', 'exit')) AS errors,`) && readers[0].includes(`groupArrayIf(timestamp, event = 'site_error' AND ifNull(toString(properties.phase), '') = '') AS older_errors,`), 'The scorecard counts an error that says when it came, and holds the older ones apart');
+  assert.ok(GOING && readers[0].includes(`countIf(errors > 0 OR arrayExists(e -> NOT arrayExists(l -> abs(dateDiff('millisecond', e, l)) <= ${GOING}, leaves), older_errors)) AS error_visits,`), 'An older error counts unless the page was left within the same second');
+  assert.ok(readers[1].includes(`countIf(event = 'site_error' AND ifNull(toString(properties.phase), '') != 'exit') AS errors`), 'The experiment readout leaves out an error of a page being left');
+  assert.match(readers[0], /if\(event = 'page_read', toFloat\(properties\.seconds\), toFloat\(properties\.\$prev_pageview_duration\)\)/, 'The time on a page also comes from page_read');
+}
 const layoutSource = read('app/layout.tsx');
 assert.match(layoutSource, /<head>[^\n]*<ExperimentHead \/>[^\n]*<\/head>/, 'The experiments CSS and script are in <head>, before the page paints');
 // A classic inline script: the parser runs it before building the body, so before the first paint. An async or module

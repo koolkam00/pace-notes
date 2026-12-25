@@ -10,10 +10,33 @@ New ledger entries use the `@v2` name wherever one exists; `answered_visit_rate@
 
 Measured on November 9, 2026, over October 12 to November 8, 2026 (28 days, 582 visits): `@v1` counts 118 answered visits (20.3%) and `@v2` 127 (21.8%). Nine visits fall out (three home chapters was their only signal, all before October 17) and 18 come in (a pace plan seen after choosing the planner).
 
+**`@v3`** was proposed on December 25, 2026, in the pull request that added the events it reads, and takes effect when the owner merges that pull request. It answers issue #97. Every `@v3` name counts **reader visits** only (below), and three things are counted differently:
+- a page, a picture or a link kept or passed on (`page_shared`) is an answer signal;
+- an error that came as the page was being left is not counted, because nobody sees it (issue #106): one whose `phase` is `exit` or, among the errors from before that merge, which carry no `phase`, one within a second of its visit's `$pageleave`;
+- the time on a page also comes from `page_read`, which a page sends as it leaves the screen. Before it, a phone visit that ended without opening another page often had no time at all.
+
+From that merge, new ledger entries use the `@v3` name wherever one exists, with `answered_visit_rate@v3` as the north star. An entry registered on a `@v1` or `@v2` name is still judged with that version's queries.
+
+**Comparing across that merge.** `page_shared` and `page_read` start with it, so a window from before it has no shares and fewer times. For a before-window that starts earlier:
+- judge an answer-based metric (`answered_visit_rate@v3`, `one_page_no_action_rate@v3`, `home_continuation_rate@v3`) by running the scorecard for both windows without `'page_shared'` in `action_events`;
+- do not use `quick_exit_rate@v3`: start its baseline after the merge;
+- `error_visit_rate@v3` needs no such care, because both kinds of error are judged by the same second.
+
+Three things that start with the same merge leave the names as they are. The home page and the lists now ask "Did you find what you came for?" (`page_feedback` with `question = 'found'`). A Yes to it is no `@v3` answer signal, so the north star cannot rise because the site asks in more places; `feedback_yes_share@v3` reports it. `part_used` (a chart moved, a table opened, a guess made) is no answer signal in any version: it says a reader looked, not that they got what they came for. The two pace charts now send `tool_used` when their columns are switched or the page is printed, which every version counts; 5 visits opened one of those pages in the 90 days before, so no series moves.
+
+Measured on December 25, 2026, over November 26 to December 23, 2026 (28 days): `@v3` counts 171 answered visits of 399 (42.9%); `@v2` counts 177 of 1,462 (12.1%), because 1,063 of those visits look automated.
+
 Data source: PostHog project 614669. Analytics fires only on `splithappens.run` and `www.splithappens.run` (and `htw-live-study.vercel.app`, which redirects). Run every query through `mcp__PostHog__exec` → `call execute-sql {"query": "..."}`. Replace `{start}` and `{end}` with UTC timestamps such as `'2026-10-01 00:00:00'`, end exclusive.
 
 **Units.**
 - A **visit** is one `$session_id` with at least one `$pageview`. The site uses per-tab anonymous IDs, so never count "people" or "users".
+- A **reader visit** (`@v3`) is a visit that does not look automated. One looks automated when PostHog marks its first page view as a bot's (`$virt_is_bot`), or when that page view reports one of these:
+  - no screen size, or a screen of 800 by 600;
+  - a computer (`$device_type = 'Desktop'`) whose screen is almost square: its width is 0.82 to 1.22 times its height;
+  - a window exactly the size of the screen, except in Chrome on an iPhone and inside the Instagram and Facebook apps, which always report it so;
+  - Linux with a window as wide as the screen, within 1 pixel.
+
+  These are marks, not proof, and a real reader can show one. From October 21 to December 24, 2026 they left out 1,303 of 2,059 visits: 8 of those had an answer signal, against 274 of the 756 kept. The PostHog project's test-account filter holds the same rule (set December 25, 2026), and so does `is_reader` in `models.site_visits`, the view the project's dashboards read.
 - Treat each share as an observed share of visits.
 - Report n every time.
 
@@ -28,20 +51,32 @@ Data source: PostHog project 614669. Analytics fires only on `splithappens.run` 
 |---|---|---|
 | `answered_visit_rate@v1` (**north star**) | Share of visits with at least one answer signal (listed below this table). | Higher is better. |
 | `answered_visit_rate@v2` (**north star** since November 9, 2026) | Share of visits with at least one `@v2` answer signal (listed below this table). | Higher is better. |
+| `answered_visit_rate@v3` (**north star** once `@v3` is merged) | Share of reader visits with at least one `@v3` answer signal (listed below this table). | Higher is better. |
 | `one_page_no_action_rate@v1` (guardrail) | Share of visits with exactly 1 `$pageview` and no answer signal. | Lower is better. Must not rise by more than 5 points with P(worse) ≥ 0.9. |
 | `one_page_no_action_rate@v2` (guardrail) | Share of visits with exactly 1 `$pageview` and no `@v2` answer signal. | Lower is better. Must not rise by more than 5 points with P(worse) ≥ 0.9. |
+| `one_page_no_action_rate@v3` (guardrail) | Share of reader visits with exactly 1 `$pageview` and no `@v3` answer signal. | Lower is better. Must not rise by more than 5 points with P(worse) ≥ 0.9. |
 | `quick_exit_rate@v1` (guardrail) | Of visits that recorded a page duration: share with 1 page view, no answer signal, and the longest recorded `$prev_pageview_duration` under 10 s. | Lower is better. |
 | `quick_exit_rate@v2` (guardrail) | Of visits that recorded a page duration: share with 1 page view, no `@v2` answer signal, and the longest recorded `$prev_pageview_duration` under 10 s. | Lower is better. |
+| `quick_exit_rate@v3` (guardrail) | Of reader visits that recorded a time on a page: share with 1 page view, no `@v3` answer signal, and the longest recorded time (`$prev_pageview_duration`, or `seconds` of `page_read`) under 10 s. | Lower is better. |
 | `error_visit_rate@v1` (guardrail) | Share of visits with at least one `site_error`. | Must stay ≤ 1%, and must not double. |
+| `error_visit_rate@v3` (guardrail) | Share of reader visits with at least one `site_error` a reader could meet: its `phase` is not `exit` or, for an error without a `phase`, no `$pageleave` of the visit came within a second of it. | Must stay ≤ 1%, and must not double. |
 | `web_vitals_p75@v1` (guardrail) | p75 of `$web_vitals_LCP_value` (ms), `$web_vitals_INP_value` (ms) and `$web_vitals_CLS_value` on phones (`$device_type = 'Mobile'`), across all page views in the window. | LCP ≤ 2500, INP ≤ 200, CLS ≤ 0.1. Must not get worse by more than 10%. |
+| `web_vitals_p75@v3` (guardrail) | `web_vitals_p75@v1` over reader visits. | LCP ≤ 2500, INP ≤ 200, CLS ≤ 0.1. Must not get worse by more than 10%. |
 | `no_match_search_rate@v1` (guardrail) | `runner_search_completed` with `outcome = 'no_matches'` ÷ all `runner_search_completed`. | Lower is better. |
+| `no_match_search_rate@v3` (guardrail) | `no_match_search_rate@v1` over reader visits. | Lower is better. |
 | `home_continuation_rate@v1` | Of visits that land on `/`: share with at least 2 page views, or at least 1 answer signal. | Higher is better. |
 | `home_continuation_rate@v2` | Of visits that land on `/`: share with at least 2 page views, or at least 1 `@v2` answer signal. | Higher is better. |
+| `home_continuation_rate@v3` | Of reader visits that land on `/`: share with at least 2 page views, or at least 1 `@v3` answer signal. | Higher is better. |
 | `home_depth@v1` | Of visits that land on `/`: the distribution of how many distinct `chapter-*` sections they saw (`section_viewed`). | Higher is better. |
 | `home_depth@v2` | Of visits that land on `/`: the distribution of how many of the three home sections `stakes`, `guide` and `cta` they saw (`section_viewed`), 0 to 3. | Higher is better. |
+| `home_depth@v3` | `home_depth@v2` over reader visits. | Higher is better. |
 | `story_completion_rate@v1` | Of story page views (`$prev_pageview_pathname` starting `/stories/` on a `$pageleave` or the next `$pageview`): share with `$prev_pageview_max_scroll_percentage` ≥ 0.9. | Higher is better. |
+| `story_completion_rate@v3` | `story_completion_rate@v1` over reader visits. | Higher is better. |
 | `tool_engagement_rate@v1` | Of visits that view any `/tools/<tool>` page: share with at least one `tool_used`. | Higher is better. |
+| `tool_engagement_rate@v3` | `tool_engagement_rate@v1` over reader visits. | Higher is better. |
 | `feedback_yes_share@v1` | `page_feedback` with `answer = 'yes'` ÷ all `page_feedback`, by `$pathname`. | Higher is better. Only report it at n ≥ 20. |
+| `feedback_yes_share@v3` | `feedback_yes_share@v1` over reader visits, by `$pathname` and `question`: the home page and the lists ask "Did you find what you came for?" (`found`), every other page "Was this useful?" (`useful`). On `/runners`, after a search that found nobody, it waits until that search's own question is answered. | Higher is better. Only report it at n ≥ 20. |
+| `kept_visit_rate@v1` | Share of reader visits that kept or passed something on: `page_shared`, `report_exported`, or `tool_used` with `action` print or copy_link. Going to the open data (`data_download_clicked`) is not one. | Higher is better. |
 
 **Answer signals** (`@v1`): a visit has one if any of these happened:
 - `analysis_filters_applied`;
@@ -60,9 +95,104 @@ Data source: PostHog project 614669. Analytics fires only on `splithappens.run` 
 - a pace plan seen after choosing the planner: `section_viewed` with `section = 'result'` on `$pathname = '/tools/plan'`, in a visit that did not land on `/tools/plan`. A landing there shows an example plan before the visitor has done anything, so in that visit only `tool_used` counts;
 - a race report seen after making it: `section_viewed` with `section = 'report'` on `$pathname = '/report'`, in a visit that did not land on `/report`. A link to a report opens it at once, so a landing there does not count.
 
+**Answer signals** (`@v3`): a reader visit has one if any of these happened:
+- any `@v2` signal, with `page_feedback` counted only for "Was this useful?", not for "Did you find what you came for?" (`question = 'found'`);
+- `page_shared`: a page, a picture or a link shared, copied or saved. A press the browser refused (`button_failed`) is not one.
+
 ## 2. Scorecard query (all visit-level metrics in one pass)
 
-**`@v2`** (every run reads this one):
+**`@v3`** (every run reads this one, once it is merged):
+
+```sql
+WITH v AS (
+  SELECT
+    `$session_id` AS sid,
+    countIf(event = '$pageview') AS pageviews,
+    argMinIf(toString(properties.$pathname), timestamp, event = '$pageview') AS landing,
+    argMinIf(toString(properties.$device_type), timestamp, event = '$pageview') AS device,
+    argMinIf(if(
+      properties.$virt_is_bot
+      OR ifNull(toFloat(properties.$screen_width), 0) <= 0
+      OR (toFloat(properties.$screen_width) = 800 AND toFloat(properties.$screen_height) = 600)
+      OR (properties.$device_type = 'Desktop' AND ifNull(toFloat(properties.$screen_width) / nullIf(toFloat(properties.$screen_height), 0), 0) BETWEEN 0.82 AND 1.22)
+      OR (toFloat(properties.$screen_width) = toFloat(properties.$viewport_width) AND toFloat(properties.$screen_height) = toFloat(properties.$viewport_height)
+          AND NOT match(properties.$raw_user_agent, 'CriOS|Instagram|FBAN|FBAV'))
+      OR (properties.$raw_user_agent LIKE '%X11; Linux%' AND abs(toFloat(properties.$screen_width) - toFloat(properties.$viewport_width)) <= 1),
+      1, 0), timestamp, event = '$pageview') AS automated,
+    countIf(event IN ('analysis_filters_applied', 'runner_profile_opened', 'race_comparison_opened', 'data_download_clicked', 'tool_used', 'report_exported', 'page_shared')
+      OR (event = 'page_feedback' AND properties.answer = 'yes' AND ifNull(toString(properties.question), '') != 'found')
+      OR (event = 'section_viewed' AND properties.$pathname = '/runners' AND properties.section = 'report')
+      OR (event IN ('$pageview', '$pageleave')
+          AND startsWith(toString(properties.$prev_pageview_pathname), '/stories/')
+          AND toFloat(properties.$prev_pageview_max_scroll_percentage) >= 0.9)) AS action_events,
+    countIf(event = 'section_viewed' AND properties.$pathname = '/tools/plan' AND properties.section = 'result') AS plan_results,
+    countIf(event = 'section_viewed' AND properties.$pathname = '/report' AND properties.section = 'report') AS report_results,
+    uniqIf(toString(properties.section), event = 'section_viewed' AND properties.$pathname = '/' AND properties.section IN ('stakes', 'guide', 'cta')) AS home_sections,
+    maxIf(if(event = 'page_read', toFloat(properties.seconds), toFloat(properties.$prev_pageview_duration)), event IN ('$pageview', '$pageleave', 'page_read')) AS max_duration,
+    countIf((event IN ('$pageview', '$pageleave') AND properties.$prev_pageview_duration IS NOT NULL) OR event = 'page_read') AS duration_events,
+    countIf(event = 'site_error' AND ifNull(toString(properties.phase), '') NOT IN ('', 'exit')) AS errors,
+    groupArrayIf(timestamp, event = 'site_error' AND ifNull(toString(properties.phase), '') = '') AS older_errors,
+    groupArrayIf(timestamp, event = '$pageleave') AS leaves,
+    countIf(event IN ('page_shared', 'report_exported') OR (event = 'tool_used' AND properties.action IN ('print', 'copy_link'))) AS kept
+  FROM events
+  WHERE timestamp >= toDateTime({start}) AND timestamp < toDateTime({end})
+    AND notEmpty(toString(`$session_id`))
+  GROUP BY sid
+  HAVING pageviews > 0 AND automated = 0
+)
+SELECT
+  device,
+  count() AS visits,
+  countIf(action_events > 0 OR (plan_results > 0 AND landing != '/tools/plan') OR (report_results > 0 AND landing != '/report')) AS answered,
+  round(answered / visits, 4) AS answered_visit_rate,
+  countIf(pageviews = 1 AND action_events = 0) AS one_page_no_action,
+  round(one_page_no_action / visits, 4) AS one_page_no_action_rate,
+  countIf(duration_events > 0) AS visits_with_duration,
+  countIf(duration_events > 0 AND pageviews = 1 AND action_events = 0 AND max_duration < 10) AS quick_exits,
+  round(quick_exits / nullIf(visits_with_duration, 0), 4) AS quick_exit_rate,
+  countIf(errors > 0 OR arrayExists(e -> NOT arrayExists(l -> abs(dateDiff('millisecond', e, l)) <= 1000, leaves), older_errors)) AS error_visits,
+  round(error_visits / visits, 4) AS error_visit_rate,
+  countIf(kept > 0) AS kept_visits,
+  round(kept_visits / visits, 4) AS kept_visit_rate,
+  countIf(landing = '/') AS home_landings,
+  countIf(landing = '/' AND (pageviews >= 2 OR action_events > 0)) AS home_continued,
+  round(home_continued / nullIf(home_landings, 0), 4) AS home_continuation_rate,
+  countIf(landing = '/' AND home_sections = 0) AS home_depth_0,
+  countIf(landing = '/' AND home_sections = 1) AS home_depth_1,
+  countIf(landing = '/' AND home_sections = 2) AS home_depth_2,
+  countIf(landing = '/' AND home_sections = 3) AS home_depth_3
+FROM v
+GROUP BY ROLLUP(device)
+ORDER BY device
+```
+
+The visit is judged by its first page view. `kept_visit_rate` is `kept_visit_rate@v1`; `home_depth_0` to `home_depth_3` are `home_depth@v3`.
+
+**The other `@v3` metrics** come from the queries after the scorecards (web vitals, errors, searches and feedback, story completion, tool engagement, landing pages), read over readers: add `AND {filters}` to the `WHERE`, and pass the project's filter beside the query, as in `call execute-sql {"query": "SELECT count() FROM events WHERE event = 'runner_search_completed' AND {filters} LIMIT 1", "filters": {"filterTestAccounts": true}}`.
+
+**What readers kept, could not do, missed and said** (events since `@v3`):
+```sql
+SELECT event, toString(properties.$pathname) AS page,
+       arrayStringConcat(arrayFilter(x -> notEmpty(x), [ifNull(toString(properties.item), ''), ifNull(toString(properties.method), ''), ifNull(toString(properties.action), ''),
+         ifNull(toString(properties.looking_for), ''), ifNull(toString(properties.question), ''), ifNull(toString(properties.answer), ''), ifNull(toString(properties.reason), ''),
+         ifNull(toString(properties.category), ''), ifNull(toString(properties.phase), ''), ifNull(toString(properties.source), '')]), ', ') AS what,
+       uniq(`$session_id`) AS visits, count() AS n
+FROM events
+WHERE event IN ('page_shared', 'button_failed', 'runner_search_missed', 'page_feedback', 'page_feedback_reason', 'site_error')
+  AND timestamp >= toDateTime({start}) AND timestamp < toDateTime({end}) AND {filters}
+GROUP BY event, page, what ORDER BY event, visits DESC LIMIT 100
+```
+
+**The links readers followed** (`link_followed`, since `@v3`): from which page and which part of it, to where.
+```sql
+SELECT toString(properties.$pathname) AS page, toString(properties.link_from) AS link_from, toString(properties.link_to) AS link_to,
+       uniq(`$session_id`) AS visits
+FROM events
+WHERE event = 'link_followed' AND timestamp >= toDateTime({start}) AND timestamp < toDateTime({end}) AND {filters}
+GROUP BY page, link_from, link_to ORDER BY visits DESC LIMIT 60
+```
+
+**`@v2`** (kept for entries registered on `@v2` names; until `@v3` is merged, every run reads this one):
 
 ```sql
 WITH v AS (
@@ -159,7 +289,7 @@ GROUP BY ROLLUP(device)
 ORDER BY device
 ```
 
-In both queries the `ROLLUP` row whose `device` is null is the all-device total.
+In all three scorecards the `ROLLUP` row whose `device` is null is the all-device total.
 
 **Web vitals p75** (phones):
 ```sql
@@ -247,6 +377,44 @@ For an experiment `<key>` whose `pages` are listed in `lib/experiments.ts`:
 - The guardrails are the one-page-no-action rate and the error-visit rate, by variant.
 
 Count from the experiment's start, its `started` date or its ledger entry's `shipped_on` if that is later, for at most `max_days` days: `{end}` is the start + `max_days`, however late it is judged. The pull request that registers the experiment sets its `started`, `variants` and `weights`, and they never change while it runs (§4).
+
+**`@v3`** (an experiment registered on `@v3` names):
+
+```sql
+WITH v AS (
+  SELECT `$session_id` AS sid,
+    argMinIf(toString(properties['$feature/<key>']), timestamp, event = '$pageview' AND properties.$pathname IN (<pages>) AND properties['$feature/<key>'] IS NOT NULL) AS variant,
+    argMinIf(toString(properties.$pathname), timestamp, event = '$pageview') AS landing,
+    countIf(event = '$pageview') AS pageviews,
+    argMinIf(if(
+      properties.$virt_is_bot
+      OR ifNull(toFloat(properties.$screen_width), 0) <= 0
+      OR (toFloat(properties.$screen_width) = 800 AND toFloat(properties.$screen_height) = 600)
+      OR (properties.$device_type = 'Desktop' AND ifNull(toFloat(properties.$screen_width) / nullIf(toFloat(properties.$screen_height), 0), 0) BETWEEN 0.82 AND 1.22)
+      OR (toFloat(properties.$screen_width) = toFloat(properties.$viewport_width) AND toFloat(properties.$screen_height) = toFloat(properties.$viewport_height)
+          AND NOT match(properties.$raw_user_agent, 'CriOS|Instagram|FBAN|FBAV'))
+      OR (properties.$raw_user_agent LIKE '%X11; Linux%' AND abs(toFloat(properties.$screen_width) - toFloat(properties.$viewport_width)) <= 1),
+      1, 0), timestamp, event = '$pageview') AS automated,
+    countIf(event IN ('analysis_filters_applied', 'runner_profile_opened', 'race_comparison_opened', 'data_download_clicked', 'tool_used', 'report_exported', 'page_shared')
+      OR (event = 'page_feedback' AND properties.answer = 'yes' AND ifNull(toString(properties.question), '') != 'found')
+      OR (event = 'section_viewed' AND properties.$pathname = '/runners' AND properties.section = 'report')
+      OR (event IN ('$pageview', '$pageleave')
+          AND startsWith(toString(properties.$prev_pageview_pathname), '/stories/')
+          AND toFloat(properties.$prev_pageview_max_scroll_percentage) >= 0.9)) AS action_events,
+    countIf(event = 'section_viewed' AND properties.$pathname = '/tools/plan' AND properties.section = 'result') AS plan_results,
+    countIf(event = 'section_viewed' AND properties.$pathname = '/report' AND properties.section = 'report') AS report_results,
+    countIf(event = 'site_error' AND ifNull(toString(properties.phase), '') != 'exit') AS errors
+  FROM events
+  WHERE timestamp >= toDateTime({start}) AND timestamp < toDateTime({end}) AND notEmpty(toString(`$session_id`))
+  GROUP BY sid
+  HAVING automated = 0
+)
+SELECT variant, count() AS visits,
+  countIf(action_events > 0 OR (plan_results > 0 AND landing != '/tools/plan') OR (report_results > 0 AND landing != '/report')) AS answered,
+  countIf(pageviews = 1 AND action_events = 0) AS one_page_no_action,
+  countIf(errors > 0) AS error_visits
+FROM v WHERE notEmpty(variant) GROUP BY variant ORDER BY variant
+```
 
 **`@v2`** (an experiment registered on `@v2` names):
 
