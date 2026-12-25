@@ -147,7 +147,7 @@ The server draws every page in miles and minutes per mile. The Miles / Kilometre
 
 Pace axes tick on a round minutes:seconds grid in the units shown, with at least the five ticks Recharts drew (`paceTicks` in `lib/pace-ticks.ts`), so a miles chart reads 8:30, 9:00, 9:30 rather than a kilometre grid converted.
 
-The URL parameter `units=mi|km` makes a shared comparison explicit. A valid URL selection takes precedence over the saved browser preference; absent either, the default is miles. The units a link does name hold while its page stays loaded, on every page the visitor goes on to from there, and are not stored: only a press of the switch is, so the next visit opens in the visitor's own (December 25, 2026; a link used to change them for good). The browser remembers changes, and navigation among analysis pages retains the selection. Unit changes are presentation state, not a reason to download or recalculate new cohorts.
+The URL parameter `units=mi|km` makes a shared comparison explicit. A valid URL selection takes precedence over the saved browser preference; absent either, a visitor starts in the units of the place their device is set to: miles for the time zones of the United States, its territories and the United Kingdom, and for a zone that names no place, kilometres for every other (`homeUnits` in `lib/unit-preference.ts`, December 25, 2026). The zone is read on the device and goes nowhere. In the 90 days before, 33 of 116 visits from Ireland, Canada, France, Australia, Germany, the Netherlands and Spain had switched to kilometres by hand, against 10 of 634 from the United States (PostHog, automated visits left out). A link or an address names the units only where they are not the ones its visitor started with (`unitHref`), so a page shared from Berlin does not switch a friend in Boston to kilometres. The units a link does name hold while its page stays loaded, on every page the visitor goes on to from there, and are not stored: only a press of the switch is, so the next visit opens in the visitor's own (December 25, 2026; a link used to change them for good). The browser remembers changes, and navigation among analysis pages retains the selection. Unit changes are presentation state, not a reason to download or recalculate new cohorts.
 
 The new weather pages also display °F differences and mph in miles mode, or °C differences and km/h in kilometres mode. Their percentage-point outcomes stay unchanged. Course browsing is stored as `course=` and survives unit changes/reloads. The retained earlier-result temperature analysis keeps its published °C bands; the new all-finisher temperature labels convert between °C and °F.
 
@@ -358,6 +358,8 @@ Replaced in "The tools", word for word: "the footer is one row of four links (Ho
 Changed on December 25, 2026 (the analytics work, #111), in "Display units" and "Visitor analytics", word for word:
 
 > The homepage, About page and ten primary analyses default to miles and minutes per mile. The Miles / Kilometres switch updates these pages together,
+>
+> A valid URL selection takes precedence over the saved browser preference; absent either, the default is miles.
 >
 > `SiteAnalytics` also counts tool use (`tool_used`), printing, and failures by kind (`site_error`);
 >

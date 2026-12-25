@@ -17,6 +17,23 @@ export function unitSwitchShown(path: string): boolean {
   return !(UNIT_INERT_PAGES.includes(path) || UNIT_INERT_SECTIONS.some((section) => path === section || path.startsWith(section + '/')));
 }
 
+// Time zones where a runner measures the road in miles: the United States with its territories, under both the current
+// and the older names browsers give, and the United Kingdom with its islands. A zone that names no place (UTC, which test
+// machines and some private browsers report) is one too, so nothing changes there.
+const MILES = new RegExp('^(?!.*/)|^(?:Etc|US)/|^Europe/(?:Belfast|Guernsey|Isle_of_Man|Jersey|London)$|^Pacific/(?:Guam|Honolulu|Johnston|Midway|Pago_Pago|Saipan|Samoa|Wake)$'
+  + '|^America/(?:Adak|Anchorage|Atka|Boise|Chicago|Denver|Detroit|Fort_Wayne|Indiana|Juneau|Kentucky|Knox_IN|Los_Angeles|Louisville|Menominee|Metlakatla|New_York|Nome|North_Dakota|Phoenix|Puerto_Rico|Shiprock|Sitka|St_Thomas|Virgin|Yakutat)');
+/** The units a place's runners use, by its time zone: the device's language is no guide, since English is set everywhere. */
+export const placeUnits = (zone: string | undefined): UnitSystem => !zone || MILES.test(zone) ? 'mi' : 'km';
+let home: UnitSystem | undefined;
+/**
+ * The units this visitor starts with, until they choose. December 25, 2026: in 90 days, 33 of 116 visits from Ireland,
+ * Canada, France, Australia, Germany, the Netherlands and Spain switched to kilometers by hand, against 10 of 634 from
+ * the United States. The time zone is read on the device and goes nowhere. The server draws every page in miles.
+ */
+export const homeUnits = (): UnitSystem => typeof window === 'undefined' ? DEFAULT_UNITS : home ??= placeUnits(timeZone());
+/** None where a browser keeps it to itself, or stops the question with an error. */
+const timeZone = (): string | undefined => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; } };
+
 export function unitsFromSearch(search: string): UnitSystem | null {
   const value = new URLSearchParams(search).get('units');
   return value === 'mi' || value === 'km' ? value : null;
@@ -45,12 +62,13 @@ export function withUnits(href: string, units: UnitSystem): string {
 }
 
 /**
- * The href for an internal link or address. Miles are the default, so a miles link carries no `units` parameter
- * (one clean URL per page); kilometres are written as `units=km` so the choice travels even without stored preferences.
- * A miles visitor whose link has no parameter falls back to the stored preference, which the units switch keeps current.
+ * The href for an internal link or address. The units the visitor started with (`home`: miles, or kilometres by the
+ * device's place) add no `units` parameter, so there is one clean URL per page; the other is written (`units=km`), so the
+ * choice travels even without stored preferences. A link with no parameter falls back to the stored preference, which
+ * the units switch keeps current, then to `home`.
  */
-export function unitHref(href: string, units: UnitSystem): string {
-  if (units !== DEFAULT_UNITS) return withUnits(href, units);
+export function unitHref(href: string, units: UnitSystem, home = homeUnits()): string {
+  if (units !== home) return withUnits(href, units);
   const parts = splitHref(href);
   if (!parts || !parts.query.has('units')) return href;
   parts.query.delete('units');

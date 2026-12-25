@@ -108,7 +108,9 @@ function budget(h, write, { app = APP, file = BUDGET } = {}) {
 }
 
 // A story and an analysis joined at the redesign foundation (the story's header hides behind its reading bar).
-const LAB_PAGES = ['/', '/tools/plan', '/courses/boston', '/stories/round-numbers', '/analyses/starting-pace'];
+// December 25, 2026: the last four open on a phone in Berlin, where the page turns from the served miles to kilometres as
+// it starts (lib/unit-preference.ts); the pace chart, a table with a control of its own in miles, moved the most.
+const LAB_PAGES = [['/'], ['/tools/plan'], ['/courses/boston'], ['/stories/round-numbers'], ['/analyses/starting-pace'], ['/', 'Europe/Berlin'], ['/tools/plan', 'Europe/Berlin'], ['/courses/boston', 'Europe/Berlin'], ['/tools/marathon-pace-chart', 'Europe/Berlin']];
 const CLS_LIMIT = 0.1;
 // In every document before the page's own scripts: CLS as the largest session window of layout shifts not caused by
 // input (gaps under 1 s, windows under 5 s), and the latest largest-contentful-paint time.
@@ -132,8 +134,8 @@ const OBSERVE = () => {
 async function labShift(h) {
   const { SITE } = require('../browser.cjs');
   const rows = [];
-  for (const pathname of LAB_PAGES) {
-    const run = await h.run(`lab ${pathname}`, { viewport: { width: 390, height: 844 }, mobile: true, initScript: OBSERVE });
+  for (const [pathname, timezone] of LAB_PAGES) {
+    const run = await h.run(`lab ${pathname}${timezone ? ` in ${timezone}` : ''}`, { timezone, viewport: { width: 390, height: 844 }, mobile: true, initScript: OBSERVE });
     const page = await run.newPage();
     await run.throttle(page, 4);
     await page.goto(SITE + pathname, { waitUntil: 'load', timeout: 90000 });
@@ -143,7 +145,7 @@ async function labShift(h) {
     await page.waitForTimeout(1500);
     const { cls, shifts } = await page.evaluate(() => window.__e2eLab);
     await run.close();
-    rows.push({ pathname, cls: +cls.toFixed(4), lcp, shifts });
+    rows.push({ pathname: pathname + (timezone ? ' in kilometres' : ''), cls: +cls.toFixed(4), lcp, shifts });
   }
   h.check(`lab CLS at most ${CLS_LIMIT} on a 390 px phone with the CPU slowed 4x`, rows.every(r => r.cls <= CLS_LIMIT), rows.filter(r => r.cls > CLS_LIMIT));
   h.note('lab, 390 px, CPU 4x, no network delay: ' + rows.map(r => `${r.pathname} CLS ${r.cls}, LCP ${r.lcp} ms`).join('; '));
@@ -210,7 +212,7 @@ module.exports = {
   title: 'Initial JavaScript budget; lab layout shift',
   jobs: ({ args }) => [
     { name: 'initial JavaScript', weight: 1, run: async h => budget(h, args.includes('--write-budget')) },
-    { name: 'lab layout shift and LCP', weight: 30, run: labShift },
+    { name: 'lab layout shift and LCP', weight: 46, run: labShift },
   ],
 };
 

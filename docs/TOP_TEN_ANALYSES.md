@@ -16,7 +16,7 @@ Ranks 5 (courses) and 6 (weather) show all eligible finishes only: the [all-fini
 
 The order puts an understandable runner decision first, then the strength and availability of the evidence, then what each adds beyond the ones before it. The ranking stays fixed: changing a profile updates results and availability, never the order.
 
-Pages show miles and minutes per mile by default, with a Miles / Kilometres switch (`units=mi|km` in a shared link; the browser keeps the choice) and elevation in feet in miles mode. The metric section names in this document describe the source measurements; on the site a recorded 5 km section reads 3.11 miles, and no individual-mile split is made. Units change displayed numbers and labels only, never the questions, the release, the cohorts, the counting thresholds or the finish durations ([display units](WEBSITE_ARCHITECTURE.md#display-units)).
+Pages show miles and minutes per mile, or kilometres where the visitor's device is set to a place outside the United States and the United Kingdom, with a Miles / Kilometres switch (`units=mi|km` in a shared link; the browser keeps the choice) and elevation in feet in miles mode. The metric section names in this document describe the source measurements; on the site a recorded 5 km section reads 3.11 miles, and no individual-mile split is made. Units change displayed numbers and labels only, never the questions, the release, the cohorts, the counting thresholds or the finish durations ([display units](WEBSITE_ARCHITECTURE.md#display-units)).
 
 ## Primary order and routes
 
@@ -108,3 +108,5 @@ The defaults (the initial profile, the target range and the earlier-time bands) 
 ## History (earlier releases)
 
 Moved whole on November 11, 2026 to [docs/history](history/top-ten-analyses-history-2026-11-11.md), word for word as `main` held it at `de9f8c6f` (lines 108–136): the opening sections and availability as written for 1652, ranks 5 and 6 before the redesign and the research archive as written for 0934. Counts there belong to the release they name.
+
+Changed on December 25, 2026 (#111, the units a visitor starts with), word for word: "Pages show miles and minutes per mile by default, with a Miles / Kilometres switch".

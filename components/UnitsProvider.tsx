@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { DEFAULT_UNITS, unitText, type UnitSystem } from '@/lib/units';
-import { unitHref, unitSwitchShown, unitsFromSearch } from '@/lib/unit-preference';
+import { homeUnits, unitHref, unitSwitchShown, unitsFromSearch } from '@/lib/unit-preference';
 import { trackAnalytics } from '@/lib/analytics';
 
 const STORAGE_KEY = 'marathon-study-units';
@@ -47,7 +47,7 @@ export default function UnitsProvider({ children }: { children: ReactNode }) {
       named.current = unitsFromSearch(window.location.search) ?? named.current;
       let stored: string | null = null;
       try { stored = window.localStorage.getItem(STORAGE_KEY); } catch { /* Storage may be unavailable. The address and the switch still work. */ }
-      updateUnits(named.current ?? (stored === 'mi' || stored === 'km' ? stored : DEFAULT_UNITS));
+      updateUnits(named.current ?? (stored === 'mi' || stored === 'km' ? stored : homeUnits()));
       setResolved(true);
     };
     restore();
@@ -109,9 +109,10 @@ export function MarathonDistance() {
 }
 
 /**
- * A link that carries the visitor's units. Miles, the default, add nothing (and drop any units= in the href), so every page
- * has one clean link; kilometres add units=km. Until the preference is read (server HTML and the first client render) the
- * href is left as written, so a click before hydration falls back to the stored preference instead of forcing the default.
+ * A link that carries the visitor's units. The units they started with (miles, or kilometres by the device's place) add
+ * nothing (and drop any units= in the href), so every page has one clean link; the other adds units=km or units=mi. Until
+ * the preference is read (server HTML and the first client render) the href is left as written, so a click before
+ * hydration falls back to the stored preference instead of forcing the default.
  */
 export function UnitLink({ href, prefetch = false, ...props }: ComponentProps<typeof Link>) {
   const { units, resolved } = useContext(UnitsContext);
