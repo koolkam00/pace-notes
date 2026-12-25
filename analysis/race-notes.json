@@ -53,16 +53,28 @@
  ],
  "clears": [
   {
-   "evidence": "The title says “Full and Half Marathon”: it names a marathon. The registry’s rule sets the words “Half Marathon” aside and then finds no marathon word.",
+   "evidence": "Both titles name a marathon. The flag comes from the title of 2014 alone, “Angkor Empire Full and Half Marathon”: the registry’s rule sets the words “Half Marathon” aside and then finds no marathon word. Until December 25, 2026 that title was a race of its own.",
    "flag": "not_a_marathon_title",
-   "label": "Angkor Empire Full and Half Marathon",
-   "reviewed": "2026-11-14"
+   "label": "Khmer Empire Full Marathon",
+   "reviewed": "2026-12-25"
   },
   {
-   "evidence": "The title says “Full and Half Mararthon”, the release’s spelling of marathon: it names a marathon. The registry’s rule does not read that spelling.",
+   "evidence": "Every title names a marathon. The flag comes from the title of 2015 alone, “Full and Half Mararthon”, a spelling the registry’s rule does not read; until December 25, 2026 that title was a race of its own.",
    "flag": "not_a_marathon_title",
-   "label": "Kerryman Dingle Full and Half Mararthon",
-   "reviewed": "2026-11-14"
+   "label": "Dingle Marathon",
+   "reviewed": "2026-12-25"
+  },
+  {
+   "evidence": "Six of the seven titles name a marathon. The flag comes from the title of 2026 alone, “Tullaroan Festival Of Running”, the festival the marathon is part of; until December 25, 2026 that title was a race of its own.",
+   "flag": "not_a_marathon_title",
+   "label": "Tullaroan Marathon",
+   "reviewed": "2026-12-25"
+  },
+  {
+   "evidence": "The title of 2023 names a marathon. The flag comes from the title of 2019 to 2022 alone, “Vientiane International Half Marathon”; until December 25, 2026 that title was a race of its own.",
+   "flag": "not_a_marathon_title",
+   "label": "Vientiane International Marathon",
+   "reviewed": "2026-12-25"
   }
  ],
  "document": "The reviewed notes of the marathon race directory for this release (docs/RACES.md): the evidence files the family binds, race flags the registry’s rule does not give (`flags`) or gives wrongly (`clears`), each with its evidence, the lead’s rulings that allow a flagged race a page (`page_rulings`), the search aliases (`aliases`: a word as the release writes it and its common English name), the rulings on the pairs of the duplicate-edition audit (`duplicate_editions`), the editions those rulings set aside in a form another builder reads (`set_aside_editions`: label, year, the edition kept, the reason; the runner-lookup builder skips their rows), the reviewed notes on editions of listed pairs (`edition_notes`) and the lead’s general rulings (`rulings`). analysis/build_races.py reads it and scripts/verify-races.cjs checks it; the race registry is frozen and holds none of this.",
@@ -88,6 +100,28 @@
     2015
    ],
    "words": "Green Mtn. 2015 and Champlain Islands 2015: set aside the Green Mtn 2015 edition; Champlain Islands 2015 stays in its series (one race of one day under two keys, same race day and winning time in the producer’s notes)."
+  },
+  {
+   "editions": [
+    [
+     "Grandma's",
+     1984
+    ],
+    [
+     "Grandma's",
+     2000
+    ]
+   ],
+   "kind": "partial_overlap",
+   "note": "Listed by the time-only rule once the release added the race’s earlier years: all 4,806 finish seconds of 1984 are in the list of 2000, place by place for the first 3,998 places, under different names. The winners of 1984 (2:12:40 and 2:37:30) are the published ones (2:12:41 and 2:37:30); those of 2000 are not (2:12:40 and 4:08:25 in the list, 2:14:31 and 2:33:53 published). So the list of 2000 carries the finish times of 1984. Published winners: the race’s article on Wikipedia, read on 2026-12-25.",
+   "ruled_by": "the lead",
+   "ruled_on": "2026-12-25",
+   "ruling": "set_aside",
+   "set_aside": [
+    "Grandma's",
+    2000
+   ],
+   "words": "Grandma’s 1984 and 2000: set aside 2000. Its names are the people who ran that year, but the times beside them are those of 1984, so a runner who looks up their race of 2000 would be shown somebody else’s time. 1984 stays in its series. The adoption record reports it for the database lead; the edition comes back when a release corrects it."
   },
   {
    "editions": [
@@ -134,6 +168,11 @@
  ],
  "edition_notes": [
   {
+   "label": "Grandma's",
+   "note": "repeated_finish_times",
+   "year": 2000
+  },
+  {
    "label": "Maraton Saltillo La Moderna",
    "note": "repeated_finish_times",
    "year": 2023
@@ -155,22 +194,22 @@
   }
  ],
  "evidence": {
-  "cohort_sensitivity": "docs/evidence/2026-11-14/release-20261113-1113/cohort-sensitivity.json",
-  "duplicate_editions": "docs/evidence/2026-11-14/release-20261113-1113/duplicate-editions.json",
-  "edition_facts": "docs/evidence/2026-11-14/release-20261113-1113/edition-policy-review.json"
+  "cohort_sensitivity": "docs/evidence/2026-12-25/release-20261223-1812/cohort-sensitivity.json",
+  "duplicate_editions": "docs/evidence/2026-12-25/release-20261223-1812/duplicate-editions.json",
+  "edition_facts": "docs/evidence/2026-12-25/release-20261223-1812/edition-policy-review.json"
  },
  "flags": [
   {
-   "evidence": "The release’s title of this race ends with the word POSTPONED. The registry’s rule reads the words cancel and annul only, so it gives no flag.",
+   "evidence": "The release’s title of the edition of 2019 ends with the word POSTPONED (the name shown leaves it out). The registry’s rule reads the words cancel and annul only, so it gives no flag.",
    "flag": "cancelled",
-   "label": "Khmer Empire Full Marathon - POSTPONED",
-   "reviewed": "2026-11-14"
+   "label": "Khmer Empire Full Marathon",
+   "reviewed": "2026-12-25"
   },
   {
-   "evidence": "The release’s title of this race ends with the word Postponed. The registry’s rule reads the words cancel and annul only, so it gives no flag.",
+   "evidence": "The release’s title of this race ends with the word Postponed (the name shown leaves it out since December 25, 2026). The registry’s rule reads the words cancel and annul only, so it gives no flag.",
    "flag": "cancelled",
-   "label": "Hoi An Discovery Marathon - Postponed",
-   "reviewed": "2026-11-14"
+   "label": "Hoi An Discovery Marathon",
+   "reviewed": "2026-12-25"
   },
   {
    "evidence": "The release’s title is “Robs Test Event”: a test entry of a timing platform, not the title of a race.",
@@ -183,6 +222,18 @@
    "flag": "not_a_marathon_title",
    "label": "UL 24 Hour",
    "reviewed": "2026-11-14"
+  },
+  {
+   "evidence": "Not a run: the Capri-Napoli is an open-water swimming race of 36 km (it.wikipedia.org, Capri-Napoli, read on 2026-12-25), and two of the release’s 15 results of 2010, 6:58:05 and 7:26:58, are the winning times of men and women that page lists for that year. The producer holds the edition for review and it is in no figure; the adoption record reports it for the database lead.",
+   "flag": "not_a_marathon_title",
+   "label": "Maratona del Golfo Capri-Napoli",
+   "reviewed": "2026-12-25"
+  },
+  {
+   "label": "Maratona Reale",
+   "flag": "not_a_marathon_title",
+   "reviewed": "2026-12-25",
+   "evidence": "Not one run of 42.195 km. The release’s race name of 2023 is “Diploma Maratona Reale”: that year the Maratona Reale was a series of stages, and the race of Venaria Reale in October, its fourth stage, had distances of 4 to 30 km (the event’s pages, searched on 2026-12-25); its marathon was first run in October 2025 and is a race of its own here. The results are in no figure; the adoption record reports the edition for the database lead."
   }
  ],
  "page_rulings": [
@@ -196,7 +247,7 @@
    "words": "Ruling on Rimouski: it gets its results page. \"- Annulé\" is the timing platform’s current title for the whole key, not a statement about the years that hold results: nine of its editions are verified against an independent count, and the registry’s reviewed name (\"Marathon de Rimouski\") already drops the words. The rule stays for a race whose flagged title has no verified edition."
   }
  ],
- "reviewed": "2026-11-14",
+ "reviewed": "2026-12-25",
  "rulings": [
   {
    "about": "a race with no live edition",
@@ -224,6 +275,15 @@
   },
   {
    "kept": {
+    "label": "Grandma's",
+    "year": 1984
+   },
+   "label": "Grandma's",
+   "reason": "repeated_finish_times",
+   "year": 2000
+  },
+  {
+   "kept": {
     "label": "Maratona SDAM",
     "year": 2012
    },
@@ -232,5 +292,5 @@
    "year": 2013
   }
  ],
- "tag": "pace-notes-marathon-half-20261113-1113"
+ "tag": "pace-notes-marathon-half-20261223-1812"
 }

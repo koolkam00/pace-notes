@@ -1,6 +1,6 @@
 # Half marathons
 
-The half-marathon pages of Pace Notes (`/half` with its pacing surface, the race list `/half/races`, the story `/stories/half-to-full`, the predictor's half panel, the goal pages' "The half marathon before", the half pace chart's panel and the "From the half" share cards) read the aggregates in `public/data/half/`. On the combined release they are built from the owner's **public** release `pace-notes-marathon-half-20261113-1113` (CC BY 4.0, downloadable without an account), the release `analysis/release.json` adopts for the marathon: its half rows (CORE), its edition tiers (`EDITION-TIERS.csv`) and its person links v5.1, read through the pipeline's one identity file, with the marathon side from the names-free marathon cohort of the same release. Verified status is the release's tier, held to the policy's reviewed list and to the frozen never-stamp list. This document is the contract: what is pinned, which rules decide what counts, what is published and how it is checked. The operating steps are in [operations](OPERATIONS.md#half-refresh); the module list and commands in [analysis/README.md](../analysis/README.md#half-marathons-public-source-pages-show-aggregates); the page and tool contracts in [the website architecture](WEBSITE_ARCHITECTURE.md), [tools](TOOLS.md) and [stories](STORIES.md). The contract as it stood for the first pin (the 1133 snapshot, runner links v1 and the 2157 overlay, October 29–31, 2026) is in [history](history/half-marathon-2026-10-29-to-31.md). The contract for `half-dataset-20261030-1904` and the person IDs v4 (the build production serves) is in [History](#history), word for word.
+The half-marathon pages of Pace Notes (`/half` with its pacing surface, the race list `/half/races`, the story `/stories/half-to-full`, the predictor's half panel, the goal pages' "The half marathon before", the half pace chart's panel and the "From the half" share cards) read the aggregates in `public/data/half/`. They are built from the owner's **public** release `pace-notes-marathon-half-20261223-1812` (CC BY 4.0, downloadable without an account), the release `analysis/release.json` adopts for the marathon: its half rows (CORE), its edition tiers (`EDITION-TIERS.csv`) and its person links v5.1, read through the pipeline's one identity file, with the marathon side from the names-free marathon cohort of the same release. Verified status is the release's tier, held to the policy's reviewed list and to the frozen never-stamp list. This document is the contract: what is pinned, which rules decide what counts, what is published and how it is checked. The operating steps are in [operations](OPERATIONS.md#half-refresh); the module list and commands in [analysis/README.md](../analysis/README.md#half-marathons-public-source-pages-show-aggregates); the page and tool contracts in [the website architecture](WEBSITE_ARCHITECTURE.md), [tools](TOOLS.md) and [stories](STORIES.md). The contract as it stood for the first pin (the 1133 snapshot, runner links v1 and the 2157 overlay, October 29–31, 2026) is in [history](history/half-marathon-2026-10-29-to-31.md). The contract for `half-dataset-20261030-1904` and the person IDs v4, and the status of the first combined release (`pace-notes-marathon-half-20261113-1113`), are in [History](#history), word for word.
 
 ## The combined release: rules recorded before any build (November 14, 2026)
 
@@ -8,7 +8,7 @@ Recorded on November 14, 2026 (UTC) as the first commit of the branch `claude/re
 
 What was already known when this was written, so that nobody has to guess: the half architect's read-only plan had measured the release under several variants (the like-for-like translation, a literal carry-over of the old lists, with and without the virtual-event rule, with the category sex, on two marathon lists), and the lead's decision D23 quotes its rough outcomes (the verified pool, set B's size and the state of three readings). The choices below are the like-for-like translation of the rules of `half-dataset-20261030-1904`, the written guards exactly as `main` holds them, and the lead's decisions of November 14, 2026 (D4, D6, D13, D16, D22, D23, D24 items 1, 2, 9 and 10, D28 and rulings R2 and R5 of the adoption plan). They were not chosen for those outcomes, and where a rough measurement and the real build differ, the real build stands and is reported with its margin.
 
-The rebuild landed on the integration branch on November 19, 2026, and every section below now describes this release. The text they replaced, which described the build on `half-dataset-20261030-1904`, is in [History](#history), word for word (AGENTS.md rule 19).
+The rebuild landed on the integration branch on November 19, 2026. On December 25, 2026 the same rules, floors, windows and guards were applied, unchanged, to `pace-notes-marathon-half-20261223-1812`: where the rules below name November's release, its files or its reviewed lists, the adopted release's own take their place, and every section after them describes that release. The text they replaced is in [History](#history), word for word (AGENTS.md rule 19).
 
 ### R0. Sources
 
@@ -123,58 +123,60 @@ The first half-only figure on results that are mostly unverified. It sits on a s
 - The file is a family of its own with its own checks (tier values from a fixed set; names are data and pass no copy word rule); tier words on the page are plain labels that link to `/methodology#edition-tiers`.
 - **The page** (review round M8, November 20, 2026): it opens on the search of every race (the box loads `directory.json` when it takes focus or a key, or when the visitor asks for every race; what is typed stays in the `ph-no-capture` island, out of the address and analytics), then the short list, a row per race with its tier line and its years in a fold, then nothing more (since December 23, 2026 the short list is headed by its rule, "Races with three or more checked years" ("verified years" until December 24, 2026: off `/methodology` only a label says that word, which `verify-half --html` holds), in place of "Listed in full"; `min_verified_editions` counts weaker-source years too, and the line under the heading says so). It had printed every year of the 33 listed races before the only search box, which showed only after "Show all 4,432 races" (29.6 phone screens).
 
-## Status (November 19, 2026): the combined release, built on a branch
+## Status (December 25, 2026): the results of December 23, 2026
 
 Keep these apart:
 
-- **Repository state.** Integrated in pull request #101 (opened 2026-11-19, base `main`; the owner asked for its merge on November 20, 2026), from the half branch `claude/release-20261113-half` (`0e679c034`) and the integration's ordered rebuild (stories, then charts, then the half; `43af698ca`, `be2f2ef05`). The pin `analysis/half-release.json` names `pace-notes-marathon-half-20261113-1113` (key and tag), the identity file of person links v5.1 and the marathon cohort of the same release; the policy is `analysis/half-policy-20261113-1113.json`. The rules, floors and guards below were written in the section above before any build (commit `4d61be1c6`) and none changed after it.
-- **Measured results** (`pace-notes-marathon-half-20261113-1113`, built 2026-11-14 16:01 UTC on the final inputs at `99d760bed`, kept build and recount 2026-11-19):
-  - Verified editions: 756,946 finishes in 237 editions. The release's badge marks 239 editions verified (757,967 rows); Drammen Half 2017 and 2019 carry it but every row is flagged course-shortened-suspect, so they supply no figure (rule R2), which leaves 237.
-  - Usable results (every figure that carries the "Includes unverified half results" chip): 6,956,880 finishes in 8,329 editions. Six half rows with a negative finish (Rafaela 2020 and 2021, Santander 2023) carry no flag; rule R2 keeps them out.
-  - Marathon side (the names-free cohort of the same release): 4,124,026 eligible finishes, 1,288,216 with a sustained slowdown, 201 counted editions, every one dated.
-  - Set B (rule R3): 57,554 pairs of 49,975 people, 173 marathon editions in 26 cities, 2,762 half editions, 18,382 recorded women's and 39,172 recorded men's pairs, 4,086 with a verified half. Of the pairs, 34,423 (59.8%) have both rows linked at tier high or high, elite (the high-links-only variant, decision D38). 19 pairs have their half in 6 of the 24 México editions whose timing text is "gun (official, matches organiser winners) else chip". Those 24 editions are unverified, so they enter only the pooled linked readings, never a verified or pacing figure; the policy is unchanged.
-  - How halves are paced (rule R5): 677,927 results in 90 editions of 51 races.
-  - The half race list (rule R6): 9,599 editions with rows, 7,888,922 results, 33 races on the short list (three or more verified editions; registry of 2026-11-19), 29 editions with gun times (the 5 Berlin years and the 24 México editions).
-  - The never-compared editions (`never_compared` in the policy file): Berlin 2018, 2019, 2021, 2022 and 2023 (gun times) and Drammen Half 2017 and 2019 (course suspected short).
-  - The half race registry `analysis/half-race-registry.json` (reviewed and frozen 2026-11-19): 4,561 release keys (4,555 of the half database, 6 of the marathon database) in 4,433 races, with 95 reviewed joins over 223 keys and 7 reviewed labels for the short-list races. Candidates were keys with the same place and title once case, accents, punctuation, spacing, a trailing year and an edition number are set aside: 99 groups. 92 joined by the written rule (no year under two keys, a stated place, race dates in the same part of the year, linked runners shared where both keys have them) and 3 more by the short-list check (Jalles, Gien, Saclas); the Coop Kungsholmen Runt key joined its race's group. 7 groups stayed separate, and 2 keys were dropped from a join because their race dates fall in another part of the year (evidence: `docs/evidence/half/registry-review-2026-11-19.json`).
-  - The duplicate-edition audit (`analysis/half_duplicates.py`, the marathon race list's near rule): 9,600 editions, 121,561 pairs with at least 10 names in common, 3 listed. Green Mtn / Champlain Islands 2015 is the reviewed E2 twin already. Gela (Maratonina del Golfo) and Pergusa (Mezza Maratona Città di Enna) 2018 and 2019 align 99 and 101 names, 22% of the smaller edition, within two minutes, and wait for a ruling. The frozen lists are unchanged.
+- **Repository state.** Built on the branch `claude/data-20261223` from `main` at `f427c1314`, for draft pull request #112 (the owner asked for the update on December 25, 2026, not yet for its merge). The pin `analysis/half-release.json` names `pace-notes-marathon-half-20261223-1812` (key and tag), the identity file of that release's person links v5.1 and its marathon cohort; the policy is `analysis/half-policy-20261223-1812.json`. No rule, floor, window or guard changed. Against November's policy the frozen lists differ in one line, New York 2022, still a partial load, which now holds 19,508 finishes (9,800 before), and in the counts below.
+- **What the release added to the half rows:** 26,423 results: Philadelphia 2026 (12,704), Tulsa 2026 (4,011) and 9,708 more of New York 2022. Philadelphia and Tulsa are unverified and have splits, so they count only where a figure carries the "Includes unverified half results" chip; New York 2022 is a partial load and supplies nothing (E0).
+- **Measured results** (`pace-notes-marathon-half-20261223-1812`, built and recounted 2026-12-25):
+  - Verified editions: 756,946 finishes in 237 editions, the same as on November's release. The release's badge marks 239 editions verified (757,967 results); Drammen Half 2017 and 2019 carry it but every row is flagged course-shortened-suspect, so they supply no figure (rule R2), which leaves 237.
+  - Usable results (every figure that carries the chip): 6,973,594 finishes in 8,331 editions.
+  - Marathon side (the names-free cohort of the same release): 4,124,026 eligible finishes, 1,288,216 with a sustained slowdown, 201 counted editions, every one dated; the counted set is November's.
+  - Set B (rule R3): 57,860 pairs of 50,209 people, 172 marathon editions in 26 cities, 2,755 half editions, 18,449 recorded women's and 39,411 recorded men's pairs, 4,286 with a verified half. Of the pairs, 34,610 (59.8%) have both rows linked at tier high or high, elite (the high-links-only variant, decision D38). Of November's 57,554 pairs 57,271 are still there; 283 left (185 of people whose name and recorded sex now stand with more than three age readings, `ns_keys` over 3; 82 with a row that lost its runner; 16 whose two rows have two runners now) and 589 joined (527 of people whose `ns_keys` was over 3 in November: some races write years of birth where others write an age, and November read those as ages, which gave one runner two age readings; 47 with a row that had no runner; 15 whose two rows had two runners). The links are read through [the repair of this release's link file](REFRESH_20261223_1812.md#the-person-links-and-their-repair): as released, the file gives 58,229 pairs, 369 of them of people whose common names it can no longer read, so that they pass the `ns_keys` screen; the repair takes those out. 19 pairs have their half in 6 of the 24 México editions whose timing text is "gun (official, matches organiser winners) else chip"; those editions are unverified, so they enter only the pooled linked readings, never a verified or pacing figure.
+  - How halves are paced (rule R5): 694,547 results in 92 editions of 53 races (Philadelphia and Tulsa joined).
+  - The half race list (rule R6): 9,601 editions with rows, 7,915,344 results, 33 races on the short list, 29 editions with gun times (the 5 Berlin years and the 24 México editions).
+  - The never-compared editions (`never_compared` in the policy file) are unchanged: Berlin 2018, 2019, 2021, 2022 and 2023 (gun times) and Drammen Half 2017 and 2019 (course suspected short).
+  - The half race registry `analysis/half-race-registry.json` (reviewed again 2026-12-25): 4,563 release keys (4,557 of the half database, 6 of the marathon database) in 4,435 races, with November's 95 reviewed joins over 223 keys and 7 reviewed labels. The two new keys, "Philadelphia" and "Tulsa", state neither a place nor an event title, so the written rule has no key to join them to and each is its own race ([November's review](evidence/half/registry-review-2026-11-19.json) holds the rule and every join).
+  - The duplicate-edition audit (`analysis/half_duplicates.py`): 9,602 editions, 122,233 pairs with at least 10 names in common, the same 3 listed as in November. Green Mtn / Champlain Islands 2015 is the reviewed E2 twin already. Gela (Maratonina del Golfo) and Pergusa (Mezza Maratona Città di Enna) 2018 and 2019 align 99 and 101 names, about 22% of the smaller edition, within two minutes, and still wait for a ruling.
 - **Readings on this build** (each judged by its written guard; margin to the bar):
 
 | Reading | State | Value and bar |
 | --- | --- | --- |
-| half.field | holds | all usable under 2:00 50.32% (band 50 to 60%: 0.32 points above the floor); verified 55.25% |
+| half.field | holds | all usable under 2:00 50.26% (band 50 to 60%: **0.26 points above the floor**, 0.32 in November); verified 55.25% |
 | half.under | holds | verified under 1:45 25.79%, equal-edition 25.71% (gap 0.08 of 3 points) |
 | half.crowd | holds | 2:00 ratio 1.212, interval 1.178 to 1.246 (needs 1.15 or more and a lower end above 1) |
 | half.women | falls back | 15 qualifying editions (needs 20) |
 | half.cities | falls back | 5 verified pairs in 2 cities (needs 10 pairs in 5 cities) |
-| half.extra (flagship) | holds | 22 minutes over double; under double 7.81%; tightest member gap ns_keys_1 167 s (limit 180 s); 271 leave-outs, none fails |
-| figure (under double) | holds | 7.81% against verified halves 9.03% (gap 1.22 of 3 points) |
-| half.range | falls back | 1:45 window at 4:00: 65.70% against verified 72.78% (gap 7.07, limit 5 points) |
-| half.sexes | falls back | verified strata 5 of 6 women lower (needs 90%); pooled 141 of 143, 19.9 points |
-| half.sexesGuess | holds | recorded women 1,564, men 4,585 at the 1:45 window (each at least the floor) |
-| half.pace | holds | median +3.42% (band 1 to 10%); equal-edition 3.51%, equal-race 3.16%, leave-one-race-out 2.77 to 3.74% (each within 1 point); 81 of 90 editions above zero (needs 80%) |
-| half.paceFaster | holds | 27.7% faster over the last 11.1 km; equal-edition 24.1% (gap 3.6 of 5 points), leave-one-race-out 25.3 to 31.2% |
+| half.extra (flagship) | holds | 22 minutes over double; under double 7.81%; tightest member gap ns_keys_1 163 s (limit 180 s; 167 in November); 271 leave-outs, none fails |
+| figure (under double) | holds | 7.81% against verified halves 8.98% (gap 1.17 of 3 points) |
+| half.range | falls back | 1:45 window at 4:00: 65.89% against verified 72.87% (gap 6.99, limit 5 points) |
+| half.sexes | **holds again** | verified strata 8 of 8 women lower (needs 90%; 5 of 6 in November); pooled 143 of 144, 19.9 points |
+| half.sexesGuess | holds | recorded women 1,565, men 4,620 at the 1:45 window (each at least the floor) |
+| half.pace | holds | median +3.41% (band 1 to 10%); equal-edition 3.51%, equal-race 3.16%, leave-one-race-out 2.78 to 3.73% (each within 1 point); 83 of 92 editions above zero (needs 80%) |
+| half.paceFaster | holds | 27.8% faster over the last 11.1 km; equal-edition 24.1% (gap 3.7 of 5 points), leave-one-race-out 25.5 to 31.1% |
 
-  The high-links-only variants (D38, `linked.json` `checks.high_links`): 1,390 s over double, under double 7.80%, 1:45 window at 4:00 63.2% (n 3,525), sexes 95 of 95 strata at 21.7 points, the 1:45 window's recorded women 15.2% (n 1,104) and men 35.0% (n 2,421). None fails its reading's own guard.
-- **Correction at integration (2026-11-19).** `public/data/half/women.json` field `marathon.sub3` (the marathon's share under 3:00, cited from `charts/womens-share-by-finish-time.json` and checked there by `verify-half` and the half nugget recount; no page prints it) moved from 0.0696523132 to 0.0690599331. Cause: the half family was built in parallel against the charts file of the earlier release (`master-20261103b`, sha256 9a60eaf9…); the ordered rebuild on the integration branch (stories, then charts, then the half) reads the final release's file (41889b5e…) and `insights/finish-times.json` 972e89b4…. Every other half file came out byte-identical; the manifest re-binds the two inputs. Source recount passes again (19,245 values, 0 mismatches).
-- **Checks** (each on the commit it names). On the integrated tree `be2f2ef05` (2026-11-19): `npm run verify:data` passes all 35 steps as one chain, `verify-half` and the half card check included (the half captions in `docs/CHARTS_INSTAGRAM.md` were written there by `node scripts/build-chart-cards.cjs --captions`), and `npm run build` passes. `npm run verify:half-source` passes (19,245 values, 0 mismatches; receipt `docs/evidence/half/source-recount.json`, dated 2026-11-19). On the half branch: `analysis/test_half.py` 93 tests pass, 3 skipped; `tsc` is clean. In CI on pull request #101 (`f683501cc`): the Half marathon `check` job and the full `source` job pass (the anonymous download, adaptation, identity rebuild, extract, rebuild, byte comparison and recount, about 9 minutes). Cards: `half-under-2` and `half-double` hold and are drawn; `half-same-half` (half.sexes falls back) and `half-more-women` (half.cities falls back) are withdrawn.
-- **Deployed state.** The owner's instruction held the site until his go; he asked for the merge of #101 on November 20, 2026 ([register](OWNER_DECISIONS.md)), and what production serves from then on is recorded in the handoff's [Current state](PROJECT_HANDOFF.md#current-state). Before it, production served the build of `half-dataset-20261030-1904`; its last dated reads are in [the October 31 status](#status-october-31-2026) (now in History). Read `/version.json` and `/data/half/manifest.json` before calling any build live.
+  The high-links-only variants (D38, `linked.json` `checks.high_links`): 1,386 s over double, under double 7.79%, 1:45 window at 4:00 63.5% (n 3,557), sexes 95 of 95 strata at 21.7 points, the 1:45 window's recorded women 15.0% (n 1,100) and men 34.7% (n 2,457). None fails its reading's own guard.
+
+  One reading changed its state since November: `half.sexes` states a direction again. Two more strata of verified halves (a half band in one marathon city) reach the floor of 20 pairs of each sex, and all eight agree where five of six did; the guard asks for nine in ten, and nothing in it changed. `half.field` is the reading to watch: 29% of the finishes in the two editions this release added came in under 2:00, so each such edition lowers the share, and about 87,000 more finishes like theirs would bring it to 50% and put the page's heading in its fallback.
+- **Checks** (2026-12-25, on the branch): `npm run verify:half-source` passes (19,270 published values and 156 policy values, 0 mismatches; receipt `docs/evidence/half/source-recount.json`); `scripts/verify-half.cjs --html` passes on the built site; `analysis/test_half.py` runs 96 tests, all passing (3 skipped without the sources; with them, `PACE_HALF_SOURCE_TESTS=1`, 1). Cards: `half-under-2`, `half-double` and `half-same-half` hold and are drawn; `half-more-women` (half.cities falls back) stays withdrawn. The CI runs are on the pull request.
+- **Deployed state.** Until that pull request merges, production serves November's build (`pace-notes-marathon-half-20261113-1113`, [its status](#status-november-19-2026-the-combined-release-built-on-a-branch) is in History). Read `/version.json` and `/data/half/manifest.json` before calling any build live.
 
 ## Sources and access
 
-Every count in this section and the next is of `pace-notes-marathon-half-20261113-1113` (built 2026-11-14, kept 2026-11-19), unless it names another release.
+Every count in this section and the next is of `pace-notes-marathon-half-20261223-1812` (built 2026-12-25), unless it names another release.
 
 | Input | Where | Pinned by |
 | --- | --- | --- |
-| The release | [`pace-notes-marathon-half-20261113-1113`](https://github.com/koolkam00/pace-notes/releases/tag/pace-notes-marathon-half-20261113-1113) of `koolkam00/pace-notes` (CC BY 4.0; published 2026-11-13T23:21:04Z, half rows frozen 2026-11-13 11:13 ET): `pace-notes-CORE-20261113-1113.tar.gz`, `EDITION-TIERS.csv`, `README.md`, `DATA-CARD.md`, `CHANGE-REPORT.md` and `RELEASE-SHA256SUMS-20261113-1113.txt`. The database lead's intake note names figshare doi:10.6084/m9.figshare.34858428.v3 as holding the same files (a claim; the release's README states no DOI) | [`analysis/half-release.json`](../analysis/half-release.json) (schema 4) `half`: `key` and `tag` the release, each asset's sha256 (equal to `analysis/release.json`'s, tested), the checksum file's digest, and the six CORE members the half reads by the archive's own `SHA256SUMS.txt` (R0); `private_tag` is null |
-| Person links v5.1 | The same release: `person-ids-v5.1-race_results_linked.parquet` and `person-ids-v5.1-persons.parquet`, one link row for every row of the release, so there is no coverage boundary and no link edition | `links`: `key` `person-ids-v5.1`, `applies_to` the release, both digests, the identity file and `extract_content_sha256`; the manifest adds `ns_keys_sql_sha256` |
+| The release | [`pace-notes-marathon-half-20261223-1812`](https://github.com/koolkam00/pace-notes/releases/tag/pace-notes-marathon-half-20261223-1812) of `koolkam00/pace-notes` (CC BY 4.0; published 2026-12-24T12:49:43Z, half rows frozen 2026-12-23 18:13 ET): `pace-notes-CORE-20261223-1812.tar.gz`, `EDITION-TIERS.csv`, `README.md`, `DATA-CARD.md`, `CHANGE-REPORT.md` and `RELEASE-SHA256SUMS-20261223-1812.txt`. Figshare version 5 (doi:10.6084/m9.figshare.34858428.v5) lists files under the same names; that they are the same bytes is the record's claim, not compared here | [`analysis/half-release.json`](../analysis/half-release.json) (schema 4) `half`: `key` and `tag` the release, each asset's sha256 (equal to `analysis/release.json`'s, tested), the checksum file's digest, and the six CORE members the half reads by the archive's own `SHA256SUMS.txt` (R0); `private_tag` is null |
+| Person links v5.1 | The same release: `person-ids-v5.1-race_results_linked.parquet` and `person-ids-v5.1-persons.parquet`, one link row for every row of the release, so there is no coverage boundary and no link edition. This release's file is read through the reviewed repair `analysis/link-repairs-20261223-1812.parquet` ([the person links and their repair](REFRESH_20261223_1812.md#the-person-links-and-their-repair)) | `links`: `key` `person-ids-v5.1`, `applies_to` the release, both digests, the identity file and `extract_content_sha256`; the manifest adds `ns_keys_sql_sha256` and `repairs` (the repair's digest and counts) |
 | Identity | The pipeline's one identity file over both distances (`identity.parquet`, `analysis/build_identity.py`; the half reads it and never rebuilds it; R0, decisions D24.2 and D28) | its sha256, equal to the marathon cohort manifest's `inputs.identity.sha256` |
 | Marathon side | The names-free marathon cohort `analysis/marathon-cohort/` (read through `analysis/cohort.py` and `scripts/lib/cohort.cjs`): 4,124,026 eligible finishes, 1,288,216 with a sustained slowdown, 201 counted editions, every one dated | the manifest's `marathon`: the cohort manifest's sha256, its counted list's and the edition policy's; race dates from the cohort manifest |
 | The extract | One SQLite file cut by `analysis/half_extract.py` from the pinned files and the identity file, outside the checkout (`PACE_HALF_DIR`): what the Node recount reads, which has no parquet reader | its canonical content digest (the same rule in Python and Node), `links.extract_content_sha256` |
-| Reviewed policy | [`analysis/half-policy-20261113-1113.json`](../analysis/half-policy-20261113-1113.json): R1 to R8 and E0 to E8 in words, every frozen list, `never_compared`, `half_records.left_out` (the rule the runner lookup's builder reads) | the pin's `policy`; its sha256 in the manifest (`policy.sha256`) |
-| Half race registry | [`analysis/half-race-registry.json`](../analysis/half-race-registry.json), reviewed and frozen 2026-11-19 (R6) | `public/data/half/races/manifest.json` `registry` (sha256 and race count) |
+| Reviewed policy | [`analysis/half-policy-20261223-1812.json`](../analysis/half-policy-20261223-1812.json): R1 to R8 and E0 to E8 in words, every frozen list, `never_compared`, `half_records.left_out` (the rule the runner lookup's builder reads) | the pin's `policy`; its sha256 in the manifest (`policy.sha256`) |
+| Half race registry | [`analysis/half-race-registry.json`](../analysis/half-race-registry.json), reviewed 2026-11-19 and again for this release 2026-12-25 (R6) | `public/data/half/races/manifest.json` `registry` (sha256 and race count) |
 
-**Access.** The release is the owner's public CC BY 4.0 release under AGENTS.md rule 1. `analysis/download_half.py` fetches the CORE members and the person-link files anonymously from `https://github.com/koolkam00/pace-notes/releases/download/<tag>/<asset>` (never api.github.com, no `Authorization` header) and checks each against the release's checksum file and the pin; the marathon side and the identity file come from `analysis/download_release.py`, which adapts the same release. No token, secret or signed URL is needed. Checked 2026-11-19, 22:33:23–22:33:25 UTC, a ranged GET of each github.com download URL with no token variable set: `README.md`, `EDITION-TIERS.csv`, both person-link parquet files, the CORE archive and the checksum file answered 206; the control, an asset URL of the private `koolkam00/pace-notes-db-backup`, answered 404.
+**Access.** The release is the owner's public CC BY 4.0 release under AGENTS.md rule 1. `analysis/download_half.py` fetches the CORE members and the person-link files anonymously from `https://github.com/koolkam00/pace-notes/releases/download/<tag>/<asset>` (never api.github.com, no `Authorization` header) and checks each against the release's checksum file and the pin; the marathon side and the identity file come from `analysis/download_release.py`, which adapts the same release. No token, secret or signed URL is needed. Checked 2026-12-25, 14:03:04–14:03:06 UTC, a ranged GET of each github.com download URL with no `Authorization` header: all 20 assets of the release answered 206 ([the answers](evidence/2026-12-25/release-20261223-1812/anonymous-access-2026-12-25.txt)).
 
 **What the pages publish.** Pages and `public/data/half/` publish aggregates: every shown group holds at least 100 finishes or pairs, and any claim across editions rests on at least 3 editions. These floors are rules for estimate reliability (owner decision, October 30, 2026), not a restriction on access: the records themselves are in the owner's release. The reviewed policy file is the audit trail for the exclusions, so by design it names editions and sub-races with their own counts, including counts under 100; it holds no person-level field. Visible copy names the release in words; its tag and file names stay in link targets (AGENTS.md rule 17). `/methodology#half-data`, `#half-coverage`, `#half-linking`, `#half-pacing`, `#half-field` and `#downloads-half` say this on the site.
 
@@ -184,21 +186,21 @@ The record rules (R1, R8, R2 to R7) and edition rules (E0 to E8, gun times, cour
 
 | Step | Records or editions |
 | --- | ---: |
-| raw half rows | 7,873,385 |
+| raw half rows | 7,899,808 |
 | R1 producer exclusion flag | 1,446 |
 | R8 the release's row rule (`HALF_ROW_RULE`) | 342 |
 | R2 finish unparsed or not positive | 0 |
 | R3 non-running sub-race | 131 |
 | R4 sub-race with fast finishes | 0 |
 | R5 finish under 56:42 / over 6:00:00 | 0 / 262 |
-| R6 within-edition duplicate | 1,368 |
-| = record-usable | 7,869,836 |
+| R6 within-edition duplicate | 1,369 |
+| = record-usable | 7,896,258 |
 | R7 the Oslo Half bib block | 606 |
-| = record-usable after R7 | 7,869,230 |
-| E0 no registry row or partial tier | 4 editions, 22,616 finishes |
+| = record-usable after R7 | 7,895,652 |
+| E0 no registry row or partial tier | 4 editions, 32,324 finishes |
 | E1 held | 1,199 editions, 860,889 finishes (and 200 removed editions) |
 | E2 to E8 | 58 editions, 28,845 finishes |
-| **usable** | **8,329 editions, 6,956,880 finishes** |
+| **usable** | **8,331 editions, 6,973,594 finishes** |
 | undated usable (never in a date window) | 260 editions, 845,690 finishes |
 
 ### Verified: stamped in the snapshot, cross-checked
@@ -207,7 +209,7 @@ An edition is verified when it is usable and the release tiers it `stamped` or `
 
 ## Set B: half and marathon records linked by name
 
-Every linked figure uses set B, whose rule is R3 above (the 1904 rule translated like for like to person links v5.1 and the identity file); the manifest's `link_rules` states it in words. **Counts** (`policy.counts.set_b`, frozen in `half_pairs.EXPECTED`): **57,554 pairs of 49,975 people, 173 marathon editions in 26 cities, 2,762 half editions**; 18,382 recorded women's and 39,172 recorded men's pairs; 4,086 pairs have a verified half. **Two signals, counted and not excluded** (review R6): 342 halves serve two or more pairs, and 75 pairs belong to a person with another eligible marathon within 13 days. **High links only** (decision D38, `linked.json` `checks.high_links`): 34,423 pairs (59.8%) have both rows linked at tier high or high, elite; the variants are in the status above, and none fails its reading's guard.
+Every linked figure uses set B, whose rule is R3 above (the 1904 rule translated like for like to person links v5.1 and the identity file); the manifest's `link_rules` states it in words. **Counts** (`policy.counts.set_b`, frozen in `half_pairs.EXPECTED`): **57,860 pairs of 50,209 people, 172 marathon editions in 26 cities, 2,755 half editions**; 18,449 recorded women's and 39,411 recorded men's pairs; 4,286 pairs have a verified half. **Two signals, counted and not excluded** (review R6): 348 halves serve two or more pairs, and 77 pairs belong to a person with another eligible marathon within 13 days. **High links only** (decision D38, `linked.json` `checks.high_links`): 34,610 pairs (59.8%) have both rows linked at tier high or high, elite; the variants are in the status above, and none fails its reading's guard.
 
 ## What is published
 
@@ -219,14 +221,14 @@ Every linked figure uses set B, whose rule is R3 above (the 1904 rule translated
 | `women.json` | verified | women's share by finish band, published only from at least 20 qualifying editions (`min_band_editions`; 15 qualify, so the bands are empty and `/half` has no beat 3), and the same-city pairs |
 | `linked.json` | linked | set B's summary, sliding windows near every whole half minute (all 1:10–2:45, 96 windows; recorded women 1:19–2:45, 87; recorded men 1:10–2:45, 96), the sex strata, the goal-page rows, the checks, the high-links variants and the flagship's battery with its reruns |
 | `tools/half-to-full.json` | linked | the predictor's compact copy of the windows |
-| `pacing.json` | usable | how halves are paced (R5): 677,927 results in 90 editions of 51 race labels |
+| `pacing.json` | usable | how halves are paced (R5): 694,547 results in 92 editions of 53 race labels |
 | `cards.json` | per card | the card plots and the values they read |
-| `races/` | the race list | `summary.json` (the short list), `directory.json` (every race, loaded on demand), `editions.csv` and `manifest.json` (R6): 9,599 editions with rows, 7,888,922 results, 33 races on the short list |
+| `races/` | the race list | `summary.json` (the short list), `directory.json` (every race, loaded on demand), `editions.csv` and `manifest.json` (R6): 9,601 editions with rows, 7,915,344 results, 33 races on the short list |
 | `manifest.json` | — | provenance: the pin's access, repository and licence; the release and its members; the links with the identity and extract digests; the marathon cohort; the policy with its counts; every builder script |
 
 Rules for every file: every shown group holds at least 100 finishes or pairs, and at least 3 editions behind any claim across editions (smaller groups are left out, never rounded up); no identifier keys, names, bibs, URLs or release tags; deterministic JSON. Every one-minute edge slice of a published linked window holds at least 10 pairs. When a tail or bin falls under a floor, the published range narrows; when a whole figure falls under one, it is left out with its beat; the floor never moves.
 
-**Scopes and the chips.** Half-only figures use verified editions and carry no label. Two scopes carry the chip "Includes unverified half results" (`ScopeTag`, linking to `/methodology#half-coverage`) once per surface: the linked figures (92.9% of set B's pairs have an unverified half) and the pacing surface at the foot of `/half` (every usable result with a 10 km time). Linked figures also carry the distance label "Half-to-marathon comparison" (owner decision, November 5, 2026) and say "records linked by name". Every half surface root carries `data-half-scope` (`verified`, `usable` or `linked`). Sustained slowdown stays the marathon metric; no half figure is called a sustained slowdown, a split or halfway, and no statistic pools the two distances. The race list's labels are the tier words of decision D16 (R6).
+**Scopes and the chips.** Half-only figures use verified editions and carry no label. Two scopes carry the chip "Includes unverified half results" (`ScopeTag`, linking to `/methodology#half-coverage`) once per surface: the linked figures (92.6% of set B's pairs have an unverified half) and the pacing surface at the foot of `/half` (every usable result with a 10 km time). Linked figures also carry the distance label "Half-to-marathon comparison" (owner decision, November 5, 2026) and say "records linked by name". Every half surface root carries `data-half-scope` (`verified`, `usable` or `linked`). Sustained slowdown stays the marathon metric; no half figure is called a sustained slowdown, a split or halfway, and no statistic pools the two distances. The race list's labels are the tier words of decision D16 (R6).
 
 **Rounding and copy.** A window's minutes over double (the story's readout, its table's "Over double", the scale note and the pace against the half) are the window's typical marathon as shown, floored to the minute as every clock time is, minus twice the half (`windowOverDouble` in `lib/tools/half-to-full.ts`); pooled figures with no shown operands beside them (the H1's minutes, the ruler) are rounded to the nearest minute, a tie to even (`roundMinutes`). The reason: two numbers on one screen must add up, so a difference printed beside a shown time is derived from that time. History: on 2026-11-20 a review asked for the window minutes to be rounded (17.7 printed as 17); the lead first ruled so (D50) and withdrew the ruling the same day, because rows stopped adding up (3:00 + 18 is not 3:17). The story's hero dek names the halves it covers and for whom ("Halves from 1:10 to 2:45 and the marathons that followed them, for records linked by name."), no longer how pairs are formed (m6, rule 15; `/methodology#half-linking` states it). On `/half` beat 2 the key names the orange column ("2:00: the most extra finishes", while that holds), since 1:30's column stands taller against its curve.
 
@@ -236,35 +238,35 @@ Rules for every file: every shown group holds at least 100 finishes or pairs, an
 
 ### Readings: this release against production's build
 
-Production's build is `half-dataset-20261030-1904` with the person IDs v4 against `master-20261103b` (the table of its readings against the first pin is in History).
+Production's build is `pace-notes-marathon-half-20261113-1113` (November 19, 2026, live since #101; the table that compared it with the build before it is in History).
 
 | Reading | Production's build | This release |
 | --- | --- | --- |
-| `half.field` (`/half` H1) | holds: verified 55.3% under 2:00 (all usable 51.0%) | holds: all usable 50.32% (the guard's share since R4), verified 55.25% |
-| `half.under` | holds: 25.8% | holds: 25.79% |
-| `half.crowd` | holds: 1.21× (1.18–1.25) | holds: 1.212 (1.178–1.246) |
-| `half.women` | withdrawn: 15 editions < 20 | withdrawn: 15 < 20 |
-| `half.cities` | fallback: 9 verified pairs in 2 cities | fallback: 5 verified pairs in 2 cities |
-| `half.extra` (story H1) | fallback: G.2 failed on 2 of 143 reruns | **holds**: 22 minutes over double, 7.81% under double, 271 leave-outs, none fails |
-| `half.range` | fallback: 72.1% against 65.1% | fallback: 72.78% against 65.70% (7.07 points, limit 5) |
-| `half.sexes` | holds: 145 of 146 strata, verified 8 of 8 | **fallback**: verified strata 5 of 6 (needs 90%); pooled 141 of 143 |
+| `half.field` (`/half` H1) | holds: all usable 50.32%, verified 55.25% | holds: all usable 50.26%, verified 55.25% |
+| `half.under` | holds: 25.79% | the same |
+| `half.crowd` | holds: 1.212 (1.178–1.246) | the same |
+| `half.women` | withdrawn: 15 editions < 20 | the same |
+| `half.cities` | fallback: 5 verified pairs in 2 cities | the same |
+| `half.extra` (story H1) | holds: 22 minutes over double, 7.81% under double | the same |
+| `half.range` | fallback: 72.78% against 65.70% (7.07 points, limit 5) | fallback: 72.87% against 65.89% (6.99 points) |
+| `half.sexes` | fallback: verified strata 5 of 6 (needs 90%); pooled 141 of 143 | **holds**: verified strata 8 of 8; pooled 143 of 144 |
 | `half.sexesGuess` | holds | holds |
-| `half.pace`, `half.paceFaster` | (new) | hold: +3.42%; 27.7% faster |
-| Cards | `half-under-2`, `half-same-half` drawn | `half-under-2`, `half-double` drawn |
+| `half.pace`, `half.paceFaster` | hold: +3.42%; 27.7% faster | hold: +3.41%; 27.8% faster |
+| Cards | `half-under-2`, `half-double` drawn | those two and `half-same-half` |
 
 ## How it is verified
 
 Three layers, and the tests:
 
 1. **Layer 1, in CI: `scripts/verify-half.cjs`** (in `npm run verify:data` and the **Half marathon** workflow's `check` job). From the repository alone: provenance against the schema 4 pin (the release, its members, the links, the identity digest, the marathon cohort, the policy, every builder script and every file's bytes and sha), the race list's own manifest, the policy's reviewed counts and frozen lists and set B's, the counts adding up, the floors, the identifier and string rules and the banned words and release labels; exact recounts of the half-only values from the published histograms and bins; the internal consistency of the linked and pacing aggregates and of the cards; and that a card exists as a PNG exactly when its guard holds. It fails unless the source recount's receipt passes and binds the current manifest and recount scripts. `--html`, after `npm run build`, adds the page rules (the chips, the scope roots, the words, the anchors, the fallbacks in every slot).
-2. **Layer 2, locally: `scripts/verify-half-source.cjs`** (`npm run verify:half-source`). An independent Node recount over the extract: it reapplies the record and edition rules with its own parser, recomputes the frozen lists, rebuilds set B, the pacing family and every published file and compares them value for value, then writes the receipt `docs/evidence/half/source-recount.json` (2026-11-19: pass, 19,245 values, 0 mismatches), binding the manifest and the recount scripts (`scripts/verify-half-source.cjs`, `scripts/half/*.cjs`). No row data.
+2. **Layer 2, locally: `scripts/verify-half-source.cjs`** (`npm run verify:half-source`). An independent Node recount over the extract: it reapplies the record and edition rules with its own parser, recomputes the frozen lists, rebuilds set B, the pacing family and every published file and compares them value for value, then writes the receipt `docs/evidence/half/source-recount.json` (2026-12-25: pass, 19,270 values, 0 mismatches), binding the manifest and the recount scripts (`scripts/verify-half-source.cjs`, `scripts/half/*.cjs`). No row data.
 3. **Layer 3, in CI: the workflow's `source` job** (anonymous, since November 19, 2026 on the combined release). It checks that no token is set, downloads and adapts the pinned release (`download_release.py --bundle FULL`), rebuilds the identity file (its digest must be the one the cohort manifest names), fetches the half's CORE members and person-link files with `download_half.py`, cuts the extract with `half_extract.py` (its content digest must equal the pin), refuses a non-empty `-wal` beside the extract, rebuilds into the runner's temp folder, compares every file with `public/data/half/` byte for byte and runs the recount with `--no-write`. It runs on `workflow_dispatch` and on pushes to `main` and pull requests that touch the half pin, policy or registry, a builder or a module the builders import, the adapter, the identity builder, the downloaders, `analysis/release.json`, the race registry, the cohort manifest, `analysis/requirements.txt`, the recount scripts or the workflow; otherwise it prints "skipped" and succeeds, which is not a pass ([operations](OPERATIONS.md#half-refresh)). On pull request #101 it passed in full (about 9 minutes, 2026-11-19).
 
-`analysis/test_half.py` (93 tests, 3 skipped without the sources, on the half branch) covers the rules on synthetic sources.
+`analysis/test_half.py` (96 tests, 3 skipped without the sources) covers the rules on synthetic sources.
 
 ## The cards
 
-The unnumbered "From the half" cards are drawn in the one share card design (1080 × 1350; `lib/share-pages.ts`, December 22, 2026). On this release `half-under-2` (verified, from `field.json`) and `half-double` (linked, from `linked.json`; the card of the story from half to full, with the chip and the distance label under its sentence) are drawn; `half-same-half` (half.sexes falls back) and `half-more-women` (half.cities falls back) are **withdrawn**: no PNG, no caption, no link, and `/methodology#half-cards` names them as withdrawn. The words are in `lib/charts/text/half.ts`; `node scripts/build-chart-cards.cjs --set half` draws the cards whose guard holds and removes a withdrawn card's PNG, `--check --set half` recomputes their stamps without a browser, and `--captions` writes the "From the half" section of [CHARTS_INSTAGRAM.md](CHARTS_INSTAGRAM.md). See [Top 100 charts](TOP_100_CHARTS.md#from-the-half-cards).
+The unnumbered "From the half" cards are drawn in the one share card design (1080 × 1350; `lib/share-pages.ts`, December 22, 2026). On this release `half-under-2` (verified, from `field.json`), `half-double` and `half-same-half` (linked, from `linked.json`; the cards of the story from half to full, each with the chip and the distance label under its sentence) are drawn; `half-more-women` (half.cities falls back) is **withdrawn**: no PNG, no caption, no link, and `/methodology#half-cards` names it as withdrawn. The words are in `lib/charts/text/half.ts`; `node scripts/build-chart-cards.cjs --set half` draws the cards whose guard holds and removes a withdrawn card's PNG, `--check --set half` recomputes their stamps without a browser, and `--captions` writes the "From the half" section of [CHARTS_INSTAGRAM.md](CHARTS_INSTAGRAM.md). See [Top 100 charts](TOP_100_CHARTS.md#from-the-half-cards).
 
 ## When to rebuild
 
@@ -340,6 +342,125 @@ Written on October 31, 2026 for `half-dataset-20261030-1904` and the person IDs 
 - **Prove the CI job on the machine first.** The source job's exact steps (anonymous download, rebuild, byte comparison, recount) were run locally before the workflow relied on them. The first run, on October 30, failed: the public `runner_links.sqlite` declared no type for several columns, which DuckDB read as BLOB, and the extract had only ever been cut from the parquet form. Test fixtures now use the release's own schema (the v4 fixtures are parquet files in its 29- and 14-column schemas). An anonymous check is a ranged GET on the github.com URL, dated.
 
 ## History
+
+### Superseded on December 25, 2026 (the results of December 23, 2026)
+
+Moved word for word when the contract was brought up to `pace-notes-marathon-half-20261223-1812`, from the text `main` held at `f427c1314`. It described the build on `pace-notes-marathon-half-20261113-1113`. The status of that build follows as a section of its own.
+
+In the introduction:
+
+On the combined release they are built from the owner's **public** release `pace-notes-marathon-half-20261113-1113` (CC BY 4.0, downloadable without an account), the release `analysis/release.json` adopts for the marathon
+
+The introduction's last sentence:
+
+The contract for `half-dataset-20261030-1904` and the person IDs v4 (the build production serves) is in [History](#history), word for word.
+
+The last paragraph before R0:
+
+The rebuild landed on the integration branch on November 19, 2026, and every section below now describes this release. The text they replaced, which described the build on `half-dataset-20261030-1904`, is in [History](#history), word for word (AGENTS.md rule 19).
+
+In Sources and access:
+
+Every count in this section and the next is of `pace-notes-marathon-half-20261113-1113` (built 2026-11-14, kept 2026-11-19), unless it names another release.
+
+| The release | [`pace-notes-marathon-half-20261113-1113`](https://github.com/koolkam00/pace-notes/releases/tag/pace-notes-marathon-half-20261113-1113) of `koolkam00/pace-notes` (CC BY 4.0; published 2026-11-13T23:21:04Z, half rows frozen 2026-11-13 11:13 ET): `pace-notes-CORE-20261113-1113.tar.gz`, `EDITION-TIERS.csv`, `README.md`, `DATA-CARD.md`, `CHANGE-REPORT.md` and `RELEASE-SHA256SUMS-20261113-1113.txt`. The database lead's intake note names figshare doi:10.6084/m9.figshare.34858428.v3 as holding the same files (a claim; the release's README states no DOI) | [`analysis/half-release.json`](../analysis/half-release.json) (schema 4) `half`: `key` and `tag` the release, each asset's sha256 (equal to `analysis/release.json`'s, tested), the checksum file's digest, and the six CORE members the half reads by the archive's own `SHA256SUMS.txt` (R0); `private_tag` is null |
+| Reviewed policy | [`analysis/half-policy-20261113-1113.json`](../analysis/half-policy-20261113-1113.json): R1 to R8 and E0 to E8 in words, every frozen list, `never_compared`, `half_records.left_out` (the rule the runner lookup's builder reads) | the pin's `policy`; its sha256 in the manifest (`policy.sha256`) |
+| Half race registry | [`analysis/half-race-registry.json`](../analysis/half-race-registry.json), reviewed and frozen 2026-11-19 (R6) | `public/data/half/races/manifest.json` `registry` (sha256 and race count) |
+
+The last sentence of its Access paragraph:
+
+Checked 2026-11-19, 22:33:23–22:33:25 UTC, a ranged GET of each github.com download URL with no token variable set: `README.md`, `EDITION-TIERS.csv`, both person-link parquet files, the CORE archive and the checksum file answered 206; the control, an asset URL of the private `koolkam00/pace-notes-db-backup`, answered 404.
+
+In The policy, the counts that moved:
+
+| raw half rows | 7,873,385 |
+| R6 within-edition duplicate | 1,368 |
+| = record-usable | 7,869,836 |
+| = record-usable after R7 | 7,869,230 |
+| E0 no registry row or partial tier | 4 editions, 22,616 finishes |
+| **usable** | **8,329 editions, 6,956,880 finishes** |
+
+In Set B, its counts:
+
+**57,554 pairs of 49,975 people, 173 marathon editions in 26 cities, 2,762 half editions**; 18,382 recorded women's and 39,172 recorded men's pairs; 4,086 pairs have a verified half. **Two signals, counted and not excluded** (review R6): 342 halves serve two or more pairs, and 75 pairs belong to a person with another eligible marathon within 13 days. **High links only** (decision D38, `linked.json` `checks.high_links`): 34,423 pairs (59.8%) have both rows linked at tier high or high, elite;
+
+In What is published:
+
+| `pacing.json` | usable | how halves are paced (R5): 677,927 results in 90 editions of 51 race labels |
+| `races/` | the race list | `summary.json` (the short list), `directory.json` (every race, loaded on demand), `editions.csv` and `manifest.json` (R6): 9,599 editions with rows, 7,888,922 results, 33 races on the short list |
+
+In Scopes and the chips:
+
+the linked figures (92.9% of set B's pairs have an unverified half)
+
+The table of readings, whole:
+
+#### Readings: this release against production's build
+
+Production's build is `half-dataset-20261030-1904` with the person IDs v4 against `master-20261103b` (the table of its readings against the first pin is in History).
+
+| Reading | Production's build | This release |
+| --- | --- | --- |
+| `half.field` (`/half` H1) | holds: verified 55.3% under 2:00 (all usable 51.0%) | holds: all usable 50.32% (the guard's share since R4), verified 55.25% |
+| `half.under` | holds: 25.8% | holds: 25.79% |
+| `half.crowd` | holds: 1.21× (1.18–1.25) | holds: 1.212 (1.178–1.246) |
+| `half.women` | withdrawn: 15 editions < 20 | withdrawn: 15 < 20 |
+| `half.cities` | fallback: 9 verified pairs in 2 cities | fallback: 5 verified pairs in 2 cities |
+| `half.extra` (story H1) | fallback: G.2 failed on 2 of 143 reruns | **holds**: 22 minutes over double, 7.81% under double, 271 leave-outs, none fails |
+| `half.range` | fallback: 72.1% against 65.1% | fallback: 72.78% against 65.70% (7.07 points, limit 5) |
+| `half.sexes` | holds: 145 of 146 strata, verified 8 of 8 | **fallback**: verified strata 5 of 6 (needs 90%); pooled 141 of 143 |
+| `half.sexesGuess` | holds | holds |
+| `half.pace`, `half.paceFaster` | (new) | hold: +3.42%; 27.7% faster |
+| Cards | `half-under-2`, `half-same-half` drawn | `half-under-2`, `half-double` drawn |
+
+In How it is verified, layer 2:
+
+`docs/evidence/half/source-recount.json` (2026-11-19: pass, 19,245 values, 0 mismatches)
+
+Its last line:
+
+`analysis/test_half.py` (93 tests, 3 skipped without the sources, on the half branch) covers the rules on synthetic sources.
+
+In The cards:
+
+`half-double` (linked, from `linked.json`; the card of the story from half to full, with the chip and the distance label under its sentence) are drawn; `half-same-half` (half.sexes falls back) and `half-more-women` (half.cities falls back) are **withdrawn**: no PNG, no caption, no link, and `/methodology#half-cards` names them as withdrawn.
+
+### Status (November 19, 2026): the combined release, built on a branch
+
+Keep these apart:
+
+- **Repository state.** Integrated in pull request #101 (opened 2026-11-19, base `main`; the owner asked for its merge on November 20, 2026), from the half branch `claude/release-20261113-half` (`0e679c034`) and the integration's ordered rebuild (stories, then charts, then the half; `43af698ca`, `be2f2ef05`). The pin `analysis/half-release.json` names `pace-notes-marathon-half-20261113-1113` (key and tag), the identity file of person links v5.1 and the marathon cohort of the same release; the policy is `analysis/half-policy-20261113-1113.json`. The rules, floors and guards below were written in the section above before any build (commit `4d61be1c6`) and none changed after it.
+- **Measured results** (`pace-notes-marathon-half-20261113-1113`, built 2026-11-14 16:01 UTC on the final inputs at `99d760bed`, kept build and recount 2026-11-19):
+  - Verified editions: 756,946 finishes in 237 editions. The release's badge marks 239 editions verified (757,967 rows); Drammen Half 2017 and 2019 carry it but every row is flagged course-shortened-suspect, so they supply no figure (rule R2), which leaves 237.
+  - Usable results (every figure that carries the "Includes unverified half results" chip): 6,956,880 finishes in 8,329 editions. Six half rows with a negative finish (Rafaela 2020 and 2021, Santander 2023) carry no flag; rule R2 keeps them out.
+  - Marathon side (the names-free cohort of the same release): 4,124,026 eligible finishes, 1,288,216 with a sustained slowdown, 201 counted editions, every one dated.
+  - Set B (rule R3): 57,554 pairs of 49,975 people, 173 marathon editions in 26 cities, 2,762 half editions, 18,382 recorded women's and 39,172 recorded men's pairs, 4,086 with a verified half. Of the pairs, 34,423 (59.8%) have both rows linked at tier high or high, elite (the high-links-only variant, decision D38). 19 pairs have their half in 6 of the 24 México editions whose timing text is "gun (official, matches organiser winners) else chip". Those 24 editions are unverified, so they enter only the pooled linked readings, never a verified or pacing figure; the policy is unchanged.
+  - How halves are paced (rule R5): 677,927 results in 90 editions of 51 races.
+  - The half race list (rule R6): 9,599 editions with rows, 7,888,922 results, 33 races on the short list (three or more verified editions; registry of 2026-11-19), 29 editions with gun times (the 5 Berlin years and the 24 México editions).
+  - The never-compared editions (`never_compared` in the policy file): Berlin 2018, 2019, 2021, 2022 and 2023 (gun times) and Drammen Half 2017 and 2019 (course suspected short).
+  - The half race registry `analysis/half-race-registry.json` (reviewed and frozen 2026-11-19): 4,561 release keys (4,555 of the half database, 6 of the marathon database) in 4,433 races, with 95 reviewed joins over 223 keys and 7 reviewed labels for the short-list races. Candidates were keys with the same place and title once case, accents, punctuation, spacing, a trailing year and an edition number are set aside: 99 groups. 92 joined by the written rule (no year under two keys, a stated place, race dates in the same part of the year, linked runners shared where both keys have them) and 3 more by the short-list check (Jalles, Gien, Saclas); the Coop Kungsholmen Runt key joined its race's group. 7 groups stayed separate, and 2 keys were dropped from a join because their race dates fall in another part of the year (evidence: `docs/evidence/half/registry-review-2026-11-19.json`).
+  - The duplicate-edition audit (`analysis/half_duplicates.py`, the marathon race list's near rule): 9,600 editions, 121,561 pairs with at least 10 names in common, 3 listed. Green Mtn / Champlain Islands 2015 is the reviewed E2 twin already. Gela (Maratonina del Golfo) and Pergusa (Mezza Maratona Città di Enna) 2018 and 2019 align 99 and 101 names, 22% of the smaller edition, within two minutes, and wait for a ruling. The frozen lists are unchanged.
+- **Readings on this build** (each judged by its written guard; margin to the bar):
+
+| Reading | State | Value and bar |
+| --- | --- | --- |
+| half.field | holds | all usable under 2:00 50.32% (band 50 to 60%: 0.32 points above the floor); verified 55.25% |
+| half.under | holds | verified under 1:45 25.79%, equal-edition 25.71% (gap 0.08 of 3 points) |
+| half.crowd | holds | 2:00 ratio 1.212, interval 1.178 to 1.246 (needs 1.15 or more and a lower end above 1) |
+| half.women | falls back | 15 qualifying editions (needs 20) |
+| half.cities | falls back | 5 verified pairs in 2 cities (needs 10 pairs in 5 cities) |
+| half.extra (flagship) | holds | 22 minutes over double; under double 7.81%; tightest member gap ns_keys_1 167 s (limit 180 s); 271 leave-outs, none fails |
+| figure (under double) | holds | 7.81% against verified halves 9.03% (gap 1.22 of 3 points) |
+| half.range | falls back | 1:45 window at 4:00: 65.70% against verified 72.78% (gap 7.07, limit 5 points) |
+| half.sexes | falls back | verified strata 5 of 6 women lower (needs 90%); pooled 141 of 143, 19.9 points |
+| half.sexesGuess | holds | recorded women 1,564, men 4,585 at the 1:45 window (each at least the floor) |
+| half.pace | holds | median +3.42% (band 1 to 10%); equal-edition 3.51%, equal-race 3.16%, leave-one-race-out 2.77 to 3.74% (each within 1 point); 81 of 90 editions above zero (needs 80%) |
+| half.paceFaster | holds | 27.7% faster over the last 11.1 km; equal-edition 24.1% (gap 3.6 of 5 points), leave-one-race-out 25.3 to 31.2% |
+
+  The high-links-only variants (D38, `linked.json` `checks.high_links`): 1,390 s over double, under double 7.80%, 1:45 window at 4:00 63.2% (n 3,525), sexes 95 of 95 strata at 21.7 points, the 1:45 window's recorded women 15.2% (n 1,104) and men 35.0% (n 2,421). None fails its reading's own guard.
+- **Correction at integration (2026-11-19).** `public/data/half/women.json` field `marathon.sub3` (the marathon's share under 3:00, cited from `charts/womens-share-by-finish-time.json` and checked there by `verify-half` and the half nugget recount; no page prints it) moved from 0.0696523132 to 0.0690599331. Cause: the half family was built in parallel against the charts file of the earlier release (`master-20261103b`, sha256 9a60eaf9…); the ordered rebuild on the integration branch (stories, then charts, then the half) reads the final release's file (41889b5e…) and `insights/finish-times.json` 972e89b4…. Every other half file came out byte-identical; the manifest re-binds the two inputs. Source recount passes again (19,245 values, 0 mismatches).
+- **Checks** (each on the commit it names). On the integrated tree `be2f2ef05` (2026-11-19): `npm run verify:data` passes all 35 steps as one chain, `verify-half` and the half card check included (the half captions in `docs/CHARTS_INSTAGRAM.md` were written there by `node scripts/build-chart-cards.cjs --captions`), and `npm run build` passes. `npm run verify:half-source` passes (19,245 values, 0 mismatches; receipt `docs/evidence/half/source-recount.json`, dated 2026-11-19). On the half branch: `analysis/test_half.py` 93 tests pass, 3 skipped; `tsc` is clean. In CI on pull request #101 (`f683501cc`): the Half marathon `check` job and the full `source` job pass (the anonymous download, adaptation, identity rebuild, extract, rebuild, byte comparison and recount, about 9 minutes). Cards: `half-under-2` and `half-double` hold and are drawn; `half-same-half` (half.sexes falls back) and `half-more-women` (half.cities falls back) are withdrawn.
+- **Deployed state.** The owner's instruction held the site until his go; he asked for the merge of #101 on November 20, 2026 ([register](OWNER_DECISIONS.md)), and what production serves from then on is recorded in the handoff's [Current state](PROJECT_HANDOFF.md#current-state). Before it, production served the build of `half-dataset-20261030-1904`; its last dated reads are in [the October 31 status](#status-october-31-2026) (now in History). Read `/version.json` and `/data/half/manifest.json` before calling any build live.
 
 ### Replaced on December 19, 2026 (the site-ten review of `/half`)
 

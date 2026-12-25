@@ -564,13 +564,13 @@ Chart 98 of 100 from Pace Notes. Every chart, its numbers and how it was made: s
 
 ## 100. Some names run New York nearly every year
 
-175 records linked by name finished 16+ of 17 New York editions, and 1,384 at least 10.
+174 records linked by name finished 16+ of 17 New York editions, and 1,379 at least 10.
 
 Chart 100 of 100 from Pace Notes. Every chart, its numbers and how it was made: splithappens.run/charts/100
 
 ## From the half (not numbered)
 
-Two cards outside the hundred, from the half-marathon pages (a card whose takeaway no longer holds is withdrawn, not reworded to fit). Each is `public/charts/cards/<slug>.png` (1080 × 1350), drawn by `node scripts/build-chart-cards.cjs --set half`.
+Three cards outside the hundred, from the half-marathon pages (a card whose takeaway no longer holds is withdrawn, not reworded to fit). Each is `public/charts/cards/<slug>.png` (1080 × 1350), drawn by `node scripts/build-chart-cards.cjs --set half`.
 
 ### Just over half broke 2:00
 
@@ -585,5 +585,13 @@ The half marathon on Pace Notes: splithappens.run/half
 `half-double.png`
 
 Of records linked by name, only 8 in 100 marathons came in under double the half 3 to 16 weeks before them.
+
+Half-to-marathon comparison. Includes unverified half results. From the half to the marathon, on Pace Notes: splithappens.run/stories/half-to-full
+
+### Same half, fewer sustained slowdowns for women
+
+`half-same-half.png`
+
+Of records linked by name with a half near 1:45, 13% of recorded women’s marathons had a sustained slowdown, against 32% of men’s.
 
 Half-to-marathon comparison. Includes unverified half results. From the half to the marathon, on Pace Notes: splithappens.run/stories/half-to-full

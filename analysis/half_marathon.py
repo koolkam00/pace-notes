@@ -33,7 +33,10 @@ COHORT = ROOT / 'analysis' / 'marathon-cohort'
 # private-export-20261021-1050 and master-20261103b) are in Git history.
 # Set 2026-11-19 from the build of 2026-11-14 16:01 UTC on the final inputs (99d760bed): the cohort manifest's own
 # eligible count (4,124,026) and its 201 counted editions, every one dated.
-EXPECTED = {'pace-notes-marathon-half-20261113-1113': {'eligible': 4124026, 'sustained': 1288216, 'dated_editions': 201}}
+# 2026-12-25, pace-notes-marathon-half-20261223-1812: the same 201 editions and finishes are counted, read from the new
+# cohort (its race-day times and dates did not change).
+EXPECTED = {'pace-notes-marathon-half-20261113-1113': {'eligible': 4124026, 'sustained': 1288216, 'dated_editions': 201},
+            'pace-notes-marathon-half-20261223-1812': {'eligible': 4124026, 'sustained': 1288216, 'dated_editions': 201}}
 
 
 class Marathons:

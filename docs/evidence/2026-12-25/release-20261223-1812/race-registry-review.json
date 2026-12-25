@@ -1,0 +1,7135 @@
+{
+ "document": "Review of the race registry’s naming rule on this release (measured; nothing typed).",
+ "registry_sha256": "1f2c87e0b788e46bebc44aaa2831fba0df67531fc25908b54c2f4df0c7fefcc9",
+ "expected": {
+  "keys": 934,
+  "plain_keys": 37,
+  "races": 670,
+  "races_by_join": {
+   "reviewed join": 120,
+   "rule": 17,
+   "single": 533
+  },
+  "keys_in_races_of_several_keys": 401,
+  "races_by_label": {
+   "name": 517,
+   "name and place": 2,
+   "plain key": 37,
+   "reviewed label": 114
+  },
+  "races_by_flag": {
+   "cancelled_in_title": 7,
+   "mountain_or_trail_course": 3,
+   "no_marathon_word_in_title": 130,
+   "other_event_in_title": 145,
+   "placeholder_place": 3,
+   "platform_prefix": 26,
+   "platform_title_misleads": 11,
+   "several_race_names": 1,
+   "title_names_a_hand_cycle_race": 1,
+   "trail_or_mountain_word_in_title": 19,
+   "virtual_in_title": 1
+  },
+  "races_with_series": 1,
+  "rows": 8200507,
+  "editions": 2861
+ },
+ "course_slugs_unchanged": "analysis/test_race_registry.py holds the 27 slugs of lib/analytics-policy.ts COURSE_SLUGS and requires each as a race_id",
+ "largest_races": [
+  {
+   "race_id": "new-york",
+   "label": "New York",
+   "labelled_by": "plain key",
+   "name": "New York City Marathon",
+   "place": "New York",
+   "keys": [
+    "New York"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 19,
+   "verified_editions": 17,
+   "counted_editions": 17,
+   "rows": 903295
+  },
+  {
+   "race_id": "chicago",
+   "label": "Chicago",
+   "labelled_by": "plain key",
+   "name": "Chicago Marathon",
+   "place": "Chicago",
+   "keys": [
+    "Chicago"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 21,
+   "verified_editions": 15,
+   "counted_editions": 19,
+   "rows": 832575
+  },
+  {
+   "race_id": "berlin",
+   "label": "Berlin",
+   "labelled_by": "plain key",
+   "name": "Berlin Marathon",
+   "place": "Berlin",
+   "keys": [
+    "Berlin"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 21,
+   "verified_editions": 18,
+   "counted_editions": 21,
+   "rows": 779224
+  },
+  {
+   "race_id": "london",
+   "label": "London",
+   "labelled_by": "plain key",
+   "name": "London Marathon",
+   "place": "London",
+   "keys": [
+    "London"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 11,
+   "verified_editions": 1,
+   "counted_editions": 3,
+   "rows": 328804
+  },
+  {
+   "race_id": "paris",
+   "label": "Paris",
+   "labelled_by": "plain key",
+   "name": "Paris Marathon",
+   "place": "Paris",
+   "keys": [
+    "Paris"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 7,
+   "verified_editions": 4,
+   "counted_editions": 2,
+   "rows": 306378
+  },
+  {
+   "race_id": "los-angeles",
+   "label": "Los Angeles",
+   "labelled_by": "reviewed label",
+   "name": "Los Angeles Marathon",
+   "place": "Los Angeles, CA",
+   "keys": [
+    "Los Angeles, CA: Los Angeles Marathon",
+    "Los Angeles, CA: LA Marathon"
+   ],
+   "joined_by": "reviewed join los-angeles",
+   "flags": [],
+   "editions": 17,
+   "verified_editions": 8,
+   "counted_editions": 5,
+   "rows": 299813
+  },
+  {
+   "race_id": "boston",
+   "label": "Boston",
+   "labelled_by": "plain key",
+   "name": "Boston Marathon",
+   "place": "Boston",
+   "keys": [
+    "Boston"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 14,
+   "verified_editions": 9,
+   "counted_editions": 10,
+   "rows": 281734
+  },
+  {
+   "race_id": "washington",
+   "label": "Washington",
+   "labelled_by": "plain key",
+   "name": "Washington Marathon",
+   "place": "Washington",
+   "keys": [
+    "Washington"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 12,
+   "verified_editions": 11,
+   "counted_editions": 11,
+   "rows": 246521
+  },
+  {
+   "race_id": "valencia",
+   "label": "Valencia",
+   "labelled_by": "plain key",
+   "name": "Valencia Marathon",
+   "place": "Valencia",
+   "keys": [
+    "Valencia"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 12,
+   "verified_editions": 7,
+   "counted_editions": 5,
+   "rows": 244859
+  },
+  {
+   "race_id": "grandma-s",
+   "label": "Grandma's",
+   "labelled_by": "reviewed label",
+   "name": "Grandma's Marathon",
+   "place": "Duluth, MN",
+   "keys": [
+    "Duluth, MN: Grandma&#39;s Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 42,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 179286
+  },
+  {
+   "race_id": "houston",
+   "label": "Houston",
+   "labelled_by": "reviewed label",
+   "name": "Houston Marathon",
+   "place": "Houston, TX",
+   "keys": [
+    "Houston, TX: Houston Marathon",
+    "XACT: Houston Marathon"
+   ],
+   "joined_by": "reviewed join houston",
+   "flags": [
+    "platform_prefix"
+   ],
+   "editions": 44,
+   "verified_editions": 8,
+   "counted_editions": 0,
+   "rows": 176724
+  },
+  {
+   "race_id": "amsterdam",
+   "label": "Amsterdam",
+   "labelled_by": "plain key",
+   "name": "Amsterdam Marathon",
+   "place": "Amsterdam",
+   "keys": [
+    "Amsterdam"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 13,
+   "verified_editions": 13,
+   "counted_editions": 13,
+   "rows": 170721
+  },
+  {
+   "race_id": "rotterdam",
+   "label": "Rotterdam",
+   "labelled_by": "plain key",
+   "name": "Rotterdam Marathon",
+   "place": "Rotterdam",
+   "keys": [
+    "Rotterdam"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 12,
+   "verified_editions": 12,
+   "counted_editions": 11,
+   "rows": 149461
+  },
+  {
+   "race_id": "philadelphia",
+   "label": "Philadelphia",
+   "labelled_by": "plain key",
+   "name": "Philadelphia Marathon",
+   "place": "Philadelphia",
+   "keys": [
+    "XACT: Philadelphia Marathon Race Weekend",
+    "Philadelphia"
+   ],
+   "joined_by": "reviewed join philadelphia",
+   "flags": [
+    "platform_prefix"
+   ],
+   "editions": 14,
+   "verified_editions": 12,
+   "counted_editions": 0,
+   "rows": 141367
+  },
+  {
+   "race_id": "copenhagen",
+   "label": "Copenhagen",
+   "labelled_by": "plain key",
+   "name": "Copenhagen Marathon",
+   "place": "Copenhagen",
+   "keys": [
+    "Copenhagen"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 11,
+   "verified_editions": 8,
+   "counted_editions": 10,
+   "rows": 127036
+  },
+  {
+   "race_id": "madrid",
+   "label": "Madrid",
+   "labelled_by": "plain key",
+   "name": "Madrid Marathon",
+   "place": "Madrid",
+   "keys": [
+    "Madrid"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 13,
+   "verified_editions": 8,
+   "counted_editions": 11,
+   "rows": 120066
+  },
+  {
+   "race_id": "hamburg",
+   "label": "Hamburg",
+   "labelled_by": "plain key",
+   "name": "Hamburg Marathon",
+   "place": "Hamburg",
+   "keys": [
+    "Hamburg"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 11,
+   "verified_editions": 9,
+   "counted_editions": 9,
+   "rows": 119495
+  },
+  {
+   "race_id": "twin-cities",
+   "label": "Twin Cities",
+   "labelled_by": "reviewed label",
+   "name": "Medtronic Twin Cities Marathon",
+   "place": "Minneapolis/St Paul, MN",
+   "keys": [
+    "Saint Paul, MN: Twin Cities Marathon",
+    "Saint Paul, MN: Medtronic Twin Cities Marathon",
+    "Minneapolis/St Paul, MN: Medtronic Twin Cities Marathon"
+   ],
+   "joined_by": "reviewed join twin-cities",
+   "flags": [],
+   "editions": 21,
+   "verified_editions": 3,
+   "counted_editions": 0,
+   "rows": 115662
+  },
+  {
+   "race_id": "athens",
+   "label": "Athens",
+   "labelled_by": "plain key",
+   "name": "Athens Marathon",
+   "place": "Athens",
+   "keys": [
+    "Athens"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 9,
+   "verified_editions": 8,
+   "counted_editions": 0,
+   "rows": 107602
+  },
+  {
+   "race_id": "vancouver",
+   "label": "Vancouver",
+   "labelled_by": "reviewed label",
+   "name": "BMO Vancouver Marathon",
+   "place": "Vancouver, BC",
+   "keys": [
+    "Vancouver, BC: BMO Vancouver Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 25,
+   "verified_editions": 19,
+   "counted_editions": 0,
+   "rows": 102072
+  },
+  {
+   "race_id": "honolulu",
+   "label": "Honolulu",
+   "labelled_by": "plain key",
+   "name": "Honolulu Marathon",
+   "place": "Honolulu",
+   "keys": [
+    "Honolulu"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 6,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 97258
+  },
+  {
+   "race_id": "rome",
+   "label": "Rome",
+   "labelled_by": "reviewed label",
+   "name": "Run Rome The Marathon",
+   "place": "Roma",
+   "keys": [
+    "Roma: Run Rome the Marathon",
+    "Roma: Acea Run Rome the Marathon",
+    "Roma: Acea Run Rome The Marathon",
+    "Roma: Run Rome The Marathon"
+   ],
+   "joined_by": "reviewed join rome",
+   "flags": [],
+   "editions": 6,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 88170
+  },
+  {
+   "race_id": "toronto-waterfront",
+   "label": "Toronto Waterfront",
+   "labelled_by": "reviewed label",
+   "name": "Toronto Waterfront Marathon",
+   "place": "Toronto, ON",
+   "keys": [
+    "Toronto, ON: Toronto Waterfront Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 23,
+   "verified_editions": 11,
+   "counted_editions": 2,
+   "rows": 77685
+  },
+  {
+   "race_id": "warsaw",
+   "label": "Warsaw",
+   "labelled_by": "plain key",
+   "name": "PZU Warsaw Marathon",
+   "place": "Warsaw",
+   "keys": [
+    "Warsaw"
+   ],
+   "joined_by": "single key",
+   "flags": [
+    "several_race_names"
+   ],
+   "editions": 12,
+   "verified_editions": 11,
+   "counted_editions": 11,
+   "rows": 68723
+  },
+  {
+   "race_id": "mexico-city",
+   "label": "Mexico City",
+   "labelled_by": "plain key",
+   "name": "Mexico City Marathon",
+   "place": "Mexico City",
+   "keys": [
+    "Mexico City"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 3,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 64968
+  },
+  {
+   "race_id": "barcelona",
+   "label": "Barcelona",
+   "labelled_by": "plain key",
+   "name": "Barcelona Marathon",
+   "place": "Barcelona",
+   "keys": [
+    "Barcelona"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 3,
+   "verified_editions": 2,
+   "counted_editions": 2,
+   "rows": 61861
+  },
+  {
+   "race_id": "prague",
+   "label": "Prague",
+   "labelled_by": "plain key",
+   "name": "Prague Marathon",
+   "place": "Prague",
+   "keys": [
+    "Prague"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 9,
+   "verified_editions": 8,
+   "counted_editions": 4,
+   "rows": 59338
+  },
+  {
+   "race_id": "st-george",
+   "label": "St. George",
+   "labelled_by": "reviewed label",
+   "name": "St. George Marathon",
+   "place": null,
+   "keys": [
+    "XACT: St. George Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [
+    "platform_prefix"
+   ],
+   "editions": 12,
+   "verified_editions": 8,
+   "counted_editions": 0,
+   "rows": 58905
+  },
+  {
+   "race_id": "ottawa",
+   "label": "Ottawa",
+   "labelled_by": "reviewed label",
+   "name": "Ottawa Marathon",
+   "place": "Ottawa, ON",
+   "keys": [
+    "Ottawa, ON: Tamarack Ottawa Race Weekend"
+   ],
+   "joined_by": "single key",
+   "flags": [
+    "no_marathon_word_in_title"
+   ],
+   "editions": 16,
+   "verified_editions": 6,
+   "counted_editions": 0,
+   "rows": 57384
+  },
+  {
+   "race_id": "frankfurt",
+   "label": "Frankfurt",
+   "labelled_by": "plain key",
+   "name": "Frankfurt Marathon",
+   "place": "Frankfurt",
+   "keys": [
+    "Frankfurt"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 6,
+   "verified_editions": 2,
+   "counted_editions": 2,
+   "rows": 55835
+  },
+  {
+   "race_id": "stockholm",
+   "label": "Stockholm",
+   "labelled_by": "plain key",
+   "name": "Stockholm Marathon",
+   "place": "Stockholm",
+   "keys": [
+    "Stockholm"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 4,
+   "verified_editions": 2,
+   "counted_editions": 2,
+   "rows": 50978
+  },
+  {
+   "race_id": "cologne",
+   "label": "Cologne",
+   "labelled_by": "plain key",
+   "name": "Cologne Marathon",
+   "place": "Cologne",
+   "keys": [
+    "Cologne"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 9,
+   "verified_editions": 1,
+   "counted_editions": 0,
+   "rows": 49309
+  },
+  {
+   "race_id": "gold-coast",
+   "label": "Gold Coast",
+   "labelled_by": "plain key",
+   "name": "Gold Coast Marathon",
+   "place": "Gold Coast",
+   "keys": [
+    "Gold Coast"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 7,
+   "verified_editions": 2,
+   "counted_editions": 1,
+   "rows": 46983
+  },
+  {
+   "race_id": "montreal",
+   "label": "Montreal",
+   "labelled_by": "reviewed label",
+   "name": "Marathon Beneva de Montreal",
+   "place": "Montreal, QC",
+   "keys": [
+    "Montreal, QC: Marathon Beneva de Montreal"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 17,
+   "verified_editions": 2,
+   "counted_editions": 0,
+   "rows": 46597
+  },
+  {
+   "race_id": "columbus",
+   "label": "Columbus",
+   "labelled_by": "reviewed label",
+   "name": "Columbus Marathon",
+   "place": "Columbus, OH",
+   "keys": [
+    "Columbus, OH: Columbus Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 18,
+   "verified_editions": 7,
+   "counted_editions": 0,
+   "rows": 45724
+  },
+  {
+   "race_id": "toronto",
+   "label": "Toronto",
+   "labelled_by": "reviewed label",
+   "name": "Toronto Marathon",
+   "place": "Toronto, ON",
+   "keys": [
+    "Toronto, ON: Toronto Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 22,
+   "verified_editions": 16,
+   "counted_editions": 0,
+   "rows": 40465
+  },
+  {
+   "race_id": "walt-disney-world",
+   "label": "Walt Disney World",
+   "labelled_by": "reviewed label",
+   "name": "Walt Disney World Marathon",
+   "place": null,
+   "keys": [
+    "XACT: Walt Disney World Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [
+    "platform_prefix"
+   ],
+   "editions": 2,
+   "verified_editions": 2,
+   "counted_editions": 0,
+   "rows": 37678
+  },
+  {
+   "race_id": "eindhoven",
+   "label": "Eindhoven",
+   "labelled_by": "plain key",
+   "name": "Eindhoven Marathon",
+   "place": "Eindhoven",
+   "keys": [
+    "Eindhoven"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 16,
+   "verified_editions": 14,
+   "counted_editions": 12,
+   "rows": 37314
+  },
+  {
+   "race_id": "rock-n-roll-san-diego",
+   "label": "Rock 'n' Roll San Diego",
+   "labelled_by": "reviewed label",
+   "name": "Rock 'n' Roll San Diego",
+   "place": "San Diego, CA",
+   "keys": [
+    "San Diego, CA: Rock 'n' Roll San Diego"
+   ],
+   "joined_by": "single key",
+   "flags": [
+    "no_marathon_word_in_title"
+   ],
+   "editions": 8,
+   "verified_editions": 4,
+   "counted_editions": 0,
+   "rows": 35702
+  },
+  {
+   "race_id": "milano",
+   "label": "Milano",
+   "labelled_by": "reviewed label",
+   "name": "Milano Marathon",
+   "place": "Milano",
+   "keys": [
+    "Milano: Generali Milano Marathon",
+    "Milano: Telepass Milano Marathon",
+    "Milano: Wizz Air Milano Marathon"
+   ],
+   "joined_by": "reviewed join milano",
+   "flags": [],
+   "editions": 5,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 32188
+  },
+  {
+   "race_id": "firenze",
+   "label": "Firenze",
+   "labelled_by": "reviewed label",
+   "name": "Estra Firenze Marathon",
+   "place": "Firenze",
+   "keys": [
+    "Firenze: 40a Estra Firenze Marathon",
+    "Firenze: 41a Estra Firenze Marathon",
+    "Firenze: Estra Firenze Marathon"
+   ],
+   "joined_by": "rule",
+   "flags": [],
+   "editions": 3,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 29354
+  },
+  {
+   "race_id": "quebec",
+   "label": "Québec",
+   "labelled_by": "reviewed label",
+   "name": "Marathon Beneva de Québec",
+   "place": "Québec City, QC",
+   "keys": [
+    "Québec, QC: Marathon SSQ Lévis-Québec",
+    "Québec City, QC: Marathon Beneva de Québec"
+   ],
+   "joined_by": "reviewed join quebec",
+   "flags": [],
+   "editions": 24,
+   "verified_editions": 14,
+   "counted_editions": 0,
+   "rows": 29318
+  },
+  {
+   "race_id": "monterrey",
+   "label": "Monterrey",
+   "labelled_by": "reviewed label",
+   "name": "Maraton Powerade Monterrey",
+   "place": "Monterrey",
+   "keys": [
+    "Monterrey: Maratón POWERADE Monterrey",
+    "Monterrey: Maraton POWERADE Monterrey",
+    "Monterrey: MARATÓN POWERADE MONTERREY",
+    "Monterrey: Maraton Powerade Monterrey"
+   ],
+   "joined_by": "rule",
+   "flags": [],
+   "editions": 5,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 29203
+  },
+  {
+   "race_id": "torino",
+   "label": "Torino",
+   "labelled_by": "reviewed label",
+   "name": "Torino City Marathon",
+   "place": "Torino",
+   "keys": [
+    "Torino: Turin Marathon",
+    "Torino: Maratona di Torino",
+    "Torino: Torino City Marathon"
+   ],
+   "joined_by": "reviewed join torino",
+   "flags": [],
+   "editions": 13,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 28740
+  },
+  {
+   "race_id": "austin",
+   "label": "Austin",
+   "labelled_by": "plain key",
+   "name": "Austin Marathon",
+   "place": "Austin",
+   "keys": [
+    "Austin, TX: Austin Marathon and Half Marathon",
+    "Austin",
+    "Austin, TX: Ascension Seton Austin Marathon, Half Marathon & 5K"
+   ],
+   "joined_by": "reviewed join austin",
+   "flags": [
+    "other_event_in_title"
+   ],
+   "editions": 9,
+   "verified_editions": 4,
+   "counted_editions": 5,
+   "rows": 28001
+  },
+  {
+   "race_id": "sevilla",
+   "label": "Sevilla",
+   "labelled_by": "reviewed label",
+   "name": "Zurich Maratón de Sevilla",
+   "place": "Sevilla",
+   "keys": [
+    "Sevilla: Zurich Maratón Sevilla",
+    "Sevilla: Zurich Maratón de Sevilla"
+   ],
+   "joined_by": "reviewed join sevilla",
+   "flags": [],
+   "editions": 3,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 26150
+  },
+  {
+   "race_id": "kentucky-derby-festival",
+   "label": "Kentucky Derby Festival",
+   "labelled_by": "reviewed label",
+   "name": "Kentucky Derby Festival Marathon",
+   "place": null,
+   "keys": [
+    "XACT: Kentucky Derby Festival Marathon miniMarathon"
+   ],
+   "joined_by": "single key",
+   "flags": [
+    "platform_prefix"
+   ],
+   "editions": 16,
+   "verified_editions": 8,
+   "counted_editions": 0,
+   "rows": 24616
+  },
+  {
+   "race_id": "bangkok",
+   "label": "Bangkok",
+   "labelled_by": "reviewed label",
+   "name": "Bangkok Marathon",
+   "place": "Krung Thep Maha Nakhon, Kr",
+   "keys": [
+    "Krung Thep Maha Nakhon, Kr: Bangkok Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 13,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 24475
+  },
+  {
+   "race_id": "portland",
+   "label": "Portland",
+   "labelled_by": "reviewed label",
+   "name": "Portland Marathon",
+   "place": "Portland, OR",
+   "keys": [
+    "Portland, OR: Portland Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 9,
+   "verified_editions": 2,
+   "counted_editions": 0,
+   "rows": 23384
+  },
+  {
+   "race_id": "oslo",
+   "label": "Oslo",
+   "labelled_by": "plain key",
+   "name": "Oslo Marathon",
+   "place": "Oslo",
+   "keys": [
+    "Oslo"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 8,
+   "verified_editions": 2,
+   "counted_editions": 3,
+   "rows": 22902
+  },
+  {
+   "race_id": "dallas",
+   "label": "Dallas",
+   "labelled_by": "reviewed label",
+   "name": "BMW Dallas Marathon",
+   "place": "Dallas, TX",
+   "keys": [
+    "Dallas, TX: MetroPCS Dallas Marathon",
+    "Dallas, TX: Dallas Marathon",
+    "Dallas, TX: BMW Dallas Marathon"
+   ],
+   "joined_by": "reviewed join dallas",
+   "flags": [],
+   "editions": 10,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 22313
+  },
+  {
+   "race_id": "venezia",
+   "label": "Venezia",
+   "labelled_by": "reviewed label",
+   "name": "Wizz Air Venicemarathon",
+   "place": "Venezia",
+   "keys": [
+    "Venezia: Wizz Air Venicemarathon"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 4,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 22221
+  },
+  {
+   "race_id": "padova",
+   "label": "Padova",
+   "labelled_by": "reviewed label",
+   "name": "Padova Marathon",
+   "place": "Padova",
+   "keys": [
+    "Padova: Maratona Sant'Antonio",
+    "Padova: Maratona di Padova - Xvii S.Antonio",
+    "Padova: Padova Marathon"
+   ],
+   "joined_by": "reviewed join padova",
+   "flags": [],
+   "editions": 12,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 17769
+  },
+  {
+   "race_id": "rock-n-roll-nashville",
+   "label": "Rock 'n' Roll Nashville",
+   "labelled_by": "reviewed label",
+   "name": "Rock 'n' Roll Nashville",
+   "place": "Nashville, TN",
+   "keys": [
+    "Nashville, TN: Rock 'n' Roll Nashville"
+   ],
+   "joined_by": "single key",
+   "flags": [
+    "no_marathon_word_in_title"
+   ],
+   "editions": 8,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 17682
+  },
+  {
+   "race_id": "mississauga",
+   "label": "Mississauga",
+   "labelled_by": "reviewed label",
+   "name": "Mississauga Marathon",
+   "place": "Mississauga, ON",
+   "keys": [
+    "Mississauga, ON: Mississauga Marathon - Virtual"
+   ],
+   "joined_by": "single key",
+   "flags": [
+    "platform_title_misleads",
+    "virtual_in_title"
+   ],
+   "editions": 17,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 16929
+  },
+  {
+   "race_id": "big-sur",
+   "label": "Big Sur",
+   "labelled_by": "reviewed label",
+   "name": "Big Sur International Marathon",
+   "place": "Big Sur, CA",
+   "keys": [
+    "Big Sur, CA: Big Sur International Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 5,
+   "verified_editions": 3,
+   "counted_editions": 0,
+   "rows": 16859
+  },
+  {
+   "race_id": "torreon",
+   "label": "Torreón",
+   "labelled_by": "reviewed label",
+   "name": "Maratón LALA",
+   "place": "Torreón",
+   "keys": [
+    "Torreón: Maratón Internacional LALA XXXI Edición",
+    "Torreón: XXXII Edición Maratón Internacional LALA",
+    "Torreón: Maratón LALA XXXIII Edición",
+    "Torreón: Maratón LALA XXXIV Edición",
+    "Torreón: Maratón LALA XXXV Edición"
+   ],
+   "joined_by": "reviewed join torreon",
+   "flags": [],
+   "editions": 5,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 16839
+  },
+  {
+   "race_id": "big-cottonwood",
+   "label": "Big Cottonwood",
+   "labelled_by": "reviewed label",
+   "name": "REVEL Big Cottonwood Marathon",
+   "place": "Big Cottonwood, UT",
+   "keys": [
+    "Big Cottonwood, UT: REVEL Big Cottonwood Marathon"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 15,
+   "verified_editions": 7,
+   "counted_editions": 0,
+   "rows": 16419
+  },
+  {
+   "race_id": "p-tit-train-du-nord",
+   "label": "P'tit Train du Nord",
+   "labelled_by": "reviewed label",
+   "name": "Marathon P'tit Train du Nord",
+   "place": "Saint-Jérôme, QC",
+   "keys": [
+    "Saint-Jérôme, QC: Marathon P'tit Train du Nord"
+   ],
+   "joined_by": "single key",
+   "flags": [],
+   "editions": 9,
+   "verified_editions": 1,
+   "counted_editions": 0,
+   "rows": 15640
+  },
+  {
+   "race_id": "laguna-phuket",
+   "label": "Laguna Phuket",
+   "labelled_by": "reviewed label",
+   "name": "Laguna Phuket Marathon",
+   "place": "Phuket",
+   "keys": [
+    "Phuket, PKT: Laguna Phuket International Marathon",
+    "Tambon Choeng Thale, จ.: Laguna Phuket Marathon 20th Anniversary!"
+   ],
+   "joined_by": "reviewed join laguna-phuket",
+   "flags": [],
+   "editions": 20,
+   "verified_editions": 0,
+   "counted_editions": 0,
+   "rows": 15301
+  }
+ ],
+ "reviewed_labels": [
+  {
+   "label": "Los Angeles",
+   "race_id": "los-angeles",
+   "name": "Los Angeles Marathon",
+   "place": "Los Angeles, CA",
+   "keys": [
+    "Los Angeles, CA: Los Angeles Marathon",
+    "Los Angeles, CA: LA Marathon"
+   ],
+   "rank_by_rows": 6,
+   "rows": 299813,
+   "editions": 17,
+   "counted_editions": 5,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Grandma's",
+   "race_id": "grandma-s",
+   "name": "Grandma's Marathon",
+   "place": "Duluth, MN",
+   "keys": [
+    "Duluth, MN: Grandma&#39;s Marathon"
+   ],
+   "rank_by_rows": 10,
+   "rows": 179286,
+   "editions": 42,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Houston",
+   "race_id": "houston",
+   "name": "Houston Marathon",
+   "place": "Houston, TX",
+   "keys": [
+    "Houston, TX: Houston Marathon",
+    "XACT: Houston Marathon"
+   ],
+   "rank_by_rows": 11,
+   "rows": 176724,
+   "editions": 44,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Twin Cities",
+   "race_id": "twin-cities",
+   "name": "Medtronic Twin Cities Marathon",
+   "place": "Minneapolis/St Paul, MN",
+   "keys": [
+    "Saint Paul, MN: Twin Cities Marathon",
+    "Saint Paul, MN: Medtronic Twin Cities Marathon",
+    "Minneapolis/St Paul, MN: Medtronic Twin Cities Marathon"
+   ],
+   "rank_by_rows": 18,
+   "rows": 115662,
+   "editions": 21,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Vancouver",
+   "race_id": "vancouver",
+   "name": "BMO Vancouver Marathon",
+   "place": "Vancouver, BC",
+   "keys": [
+    "Vancouver, BC: BMO Vancouver Marathon"
+   ],
+   "rank_by_rows": 20,
+   "rows": 102072,
+   "editions": 25,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Rome",
+   "race_id": "rome",
+   "name": "Run Rome The Marathon",
+   "place": "Roma",
+   "keys": [
+    "Roma: Run Rome the Marathon",
+    "Roma: Acea Run Rome the Marathon",
+    "Roma: Acea Run Rome The Marathon",
+    "Roma: Run Rome The Marathon"
+   ],
+   "rank_by_rows": 22,
+   "rows": 88170,
+   "editions": 6,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Toronto Waterfront",
+   "race_id": "toronto-waterfront",
+   "name": "Toronto Waterfront Marathon",
+   "place": "Toronto, ON",
+   "keys": [
+    "Toronto, ON: Toronto Waterfront Marathon"
+   ],
+   "rank_by_rows": 23,
+   "rows": 77685,
+   "editions": 23,
+   "counted_editions": 2,
+   "own_record_editions": 0
+  },
+  {
+   "label": "St. George",
+   "race_id": "st-george",
+   "name": "St. George Marathon",
+   "place": null,
+   "keys": [
+    "XACT: St. George Marathon"
+   ],
+   "rank_by_rows": 28,
+   "rows": 58905,
+   "editions": 12,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Ottawa",
+   "race_id": "ottawa",
+   "name": "Ottawa Marathon",
+   "place": "Ottawa, ON",
+   "keys": [
+    "Ottawa, ON: Tamarack Ottawa Race Weekend"
+   ],
+   "rank_by_rows": 29,
+   "rows": 57384,
+   "editions": 16,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Montreal",
+   "race_id": "montreal",
+   "name": "Marathon Beneva de Montreal",
+   "place": "Montreal, QC",
+   "keys": [
+    "Montreal, QC: Marathon Beneva de Montreal"
+   ],
+   "rank_by_rows": 34,
+   "rows": 46597,
+   "editions": 17,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Columbus",
+   "race_id": "columbus",
+   "name": "Columbus Marathon",
+   "place": "Columbus, OH",
+   "keys": [
+    "Columbus, OH: Columbus Marathon"
+   ],
+   "rank_by_rows": 35,
+   "rows": 45724,
+   "editions": 18,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Toronto",
+   "race_id": "toronto",
+   "name": "Toronto Marathon",
+   "place": "Toronto, ON",
+   "keys": [
+    "Toronto, ON: Toronto Marathon"
+   ],
+   "rank_by_rows": 36,
+   "rows": 40465,
+   "editions": 22,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Walt Disney World",
+   "race_id": "walt-disney-world",
+   "name": "Walt Disney World Marathon",
+   "place": null,
+   "keys": [
+    "XACT: Walt Disney World Marathon"
+   ],
+   "rank_by_rows": 37,
+   "rows": 37678,
+   "editions": 2,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Rock 'n' Roll San Diego",
+   "race_id": "rock-n-roll-san-diego",
+   "name": "Rock 'n' Roll San Diego",
+   "place": "San Diego, CA",
+   "keys": [
+    "San Diego, CA: Rock 'n' Roll San Diego"
+   ],
+   "rank_by_rows": 39,
+   "rows": 35702,
+   "editions": 8,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Milano",
+   "race_id": "milano",
+   "name": "Milano Marathon",
+   "place": "Milano",
+   "keys": [
+    "Milano: Generali Milano Marathon",
+    "Milano: Telepass Milano Marathon",
+    "Milano: Wizz Air Milano Marathon"
+   ],
+   "rank_by_rows": 40,
+   "rows": 32188,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Firenze",
+   "race_id": "firenze",
+   "name": "Estra Firenze Marathon",
+   "place": "Firenze",
+   "keys": [
+    "Firenze: 40a Estra Firenze Marathon",
+    "Firenze: 41a Estra Firenze Marathon",
+    "Firenze: Estra Firenze Marathon"
+   ],
+   "rank_by_rows": 41,
+   "rows": 29354,
+   "editions": 3,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Québec",
+   "race_id": "quebec",
+   "name": "Marathon Beneva de Québec",
+   "place": "Québec City, QC",
+   "keys": [
+    "Québec, QC: Marathon SSQ Lévis-Québec",
+    "Québec City, QC: Marathon Beneva de Québec"
+   ],
+   "rank_by_rows": 42,
+   "rows": 29318,
+   "editions": 24,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Monterrey",
+   "race_id": "monterrey",
+   "name": "Maraton Powerade Monterrey",
+   "place": "Monterrey",
+   "keys": [
+    "Monterrey: Maratón POWERADE Monterrey",
+    "Monterrey: Maraton POWERADE Monterrey",
+    "Monterrey: MARATÓN POWERADE MONTERREY",
+    "Monterrey: Maraton Powerade Monterrey"
+   ],
+   "rank_by_rows": 43,
+   "rows": 29203,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Torino",
+   "race_id": "torino",
+   "name": "Torino City Marathon",
+   "place": "Torino",
+   "keys": [
+    "Torino: Turin Marathon",
+    "Torino: Maratona di Torino",
+    "Torino: Torino City Marathon"
+   ],
+   "rank_by_rows": 44,
+   "rows": 28740,
+   "editions": 13,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Sevilla",
+   "race_id": "sevilla",
+   "name": "Zurich Maratón de Sevilla",
+   "place": "Sevilla",
+   "keys": [
+    "Sevilla: Zurich Maratón Sevilla",
+    "Sevilla: Zurich Maratón de Sevilla"
+   ],
+   "rank_by_rows": 46,
+   "rows": 26150,
+   "editions": 3,
+   "counted_editions": 0,
+   "own_record_editions": 1
+  },
+  {
+   "label": "Kentucky Derby Festival",
+   "race_id": "kentucky-derby-festival",
+   "name": "Kentucky Derby Festival Marathon",
+   "place": null,
+   "keys": [
+    "XACT: Kentucky Derby Festival Marathon miniMarathon"
+   ],
+   "rank_by_rows": 47,
+   "rows": 24616,
+   "editions": 16,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Bangkok",
+   "race_id": "bangkok",
+   "name": "Bangkok Marathon",
+   "place": "Krung Thep Maha Nakhon, Kr",
+   "keys": [
+    "Krung Thep Maha Nakhon, Kr: Bangkok Marathon"
+   ],
+   "rank_by_rows": 48,
+   "rows": 24475,
+   "editions": 13,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Portland",
+   "race_id": "portland",
+   "name": "Portland Marathon",
+   "place": "Portland, OR",
+   "keys": [
+    "Portland, OR: Portland Marathon"
+   ],
+   "rank_by_rows": 49,
+   "rows": 23384,
+   "editions": 9,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Dallas",
+   "race_id": "dallas",
+   "name": "BMW Dallas Marathon",
+   "place": "Dallas, TX",
+   "keys": [
+    "Dallas, TX: MetroPCS Dallas Marathon",
+    "Dallas, TX: Dallas Marathon",
+    "Dallas, TX: BMW Dallas Marathon"
+   ],
+   "rank_by_rows": 51,
+   "rows": 22313,
+   "editions": 10,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Venezia",
+   "race_id": "venezia",
+   "name": "Wizz Air Venicemarathon",
+   "place": "Venezia",
+   "keys": [
+    "Venezia: Wizz Air Venicemarathon"
+   ],
+   "rank_by_rows": 52,
+   "rows": 22221,
+   "editions": 4,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Padova",
+   "race_id": "padova",
+   "name": "Padova Marathon",
+   "place": "Padova",
+   "keys": [
+    "Padova: Maratona Sant'Antonio",
+    "Padova: Maratona di Padova - Xvii S.Antonio",
+    "Padova: Padova Marathon"
+   ],
+   "rank_by_rows": 53,
+   "rows": 17769,
+   "editions": 12,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Rock 'n' Roll Nashville",
+   "race_id": "rock-n-roll-nashville",
+   "name": "Rock 'n' Roll Nashville",
+   "place": "Nashville, TN",
+   "keys": [
+    "Nashville, TN: Rock 'n' Roll Nashville"
+   ],
+   "rank_by_rows": 54,
+   "rows": 17682,
+   "editions": 8,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Mississauga",
+   "race_id": "mississauga",
+   "name": "Mississauga Marathon",
+   "place": "Mississauga, ON",
+   "keys": [
+    "Mississauga, ON: Mississauga Marathon - Virtual"
+   ],
+   "rank_by_rows": 55,
+   "rows": 16929,
+   "editions": 17,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Big Sur",
+   "race_id": "big-sur",
+   "name": "Big Sur International Marathon",
+   "place": "Big Sur, CA",
+   "keys": [
+    "Big Sur, CA: Big Sur International Marathon"
+   ],
+   "rank_by_rows": 56,
+   "rows": 16859,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Torreón",
+   "race_id": "torreon",
+   "name": "Maratón LALA",
+   "place": "Torreón",
+   "keys": [
+    "Torreón: Maratón Internacional LALA XXXI Edición",
+    "Torreón: XXXII Edición Maratón Internacional LALA",
+    "Torreón: Maratón LALA XXXIII Edición",
+    "Torreón: Maratón LALA XXXIV Edición",
+    "Torreón: Maratón LALA XXXV Edición"
+   ],
+   "rank_by_rows": 57,
+   "rows": 16839,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Big Cottonwood",
+   "race_id": "big-cottonwood",
+   "name": "REVEL Big Cottonwood Marathon",
+   "place": "Big Cottonwood, UT",
+   "keys": [
+    "Big Cottonwood, UT: REVEL Big Cottonwood Marathon"
+   ],
+   "rank_by_rows": 58,
+   "rows": 16419,
+   "editions": 15,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "P'tit Train du Nord",
+   "race_id": "p-tit-train-du-nord",
+   "name": "Marathon P'tit Train du Nord",
+   "place": "Saint-Jérôme, QC",
+   "keys": [
+    "Saint-Jérôme, QC: Marathon P'tit Train du Nord"
+   ],
+   "rank_by_rows": 59,
+   "rows": 15640,
+   "editions": 9,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Laguna Phuket",
+   "race_id": "laguna-phuket",
+   "name": "Laguna Phuket Marathon",
+   "place": "Phuket",
+   "keys": [
+    "Phuket, PKT: Laguna Phuket International Marathon",
+    "Tambon Choeng Thale, จ.: Laguna Phuket Marathon 20th Anniversary!"
+   ],
+   "rank_by_rows": 60,
+   "rows": 15301,
+   "editions": 20,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Missoula",
+   "race_id": "missoula",
+   "name": "Missoula Marathon",
+   "place": "Missoula, MT",
+   "keys": [
+    "Missoula, MT: Missoula Marathon Weekend of Events"
+   ],
+   "rank_by_rows": 61,
+   "rows": 15084,
+   "editions": 16,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Edmonton",
+   "race_id": "edmonton",
+   "name": "Edmonton Marathon",
+   "place": "Edmonton, AB",
+   "keys": [
+    "Edmonton, AB: Edmonton Marathon"
+   ],
+   "rank_by_rows": 64,
+   "rows": 14210,
+   "editions": 20,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Lincoln",
+   "race_id": "lincoln",
+   "name": "Lincoln Marathon",
+   "place": "Lincoln, NE",
+   "keys": [
+    "Lincoln, NE: Lincoln Marathon"
+   ],
+   "rank_by_rows": 68,
+   "rows": 12381,
+   "editions": 17,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Niagara Falls",
+   "race_id": "niagara-falls",
+   "name": "Niagara Falls International Marathon",
+   "place": "Niagara Falls, ON",
+   "keys": [
+    "Niagara Falls, ON: Niagara Falls International Marathon"
+   ],
+   "rank_by_rows": 72,
+   "rows": 11156,
+   "editions": 12,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Oklahoma City",
+   "race_id": "oklahoma-city",
+   "name": "Oklahoma City Memorial Marathon",
+   "place": "Oklahoma City, OK",
+   "keys": [
+    "Oklahoma City, OK: Oklahoma City Memorial Marathon, Half & Relay",
+    "Oklahoma City, OK: Oklahoma City Memorial Marathon, Half, Relay & 5K",
+    "Oklahoma City, OK: Oklahoma City Memorial Marathon, Half, Quarter & 5K"
+   ],
+   "rank_by_rows": 73,
+   "rows": 11052,
+   "editions": 6,
+   "counted_editions": 1,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Manitoba",
+   "race_id": "manitoba",
+   "name": "Manitoba Marathon",
+   "place": "MB",
+   "keys": [
+    "MB, MB: Manitoba Marathon"
+   ],
+   "rank_by_rows": 74,
+   "rows": 11027,
+   "editions": 17,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Napa Valley",
+   "race_id": "napa-valley",
+   "name": "Napa Valley Marathon",
+   "place": "Napa, CA",
+   "keys": [
+    "Napa, CA: Napa Valley Marathon"
+   ],
+   "rank_by_rows": 77,
+   "rows": 10287,
+   "editions": 7,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Glass City",
+   "race_id": "glass-city",
+   "name": "Glass City Marathon",
+   "place": "Toledo, OH",
+   "keys": [
+    "XACT: Glass City Marathon",
+    "Toledo, OH: MERCY HEALTH GLASS CITY MARATHON"
+   ],
+   "rank_by_rows": 82,
+   "rows": 9139,
+   "editions": 8,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Grand Rapids",
+   "race_id": "grand-rapids",
+   "name": "University of Michigan Health-West Grand Rapids Marathon",
+   "place": "Grand Rapids, MI",
+   "keys": [
+    "Grand Rapids, MI: University of Michigan Health-West Grand Rapids Marathon"
+   ],
+   "rank_by_rows": 84,
+   "rows": 8969,
+   "editions": 9,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Queen City",
+   "race_id": "queen-city",
+   "name": "GMS Queen City Marathon",
+   "place": "Regina, SK",
+   "keys": [
+    "Regina, SK: GMS Queen City Marathon"
+   ],
+   "rank_by_rows": 85,
+   "rows": 8940,
+   "editions": 24,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "The Woodlands",
+   "race_id": "the-woodlands",
+   "name": "The Woodlands Marathon",
+   "place": "The Woodlands, TX",
+   "keys": [
+    "The Woodlands, TX: The Woodlands Marathon"
+   ],
+   "rank_by_rows": 87,
+   "rows": 8817,
+   "editions": 10,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Okanagan",
+   "race_id": "okanagan",
+   "name": "SunRype Okanagan Marathon",
+   "place": "Kelowna, BC",
+   "keys": [
+    "Kelowna, BC: SunRype Okanagan Marathon"
+   ],
+   "rank_by_rows": 88,
+   "rows": 8809,
+   "editions": 18,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Bayshore",
+   "race_id": "bayshore",
+   "name": "Bayshore Marathon",
+   "place": "Traverse City, MI",
+   "keys": [
+    "Traverse City, MI: Bayshore Marathon, Half Marathon, 10K, & Kids Fun Run"
+   ],
+   "rank_by_rows": 89,
+   "rows": 8802,
+   "editions": 6,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Space Coast",
+   "race_id": "space-coast",
+   "name": "Space Coast Marathon",
+   "place": "Cocoa, FL",
+   "keys": [
+    "Cocoa, FL: Space Coast Marathon & Half Marathon"
+   ],
+   "rank_by_rows": 105,
+   "rows": 5935,
+   "editions": 7,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Colfax",
+   "race_id": "colfax",
+   "name": "Colfax Marathon",
+   "place": null,
+   "keys": [
+    "XACT: Colfax Marathon"
+   ],
+   "rank_by_rows": 113,
+   "rows": 5209,
+   "editions": 4,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Ventura",
+   "race_id": "ventura",
+   "name": "Ventura Marathon",
+   "place": "Ventura, CA",
+   "keys": [
+    "Ventura, CA: Ventura Marathon"
+   ],
+   "rank_by_rows": 114,
+   "rows": 5208,
+   "editions": 7,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "San Sebastián",
+   "race_id": "san-sebastian",
+   "name": "Zurich Maratón San Sebastián",
+   "place": "Donostia-San Sebastián",
+   "keys": [
+    "Donostia-San Sebastián: 44 Zurich Maratón San Sebastián",
+    "Donostia-San Sebastián: Zurich Maratón San Sebastián"
+   ],
+   "rank_by_rows": 119,
+   "rows": 4666,
+   "editions": 2,
+   "counted_editions": 0,
+   "own_record_editions": 2
+  },
+  {
+   "label": "Blue Nose",
+   "race_id": "blue-nose",
+   "name": "Scotiabank Blue Nose Marathon",
+   "place": "Halifax, NS",
+   "keys": [
+    "Halifax, NS: Scotiabank Blue Nose Marathon"
+   ],
+   "rank_by_rows": 121,
+   "rows": 4498,
+   "editions": 16,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Querétaro",
+   "race_id": "queretaro",
+   "name": "Querétaro Maratón",
+   "place": "Querétaro",
+   "keys": [
+    "Querétaro: Querétaro Maratón",
+    "Querétaro: QUERÉTARO MARATÓN"
+   ],
+   "rank_by_rows": 126,
+   "rows": 3971,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 1
+  },
+  {
+   "label": "Rimouski",
+   "race_id": "rimouski",
+   "name": "Marathon de Rimouski",
+   "place": "Rimouski, QC",
+   "keys": [
+    "Rimouski, QC: Marathon de Rimouski- Annulé",
+    "Rimouski, QC: Marathon Groupe Ouellet Bolduc de Rimouski"
+   ],
+   "rank_by_rows": 131,
+   "rows": 3725,
+   "editions": 17,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Irving",
+   "race_id": "irving",
+   "name": "Irving Marathon",
+   "place": "Irving, TX",
+   "keys": [
+    "Irving, TX: Irving Marathon",
+    "Irving, TX: Irving Marathon - Full & Half"
+   ],
+   "rank_by_rows": 132,
+   "rows": 3719,
+   "editions": 11,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Kansas City",
+   "race_id": "kansas-city",
+   "name": "Garmin Kansas City Marathon",
+   "place": "Kansas City, MO",
+   "keys": [
+    "Kansas City, MO: Garmin Kansas City Marathon"
+   ],
+   "rank_by_rows": 137,
+   "rows": 3526,
+   "editions": 3,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Big Beach",
+   "race_id": "big-beach",
+   "name": "Big Beach Marathon",
+   "place": "Gulf Shores, AL",
+   "keys": [
+    "Gulf Shores, AL: Big Beach Marathon, Half Marathon & Safari 5K"
+   ],
+   "rank_by_rows": 142,
+   "rows": 3375,
+   "editions": 11,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Saskatchewan",
+   "race_id": "saskatchewan",
+   "name": "Saskatchewan Marathon",
+   "place": "Saskatoon, SK",
+   "keys": [
+    "Saskatoon, SK: Saskatchewan Marathon"
+   ],
+   "rank_by_rows": 146,
+   "rows": 3249,
+   "editions": 17,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Jönköping Marathon",
+   "race_id": "jonkoping-marathon",
+   "name": "Jönköping Marathon",
+   "place": "Jönköping",
+   "keys": [
+    "Jönköping: Jönköping Marathon & Half Marathon",
+    "Jönköping: Jönköping Marathon & Half Marathon 10th edition"
+   ],
+   "rank_by_rows": 148,
+   "rows": 3163,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Blue Ridge",
+   "race_id": "blue-ridge",
+   "name": "Foot Levelers Blue Ridge Marathon",
+   "place": "Roanoke, VA",
+   "keys": [
+    "Roanoke, VA: Foot Levelers Blue Ridge Marathon"
+   ],
+   "rank_by_rows": 172,
+   "rows": 2296,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "3 Bridges",
+   "race_id": "3-bridges",
+   "name": "Jacob Wells 3 Bridges Marathon",
+   "place": "Little Rock, AR",
+   "keys": [
+    "Little Rock, AR: Jacob Wells 3 Bridges Marathon"
+   ],
+   "rank_by_rows": 176,
+   "rows": 2188,
+   "editions": 10,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Bismarck",
+   "race_id": "bismarck",
+   "name": "The Bismarck Marathon",
+   "place": "Bismarck, ND",
+   "keys": [
+    "Bismarck, ND: Kroll&#39;s Diner Bismarck Marathon",
+    "Bismarck, ND: The Bismarck Marathon"
+   ],
+   "rank_by_rows": 178,
+   "rows": 2108,
+   "editions": 15,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Towpath",
+   "race_id": "towpath",
+   "name": "The Towpath Marathon",
+   "place": "Cleveland, OH",
+   "keys": [
+    "Cleveland, OH: The Towpath Marathon"
+   ],
+   "rank_by_rows": 180,
+   "rows": 2096,
+   "editions": 11,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Tomoka",
+   "race_id": "tomoka",
+   "name": "Tomoka Marathon",
+   "place": "Ormond Beach, FL",
+   "keys": [
+    "Ormond Beach, FL: Tomoka Marathon, Half Marathon, and 5K"
+   ],
+   "rank_by_rows": 186,
+   "rows": 1943,
+   "editions": 6,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Lake Placid",
+   "race_id": "lake-placid",
+   "name": "Lake Placid Marathon",
+   "place": "Lake Placid, NY",
+   "keys": [
+    "Lake Placid, NY: Lake Placid Marathon & Half-Marathon",
+    "Lake Placid, NY: Lake Placid Marathon"
+   ],
+   "rank_by_rows": 188,
+   "rows": 1932,
+   "editions": 8,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Ottawa Fall Colours",
+   "race_id": "ottawa-fall-colours",
+   "name": "Ottawa Fall Colours Run",
+   "place": "Ottawa, ON",
+   "keys": [
+    "Ottawa, ON: Ottawa Fall Colours Run"
+   ],
+   "rank_by_rows": 190,
+   "rows": 1900,
+   "editions": 21,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "The County Marathon",
+   "race_id": "the-county-marathon",
+   "name": "The County Marathon",
+   "place": "Wellington, ON",
+   "keys": [
+    "Wellington, ON: The County Marathon- Cancelled"
+   ],
+   "rank_by_rows": 195,
+   "rows": 1767,
+   "editions": 11,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Redding",
+   "race_id": "redding",
+   "name": "The Redding Marathon",
+   "place": "Redding, CA",
+   "keys": [
+    "Redding, CA: The Redding Marathon Events"
+   ],
+   "rank_by_rows": 205,
+   "rows": 1550,
+   "editions": 9,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Bemidji Blue Ox",
+   "race_id": "bemidji-blue-ox",
+   "name": "Bemidji Blue Ox Marathon",
+   "place": "Bemidji, MN",
+   "keys": [
+    "Bemidji, MN: Bemidji Blue Ox Marathon"
+   ],
+   "rank_by_rows": 206,
+   "rows": 1541,
+   "editions": 12,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Horse Capital",
+   "race_id": "horse-capital",
+   "name": "Horse Capital Marathon",
+   "place": "Lexington, KY",
+   "keys": [
+    "Lexington, KY: Horse Capital Marathon & Half Marathon"
+   ],
+   "rank_by_rows": 212,
+   "rows": 1456,
+   "editions": 9,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Soldier",
+   "race_id": "soldier",
+   "name": "Soldier Marathon",
+   "place": "Columbus, GA",
+   "keys": [
+    "Columbus, GA: Soldier Marathon & Half Marathon",
+    "Columbus, GA: Soldier Marathon"
+   ],
+   "rank_by_rows": 214,
+   "rows": 1418,
+   "editions": 3,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Omaha",
+   "race_id": "omaha",
+   "name": "Omaha Marathon",
+   "place": "Omaha, NE",
+   "keys": [
+    "Omaha, NE: Omaha Marathon",
+    "Omaha, NE: Heartland Marathon"
+   ],
+   "rank_by_rows": 215,
+   "rows": 1414,
+   "editions": 9,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Aspen Valley",
+   "race_id": "aspen-valley",
+   "name": "Aspen Valley Marathon",
+   "place": "Aspen, CO",
+   "keys": [
+    "Aspen, CO: Aspen Valley Marathon"
+   ],
+   "rank_by_rows": 216,
+   "rows": 1403,
+   "editions": 8,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Bozeman",
+   "race_id": "bozeman",
+   "name": "Bozeman Half Marathon & 10K",
+   "place": "Bozeman, MT",
+   "keys": [
+    "Bozeman, MT: Bozeman Half Marathon & 10K"
+   ],
+   "rank_by_rows": 219,
+   "rows": 1344,
+   "editions": 8,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Edge to Edge",
+   "race_id": "edge-to-edge",
+   "name": "Edge to Edge Marathon",
+   "place": "Ucluelet, BC",
+   "keys": [
+    "Ucluelet, BC: Edge to Edge Marathon"
+   ],
+   "rank_by_rows": 220,
+   "rows": 1344,
+   "editions": 12,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Cayman Islands",
+   "race_id": "cayman-islands",
+   "name": "Walkers Cayman Islands Marathon",
+   "place": "George Town, Ge",
+   "keys": [
+    "George Town, Ge: Walkers Cayman Islands Marathon"
+   ],
+   "rank_by_rows": 223,
+   "rows": 1261,
+   "editions": 16,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Treasure Coast",
+   "race_id": "treasure-coast",
+   "name": "Game On! Marathon of the Treasure Coast",
+   "place": "Stuart, FL",
+   "keys": [
+    "Stuart, FL: Game On! Marathon of the Treasure Coast"
+   ],
+   "rank_by_rows": 228,
+   "rows": 1219,
+   "editions": 6,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Groundhog Day",
+   "race_id": "groundhog-day",
+   "name": "Groundhog Day Marathon",
+   "place": "Walker, MI",
+   "keys": [
+    "Walker, MI: Groundhog Day Marathon"
+   ],
+   "rank_by_rows": 233,
+   "rows": 1183,
+   "editions": 13,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Jackson Hole",
+   "race_id": "jackson-hole",
+   "name": "Jackson Hole Marathon",
+   "place": "Jackson, WY",
+   "keys": [
+    "Jackson, WY: Jackson Hole Marathon, Hole Half Marathon, Jackson Hole Quarter Marathon"
+   ],
+   "rank_by_rows": 236,
+   "rows": 1160,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "New River",
+   "race_id": "new-river",
+   "name": "New River Marathon",
+   "place": "Todd, NC",
+   "keys": [
+    "Todd, NC: New River Marathon, Half Marathon & 5K"
+   ],
+   "rank_by_rows": 237,
+   "rows": 1158,
+   "editions": 6,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Golden Driller",
+   "race_id": "golden-driller",
+   "name": "Golden Driller Marathon",
+   "place": "Tulsa, OK",
+   "keys": [
+    "Tulsa, OK: Golden Driller Marathon"
+   ],
+   "rank_by_rows": 240,
+   "rows": 1104,
+   "editions": 8,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Coast Guard",
+   "race_id": "coast-guard",
+   "name": "Coast Guard Marathon",
+   "place": "Elizabeth City, NC",
+   "keys": [
+    "Elizabeth City, NC: Coast Guard Marathon"
+   ],
+   "rank_by_rows": 243,
+   "rows": 1077,
+   "editions": 3,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Emerald Isle",
+   "race_id": "emerald-isle",
+   "name": "Emerald Isle Marathon",
+   "place": "Emerald Isle, NC",
+   "keys": [
+    "Emerald Isle, NC: Emerald Isle Marathon, Half Marathon and 5K"
+   ],
+   "rank_by_rows": 245,
+   "rows": 1064,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Starved Rock Country",
+   "race_id": "starved-rock-country",
+   "name": "Starved Rock Country Marathon",
+   "place": "Ottawa, IL",
+   "keys": [
+    "XACT: Starved Rock Country Marathon",
+    "Ottawa, IL: Starved Rock Country Marathon"
+   ],
+   "rank_by_rows": 259,
+   "rows": 893,
+   "editions": 7,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Montana",
+   "race_id": "montana",
+   "name": "Montana Marathon",
+   "place": "Billings, MT",
+   "keys": [
+    "Billings, MT: Montana Marathon"
+   ],
+   "rank_by_rows": 262,
+   "rows": 875,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Kalamazoo Marathon",
+   "race_id": "kalamazoo-marathon",
+   "name": "Kalamazoo Marathon",
+   "place": "Kalamazoo, MI",
+   "keys": [
+    "Kalamazoo, MI: Borgess Run/Kalamazoo Marathon -Registration Closed May 3, race canceled – "
+   ],
+   "rank_by_rows": 264,
+   "rows": 853,
+   "editions": 2,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Millennium Meadows",
+   "race_id": "millennium-meadows",
+   "name": "Millennium Meadows Marathon",
+   "place": "Grand Rapids, MI",
+   "keys": [
+    "Grand Rapids, MI: Millennium Meadows Marathon"
+   ],
+   "rank_by_rows": 266,
+   "rows": 834,
+   "editions": 8,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Friendly Massey",
+   "race_id": "friendly-massey",
+   "name": "Friendly Massey Marathon",
+   "place": "MASSEY, On",
+   "keys": [
+    "MASSEY, On: Friendly Massey Marathon - Cancelled"
+   ],
+   "rank_by_rows": 267,
+   "rows": 824,
+   "editions": 15,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Whitefish",
+   "race_id": "whitefish",
+   "name": "Whitefish Marathon",
+   "place": "Whitefish, MT",
+   "keys": [
+    "Whitefish, MT: Whitefish Marathon, Half Marathon & 5K Presented by Hammer Nutrition"
+   ],
+   "rank_by_rows": 268,
+   "rows": 821,
+   "editions": 9,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Grand Lake",
+   "race_id": "grand-lake",
+   "name": "Grand Lake Half Marathon 5k/Kid's Run",
+   "place": "Celina, OH",
+   "keys": [
+    "Celina, OH: Grand Lake Half Marathon 5k/Kid's Run"
+   ],
+   "rank_by_rows": 270,
+   "rows": 812,
+   "editions": 6,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Juárez",
+   "race_id": "juarez",
+   "name": "Maratón Internacional de Juárez",
+   "place": "Juárez",
+   "keys": [
+    "Juárez: 13° Maratón Internacional de Juárez",
+    "Juárez: 14° MARATÓN INTERNACIONAL DE JUÁREZ"
+   ],
+   "rank_by_rows": 274,
+   "rows": 782,
+   "editions": 2,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Santa Cruz Marathon",
+   "race_id": "santa-cruz-marathon",
+   "name": "Santa Cruz Marathon",
+   "place": "Santa Cruz",
+   "keys": [
+    "SVE: Santa Cruz Marathon"
+   ],
+   "rank_by_rows": 278,
+   "rows": 758,
+   "editions": 1,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Cannonball",
+   "race_id": "cannonball",
+   "name": "Cannonball Running Festival Marathon",
+   "place": "Greensboro, NC",
+   "keys": [
+    "Greensboro, NC: Long Life Meal Prep Cannonball Running Festival - Marathon, Half Marathon,"
+   ],
+   "rank_by_rows": 286,
+   "rows": 711,
+   "editions": 7,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Knoxville",
+   "race_id": "knoxville",
+   "name": "Covenant Health Knoxville Marathon",
+   "place": "Knoxville, TN",
+   "keys": [
+    "Knoxville, TN: Covenant Health Knoxville Marathon"
+   ],
+   "rank_by_rows": 287,
+   "rows": 709,
+   "editions": 4,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Daufuskie Island",
+   "race_id": "daufuskie-island",
+   "name": "Daufuskie Island Marathon",
+   "place": "Daufuskie Island, SC",
+   "keys": [
+    "Daufuskie Island, SC: The Palmetto Running Company's Daufuskie Island Marathon and Half"
+   ],
+   "rank_by_rows": 296,
+   "rows": 625,
+   "editions": 4,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Museum of Aviation",
+   "race_id": "museum-of-aviation",
+   "name": "Museum of Aviation Marathon",
+   "place": "Warner Robins, GA",
+   "keys": [
+    "Warner Robins, GA: Museum of Aviation Marathon, Half Marathon & 5K",
+    "Warner Robins, GA: Museum of Aviation Marathon, Half Marathon & 5K and Hand Cycle Race"
+   ],
+   "rank_by_rows": 300,
+   "rows": 589,
+   "editions": 8,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Texas",
+   "race_id": "texas",
+   "name": "Texas Marathon",
+   "place": "Kingwood, TX",
+   "keys": [
+    "Kingwood, TX: Texas Marathon and Half Marathon"
+   ],
+   "rank_by_rows": 310,
+   "rows": 540,
+   "editions": 3,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Nova Scotia Marathon",
+   "race_id": "nova-scotia-marathon",
+   "name": "Nova Scotia Marathon",
+   "place": "Barrington Passage",
+   "keys": [
+    "Barrington Passage: 50th Annual Nova Scotia Marathon",
+    "Barrington Passage: 52nd Annual Nova Scotia Marathon",
+    "Barrington Passage: 53rd Annual Nova Scotia Marathon",
+    "Barrington Passage: 54th Annual Nova Scotia Marathon",
+    "Barrington Passage: 55th Annual Nova Scotia Marathon"
+   ],
+   "rank_by_rows": 315,
+   "rows": 513,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Antarctica",
+   "race_id": "antarctica",
+   "name": "Antarctica Marathon & Half Marathon - Voyage 2",
+   "place": "King George Island",
+   "keys": [
+    "King George Island, TBD: Antarctica Marathon & Half Marathon - Voyage 2"
+   ],
+   "rank_by_rows": 332,
+   "rows": 454,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Run for the Lakes",
+   "race_id": "run-for-the-lakes",
+   "name": "Run for the Lakes",
+   "place": "Nisswa, MN",
+   "keys": [
+    "Nisswa, MN: Run for the Lakes"
+   ],
+   "rank_by_rows": 336,
+   "rows": 440,
+   "editions": 7,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Lock 2 Lock",
+   "race_id": "lock-2-lock",
+   "name": "Lock 2 Lock Marathon",
+   "place": "Williamsport, MD",
+   "keys": [
+    "Williamsport, MD: Lock 2 Lock Marathon/Half Marathon/10k"
+   ],
+   "rank_by_rows": 342,
+   "rows": 424,
+   "editions": 4,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Back Your Badge",
+   "race_id": "back-your-badge",
+   "name": "Back Your Badge Marathon",
+   "place": "Plainfield, IN",
+   "keys": [
+    "Plainfield, IN: Back Your Badge Marathon"
+   ],
+   "rank_by_rows": 361,
+   "rows": 372,
+   "editions": 4,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Wabash Trace",
+   "race_id": "wabash-trace",
+   "name": "Wabash Trace Marathon",
+   "place": "Shenandoah, IA",
+   "keys": [
+    "Shenandoah, IA: Wabash Trace Marathon"
+   ],
+   "rank_by_rows": 365,
+   "rows": 364,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Priest Lake",
+   "race_id": "priest-lake",
+   "name": "Priest Lake Marathon",
+   "place": "Priest Lake, ID",
+   "keys": [
+    "Priest Lake, ID: Priest Lake Marathon Events",
+    "Priest Lake, ID: Priest Lake Mothers Day Marathon",
+    "Priest Lake, ID: Priest Lake Marathon"
+   ],
+   "rank_by_rows": 367,
+   "rows": 354,
+   "editions": 12,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "King’s College",
+   "race_id": "king-s-college",
+   "name": "King’s College Half Marathon",
+   "place": "Nakhon Pathom, Thailand",
+   "keys": [
+    "Nakhon Pathom, Thailand: King’s College Half Marathon - POSTPONED"
+   ],
+   "rank_by_rows": 378,
+   "rows": 314,
+   "editions": 1,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "London OH",
+   "race_id": "london-oh",
+   "name": "London OH Marathon",
+   "place": "London, OH",
+   "keys": [
+    "London, OH: London OH Marathon"
+   ],
+   "rank_by_rows": 388,
+   "rows": 278,
+   "editions": 4,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Windsor",
+   "race_id": "windsor",
+   "name": "Windsor Marathon",
+   "place": "Windsor, CO",
+   "keys": [
+    "Windsor, CO: Windsor Marathon, Half Marathon, 10k, 5k & 1 Mile Run"
+   ],
+   "rank_by_rows": 397,
+   "rows": 256,
+   "editions": 6,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Timberline Marathon",
+   "race_id": "timberline-marathon",
+   "name": "Timberline Marathon",
+   "place": "Government Camp, OR",
+   "keys": [
+    "Government Camp, OR: Timberline Marathon Saturday",
+    "Government Camp, OR: Timberline Marathon"
+   ],
+   "rank_by_rows": 426,
+   "rows": 203,
+   "editions": 3,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Hayden Lake",
+   "race_id": "hayden-lake",
+   "name": "Hayden Lake Marathon",
+   "place": "Hayden Lake, ID",
+   "keys": [
+    "Hayden Lake, ID: Hayden Lake Marathon"
+   ],
+   "rank_by_rows": 431,
+   "rows": 196,
+   "editions": 4,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Bear Paw",
+   "race_id": "bear-paw",
+   "name": "Bear Paw Marathon",
+   "place": "Havre, MT",
+   "keys": [
+    "Havre, MT: Bear Paw Marathon"
+   ],
+   "rank_by_rows": 440,
+   "rows": 182,
+   "editions": 6,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Canadian Evening Marathon",
+   "race_id": "canadian-evening-marathon",
+   "name": "Canadian Evening Marathon",
+   "place": "Ottawa, ON",
+   "keys": [
+    "Ottawa, ON: Canadian Half Marathon 10Km and 5Km runs - Cancelled"
+   ],
+   "rank_by_rows": 471,
+   "rows": 151,
+   "editions": 4,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Reggae Marathon",
+   "race_id": "reggae-marathon",
+   "name": "Reggae Marathon",
+   "place": "Negril Jamaica",
+   "keys": [
+    "Negril Jamaica, WI: Reggae Marathon"
+   ],
+   "rank_by_rows": 472,
+   "rows": 150,
+   "editions": 3,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "San Juan Island",
+   "race_id": "san-juan-island",
+   "name": "Kings San Juan Island Marathon",
+   "place": "Friday Harbor, WA",
+   "keys": [
+    "Friday Harbor, WA: San Juan Marathon",
+    "Friday Harbor, WA: Kings San Juan Island Marathon, Half Marathon and 10K"
+   ],
+   "rank_by_rows": 500,
+   "rows": 120,
+   "editions": 5,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Hoi An Discovery Marathon",
+   "race_id": "hoi-an-discovery-marathon",
+   "name": "Hoi An Discovery Marathon",
+   "place": "Hoi An, Viet Nam",
+   "keys": [
+    "Hoi An, Viet Nam: Hoi An Discovery Marathon - Postponed"
+   ],
+   "rank_by_rows": 544,
+   "rows": 84,
+   "editions": 1,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  },
+  {
+   "label": "Trapline Marathon",
+   "race_id": "trapline-marathon",
+   "name": "Trapline Marathon",
+   "place": "Happy Valley-Goose Bay, NL",
+   "keys": [
+    "Goose Bay, NL: Trapline Marathon",
+    "Happy Valley-Goose Bay, NL: Trapline Marathon"
+   ],
+   "rank_by_rows": 556,
+   "rows": 72,
+   "editions": 4,
+   "counted_editions": 0,
+   "own_record_editions": 0
+  }
+ ],
+ "labels_by_kind": {
+  "name": 517,
+  "name and place": 2,
+  "plain key": 37,
+  "reviewed label": 114
+ },
+ "longest_labels": [
+  {
+   "label": "Moonlight on the Falls - Marathon, Half Marathon, Quarter Marathon, and Distanc",
+   "length": 79,
+   "rows": 208
+  },
+  {
+   "label": "Halfway To The Holidays Marathon, 1/2 Marathon, 1/4 Marathon, 5k & Kids Run",
+   "length": 75,
+   "rows": 30
+  },
+  {
+   "label": "Big Island International Marathon 30 years running the old coast of Hawaii",
+   "length": 74,
+   "rows": 296
+  },
+  {
+   "label": "Fields of Gold Last Runner Standing • 50K • Marathon • Half Marathon & R",
+   "length": 72,
+   "rows": 13
+  },
+  {
+   "label": "AmeriHealth Atlantic City Marathon, Half Marathon, 10K & G. Larry James",
+   "length": 71,
+   "rows": 1930
+  },
+  {
+   "label": "Maratona Città di Trino-Maratonina Terre d'Acqua Trino-Trino che Corre",
+   "length": 70,
+   "rows": 569
+  },
+  {
+   "label": "Angkor Wat Indochine Marathon Powered By Metfone - Viettel Marathon",
+   "length": 67,
+   "rows": 108
+  },
+  {
+   "label": "Mid-South Races for Hope (Mid-South Marathon, Half-Marathon and 5K)",
+   "length": 67,
+   "rows": 44
+  },
+  {
+   "label": "RunSBY Events (Salisbury Marathon/Salisbury Half Marathon/5k)",
+   "length": 61,
+   "rows": 1953
+  },
+  {
+   "label": "Clearwater Running Festival Presented by BJ's Wholesale Club",
+   "length": 60,
+   "rows": 112
+  },
+  {
+   "label": "Elk River Braxton County Monster Marathon/Half Marathon/5K",
+   "length": 58,
+   "rows": 38
+  },
+  {
+   "label": "Course MEC Grand Montreal Route #2 - Marathon de Chambly",
+   "length": 56,
+   "rows": 432
+  },
+  {
+   "label": "(the race that was) Papa Loco Marathon And Half Marathon",
+   "length": 56,
+   "rows": 245
+  },
+  {
+   "label": "Bound for Boston Marathon & Half Marathon - Minneapolis",
+   "length": 55,
+   "rows": 12
+  },
+  {
+   "label": "Buzz Sawyer Western Maryland Marathon/Half Marathon/10k",
+   "length": 55,
+   "rows": 104
+  },
+  {
+   "label": "Fleet Feet Rochester Half Marathon | 5K | Kids 1/2 Mile",
+   "length": 55,
+   "rows": 1758
+  },
+  {
+   "label": "Sportspectrum's Log Jammer Marathon, Half Marathon & 5K",
+   "length": 55,
+   "rows": 223
+  },
+  {
+   "label": "Run LoCo Certified Half Marathon and 5K Elf On the Run",
+   "length": 54,
+   "rows": 138
+  },
+  {
+   "label": "The Last of the Summer Runs Marathon and Half Marathon",
+   "length": 54,
+   "rows": 53
+  },
+  {
+   "label": "Bangor Marathon - Full/Half/10K/5K - Running Festival",
+   "length": 53,
+   "rows": 99
+  }
+ ],
+ "handled_badly": {
+  "no_place_platform_prefix": [
+   {
+    "race_id": "st-george",
+    "label": "St. George",
+    "labelled_by": "reviewed label",
+    "name": "St. George Marathon",
+    "place": null,
+    "keys": [
+     "XACT: St. George Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 12,
+    "verified_editions": 8,
+    "counted_editions": 0,
+    "rows": 58905
+   },
+   {
+    "race_id": "walt-disney-world",
+    "label": "Walt Disney World",
+    "labelled_by": "reviewed label",
+    "name": "Walt Disney World Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Walt Disney World Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 2,
+    "verified_editions": 2,
+    "counted_editions": 0,
+    "rows": 37678
+   },
+   {
+    "race_id": "kentucky-derby-festival",
+    "label": "Kentucky Derby Festival",
+    "labelled_by": "reviewed label",
+    "name": "Kentucky Derby Festival Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Kentucky Derby Festival Marathon miniMarathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 16,
+    "verified_editions": 8,
+    "counted_editions": 0,
+    "rows": 24616
+   },
+   {
+    "race_id": "air-force-marathon",
+    "label": "Air Force Marathon",
+    "labelled_by": "name",
+    "name": "Air Force Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Air Force Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 4,
+    "verified_editions": 2,
+    "counted_editions": 0,
+    "rows": 11346
+   },
+   {
+    "race_id": "colorado-marathon",
+    "label": "Colorado Marathon",
+    "labelled_by": "name",
+    "name": "Colorado Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Colorado Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 12,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 9440
+   },
+   {
+    "race_id": "detroit-free-press-marathon",
+    "label": "Detroit Free Press Marathon",
+    "labelled_by": "name",
+    "name": "Detroit Free Press Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Detroit Free Press Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 2,
+    "verified_editions": 1,
+    "counted_editions": 0,
+    "rows": 8303
+   },
+   {
+    "race_id": "pittsburgh-marathon",
+    "label": "Pittsburgh Marathon",
+    "labelled_by": "name",
+    "name": "Pittsburgh Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Pittsburgh Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 2,
+    "verified_editions": 2,
+    "counted_editions": 0,
+    "rows": 7877
+   },
+   {
+    "race_id": "colfax",
+    "label": "Colfax",
+    "labelled_by": "reviewed label",
+    "name": "Colfax Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Colfax Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 4,
+    "verified_editions": 4,
+    "counted_editions": 0,
+    "rows": 5209
+   },
+   {
+    "race_id": "akron-marathon",
+    "label": "Akron Marathon",
+    "labelled_by": "name",
+    "name": "Akron Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Akron Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 4,
+    "verified_editions": 2,
+    "counted_editions": 0,
+    "rows": 4724
+   },
+   {
+    "race_id": "new-jersey-marathon",
+    "label": "New Jersey Marathon",
+    "labelled_by": "name",
+    "name": "New Jersey Marathon",
+    "place": null,
+    "keys": [
+     "XACT: New Jersey Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 4372
+   },
+   {
+    "race_id": "the-miami-marathon-half-marathon",
+    "label": "The Miami Marathon & Half Marathon",
+    "labelled_by": "name",
+    "name": "The Miami Marathon & Half Marathon",
+    "place": null,
+    "keys": [
+     "XACT: The Miami Marathon & Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title",
+     "platform_prefix"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 3539
+   },
+   {
+    "race_id": "publix-georgia-marathon",
+    "label": "Publix Georgia Marathon",
+    "labelled_by": "name",
+    "name": "Publix Georgia Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Publix Georgia Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 3471
+   },
+   {
+    "race_id": "christie-clinic-illinois-marathon",
+    "label": "Christie Clinic Illinois Marathon",
+    "labelled_by": "name",
+    "name": "Christie Clinic Illinois Marathon",
+    "place": null,
+    "keys": [
+     "XACT: CHRISTIE CLINIC ILLINOIS MARATHON"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 2,
+    "verified_editions": 1,
+    "counted_editions": 0,
+    "rows": 2489
+   },
+   {
+    "race_id": "go-st-louis-marathon-and-half-marathon",
+    "label": "Go! St. Louis Marathon and Half Marathon",
+    "labelled_by": "name",
+    "name": "Go! St. Louis Marathon and Half Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Go! St. Louis Marathon and Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title",
+     "platform_prefix"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1430
+   },
+   {
+    "race_id": "delaware-marathon",
+    "label": "Delaware Marathon",
+    "labelled_by": "name",
+    "name": "Delaware Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Delaware Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 3,
+    "verified_editions": 2,
+    "counted_editions": 0,
+    "rows": 1061
+   },
+   {
+    "race_id": "salt-lake-city-marathon-half-marathon",
+    "label": "Salt Lake City Marathon & Half Marathon",
+    "labelled_by": "name",
+    "name": "Salt Lake City Marathon & Half Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Salt Lake City Marathon & Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title",
+     "platform_prefix"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 878
+   },
+   {
+    "race_id": "lost-dutchman-marathon",
+    "label": "Lost Dutchman Marathon",
+    "labelled_by": "name",
+    "name": "Lost Dutchman Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Lost Dutchman Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 378
+   },
+   {
+    "race_id": "great-lakes-bay-marathon",
+    "label": "Great Lakes Bay Marathon",
+    "labelled_by": "name",
+    "name": "Great Lakes Bay Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Great Lakes Bay Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 162
+   },
+   {
+    "race_id": "weekend-warrior-marathon",
+    "label": "Weekend Warrior Marathon",
+    "labelled_by": "name",
+    "name": "Weekend Warrior Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Weekend Warrior Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_prefix"
+    ],
+    "editions": 1,
+    "verified_editions": 1,
+    "counted_editions": 0,
+    "rows": 140
+   }
+  ],
+  "placeholder_place": [
+   {
+    "race_id": "run-barbados-festival",
+    "label": "Run Barbados Festival",
+    "labelled_by": "name",
+    "name": "Run Barbados Festival",
+    "place": null,
+    "keys": [
+     "TBD, TBD: Run Barbados Festival"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "placeholder_place",
+     "platform_title_misleads"
+    ],
+    "editions": 9,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 733
+   },
+   {
+    "race_id": "maratona-reale",
+    "label": "Maratona Reale",
+    "labelled_by": "name",
+    "name": "Maratona Reale",
+    "place": null,
+    "keys": [
+     "?: Maratona Reale"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "placeholder_place"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 482
+   },
+   {
+    "race_id": "antarctica",
+    "label": "Antarctica",
+    "labelled_by": "reviewed label",
+    "name": "Antarctica Marathon & Half Marathon - Voyage 2",
+    "place": "King George Island",
+    "keys": [
+     "King George Island, TBD: Antarctica Marathon & Half Marathon - Voyage 2"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title",
+     "placeholder_place",
+     "platform_title_misleads"
+    ],
+    "editions": 5,
+    "verified_editions": 3,
+    "counted_editions": 0,
+    "rows": 454
+   }
+  ],
+  "place_part_looks_cut_or_repeated": [
+   "Ben Tre, : Bepharco Ben Tre Marathon",
+   "Bécancour, Qc: Demi-marathon des couleurs Promutuel",
+   "Can Tho, Ca: VIETCOMBANK MEKONG DELTA CROSS COUNTRY MARATHON",
+   "Cuc Phuong, Ni: Cuc Phuong Jungle Paths",
+   "Da Nang, Bì: VnExpress Marathon Da Nang Midnight",
+   "Da Nang, Da: Danang International Marathon",
+   "Dong Thap, : VPBank Đất Sen Hồng Music Marathon",
+   "George Town, Ge: Walkers Cayman Islands Marathon",
+   "Haiphong, Ha: VnExpress Marathon Hai Phong",
+   "Hanoi, : Viettel Marathon",
+   "Ho Chi Minh City, Ho: Cu Chi City Trail",
+   "Ho Chi Minh City, Ho: HCMC Marathon",
+   "Ho Chi Minh City, Ho: Techcombank Ho Chi Minh City International Marathon",
+   "Ho Chi Minh City, Ho: VPBank VnExpress Marathon Ho Chi Minh City Midnight",
+   "Hung Yen, Hư: Ecopark Marathon",
+   "Huế, Th: Hue Marathon ”Heritage Journey“",
+   "Huế, Th: VnExpress Marathon Hue",
+   "Hà Nội, Hà: VPBank International Marathon",
+   "Hạ Long Bay, Qu: Halong Bay Heritage Marathon",
+   "Hạ Long, Qu: VnExpress Marathon Halong",
+   "Krong Siem Reap, Si: Angkor Wat Indochine Marathon Powered By Metfone - Viettel Marathon",
+   "Krung Thep Maha Nakhon, Kr: Bangkok Marathon",
+   "MASSEY, On: Friendly Massey Marathon - Cancelled",
+   "Nha Trang, Kh: VnExpress Marathon Marvelous Nha Trang",
+   "Phu Quoc, Ki: VTV Phú Quốc Marathon",
+   "Quang Tri, Qu: Quang Tri Amazing Marathon",
+   "Quy Nhon, Bì: Vnexpress Marathon Quy Nhon",
+   "Tam Kỳ, Qu: Tam Ky Discovery Marathon",
+   "Tambon Choeng Thale, จ.: Laguna Phuket Marathon 20th Anniversary!",
+   "Tambon Hin Tung, จ.: Khun Dan Marathon",
+   "Tambon Non Tan, Ch: Nakhon Phanom - Khammouan Marathon",
+   "Tp. Ninh Bình, Ni: Dấu Ấn Di Sản Marathon",
+   "Tây Ninh, Tâ: BaDen Mountain International Marathon",
+   "Vientiane, Vi: Vientiane International Half Marathon",
+   "Vientiane, Vi: Vientiane International Marathon",
+   "Đồng Hới, Qu: Grand Marathon Dong Hoi",
+   "จ.เชียงใหม่, จ.: Muang Thai Chiang Mai Marathon",
+   "ต.คลองขุด, จ.: Satun Musical Run"
+  ],
+  "slug_over_60_characters": [
+   {
+    "race_id": "big-island-international-marathon-30-years-running-the-old-coast-of-hawaii",
+    "length": 74,
+    "name": "Big Island International Marathon 30 years running the old coast of Hawaii"
+   },
+   {
+    "race_id": "moonlight-on-the-falls-marathon-half-marathon-quarter-marathon-and-distanc",
+    "length": 74,
+    "name": "Moonlight on the Falls - Marathon, Half Marathon, Quarter Marathon, and Distanc"
+   },
+   {
+    "race_id": "halfway-to-the-holidays-marathon-1-2-marathon-1-4-marathon-5k-kids-run",
+    "length": 70,
+    "name": "Halfway To The Holidays Marathon, 1/2 Marathon, 1/4 Marathon, 5k & Kids Run"
+   },
+   {
+    "race_id": "maratona-citta-di-trino-maratonina-terre-d-acqua-trino-trino-che-corre",
+    "length": 70,
+    "name": "Maratona Città di Trino-Maratonina Terre d'Acqua Trino-Trino che Corre"
+   },
+   {
+    "race_id": "amerihealth-atlantic-city-marathon-half-marathon-10k-g-larry-james",
+    "length": 66,
+    "name": "AmeriHealth Atlantic City Marathon, Half Marathon, 10K & G. Larry James"
+   },
+   {
+    "race_id": "angkor-wat-indochine-marathon-powered-by-metfone-viettel-marathon",
+    "length": 65,
+    "name": "Angkor Wat Indochine Marathon Powered By Metfone - Viettel Marathon"
+   },
+   {
+    "race_id": "fields-of-gold-last-runner-standing-50k-marathon-half-marathon-r",
+    "length": 64,
+    "name": "Fields of Gold Last Runner Standing • 50K • Marathon • Half Marathon & R"
+   },
+   {
+    "race_id": "mid-south-races-for-hope-mid-south-marathon-half-marathon-and-5k",
+    "length": 64,
+    "name": "Mid-South Races for Hope (Mid-South Marathon, Half-Marathon and 5K)"
+   }
+  ],
+  "slug_needed_place_or_year": {
+   "mci-bracknagh": [
+    "mci-bracknagh-bracknagh",
+    "mci-bracknagh-bracknagh-co-offaly"
+   ]
+  },
+  "title_is_an_event_weekend_or_a_list_of_events": [
+   {
+    "race_id": "ottawa",
+    "label": "Ottawa",
+    "labelled_by": "reviewed label",
+    "name": "Ottawa Marathon",
+    "place": "Ottawa, ON",
+    "keys": [
+     "Ottawa, ON: Tamarack Ottawa Race Weekend"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 16,
+    "verified_editions": 6,
+    "counted_editions": 0,
+    "rows": 57384
+   },
+   {
+    "race_id": "rock-n-roll-san-diego",
+    "label": "Rock 'n' Roll San Diego",
+    "labelled_by": "reviewed label",
+    "name": "Rock 'n' Roll San Diego",
+    "place": "San Diego, CA",
+    "keys": [
+     "San Diego, CA: Rock 'n' Roll San Diego"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 8,
+    "verified_editions": 4,
+    "counted_editions": 0,
+    "rows": 35702
+   },
+   {
+    "race_id": "austin",
+    "label": "Austin",
+    "labelled_by": "plain key",
+    "name": "Austin Marathon",
+    "place": "Austin",
+    "keys": [
+     "Austin, TX: Austin Marathon and Half Marathon",
+     "Austin",
+     "Austin, TX: Ascension Seton Austin Marathon, Half Marathon & 5K"
+    ],
+    "joined_by": "reviewed join austin",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 9,
+    "verified_editions": 4,
+    "counted_editions": 5,
+    "rows": 28001
+   },
+   {
+    "race_id": "rock-n-roll-nashville",
+    "label": "Rock 'n' Roll Nashville",
+    "labelled_by": "reviewed label",
+    "name": "Rock 'n' Roll Nashville",
+    "place": "Nashville, TN",
+    "keys": [
+     "Nashville, TN: Rock 'n' Roll Nashville"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 8,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 17682
+   },
+   {
+    "race_id": "pisa-marathon",
+    "label": "Pisa Marathon",
+    "labelled_by": "name",
+    "name": "Pisa Marathon",
+    "place": "Pisa",
+    "keys": [
+     "Pisa: Pisa Marathon",
+     "Pisa: Pisa marathon",
+     "Pisa: Cetilar Maratona di Pisa",
+     "Pisa: Maratona, Mezza Maratona e Family Run di Pisa"
+    ],
+    "joined_by": "reviewed join pisa",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 10,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 12488
+   },
+   {
+    "race_id": "rock-n-roll-san-antonio",
+    "label": "Rock 'n' Roll San Antonio",
+    "labelled_by": "name",
+    "name": "Rock 'n' Roll San Antonio",
+    "place": "San Antonio, TX",
+    "keys": [
+     "San Antonio, TX: Rock 'n' Roll San Antonio"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 6,
+    "verified_editions": 1,
+    "counted_editions": 0,
+    "rows": 11241
+   },
+   {
+    "race_id": "oklahoma-city",
+    "label": "Oklahoma City",
+    "labelled_by": "reviewed label",
+    "name": "Oklahoma City Memorial Marathon",
+    "place": "Oklahoma City, OK",
+    "keys": [
+     "Oklahoma City, OK: Oklahoma City Memorial Marathon, Half & Relay",
+     "Oklahoma City, OK: Oklahoma City Memorial Marathon, Half, Relay & 5K",
+     "Oklahoma City, OK: Oklahoma City Memorial Marathon, Half, Quarter & 5K"
+    ],
+    "joined_by": "reviewed join oklahoma-city",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 6,
+    "verified_editions": 1,
+    "counted_editions": 1,
+    "rows": 11052
+   },
+   {
+    "race_id": "the-cowtown-marathon",
+    "label": "The Cowtown Marathon",
+    "labelled_by": "name",
+    "name": "The Cowtown Marathon",
+    "place": "Ft Worth, TX",
+    "keys": [
+     "Ft. Worth, TX: Cowtown Marathon",
+     "Ft Worth, TX: The Cowtown Marathon, Half Marathon, & Ultra",
+     "Ft Worth, TX: 40th The Cowtown Marathon, Half Marathon & Ultra",
+     "Ft Worth, TX: 41st The Cowtown Marathon, Half Marathon & Ultra",
+     "Ft Worth, TX: 42nd The Cowtown Marathon, Half Marathon & Ultra",
+     "Ft Worth, TX: 44th The Cowtown Marathon, Half Marathon, Ultra & Healthy Hig Marathon Relay",
+     "Ft Worth, TX: 45h The Cowtown Marathon, Half Marathon, Ultra & Healthy Hig Marathon Relay",
+     "Ft Worth, TX: 46th The Cowtown Marathon, Half Marathon & Ultra"
+    ],
+    "joined_by": "reviewed join cowtown",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 9,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 9888
+   },
+   {
+    "race_id": "bayshore",
+    "label": "Bayshore",
+    "labelled_by": "reviewed label",
+    "name": "Bayshore Marathon",
+    "place": "Traverse City, MI",
+    "keys": [
+     "Traverse City, MI: Bayshore Marathon, Half Marathon, 10K, & Kids Fun Run"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 6,
+    "verified_editions": 5,
+    "counted_editions": 0,
+    "rows": 8802
+   },
+   {
+    "race_id": "rock-n-roll-arizona",
+    "label": "Rock 'n' Roll Arizona",
+    "labelled_by": "name",
+    "name": "Rock 'n' Roll Arizona",
+    "place": "Tempe, AZ",
+    "keys": [
+     "Tempe, AZ: Rock 'n' Roll Arizona"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 5,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 7969
+   },
+   {
+    "race_id": "seattle-marathon",
+    "label": "Seattle Marathon",
+    "labelled_by": "name",
+    "name": "Seattle Marathon",
+    "place": "Seattle, WA",
+    "keys": [
+     "Seattle, WA: Seattle Marathon",
+     "Seattle: UW Medicine Seattle Marathon and Half Marathon"
+    ],
+    "joined_by": "reviewed join seattle",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 4,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 7346
+   },
+   {
+    "race_id": "space-coast",
+    "label": "Space Coast",
+    "labelled_by": "reviewed label",
+    "name": "Space Coast Marathon",
+    "place": "Cocoa, FL",
+    "keys": [
+     "Cocoa, FL: Space Coast Marathon & Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 7,
+    "verified_editions": 5,
+    "counted_editions": 0,
+    "rows": 5935
+   },
+   {
+    "race_id": "verona-run-marathon",
+    "label": "Verona Run Marathon",
+    "labelled_by": "name",
+    "name": "Verona Run Marathon",
+    "place": "Verona",
+    "keys": [
+     "Verona: Eurospin Verona Run Marathon 42K | 21K | 10K",
+     "Verona: Eurospin Verona Run Marathon 42K | 21K | FAMILY RUN"
+    ],
+    "joined_by": "reviewed join verona",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 3,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 5853
+   },
+   {
+    "race_id": "rock-n-roll-new-orleans",
+    "label": "Rock'n'Roll New Orleans",
+    "labelled_by": "name",
+    "name": "Rock'n'Roll New Orleans",
+    "place": "New Orleans, LA",
+    "keys": [
+     "New Orleans, LA: Rock'n'Roll New Orleans"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 3,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 4755
+   },
+   {
+    "race_id": "treviso-marathon",
+    "label": "Treviso Marathon",
+    "labelled_by": "name",
+    "name": "Treviso Marathon",
+    "place": "Treviso",
+    "keys": [
+     "Treviso: Treviso Marathon",
+     "Conegliano: Treviso Marathon 1.4 - 2ª Treviso Half Marathon"
+    ],
+    "joined_by": "reviewed join treviso",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 4,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 4619
+   },
+   {
+    "race_id": "dingle-marathon",
+    "label": "Dingle Marathon",
+    "labelled_by": "name",
+    "name": "Dingle Marathon",
+    "place": "Dingle, Kerry",
+    "keys": [
+     "Dingle: The Kerryman Dingle Marathon",
+     "Dingle, Co. Kerry: Kerryman Dingle Marathon",
+     "Dingle: Kerryman Dingle Full and Half Mararthon",
+     "Dingle, Kerry: Dingle Marathon & Half Marathon",
+     "Dingle Marathon & Half Marathon: Dingle Marathon & Half Marathon"
+    ],
+    "joined_by": "reviewed join dingle",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title"
+    ],
+    "editions": 8,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 4324
+   },
+   {
+    "race_id": "aia-rock-n-roll-manila",
+    "label": "AIA Rock 'n' Roll Manila",
+    "labelled_by": "name",
+    "name": "AIA Rock 'n' Roll Manila",
+    "place": "NCR, NC",
+    "keys": [
+     "NCR, NC: AIA Rock 'n' Roll Manila"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 4,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 4024
+   },
+   {
+    "race_id": "champlain-islands-marathon-half-marathon",
+    "label": "Champlain Islands Marathon & Half Marathon",
+    "labelled_by": "name",
+    "name": "Champlain Islands Marathon & Half Marathon",
+    "place": "South Hero, VT",
+    "keys": [
+     "South Hero, VT: Champlain Islands Marathon & Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 21,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 3905
+   },
+   {
+    "race_id": "albany-marathon",
+    "label": "Albany Marathon",
+    "labelled_by": "name",
+    "name": "Albany Marathon",
+    "place": "Albany, GA",
+    "keys": [
+     "Albany, GA: Snickers Marathon & Half Marathon",
+     "XACT: Albany Marathon",
+     "Albany, GA: Combos(R) Marathon and Half Marathon"
+    ],
+    "joined_by": "reviewed join albany",
+    "flags": [
+     "other_event_in_title",
+     "platform_prefix"
+    ],
+    "editions": 9,
+    "verified_editions": 2,
+    "counted_editions": 0,
+    "rows": 3778
+   },
+   {
+    "race_id": "irving",
+    "label": "Irving",
+    "labelled_by": "reviewed label",
+    "name": "Irving Marathon",
+    "place": "Irving, TX",
+    "keys": [
+     "Irving, TX: Irving Marathon",
+     "Irving, TX: Irving Marathon - Full & Half"
+    ],
+    "joined_by": "reviewed join irving",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 11,
+    "verified_editions": 5,
+    "counted_editions": 0,
+    "rows": 3719
+   },
+   {
+    "race_id": "rock-n-roll-washington-dc",
+    "label": "Rock 'n' Roll Washington DC",
+    "labelled_by": "name",
+    "name": "Rock 'n' Roll Washington DC",
+    "place": "Washington, DC",
+    "keys": [
+     "Washington, DC: Rock 'n' Roll Washington DC"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 3645
+   },
+   {
+    "race_id": "anchorage-mayor-s-marathon-half-marathon",
+    "label": "Anchorage Mayor's Marathon & Half Marathon",
+    "labelled_by": "name",
+    "name": "Anchorage Mayor's Marathon & Half Marathon",
+    "place": "Anchorage, AK",
+    "keys": [
+     "Anchorage, AK: Anchorage Mayor's Marathon & Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 6,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 3633
+   },
+   {
+    "race_id": "the-miami-marathon-half-marathon",
+    "label": "The Miami Marathon & Half Marathon",
+    "labelled_by": "name",
+    "name": "The Miami Marathon & Half Marathon",
+    "place": null,
+    "keys": [
+     "XACT: The Miami Marathon & Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title",
+     "platform_prefix"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 3539
+   },
+   {
+    "race_id": "big-beach",
+    "label": "Big Beach",
+    "labelled_by": "reviewed label",
+    "name": "Big Beach Marathon",
+    "place": "Gulf Shores, AL",
+    "keys": [
+     "Gulf Shores, AL: Big Beach Marathon, Half Marathon & Safari 5K"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 11,
+    "verified_editions": 7,
+    "counted_editions": 0,
+    "rows": 3375
+   },
+   {
+    "race_id": "rock-n-roll-las-vegas",
+    "label": "Rock 'n' Roll Las Vegas",
+    "labelled_by": "name",
+    "name": "Rock 'n' Roll Las Vegas",
+    "place": "Las Vegas, NV",
+    "keys": [
+     "Las Vegas, NV: Rock 'n' Roll Las Vegas"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 3363
+   },
+   {
+    "race_id": "rock-n-roll-washington",
+    "label": "Rock 'n' Roll Washington",
+    "labelled_by": "name",
+    "name": "Rock 'n' Roll Washington",
+    "place": "Seattle, WA",
+    "keys": [
+     "Seattle, WA: Rock 'n' Roll Washington"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 3283
+   },
+   {
+    "race_id": "jonkoping-marathon",
+    "label": "Jönköping Marathon",
+    "labelled_by": "reviewed label",
+    "name": "Jönköping Marathon",
+    "place": "Jönköping",
+    "keys": [
+     "Jönköping: Jönköping Marathon & Half Marathon",
+     "Jönköping: Jönköping Marathon & Half Marathon 10th edition"
+    ],
+    "joined_by": "rule",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 5,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 3163
+   },
+   {
+    "race_id": "rock-n-roll-savannah",
+    "label": "Rock 'n' Roll Savannah",
+    "labelled_by": "name",
+    "name": "Rock 'n' Roll Savannah",
+    "place": "Savannah, GA",
+    "keys": [
+     "Savannah, GA: Rock 'n' Roll Savannah"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 2874
+   },
+   {
+    "race_id": "bend-marathon",
+    "label": "Bend Marathon",
+    "labelled_by": "name",
+    "name": "Bend Marathon",
+    "place": "Bend, OR",
+    "keys": [
+     "Bend, OR: Bend Marathon",
+     "Bend, OR: Bend Marathon and Half"
+    ],
+    "joined_by": "reviewed join bend",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 9,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 2469
+   },
+   {
+    "race_id": "town-of-celebration-marathon-half-marathon",
+    "label": "Town of Celebration Marathon & Half Marathon",
+    "labelled_by": "name",
+    "name": "Town of Celebration Marathon & Half Marathon",
+    "place": "Celebration, FL",
+    "keys": [
+     "Celebration, FL: Town of Celebration Marathon & Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 6,
+    "verified_editions": 2,
+    "counted_editions": 0,
+    "rows": 2383
+   },
+   {
+    "race_id": "runsby-events-salisbury-marathon-salisbury-half-marathon-5k",
+    "label": "RunSBY Events (Salisbury Marathon/Salisbury Half Marathon/5k)",
+    "labelled_by": "name",
+    "name": "RunSBY Events (Salisbury Marathon/Salisbury Half Marathon/5k)",
+    "place": "Salisbury, MD",
+    "keys": [
+     "Salisbury, MD: RunSBY Events (Salisbury Marathon/Salisbury Half Marathon/5k)"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 7,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1953
+   },
+   {
+    "race_id": "tomoka",
+    "label": "Tomoka",
+    "labelled_by": "reviewed label",
+    "name": "Tomoka Marathon",
+    "place": "Ormond Beach, FL",
+    "keys": [
+     "Ormond Beach, FL: Tomoka Marathon, Half Marathon, and 5K"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 6,
+    "verified_editions": 4,
+    "counted_editions": 0,
+    "rows": 1943
+   },
+   {
+    "race_id": "lake-placid",
+    "label": "Lake Placid",
+    "labelled_by": "reviewed label",
+    "name": "Lake Placid Marathon",
+    "place": "Lake Placid, NY",
+    "keys": [
+     "Lake Placid, NY: Lake Placid Marathon & Half-Marathon",
+     "Lake Placid, NY: Lake Placid Marathon"
+    ],
+    "joined_by": "reviewed join lake-placid",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 8,
+    "verified_editions": 4,
+    "counted_editions": 0,
+    "rows": 1932
+   },
+   {
+    "race_id": "amerihealth-atlantic-city-marathon-half-marathon-10k-g-larry-james",
+    "label": "AmeriHealth Atlantic City Marathon, Half Marathon, 10K & G. Larry James",
+    "labelled_by": "name",
+    "name": "AmeriHealth Atlantic City Marathon, Half Marathon, 10K & G. Larry James",
+    "place": "Atlantic City, NJ",
+    "keys": [
+     "Atlantic City, NJ: AmeriHealth Atlantic City Marathon, Half Marathon, 10K & G. Larry James"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1930
+   },
+   {
+    "race_id": "ottawa-fall-colours",
+    "label": "Ottawa Fall Colours",
+    "labelled_by": "reviewed label",
+    "name": "Ottawa Fall Colours Run",
+    "place": "Ottawa, ON",
+    "keys": [
+     "Ottawa, ON: Ottawa Fall Colours Run"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 21,
+    "verified_editions": 9,
+    "counted_editions": 0,
+    "rows": 1900
+   },
+   {
+    "race_id": "course-des-pompiers-de-laval",
+    "label": "Course des pompiers de Laval",
+    "labelled_by": "name",
+    "name": "Course des pompiers de Laval",
+    "place": "Laval, QC",
+    "keys": [
+     "Laval, QC: Course des pompiers de Laval"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 5,
+    "verified_editions": 1,
+    "counted_editions": 0,
+    "rows": 1804
+   },
+   {
+    "race_id": "fleet-feet-rochester-half-marathon-5k-kids-1-2-mile",
+    "label": "Fleet Feet Rochester Half Marathon | 5K | Kids 1/2 Mile",
+    "labelled_by": "name",
+    "name": "Fleet Feet Rochester Half Marathon | 5K | Kids 1/2 Mile",
+    "place": "Rochester, NY",
+    "keys": [
+     "Rochester, NY: Fleet Feet Rochester Half Marathon | 5K | Kids 1/2 Mile"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title"
+    ],
+    "editions": 4,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1758
+   },
+   {
+    "race_id": "tacoma-city-marathon",
+    "label": "Tacoma City Marathon",
+    "labelled_by": "name",
+    "name": "Tacoma City Marathon",
+    "place": "Tacoma, WA",
+    "keys": [
+     "Tacoma, WA: Tacoma City Marathon",
+     "Tacoma, WA: Tacoma City Marathon / Half / Ghost / 10K / 5K / 1K"
+    ],
+    "joined_by": "reviewed join tacoma-city",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 4,
+    "verified_editions": 2,
+    "counted_editions": 0,
+    "rows": 1604
+   },
+   {
+    "race_id": "white-river-marathon",
+    "label": "White River Marathon",
+    "labelled_by": "name",
+    "name": "White River Marathon",
+    "place": "Cotter, AR",
+    "keys": [
+     "Mountain Home, AR: White River Marathon",
+     "Cotter, AR: White River Marathon/Half/5K",
+     "Cotter, AR: White River Marathon"
+    ],
+    "joined_by": "reviewed join white-river",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 10,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1524
+   },
+   {
+    "race_id": "the-st-lawrence-marathon",
+    "label": "The St. Lawrence Marathon",
+    "labelled_by": "name",
+    "name": "The St. Lawrence Marathon",
+    "place": "Cornwall, ON",
+    "keys": [
+     "Cornwall, ON: Run to endMS",
+     "Cornwall, ON: The St. Lawrence Marathon"
+    ],
+    "joined_by": "reviewed join cornwall",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 9,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1510
+   },
+   {
+    "race_id": "fall-prairie-fire-races",
+    "label": "Fall Prairie Fire Races",
+    "labelled_by": "name",
+    "name": "Fall Prairie Fire Races",
+    "place": "Wichita, KS",
+    "keys": [
+     "Wichita, KS: Prairie Fire Wichita Fall Races",
+     "Wichita, KS: Fall Prairie Fire Races"
+    ],
+    "joined_by": "reviewed join prairie-fire",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 4,
+    "verified_editions": 2,
+    "counted_editions": 0,
+    "rows": 1457
+   },
+   {
+    "race_id": "horse-capital",
+    "label": "Horse Capital",
+    "labelled_by": "reviewed label",
+    "name": "Horse Capital Marathon",
+    "place": "Lexington, KY",
+    "keys": [
+     "Lexington, KY: Horse Capital Marathon & Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 9,
+    "verified_editions": 4,
+    "counted_editions": 0,
+    "rows": 1456
+   },
+   {
+    "race_id": "go-st-louis-marathon-and-half-marathon",
+    "label": "Go! St. Louis Marathon and Half Marathon",
+    "labelled_by": "name",
+    "name": "Go! St. Louis Marathon and Half Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Go! St. Louis Marathon and Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title",
+     "platform_prefix"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1430
+   },
+   {
+    "race_id": "soldier",
+    "label": "Soldier",
+    "labelled_by": "reviewed label",
+    "name": "Soldier Marathon",
+    "place": "Columbus, GA",
+    "keys": [
+     "Columbus, GA: Soldier Marathon & Half Marathon",
+     "Columbus, GA: Soldier Marathon"
+    ],
+    "joined_by": "reviewed join soldier-marathon",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 3,
+    "verified_editions": 3,
+    "counted_editions": 0,
+    "rows": 1418
+   },
+   {
+    "race_id": "bozeman",
+    "label": "Bozeman",
+    "labelled_by": "reviewed label",
+    "name": "Bozeman Half Marathon & 10K",
+    "place": "Bozeman, MT",
+    "keys": [
+     "Bozeman, MT: Bozeman Half Marathon & 10K"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 8,
+    "verified_editions": 8,
+    "counted_editions": 0,
+    "rows": 1344
+   },
+   {
+    "race_id": "forssan-suvi-ilta",
+    "label": "Forssan Suvi-ilta",
+    "labelled_by": "name",
+    "name": "Forssan Suvi-ilta",
+    "place": "Finland",
+    "keys": [
+     "Forssan Suvi-ilta: Forssan Suvi-ilta",
+     "Finland: Forssan Suvi-ilta"
+    ],
+    "joined_by": "reviewed join forssan-suvi-ilta",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 4,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1234
+   },
+   {
+    "race_id": "maraton-veracruz-boca-del-rio",
+    "label": "Maratón Veracruz Boca del Río",
+    "labelled_by": "name",
+    "name": "Maratón Veracruz Boca del Río",
+    "place": "Boca del Río",
+    "keys": [
+     "Boca del Río: Maratón Veracruz Boca del Río",
+     "Boca del Río: Maratón y Medio Maratón Veracruz Boca del Río"
+    ],
+    "joined_by": "reviewed join veracruz-boca-del-rio",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1181
+   },
+   {
+    "race_id": "jackson-hole",
+    "label": "Jackson Hole",
+    "labelled_by": "reviewed label",
+    "name": "Jackson Hole Marathon",
+    "place": "Jackson, WY",
+    "keys": [
+     "Jackson, WY: Jackson Hole Marathon, Hole Half Marathon, Jackson Hole Quarter Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "mountain_or_trail_course",
+     "other_event_in_title"
+    ],
+    "editions": 5,
+    "verified_editions": 4,
+    "counted_editions": 0,
+    "rows": 1160
+   },
+   {
+    "race_id": "new-river",
+    "label": "New River",
+    "labelled_by": "reviewed label",
+    "name": "New River Marathon",
+    "place": "Todd, NC",
+    "keys": [
+     "Todd, NC: New River Marathon, Half Marathon & 5K"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 6,
+    "verified_editions": 6,
+    "counted_editions": 0,
+    "rows": 1158
+   },
+   {
+    "race_id": "ncr-marathon-half-marathon",
+    "label": "NCR Marathon & Half Marathon",
+    "labelled_by": "name",
+    "name": "NCR Marathon & Half Marathon",
+    "place": "Sparks Glencoe, MD",
+    "keys": [
+     "Sparks Glencoe, MD: NCR Marathon & Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 4,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1099
+   },
+   {
+    "race_id": "emerald-isle",
+    "label": "Emerald Isle",
+    "labelled_by": "reviewed label",
+    "name": "Emerald Isle Marathon",
+    "place": "Emerald Isle, NC",
+    "keys": [
+     "Emerald Isle, NC: Emerald Isle Marathon, Half Marathon and 5K"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 5,
+    "verified_editions": 3,
+    "counted_editions": 0,
+    "rows": 1064
+   },
+   {
+    "race_id": "quijote-maraton",
+    "label": "Quijote Maratón",
+    "labelled_by": "name",
+    "name": "Quijote Maratón",
+    "place": "Ciudad Real",
+    "keys": [
+     "Ciudad Real: Maraton, Media Maraton y 10K de Ciudad Real",
+     "Ciudad Real: XXVII MARATÓN - XII MEDIA MARATÓN - VIII DIEZ MIL CIUDAD REAL",
+     "Ciudad Real: XXVIII MARATÓN - XIII MEDIA MARATÓN - IX DIEZ MIL CIUDAD REAL",
+     "Ciudad Real: XXIX  QUIJOTE MARATÓN"
+    ],
+    "joined_by": "reviewed join ciudad-real",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 5,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1033
+   },
+   {
+    "race_id": "maui-marathon-half-marathon",
+    "label": "Maui Marathon & Half-Marathon",
+    "labelled_by": "name",
+    "name": "Maui Marathon & Half-Marathon",
+    "place": "Maui, HI",
+    "keys": [
+     "Maui, HI: Maui Marathon & Half-Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 3,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1016
+   },
+   {
+    "race_id": "the-army-marathon",
+    "label": "The Army Marathon",
+    "labelled_by": "name",
+    "name": "The Army Marathon",
+    "place": "Temple, TX",
+    "keys": [
+     "Killeen, TX: Army Marathon & Half",
+     "Temple, TX: The Army Marathon, Half Marathon & 5klicks"
+    ],
+    "joined_by": "reviewed join army",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1007
+   },
+   {
+    "race_id": "martha-s-vineyard-marathon-half",
+    "label": "Martha's Vineyard Marathon & Half",
+    "labelled_by": "name",
+    "name": "Martha's Vineyard Marathon & Half",
+    "place": "Oak Bluffs, MA",
+    "keys": [
+     "Oak Bluffs, MA: Martha's Vineyard Marathon & Half"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 3,
+    "verified_editions": 2,
+    "counted_editions": 0,
+    "rows": 991
+   },
+   {
+    "race_id": "khmer-empire-full-marathon",
+    "label": "Khmer Empire Full Marathon",
+    "labelled_by": "name",
+    "name": "Khmer Empire Full Marathon",
+    "place": "Siem Reap, Cambodia",
+    "keys": [
+     "Siem Reap, SI: Angkor Empire Full and Half Marathon",
+     "Siem Reap, Cambodia: Khmer Empire Full Marathon - POSTPONED"
+    ],
+    "joined_by": "reviewed join siem-reap-empire",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 978
+   },
+   {
+    "race_id": "cuc-phuong-jungle-paths",
+    "label": "Cuc Phuong Jungle Paths",
+    "labelled_by": "name",
+    "name": "Cuc Phuong Jungle Paths",
+    "place": "Cuc Phuong, Ni",
+    "keys": [
+     "Cuc Phuong, Ni: Cuc Phuong Jungle Paths"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 893
+   },
+   {
+    "race_id": "salt-lake-city-marathon-half-marathon",
+    "label": "Salt Lake City Marathon & Half Marathon",
+    "labelled_by": "name",
+    "name": "Salt Lake City Marathon & Half Marathon",
+    "place": null,
+    "keys": [
+     "XACT: Salt Lake City Marathon & Half Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title",
+     "platform_prefix"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 878
+   },
+   {
+    "race_id": "whitefish",
+    "label": "Whitefish",
+    "labelled_by": "reviewed label",
+    "name": "Whitefish Marathon",
+    "place": "Whitefish, MT",
+    "keys": [
+     "Whitefish, MT: Whitefish Marathon, Half Marathon & 5K Presented by Hammer Nutrition"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title"
+    ],
+    "editions": 9,
+    "verified_editions": 7,
+    "counted_editions": 0,
+    "rows": 821
+   },
+   {
+    "race_id": "grand-lake",
+    "label": "Grand Lake",
+    "labelled_by": "reviewed label",
+    "name": "Grand Lake Half Marathon 5k/Kid's Run",
+    "place": "Celina, OH",
+    "keys": [
+     "Celina, OH: Grand Lake Half Marathon 5k/Kid's Run"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 6,
+    "verified_editions": 4,
+    "counted_editions": 0,
+    "rows": 812
+   }
+  ],
+  "all_capitals_title_recased": [
+   "42k Maratón Ciudad De Guatemala",
+   "Aia-100 Gio Chinh Phuc Son-doong",
+   "Bmw Maraton Internacional Tangamanga",
+   "Christie Clinic Illinois Marathon",
+   "Endurance Race - Westport",
+   "Glass City Marathon",
+   "Iii Campofrio Maraton De Burgos",
+   "Long Island Marathon Festival",
+   "Mandiri Bintan Marathon",
+   "Marathon International de Rabat",
+   "Maraton Alpino Madrileño",
+   "Maratón Del Santo Grial",
+   "Maratón Internacional Elche-alicante",
+   "Maratón Internacional de Juárez",
+   "Maratón de Zaragoza",
+   "Mci Marathon Lough Derg Back2back 5th & 6th",
+   "Mci Marathon Lough Derg Back2back 6th Day2",
+   "Palm Beaches Marathon",
+   "Palma Marathon Mallorca",
+   "Querétaro Maratón",
+   "Quijote Maratón",
+   "Run Muk-savan Marathon",
+   "Run Your Buns Off Marathon @ Ridge Manor",
+   "Vietcombank Mekong Delta Cross Country Marathon"
+  ],
+  "html_entity_in_key": [
+   "Bismarck, ND: Kroll&#39;s Diner Bismarck Marathon",
+   "Clearwater, FL: Clearwater Running Festival Presented by BJ&#39;s Wholesale Club",
+   "Duluth, MN: Grandma&#39;s Marathon",
+   "Milwaukee, WI: Milwaukee&#39;s Lakefront Marathon"
+  ],
+  "non_latin_or_empty_name_slug": []
+ },
+ "flags": {
+  "virtual_in_title": [
+   {
+    "race_id": "mississauga",
+    "label": "Mississauga",
+    "labelled_by": "reviewed label",
+    "name": "Mississauga Marathon",
+    "place": "Mississauga, ON",
+    "keys": [
+     "Mississauga, ON: Mississauga Marathon - Virtual"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_title_misleads",
+     "virtual_in_title"
+    ],
+    "editions": 17,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 16929
+   }
+  ],
+  "cancelled_in_title": [
+   {
+    "race_id": "rimouski",
+    "label": "Rimouski",
+    "labelled_by": "reviewed label",
+    "name": "Marathon de Rimouski",
+    "place": "Rimouski, QC",
+    "keys": [
+     "Rimouski, QC: Marathon de Rimouski- Annulé",
+     "Rimouski, QC: Marathon Groupe Ouellet Bolduc de Rimouski"
+    ],
+    "joined_by": "reviewed join rimouski",
+    "flags": [
+     "cancelled_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 17,
+    "verified_editions": 9,
+    "counted_editions": 0,
+    "rows": 3725
+   },
+   {
+    "race_id": "the-county-marathon",
+    "label": "The County Marathon",
+    "labelled_by": "reviewed label",
+    "name": "The County Marathon",
+    "place": "Wellington, ON",
+    "keys": [
+     "Wellington, ON: The County Marathon- Cancelled"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "cancelled_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 11,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1767
+   },
+   {
+    "race_id": "kalamazoo-marathon",
+    "label": "Kalamazoo Marathon",
+    "labelled_by": "reviewed label",
+    "name": "Kalamazoo Marathon",
+    "place": "Kalamazoo, MI",
+    "keys": [
+     "Kalamazoo, MI: Borgess Run/Kalamazoo Marathon -Registration Closed May 3, race canceled – "
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "cancelled_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 1,
+    "counted_editions": 0,
+    "rows": 853
+   },
+   {
+    "race_id": "friendly-massey",
+    "label": "Friendly Massey",
+    "labelled_by": "reviewed label",
+    "name": "Friendly Massey Marathon",
+    "place": "MASSEY, On",
+    "keys": [
+     "MASSEY, On: Friendly Massey Marathon - Cancelled"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "cancelled_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 15,
+    "verified_editions": 9,
+    "counted_editions": 0,
+    "rows": 824
+   },
+   {
+    "race_id": "marathon-des-couleurs",
+    "label": "Marathon des couleurs",
+    "labelled_by": "name",
+    "name": "Marathon des couleurs",
+    "place": "Bécancour, QC",
+    "keys": [
+     "Bécancour, Qc: Demi-marathon des couleurs Promutuel",
+     "Bécancour, QC: Marathon des couleurs Promutuel - Annulé"
+    ],
+    "joined_by": "reviewed join becancour",
+    "flags": [
+     "cancelled_in_title"
+    ],
+    "editions": 5,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 508
+   },
+   {
+    "race_id": "the-non-cancelled-marathon",
+    "label": "The Non Cancelled Marathon",
+    "labelled_by": "name",
+    "name": "The Non Cancelled Marathon",
+    "place": "Oconomowoc, WI",
+    "keys": [
+     "Oconomowoc, WI: The Non Cancelled Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "cancelled_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 169
+   },
+   {
+    "race_id": "canadian-evening-marathon",
+    "label": "Canadian Evening Marathon",
+    "labelled_by": "reviewed label",
+    "name": "Canadian Evening Marathon",
+    "place": "Ottawa, ON",
+    "keys": [
+     "Ottawa, ON: Canadian Half Marathon 10Km and 5Km runs - Cancelled"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "cancelled_in_title",
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 4,
+    "verified_editions": 1,
+    "counted_editions": 0,
+    "rows": 151
+   }
+  ],
+  "platform_title_misleads": [
+   {
+    "race_id": "mississauga",
+    "label": "Mississauga",
+    "labelled_by": "reviewed label",
+    "name": "Mississauga Marathon",
+    "place": "Mississauga, ON",
+    "keys": [
+     "Mississauga, ON: Mississauga Marathon - Virtual"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "platform_title_misleads",
+     "virtual_in_title"
+    ],
+    "editions": 17,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 16929
+   },
+   {
+    "race_id": "rimouski",
+    "label": "Rimouski",
+    "labelled_by": "reviewed label",
+    "name": "Marathon de Rimouski",
+    "place": "Rimouski, QC",
+    "keys": [
+     "Rimouski, QC: Marathon de Rimouski- Annulé",
+     "Rimouski, QC: Marathon Groupe Ouellet Bolduc de Rimouski"
+    ],
+    "joined_by": "reviewed join rimouski",
+    "flags": [
+     "cancelled_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 17,
+    "verified_editions": 9,
+    "counted_editions": 0,
+    "rows": 3725
+   },
+   {
+    "race_id": "the-county-marathon",
+    "label": "The County Marathon",
+    "labelled_by": "reviewed label",
+    "name": "The County Marathon",
+    "place": "Wellington, ON",
+    "keys": [
+     "Wellington, ON: The County Marathon- Cancelled"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "cancelled_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 11,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1767
+   },
+   {
+    "race_id": "bozeman",
+    "label": "Bozeman",
+    "labelled_by": "reviewed label",
+    "name": "Bozeman Half Marathon & 10K",
+    "place": "Bozeman, MT",
+    "keys": [
+     "Bozeman, MT: Bozeman Half Marathon & 10K"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 8,
+    "verified_editions": 8,
+    "counted_editions": 0,
+    "rows": 1344
+   },
+   {
+    "race_id": "friendly-massey",
+    "label": "Friendly Massey",
+    "labelled_by": "reviewed label",
+    "name": "Friendly Massey Marathon",
+    "place": "MASSEY, On",
+    "keys": [
+     "MASSEY, On: Friendly Massey Marathon - Cancelled"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "cancelled_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 15,
+    "verified_editions": 9,
+    "counted_editions": 0,
+    "rows": 824
+   },
+   {
+    "race_id": "grand-lake",
+    "label": "Grand Lake",
+    "labelled_by": "reviewed label",
+    "name": "Grand Lake Half Marathon 5k/Kid's Run",
+    "place": "Celina, OH",
+    "keys": [
+     "Celina, OH: Grand Lake Half Marathon 5k/Kid's Run"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 6,
+    "verified_editions": 4,
+    "counted_editions": 0,
+    "rows": 812
+   },
+   {
+    "race_id": "physical-distancing-5k",
+    "label": "Physical Distancing 5K",
+    "labelled_by": "name",
+    "name": "Physical Distancing 5K",
+    "place": "Ottawa, QC",
+    "keys": [
+     "Ottawa, QC: Physical Distancing 5K"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 4,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 756
+   },
+   {
+    "race_id": "run-barbados-festival",
+    "label": "Run Barbados Festival",
+    "labelled_by": "name",
+    "name": "Run Barbados Festival",
+    "place": null,
+    "keys": [
+     "TBD, TBD: Run Barbados Festival"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "placeholder_place",
+     "platform_title_misleads"
+    ],
+    "editions": 9,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 733
+   },
+   {
+    "race_id": "antarctica",
+    "label": "Antarctica",
+    "labelled_by": "reviewed label",
+    "name": "Antarctica Marathon & Half Marathon - Voyage 2",
+    "place": "King George Island",
+    "keys": [
+     "King George Island, TBD: Antarctica Marathon & Half Marathon - Voyage 2"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title",
+     "placeholder_place",
+     "platform_title_misleads"
+    ],
+    "editions": 5,
+    "verified_editions": 3,
+    "counted_editions": 0,
+    "rows": 454
+   },
+   {
+    "race_id": "king-s-college",
+    "label": "King’s College",
+    "labelled_by": "reviewed label",
+    "name": "King’s College Half Marathon",
+    "place": "Nakhon Pathom, Thailand",
+    "keys": [
+     "Nakhon Pathom, Thailand: King’s College Half Marathon - POSTPONED"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 314
+   },
+   {
+    "race_id": "canadian-evening-marathon",
+    "label": "Canadian Evening Marathon",
+    "labelled_by": "reviewed label",
+    "name": "Canadian Evening Marathon",
+    "place": "Ottawa, ON",
+    "keys": [
+     "Ottawa, ON: Canadian Half Marathon 10Km and 5Km runs - Cancelled"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "cancelled_in_title",
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "platform_title_misleads"
+    ],
+    "editions": 4,
+    "verified_editions": 1,
+    "counted_editions": 0,
+    "rows": 151
+   }
+  ],
+  "mountain_or_trail_course": [
+   {
+    "race_id": "primiero-dolomiti-marathon",
+    "label": "Primiero Dolomiti Marathon",
+    "labelled_by": "name",
+    "name": "Primiero Dolomiti Marathon",
+    "place": "Fiera di Primiero",
+    "keys": [
+     "Fiera Di Primiero: Primiero Dolomiti Marathon",
+     "Fiera di Primiero: Primiero Dolomiti Marathon"
+    ],
+    "joined_by": "rule",
+    "flags": [
+     "mountain_or_trail_course",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 7,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 2297
+   },
+   {
+    "race_id": "blue-ridge",
+    "label": "Blue Ridge",
+    "labelled_by": "reviewed label",
+    "name": "Foot Levelers Blue Ridge Marathon",
+    "place": "Roanoke, VA",
+    "keys": [
+     "Roanoke, VA: Foot Levelers Blue Ridge Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "mountain_or_trail_course"
+    ],
+    "editions": 5,
+    "verified_editions": 5,
+    "counted_editions": 0,
+    "rows": 2296
+   },
+   {
+    "race_id": "jackson-hole",
+    "label": "Jackson Hole",
+    "labelled_by": "reviewed label",
+    "name": "Jackson Hole Marathon",
+    "place": "Jackson, WY",
+    "keys": [
+     "Jackson, WY: Jackson Hole Marathon, Hole Half Marathon, Jackson Hole Quarter Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "mountain_or_trail_course",
+     "other_event_in_title"
+    ],
+    "editions": 5,
+    "verified_editions": 4,
+    "counted_editions": 0,
+    "rows": 1160
+   }
+  ],
+  "trail_or_mountain_word_in_title": [
+   {
+    "race_id": "primiero-dolomiti-marathon",
+    "label": "Primiero Dolomiti Marathon",
+    "labelled_by": "name",
+    "name": "Primiero Dolomiti Marathon",
+    "place": "Fiera di Primiero",
+    "keys": [
+     "Fiera Di Primiero: Primiero Dolomiti Marathon",
+     "Fiera di Primiero: Primiero Dolomiti Marathon"
+    ],
+    "joined_by": "rule",
+    "flags": [
+     "mountain_or_trail_course",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 7,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 2297
+   },
+   {
+    "race_id": "mid-mountain-marathon",
+    "label": "Mid Mountain Marathon -",
+    "labelled_by": "name",
+    "name": "Mid Mountain Marathon -",
+    "place": "Park City, UT",
+    "keys": [
+     "Park City, UT: Mid Mountain Marathon -"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 5,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 1313
+   },
+   {
+    "race_id": "baden-mountain-international-marathon",
+    "label": "BaDen Mountain International Marathon",
+    "labelled_by": "name",
+    "name": "BaDen Mountain International Marathon",
+    "place": "Tây Ninh, Tâ",
+    "keys": [
+     "Tây Ninh, Tâ: BaDen Mountain International Marathon"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 708
+   },
+   {
+    "race_id": "skymarathon-sentiero-4-luglio",
+    "label": "SkyMarathon Sentiero 4 Luglio",
+    "labelled_by": "name",
+    "name": "SkyMarathon Sentiero 4 Luglio",
+    "place": "Corteno Golgi",
+    "keys": [
+     "Corteno Golgi: SkyMarathon Sentiero 4 Luglio"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 3,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 469
+   },
+   {
+    "race_id": "ultra-trail-phu-wiang",
+    "label": "Ultra Trail Phu Wiang",
+    "labelled_by": "name",
+    "name": "Ultra Trail Phu Wiang",
+    "place": "Khon Kaen",
+    "keys": [
+     "Khon Kaen, Khon Kaen: Ultra Trail Phu Wiang"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 396
+   },
+   {
+    "race_id": "ecomaratona-del-chianti-classico",
+    "label": "Ecomaratona Del Chianti Classico",
+    "labelled_by": "name",
+    "name": "Ecomaratona Del Chianti Classico",
+    "place": "Castelnuovo Berardenga",
+    "keys": [
+     "Castelnuovo Berardenga: Ecomaratona Del Chianti Classico"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 385
+   },
+   {
+    "race_id": "ultra-trail-harricana-du-canada",
+    "label": "Ultra-Trail Harricana du Canada",
+    "labelled_by": "name",
+    "name": "Ultra-Trail Harricana du Canada",
+    "place": "La Malbaie, QC",
+    "keys": [
+     "La Malbaie, QC: Ultra-Trail Harricana du Canada"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 326
+   },
+   {
+    "race_id": "hallow-s-eve-trail-race",
+    "label": "Hallow's Eve Trail Race",
+    "labelled_by": "name",
+    "name": "Hallow's Eve Trail Race",
+    "place": "North Vancouver, BC",
+    "keys": [
+     "North Vancouver, BC: Hallow's Eve Trail Race"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 8,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 318
+   },
+   {
+    "race_id": "maraton-alpino-madrileno",
+    "label": "Maraton Alpino Madrileño",
+    "labelled_by": "name",
+    "name": "Maraton Alpino Madrileño",
+    "place": "Cercedilla",
+    "keys": [
+     "Cercedilla: MARATON ALPINO MADRILEÑO"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 303
+   },
+   {
+    "race_id": "dong-ma-fai-trail-run",
+    "label": "Dong Ma Fai Trail Run",
+    "labelled_by": "name",
+    "name": "Dong Ma Fai Trail Run",
+    "place": "Nakhon Ratchasima, Thailand",
+    "keys": [
+     "Nakhon Ratchasima, Thailand: Dong Ma Fai Trail Run"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 238
+   },
+   {
+    "race_id": "cu-chi-city-trail",
+    "label": "Cu Chi City Trail",
+    "labelled_by": "name",
+    "name": "Cu Chi City Trail",
+    "place": "Ho Chi Minh City, Ho",
+    "keys": [
+     "Ho Chi Minh City, Ho: Cu Chi City Trail"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 212
+   },
+   {
+    "race_id": "ecomaratona-delle-aquile",
+    "label": "Ecomaratona delle Aquile",
+    "labelled_by": "name",
+    "name": "Ecomaratona delle Aquile",
+    "place": "Corniglio",
+    "keys": [
+     "Corniglio: Raidlight Ecomaratona delle Aquile",
+     "Corniglio: Ecomaratona delle Aquile"
+    ],
+    "joined_by": "reviewed join ecomaratona-delle-aquile",
+    "flags": [
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 182
+   },
+   {
+    "race_id": "trail-du-grand-duc",
+    "label": "Trail du Grand-duc",
+    "labelled_by": "name",
+    "name": "Trail du Grand-duc",
+    "place": "Stoneham-et-Tewkesbury, QC",
+    "keys": [
+     "Stoneham-et-Tewkesbury, QC: Trail du Grand-duc"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 150
+   },
+   {
+    "race_id": "north-face-endurance-challenge",
+    "label": "North Face Endurance Challenge",
+    "labelled_by": "name",
+    "name": "North Face Endurance Challenge",
+    "place": "Blue Mountain, ON",
+    "keys": [
+     "Blue Mountain Resort / Collingwood, ON: The North Face Endurance Challenge Ontario - Trail",
+     "Blue Mountain, ON: North Face Endurance Challenge"
+    ],
+    "joined_by": "reviewed join north-face-ontario",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 2,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 113
+   },
+   {
+    "race_id": "samui-festival-marathon-trail",
+    "label": "Samui Festival Marathon & Trail",
+    "labelled_by": "name",
+    "name": "Samui Festival Marathon & Trail",
+    "place": "Samui, Thailand",
+    "keys": [
+     "Samui, Thailand: Samui Festival Marathon & Trail"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "other_event_in_title",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 99
+   },
+   {
+    "race_id": "ecomaratona-di-monte-sole",
+    "label": "Ecomaratona di Monte Sole",
+    "labelled_by": "name",
+    "name": "Ecomaratona di Monte Sole",
+    "place": "Rioveggio",
+    "keys": [
+     "Rioveggio: Ecomaratona di Monte Sole"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 96
+   },
+   {
+    "race_id": "ultra-trail-d-angkor",
+    "label": "Ultra-Trail d’Angkor",
+    "labelled_by": "name",
+    "name": "Ultra-Trail d’Angkor",
+    "place": "Siem Reap, Cambodia",
+    "keys": [
+     "Siem Reap, Cambodia: Ultra-Trail d’Angkor"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 87
+   },
+   {
+    "race_id": "ecomaratona-del-parco-del-delta-del-po",
+    "label": "Ecomaratona del Parco del Delta del Po",
+    "labelled_by": "name",
+    "name": "Ecomaratona del Parco del Delta del Po",
+    "place": "Milano Marittima",
+    "keys": [
+     "Milano Marittima: Ecomaratona del Parco del Delta del Po"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 72
+   },
+   {
+    "race_id": "vert-le-raid-quebec-mega-trail",
+    "label": "Vert le Raid - Québec Méga Trail",
+    "labelled_by": "name",
+    "name": "Vert le Raid - Québec Méga Trail",
+    "place": "Sainte-Anne-de-Beaupré, QC",
+    "keys": [
+     "Sainte-Anne-de-Beaupré, QC: Vert le Raid - Québec Méga Trail"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "no_marathon_word_in_title",
+     "other_event_in_title",
+     "trail_or_mountain_word_in_title"
+    ],
+    "editions": 1,
+    "verified_editions": 0,
+    "counted_editions": 0,
+    "rows": 40
+   }
+  ],
+  "title_names_a_hand_cycle_race": [
+   {
+    "race_id": "museum-of-aviation",
+    "label": "Museum of Aviation",
+    "labelled_by": "reviewed label",
+    "name": "Museum of Aviation Marathon",
+    "place": "Warner Robins, GA",
+    "keys": [
+     "Warner Robins, GA: Museum of Aviation Marathon, Half Marathon & 5K",
+     "Warner Robins, GA: Museum of Aviation Marathon, Half Marathon & 5K and Hand Cycle Race"
+    ],
+    "joined_by": "reviewed join museum-of-aviation",
+    "flags": [
+     "other_event_in_title",
+     "title_names_a_hand_cycle_race"
+    ],
+    "editions": 8,
+    "verified_editions": 5,
+    "counted_editions": 0,
+    "rows": 589
+   }
+  ],
+  "several_race_names": [
+   {
+    "race_id": "warsaw",
+    "label": "Warsaw",
+    "labelled_by": "plain key",
+    "name": "PZU Warsaw Marathon",
+    "place": "Warsaw",
+    "keys": [
+     "Warsaw"
+    ],
+    "joined_by": "single key",
+    "flags": [
+     "several_race_names"
+    ],
+    "editions": 12,
+    "verified_editions": 11,
+    "counted_editions": 11,
+    "rows": 68723
+   }
+  ]
+ },
+ "not_joined_candidates": {
+  "rule": "pairs of races the registry keeps apart that have no year in common, at least five recorded names in both (names of two words or more, found in 40 races at most) that make a tenth of the smaller side’s, and a word of four letters or more in common in the places and titles of their keys (GENERIC in directory.py lists the words that do not count: kinds of event, sponsors, parts of many places); shared names alone prove nothing (a small race shares runners with the big race nearby), so each was read, and its reason is in races-left-apart.json",
+  "reviewed": "2026-12-25",
+  "reasons_sha256": "5f249e80199122c5b9f12bfeafc21ef597fdd0df8cb93ce938c5285311cf2e45",
+  "pairs": [
+   {
+    "races": [
+     "techcombank-hanoi-international-marathon",
+     "vnexpress-marathon-hanoi-midnight"
+    ],
+    "names": [
+     "Techcombank Hanoi International Marathon",
+     "VnExpress Marathon Hanoi Midnight"
+    ],
+    "places": [
+     "Hanoi, HA",
+     "Hanoi, HA"
+    ],
+    "years": [
+     "2024 to 2026",
+     "2022 to 2023"
+    ],
+    "words_in_both": [
+     "hanoi"
+    ],
+    "recorded_names": [
+     3882,
+     2836
+    ],
+    "recorded_names_in_both": 650,
+    "reasons": [
+     "Three marathons of Hanoi under three sponsors’ titles: VnExpress’s midnight race (2022 and 2023), Techcombank’s (2024 to 2026) and Viettel’s (2024, a year Techcombank’s has too). The same runners enter them, and no source read says that one follows another."
+    ]
+   },
+   {
+    "races": [
+     "viettel-marathon",
+     "vnexpress-marathon-hanoi-midnight"
+    ],
+    "names": [
+     "Viettel Marathon",
+     "VnExpress Marathon Hanoi Midnight"
+    ],
+    "places": [
+     "Hanoi",
+     "Hanoi, HA"
+    ],
+    "years": [
+     "2024 to 2024",
+     "2022 to 2023"
+    ],
+    "words_in_both": [
+     "hanoi"
+    ],
+    "recorded_names": [
+     1155,
+     2836
+    ],
+    "recorded_names_in_both": 363,
+    "reasons": [
+     "Three marathons of Hanoi under three sponsors’ titles: VnExpress’s midnight race (2022 and 2023), Techcombank’s (2024 to 2026) and Viettel’s (2024, a year Techcombank’s has too). The same runners enter them, and no source read says that one follows another."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-waterfront-marathon-vi-round-ll",
+     "cork-city-marathon"
+    ],
+    "names": [
+     "Clonakilty Waterfront Marathon VI, Round ll",
+     "Cork City Marathon"
+    ],
+    "places": [
+     "Clonakilty, Co. Cork",
+     "Cork"
+    ],
+    "years": [
+     "2016 to 2016",
+     "2013 to 2022"
+    ],
+    "words_in_both": [
+     "cork"
+    ],
+    "recorded_names": [
+     326,
+     5003
+    ],
+    "recorded_names_in_both": 125,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "dingle-marathon",
+     "tralee-marathon"
+    ],
+    "names": [
+     "Dingle Marathon",
+     "Tralee Marathon"
+    ],
+    "places": [
+     "Dingle, Kerry",
+     "Tralee, Kerry"
+    ],
+    "years": [
+     "2013 to 2026",
+     "2017 to 2019"
+    ],
+    "words_in_both": [
+     "kerry"
+    ],
+    "recorded_names": [
+     3523,
+     380
+    ],
+    "recorded_names_in_both": 106,
+    "reasons": [
+     "Races of County Kerry in different towns, and in Tralee a race of 2025 (28 results) under another title than the marathon of 2017 to 2019."
+    ]
+   },
+   {
+    "races": [
+     "bangkok",
+     "king-s-college"
+    ],
+    "names": [
+     "Bangkok Marathon",
+     "King’s College Half Marathon"
+    ],
+    "places": [
+     "Krung Thep Maha Nakhon, Kr",
+     "Nakhon Pathom, Thailand"
+    ],
+    "years": [
+     "2003 to 2017",
+     "2018 to 2018"
+    ],
+    "words_in_both": [
+     "nakhon"
+    ],
+    "recorded_names": [
+     16795,
+     314
+    ],
+    "recorded_names_in_both": 69,
+    "reasons": [
+     "Different towns: Nakhon, the word their places share, means city."
+    ]
+   },
+   {
+    "races": [
+     "cu-chi-city-trail",
+     "techcombank-ho-chi-minh-city-international-marathon"
+    ],
+    "names": [
+     "Cu Chi City Trail",
+     "Techcombank Ho Chi Minh City International Marathon"
+    ],
+    "places": [
+     "Ho Chi Minh City, Ho",
+     "Ho Chi Minh City, Ho"
+    ],
+    "years": [
+     "2023 to 2023",
+     "2024 to 2025"
+    ],
+    "words_in_both": [
+     "minh"
+    ],
+    "recorded_names": [
+     210,
+     5221
+    ],
+    "recorded_names_in_both": 65,
+    "reasons": [
+     "Races of different titles and sponsors whose results state Ho Chi Minh City as the place."
+    ]
+   },
+   {
+    "races": [
+     "maratona-citta-di-ragusa",
+     "marsala-marathon-citta-garibaldina"
+    ],
+    "names": [
+     "Maratona Città di Ragusa",
+     "Marsala Marathon - Citta' Garibaldina"
+    ],
+    "places": [
+     "Ragusa",
+     "Marsala"
+    ],
+    "years": [
+     "2014 to 2020",
+     "2025 to 2026"
+    ],
+    "words_in_both": [
+     "citta"
+    ],
+    "recorded_names": [
+     805,
+     405
+    ],
+    "recorded_names_in_both": 62,
+    "reasons": [
+     "Different cities; the word their titles share means city."
+    ]
+   },
+   {
+    "races": [
+     "mec-ottawa-road-race-2",
+     "ottawa"
+    ],
+    "names": [
+     "MEC Ottawa Road Race #2",
+     "Ottawa Marathon"
+    ],
+    "places": [
+     "Chelsea, QC",
+     "Ottawa, ON"
+    ],
+    "years": [
+     "2017 to 2018",
+     "2000 to 2026"
+    ],
+    "words_in_both": [
+     "ottawa"
+    ],
+    "recorded_names": [
+     114,
+     38909
+    ],
+    "recorded_names_in_both": 58,
+    "reasons": [
+     "A shop’s road race in Chelsea, across the river, beside Ottawa’s marathon."
+    ]
+   },
+   {
+    "races": [
+     "cork-city-marathon",
+     "mci-blackrock"
+    ],
+    "names": [
+     "Cork City Marathon",
+     "MCI Blackrock"
+    ],
+    "places": [
+     "Cork",
+     "Blackrock, Co. Cork"
+    ],
+    "years": [
+     "2013 to 2022",
+     "2019 to 2020"
+    ],
+    "words_in_both": [
+     "cork"
+    ],
+    "recorded_names": [
+     5003,
+     84
+    ],
+    "recorded_names_in_both": 44,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "vnexpress-marathon-da-nang-midnight",
+     "vnexpress-marathon-hanoi-midnight"
+    ],
+    "names": [
+     "VnExpress Marathon Da Nang Midnight",
+     "VnExpress Marathon Hanoi Midnight"
+    ],
+    "places": [
+     "Da Nang, Bì",
+     "Hanoi, HA"
+    ],
+    "years": [
+     "2024 to 2024",
+     "2022 to 2023"
+    ],
+    "words_in_both": [
+     "midnight",
+     "vnexpress"
+    ],
+    "recorded_names": [
+     101,
+     2836
+    ],
+    "recorded_names_in_both": 39,
+    "reasons": [
+     "One organizer’s marathons in different cities."
+    ]
+   },
+   {
+    "races": [
+     "bangkok-airways-lanna-marathon",
+     "muang-thai-chiang-mai-marathon"
+    ],
+    "names": [
+     "Bangkok Airways Lanna Marathon",
+     "Muang Thai Chiang Mai Marathon"
+    ],
+    "places": [
+     "Chiang Mai, Thailand",
+     "จ.เชียงใหม่, จ."
+    ],
+    "years": [
+     "2017 to 2017",
+     "2019 to 2021"
+    ],
+    "words_in_both": [
+     "chiang"
+    ],
+    "recorded_names": [
+     319,
+     2470
+    ],
+    "recorded_names_in_both": 37,
+    "reasons": [
+     "Two cities, Chiang Mai and Chiang Rai. Chiang Rai’s two races both have results in 2017; Chiang Mai’s two have titles and sponsors of their own, and no source read says that one follows the other."
+    ]
+   },
+   {
+    "races": [
+     "vnexpress-marathon-da-nang-midnight",
+     "vnexpress-marathon-quy-nhon"
+    ],
+    "names": [
+     "VnExpress Marathon Da Nang Midnight",
+     "Vnexpress Marathon Quy Nhon"
+    ],
+    "places": [
+     "Da Nang, Bì",
+     "Quy Nhon, Bì"
+    ],
+    "years": [
+     "2024 to 2024",
+     "2019 to 2023"
+    ],
+    "words_in_both": [
+     "vnexpress"
+    ],
+    "recorded_names": [
+     101,
+     2498
+    ],
+    "recorded_names_in_both": 36,
+    "reasons": [
+     "One organizer’s marathons in different cities."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-waterfront-marathon-vi-round-ll",
+     "mci-blackrock"
+    ],
+    "names": [
+     "Clonakilty Waterfront Marathon VI, Round ll",
+     "MCI Blackrock"
+    ],
+    "places": [
+     "Clonakilty, Co. Cork",
+     "Blackrock, Co. Cork"
+    ],
+    "years": [
+     "2016 to 2016",
+     "2019 to 2020"
+    ],
+    "words_in_both": [
+     "cork"
+    ],
+    "recorded_names": [
+     326,
+     84
+    ],
+    "recorded_names_in_both": 35,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-back2back-marathons-day-1",
+     "clonakilty-waterfront-marathon-vi-round-ll"
+    ],
+    "names": [
+     "Clonakilty Back2Back Marathons Day 1",
+     "Clonakilty Waterfront Marathon VI, Round ll"
+    ],
+    "places": [
+     "Clonakilty Back2Back Marathons Day 1",
+     "Clonakilty, Co. Cork"
+    ],
+    "years": [
+     "2014 to 2014",
+     "2016 to 2016"
+    ],
+    "words_in_both": [
+     "clonakilty"
+    ],
+    "recorded_names": [
+     178,
+     326
+    ],
+    "recorded_names_in_both": 34,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "vnexpress-marathon-da-nang-midnight",
+     "vnexpress-marathon-hai-phong"
+    ],
+    "names": [
+     "VnExpress Marathon Da Nang Midnight",
+     "VnExpress Marathon Hai Phong"
+    ],
+    "places": [
+     "Da Nang, Bì",
+     "Haiphong, Ha"
+    ],
+    "years": [
+     "2024 to 2024",
+     "2023 to 2023"
+    ],
+    "words_in_both": [
+     "vnexpress"
+    ],
+    "recorded_names": [
+     101,
+     1784
+    ],
+    "recorded_names_in_both": 33,
+    "reasons": [
+     "One organizer’s marathons in different cities."
+    ]
+   },
+   {
+    "races": [
+     "vnexpress-marathon-da-nang-midnight",
+     "vnexpress-marathon-halong"
+    ],
+    "names": [
+     "VnExpress Marathon Da Nang Midnight",
+     "VnExpress Marathon Halong"
+    ],
+    "places": [
+     "Da Nang, Bì",
+     "Hạ Long, Qu"
+    ],
+    "years": [
+     "2024 to 2024",
+     "2022 to 2023"
+    ],
+    "words_in_both": [
+     "vnexpress"
+    ],
+    "recorded_names": [
+     101,
+     2222
+    ],
+    "recorded_names_in_both": 33,
+    "reasons": [
+     "One organizer’s marathons in different cities."
+    ]
+   },
+   {
+    "races": [
+     "vnexpress-marathon-da-nang-midnight",
+     "vnexpress-marathon-marvelous-nha-trang"
+    ],
+    "names": [
+     "VnExpress Marathon Da Nang Midnight",
+     "VnExpress Marathon Marvelous Nha Trang"
+    ],
+    "places": [
+     "Da Nang, Bì",
+     "Nha Trang, Kh"
+    ],
+    "years": [
+     "2024 to 2024",
+     "2022 to 2023"
+    ],
+    "words_in_both": [
+     "vnexpress"
+    ],
+    "recorded_names": [
+     101,
+     1899
+    ],
+    "recorded_names_in_both": 33,
+    "reasons": [
+     "One organizer’s marathons in different cities."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-back2back-marathons-day-2",
+     "clonakilty-waterfront-marathon-vi-round-ll"
+    ],
+    "names": [
+     "Clonakilty Back2Back Marathons Day 2",
+     "Clonakilty Waterfront Marathon VI, Round ll"
+    ],
+    "places": [
+     "Clonakilty Back2Back Marathons Day 2",
+     "Clonakilty, Co. Cork"
+    ],
+    "years": [
+     "2014 to 2014",
+     "2016 to 2016"
+    ],
+    "words_in_both": [
+     "clonakilty"
+    ],
+    "recorded_names": [
+     160,
+     326
+    ],
+    "recorded_names_in_both": 30,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "bangkok",
+     "dong-ma-fai-trail-run"
+    ],
+    "names": [
+     "Bangkok Marathon",
+     "Dong Ma Fai Trail Run"
+    ],
+    "places": [
+     "Krung Thep Maha Nakhon, Kr",
+     "Nakhon Ratchasima, Thailand"
+    ],
+    "years": [
+     "2003 to 2017",
+     "2018 to 2018"
+    ],
+    "words_in_both": [
+     "nakhon"
+    ],
+    "recorded_names": [
+     16795,
+     238
+    ],
+    "recorded_names_in_both": 26,
+    "reasons": [
+     "Different towns: Nakhon, the word their places share, means city."
+    ]
+   },
+   {
+    "races": [
+     "bressie-marathon-mind",
+     "mci-fore"
+    ],
+    "names": [
+     "Bressie Marathon Mind",
+     "MCI Fore"
+    ],
+    "places": [
+     "Mullingar Co Westmeath",
+     "Fore"
+    ],
+    "years": [
+     "2021 to 2021",
+     "2019 to 2023"
+    ],
+    "words_in_both": [
+     "westmeath"
+    ],
+    "recorded_names": [
+     482,
+     135
+    ],
+    "recorded_names_in_both": 23,
+    "reasons": [
+     "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+    ]
+   },
+   {
+    "races": [
+     "glenbeigh-glencar-marathon-run",
+     "tralee-marathon"
+    ],
+    "names": [
+     "Glenbeigh Glencar Marathon Run",
+     "Tralee Marathon"
+    ],
+    "places": [
+     "Co Kerry",
+     "Tralee, Kerry"
+    ],
+    "years": [
+     "2023 to 2026",
+     "2017 to 2019"
+    ],
+    "words_in_both": [
+     "kerry"
+    ],
+    "recorded_names": [
+     120,
+     380
+    ],
+    "recorded_names_in_both": 23,
+    "reasons": [
+     "Races of County Kerry in different towns, and in Tralee a race of 2025 (28 results) under another title than the marathon of 2017 to 2019."
+    ]
+   },
+   {
+    "races": [
+     "h-e-r-o-day-1",
+     "mci-lilliput"
+    ],
+    "names": [
+     "H.E.R.O Day 1",
+     "MCI Lilliput"
+    ],
+    "places": [
+     "Lilliput",
+     "Lilliput"
+    ],
+    "years": [
+     "2021 to 2021",
+     "2020 to 2022"
+    ],
+    "words_in_both": [
+     "lilliput"
+    ],
+    "recorded_names": [
+     71,
+     86
+    ],
+    "recorded_names_in_both": 23,
+    "reasons": [
+     "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+    ]
+   },
+   {
+    "races": [
+     "h-e-r-o-day-1",
+     "lilliput-freedom-run-day-1-marathon-half"
+    ],
+    "names": [
+     "H.E.R.O Day 1",
+     "Lilliput Freedom Run Day 1 Marathon & Half"
+    ],
+    "places": [
+     "Lilliput",
+     "Lilliput, Westmeath"
+    ],
+    "years": [
+     "2021 to 2021",
+     "2020 to 2020"
+    ],
+    "words_in_both": [
+     "lilliput"
+    ],
+    "recorded_names": [
+     71,
+     63
+    ],
+    "recorded_names_in_both": 20,
+    "reasons": [
+     "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+    ]
+   },
+   {
+    "races": [
+     "h-e-r-o-day-1",
+     "the-last-of-the-summer-runs-marathon-and-half-marathon"
+    ],
+    "names": [
+     "H.E.R.O Day 1",
+     "The Last of the Summer Runs Marathon and Half Marathon"
+    ],
+    "places": [
+     "Lilliput",
+     "Lilliput"
+    ],
+    "years": [
+     "2021 to 2021",
+     "2020 to 2020"
+    ],
+    "words_in_both": [
+     "lilliput"
+    ],
+    "recorded_names": [
+     71,
+     53
+    ],
+    "recorded_names_in_both": 19,
+    "reasons": [
+     "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-waterfront-directors-run",
+     "cork-city-marathon"
+    ],
+    "names": [
+     "Clonakilty Waterfront Directors Run",
+     "Cork City Marathon"
+    ],
+    "places": [
+     "Clonakilty, Co. Cork",
+     "Cork"
+    ],
+    "years": [
+     "2016 to 2016",
+     "2013 to 2022"
+    ],
+    "words_in_both": [
+     "cork"
+    ],
+    "recorded_names": [
+     48,
+     5003
+    ],
+    "recorded_names_in_both": 18,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "bressie-marathon-mind",
+     "mci-lilliput"
+    ],
+    "names": [
+     "Bressie Marathon Mind",
+     "MCI Lilliput"
+    ],
+    "places": [
+     "Mullingar Co Westmeath",
+     "Lilliput"
+    ],
+    "years": [
+     "2021 to 2021",
+     "2020 to 2022"
+    ],
+    "words_in_both": [
+     "mullingar"
+    ],
+    "recorded_names": [
+     482,
+     86
+    ],
+    "recorded_names_in_both": 17,
+    "reasons": [
+     "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-directors-run",
+     "mci-blackrock"
+    ],
+    "names": [
+     "Clonakilty Directors run",
+     "MCI Blackrock"
+    ],
+    "places": [
+     "Clonakilty, West Cork",
+     "Blackrock, Co. Cork"
+    ],
+    "years": [
+     "2014 to 2018",
+     "2019 to 2020"
+    ],
+    "words_in_both": [
+     "cork"
+    ],
+    "recorded_names": [
+     145,
+     84
+    ],
+    "recorded_names_in_both": 17,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "h-e-r-o-day-1",
+     "run-for-toby"
+    ],
+    "names": [
+     "H.E.R.O Day 1",
+     "Run For Toby"
+    ],
+    "places": [
+     "Lilliput",
+     "Lilliput"
+    ],
+    "years": [
+     "2021 to 2021",
+     "2020 to 2020"
+    ],
+    "words_in_both": [
+     "lilliput"
+    ],
+    "recorded_names": [
+     71,
+     43
+    ],
+    "recorded_names_in_both": 17,
+    "reasons": [
+     "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-back2back-marathons-day-1",
+     "mci-marathon-lough-derg-back2back-5th-6th"
+    ],
+    "names": [
+     "Clonakilty Back2Back Marathons Day 1",
+     "Mci Marathon Lough Derg Back2back 5th & 6th"
+    ],
+    "places": [
+     "Clonakilty Back2Back Marathons Day 1",
+     "MCI MARATHON LOUGH DERG BACK2BACK 5TH & 6TH"
+    ],
+    "years": [
+     "2014 to 2014",
+     "2016 to 2016"
+    ],
+    "words_in_both": [
+     "back2back"
+    ],
+    "recorded_names": [
+     178,
+     67
+    ],
+    "recorded_names_in_both": 15,
+    "reasons": [
+     "Back-to-back is a format, a marathon on each of two days, and the two places are different."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-back2back-marathons-day-2",
+     "mci-marathon-lough-derg-back2back-5th-6th"
+    ],
+    "names": [
+     "Clonakilty Back2Back Marathons Day 2",
+     "Mci Marathon Lough Derg Back2back 5th & 6th"
+    ],
+    "places": [
+     "Clonakilty Back2Back Marathons Day 2",
+     "MCI MARATHON LOUGH DERG BACK2BACK 5TH & 6TH"
+    ],
+    "years": [
+     "2014 to 2014",
+     "2016 to 2016"
+    ],
+    "words_in_both": [
+     "back2back"
+    ],
+    "recorded_names": [
+     160,
+     67
+    ],
+    "recorded_names_in_both": 15,
+    "reasons": [
+     "Back-to-back is a format, a marathon on each of two days, and the two places are different."
+    ]
+   },
+   {
+    "races": [
+     "mci-bracknagh-day-1",
+     "mci-rhode"
+    ],
+    "names": [
+     "MCI Bracknagh Day 1",
+     "MCI Rhode"
+    ],
+    "places": [
+     "Bracknagh",
+     "Rhode, Co. Offaly"
+    ],
+    "years": [
+     "2019 to 2026",
+     "2018 to 2018"
+    ],
+    "words_in_both": [
+     "offaly"
+    ],
+    "recorded_names": [
+     113,
+     53
+    ],
+    "recorded_names_in_both": 15,
+    "reasons": [
+     "Races of County Offaly in different villages. Bracknagh has a race of July 22, 2018, the day after the race at Rhode; one of January 29, 2022; and a back-to-back weekend in July (2019, 2022 and 2026) whose two days are two races. The title of the first two is the same, their time of the year is not, and nothing read says they are one race."
+    ]
+   },
+   {
+    "races": [
+     "bressie-marathon-mind",
+     "lilliput-freedom-run-day-1-marathon-half"
+    ],
+    "names": [
+     "Bressie Marathon Mind",
+     "Lilliput Freedom Run Day 1 Marathon & Half"
+    ],
+    "places": [
+     "Mullingar Co Westmeath",
+     "Lilliput, Westmeath"
+    ],
+    "years": [
+     "2021 to 2021",
+     "2020 to 2020"
+    ],
+    "words_in_both": [
+     "westmeath"
+    ],
+    "recorded_names": [
+     482,
+     63
+    ],
+    "recorded_names_in_both": 13,
+    "reasons": [
+     "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+    ]
+   },
+   {
+    "races": [
+     "mci-bracknagh-bracknagh-co-offaly",
+     "mci-bracknagh-day-1"
+    ],
+    "names": [
+     "MCI Bracknagh",
+     "MCI Bracknagh Day 1"
+    ],
+    "places": [
+     "Bracknagh, Co.Offaly",
+     "Bracknagh"
+    ],
+    "years": [
+     "2018 to 2018",
+     "2019 to 2026"
+    ],
+    "words_in_both": [
+     "bracknagh",
+     "offaly"
+    ],
+    "recorded_names": [
+     44,
+     113
+    ],
+    "recorded_names_in_both": 13,
+    "reasons": [
+     "Races of County Offaly in different villages. Bracknagh has a race of July 22, 2018, the day after the race at Rhode; one of January 29, 2022; and a back-to-back weekend in July (2019, 2022 and 2026) whose two days are two races. The title of the first two is the same, their time of the year is not, and nothing read says they are one race."
+    ]
+   },
+   {
+    "races": [
+     "quang-binh-discovery-marathon",
+     "quang-tri-amazing-marathon"
+    ],
+    "names": [
+     "Quang Binh Discovery Marathon",
+     "Quang Tri Amazing Marathon"
+    ],
+    "places": [
+     "Quang Binh, Viet Nam",
+     "Quang Tri, Qu"
+    ],
+    "years": [
+     "2022 to 2022",
+     "2024 to 2026"
+    ],
+    "words_in_both": [
+     "quang"
+    ],
+    "recorded_names": [
+     46,
+     557
+    ],
+    "recorded_names_in_both": 13,
+    "reasons": [
+     "Different provinces of Viet Nam; the titles share a word."
+    ]
+   },
+   {
+    "races": [
+     "austin",
+     "double-decker-marathon"
+    ],
+    "names": [
+     "Austin Marathon",
+     "Double Decker Marathon"
+    ],
+    "places": [
+     "Austin",
+     "Austin, TX"
+    ],
+    "years": [
+     "2009 to 2024",
+     "2008 to 2008"
+    ],
+    "words_in_both": [
+     "austin"
+    ],
+    "recorded_names": [
+     22822,
+     18
+    ],
+    "recorded_names_in_both": 12,
+    "reasons": [
+     "A race of 2008 with 18 results beside the city’s marathon."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-waterfront-marathon",
+     "keith-whyte-waterfront-marathon-directors-run"
+    ],
+    "names": [
+     "Clonakilty Waterfront Marathon",
+     "Keith Whyte Waterfront Marathon Directors Run"
+    ],
+    "places": [
+     "Clonakilty, West Cork",
+     "Corkmacsherry, West Cork"
+    ],
+    "years": [
+     "2013 to 2023",
+     "2015 to 2015"
+    ],
+    "words_in_both": [
+     "cork",
+     "waterfront"
+    ],
+    "recorded_names": [
+     2393,
+     24
+    ],
+    "recorded_names_in_both": 12,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "paul-brunnock-memorial-run",
+     "waterford-viking-marathon"
+    ],
+    "names": [
+     "\"Paul Brunnock\" Memorial Run",
+     "Waterford Viking Marathon"
+    ],
+    "places": [
+     "Waterford",
+     "Waterford"
+    ],
+    "years": [
+     "2023 to 2023",
+     "2013 to 2022"
+    ],
+    "words_in_both": [
+     "waterford"
+    ],
+    "recorded_names": [
+     28,
+     2048
+    ],
+    "recorded_names_in_both": 12,
+    "reasons": [
+     "Two titles in Waterford: a memorial run of 2023 with 28 results, and the city’s marathon."
+    ]
+   },
+   {
+    "races": [
+     "mci-bracknagh-bracknagh",
+     "mci-bracknagh-day-2"
+    ],
+    "names": [
+     "MCI Bracknagh",
+     "MCI Bracknagh Day 2"
+    ],
+    "places": [
+     "Bracknagh",
+     "Bracknagh"
+    ],
+    "years": [
+     "2022 to 2022",
+     "2019 to 2026"
+    ],
+    "words_in_both": [
+     "bracknagh"
+    ],
+    "recorded_names": [
+     57,
+     48
+    ],
+    "recorded_names_in_both": 11,
+    "reasons": [
+     "Races of County Offaly in different villages. Bracknagh has a race of July 22, 2018, the day after the race at Rhode; one of January 29, 2022; and a back-to-back weekend in July (2019, 2022 and 2026) whose two days are two races. The title of the first two is the same, their time of the year is not, and nothing read says they are one race."
+    ]
+   },
+   {
+    "races": [
+     "mci-bracknagh-day-2",
+     "mci-rhode"
+    ],
+    "names": [
+     "MCI Bracknagh Day 2",
+     "MCI Rhode"
+    ],
+    "places": [
+     "Bracknagh",
+     "Rhode, Co. Offaly"
+    ],
+    "years": [
+     "2019 to 2026",
+     "2018 to 2018"
+    ],
+    "words_in_both": [
+     "offaly"
+    ],
+    "recorded_names": [
+     48,
+     53
+    ],
+    "recorded_names_in_both": 11,
+    "reasons": [
+     "Races of County Offaly in different villages. Bracknagh has a race of July 22, 2018, the day after the race at Rhode; one of January 29, 2022; and a back-to-back weekend in July (2019, 2022 and 2026) whose two days are two races. The title of the first two is the same, their time of the year is not, and nothing read says they are one race."
+    ]
+   },
+   {
+    "races": [
+     "h-e-r-o-day-2",
+     "mci-lilliput"
+    ],
+    "names": [
+     "H.E.R.O Day 2",
+     "MCI Lilliput"
+    ],
+    "places": [
+     "Lilliput",
+     "Lilliput"
+    ],
+    "years": [
+     "2021 to 2021",
+     "2020 to 2022"
+    ],
+    "words_in_both": [
+     "lilliput"
+    ],
+    "recorded_names": [
+     42,
+     86
+    ],
+    "recorded_names_in_both": 10,
+    "reasons": [
+     "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+    ]
+   },
+   {
+    "races": [
+     "maratona-e-maratonina-di-colico",
+     "south-valtellina-marathon-e-half-marathon"
+    ],
+    "names": [
+     "Maratona e Maratonina di Colico",
+     "South Valtellina Marathon e Half Marathon"
+    ],
+    "places": [
+     "Colico",
+     "Colico"
+    ],
+    "years": [
+     "2012 to 2012",
+     "2013 to 2013"
+    ],
+    "words_in_both": [
+     "colico"
+    ],
+    "recorded_names": [
+     95,
+     52
+    ],
+    "recorded_names_in_both": 10,
+    "reasons": [
+     "Two titles in Colico, on March 11, 2012 and March 3, 2013, with 10 names in both. They may be one race; two searches found no page that says so, so they stay apart until one does."
+    ]
+   },
+   {
+    "races": [
+     "anchorage-mayor-s-marathon-half-marathon",
+     "the-anchored-marathon"
+    ],
+    "names": [
+     "Anchorage Mayor's Marathon & Half Marathon",
+     "The Anchored Marathon"
+    ],
+    "places": [
+     "Anchorage, AK",
+     "Anchorage, AK"
+    ],
+    "years": [
+     "2021 to 2026",
+     "2020 to 2020"
+    ],
+    "words_in_both": [
+     "anchorage"
+    ],
+    "recorded_names": [
+     3318,
+     47
+    ],
+    "recorded_names_in_both": 9,
+    "reasons": [
+     "A race of 2020 with 47 results under a title of its own; the Mayor’s Marathon has results from 2021. No source read says that one stood in for the other."
+    ]
+   },
+   {
+    "races": [
+     "mci-bracknagh-bracknagh-co-offaly",
+     "mci-bracknagh-day-2"
+    ],
+    "names": [
+     "MCI Bracknagh",
+     "MCI Bracknagh Day 2"
+    ],
+    "places": [
+     "Bracknagh, Co.Offaly",
+     "Bracknagh"
+    ],
+    "years": [
+     "2018 to 2018",
+     "2019 to 2026"
+    ],
+    "words_in_both": [
+     "bracknagh",
+     "offaly"
+    ],
+    "recorded_names": [
+     44,
+     48
+    ],
+    "recorded_names_in_both": 9,
+    "reasons": [
+     "Races of County Offaly in different villages. Bracknagh has a race of July 22, 2018, the day after the race at Rhode; one of January 29, 2022; and a back-to-back weekend in July (2019, 2022 and 2026) whose two days are two races. The title of the first two is the same, their time of the year is not, and nothing read says they are one race."
+    ]
+   },
+   {
+    "races": [
+     "mci-bracknagh-bracknagh-co-offaly",
+     "mci-geashill"
+    ],
+    "names": [
+     "MCI Bracknagh",
+     "MCI Geashill"
+    ],
+    "places": [
+     "Bracknagh, Co.Offaly",
+     "Geashill, Co. Offaly"
+    ],
+    "years": [
+     "2018 to 2018",
+     "2019 to 2019"
+    ],
+    "words_in_both": [
+     "offaly"
+    ],
+    "recorded_names": [
+     44,
+     38
+    ],
+    "recorded_names_in_both": 9,
+    "reasons": [
+     "Races of County Offaly in different villages. Bracknagh has a race of July 22, 2018, the day after the race at Rhode; one of January 29, 2022; and a back-to-back weekend in July (2019, 2022 and 2026) whose two days are two races. The title of the first two is the same, their time of the year is not, and nothing read says they are one race."
+    ]
+   },
+   {
+    "races": [
+     "mci-geashill",
+     "mci-rhode"
+    ],
+    "names": [
+     "MCI Geashill",
+     "MCI Rhode"
+    ],
+    "places": [
+     "Geashill, Co. Offaly",
+     "Rhode, Co. Offaly"
+    ],
+    "years": [
+     "2019 to 2019",
+     "2018 to 2018"
+    ],
+    "words_in_both": [
+     "offaly"
+    ],
+    "recorded_names": [
+     38,
+     53
+    ],
+    "recorded_names_in_both": 9,
+    "reasons": [
+     "Races of County Offaly in different villages. Bracknagh has a race of July 22, 2018, the day after the race at Rhode; one of January 29, 2022; and a back-to-back weekend in July (2019, 2022 and 2026) whose two days are two races. The title of the first two is the same, their time of the year is not, and nothing read says they are one race."
+    ]
+   },
+   {
+    "races": [
+     "course-mec-grand-montreal-route-2-marathon-de-chambly",
+     "course-mec-longueuil-5"
+    ],
+    "names": [
+     "Course MEC Grand Montreal Route #2 - Marathon de Chambly",
+     "Course MEC Longueuil #5"
+    ],
+    "places": [
+     "Chambly, QC",
+     "Longueuil, QC"
+    ],
+    "years": [
+     "2017 to 2019",
+     "2015 to 2016"
+    ],
+    "words_in_both": [
+     "course"
+    ],
+    "recorded_names": [
+     411,
+     80
+    ],
+    "recorded_names_in_both": 8,
+    "reasons": [
+     "One organizer’s races in different towns, Chambly and Longueuil."
+    ]
+   },
+   {
+    "races": [
+     "mci-marathon-day1-ul",
+     "ul-24-hour"
+    ],
+    "names": [
+     "MCI Marathon Day1 UL",
+     "UL 24 Hour"
+    ],
+    "places": [
+     "Limerick",
+     "Limerick"
+    ],
+    "years": [
+     "2022 to 2022",
+     "2019 to 2019"
+    ],
+    "words_in_both": [
+     "limerick"
+    ],
+    "recorded_names": [
+     31,
+     59
+    ],
+    "recorded_names_in_both": 8,
+    "reasons": [
+     "Limerick: the two days of one weekend, a race over 24 hours and a race in another place of the county."
+    ]
+   },
+   {
+    "races": [
+     "8-ore-e-maratona-dei-leoni",
+     "maratona-di-san-silvestro"
+    ],
+    "names": [
+     "8 Ore e Maratona dei Leoni",
+     "Maratona di San Silvestro"
+    ],
+    "places": [
+     "Calderara Di Reno",
+     "Calderara di Reno"
+    ],
+    "years": [
+     "2013 to 2013",
+     "2019 to 2019"
+    ],
+    "words_in_both": [
+     "calderara",
+     "reno"
+    ],
+    "recorded_names": [
+     31,
+     118
+    ],
+    "recorded_names_in_both": 7,
+    "reasons": [
+     "Two titles in Calderara di Reno: a race over eight hours with a marathon (2013) and one named after December 31 (2019)."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-waterfront-marathon-vi-round-ll",
+     "keith-whyte-waterfront-marathon-directors-run"
+    ],
+    "names": [
+     "Clonakilty Waterfront Marathon VI, Round ll",
+     "Keith Whyte Waterfront Marathon Directors Run"
+    ],
+    "places": [
+     "Clonakilty, Co. Cork",
+     "Corkmacsherry, West Cork"
+    ],
+    "years": [
+     "2016 to 2016",
+     "2015 to 2015"
+    ],
+    "words_in_both": [
+     "cork",
+     "waterfront"
+    ],
+    "recorded_names": [
+     326,
+     24
+    ],
+    "recorded_names_in_both": 7,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "h-e-r-o-day-2",
+     "run-for-toby"
+    ],
+    "names": [
+     "H.E.R.O Day 2",
+     "Run For Toby"
+    ],
+    "places": [
+     "Lilliput",
+     "Lilliput"
+    ],
+    "years": [
+     "2021 to 2021",
+     "2020 to 2020"
+    ],
+    "words_in_both": [
+     "lilliput"
+    ],
+    "recorded_names": [
+     42,
+     43
+    ],
+    "recorded_names_in_both": 7,
+    "reasons": [
+     "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+    ]
+   },
+   {
+    "races": [
+     "mci-bracknagh-bracknagh",
+     "mci-bracknagh-bracknagh-co-offaly"
+    ],
+    "names": [
+     "MCI Bracknagh",
+     "MCI Bracknagh"
+    ],
+    "places": [
+     "Bracknagh",
+     "Bracknagh, Co.Offaly"
+    ],
+    "years": [
+     "2022 to 2022",
+     "2018 to 2018"
+    ],
+    "words_in_both": [
+     "bracknagh"
+    ],
+    "recorded_names": [
+     57,
+     44
+    ],
+    "recorded_names_in_both": 7,
+    "reasons": [
+     "Races of County Offaly in different villages. Bracknagh has a race of July 22, 2018, the day after the race at Rhode; one of January 29, 2022; and a back-to-back weekend in July (2019, 2022 and 2026) whose two days are two races. The title of the first two is the same, their time of the year is not, and nothing read says they are one race."
+    ]
+   },
+   {
+    "races": [
+     "bougebouge-notre-dame-de-l-ile-perrot",
+     "bougebouge-pointe-des-cascades"
+    ],
+    "names": [
+     "BougeBouge - Notre-Dame-de-l'Île-Perrot",
+     "BougeBouge - Pointe-des-Cascades"
+    ],
+    "places": [
+     "Montreal, QC",
+     "Pointe-des-Cascades, QC"
+    ],
+    "years": [
+     "2023 to 2026",
+     "2022 to 2022"
+    ],
+    "words_in_both": [
+     "bougebouge"
+    ],
+    "recorded_names": [
+     227,
+     25
+    ],
+    "recorded_names_in_both": 6,
+    "reasons": [
+     "One organizer’s races in two towns west of Montreal, Pointe-des-Cascades (2022) and Notre-Dame-de-l’Île-Perrot (2023 on). The second may be the first after a move; no page read says so."
+    ]
+   },
+   {
+    "races": [
+     "connemara-international-marathon",
+     "mci-anniversary-marathon"
+    ],
+    "names": [
+     "Connemara International Marathon",
+     "MCI Anniversary Marathon"
+    ],
+    "places": [
+     "Connamara, Co. Galway",
+     "Connemara"
+    ],
+    "years": [
+     "2015 to 2015",
+     "2018 to 2018"
+    ],
+    "words_in_both": [
+     "connemara"
+    ],
+    "recorded_names": [
+     557,
+     57
+    ],
+    "recorded_names_in_both": 6,
+    "reasons": [
+     "Races of County Galway of different places and titles; the two of Portumna both have results in 2019."
+    ]
+   },
+   {
+    "races": [
+     "east-cork-harbour-marathon",
+     "endurance-race-midleton"
+    ],
+    "names": [
+     "East Cork Harbour Marathon",
+     "Endurance Race Midleton"
+    ],
+    "places": [
+     "East Cork",
+     "Middleton, Cork"
+    ],
+    "years": [
+     "2016 to 2019",
+     "2014 to 2014"
+    ],
+    "words_in_both": [
+     "cork"
+    ],
+    "recorded_names": [
+     306,
+     29
+    ],
+    "recorded_names_in_both": 6,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "h-e-r-o-day-2",
+     "the-last-of-the-summer-runs-marathon-and-half-marathon"
+    ],
+    "names": [
+     "H.E.R.O Day 2",
+     "The Last of the Summer Runs Marathon and Half Marathon"
+    ],
+    "places": [
+     "Lilliput",
+     "Lilliput"
+    ],
+    "years": [
+     "2021 to 2021",
+     "2020 to 2020"
+    ],
+    "words_in_both": [
+     "lilliput"
+    ],
+    "recorded_names": [
+     42,
+     53
+    ],
+    "recorded_names_in_both": 6,
+    "reasons": [
+     "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+    ]
+   },
+   {
+    "races": [
+     "born-to-run-tralee",
+     "tralee-marathon"
+    ],
+    "names": [
+     "Born To Run Tralee",
+     "Tralee Marathon"
+    ],
+    "places": [
+     "Tralee Co. Kerry",
+     "Tralee, Kerry"
+    ],
+    "years": [
+     "2025 to 2025",
+     "2017 to 2019"
+    ],
+    "words_in_both": [
+     "kerry",
+     "tralee"
+    ],
+    "recorded_names": [
+     28,
+     380
+    ],
+    "recorded_names_in_both": 5,
+    "reasons": [
+     "Races of County Kerry in different towns, and in Tralee a race of 2025 (28 results) under another title than the marathon of 2017 to 2019."
+    ]
+   },
+   {
+    "races": [
+     "bound-for-boston-marathon-half-marathon-minneapolis",
+     "twin-cities"
+    ],
+    "names": [
+     "Bound for Boston Marathon & Half Marathon - Minneapolis",
+     "Medtronic Twin Cities Marathon"
+    ],
+    "places": [
+     "Richfield, MN",
+     "Minneapolis/St Paul, MN"
+    ],
+    "years": [
+     "2025 to 2025",
+     "2001 to 2024"
+    ],
+    "words_in_both": [
+     "minneapolis"
+    ],
+    "recorded_names": [
+     12,
+     77078
+    ],
+    "recorded_names_in_both": 5,
+    "reasons": [
+     "A race of 2025 in Richfield with 12 results beside the marathon of Minneapolis and St. Paul."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-back2back-marathons-day-2",
+     "clonakilty-waterfront-directors-run"
+    ],
+    "names": [
+     "Clonakilty Back2Back Marathons Day 2",
+     "Clonakilty Waterfront Directors Run"
+    ],
+    "places": [
+     "Clonakilty Back2Back Marathons Day 2",
+     "Clonakilty, Co. Cork"
+    ],
+    "years": [
+     "2014 to 2014",
+     "2016 to 2016"
+    ],
+    "words_in_both": [
+     "clonakilty"
+    ],
+    "recorded_names": [
+     160,
+     48
+    ],
+    "recorded_names_in_both": 5,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-back2back-marathons-day-2",
+     "mci-marathon-lough-derg-back2back-6th-day2"
+    ],
+    "names": [
+     "Clonakilty Back2Back Marathons Day 2",
+     "Mci Marathon Lough Derg Back2back 6th Day2"
+    ],
+    "places": [
+     "Clonakilty Back2Back Marathons Day 2",
+     "MCI MARATHON LOUGH DERG BACK2BACK 6TH DAY2"
+    ],
+    "years": [
+     "2014 to 2014",
+     "2016 to 2016"
+    ],
+    "words_in_both": [
+     "back2back"
+    ],
+    "recorded_names": [
+     160,
+     42
+    ],
+    "recorded_names_in_both": 5,
+    "reasons": [
+     "Back-to-back is a format, a marathon on each of two days, and the two places are different."
+    ]
+   },
+   {
+    "races": [
+     "clonakilty-waterfront-directors-run",
+     "keith-whyte-waterfront-marathon-directors-run"
+    ],
+    "names": [
+     "Clonakilty Waterfront Directors Run",
+     "Keith Whyte Waterfront Marathon Directors Run"
+    ],
+    "places": [
+     "Clonakilty, Co. Cork",
+     "Corkmacsherry, West Cork"
+    ],
+    "years": [
+     "2016 to 2016",
+     "2015 to 2015"
+    ],
+    "words_in_both": [
+     "cork",
+     "directors",
+     "waterfront"
+    ],
+    "recorded_names": [
+     48,
+     24
+    ],
+    "recorded_names_in_both": 5,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "east-cork-harbour-marathon",
+     "keith-whyte-waterfront-marathon-directors-run"
+    ],
+    "names": [
+     "East Cork Harbour Marathon",
+     "Keith Whyte Waterfront Marathon Directors Run"
+    ],
+    "places": [
+     "East Cork",
+     "Corkmacsherry, West Cork"
+    ],
+    "years": [
+     "2016 to 2019",
+     "2015 to 2015"
+    ],
+    "words_in_both": [
+     "cork"
+    ],
+    "recorded_names": [
+     306,
+     24
+    ],
+    "recorded_names_in_both": 5,
+    "reasons": [
+     "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+    ]
+   },
+   {
+    "races": [
+     "lap-of-the-gap",
+     "wicklow-half-full-marathon"
+    ],
+    "names": [
+     "Lap of the Gap",
+     "Wicklow Half & Full Marathon"
+    ],
+    "places": [
+     "Glendalough, Co Wicklow",
+     "Wicklow"
+    ],
+    "years": [
+     "2017 to 2019",
+     "2021 to 2021"
+    ],
+    "words_in_both": [
+     "wicklow"
+    ],
+    "recorded_names": [
+     194,
+     43
+    ],
+    "recorded_names_in_both": 5,
+    "reasons": [
+     "Two titles in County Wicklow; the first is a race of Glendalough."
+    ]
+   }
+  ]
+ }
+}

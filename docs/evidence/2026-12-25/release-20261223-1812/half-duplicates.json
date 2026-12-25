@@ -1,0 +1,90 @@
+{
+ "schema_version": 1,
+ "family": "half-duplicate-editions",
+ "rule": {
+  "name_key": "accents and marks dropped, lower case, ł ø đ ð ß æ œ þ ı folded, anything that is not a letter or digit separates words, words sorted",
+  "finish": "whole seconds of a readable finish (H:MM:SS)",
+  "near": "for names that occur once in each edition and are in both, the differences of their finish times in one-minute bins; aligned = the most names in two adjacent bins; listed at 10 aligned names and a fifth of the smaller edition’s single names, or 50 aligned names and half of the names in common",
+  "limit": "a name key that occurs in more than 20 editions takes no part"
+ },
+ "input": {
+  "race_records.parquet": "30b1cb3aa7829995351f09a91d4c05a7e01d027494b04f241dc06e39388271f1"
+ },
+ "counts": {
+  "editions": 9602,
+  "editions_with_single_names": 9599,
+  "pairs_with_10_names_in_common": 122233,
+  "listed": 3
+ },
+ "pairs": [
+  {
+   "a": {
+    "source_db": "half",
+    "key": "South Hero, VT: 45th GMAA Green Mtn. Marathon & Half Marathon",
+    "year": 2015,
+    "rows": 376,
+    "single_names": 376
+   },
+   "b": {
+    "source_db": "half",
+    "key": "South Hero, VT: Champlain Islands Marathon & Half Marathon",
+    "year": 2015,
+    "rows": 376,
+    "single_names": 376
+   },
+   "names_in_common": 359,
+   "same_finish_second": 11,
+   "aligned": 359,
+   "aligned_share_of_smaller": 0.9548,
+   "difference_seconds_from": -60,
+   "difference_seconds_to": 60,
+   "listed_by": "whole list"
+  },
+  {
+   "a": {
+    "source_db": "half",
+    "key": "Gela: Maratonina del Golfo",
+    "year": 2019,
+    "rows": 451,
+    "single_names": 447
+   },
+   "b": {
+    "source_db": "half",
+    "key": "Pergusa: Mezza Maratona Città di Enna",
+    "year": 2019,
+    "rows": 684,
+    "single_names": 666
+   },
+   "names_in_common": 296,
+   "same_finish_second": 0,
+   "aligned": 101,
+   "aligned_share_of_smaller": 0.226,
+   "difference_seconds_from": -180,
+   "difference_seconds_to": -60,
+   "listed_by": "whole list"
+  },
+  {
+   "a": {
+    "source_db": "half",
+    "key": "Gela: Maratonina del Golfo",
+    "year": 2018,
+    "rows": 487,
+    "single_names": 483
+   },
+   "b": {
+    "source_db": "half",
+    "key": "Pergusa: Mezza Maratona Città di Enna",
+    "year": 2018,
+    "rows": 440,
+    "single_names": 440
+   },
+   "names_in_common": 271,
+   "same_finish_second": 0,
+   "aligned": 99,
+   "aligned_share_of_smaller": 0.225,
+   "difference_seconds_from": -60,
+   "difference_seconds_to": 60,
+   "listed_by": "whole list"
+  }
+ ]
+}

@@ -62,6 +62,7 @@ import duckdb
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import link_repairs  # noqa: E402
 from lookup_format import (  # noqa: E402
     CHECKPOINTS, CONFIRMED, INDEX_RULES, LINK_SCREENED, LINK_TIERS, NO_COMPARISON, PAGE_SIZE, POINTS_KM, PROFILE_SHARDS, SCHEMA_VERSION,
     SCREENS, SEARCH_AUTO, SEARCH_HARD_CAP, STATUS_WORDS, TIERS, TIMING_CLASSES, TIME_UNIT_MS, LeafCutter, ShardBody, editions_body, encode, index_page_body,
@@ -126,7 +127,7 @@ RULES = {
         'half': 'the rows the pipeline’s identity file marks left_out: the half row rule (counts by flag in `counts`)',
     },
     'set_aside': ('not listed: the kept rows of a marathon edition that analysis/race-notes.json sets aside (one race recorded under two keys or '
-                  'two years); the edition stays in the release and in the cohort’s counts'),
+                  'two years, or a list that carries another year’s finish times); the edition stays in the release and in the cohort’s counts'),
     'placeholders': ('not listed: a result whose name the producer flags as a placeholder, or whose set of search words equals that of a name on '
                      'the reviewed list analysis/lookup-placeholders.json'),
     'identity': ('a profile is one person of the producer’s person links, or one result with no link; link code 0 = no link; 1 high_elite, '
@@ -490,7 +491,10 @@ def _build(db, pin, core, links, status_path, identity_path, output, temp, input
     records = f"read_parquet({quote(core / 'race_records.parquet')})"
     qa = f"read_parquet({quote(core / 'qa_row_flags.parquet')})"
     pending = f"read_parquet({quote(core / 'pending_review_flags.parquet')})"
-    link = f'read_parquet({quote(links)})'
+    link_sha = next(value for name, value in digests.items() if name.endswith(LINKS_SUFFIX))
+    link = link_repairs.relation(links, link_sha)
+    if repair := link_repairs.described(link_sha):
+        digests['link-repairs.parquet'] = repair['sha256']
 
     # ---- the pipeline's two files
     for name, path in (('record-status.parquet', status_path), ('identity.parquet', identity_path)):

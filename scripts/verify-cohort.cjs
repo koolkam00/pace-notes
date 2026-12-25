@@ -144,6 +144,9 @@ const description = manifest.inputs.identity.description;
 if (root === cohort.ROOT) {
   assert.ok(description && description.file === 'analysis/identity.json', 'The checked-in cohort names the identity file\'s description');
   assert.equal(cohort.sha256(fs.readFileSync(path.resolve(__dirname, '..', description.file))), description.sha256, 'analysis/identity.json is the description the manifest names');
+  // Where the release's person links have a reviewed repair, the identity file was built with the one in the repository.
+  const repairs = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', description.file), 'utf8')).link_repairs;
+  if (repairs) assert.equal(cohort.sha256(fs.readFileSync(path.resolve(__dirname, '..', repairs.file))), repairs.sha256, `${repairs.file} is the repair of the person links the identity file was built with`);
 }
 for (const [name, digest] of Object.entries(manifest.scripts)) {
   const file = path.resolve(__dirname, '..', 'analysis', name);

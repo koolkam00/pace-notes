@@ -6,7 +6,7 @@ page for each race that has enough behind it. It lives in `public/data/races/`, 
 [`scripts/verify-races.cjs`](../scripts/verify-races.cjs). This document is its contract. The half-marathon directory
 (`/half/races`) mirrors the [schema](#schema) below.
 
-## Status (November 14, 2026)
+## Status (December 25, 2026)
 
 Keep these apart:
 
@@ -14,13 +14,13 @@ Keep these apart:
   place per race; page types by rule), D14 and D19 (the race registry; its label is the pipeline's `city`), D16 (the
   words of each tier), D17 (hold notes on `/methodology` only), D22 (the finish-time universe) and D29 and D30 (Warsaw's
   two series; flags and aliases outside the frozen registry), the lead's addendum of 2026-11-14 that asked for the
-  duplicate-edition audit, and the lead's rulings of 2026-11-14 on its three pairs (quoted in
+  duplicate-edition audit, and the lead's rulings of 2026-11-14 on its first three pairs and of 2026-12-25 on the fourth (quoted in
   `analysis/race-notes.json`). None of these is an owner decision; the open owner questions are in the plan.
-- **Measured.** The kept build of November 14, 2026 from the adapted input of
-  `pace-notes-marathon-half-20261113-1113` that the frozen edition policy pins: the final input of the adoption,
-  which the lead confirmed that day with commit `99d760bed` of the release branch. Its numbers and the digests of
-  its inputs are under [Measured](#measured).
+- **Measured.** The build of December 25, 2026 from the adapted input of
+  `pace-notes-marathon-half-20261223-1812` that the frozen edition policy pins. Its numbers and the digests of its
+  inputs are under [Measured](#measured).
 - **Repository.** Built on the branch `claude/release-20261113-races`, cut from `claude/release-20261113`, and integrated into pull request #101.
+  Rebuilt on the branch `claude/data-20261223` for the release of December 23, 2026 (the owner, December 25, 2026: "Yes").
   `public/data/races/`, the audit's evidence and the recount's receipt are committed on the branch, and
   `npm run verify:data` runs `verify-races` with its self-test.
 - **Deployed.** Recorded in the handoff's [Current state](PROJECT_HANDOFF.md#current-state). Since pull request #101 the race list on `/courses` and the results pages read the family ([website architecture](WEBSITE_ARCHITECTURE.md)).
@@ -81,6 +81,11 @@ A stranger can recount every file from these and the inputs above.
    common English names (Milano: Milan). A race takes the alias when its label, name or place holds the word and none
    of them holds the alias. An alias is for the list's search only and is never shown as a name. A difference of
    accents alone needs no alias: the search folds accents.
+   **Search words** (December 25, 2026): a race the registry joins from several keys is also found by the names and
+   places it had in other years (Québec by Lévis, Omaha by Heartland). `words` holds the words of its keys' names and
+   places, of three letters or more and without a digit, that no word of its label, name, place or aliases starts with; a
+   timing platform's name and a placeholder are no place, and where one such word starts another the longer one stands. For
+   the search only, never displayed.
 8. **Page types** (plan decision D15), computed, never typed:
    - `course`: three or more counted editions, or one of the 27 course pages the site had before this adoption,
      whatever it has left (their addresses never change);
@@ -162,12 +167,13 @@ release. A count never appears in a sentence: `what` says what a number counts.
 ```
 
 - `races` are the races with a live edition, in registry order (by race id). `slug` is present only when `page` is
-  `course` or `results`; `flags`, `aliases` and `withheld` (the page type a blocking flag withholds) only when not
-  empty. `place` may be `null`. `years` are the first and last year of the live editions.
+  `course` or `results`; `flags`, `aliases`, `words` (rule 7) and `withheld` (the page type a blocking flag withholds)
+  only when not empty. `place` may be `null`. `years` are the first and last year of the live editions.
 - `left_out`: the races with no live edition (`label`, `name`, `place` and their edition rows, every one a copy). No
   page reads it; it is there so that every edition with rows is in the file exactly once.
 - `set_aside_editions`: one object per copy, `{ "label", "year", "kept": { "label", "year" }, "reason" }`, the
-  edition it copies and why (`one_list_two_years`, `one_race_two_keys`). A list shows a race's editions whose
+  edition it copies and why (`one_list_two_years`, `one_race_two_keys`, `repeated_finish_times`: its times are another
+  year's). A list shows a race's editions whose
   review is not `copy`.
 - An edition row holds, in the order of `edition_columns`: the year; positions in `codes.tier`, `codes.split_tier`;
   recorded results; finishes; positions in `codes.use`, `codes.category` (or `null` when counted), `codes.timing` and
@@ -273,12 +279,13 @@ the edition kept and the reason. It must say exactly what the rulings say (the b
 The runner-lookup builder skips the rows of those editions, so one run is not shown as two results (lead ruling,
 2026-11-14). Any other family that counts results or follows runners across editions reads the same list.
 
-**Rulings on this release** (the lead, 2026-11-14; the words are in the notes file):
+**Rulings on this release** (the lead, 2026-11-14, and 2026-12-25 for Grandma's; the words are in the notes file):
 
 | Pair | Ruling |
 | --- | --- |
 | Maratona SDAM 2012 and 2013 | 2013 is set aside: one list under two years of one race. The data cannot say which year is real; the earlier one is kept by convention. Both editions carry the note `one_list_two_years`. |
 | The Green Mtn. marathon of 2015 and Champlain Islands 2015 | The Green Mtn edition is set aside: one race of one day under two keys. Its race then has no live edition and is left out of the directory. |
+| Grandma's 1984 and 2000 | 2000 is set aside: its list has the names of that year beside the finish times of 1984. All 4,806 finish seconds of 1984 are in it, place by place for the first 3,998 places, and its two winning times (2:12:40, 4:08:25) are not the published ones (2:14:31, 2:33:53), while those of 1984 are. A runner of 2000 would be shown somebody else's time, so the edition is in no list, no count and no search until a release corrects it. The release before had the same list, but not the years to compare it with. Both editions stay `unverified` in the release. |
 | Maraton Saltillo La Moderna 2023 and 2024 | Both are kept, with the note `repeated_finish_times`: their finish times past about 5:00 are shared between rows and years and are not individual times. No mark on a page beyond the tier. |
 
 ### What the audit cannot see
@@ -286,13 +293,13 @@ The runner-lookup builder skips the rows of those editions, so one run is not sh
 - A list loaded twice with names written so differently that the sorted words differ (initials, a missing middle
   name) **and** times that differ: neither names nor seconds match.
 - Editions of different races in different years are compared by name only (exact and near), not by time alone.
-- 3 editions have fewer than 10 single names and 55 fewer than 20 finish times: too small for the near and
+- 3 editions have fewer than 10 single names and 56 fewer than 20 finish times: too small for the near and
   time-only rules (the exact rule still applies to them).
 - Inside one edition: 131 rows sit on 64 (name, second) keys that repeat in their own edition. Not pairs of
   editions; listed here so that it is not lost.
 
-(Counts of `pace-notes-marathon-half-20261113-1113`, measured 2026-11-14 on the adapted input with manifest
-`c0ddc847…8310b`.)
+(Counts of `pace-notes-marathon-half-20261223-1812`, measured 2026-12-25 on the adapted input with manifest
+`c7e012dd…3d63`.)
 
 ## How it is verified
 
@@ -377,43 +384,96 @@ input or an audit script changes, and review the notes when its list moves; run 
   that the explorers' pickers, the race-day tables and a chart table listed A to Z stand in the order of the names shown.
 - An edition whose review is `copy` is not an edition of the race on a page: show the rows whose review is `none`
   or `possible_duplicate`. A race under `left_out` is not listed.
-- An alias is matched by the search and never displayed. The search must fold accents itself.
+- An alias and a search word (`words`) are matched by the search and never displayed. The search must fold accents itself.
 - A typed filter is typed text (AGENTS rule 18): it stays out of the address, out of analytics and out of recordings.
 - The list on `/courses` (`RaceFinder.client.tsx`) shows no row until the visitor types or asks for every marathon (December 19, 2026; until then the first 50 rows of the A to Z list stood open). Its order sets aside an edition number that a recorded name opens on ("10th", "34éme", "1a") so the race files under its name; the name is printed as recorded, never rewritten, and the order is still alphabetical, never by tier.
 - New page slugs join the analytics allow-list as literals (plan decision D25); `pages.json` is the list.
 
 ## Measured
 
-Kept build of November 14, 2026 from `pace-notes-marathon-half-20261113-1113` (adapted input manifest `e994ac15…085c`,
-edition policy `fe5707e1…75a2`, registry `446e9c1d…d72b`, notes `c0d8536e…4282`). A script wrote every number below
+Build of December 25, 2026 from `pace-notes-marathon-half-20261223-1812` (adapted input manifest `c7e012dd…3d63`,
+edition policy `7884b4d0…65ab`, registry `1f2c87e0…fcc9`, notes `10439b09…2159`). A script wrote every number below
 from the committed files; `verify-races` and the source recount count them again.
 
-- 804 races listed and 1 left out (its only edition is set aside as a copy); 2,686 editions with 7,819,595 recorded
-  results and 7,806,703 finishes, and 2 editions set aside as copies (847 results); 213 editions the release names
+- 669 races listed and 1 left out (its only edition is set aside as a copy): 135 fewer than the 804 of November, though 20
+  races are new, because 89 races that stood in the list under two to eight names each (the Cowtown Marathon, Laguna
+  Phuket and Québec among them) are one race each now, 155 entries fewer. 2,858 editions with 8,193,587 recorded
+  results, and 3 editions set aside as copies (6,920 results); 243 editions the release names
   have no recorded result.
-- Page types: 28 course (the 27 earlier pages and Los Angeles), 35 results, 741 rows. 44 races carry a blocking flag
-  (4 put on and 2 taken off by the notes); 0 pages are withheld by one, and 1 page ruling lets a flagged race keep its
-  page (Rimouski). 9 races carry `title_misleads` and are shown by label and place: Antarctica, Bozeman, Friendly
-  Massey, Grand Lake, Mississauga, Physical Distancing 5K, Rimouski, Run Barbados Festival, The County Marathon-
-  Cancelled.
-- By tier: 195 stamped, 616 stamped against a weaker source, 73 partial, 1,222 unverified, 580 held for review; 758
-  with checkpoint times and 1,928 with finish times only. By timing: 1,347 chip, 931 chip with a gun fallback, 15 gun,
-  4 mixed, 389 not stated.
-- Use: 201 counted editions in 28 races (4,124,026 finishes that pass the timing checks), 32 shown on their own
-  record, 2,453 with recorded times only.
-- Finish-time universe: 845 editions in 199 races; 715 of them with at least 100 finishes. In the 63 race files: 487
-  editions with numbers, 487 with a share of women, 55 readings (53 races and 2 of 2 series).
-- Files: `directory.json` 247,351 bytes (48 KB gzipped), `pages.json` 22,970 (3 KB), `summary.json` 11,024,
-  `editions.csv` 1,288,062 (74 KB gzipped), 63 race files 199,439 in all (the largest 9 KB).
-- Duplicate-edition audit: 0 pairs by the exact rule (2,904 pairs share a key; the most is 18), 2 by the near rule
+- Page types: 28 course (the 27 earlier pages and Los Angeles), 35 results (Irving is new: its five earlier editions, 2014 to 2019, take it
+  from 2,386 recorded results to 3,719, past the 3,000 the rule asks for, and one of them is its fifth verified year; Lévis-Québec and Québec, which had a page each, are one race and one page), 606 rows. 43 races carry a blocking flag; 0 pages are withheld by one, and 1 page ruling lets a
+  flagged race keep its page (Rimouski). 11 races carry `title_misleads` and are shown by label and place: Antarctica, Bozeman, Canadian Evening Marathon, Friendly Massey, Grand Lake, King’s College, Mississauga, Physical Distancing 5K, Rimouski, Run Barbados Festival, The County Marathon.
+- By tier: 195 stamped, 626 stamped against a weaker source, 118 partial (45 more than the release before, every one of
+  them a list of the first 50 finishers; for the smallest, West Texas Crossroads 2009, 50 of the 56 its page counts), 1,308 unverified, 611 held for review; 776
+  with checkpoint times and 2,082 with finish times only. By timing: 1,352 chip, 966 chip with a gun fallback, 15 gun,
+  4 mixed, 521 not stated.
+- Use: 201 counted editions in 28 races (4,124,026 finishes that pass the timing checks), 35 shown on their own
+  record, 2,622 with recorded times only.
+- Finish-time universe: 855 editions in 196 races; 725 of them with at least 100 finishes. In the 63 race files: 496
+  editions with numbers, 496 with a share of women, 55 readings (53 races and 2 of 2 series).
+- Files: `directory.json` 225,359 bytes (46 KB gzipped), `pages.json` 23,116 (3 KB), `summary.json` 15,318,
+  `editions.csv` 1,361,344 (76 KB gzipped), 63 race files 209,119 in all (the largest 9 KB).
+- Duplicate-edition audit: 0 pairs by the exact rule (3,219 pairs share a key; the most is 18), 2 by the near rule
   (45th GMAA Green Mtn. Marathon & Half Marathon 2015 and Champlain Islands Marathon & Half Marathon 2015; Maratona
-  SDAM 2012 and 2013), 1 by the time-only rule (Maraton Saltillo La Moderna 2023 and 2024). 2 editions are set aside,
-  1 pair is kept as two editions and 0 are pending. The name rule in SQL and in Python gives the same key for all
-  4,977,512 distinct recorded names.
-- `verify-races`: 116,091 checks pass; the self-test refuses 25 of 25 broken copies. The source recount compared 2,688
-  editions, 487 sets of quartiles, 487 shares of women and 213 editions without results: 0 differences.
+  SDAM 2012 and 2013), 2 by the time-only rule (Maraton Saltillo La Moderna 2023 and 2024; Grandma's 1984 and 2000).
+  3 editions are set aside, 1 pair is kept as two editions and 0 are pending. The name rule in SQL and in Python gives
+  the same key for all 5,132,969 distinct recorded names.
+- `verify-races`: 119,745 checks pass; the self-test refuses 26 of 26 broken copies. The source recount compared 2,861
+  editions, 496 sets of quartiles, 496 shares of women and 243 editions without results: 0 differences.
 
 ## History
+
+### Superseded on December 25, 2026 (the release of December 23, 2026)
+
+The build on `pace-notes-marathon-half-20261113-1113`, word for word.
+
+"Status":
+
+> - **Measured.** The kept build of November 14, 2026 from the adapted input of
+>   `pace-notes-marathon-half-20261113-1113` that the frozen edition policy pins: the final input of the adoption,
+>   which the lead confirmed that day with commit `99d760bed` of the release branch. Its numbers and the digests of
+>   its inputs are under [Measured](#measured).
+
+"What the audit cannot see":
+
+> - 3 editions have fewer than 10 single names and 55 fewer than 20 finish times: too small for the near and
+>   time-only rules (the exact rule still applies to them).
+> - Inside one edition: 131 rows sit on 64 (name, second) keys that repeat in their own edition. Not pairs of
+>   editions; listed here so that it is not lost.
+>
+> (Counts of `pace-notes-marathon-half-20261113-1113`, measured 2026-11-14 on the adapted input with manifest
+> `c0ddc847…8310b`.)
+
+"Measured":
+
+> Kept build of November 14, 2026 from `pace-notes-marathon-half-20261113-1113` (adapted input manifest `e994ac15…085c`,
+> edition policy `fe5707e1…75a2`, registry `446e9c1d…d72b`, notes `c0d8536e…4282`). A script wrote every number below
+> from the committed files; `verify-races` and the source recount count them again.
+>
+> - 804 races listed and 1 left out (its only edition is set aside as a copy); 2,686 editions with 7,819,595 recorded
+>   results and 7,806,703 finishes, and 2 editions set aside as copies (847 results); 213 editions the release names
+>   have no recorded result.
+> - Page types: 28 course (the 27 earlier pages and Los Angeles), 35 results, 741 rows. 44 races carry a blocking flag
+>   (4 put on and 2 taken off by the notes); 0 pages are withheld by one, and 1 page ruling lets a flagged race keep its
+>   page (Rimouski). 9 races carry `title_misleads` and are shown by label and place: Antarctica, Bozeman, Friendly
+>   Massey, Grand Lake, Mississauga, Physical Distancing 5K, Rimouski, Run Barbados Festival, The County Marathon-
+>   Cancelled.
+> - By tier: 195 stamped, 616 stamped against a weaker source, 73 partial, 1,222 unverified, 580 held for review; 758
+>   with checkpoint times and 1,928 with finish times only. By timing: 1,347 chip, 931 chip with a gun fallback, 15 gun,
+>   4 mixed, 389 not stated.
+> - Use: 201 counted editions in 28 races (4,124,026 finishes that pass the timing checks), 32 shown on their own
+>   record, 2,453 with recorded times only.
+> - Finish-time universe: 845 editions in 199 races; 715 of them with at least 100 finishes. In the 63 race files: 487
+>   editions with numbers, 487 with a share of women, 55 readings (53 races and 2 of 2 series).
+> - Files: `directory.json` 247,351 bytes (48 KB gzipped), `pages.json` 22,970 (3 KB), `summary.json` 11,024,
+>   `editions.csv` 1,288,062 (74 KB gzipped), 63 race files 199,439 in all (the largest 9 KB).
+> - Duplicate-edition audit: 0 pairs by the exact rule (2,904 pairs share a key; the most is 18), 2 by the near rule
+>   (45th GMAA Green Mtn. Marathon & Half Marathon 2015 and Champlain Islands Marathon & Half Marathon 2015; Maratona
+>   SDAM 2012 and 2013), 1 by the time-only rule (Maraton Saltillo La Moderna 2023 and 2024). 2 editions are set aside,
+>   1 pair is kept as two editions and 0 are pending. The name rule in SQL and in Python gives the same key for all
+>   4,977,512 distinct recorded names.
+> - `verify-races`: 116,091 checks pass; the self-test refuses 25 of 25 broken copies. The source recount compared 2,688
+>   editions, 487 sets of quartiles, 487 shares of women and 213 editions without results: 0 differences.
 
 Replaced on December 22, 2026 in "What a page builder must know", word for word:
 

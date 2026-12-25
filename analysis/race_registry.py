@@ -6,30 +6,35 @@
         (FILE: the written editions, from analysis/adapt_combined.py --registry-editions FILE)
 
 A combined release keys an edition by a free string (`city`) and a year. The 34 keys of the earlier releases are plain
-city names ("Berlin", "New York"); the 860 new ones are composite, "<place>: <event title>" as a timing platform printed
-it ("Los Angeles, CA: Los Angeles Marathon", "XACT: Philadelphia Marathon Race Weekend"), and one race can sit under
-several keys that differ by case, accents, an edition number, a year or a title sponsor. A key is therefore not a race,
+city names ("Berlin", "New York"), and the December 2026 refresh added three (Philadelphia, Sacramento and Tulsa); the
+others (897 of its 934 keys) are composite, "<place>: <event title>" as a timing platform printed it ("Los Angeles, CA:
+Los Angeles Marathon", "XACT: Philadelphia Marathon Race Weekend"), and one race can sit under several keys that differ
+by case, accents, an edition number, a year or a title sponsor. A key is therefore not a race,
 a name or a URL. This module builds the table the pipeline and the site read instead: one entry per race with its
 `race_id` (also its slug), its `label` (the pipeline's `city`: analysis/adapt_combined.py writes it in place of the key,
 lead decision D19 of 2026-11-14), display name, place and the keys it joins, by the rule below plus a short reviewed
-list (`analysis/race-registry.json`, `reviewed`), and freezes the result in the same file. Nothing is looked up outside
-the release: a place is the text the key states, never a country or a corrected spelling, and a reviewed label or name
-is a phrase one of the race's keys or race names states. The adapter rebuilds the registry from the rows it writes and
-stops unless it equals the frozen file; an adapted folder keeps the release's own keys in `release_keys.parquet`, from
-which this module rebuilds it again.
+list (`analysis/race-registry.json`, `reviewed`), and freezes the result in the same file. One thing is looked up outside
+the release: that a race changed its name. The reviewed join of such a race names, in its reason, the public page that
+says so. Everything a reader sees comes from the release: a place is the text the key states, never a country or a
+corrected spelling, and a reviewed label, name or place is a phrase one of the race's keys or race names states. The
+adapter rebuilds the registry from the rows it writes and stops unless it equals the frozen file; an adapted folder keeps
+the release's own keys in `release_keys.parquet`, from which this module rebuilds it again.
 
 The rule (RULE repeats it for the frozen file):
 1. Keys join into one race only (a) by the grouping form: HTML entities decoded, accents dropped, lower case, a
    trailing year or two-digit number dropped, an edition number at the start of the event title dropped (with the
-   words edition, edición or edizione), punctuation and runs of spaces made one space; or (b) by a reviewed join.
-   Keys that would give one race two editions in the same year never join: the build fails.
+   words edition, edición or edizione), punctuation and runs of spaces made one space; or (b) by a reviewed join, which
+   rests on the titles, places and years of its keys and, for a race that changed its name, on a public page its reason
+   names. Keys that would give one race two editions in the same year never join: the build fails.
 2. A plain key (no ": ") is a city: its place is the key, its name the race name of its latest edition, and its slug
    the course rule the site already uses (lower case, accents dropped, other characters to hyphens), so the slugs of
    the existing course pages cannot change.
 3. A composite key's place is the part before the first ": ", without parts that are empty, "TBD" or "?", without
    repeated parts, and absent when that part is a timing platform's name; its name is the part after it with HTML
    entities decoded, a trailing year removed and, when it is written all in capitals, each word capitalised. The
-   name of a race of several keys is the name of the key with its latest edition, unless a reviewed join names it.
+   name and place of a race of several keys are those of the key with its latest edition, unless a reviewed join states
+   them; a reviewed label can state the place where the platform's region code puts the race in another country
+   ("Negril Jamaica, WI").
 4. A race's label is unique among the races. A race with a plain key takes that key ("Berlin" stays "Berlin", and
    Austin's three keys are "Austin"). A race with a reviewed label takes it: the 60 races with most written rows,
    every race with a counted or own-record edition (checked against the edition policy by its builder) and every race
@@ -61,12 +66,15 @@ PLACEHOLDERS = {'', 'TBD', '?'}
 RULE = {
     'join': ('keys join into one race only by the grouping form (HTML entities decoded, accents dropped, lower case, a trailing year or two-digit number '
              'dropped, an edition number at the start of the event title dropped with the words edition, edición or edizione, punctuation and runs of '
-             'spaces made one space) or by a reviewed join; keys that would give a race two editions in one year never join'),
+             'spaces made one space) or by a reviewed join, whose reason states what it rests on: the titles, places and years of its keys and, for a race '
+             'that changed its name, a public page; keys that would give a race two editions in one year never join'),
     'plain_key': ('a key with no ": " is a city: its place is the key, its name the race name of its latest edition (the one with most rows when a year '
                   'has two), its slug the site’s course rule (lower case, accents dropped, other characters to hyphens)'),
     'composite_key': ('place: the part before the first ": ", without parts that are empty, "TBD" or "?", without repeated parts, absent when it is a timing '
                       'platform’s name (XACT); name: the part after it, HTML entities decoded, a trailing year removed, each word capitalised when the title is '
-                      'all capitals; a race of several keys takes the name and place of the key with its latest edition unless a reviewed join names it'),
+                      'all capitals; a race of several keys takes the name and place of the key with its latest edition unless a reviewed join states them; '
+                      'a reviewed label can state the place where the platform’s region code puts the race in another country. A reviewed name or place is a '
+                      'phrase one of the race’s keys or race names states'),
     'label': ('unique among the races: a race with a plain key takes that key; a race with a reviewed label takes it (a phrase one of its keys or race '
               'names states, of at most 30 characters; the 60 races with most written rows have one, so has every race with a counted or own-record '
               'edition, which the edition policy’s builder checks, and so has every race with three or more written editions whose tier is stamped, '
@@ -93,6 +101,7 @@ LABEL_MAX = 30   # a reviewed label's greatest length (lead ruling of 2026-11-14
 RESERVED_SLUGS = frozenset({'all'})   # route words no race may take as its slug (the race directory's "all" view)
 VERIFIED_TIERS = ('stamped', 'stamped_weaker_source', 'partial')   # the tiers that count towards VERIFIED_EDITIONS
 VERIFIED_EDITIONS = 3   # a race with this many written editions of those tiers must carry a plain or reviewed label
+REVIEWED_ON = '2026-12-25'   # the day the joins, flags, labels and series notes were last reviewed on a release's keys
 COMPARED = ('tag', 'rule', 'expected', 'keys_sha256', 'races_sha256', 'reviewed', 'races')
 
 
@@ -257,16 +266,16 @@ def build(editions, reviewed):
                        | ({'several_race_names'} if any(': ' not in k and len({r for _, r in keys[k]['names']}) > 1 for k in members) else set()))
         plain = [k for k in members if ': ' not in k]
         assert len(plain) <= 1, f'{members}: two plain keys cannot be one race'
-        if entry:
-            # A reviewed label or name adds nothing: it is a phrase one of the race's keys or race names states.
-            assert not plain, f"{entry['key']}: a race with a plain key keeps that key as its label"
-            stated = members + sorted({race for key in members for _, race in keys[key]['names']})
-            for field in ('label', 'name'):
-                assert field not in entry or states(entry[field], stated), f"reviewed {field} {entry[field]!r}: no key or race name of the race states it"
+        assert not (entry and plain), f"{(entry or {}).get('key')}: a race with a plain key keeps that key as its label"
+        # A reviewed label, name or place adds nothing: it is a phrase one of the race's keys or race names states.
+        stated = members + sorted({race for key in members for _, race in keys[key]['names']})
+        for source in (entry or {}, join or {}):
+            for field in ('label', 'name', 'place'):
+                assert field not in source or states(source[field], stated), f"reviewed {field} {source[field]!r}: no key or race name of the race states it"
         races.append({
             'label': plain[0] if plain else entry['label'] if entry else None,
             'name': (entry or {}).get('name') or (join or {}).get('name') or name,
-            'place': (join or {}).get('place') or (plain[0] if plain else place), 'keys': members,
+            'place': (entry or {}).get('place') or (join or {}).get('place') or (plain[0] if plain else place), 'keys': members,
             'joined_by': f"reviewed join {join['id']}" if join else 'rule' if len(members) > 1 else 'single key',
             'labelled_by': 'plain key' if plain else 'reviewed label' if entry else None,
             'flags': flags, 'first_year': min(years), 'last_year': max(years), 'editions': len(years),
@@ -349,7 +358,7 @@ def document(editions, reviewed, tag):
         'document': ('The reviewed marathon race registry of this release: every race key with written rows in the adapted input, grouped into races by the '
                      'rule below and the reviewed joins, flags, labels and series notes. `label` is the pipeline’s `city`. analysis/adapt_combined.py rebuilds '
                      '`races` from the rows it writes and `reviewed`, and stops on any difference; analysis/race_registry.py rebuilds it from an adapted folder.'),
-        'schema_version': 2, 'tag': tag, 'distance': 'marathon', 'reviewed_on': '2026-11-14', 'rule': RULE,
+        'schema_version': 2, 'tag': tag, 'distance': 'marathon', 'reviewed_on': REVIEWED_ON, 'rule': RULE,
         'expected': {'keys': len(keys), 'plain_keys': sum(1 for k in keys if ': ' not in k), 'races': len(races),
                      'races_by_join': dict(sorted(joined.items())), 'keys_in_races_of_several_keys': sum(len(r['keys']) for r in races if len(r['keys']) > 1),
                      'races_by_label': dict(sorted(labels.items())), 'races_by_flag': dict(sorted(flags.items())),

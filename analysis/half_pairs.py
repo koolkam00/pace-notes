@@ -60,9 +60,21 @@ LINK_RULES = {'tiers': list(TIERS), 'row_tiers': list(TIERS), 'ns_keys_max': NS_
 # Set 2026-11-19 from the build of 2026-11-14 16:01 UTC on the final inputs (99d760bed), read against the trial of
 # 14:38 UTC on the inputs before them (57,464 pairs, 49,890 people, 172 marathon editions): the final cohort adds
 # Los Angeles 2026's date and the re-issued identity file; the Node recount rebuilt the same set.
-EXPECTED = {'person-ids-v5.1': {'pairs': 57554, 'people': 49975, 'marathon_editions': 173, 'marathon_cities': 26, 'half_editions': 2762,
-                                'women_pairs': 18382, 'men_pairs': 39172, 'verified_halves': 4086, 'halves_in_two_or_more_pairs': 342,
-                                'pairs_with_a_close_marathon': 75}}
+# Set 2026-12-25 for pace-notes-marathon-half-20261223-1812, whose link file is read through its repair
+# (link_repairs.py). Before: 57,554 pairs, 49,975 people, 173 marathon editions, 2,762 half editions, 18,382 women's and
+# 39,172 men's pairs, 4,086 verified halves, 342 shared halves, 75 close marathons. Both sets were formed and compared
+# pair by pair: 57,271 pairs are in both, 283 left (185 of people whose ns_keys is over 3 now, 82 with a row that lost its
+# key, 16 whose two rows have two keys now) and 589 joined (527 of people whose ns_keys was over 3 in November, 475 of them
+# at 4; 47 with a row that had no key; 15 whose two rows had two keys). Every half of a new pair was in the release before;
+# Berlin 2008 (one pair) is the marathon edition that left. The 527 came through one thing: some races write years of
+# birth where others write an age (Hamburg "M/W 50 1961-1965", Stockholm "YOB 60"), November read them as ages, which gave
+# one runner two age keys, and the repair takes no such reading back. The new pairs look like one person each, as the
+# others do: marathon over half 2.167 in the median against 2.208, its logarithm's standard deviation 0.093 against 0.092.
+# The link file as released gives 58,229 pairs, all of these among them: it no longer reads some names, so 369 pairs of
+# people with common names pass the ns_keys screen there (NS_KEYS_MAX), and the repair takes them out again.
+EXPECTED = {'person-ids-v5.1': {'pairs': 57860, 'people': 50209, 'marathon_editions': 172, 'marathon_cities': 26, 'half_editions': 2755,
+                                'women_pairs': 18449, 'men_pairs': 39411, 'verified_halves': 4286, 'halves_in_two_or_more_pairs': 348,
+                                'pairs_with_a_close_marathon': 77}}
 
 
 def build(db, marathons, links_tag: str, *, expected: dict | None = None, check: bool = True):

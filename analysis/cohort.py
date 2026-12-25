@@ -66,7 +66,7 @@ from pathlib import Path
 SCHEMA_VERSION = 2   # 2 (2026-11-14): edition files of version 2, tiers on `other_editions`, `series` and `split_tier` on edition rows, high-link counts
 EDITION_VERSION = 2   # 2 (2026-11-14): `l`, the class of each record's link
 # The scripts a cohort manifest names with their digests: a reader refuses a cohort whose scripts differ from the checkout's.
-SCRIPTS = ('build_cohort.py', 'cohort.py', 'build_pacing.py', 'source_quality.py', 'build_record_status.py', 'build_identity.py')
+SCRIPTS = ('build_cohort.py', 'cohort.py', 'build_pacing.py', 'source_quality.py', 'build_record_status.py', 'build_identity.py', 'link_repairs.py')
 DATE_SOURCES = ('weather', 'reviewed', 'external')
 TIERS = ('stamped', 'stamped_weaker_source', 'partial', 'held_for_review', 'unverified')   # the release's tiers of an edition with rows
 SPLIT_TIERS = ('splits', 'finish_time_only')

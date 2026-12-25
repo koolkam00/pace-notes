@@ -11,7 +11,7 @@
 //   2. Editions: every edition with rows is listed exactly once and no other (the policy's counted and listed editions,
 //      the pipeline's per-edition facts, the cohort's manifest); tier, split tier, recorded results, finishes, use and
 //      category equal those sources; an edition of the release with no row is nowhere.
-//   3. Races: label, name, place and slug are the registry's; flags and aliases recomputed from the registry and the
+//   3. Races: label, name, place and slug are the registry's; flags, aliases and search words recomputed from the registry and the
 //      notes; page types recomputed by rule; the 27 course pages the site had are course pages; one file per page.
 //   4. Race files: the finish-time universe recomputed; numbers only inside it and over the floors (100 finishes; a
 //      recorded sex on nine tenths of the finishes); quartiles in order; every reading recomputed from the published
@@ -274,6 +274,20 @@ function verify(dataDir, root = ROOT) {
     }
     ok(taken > 0, `the alias ${a.alias} (for ${a.word}) is taken by at least one race`);
   }
+  // Search words (December 25, 2026): a race joined from several keys is still found under the names and places the
+  // other keys give it. The words of its keys, a platform's name and a placeholder aside, of three letters or more and
+  // without a digit, that no word already searched starts with; of two such words where one starts the other, the longer.
+  const searchFold = (text) => text.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/ß/g, 'ss').split(/[^a-z0-9]+/).filter(Boolean);
+  const wordsOf = new Map();
+  for (const race of registry.races) {
+    if (race.keys.length < 2) continue;
+    const known = [race.label, race.name, race.place || '', ...(aliasOf.get(race.label) || [])].flatMap(searchFold);
+    const said = race.keys.flatMap((k) => k.split(/[,:]\s/).filter((part, i, parts) => !(i < parts.length - 1 && ['XACT', 'TBD', '?'].includes(part.trim())))).flatMap(searchFold);
+    const left = [...new Set(said)].filter((w) => /^[a-z]{3,}$/.test(w) && !known.some((k) => k.startsWith(w)));
+    const kept = left.filter((w) => !left.some((o) => o !== w && o.startsWith(w))).sort();
+    if (kept.length) wordsOf.set(race.label, kept);
+  }
   const ruleFlags = (race) => {
     const f = new Set(race.flags || []);
     return {
@@ -304,7 +318,7 @@ function verify(dataDir, root = ROOT) {
     if (!reg) continue;
     const out = noLive(race.label);
     const where = `directory.json ${race.label}`;
-    ok(Object.keys(race).every((k) => (out ? ['label', 'name', 'place', 'editions'] : ['label', 'name', 'place', 'page', 'years', 'results', 'finishes', 'tiers', 'editions', 'slug', 'flags', 'aliases', 'withheld']).includes(k)), `${where}: only known keys`);
+    ok(Object.keys(race).every((k) => (out ? ['label', 'name', 'place', 'editions'] : ['label', 'name', 'place', 'page', 'years', 'results', 'finishes', 'tiers', 'editions', 'slug', 'flags', 'aliases', 'words', 'withheld']).includes(k)), `${where}: only known keys`);
     eq([race.name, race.place], [reg.name, reg.place ?? null], `${where}: the registry’s name and place`);
     const rows = [];
     let ordered = true;
@@ -357,6 +371,7 @@ function verify(dataDir, root = ROOT) {
     eq(race.withheld ?? null, blocked && byNumbers !== 'row' ? byNumbers : null, `${where}: the page a flag withholds`);
     eq(race.flags ?? [], flags, `${where}: flags from the registry and the notes`);
     eq(race.aliases ?? [], aliasOf.get(race.label) || [], `${where}: aliases from the notes`);
+    eq(race.words ?? [], wordsOf.get(race.label) || [], `${where}: search words from the registry’s keys`);
     eq(race.slug ?? null, page === 'row' ? null : reg.slug, `${where}: a slug only when the race has a page, and the registry’s`);
     derived.push({ label: race.label, reg, rows, live, flags, blocking, page, before, countedN, verified, withheld: blocked && byNumbers !== 'row' ? byNumbers : null });
   }
@@ -535,7 +550,7 @@ function verify(dataDir, root = ROOT) {
     'summary.json: the producer’s notes are the edition table’s');
 
   // ---------- 7. No identifier, no release label ----------
-  const names = new Set(), places = new Set(), seriesNames = new Set(), aliases = new Set((notes.aliases || []).map((a) => a.alias));
+  const names = new Set(), places = new Set(), seriesNames = new Set(), aliases = new Set((notes.aliases || []).map((a) => a.alias)), searchWords = new Set([...wordsOf.values()].flat());
   for (const r of registry.races) { names.add(r.label); names.add(r.name); if (r.place) places.add(r.place); for (const s of seriesOf(r) || []) seriesNames.add(s.name); }
   const vocabulary = new Set([...TIERS, ...SPLITS, ...USES, ...CATEGORIES, ...TIMINGS, ...PAGES, ...REVIEWS, ...FLAGS, ...EDITION_COLUMNS, 'races', 'marathon', 'per_series',
     'fewer_than_three_verified_editions_of_100_finishes', 'median_finish_in_a_typical_verified_year']);
@@ -550,7 +565,7 @@ function verify(dataDir, root = ROOT) {
     ok(!RELEASE_LABEL.test(value) && !/\bp(51|4)_[0-9a-z]/i.test(value), `${file}: a release label or a person id in "${value.slice(0, 60)}"`);
     const known = under === 'what' || vocabulary.has(value)
       || ((under === 'label' || under === 'name') && (names.has(value) || seriesNames.has(value))) || (under === 'place' && places.has(value))
-      || (under === 'slug' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value)) || (under === 'aliases' && aliases.has(value)) || (under === 'note' && noteTexts.has(value))
+      || (under === 'slug' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value)) || (under === 'aliases' && aliases.has(value)) || (under === 'words' && searchWords.has(value)) || (under === 'note' && noteTexts.has(value))
       || (under === 'reason' && EDITION_NOTES.includes(value));
     ok(known, `${file}: the text "${value.slice(0, 60)}" under ${under} is from no known vocabulary`);
   };
@@ -647,6 +662,7 @@ function selfTest(source, root = ROOT) {
     ['a page type that the rule does not give', (dir) => rewrite(dir, 'directory.json', (v) => { v.races[first(results.label)].page = 'course'; }), /the page type by rule/],
     ['a slug on a race without a page', (dir) => rewrite(dir, 'directory.json', (v) => { v.races.find((r) => r.page === 'row').slug = 'made-up'; }), /a slug only when the race has a page/],
     ['a flag that the registry and the notes do not give', (dir) => rewrite(dir, 'directory.json', (v) => { v.races.find((r) => !r.flags).flags = ['title_misleads']; }), /flags from the registry and the notes/],
+    ['a search word that no key of the race holds', (dir) => rewrite(dir, 'directory.json', (v) => { v.races[0].words = [...(v.races[0].words || []), 'somewhereelse']; }), /search words from the registry/],
     ['a name that is not the registry’s', (dir) => rewrite(dir, 'directory.json', (v) => { v.races[first(results.label)].name = 'Somebody Else'; }), /the registry’s name and place/],
     ['a total that the editions do not give', (dir) => rewrite(dir, 'summary.json', (v) => { v.editions.total.results += 1; }), /summary\.json: editions recounted/],
     ['a counted cohort that is not the evidence’s', (dir) => rewrite(dir, 'summary.json', (v) => { v.counted.finishes += 1; }), /the counted cohort as the pipeline’s evidence states it/],

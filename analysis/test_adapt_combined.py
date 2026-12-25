@@ -842,17 +842,23 @@ class AdaptCombined(unittest.TestCase):
         """The committed pin is complete and names a reviewed tag (no network); the weather pin follows it; the previous
         release's pin is kept whole as the audit baseline."""
         pin = adapt_combined.load_pin()
-        self.assertEqual(pin['tag'], 'pace-notes-marathon-half-20261113-1113')
-        self.assertEqual(pin['assets'][pin['core']['asset']], 'a76b1615d2e6769dab61cfc3cfa1cf54a6b3897b1bf54c4bbc682083d6f790e0')
-        self.assertEqual(pin['assets'][adapt_combined.LINKS], '60d528ee5f47360a6222674ea684af0e3631fd9ed1a696d825c88babe9f3a593')
-        self.assertEqual(pin['checksums']['sha256'], '857c5add4e8bb73b63c59faa2829af3c1b03e4fccbde45aa78960d077f33f988')
+        # 2026-12-25: the pin names the release of December 23, 2026. Its three digests are the ones the anonymous download
+        # was checked against; the release of November 13 is its `previous`, the bytes `main` held until then.
+        self.assertEqual(pin['tag'], 'pace-notes-marathon-half-20261223-1812')
+        self.assertEqual(pin['assets'][pin['core']['asset']], 'bbadef40d3f281e29767f2b16f4a206060a123a96b2c3bf62d006ab203d1a6fc')
+        self.assertEqual(pin['assets'][adapt_combined.LINKS], 'b3513f5bd90fec09dd4e0af685059d4abc4bfa4f434f1cb904dc492065c2da95')
+        self.assertEqual(pin['checksums']['sha256'], '565505367989bb67d52d09f2c1e67257bec445e2bca4327bea9d10329e2424a0')
         self.assertEqual(pin['baseline']['sha256'], 'b594fb6c79663962b31562ca27b53d83a7466ee9d2ea4403010502a2ebe60de8')
         weather = json.loads(adapt_combined.PIN_PATH.with_name('weather-release.json').read_text())
         self.assertEqual((weather['tag'], weather['layout']), (pin['tag'], 'combined'))
         self.assertEqual(weather['race_conditions']['archive_sha256'], pin['assets'][pin['core']['asset']])
         previous = adapt_combined.PIN_PATH.with_name(pin['previous']['pin'])
         self.assertEqual(sha(previous), pin['previous']['pin_sha256'])
-        self.assertEqual(adapt_master.load_pin(previous)['tag'], pin['previous']['tag'])
+        before = adapt_combined.load_pin(previous)          # a combined pin itself since 2026-12-25 (adapt_master read the one before)
+        self.assertEqual((before['tag'], pin['previous']['tag']), ('pace-notes-marathon-half-20261113-1113',) * 2)
+        self.assertEqual(before['assets'][before['core']['asset']], 'a76b1615d2e6769dab61cfc3cfa1cf54a6b3897b1bf54c4bbc682083d6f790e0')
+        self.assertEqual(before['assets'][adapt_combined.LINKS], '60d528ee5f47360a6222674ea684af0e3631fd9ed1a696d825c88babe9f3a593')
+        self.assertEqual(adapt_master.load_pin(adapt_combined.PIN_PATH.with_name(before['previous']['pin']))['tag'], 'master-20261103b')
         rule, identity = adapt_combined.ROW_RULE[pin['tag']], adapt_combined.IDENTITY[pin['tag']]
         self.assertEqual(sorted(rule['pending_review_flags']), ['philadelphia_2010_place_sequence_outlier', 'sportstats_nonfinish_status',
                                                                 'wheelchair_handcycle_published_category'])
@@ -870,7 +876,11 @@ class AdaptCombined(unittest.TestCase):
         reviewed = adapt_combined.REVIEWED[pin['tag']]
         entries = json.loads(Path(adapt_combined.__file__).with_name('reviewed-row-exceptions.json').read_text())['releases'][pin['tag']]
         self.assertEqual([[e['record_id'], f"{e['city']} {e['year']}", e['flag'], e['finish']] for e in entries], reviewed['row_exceptions'])
-        self.assertEqual((reviewed['left_out'], reviewed['written_rows'], [e[0] for e in reviewed['row_exceptions']]), (1980, 7820442, [782236, 782238, 782242]))
+        # 2026-12-25: 1,990 rows left out and 8,200,507 written (the release of November 13: 1,980 and 7,820,442, still in REVIEWED);
+        # London 2026's three rows are the same records.
+        self.assertEqual((reviewed['left_out'], reviewed['written_rows'], [e[0] for e in reviewed['row_exceptions']]), (1990, 8200507, [782236, 782238, 782242]))
+        november = adapt_combined.REVIEWED['pace-notes-marathon-half-20261113-1113']
+        self.assertEqual((november['left_out'], november['written_rows'], [e[0] for e in november['row_exceptions']]), (1980, 7820442, [782236, 782238, 782242]))
         self.assertEqual(rule['reviewed_exceptions']['qa_row_flags'], ['finish_faster_than_world_record'])
         self.assertTrue(all(e['edition'] == {'tier': 'partial', 'rows_in_release': 59519, 'official_finishers': 59830, 'coverage_pct': -0.52} for e in entries))
         policy = json.loads(adapt_combined.EDITION_POLICY_PATHS[pin['tag']].read_text())

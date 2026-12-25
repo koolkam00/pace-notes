@@ -219,6 +219,9 @@ function verify(dataRoot, options = {}) {
       if (!same && !(name === 'race-registry.json' && manifest.provisional.includes('race_registry'))) c.fail('stale', `the build read another analysis/${name}`);
     }
     for (const name of Object.keys(pin.assets || {})) if (name in manifest.inputs) c.check(manifest.inputs[name] === pin.assets[name], 'pin', `${name} is not the pinned file`);
+    // The reviewed repair of the release's link file (analysis/link_repairs.py), where the identity file was built with one.
+    const repairs = JSON.parse(fs.readFileSync(path.join(repo, 'analysis/identity.json'), 'utf8')).link_repairs;
+    c.check((manifest.inputs['link-repairs.parquet'] ?? null) === (repairs ? sha256(fs.readFileSync(path.join(repo, repairs.file))) : null), 'stale', 'the build read the person links through another repair than the one in the repository');
   }
   const asideListed = manifest.counts.marathon.set_aside.editions.map(row => row[0] + '\u0000' + row[1]).sort();
   if (manifest.inputs['race-notes.json']) {

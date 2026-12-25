@@ -22,7 +22,8 @@ RULE states the rule in words; the file's key-value metadata and `<output>.json`
 by screen for each distance, so a stranger can recount it from the release's link file and the adapted input.
 
 Inputs, all from the adapted folder: the verified link file (`release-assets/person-ids-v5.1-race_results_linked.parquet`,
-re-hashed here against the digest the adapter's provenance pins), `race_records.parquet` for the marathon rows the
+re-hashed here against the digest the adapter's provenance pins, and read through the release's reviewed repair where it
+has one, analysis/link_repairs.py: the one the folder was adapted with), `race_records.parquet` for the marathon rows the
 adapter wrote, and the release's own `pending_review_flags.parquet` and `qa_row_flags.parquet` (in
 `release-assets/core`, checked against the CORE checksum list the provenance pins) for the half rows that the frozen
 HALF_ROW_RULE of analysis/adapt_combined.py leaves out (lead ruling D28, 2026-11-14: with it this file is final for an
@@ -39,12 +40,15 @@ from pathlib import Path
 
 import duckdb
 
+import link_repairs
 from adapt_combined import CORE_DIR, HALF_ROW_RULE, IDENTITY, LINKS, REVIEWED, SOURCE_DIR, half_rows_left_out, parse_sums
 
 SCHEMA_VERSION = 1
 BIRTH_YEAR_SPREAD = 2
 REASONS = ['left_out_by_row_rule', 'unlinked', 'tier_below_medium', 'sex_conflict', 'birth_year_spread', 'two_results_in_one_edition']
 RULE = {
+    'links': ('the release’s person-link file; where the release has a reviewed repair (analysis/link_repairs.py: results whose recorded name or age that file no '
+              'longer reads although nothing about them changed), the repaired readings and links of those results, named under `link_repairs`'),
     'key': ('a release row (source_db, record_id) gets a runner key when conditions 1 to 3 all hold; the key is the producer’s person id of its link, so one '
             'runner has one key across marathons and half marathons'),
     '1_written': ('the row takes part: a marathon row the adapter’s row rule (ROW_RULE) leaves out of the adapted input, and a half row that the frozen '
@@ -182,7 +186,11 @@ def main(argv=None):
     db.execute('SET threads=3')
     db.execute('SET preserve_insertion_order=true')
     db.execute(f'SET temp_directory={literal(args.output.parent / "identity-temp")}')
-    db.execute(f'CREATE VIEW link_rows AS SELECT * FROM read_parquet({literal(link_file)})')
+    link_sha = provenance['assets'][LINKS]
+    repair = link_repairs.described(link_sha)
+    assert (provenance.get('link_repairs') or {}).get('sha256') == (repair or {}).get('sha256'), \
+        'the folder was adapted with another repair of the person links than analysis/link_repairs.py pins'
+    db.execute(f'CREATE VIEW link_rows AS SELECT * FROM {link_repairs.relation(link_file, link_sha)}')
     db.execute(f"CREATE VIEW written_rows AS SELECT id FROM read_parquet({literal(source / 'race_records.parquet')})")
     # The half rows the frozen half row rule leaves out, from the release's own flag files (verified against the CORE
     # checksum list, whose digest the provenance pins); the counts must be the ones the adapter reviewed and wrote.
@@ -224,9 +232,9 @@ def main(argv=None):
             'marathon_records_keyed_alone_and_not_over_both_distances': alone[1] - measured['by_status']['marathon'].get('keyed', 0)}
     info = {
         'schema_version': SCHEMA_VERSION, 'release_tag': tag, 'input_manifest_sha256': provenance['manifest_sha256'],
-        'link_file': {'asset': LINKS, 'sha256': provenance['assets'][LINKS]}, 'identity_rule': IDENTITY[tag], 'half_row_rule': HALF_ROW_RULE.get(tag),
+        'link_file': {'asset': LINKS, 'sha256': link_sha}, 'link_repairs': repair, 'identity_rule': IDENTITY[tag], 'half_row_rule': HALF_ROW_RULE.get(tag),
         'birth_year_spread_max': BIRTH_YEAR_SPREAD,
-        'rule': RULE, 'scripts': {name: digest(Path(__file__).with_name(name)) for name in ('build_identity.py', 'adapt_combined.py')},
+        'rule': RULE, 'scripts': {name: digest(Path(__file__).with_name(name)) for name in ('build_identity.py', 'adapt_combined.py', 'link_repairs.py')},
         'counts': measured,
     }
     step('write')

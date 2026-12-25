@@ -1,7 +1,7 @@
 {
  "document": "The timing class of every timing-basis text of the release (edition_meta.timing_basis, both distances), as analysis/build_runner_lookup.py writes it into editions.json.gz (column tb, the digit being the position in classes). A copy of lib/tiers.ts TIMING_BASES: scripts/verify-lookup.cjs holds every entry and every build to that module, and the build stops on a text that is not listed here. An edition with no timing-basis text is not_stated. The table is not of one release: a text a new release brings stops the build until lib/tiers.ts and this copy class it.",
  "schema_version": 1,
- "reviewed_on": "2026-11-19",
+ "reviewed_on": "2026-12-25",
  "classes": [
   "chip",
   "chip_fallback",
@@ -25,7 +25,8 @@
    "netto (chip) time",
    "netto as published",
    "real (chip) time",
-   "real time as published"
+   "real time as published",
+   "chip (splitFinishSeconds)"
   ],
   "chip_fallback": [
    "chip (clock if no chip)",
@@ -40,7 +41,8 @@
    "netto if published else bruto",
    "realTime (net) as published, else officialTime",
    "chip (realTime) where published",
-   "net if published"
+   "net if published",
+   "real time (chip) else official time as published"
   ],
   "gun": [
    "gun",

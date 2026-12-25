@@ -1074,3 +1074,51 @@ EXPECTED_20261113_1113 = {'raw': 7873385,
                 'never_stamp': 78,
                 'gross_timing': 5,
                 'course_suspected_short': 2}}
+
+# ---------------------------------------------------------------------------------------------------------------
+# pace-notes-marathon-half-20261223-1812 (reviewed 2026-12-25). Read against November's release, edition by edition
+# (docs/REFRESH_20261223_1812.md): every edition id the two share keeps its label, year, tier, badge, weaker-source mark,
+# timing basis, status, source type and race date, so the stamped, never-stamp, weaker-source, gun-time and
+# course-suspected lists, the label countries, the off-road labels, the twins and the date suspects are November's
+# unchanged, and every build checks them against the release again. New are two unverified editions, Philadelphia 2026
+# and Tulsa 2026. One list grew, New York 2022 (9,800 to 19,508 rows): the release still tiers it partial, so it stays
+# out (E0). One official count moved, New York 2023 (24,769 to 24,768).
+# ---------------------------------------------------------------------------------------------------------------
+
+# The frozen lists of the reviewed run of 2026-12-25: November's R3, R4 and the same 62 editions, with New York 2022's
+# larger partial list. The policy file holds them in full.
+FROZEN_20261223_1812 = {
+    **FROZEN_20261113_1113,
+    'editions': [{**e, 'finishes': 19_508} if (e['city'], e['year'], e['category']) == ('New York', 2022, 'partial_tier') else e
+                 for e in FROZEN_20261113_1113['editions']],
+}
+
+# The reviewed counts of that run. Against November: 26,423 more rows (New York 2022 9,708, Philadelphia 2026 12,704,
+# Tulsa 2026 4,011); one repeated row more (R6, in Philadelphia 2026); E0 holds New York 2022's 9,708 further finishes;
+# usable 6,956,880 in 8,329 -> 6,973,594 in 8,331. No verified edition gained or lost a finish: 756,946 in 237, as before.
+EXPECTED_20261223_1812 = {
+    'raw': 7899808,
+    'R1': 1446,
+    'R2': 0,
+    'R3': 131,
+    'R4': 0,
+    'R5_fast': 0,
+    'R5_slow': 262,
+    'R6': 1369,
+    'record_usable': 7896258,
+    'R7': 606,
+    'record_usable_after_R7': 7895652,
+    'E0_editions': 4,
+    'E0_finishes': 32324,
+    'E1_held_editions': 1199,
+    'E1_held_finishes': 860889,
+    'E2_E8_editions': 58,
+    'E2_E8_finishes': 28845,
+    'use_finish': {'finishes': 6973594, 'editions': 8331},
+    'verified': {'finishes': 756946, 'editions': 237},
+    'verified_use_sex': {'finishes': 737779, 'editions': 230},
+    'undated': {'finishes': 845690, 'editions': 260},
+    'E1_removed_editions': 200,
+    'R8': 342,
+    'tier_check': {'badge': 239, 'verified_usable': 237, 'weaker_source': 17, 'never_stamp': 78, 'gross_timing': 5, 'course_suspected_short': 2},
+}

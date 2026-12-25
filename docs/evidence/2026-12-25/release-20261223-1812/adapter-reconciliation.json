@@ -1,0 +1,2536 @@
+{
+  "document": "Adapter output (analysis/adapt_combined.py), not a producer document.",
+  "tag": "pace-notes-marathon-half-20261223-1812",
+  "adapter_version": 4,
+  "summary": {
+    "checks": 143,
+    "mismatched": 3,
+    "by_family": {
+      "manifest_files": {
+        "checks": 31,
+        "matched": 31,
+        "mismatched": 0,
+        "measured_only": 0
+      },
+      "counts_half": {
+        "checks": 14,
+        "matched": 14,
+        "mismatched": 0,
+        "measured_only": 0
+      },
+      "counts_marathon": {
+        "checks": 14,
+        "matched": 14,
+        "mismatched": 0,
+        "measured_only": 0
+      },
+      "documents": {
+        "checks": 7,
+        "matched": 7,
+        "mismatched": 0,
+        "measured_only": 0
+      },
+      "id_contract": {
+        "checks": 9,
+        "matched": 9,
+        "mismatched": 0,
+        "measured_only": 0
+      },
+      "editions_marathon": {
+        "checks": 10,
+        "matched": 5,
+        "mismatched": 1,
+        "measured_only": 4
+      },
+      "editions_half": {
+        "checks": 5,
+        "matched": 2,
+        "mismatched": 2,
+        "measured_only": 1
+      },
+      "editions_both": {
+        "checks": 3,
+        "matched": 3,
+        "mismatched": 0,
+        "measured_only": 0
+      },
+      "person_links": {
+        "checks": 19,
+        "matched": 18,
+        "mismatched": 0,
+        "measured_only": 1
+      },
+      "rows_left_out": {
+        "checks": 10,
+        "matched": 6,
+        "mismatched": 0,
+        "measured_only": 4
+      },
+      "half_rows_left_out": {
+        "checks": 6,
+        "matched": 3,
+        "mismatched": 0,
+        "measured_only": 3
+      },
+      "sex": {
+        "checks": 2,
+        "matched": 1,
+        "mismatched": 0,
+        "measured_only": 1
+      },
+      "baseline_delta": {
+        "checks": 5,
+        "matched": 3,
+        "mismatched": 0,
+        "measured_only": 2
+      },
+      "overlays": {
+        "checks": 5,
+        "matched": 4,
+        "mismatched": 0,
+        "measured_only": 1
+      },
+      "race_registry": {
+        "checks": 3,
+        "matched": 2,
+        "mismatched": 0,
+        "measured_only": 1
+      }
+    }
+  },
+  "known_mismatches": [
+    [
+      "editions_marathon",
+      "EDITION-TIERS.csv against edition_meta.parquet: official count and completeness status"
+    ],
+    [
+      "editions_half",
+      "EDITION-TIERS.csv against edition_meta.parquet: the same editions, tier, badge, weaker-source label, split tier and release note"
+    ],
+    [
+      "editions_half",
+      "EDITION-TIERS.csv against edition_meta.parquet: official count and completeness status"
+    ]
+  ],
+  "members_written": {
+    "race_conditions": "private-export-20261021-1050 bytes (marathon values equal to the release member)",
+    "course_profiles": "private-export-20261021-1050 bytes (marathon values equal to the release member)",
+    "course_segments": "private-export-20261021-1050 bytes (marathon values equal to the release member)",
+    "sources": "the release’s marathon source list, with its own keys; edition_city is the written edition’s label",
+    "release_keys": "one row per written edition: the label and race name written, the release’s own key and race name",
+    "edition_meta": "the release’s marathon rows of the written editions, under their labels",
+    "record_flags": "the release’s marathon rows of the written records, under their labels",
+    "qa_row_flags": "the release’s marathon rows of the written records, under their labels"
+  },
+  "features": {
+    "rows": 8200507,
+    "with_key": 6437936,
+    "keys": 3463217,
+    "with_person_id": 8048583,
+    "possible_match_rows": 1610647,
+    "unlinked": 151924,
+    "with_yob": 3222504,
+    "without_race_date": 2692836,
+    "sex_from_category": 68286
+  },
+  "features_by_link_confidence": {
+    "high": 3619103,
+    "high_elite": 14023,
+    "low": 801183,
+    "low_carryover": 3365,
+    "low_city_pace": 16442,
+    "low_noage": 563934,
+    "low_noage_series": 12579,
+    "low_nosex": 14509,
+    "medium": 2804810,
+    "medium_variant": 198635,
+    "unlinked": 151924
+  },
+  "link_repairs": {
+    "file": "analysis/link-repairs-20261223-1812.parquet",
+    "sha256": "f1b2a240e3e28a6bca9695d686dbebc4cce644d8d46c4b287669894ec90f744a",
+    "reviewed": "2026-12-25",
+    "readings_of": {
+      "release": "pace-notes-marathon-half-20261113-1113",
+      "sha256": "60d528ee5f47360a6222674ea684af0e3631fd9ed1a696d825c88babe9f3a593"
+    },
+    "counts": {
+      "results": 446673,
+      "names_read": 25728,
+      "names_partly_read": 247,
+      "ages_read": 422333,
+      "ages_left_out": 150259,
+      "lost": 25303,
+      "links": 24274,
+      "runners": 12498,
+      "left_runner_joined": 215,
+      "left_read_right_and_not_joined": 810,
+      "left_id_of_another": 4
+    },
+    "written_results": {
+      "names_read": 25702,
+      "ages_read": 422274,
+      "links": 24252
+    }
+  },
+  "identity_rule": {
+    "build": "person-ids v5.1",
+    "prefix": "p51_",
+    "keyed_confidences": [
+      "high_elite",
+      "high",
+      "medium"
+    ],
+    "possible_confidences": [
+      "medium_variant",
+      "low",
+      "low_noage",
+      "low_noage_series",
+      "low_nosex",
+      "low_city_pace",
+      "low_carryover"
+    ]
+  },
+  "row_rule": {
+    "pending_review_flags": [
+      "wheelchair_handcycle_published_category",
+      "sportstats_nonfinish_status",
+      "philadelphia_2010_place_sequence_outlier"
+    ],
+    "qa_row_flags": [
+      "finish_faster_than_world_record",
+      "finish_ge_24h",
+      "finish_zero",
+      "finish_equals_earlier_split"
+    ],
+    "kept_unlabelled": [
+      "adaptive_division_published_category"
+    ],
+    "kept_when_edition_wide": [
+      "finish_equals_earlier_split",
+      "sportstats_nonfinish_status"
+    ],
+    "reviewed_exceptions": {
+      "qa_row_flags": [
+        "finish_faster_than_world_record"
+      ],
+      "edition": "counted by the frozen edition policy"
+    }
+  },
+  "birth_year_keys": {
+    "link_age_key_years": 3222586,
+    "v1_key_years": 1644749,
+    "years_that_disagree": 0,
+    "v1_year_with_another_age_key": 424,
+    "v1_year_without_age_key": 305
+  },
+  "race_dates": {
+    "editions_with_rows": 2861,
+    "weather": 298,
+    "reviewed": 11,
+    "external": 1,
+    "without_a_race_date": 2551,
+    "of_those_with_a_producer_note_date": 2279
+  },
+  "race_registry": {
+    "file": "analysis/race-registry.json",
+    "sha256": "1f2c87e0b788e46bebc44aaa2831fba0df67531fc25908b54c2f4df0c7fefcc9",
+    "races": 670,
+    "keys": 934
+  },
+  "checks": [
+    {
+      "family": "manifest_files",
+      "check": "CHANGE-REPORT.md: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 6141,
+      "measured": 6141,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "DATA-CARD.md: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 6879,
+      "measured": 6879,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "EDITION-CHECKSUMS.csv: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 1689462,
+      "measured": 1689462,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "EDITION-TIERS.csv: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 2749784,
+      "measured": 2749784,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "EDITIONS.json: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 15419938,
+      "measured": 15419938,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "ID-CONTRACT.md: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 1058,
+      "measured": 1058,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "README.md: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 10891,
+      "measured": 10891,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "RELEASE-EXCLUSIONS.csv: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 119182,
+      "measured": 119182,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "RELEASE-ROW-EXCLUSIONS.parquet: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 522973,
+      "measured": 522973,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "RELEASE-ROW-EXCLUSIONS.parquet: rows",
+      "source": "MANIFEST.json files",
+      "expected": 216894,
+      "measured": 216894,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "course_profiles.parquet: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 124643,
+      "measured": 124643,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "course_profiles.parquet: rows",
+      "source": "MANIFEST.json files",
+      "expected": 33,
+      "measured": 33,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "course_segments.parquet: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 26938,
+      "measured": 26938,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "course_segments.parquet: rows",
+      "source": "MANIFEST.json files",
+      "expected": 297,
+      "measured": 297,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "edition_meta.csv: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 10266766,
+      "measured": 10266766,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "edition_meta.parquet: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 1231117,
+      "measured": 1231117,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "edition_meta.parquet: rows",
+      "source": "MANIFEST.json files",
+      "expected": 13167,
+      "measured": 13167,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "pending_review_flags.csv: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 458885,
+      "measured": 458885,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "pending_review_flags.parquet: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 16090,
+      "measured": 16090,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "pending_review_flags.parquet: rows",
+      "source": "MANIFEST.json files",
+      "expected": 1838,
+      "measured": 1838,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "qa_row_flags.parquet: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 608777,
+      "measured": 608777,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "qa_row_flags.parquet: rows",
+      "source": "MANIFEST.json files",
+      "expected": 262001,
+      "measured": 262001,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "race_conditions.parquet: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 4083928,
+      "measured": 4083928,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "race_conditions.parquet: rows",
+      "source": "MANIFEST.json files",
+      "expected": 8516,
+      "measured": 8516,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "race_records.parquet: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 471530797,
+      "measured": 471530797,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "race_records.parquet: rows",
+      "source": "MANIFEST.json files",
+      "expected": 16122386,
+      "measured": 16122386,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "races_summary.json: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 2069605,
+      "measured": 2069605,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "record_flags.parquet: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 2850226,
+      "measured": 2850226,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "record_flags.parquet: rows",
+      "source": "MANIFEST.json files",
+      "expected": 5467124,
+      "measured": 5467124,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "sources.parquet: bytes",
+      "source": "MANIFEST.json files",
+      "expected": 174305,
+      "measured": 174305,
+      "ok": true
+    },
+    {
+      "family": "manifest_files",
+      "check": "sources.parquet: rows",
+      "source": "MANIFEST.json files",
+      "expected": 3270,
+      "measured": 3270,
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "result rows",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 7919889,
+      "measured": 7919889,
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "rows by source database",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "full": 20081,
+        "half": 7899808
+      },
+      "measured": {
+        "full": 20081,
+        "half": 7899808
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "editions with rows",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 9602,
+      "measured": 9602,
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "city keys",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 4562,
+      "measured": 4562,
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "race names",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 5580,
+      "measured": 5580,
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "first and last year",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": [
+        1991,
+        2026
+      ],
+      "measured": [
+        1991,
+        2026
+      ],
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "rows with a 5 km split",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 715107,
+      "measured": 715107,
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "verification tiers: editions and rows (EDITION-TIERS.csv tiers, rows recounted)",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "excluded": {
+          "editions": 201,
+          "rows": 0
+        },
+        "held_for_review": {
+          "editions": 1199,
+          "rows": 862649
+        },
+        "partial": {
+          "editions": 2,
+          "rows": 29148
+        },
+        "stamped": {
+          "editions": 222,
+          "rows": 697654
+        },
+        "stamped_weaker_source": {
+          "editions": 17,
+          "rows": 60990
+        },
+        "unverified": {
+          "editions": 8162,
+          "rows": 6269448
+        }
+      },
+      "measured": {
+        "excluded": {
+          "editions": 201,
+          "rows": 0
+        },
+        "held_for_review": {
+          "editions": 1199,
+          "rows": 862649
+        },
+        "partial": {
+          "editions": 2,
+          "rows": 29148
+        },
+        "stamped": {
+          "editions": 222,
+          "rows": 697654
+        },
+        "stamped_weaker_source": {
+          "editions": 17,
+          "rows": 60990
+        },
+        "unverified": {
+          "editions": 8162,
+          "rows": 6269448
+        }
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "split tiers: editions and rows (EDITION-TIERS.csv tiers, rows recounted)",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "finish_time_only": {
+          "editions": 9398,
+          "rows": 6946415
+        },
+        "splits": {
+          "editions": 204,
+          "rows": 973474
+        }
+      },
+      "measured": {
+        "finish_time_only": {
+          "editions": 9398,
+          "rows": 6946415
+        },
+        "splits": {
+          "editions": 204,
+          "rows": 973474
+        }
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "row flags (rows kept)",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "age_implausible": 1647,
+        "finish_6h_to_24h": 385,
+        "finish_equals_earlier_split": 28,
+        "finish_faster_than_world_record": 221,
+        "finish_ge_24h": 361,
+        "finish_implausibly_fast": 62,
+        "finish_zero": 30,
+        "no_finish_time": 0,
+        "sex_from_category": 139516,
+        "split_after_finish": 8143,
+        "split_nonmonotonic": 8083
+      },
+      "measured": {
+        "age_implausible": 1647,
+        "finish_6h_to_24h": 385,
+        "finish_equals_earlier_split": 28,
+        "finish_faster_than_world_record": 221,
+        "finish_ge_24h": 361,
+        "finish_implausibly_fast": 62,
+        "finish_zero": 30,
+        "no_finish_time": 0,
+        "sex_from_category": 139516,
+        "split_after_finish": 8143,
+        "split_nonmonotonic": 8083
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "pending-review flags (rows in CORE)",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "published_disqualified_status": 15,
+        "wheelchair_handcycle_published_category": 257
+      },
+      "measured": {
+        "published_disqualified_status": 15,
+        "wheelchair_handcycle_published_category": 257
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "release exclusions by category",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "duplicate_edition": {
+          "editions_whole": 41,
+          "editions_partial": 0,
+          "rows": 36419
+        },
+        "duplicate_rows": {
+          "editions_whole": 0,
+          "editions_partial": 23,
+          "rows": 65807
+        },
+        "misfiled_edition": {
+          "editions_whole": 0,
+          "editions_partial": 1,
+          "rows": 11652
+        },
+        "mixed_distances": {
+          "editions_whole": 8,
+          "editions_partial": 0,
+          "rows": 5184
+        },
+        "non_running": {
+          "editions_whole": 5,
+          "editions_partial": 24,
+          "rows": 2026
+        },
+        "not_half_distance": {
+          "editions_whole": 40,
+          "editions_partial": 21,
+          "rows": 9747
+        },
+        "relay_or_team": {
+          "editions_whole": 1,
+          "editions_partial": 12,
+          "rows": 312
+        },
+        "trail_or_mountain_course": {
+          "editions_whole": 36,
+          "editions_partial": 8,
+          "rows": 7152
+        },
+        "unusable_result_set": {
+          "editions_whole": 3,
+          "editions_partial": 2,
+          "rows": 9915
+        },
+        "virtual_race": {
+          "editions_whole": 6,
+          "editions_partial": 1,
+          "rows": 4896
+        }
+      },
+      "measured": {
+        "duplicate_edition": {
+          "editions_whole": 41,
+          "editions_partial": 0,
+          "rows": 36419
+        },
+        "duplicate_rows": {
+          "editions_whole": 0,
+          "editions_partial": 23,
+          "rows": 65807
+        },
+        "misfiled_edition": {
+          "editions_whole": 0,
+          "editions_partial": 1,
+          "rows": 11652
+        },
+        "mixed_distances": {
+          "editions_whole": 8,
+          "editions_partial": 0,
+          "rows": 5184
+        },
+        "non_running": {
+          "editions_whole": 5,
+          "editions_partial": 24,
+          "rows": 2026
+        },
+        "not_half_distance": {
+          "editions_whole": 40,
+          "editions_partial": 21,
+          "rows": 9747
+        },
+        "relay_or_team": {
+          "editions_whole": 1,
+          "editions_partial": 12,
+          "rows": 312
+        },
+        "trail_or_mountain_course": {
+          "editions_whole": 36,
+          "editions_partial": 8,
+          "rows": 7152
+        },
+        "unusable_result_set": {
+          "editions_whole": 3,
+          "editions_partial": 2,
+          "rows": 9915
+        },
+        "virtual_race": {
+          "editions_whole": 6,
+          "editions_partial": 1,
+          "rows": 4896
+        }
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "rows excluded from the release",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 153110,
+      "measured": 153110,
+      "ok": true
+    },
+    {
+      "family": "counts_half",
+      "check": "excluded row ids by category equal RELEASE-EXCLUSIONS.csv",
+      "source": "RELEASE-ROW-EXCLUSIONS.parquet against RELEASE-EXCLUSIONS.csv",
+      "expected": {
+        "duplicate_edition": 36419,
+        "duplicate_rows": 65807,
+        "misfiled_edition": 11652,
+        "mixed_distances": 5184,
+        "non_running": 2026,
+        "not_half_distance": 9747,
+        "relay_or_team": 312,
+        "trail_or_mountain_course": 7152,
+        "unusable_result_set": 9915,
+        "virtual_race": 4896
+      },
+      "measured": {
+        "duplicate_edition": 36419,
+        "duplicate_rows": 65807,
+        "misfiled_edition": 11652,
+        "mixed_distances": 5184,
+        "non_running": 2026,
+        "not_half_distance": 9747,
+        "relay_or_team": 312,
+        "trail_or_mountain_course": 7152,
+        "unusable_result_set": 9915,
+        "virtual_race": 4896
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "result rows",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 8202497,
+      "measured": 8202497,
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "rows by source database",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "full": 8202497
+      },
+      "measured": {
+        "full": 8202497
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "editions with rows",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 2861,
+      "measured": 2861,
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "city keys",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 934,
+      "measured": 934,
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "race names",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 1451,
+      "measured": 1451,
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "first and last year",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": [
+        1972,
+        2026
+      ],
+      "measured": [
+        1972,
+        2026
+      ],
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "rows with a 5 km split",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 5926680,
+      "measured": 5926680,
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "verification tiers: editions and rows (EDITION-TIERS.csv tiers, rows recounted)",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "excluded": {
+          "editions": 243,
+          "rows": 0
+        },
+        "held_for_review": {
+          "editions": 611,
+          "rows": 828383
+        },
+        "partial": {
+          "editions": 118,
+          "rows": 1349218
+        },
+        "stamped": {
+          "editions": 195,
+          "rows": 3781452
+        },
+        "stamped_weaker_source": {
+          "editions": 626,
+          "rows": 969017
+        },
+        "unverified": {
+          "editions": 1311,
+          "rows": 1274427
+        }
+      },
+      "measured": {
+        "excluded": {
+          "editions": 243,
+          "rows": 0
+        },
+        "held_for_review": {
+          "editions": 611,
+          "rows": 828383
+        },
+        "partial": {
+          "editions": 118,
+          "rows": 1349218
+        },
+        "stamped": {
+          "editions": 195,
+          "rows": 3781452
+        },
+        "stamped_weaker_source": {
+          "editions": 626,
+          "rows": 969017
+        },
+        "unverified": {
+          "editions": 1311,
+          "rows": 1274427
+        }
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "split tiers: editions and rows (EDITION-TIERS.csv tiers, rows recounted)",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "finish_time_only": {
+          "editions": 2085,
+          "rows": 1599045
+        },
+        "splits": {
+          "editions": 776,
+          "rows": 6603452
+        }
+      },
+      "measured": {
+        "finish_time_only": {
+          "editions": 2085,
+          "rows": 1599045
+        },
+        "splits": {
+          "editions": 776,
+          "rows": 6603452
+        }
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "row flags (rows kept)",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "age_implausible": 1177,
+        "finish_6h_to_24h": 0,
+        "finish_equals_earlier_split": 452,
+        "finish_faster_than_world_record": 166,
+        "finish_ge_24h": 281,
+        "finish_implausibly_fast": 0,
+        "finish_zero": 12,
+        "no_finish_time": 12892,
+        "sex_from_category": 68424,
+        "split_after_finish": 24638,
+        "split_nonmonotonic": 41768
+      },
+      "measured": {
+        "age_implausible": 1177,
+        "finish_6h_to_24h": 0,
+        "finish_equals_earlier_split": 452,
+        "finish_faster_than_world_record": 166,
+        "finish_ge_24h": 281,
+        "finish_implausibly_fast": 0,
+        "finish_zero": 12,
+        "no_finish_time": 12892,
+        "sex_from_category": 68424,
+        "split_after_finish": 24638,
+        "split_nonmonotonic": 41768
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "pending-review flags (rows in CORE)",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "adaptive_division_published_category": 4,
+        "philadelphia_2010_place_sequence_outlier": 7,
+        "sportstats_nonfinish_status": 1501,
+        "wheelchair_handcycle_published_category": 36
+      },
+      "measured": {
+        "adaptive_division_published_category": 4,
+        "philadelphia_2010_place_sequence_outlier": 7,
+        "sportstats_nonfinish_status": 1501,
+        "wheelchair_handcycle_published_category": 36
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "release exclusions by category",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": {
+        "duplicate_edition": {
+          "editions_whole": 7,
+          "editions_partial": 0,
+          "rows": 4978
+        },
+        "non_running": {
+          "editions_whole": 145,
+          "editions_partial": 9,
+          "rows": 24349
+        },
+        "not_a_marathon_finish": {
+          "editions_whole": 0,
+          "editions_partial": 5,
+          "rows": 2158
+        },
+        "not_marathon_distance": {
+          "editions_whole": 79,
+          "editions_partial": 2,
+          "rows": 30409
+        },
+        "relay_or_team": {
+          "editions_whole": 6,
+          "editions_partial": 3,
+          "rows": 1096
+        },
+        "virtual_race": {
+          "editions_whole": 1,
+          "editions_partial": 0,
+          "rows": 794
+        }
+      },
+      "measured": {
+        "duplicate_edition": {
+          "editions_whole": 7,
+          "editions_partial": 0,
+          "rows": 4978
+        },
+        "non_running": {
+          "editions_whole": 145,
+          "editions_partial": 9,
+          "rows": 24349
+        },
+        "not_a_marathon_finish": {
+          "editions_whole": 0,
+          "editions_partial": 5,
+          "rows": 2158
+        },
+        "not_marathon_distance": {
+          "editions_whole": 79,
+          "editions_partial": 2,
+          "rows": 30409
+        },
+        "relay_or_team": {
+          "editions_whole": 6,
+          "editions_partial": 3,
+          "rows": 1096
+        },
+        "virtual_race": {
+          "editions_whole": 1,
+          "editions_partial": 0,
+          "rows": 794
+        }
+      },
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "rows excluded from the release",
+      "source": "MANIFEST.json by_distance (README.md and DATA-CARD.md repeat it)",
+      "expected": 63784,
+      "measured": 63784,
+      "ok": true
+    },
+    {
+      "family": "counts_marathon",
+      "check": "excluded row ids by category equal RELEASE-EXCLUSIONS.csv",
+      "source": "RELEASE-ROW-EXCLUSIONS.parquet against RELEASE-EXCLUSIONS.csv",
+      "expected": {
+        "duplicate_edition": 4978,
+        "non_running": 24349,
+        "not_a_marathon_finish": 2158,
+        "not_marathon_distance": 30409,
+        "relay_or_team": 1096,
+        "virtual_race": 794
+      },
+      "measured": {
+        "duplicate_edition": 4978,
+        "non_running": 24349,
+        "not_a_marathon_finish": 2158,
+        "not_marathon_distance": 30409,
+        "relay_or_team": 1096,
+        "virtual_race": 794
+      },
+      "ok": true
+    },
+    {
+      "family": "documents",
+      "check": "editions whose split tier is not \"finish_time_only exactly when under half the rows have an intermediate split\"",
+      "source": "README.md, Verification tiers",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "documents",
+      "check": "mixed-distance marathon lists (release_note says recovered by published category)",
+      "source": "README.md notes",
+      "expected": 17,
+      "measured": 17,
+      "ok": true
+    },
+    {
+      "family": "documents",
+      "check": "mixed-distance lists that supply half rows (source_db = full, distance = half)",
+      "source": "README.md",
+      "expected": 8,
+      "measured": 8,
+      "ok": true
+    },
+    {
+      "family": "documents",
+      "check": "stamped editions whose finishes with a time differ from the official count by more than 0.5%",
+      "source": "DATA-CARD.md, Verification",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "documents",
+      "check": "verified badge exactly on the two stamped tiers; weaker-source label exactly on stamped_weaker_source",
+      "source": "README.md, Verification tiers",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "documents",
+      "check": "Lemignano SDAM 2012 marathon rows",
+      "source": "DATA-CARD.md, Known issues",
+      "expected": 631,
+      "measured": 631,
+      "ok": true
+    },
+    {
+      "family": "documents",
+      "check": "Kilkenny 2025 marathon rows flagged finish_ge_24h",
+      "source": "DATA-CARD.md, Known issues",
+      "expected": 114,
+      "measured": 114,
+      "ok": true
+    },
+    {
+      "family": "id_contract",
+      "check": "rows whose (source_db, id) is null or repeated",
+      "source": "ID-CONTRACT.md",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "id_contract",
+      "check": "ids used in both id spaces (the claim is that the spaces overlap)",
+      "source": "ID-CONTRACT.md",
+      "expected": true,
+      "measured": true,
+      "ok": true
+    },
+    {
+      "family": "id_contract",
+      "check": "marathon rows outside source_db full",
+      "source": "ID-CONTRACT.md",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "id_contract",
+      "check": "qa_row_flags keys that are repeated",
+      "source": "ID-CONTRACT.md",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "id_contract",
+      "check": "qa keys with no race_records row",
+      "source": "ID-CONTRACT.md",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "id_contract",
+      "check": "rf keys with no race_records row",
+      "source": "ID-CONTRACT.md",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "id_contract",
+      "check": "pend keys with no race_records row",
+      "source": "ID-CONTRACT.md",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "id_contract",
+      "check": "excluded row ids still in race_records",
+      "source": "README.md, Excluded from this release",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "id_contract",
+      "check": "marathon rows that break the record contract the adapter relies on",
+      "source": "analysis/adapt_combined.py",
+      "expected": {
+        "distance_km": 0,
+        "finish_column": 0,
+        "half_columns": 0,
+        "sex_values": 0,
+        "null_labels": 0
+      },
+      "measured": {
+        "distance_km": 0,
+        "finish_column": 0,
+        "half_columns": 0,
+        "sex_values": 0,
+        "null_labels": 0
+      },
+      "ok": true
+    },
+    {
+      "family": "editions_marathon",
+      "check": "EDITION-TIERS.csv counts against the rows, edition by edition",
+      "source": "EDITION-TIERS.csv, EDITIONS.json, races_summary.json, edition_meta.parquet",
+      "expected": {
+        "without_rows": 0,
+        "not_listed": 0,
+        "n_records": 0,
+        "n_with_finish": 0,
+        "n_with_5km": 0,
+        "n_with_any_intermediate_split": 0
+      },
+      "measured": {
+        "without_rows": 0,
+        "not_listed": 0,
+        "n_records": 0,
+        "n_with_finish": 0,
+        "n_with_5km": 0,
+        "n_with_any_intermediate_split": 0
+      },
+      "ok": true
+    },
+    {
+      "family": "editions_marathon",
+      "check": "EDITION-TIERS.csv rows (editions with rows and excluded editions)",
+      "source": "MANIFEST.json by_distance tiers",
+      "expected": 3104,
+      "measured": 3104,
+      "ok": true
+    },
+    {
+      "family": "editions_marathon",
+      "check": "EDITION-TIERS.csv against edition_meta.parquet: the same editions, tier, badge, weaker-source label, split tier and release note",
+      "source": "EDITION-TIERS.csv, EDITIONS.json, races_summary.json, edition_meta.parquet",
+      "expected": {
+        "only_in_edition_tiers": 0,
+        "only_in_edition_meta": 0,
+        "verification_tier": 0,
+        "verified_badge": 0,
+        "weaker_source": 0,
+        "split_tier": 0,
+        "release_note": 0
+      },
+      "measured": {
+        "only_in_edition_tiers": 0,
+        "only_in_edition_meta": 0,
+        "verification_tier": 0,
+        "verified_badge": 0,
+        "weaker_source": 0,
+        "split_tier": 0,
+        "release_note": 0
+      },
+      "ok": true
+    },
+    {
+      "family": "editions_marathon",
+      "check": "EDITION-TIERS.csv against edition_meta.parquet: official count and completeness status",
+      "source": "EDITION-TIERS.csv, EDITIONS.json, races_summary.json, edition_meta.parquet",
+      "expected": {
+        "official_finishers": 0,
+        "completeness_status": 0
+      },
+      "measured": {
+        "official_finishers": 5,
+        "completeness_status": 17
+      },
+      "ok": false
+    },
+    {
+      "family": "editions_marathon",
+      "check": "editions in only one of EDITION-TIERS.csv and edition_meta.parquet, by table and tier",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "only_in_edition_meta": {},
+        "only_in_edition_tiers": {}
+      },
+      "ok": null
+    },
+    {
+      "family": "editions_half",
+      "check": "EDITION-TIERS.csv counts against the rows, edition by edition",
+      "source": "EDITION-TIERS.csv, EDITIONS.json, races_summary.json, edition_meta.parquet",
+      "expected": {
+        "without_rows": 0,
+        "not_listed": 0,
+        "n_records": 0,
+        "n_with_finish": 0,
+        "n_with_5km": 0,
+        "n_with_any_intermediate_split": 0
+      },
+      "measured": {
+        "without_rows": 0,
+        "not_listed": 0,
+        "n_records": 0,
+        "n_with_finish": 0,
+        "n_with_5km": 0,
+        "n_with_any_intermediate_split": 0
+      },
+      "ok": true
+    },
+    {
+      "family": "editions_half",
+      "check": "EDITION-TIERS.csv rows (editions with rows and excluded editions)",
+      "source": "MANIFEST.json by_distance tiers",
+      "expected": 9803,
+      "measured": 9803,
+      "ok": true
+    },
+    {
+      "family": "editions_half",
+      "check": "EDITION-TIERS.csv against edition_meta.parquet: the same editions, tier, badge, weaker-source label, split tier and release note",
+      "source": "EDITION-TIERS.csv, EDITIONS.json, races_summary.json, edition_meta.parquet",
+      "expected": {
+        "only_in_edition_tiers": 0,
+        "only_in_edition_meta": 0,
+        "verification_tier": 0,
+        "verified_badge": 0,
+        "weaker_source": 0,
+        "split_tier": 0,
+        "release_note": 0
+      },
+      "measured": {
+        "only_in_edition_tiers": 13,
+        "only_in_edition_meta": 273,
+        "verification_tier": 0,
+        "verified_badge": 0,
+        "weaker_source": 0,
+        "split_tier": 0,
+        "release_note": 0
+      },
+      "ok": false
+    },
+    {
+      "family": "editions_half",
+      "check": "EDITION-TIERS.csv against edition_meta.parquet: official count and completeness status",
+      "source": "EDITION-TIERS.csv, EDITIONS.json, races_summary.json, edition_meta.parquet",
+      "expected": {
+        "official_finishers": 0,
+        "completeness_status": 0
+      },
+      "measured": {
+        "official_finishers": 174,
+        "completeness_status": 0
+      },
+      "ok": false
+    },
+    {
+      "family": "editions_half",
+      "check": "editions in only one of EDITION-TIERS.csv and edition_meta.parquet, by table and tier",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "only_in_edition_meta": {
+          "no_rows": 273
+        },
+        "only_in_edition_tiers": {
+          "full unverified": 8,
+          "half excluded": 1,
+          "half partial": 2,
+          "half unverified": 2
+        }
+      },
+      "ok": null
+    },
+    {
+      "family": "editions_both",
+      "check": "EDITIONS.json against EDITION-TIERS.csv, edition by edition",
+      "source": "EDITIONS.json",
+      "expected": {
+        "unmatched": 0,
+        "n_records": 0,
+        "verification_tier": 0,
+        "hold_note": 0,
+        "badge_label": 0
+      },
+      "measured": {
+        "unmatched": 0,
+        "n_records": 0,
+        "verification_tier": 0,
+        "hold_note": 0,
+        "badge_label": 0
+      },
+      "ok": true
+    },
+    {
+      "family": "editions_both",
+      "check": "EDITION-CHECKSUMS.csv against EDITIONS.json, edition by edition",
+      "source": "EDITION-CHECKSUMS.csv",
+      "expected": {
+        "unmatched": 0,
+        "n_records": 0,
+        "sha256_records": 0
+      },
+      "measured": {
+        "unmatched": 0,
+        "n_records": 0,
+        "sha256_records": 0
+      },
+      "ok": true
+    },
+    {
+      "family": "editions_both",
+      "check": "races_summary.json editions that differ from the rows",
+      "source": "races_summary.json",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "editions_marathon",
+      "check": "editions held for review that carry a hold note",
+      "source": "EDITION-TIERS.csv hold_note (measured; the owner’s intake note expects one per held edition)",
+      "expected": null,
+      "measured": {
+        "held_for_review": 611,
+        "with_hold_note": 0,
+        "hold_notes_on_other_tiers": 20
+      },
+      "ok": null
+    },
+    {
+      "family": "editions_marathon",
+      "check": "tier source the adapter writes: EDITION-TIERS.csv (editions by tier)",
+      "source": "EDITION-TIERS.csv, the tier table that reproduces the README; edition_meta.parquet must agree on every marathon edition (checked above)",
+      "expected": null,
+      "measured": {
+        "excluded": 243,
+        "held_for_review": 611,
+        "partial": 118,
+        "stamped": 195,
+        "stamped_weaker_source": 626,
+        "unverified": 1311
+      },
+      "ok": null
+    },
+    {
+      "family": "editions_marathon",
+      "check": "half-only edition_meta columns that carry a value on a marathon row",
+      "source": "edition_meta.parquet",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "editions_marathon",
+      "check": "record_flags (long format): no column holds a flag’s 0/1 value, only `detail` text",
+      "source": "record_flags.parquet (measured)",
+      "expected": null,
+      "measured": {
+        "record_ids": 546703,
+        "without_any_detail": 0,
+        "flags_with_a_value_column": 0,
+        "rows_by_flag_with_detail": {
+          "age_is_group_floor": 0,
+          "division": 546703,
+          "dnf_split_as_finish": 0,
+          "last_split_after_finish": 0,
+          "note": 277098,
+          "pace_implausible": 0,
+          "sex_fixed_from_category": 0,
+          "shifted_mat": 9241,
+          "split_nonmonotonic": 0,
+          "splits_corrected": 0
+        }
+      },
+      "ok": null
+    },
+    {
+      "family": "person_links",
+      "check": "link rows",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 16122386,
+      "measured": 16122386,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "link rows by distance equal the CORE rows by distance",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": {
+        "half": 7919889,
+        "marathon": 8202497
+      },
+      "measured": {
+        "half": 7919889,
+        "marathon": 8202497
+      },
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "link keys that are null or repeated",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "CORE keys missing from the links",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "link keys not in CORE",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "link rows whose labels differ from the result row",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": {
+        "distance": 0,
+        "edition": 0,
+        "race": 0,
+        "finish": 0,
+        "age": 0
+      },
+      "measured": {
+        "distance": 0,
+        "edition": 0,
+        "race": 0,
+        "finish": 0,
+        "age": 0
+      },
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "linked rows",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 15403487,
+      "measured": 15403487,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "persons (distinct person_id)",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 7582675,
+      "measured": 7582675,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "persons.parquet rows",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 7582675,
+      "measured": 7582675,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "persons.parquet ids, result counts and marathon counts that differ from the links",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "rows by confidence",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": {
+        "high": 5689291,
+        "high_elite": 19989,
+        "low": 1419787,
+        "low_carryover": 17010,
+        "low_city_pace": 32559,
+        "low_noage": 2035898,
+        "low_noage_series": 79305,
+        "low_nosex": 70963,
+        "medium": 5728010,
+        "medium_variant": 310675,
+        "unlinked": 718899
+      },
+      "measured": {
+        "high": 5689291,
+        "high_elite": 19989,
+        "low": 1419787,
+        "low_carryover": 17010,
+        "low_city_pace": 32559,
+        "low_noage": 2035898,
+        "low_noage_series": 79305,
+        "low_nosex": 70963,
+        "medium": 5728010,
+        "medium_variant": 310675,
+        "unlinked": 718899
+      },
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "unlinked rows by reason",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": {
+        "common_name_wide_interval": 2295,
+        "excluded_by_record_flag": 436,
+        "inconsistent_age_text": 1,
+        "no_name": 29914,
+        "no_published_sex": 327225,
+        "noage_ambiguous": 26398,
+        "noage_no_compatible": 304008,
+        "noage_same_race_collision": 17,
+        "nosex_same_race_collision": 310,
+        "placeholder_name": 19063,
+        "post51_same_race_collision": 1230,
+        "post_comb_same_event_collision": 36,
+        "same_race_collision": 6,
+        "single_token_wide_interval": 7960
+      },
+      "measured": {
+        "common_name_wide_interval": 2295,
+        "excluded_by_record_flag": 436,
+        "inconsistent_age_text": 1,
+        "no_name": 29914,
+        "no_published_sex": 327225,
+        "noage_ambiguous": 26398,
+        "noage_no_compatible": 304008,
+        "noage_same_race_collision": 17,
+        "nosex_same_race_collision": 310,
+        "placeholder_name": 19063,
+        "post51_same_race_collision": 1230,
+        "post_comb_same_event_collision": 36,
+        "same_race_collision": 6,
+        "single_token_wide_interval": 7960
+      },
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "rows by sex source",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": {
+        "category": 207940,
+        "none": 404182,
+        "published": 15510264
+      },
+      "measured": {
+        "none": 404182,
+        "category": 207940,
+        "published": 15510264
+      },
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "persons with more than one sex",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "persons with two rows in one edition (distance, city, year)",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "persons in two or more race series",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 1990764,
+      "measured": 1990764,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "persons with a half and a marathon",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 994162,
+      "measured": 994162,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "link rows whose sex is not the published sex or, where it is blank, the published category’s",
+      "source": "person-ids-v5.1-README.md, person-ids-v5.1-checks.txt",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "person_links",
+      "check": "marathon rows by confidence",
+      "source": "measured (no document states the marathon side alone)",
+      "expected": null,
+      "measured": {
+        "high": 3619158,
+        "high_elite": 14054,
+        "low": 801876,
+        "low_carryover": 3365,
+        "low_city_pace": 16460,
+        "low_noage": 564027,
+        "low_noage_series": 12583,
+        "low_nosex": 14515,
+        "medium": 2781708,
+        "medium_variant": 198764,
+        "unlinked": 175987
+      },
+      "ok": null
+    },
+    {
+      "family": "rows_left_out",
+      "check": "rows by flag",
+      "source": "MANIFEST.json by_distance.marathon (pending_flags, qa_row_flags)",
+      "expected": {
+        "pending_review_flags.philadelphia_2010_place_sequence_outlier": 7,
+        "pending_review_flags.sportstats_nonfinish_status": 1501,
+        "pending_review_flags.wheelchair_handcycle_published_category": 36,
+        "qa_row_flags.finish_equals_earlier_split": 452,
+        "qa_row_flags.finish_faster_than_world_record": 166,
+        "qa_row_flags.finish_ge_24h": 281,
+        "qa_row_flags.finish_zero": 12
+      },
+      "measured": {
+        "pending_review_flags.philadelphia_2010_place_sequence_outlier": 7,
+        "pending_review_flags.sportstats_nonfinish_status": 1501,
+        "pending_review_flags.wheelchair_handcycle_published_category": 36,
+        "qa_row_flags.finish_equals_earlier_split": 452,
+        "qa_row_flags.finish_faster_than_world_record": 166,
+        "qa_row_flags.finish_ge_24h": 281,
+        "qa_row_flags.finish_zero": 12
+      },
+      "ok": true
+    },
+    {
+      "family": "rows_left_out",
+      "check": "rows kept although flagged, because every row of their edition carries the flag (by flag and edition)",
+      "source": "analysis/adapt_combined.py REVIEWED edition_wide_kept (lead ruling R2, 2026-11-14)",
+      "expected": {
+        "pending_review_flags.sportstats_nonfinish_status": {
+          "King George Island, TBD: Antarctica Marathon & Half Marathon - Voyage 2 2019": 116
+        },
+        "qa_row_flags.finish_equals_earlier_split": {
+          "Ottawa, ON: Ottawa Fall Colours Run 2010": 105,
+          "TBD, TBD: Run Barbados Festival 2002": 95,
+          "TBD, TBD: Run Barbados Festival 2003": 132
+        }
+      },
+      "measured": {
+        "pending_review_flags.sportstats_nonfinish_status": {
+          "King George Island, TBD: Antarctica Marathon & Half Marathon - Voyage 2 2019": 116
+        },
+        "qa_row_flags.finish_equals_earlier_split": {
+          "Ottawa, ON: Ottawa Fall Colours Run 2010": 105,
+          "TBD, TBD: Run Barbados Festival 2002": 95,
+          "TBD, TBD: Run Barbados Festival 2003": 132
+        }
+      },
+      "ok": true
+    },
+    {
+      "family": "rows_left_out",
+      "check": "rows written although flagged, by reviewed exception (record, edition, flag and reviewed finish)",
+      "source": "analysis/reviewed-row-exceptions.json and analysis/adapt_combined.py REVIEWED row_exceptions (lead ruling D33, 2026-11-14; a condition that fails stops the adapter)",
+      "expected": [
+        [
+          782236,
+          "London 2026",
+          "finish_faster_than_world_record",
+          "1:59:30"
+        ],
+        [
+          782238,
+          "London 2026",
+          "finish_faster_than_world_record",
+          "1:59:41"
+        ],
+        [
+          782242,
+          "London 2026",
+          "finish_faster_than_world_record",
+          "2:00:28"
+        ]
+      ],
+      "measured": [
+        [
+          782236,
+          "London 2026",
+          "finish_faster_than_world_record",
+          "1:59:30"
+        ],
+        [
+          782238,
+          "London 2026",
+          "finish_faster_than_world_record",
+          "1:59:41"
+        ],
+        [
+          782242,
+          "London 2026",
+          "finish_faster_than_world_record",
+          "2:00:28"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "family": "rows_left_out",
+      "check": "rows left out, by flag (a row can carry two)",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "pending_review_flags.philadelphia_2010_place_sequence_outlier": 7,
+        "pending_review_flags.sportstats_nonfinish_status": 1385,
+        "pending_review_flags.wheelchair_handcycle_published_category": 36,
+        "qa_row_flags.finish_equals_earlier_split": 120,
+        "qa_row_flags.finish_faster_than_world_record": 163,
+        "qa_row_flags.finish_ge_24h": 281,
+        "qa_row_flags.finish_zero": 12
+      },
+      "ok": null
+    },
+    {
+      "family": "rows_left_out",
+      "check": "distinct rows left out",
+      "source": "analysis/adapt_combined.py REVIEWED",
+      "expected": 1990,
+      "measured": 1990,
+      "ok": true
+    },
+    {
+      "family": "rows_left_out",
+      "check": "rows carrying two of the flags that leave them out",
+      "source": "measured",
+      "expected": null,
+      "measured": 14,
+      "ok": null
+    },
+    {
+      "family": "rows_left_out",
+      "check": "rows with an edition-wide flag that another flag still leaves out",
+      "source": "measured",
+      "expected": null,
+      "measured": 0,
+      "ok": null
+    },
+    {
+      "family": "rows_left_out",
+      "check": "rows that finish_faster_than_world_record leaves out, by edition (rows, fastest and slowest finish)",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "Amsterdam 2012": [
+          1,
+          "01:49:53",
+          "01:49:53"
+        ],
+        "Amsterdam 2013": [
+          1,
+          "01:58:12",
+          "01:58:12"
+        ],
+        "Amsterdam 2014": [
+          3,
+          "01:47:17",
+          "01:56:00"
+        ],
+        "Amsterdam 2015": [
+          8,
+          "01:32:01",
+          "01:54:15"
+        ],
+        "Casablanca: 15ème Édition du Marathon internation de Casablanca 2024": [
+          3,
+          "01:37:31",
+          "01:43:00"
+        ],
+        "Casablanca: Marathon international de Casablanca 2018": [
+          2,
+          "01:48:01",
+          "01:50:37"
+        ],
+        "Chambly, QC: Course MEC Grand Montreal Route #2 - Marathon de Chambly 2019": [
+          1,
+          "01:18:44",
+          "01:18:44"
+        ],
+        "Charlotte, NC: Novant Health Charlotte Marathon 2024": [
+          2,
+          "01:51:37",
+          "01:59:11"
+        ],
+        "Chicago 2024": [
+          41,
+          "01:23:10",
+          "02:00:31"
+        ],
+        "Clonakilty, West Cork: Clonakilty Waterfront Marathon X 2019": [
+          1,
+          "01:55:47",
+          "01:55:47"
+        ],
+        "Cocoa, FL: Space Coast Marathon & Half Marathon 2025": [
+          1,
+          "01:54:44",
+          "01:54:44"
+        ],
+        "Cologne 2024": [
+          1,
+          "01:53:48",
+          "01:53:48"
+        ],
+        "East Meadow, NY: LONG ISLAND MARATHON FESTIVAL 2016": [
+          3,
+          "01:30:21",
+          "01:47:03"
+        ],
+        "Edmonton, AB: Edmonton Marathon 2016": [
+          1,
+          "01:23:09",
+          "01:23:09"
+        ],
+        "Hoi An, Viet Nam: Hoi An Discovery Marathon - Postponed 2017": [
+          1,
+          "01:54:23",
+          "01:54:23"
+        ],
+        "Houston, TX: Houston Marathon 2020": [
+          10,
+          "01:24:50",
+          "02:00:25"
+        ],
+        "Irving, TX: Irving Marathon 2015": [
+          2,
+          "01:37:57",
+          "02:00:05"
+        ],
+        "Kilcock Kilomarathon, 6k & Marathon: Kilcock Kilomarathon, 6k & Marathon 2013": [
+          1,
+          "01:29:33",
+          "01:29:33"
+        ],
+        "Lubbock, TX: Mayor's Marathon 2019": [
+          4,
+          "01:20:48",
+          "01:51:32"
+        ],
+        "MARRAKECH: 34éme MARATHON INTERNATIONAL DE MARRAKECH 2024 2024": [
+          9,
+          "01:17:14",
+          "01:48:09"
+        ],
+        "MARRAKECH: Marathon Marrakech 2017": [
+          3,
+          "01:52:36",
+          "01:59:39"
+        ],
+        "MASSEY, On: Friendly Massey Marathon - Cancelled 2012": [
+          1,
+          "01:58:30",
+          "01:58:30"
+        ],
+        "Marrakech: Marathon International de Marakech 2020": [
+          1,
+          "01:52:12",
+          "01:52:12"
+        ],
+        "Marrakech: Marrakech Marathon 2019": [
+          1,
+          "01:54:43",
+          "01:54:43"
+        ],
+        "Nashville, TN: Rock 'n' Roll Nashville 2019": [
+          1,
+          "01:37:54",
+          "01:37:54"
+        ],
+        "Nashville, TN: Rock 'n' Roll Nashville 2023": [
+          1,
+          "01:52:54",
+          "01:52:54"
+        ],
+        "Nashville, TN: Rock 'n' Roll Nashville 2024": [
+          2,
+          "01:53:30",
+          "01:55:00"
+        ],
+        "Nong Khai, Thailand: Nong Khai ASEAN Marathon 2015": [
+          1,
+          "01:24:50",
+          "01:24:50"
+        ],
+        "Omaha, NE: Omaha Marathon 2012": [
+          1,
+          "01:12:04",
+          "01:12:04"
+        ],
+        "Padova: Maratona Sant'Antonio 2010": [
+          3,
+          "01:45:43",
+          "02:00:22"
+        ],
+        "Padova: Maratona Sant'Antonio 2011": [
+          2,
+          "01:40:08",
+          "01:49:44"
+        ],
+        "Padova: Maratona Sant'Antonio 2013": [
+          4,
+          "01:45:46",
+          "01:52:01"
+        ],
+        "Padova: Padova Marathon 2017": [
+          1,
+          "01:49:08",
+          "01:49:08"
+        ],
+        "Padova: Padova Marathon 2024": [
+          3,
+          "01:30:00",
+          "01:44:16"
+        ],
+        "Richland, WA: Tri Cities Marathon 2018": [
+          1,
+          "01:32:00",
+          "01:32:00"
+        ],
+        "Rimouski, QC: Marathon de Rimouski- Annulé 2013": [
+          2,
+          "01:32:44",
+          "01:54:14"
+        ],
+        "Rimouski, QC: Marathon de Rimouski- Annulé 2014": [
+          5,
+          "01:16:20",
+          "01:54:39"
+        ],
+        "Rochester, NY: Fleet Feet Rochester Half Marathon | 5K | Kids 1/2 Mile 2016": [
+          3,
+          "01:42:10",
+          "01:47:57"
+        ],
+        "San Antonio, TX: Rock 'n' Roll San Antonio 2018": [
+          1,
+          "01:53:53",
+          "01:53:53"
+        ],
+        "San Antonio, TX: Rock 'n' Roll San Antonio 2022": [
+          1,
+          "01:51:08",
+          "01:51:08"
+        ],
+        "San Bartolomé de Tirajana: Gran Canaria - Maspalomas Marathon 2023": [
+          2,
+          "01:40:43",
+          "01:48:55"
+        ],
+        "San Diego, CA: Rock 'n' Roll San Diego 2018": [
+          1,
+          "02:00:26",
+          "02:00:26"
+        ],
+        "San Diego, CA: Rock 'n' Roll San Diego 2019": [
+          3,
+          "01:50:39",
+          "01:54:30"
+        ],
+        "San Luis Potosí: BMW MARATON INTERNACIONAL TANGAMANGA 2025": [
+          1,
+          "01:53:50",
+          "01:53:50"
+        ],
+        "Santiago: Maratón Monumental Primer Santiago de América 2023": [
+          1,
+          "01:08:48",
+          "01:08:48"
+        ],
+        "Saskatoon, SK: Saskatchewan Marathon 2022": [
+          2,
+          "01:37:30",
+          "01:58:58"
+        ],
+        "Savannah, GA: Rock 'n' Roll Savannah 2019": [
+          1,
+          "01:51:28",
+          "01:51:28"
+        ],
+        "South Hero, VT: Champlain Islands Marathon & Half Marathon 2018": [
+          1,
+          "01:52:40",
+          "01:52:40"
+        ],
+        "Toledo, OH: MERCY HEALTH GLASS CITY MARATHON 2021": [
+          7,
+          "01:40:55",
+          "01:58:21"
+        ],
+        "Torino: Torino City Marathon 2025": [
+          1,
+          "01:37:06",
+          "01:37:06"
+        ],
+        "XACT: Air Force Marathon 2012": [
+          6,
+          "01:22:43",
+          "01:52:54"
+        ],
+        "XACT: Albany Marathon 2018": [
+          1,
+          "01:57:35",
+          "01:57:35"
+        ],
+        "XACT: Palm Beaches Marathon & RunFest 2013": [
+          1,
+          "01:34:35",
+          "01:34:35"
+        ],
+        "XACT: The Miami Marathon & Half Marathon 2014": [
+          1,
+          "01:32:45",
+          "01:32:45"
+        ]
+      },
+      "ok": null
+    },
+    {
+      "family": "rows_left_out",
+      "check": "marathon rows written",
+      "source": "analysis/adapt_combined.py REVIEWED",
+      "expected": 8200507,
+      "measured": 8200507,
+      "ok": true
+    },
+    {
+      "family": "rows_left_out",
+      "check": "kept, never labelled: rows with a pending flag the rule keeps",
+      "source": "MANIFEST.json by_distance.marathon pending_flags",
+      "expected": {
+        "adaptive_division_published_category": 4
+      },
+      "measured": {
+        "adaptive_division_published_category": 4
+      },
+      "ok": true
+    },
+    {
+      "family": "half_rows_left_out",
+      "check": "half rows by flag of the half row rule",
+      "source": "MANIFEST.json by_distance.half (pending_flags, qa_row_flags)",
+      "expected": {
+        "pending_review_flags.philadelphia_2010_place_sequence_outlier": 0,
+        "pending_review_flags.published_disqualified_status": 15,
+        "pending_review_flags.sportstats_nonfinish_status": 0,
+        "pending_review_flags.wheelchair_handcycle_published_category": 257,
+        "qa_row_flags.finish_equals_earlier_split": 28,
+        "qa_row_flags.finish_faster_than_world_record": 221,
+        "qa_row_flags.finish_ge_24h": 361,
+        "qa_row_flags.finish_implausibly_fast": 62,
+        "qa_row_flags.finish_zero": 30
+      },
+      "measured": {
+        "pending_review_flags.philadelphia_2010_place_sequence_outlier": 0,
+        "pending_review_flags.published_disqualified_status": 15,
+        "pending_review_flags.sportstats_nonfinish_status": 0,
+        "pending_review_flags.wheelchair_handcycle_published_category": 257,
+        "qa_row_flags.finish_equals_earlier_split": 28,
+        "qa_row_flags.finish_faster_than_world_record": 221,
+        "qa_row_flags.finish_ge_24h": 361,
+        "qa_row_flags.finish_implausibly_fast": 62,
+        "qa_row_flags.finish_zero": 30
+      },
+      "ok": true
+    },
+    {
+      "family": "half_rows_left_out",
+      "check": "half rows kept although flagged, because every row of their edition carries the flag (by flag and edition)",
+      "source": "analysis/adapt_combined.py REVIEWED half_edition_wide_kept (lead ruling D28, 2026-11-14)",
+      "expected": {},
+      "measured": {},
+      "ok": true
+    },
+    {
+      "family": "half_rows_left_out",
+      "check": "half rows left out of the identity rule, by flag (a row can carry two)",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "pending_review_flags.philadelphia_2010_place_sequence_outlier": 0,
+        "pending_review_flags.published_disqualified_status": 15,
+        "pending_review_flags.sportstats_nonfinish_status": 0,
+        "pending_review_flags.wheelchair_handcycle_published_category": 257,
+        "qa_row_flags.finish_equals_earlier_split": 28,
+        "qa_row_flags.finish_faster_than_world_record": 221,
+        "qa_row_flags.finish_ge_24h": 361,
+        "qa_row_flags.finish_implausibly_fast": 62,
+        "qa_row_flags.finish_zero": 30
+      },
+      "ok": null
+    },
+    {
+      "family": "half_rows_left_out",
+      "check": "distinct half rows left out of the identity rule",
+      "source": "analysis/adapt_combined.py REVIEWED",
+      "expected": 951,
+      "measured": 951,
+      "ok": true
+    },
+    {
+      "family": "half_rows_left_out",
+      "check": "half rows left out, by source_db",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "full": 13,
+        "half": 938
+      },
+      "ok": null
+    },
+    {
+      "family": "half_rows_left_out",
+      "check": "half rows carrying two or more of the flags that leave them out",
+      "source": "measured",
+      "expected": null,
+      "measured": 23,
+      "ok": null
+    },
+    {
+      "family": "sex",
+      "check": "marathon rows whose blank sex takes the published category",
+      "source": "MANIFEST.json by_distance.marathon qa_row_flags.sex_from_category",
+      "expected": {
+        "filled_from_category": 68424,
+        "category_on_a_published_sex": 0,
+        "category_values": 0
+      },
+      "measured": {
+        "filled_from_category": 68424,
+        "category_on_a_published_sex": 0,
+        "category_values": 0
+      },
+      "ok": true
+    },
+    {
+      "family": "sex",
+      "check": "marathon rows by published sex",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "F": 2683284,
+        "M": 5383179,
+        "none": 135176,
+        "X": 858
+      },
+      "ok": null
+    },
+    {
+      "family": "baseline_delta",
+      "check": "ids removed, added, changed in place and unchanged",
+      "source": "CHANGE-REPORT.md section B of pace-notes-marathon-half-20261113-1113 (marathon versus private-export-20261021-1050) and the marathon sections A of the CHANGE-REPORT.md of pace-notes-marathon-half-20261130-0925 and of this release, added up",
+      "expected": {
+        "removed": 2158,
+        "added": 2877151,
+        "changed": 16013,
+        "unchanged": 5309333
+      },
+      "measured": {
+        "removed": 2158,
+        "added": 2877151,
+        "changed": 16013,
+        "unchanged": 5309333
+      },
+      "ok": true
+    },
+    {
+      "family": "baseline_delta",
+      "check": "removed ids by edition",
+      "source": "CHANGE-REPORT.md section B of pace-notes-marathon-half-20261113-1113 (marathon versus private-export-20261021-1050) and the marathon sections A of the CHANGE-REPORT.md of pace-notes-marathon-half-20261130-0925 and of this release, added up",
+      "expected": {
+        "Honolulu 2021": 111,
+        "Honolulu 2022": 433,
+        "Honolulu 2023": 434,
+        "Honolulu 2024": 437,
+        "Honolulu 2025": 743
+      },
+      "measured": {
+        "Honolulu 2021": 111,
+        "Honolulu 2022": 433,
+        "Honolulu 2023": 434,
+        "Honolulu 2024": 437,
+        "Honolulu 2025": 743
+      },
+      "ok": true
+    },
+    {
+      "family": "baseline_delta",
+      "check": "changed ids by edition",
+      "source": "CHANGE-REPORT.md section B of pace-notes-marathon-half-20261113-1113 (marathon versus private-export-20261021-1050) and the marathon sections A of the CHANGE-REPORT.md of pace-notes-marathon-half-20261130-0925 and of this release, added up",
+      "expected": {
+        "Amsterdam 2023": 16013
+      },
+      "measured": {
+        "Amsterdam 2023": 16013
+      },
+      "ok": true
+    },
+    {
+      "family": "baseline_delta",
+      "check": "columns that differ on a shared id",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "split_42_2km": 16013
+      },
+      "ok": null
+    },
+    {
+      "family": "baseline_delta",
+      "check": "baseline editions that keep every row unchanged",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "baseline_editions": 298,
+        "unchanged_editions": 292,
+        "editions_with_added_rows": 1,
+        "new_editions": 2563
+      },
+      "ok": null
+    },
+    {
+      "family": "overlays",
+      "check": "race_conditions: marathon rows against the private-export-20261021-1050 member (rows only in the release, only in the baseline, changed columns)",
+      "source": "analysis/adapt_combined.py REVIEWED baseline_equal",
+      "expected": {
+        "only_left": 0,
+        "only_right": 0,
+        "changed_columns": {}
+      },
+      "measured": {
+        "only_left": 0,
+        "only_right": 0,
+        "changed_columns": {}
+      },
+      "ok": true
+    },
+    {
+      "family": "overlays",
+      "check": "course_profiles: marathon rows against the private-export-20261021-1050 member (rows only in the release, only in the baseline, changed columns)",
+      "source": "analysis/adapt_combined.py REVIEWED baseline_equal",
+      "expected": {
+        "only_left": 0,
+        "only_right": 0,
+        "changed_columns": {}
+      },
+      "measured": {
+        "only_left": 0,
+        "only_right": 0,
+        "changed_columns": {}
+      },
+      "ok": true
+    },
+    {
+      "family": "overlays",
+      "check": "course_segments: marathon rows against the private-export-20261021-1050 member (rows only in the release, only in the baseline, changed columns)",
+      "source": "analysis/adapt_combined.py REVIEWED baseline_equal",
+      "expected": {
+        "only_left": 0,
+        "only_right": 0,
+        "changed_columns": {}
+      },
+      "measured": {
+        "only_left": 0,
+        "only_right": 0,
+        "changed_columns": {}
+      },
+      "ok": true
+    },
+    {
+      "family": "overlays",
+      "check": "marathon weather rows that repeat an edition",
+      "source": "race_conditions.parquet",
+      "expected": 0,
+      "measured": 0,
+      "ok": true
+    },
+    {
+      "family": "overlays",
+      "check": "weather and course rows of the release by distance",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "race_conditions": {
+          "half": 8217,
+          "marathon": 299
+        },
+        "course_profiles": {
+          "marathon": 33
+        },
+        "course_segments": {
+          "marathon": 297
+        }
+      },
+      "ok": null
+    },
+    {
+      "family": "race_registry",
+      "check": "races with three or more written editions whose tier is stamped, weaker-source or partial; each has a plain or reviewed label",
+      "source": "analysis/race_registry.py rule 4 (a race without one stops the adapter)",
+      "expected": 113,
+      "measured": 113,
+      "ok": true
+    },
+    {
+      "family": "race_registry",
+      "check": "the frozen registry equals a rebuild from the written rows (keys, races, written editions and rows)",
+      "source": "analysis/race-registry.json (rebuilt by analysis/race_registry.py from the rows about to be written; a difference stops the adapter)",
+      "expected": {
+        "keys": 934,
+        "races": 670,
+        "editions": 2861,
+        "rows": 8200507
+      },
+      "measured": {
+        "keys": 934,
+        "races": 670,
+        "editions": 2861,
+        "rows": 8200507
+      },
+      "ok": true
+    },
+    {
+      "family": "race_registry",
+      "check": "written editions whose label or race name differs from the release’s own key or race name",
+      "source": "measured",
+      "expected": null,
+      "measured": {
+        "editions_relabelled": 2558,
+        "rows_relabelled": 2755878,
+        "editions_renamed": 2558,
+        "rows_renamed": 2755878,
+        "plain_key_editions_renamed": 0
+      },
+      "ok": null
+    },
+    {
+      "family": "editions_marathon",
+      "check": "marathon editions whose recomputed checksum differs from EDITION-CHECKSUMS.csv",
+      "source": "EDITION-CHECKSUMS.csv (sha256 over the edition rows ordered by id, each row a compact JSON array of all 27 race_records columns of the release + newline (the release MANIFEST.json; ages stay decimals))",
+      "expected": {
+        "editions": 2861,
+        "differ": []
+      },
+      "measured": {
+        "editions": 2861,
+        "differ": []
+      },
+      "ok": true
+    }
+  ]
+}

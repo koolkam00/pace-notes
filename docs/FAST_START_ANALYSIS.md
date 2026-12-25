@@ -1,6 +1,6 @@
 # Fast starts, late slowing and finish time
 
-Rank 2, `/analyses/starting-pace`, has two comparison modes: **All eligible finishes** (the default) and **Earlier-best comparison**. The earlier-best mode was implemented September 17, 2026, with nine Python tests and independent source-data verification (PR #41, merged September 17, 2026 as `e4fd7e45`); the all-eligible-finishes mode was added after it. Both outputs are rebuilt at every runner-lookup refresh. The current ones bind `master-20261103b` ([current outputs](#current-outputs)); the deployed state is in the [project handoff](PROJECT_HANDOFF.md#current-state).
+Rank 2, `/analyses/starting-pace`, has two comparison modes: **All eligible finishes** (the default) and **Earlier-best comparison**. The earlier-best mode was implemented September 17, 2026, with nine Python tests and independent source-data verification (PR #41, merged September 17, 2026 as `e4fd7e45`); the all-eligible-finishes mode was added after it. Both outputs are rebuilt at every rebuild of the marathon cohort. The current ones bind `pace-notes-marathon-half-20261223-1812` ([current outputs](#current-outputs)); the deployed state is in the [project handoff](PROJECT_HANDOFF.md#current-state).
 
 ## Scope and source
 
@@ -14,10 +14,10 @@ All eligible finishes contributes every eligible record once, including the fini
 
 ## Current outputs
 
-Both committed files bind `pace-notes-marathon-half-20261113-1113` and the marathon cohort (manifest `a812fa41…`), built on November 19, 2026 for pull request #101.
-They cover 7,820,442 raw records and 4,124,026 eligible finishes; 936,040 finishes have the required earlier benchmark (`history_n`) and 3,187,986 do not; on high links alone 597,827 have one.
-`all-finishers.json` (`as_of` 2026-11-19T16:39:38Z, 988,154 bytes) holds 345 filter combinations with 1,755 opening-group cells; `evidence.json` (`as_of` 2026-11-19T16:37:57Z, 1,585,014 bytes) holds 807 earlier-best combinations with 3,790.
-Counted from the files on November 19, 2026.
+Both committed files bind `pace-notes-marathon-half-20261223-1812` and the marathon cohort (manifest `ad4bba68…`), built on December 25, 2026.
+They cover 8,200,507 raw records and 4,124,026 eligible finishes; 933,176 finishes have the required earlier benchmark (`history_n`; 936,040 under `pace-notes-marathon-half-20261113-1113`, whose person links differ) and 3,190,850 do not; on high links alone 594,498 have one.
+`all-finishers.json` (`as_of` 2026-12-25T20:27:53Z, 988,239 bytes) holds 345 filter combinations with 1,755 opening-group cells, the same figures as before; `evidence.json` (`as_of` 2026-12-25T20:25:36Z, 1,583,117 bytes) holds 807 earlier-best combinations with 3,785.
+Counted from the files on December 25, 2026.
 The result tables for this release are not written out here: read a current value from the two files.
 The tables under 1050 follow.
 

@@ -1,12 +1,12 @@
 {
   "repository": "koolkam00/pace-notes",
-  "tag": "pace-notes-marathon-half-20261113-1113",
+  "tag": "pace-notes-marathon-half-20261223-1812",
   "layout": "combined",
   "race_conditions": {
-    "archive": "pace-notes-CORE-20261113-1113.tar.gz",
-    "archive_sha256": "a76b1615d2e6769dab61cfc3cfa1cf54a6b3897b1bf54c4bbc682083d6f790e0",
+    "archive": "pace-notes-CORE-20261223-1812.tar.gz",
+    "archive_sha256": "bbadef40d3f281e29767f2b16f4a206060a123a96b2c3bf62d006ab203d1a6fc",
     "member": "race_conditions.parquet",
-    "member_sha256": "98c46d81c54a9d3496e3f0e0997d74f48f34fa8bf0354d04854799a60cbc7f4f",
+    "member_sha256": "5ca4aa89d8ed62959370b878fdfa827b47da70b58e5f8bdcd4e00a009baaf7eb",
     "adapted_from": "private-export-20261021-1050",
     "adapted_sha256": "a2efadb42d1570d499e6b2b9fb2390afc1e03c14e32dd86ff268aba85942a401"
   }

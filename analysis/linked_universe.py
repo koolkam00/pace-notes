@@ -25,6 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import link_repairs
 import linked_common as lc
 from linked_common import fail
 
@@ -112,6 +113,8 @@ def check_identity(identity: Path, tag: str, manifest_sha: str, link_sha: str, *
         fail(f'{identity} is not the file its .json describes (sha256 {identity_sha})')
     if sidecar.get('release_tag') != tag or sidecar.get('input_manifest_sha256') != manifest_sha or sidecar.get('link_file', {}).get('sha256') != link_sha:
         fail(f'{identity} was built for another release, adapted input or link file; rebuild it (analysis/{IDENTITY_BUILDER})')
+    if (sidecar.get('link_repairs') or {}).get('sha256') != (link_repairs.repair_of(link_sha) or {}).get('sha256'):
+        fail(f'{identity} was built with another repair of the person links than analysis/link_repairs.py pins; rebuild it (analysis/{IDENTITY_BUILDER})')
     if sidecar.get('scripts', {}).get(IDENTITY_BUILDER) != builder_sha:
         fail(f'{identity} was built by another analysis/{IDENTITY_BUILDER} than the one in the repository; rebuild it')
     return {'identity_file': identity.name, 'identity_sha256': identity_sha, 'identity_builder_sha256': builder_sha}
@@ -119,8 +122,8 @@ def check_identity(identity: Path, tag: str, manifest_sha: str, link_sha: str, *
 
 def policy_file(tag: str) -> Path:
     import source_quality
-    path = getattr(source_quality, 'POLICY_FILE_20261113_1113', None)
-    if tag != getattr(source_quality, 'RELEASE_20261113_1113', None) or path is None:
+    path = source_quality.POLICY_FILES.get(tag)
+    if path is None:
         fail(f'analysis/linked_universe.py knows no frozen policy file for {tag}; add it with the adoption that pins that release')
     # The import above already refused the file when its digest is not the one analysis/source_quality.py pins.
     return Path(path)
@@ -355,9 +358,10 @@ def load(source: Path, links: Path, identity: Path, policy: dict, registry: dict
     safe = db.execute('SELECT count(DISTINCT runner_key), count(*) FROM keyed').fetchone()
 
     # The age-group-floor flag lives only in the release's link file (the adapted record_flags lost its values).
-    db.execute(f"""CREATE TEMP TABLE floors AS SELECT record_id, age_key FROM read_parquet('{q(links)}')
+    linked = link_repairs.relation(links)
+    db.execute(f"""CREATE TEMP TABLE floors AS SELECT record_id, age_key FROM {linked}
         WHERE distance = 'marathon' AND source_db = 'full' AND age_key LIKE 'yob:%' AND coalesce(record_flags, '') LIKE '%age_is_group_floor%'""")
-    mismatch = db.execute(f"""SELECT count(*) FROM read_parquet('{q(links)}') l JOIN features f ON f.record_id = l.record_id
+    mismatch = db.execute(f"""SELECT count(*) FROM {linked} l JOIN features f ON f.record_id = l.record_id
         WHERE l.distance = 'marathon' AND l.source_db = 'full'
           AND ((l.age_key LIKE 'yob:%') <> (f.yob IS NOT NULL) OR (f.yob IS NOT NULL AND try_cast(substr(l.age_key, 5) AS BIGINT) IS DISTINCT FROM f.yob)
                OR l.person_id IS DISTINCT FROM f.person_id)""").fetchone()[0]

@@ -28,7 +28,10 @@ CANONICAL_ID_RELEASES = {'private-export-20260911-1107', 'private-export-2026091
                          'master-20261103b',
                          # Adapted by analysis/adapt_combined.py; race_records.id is the release id of the marathon rows
                          # (source_db full), audited November 14, 2026 (docs/evidence/2026-11-14/release-20261113-1113).
-                         'pace-notes-marathon-half-20261113-1113'}
+                         'pace-notes-marathon-half-20261113-1113',
+                         # The same, audited December 25, 2026 (docs/evidence/2026-12-25/release-20261223-1812): it adds
+                         # rows to that release and changes the id of none.
+                         'pace-notes-marathon-half-20261223-1812'}
 
 
 def canonical_id_contract(db, source):

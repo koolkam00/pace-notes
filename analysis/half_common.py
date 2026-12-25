@@ -1,7 +1,7 @@
 """Shared helpers for the half-marathon builders (docs/HALF_MARATHON.md).
 
 The half results and their person links are assets of the combined release the site adopts (the owner's public CC BY
-4.0 release pace-notes-marathon-half-20261113-1113): record-level files that stay outside the repository. Every builder
+4.0 release pace-notes-marathon-half-20261223-1812): record-level files that stay outside the repository. Every builder
 reads them read-only through DuckDB (analysis/half_source.py makes the views) and publishes aggregates only
 (public/data/half/): every shown group holds at least
 `MIN_CELL` finishes or pairs and at least `MIN_EDITIONS` editions behind any claim that crosses editions.
@@ -283,7 +283,7 @@ BATTERY_IDS = {'pooled', 'verified_halves', 'verified_federation', 'verified_roa
 # snapshot's integer edition id (no label), under linked.json checks.battery.leave_outs.<member>.worst.<clause>.
 HALF_EDITION_KEY = 'half_edition'
 HALF_EDITION_AT = re.compile(r'\.checks\.battery\.leave_outs\.(verified_halves|verified_federation)\.worst\.[a-z_]+$')
-RELEASE_LABEL = re.compile(r'private-export|half-snapshot-|half-dataset-|runner-links-|person-ids-|htw-db-|20260912|20261016|20261021|20261029|20261030|master-[0-9]{8}|20261103|pace-notes-marathon-half|pace-notes-CORE-|20261112|20261113')
+RELEASE_LABEL = re.compile(r'private-export|half-snapshot-|half-dataset-|runner-links-|person-ids-|htw-db-|20260912|20261016|20261021|20261029|20261030|master-[0-9]{8}|20261103|pace-notes-marathon-half|pace-notes-CORE-|20261112|20261113|20261130|20261223')
 
 
 def check_published(value, where: str, *, in_rule: bool = False, extra_string_keys: frozenset = frozenset()) -> None:

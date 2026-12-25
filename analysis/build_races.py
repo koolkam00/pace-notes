@@ -27,10 +27,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import io
 import json
+import re
 import sys
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -73,8 +76,9 @@ GUN_TIMES = 'Gun times'
 # The producer's marathon timing-basis texts of this release, classed as lib/tiers.ts TIMING_BASES classes them (the
 # linked-records contract's classes). An unknown text stops the build, so that it is classed there in a reviewed change.
 TIMING_CLASS = {
-    'chip': 'chip', 'chip (ot) as published': 'chip', 'real time as published': 'chip',
-    'realTime (net) as published, else officialTime': 'chip_fallback', 'chip (clock if no chip)': 'chip_fallback',
+    'chip': 'chip', 'chip (Tiempo real)': 'chip', 'chip (ot) as published': 'chip', 'chip (splitFinishSeconds)': 'chip', 'real time as published': 'chip',
+    'realTime (net) as published, else officialTime': 'chip_fallback', 'real time (chip) else official time as published': 'chip_fallback',
+    'chip (clock if no chip)': 'chip_fallback',
     'chip (delta_net), clock if no chip': 'chip_fallback', 'chip (gun if no chip)': 'chip_fallback', 'chip time else gun': 'chip_fallback',
     'chip elapsed (gun if no chip)': 'chip_fallback', 'chip where published, else gun': 'chip_fallback', "net 'time' (gun if none)": 'chip_fallback',
     'gun': 'gun', 'mixed': 'mixed', 'unknown': 'not_stated', 'as published': 'not_stated', 'as published (Time)': 'not_stated', None: 'not_stated',
@@ -147,6 +151,9 @@ RULES = {
     'aliases': ('for the list’s search only, never shown as a name: the notes file holds a reviewed table of place words as the release writes them and their '
                 'common English names; a race takes the alias when its label, name or place holds the word and none of them holds the alias. A difference '
                 'of accents alone needs no alias: the search folds accents'),
+    'words': ('for the list’s search only, never shown: of a race the registry joins from several keys, the words of those keys’ names and places (three '
+              'letters or more, no digit; a platform’s name and a placeholder are not a place) that no word of its label, name, place or aliases starts '
+              'with, so a race is still found under a name or a place it had in other years'),
     'page': (f'course = {MIN_EDITIONS} or more counted editions, or one of the {len(COURSE_SLUGS_BEFORE)} course pages the site had before this adoption whatever it has '
              f'left; results = not a course page, {MIN_EDITIONS} or more badge-verified editions (stamped or stamped_weaker_source) of at least {RESULTS_PAGE_EDITION} '
              f'recorded results each, and at least {RESULTS_PAGE_TOTAL} recorded results in all; row = every other race. An edition set aside as a copy counts '
@@ -161,8 +168,9 @@ RULES = {
     'reading': (f'median finish in a typical verified year = the median of the edition medians over the race’s badge-verified editions of the finish-time '
                 f'universe with at least {MIN_FINISHES} finishes; stated only with {MIN_EDITIONS} or more such editions, else null. Where the registry gives a '
                 'label a series note, the reading is per series and the label has none'),
-    'duplicates': ('an edition the notes file sets aside as a copy (the lead’s ruling on a pair of the duplicate-edition audit) is listed with review `copy` '
-                   'and, in `set_aside_editions`, the edition kept; it carries no number, counts toward no total, floor, page type or reading, and is not '
+    'duplicates': ('an edition the notes file sets aside as a copy (the lead’s ruling on a pair of the duplicate-edition audit: one race under two keys or '
+                   'two years, or a list that carries another year’s finish times) is listed with review `copy` and, in `set_aside_editions`, the edition '
+                   'kept; it carries no number, counts toward no total, floor, page type or reading, and is not '
                    'shown on a page as an edition of the race; a pair still pending is listed with review `possible_duplicate` and changes nothing else'),
     'left_out': ('a race with no live edition (every edition set aside as a copy) is left out of `races`: it has no results to list. Its editions are '
                  'kept under `left_out`, so that every edition with rows is in the file exactly once'),
@@ -552,6 +560,7 @@ def race_table(inputs: Inputs, editions: list[dict]) -> list[dict]:
         races.append({
             'label': race['label'], 'name': race['name'], 'place': race.get('place'), 'slug': race['slug'], 'labelled_by': race.get('labelled_by'),
             'registry_flags': list(race.get('flags') or []), 'flags': flags, 'aliases': aliases.get(race['label'], []),
+            'words': search_words(race, aliases.get(race['label'], [])),
             'page': 'row' if blocked or not live else by_numbers, 'withheld': by_numbers if blocked and live and by_numbers != 'row' else None,
             'page_before': before, 'series': series_of(race), 'editions': own, 'left_out': not live,
             'years': [live[0]['year'], live[-1]['year']] if live else None,
@@ -564,6 +573,26 @@ def race_table(inputs: Inputs, editions: list[dict]) -> list[dict]:
     if missing:
         fail(f'course pages the site had are not course pages now: {missing}')
     return races
+
+
+def _words(text: str) -> list[str]:
+    """The words of `text` as the list's search folds them (components/races/RaceFinder.client.tsx): accents, case and
+    punctuation aside."""
+    text = ''.join(ch for ch in unicodedata.normalize('NFKD', html.unescape(text)) if not unicodedata.category(ch).startswith('M')).lower()
+    for letter, plain in (('ł', 'l'), ('ø', 'o'), ('ß', 'ss')):
+        text = text.replace(letter, plain)
+    return re.findall('[a-z0-9]+', text)
+
+
+def search_words(race: dict, aliases: list[str]) -> list[str]:
+    """RULES['words']: what a race joined from several keys was called in the others, for the list's search."""
+    import race_registry
+    if len(race['keys']) < 2:
+        return []
+    shown = {word for text in (race['label'], race['name'], race.get('place') or '', *aliases) for word in _words(text)}
+    other = {word for key in race['keys'] for text in race_registry.split_key(key) for word in _words(text or '') if len(word) >= 3 and word.isalpha()}
+    left = {word for word in other if not any(known.startswith(word) for known in shown)}
+    return sorted(word for word in left if not any(longer != word and longer.startswith(word) for longer in left))
 
 
 def _has_word(text: str, word: str) -> bool:
@@ -704,6 +733,8 @@ def directory_file(races: list[dict], set_aside: list[dict]) -> dict:
             row['flags'] = race['flags']
         if race['aliases']:
             row['aliases'] = race['aliases']
+        if race['words']:
+            row['words'] = race['words']
         if race['withheld']:
             row['withheld'] = race['withheld']
         out.append(row)

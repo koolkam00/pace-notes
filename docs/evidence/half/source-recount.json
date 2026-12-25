@@ -1,29 +1,29 @@
 {
  "schema_version": 2,
  "family": "half-source-recount",
- "date": "2026-11-19",
+ "date": "2026-12-25",
  "status": "pass",
  "mismatches": 0,
- "values_checked": 19245,
- "manifest_sha256": "a503d169211ce8e634d30012ce1abc6913e8c1dbce3aa512f858450b4ed7389c",
- "verify_half_source_sha256": "f4091065f8117b92bfd7b8047cd665bc998f0c94c7d42048e1d650945e1befe4",
+ "values_checked": 19270,
+ "manifest_sha256": "f376cbc355d38eb581d5c182e2e4bfbbd6628279f9b8cbf6dbc130c9c5e69c8d",
+ "verify_half_source_sha256": "2d14d61da133ac6373e80638ea6a5d012b65aeb2a9fd4fd37391a9ebda385f38",
  "recount_scripts": {
   "scripts/half/derive.cjs": "ce0f547128d6c8fc98a5136d81b91bf318b6b116e40b4d76fbe67da1a2775b0b",
   "scripts/half/families.cjs": "51ecd16e845a72230fe51fe60e545f0b2e971b9ba7e7361bedafd2ec5d26fdb2",
   "scripts/half/marathon.cjs": "e5d7fee4d33dca863423226ac28c4462ce883fb4c96bc6a3e3734dee4012d8af",
   "scripts/half/pacing.cjs": "a423e845e794ce69faa8763d7901e0751b42fe49e8196977cdaaa0acb45f430e",
-  "scripts/half/policy.cjs": "85a17d9764210fdcb530d8a9ee2451cd872f38f4ac56f445aee352f95b1af744",
-  "scripts/lib/cohort.cjs": "54a0cec08f5dac99fc83bec765ecc0998dc71d78aa1b48b096c7cdbd50cb0c16",
-  "scripts/verify-half-source.cjs": "f4091065f8117b92bfd7b8047cd665bc998f0c94c7d42048e1d650945e1befe4"
+  "scripts/half/policy.cjs": "2db098fe49f6bc8a90aace268951565b985654bb75527c1cfbfbe3ee4a202999",
+  "scripts/lib/cohort.cjs": "0e74e0af9ccfae085f061069149da3dcbdf81a05ef5c8105ceae40febfc2b5da",
+  "scripts/verify-half-source.cjs": "2d14d61da133ac6373e80638ea6a5d012b65aeb2a9fd4fd37391a9ebda385f38"
  },
- "extract_content_sha256": "78d0c4c5e56c3403bc3ece37c6a40fdd0e8786a151512c879243cf5bdf10a2a1",
- "identity_sha256": "0bde20d232f5483a367c469ba8a228b06f3a16a2698571e5823a71dd0fe13383",
- "tier_table_sha256": "f3a8f5ed2f696f3c0945fcaf83d324a2592c7f14731ace73da19610016e949bd",
- "cohort_manifest_sha256": "a812fa41079b7632b014993d8764dc7ba2a009384803c1b3ab0b1480154e2299",
- "policy_sha256": "dbdeb90ee34edea297ed56ad9e19a85308fb20bdd8c17fe6bda3c2094646b679",
- "marathon_release": "pace-notes-marathon-half-20261113-1113",
+ "extract_content_sha256": "4fa6786a12c4ff419ca89ac827c48eb9a5780803e867ec0dd67e0a2bb668d8cb",
+ "identity_sha256": "4541dc3d0901c9c69c7cf2c84490854338ac910624f073c0b65c87da1856be59",
+ "tier_table_sha256": "c4ed26f86bbebd26aebe40a84c745f0e5386391e1e404248f858ca513f6cb28f",
+ "cohort_manifest_sha256": "ad4bba685d214cd68d9f51f1f425f26c4fa5c11eca7774f6bec5ff9626a7497b",
+ "policy_sha256": "53ff378495919e6c32560f39f5687b4c5e21077e1eaf76264e75ddebfc3f6cb9",
+ "marathon_release": "pace-notes-marathon-half-20261223-1812",
  "counts": {
-  "raw": 7873385,
+  "raw": 7899808,
   "R1": 1446,
   "R8": 342,
   "R2": 0,
@@ -31,20 +31,20 @@
   "R4": 0,
   "R5_fast": 0,
   "R5_slow": 262,
-  "R6": 1368,
-  "record_usable": 7869836,
+  "R6": 1369,
+  "record_usable": 7896258,
   "R7": 606,
-  "record_usable_after_R7": 7869230,
+  "record_usable_after_R7": 7895652,
   "E0_editions": 4,
-  "E0_finishes": 22616,
+  "E0_finishes": 32324,
   "E1_held_editions": 1199,
   "E1_held_finishes": 860889,
   "E1_removed_editions": 200,
   "E2_E8_editions": 58,
   "E2_E8_finishes": 28845,
   "use_finish": {
-   "finishes": 6956880,
-   "editions": 8329
+   "finishes": 6973594,
+   "editions": 8331
   },
   "verified": {
    "finishes": 756946,
@@ -67,12 +67,12 @@
    "course_suspected_short": 2
   },
   "set_b": {
-   "pairs": 57554,
-   "people": 49975,
-   "marathon_editions": 173,
-   "half_editions": 2762,
-   "halves_in_two_or_more_pairs": 342,
-   "pairs_with_a_close_marathon": 75
+   "pairs": 57860,
+   "people": 50209,
+   "marathon_editions": 172,
+   "half_editions": 2755,
+   "halves_in_two_or_more_pairs": 348,
+   "pairs_with_a_close_marathon": 77
   },
   "marathon": {
    "eligible": 4124026,
@@ -81,16 +81,16 @@
   }
  },
  "links": {
-  "people": 692043,
+  "people": 723101,
   "joins": {
-   "half_rows": 1793779,
+   "half_rows": 1875005,
    "half_rows_unparsed": 1,
-   "half_rows_of_the_marathon_database": 464,
+   "half_rows_of_the_marathon_database": 476,
    "half_missing": 0,
    "half_sex": 0,
    "half_finish": 0,
-   "marathon_rows": 1810580,
-   "marathon_rows_eligible": 1028998,
+   "marathon_rows": 1923830,
+   "marathon_rows_eligible": 1030919,
    "marathon_finish": 0,
    "marathon_sex": 0
   }
@@ -112,15 +112,15 @@
    "mismatches": 0
   },
   "linked.json": {
-   "values": 9445,
+   "values": 9443,
    "mismatches": 0
   },
   "pacing.json": {
-   "values": 1270,
+   "values": 1299,
    "mismatches": 0
   },
   "tools/half-to-full.json": {
-   "values": 7789,
+   "values": 7787,
    "mismatches": 0
   },
   "women.json": {

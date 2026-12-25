@@ -347,8 +347,8 @@ export function storyGlyph(id: NuggetId): Glyph | null {
     }
     case 'bests.turn': return allFinite(num(v.share), num(v.shuffled)) ? { kind: 'bars', values: [num(v.share), num(v.shuffled)], tones: ['signal', 'quiet'] } : null;
     case 'age.fifty': {
-      // The yearly change at each age, quicker below the line and slower above it.
-      const bands = readLinked<LinkedAge>('age.json').data.bands;
+      // The yearly change at each age the page states a rate for (its verdict), quicker below the line and slower above it.
+      const bands = readLinked<LinkedAge>('age.json').data.bands.filter((b) => b.verdict === 'stated');
       return { kind: 'cols', values: bands.map((b) => b.median_pct_per_year), tones: bands.map((b) => (b.age_from === num(v.age_from) ? 'signal' : 'quiet')) };
     }
     default: return null;

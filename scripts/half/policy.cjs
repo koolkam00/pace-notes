@@ -6,7 +6,7 @@
 // carried E2 decisions and the course-suspected-short rule are recomputed only to compare with the frozen lists, and the
 // editions are then removed exactly as the frozen policy JSON lists them (E0, E2–E8) plus the held tier (E1).
 //
-// One policy schema: 3 (pace-notes-marathon-half-20261113-1113). It reads the extract analysis/half_extract.py cuts from
+// One policy schema: 3 (the combined releases, since pace-notes-marathon-half-20261113-1113). It reads the extract analysis/half_extract.py cuts from
 // the release's parquet files (this recount has no parquet reader): statuses are the release's tiers; verified = a
 // badge tier, checked by `checkTiers` against the frozen lists. The policies of the earlier half snapshots (schemas 1
 // and 2) and their recounts are in Git history; their sources are no longer pinned. Every record-usable finish after R7

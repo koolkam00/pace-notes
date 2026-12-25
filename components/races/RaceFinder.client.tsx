@@ -37,7 +37,8 @@ import { raceDisplayName, type DirectoryRace, type RaceDirectory } from '@/lib/r
  * The search is typed text (AGENTS.md rule 18): it goes into no URL, no analytics event and no request, and the whole
  * island carries `ph-no-capture`, so a session recording holds neither the box nor the rows it leaves (which would
  * spell out what was typed). Each typed word must start a word of the name, label, place or a reviewed search alias
- * (Milan for Milano), accents and case aside ("berlin" finds Berlin, never Timberline); an alias is never shown.
+ * (Milan for Milano), or a word of a name or place the race had in other years (`words`: "levis" finds Québec), accents
+ * and case aside ("berlin" finds Berlin, never Timberline); neither is ever shown.
  */
 
 const STEP = 50;
@@ -115,7 +116,7 @@ export default function RaceFinder({ mode, sha, total, series = {}, places = {} 
   const sorted = useMemo(() => (directory ? [...directory.races].sort((a, b) => (search ? rank(a) - rank(b) : 0) || b.results - a.results || sortKey(raceDisplayName(a)).localeCompare(sortKey(raceDisplayName(b))) || a.label.localeCompare(b.label)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [directory, courses, search]);
-  const index = useMemo(() => sorted.map((race) => fold([raceDisplayName(race), race.label, race.place ?? '', places[race.label] ?? '', ...(race.aliases ?? []), raceSearchWords(race.label), ...(series[race.label] ?? []).map((s) => s.name)].join(' ')).split(' ')), [sorted, series, places]);
+  const index = useMemo(() => sorted.map((race) => fold([raceDisplayName(race), race.label, race.place ?? '', places[race.label] ?? '', ...(race.aliases ?? []), ...(race.words ?? []), raceSearchWords(race.label), ...(series[race.label] ?? []).map((s) => s.name)].join(' ')).split(' ')), [sorted, series, places]);
   const wanted = fold(query).split(' ').filter(Boolean);
   const matches = useMemo(() => (search && !wanted.length ? [] : sorted.filter((_, i) => matchesWords(index[i], wanted))),
     // eslint-disable-next-line react-hooks/exhaustive-deps

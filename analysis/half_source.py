@@ -1,7 +1,7 @@
 """The combined release as the half builders read it (docs/HALF_MARATHON.md, rules R0 to R3).
 
 The half rows, the edition tiers and the person links are files of the release the site adopts
-(pace-notes-marathon-half-20261113-1113), pinned by sha256 in analysis/half-release.json (schema 4):
+(pace-notes-marathon-half-20261223-1812), pinned by sha256 in analysis/half-release.json (schema 4):
 
 - the CORE members `race_records.parquet`, `edition_meta.parquet`, `record_flags.parquet`, `qa_row_flags.parquet`,
   `pending_review_flags.parquet`, `RELEASE-ROW-EXCLUSIONS.parquet` and `EDITION-TIERS.csv` (`--core`, the unpacked
@@ -10,7 +10,9 @@ The half rows, the edition tiers and the person links are files of the release t
   release's assets);
 - the pipeline's identity file `identity.parquet` (`--identity`; analysis/build_identity.py builds it from the pinned
   link file). Its sha256 must be the one the marathon cohort's manifest names, so the half and the marathon analyses
-  read one identity.
+  read one identity;
+- the release's reviewed repair of the link file, where it has one (analysis/link_repairs.py): the link tables read the
+  link file through it, as the identity file does.
 
 `attach` makes, in a DuckDB connection, the schema `h` every half builder reads. Its relations are shaped like the
 tables of the earlier half snapshots, so the policy engine (analysis/half_quality.py) reads them unchanged:
@@ -55,11 +57,13 @@ from pathlib import Path
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import link_repairs  # noqa: E402
 from half_common import CORE_MEMBERS, ROOT, fail, file_sha256, inside  # noqa: E402
 
 COHORT = ROOT / 'analysis' / 'marathon-cohort'
 LINKS_FILE = 'person-ids-v5.1-race_results_linked.parquet'
 PERSONS_FILE = 'person-ids-v5.1-persons.parquet'
+LINK_REPAIRS = 'link-repairs.parquet'              # the name the build table records the digest of the link file's repair under
 STRONG = ('high_elite', 'high', 'medium')          # the confidences that key a row (adapt_combined.IDENTITY)
 PERSON_ID = r'^p51_[0-9a-f]{16}$'
 # The producer's two v4 unions (checks.no_union_people keeps its v4 meaning) and the v5.1 variant union (set B, rule 3).
@@ -134,9 +138,9 @@ class Source:
 
 
 def half_dir() -> Path:
-    """$PACE_HALF_DIR, defaulting to ~/data/half-20261113-1113: `core/` (the unpacked CORE members), `release/` (the
+    """$PACE_HALF_DIR, defaulting to ~/data/half-20261223-1812: `core/` (the unpacked CORE members), `release/` (the
     release's assets), `identity.parquet` and the extract analysis/half_extract.py cuts."""
-    return Path(os.environ.get('PACE_HALF_DIR') or Path.home() / 'data' / 'half-20261113-1113').expanduser()
+    return Path(os.environ.get('PACE_HALF_DIR') or Path.home() / 'data' / 'half-20261223-1812').expanduser()
 
 
 def default_source(core: Path | None = None, release: Path | None = None, identity: Path | None = None) -> Source:
@@ -182,6 +186,9 @@ def check_files(pin: dict, source: Source, cohort_root: Path = COHORT) -> dict:
     if manifest.get('release_tag') != pin['marathon_release']:
         fail(f"the marathon cohort is of {manifest.get('release_tag')}, the pin binds {pin['marathon_release']}")
     out['identity.parquet'] = got
+    repair = link_repairs.described(out[LINKS_FILE])
+    if repair:
+        out[LINK_REPAIRS] = repair['sha256']
     return out
 
 
@@ -285,9 +292,11 @@ def left_out_sql(rule: dict) -> str:
         SELECT DISTINCT fr.record_id FROM fr LEFT JOIN wide USING (city, year, flag) WHERE wide.flag IS NULL"""
 
 
-def link_tables(db, source: Source) -> dict:
-    """The schema `l` (module docstring). Returns the counts the extract and the manifest record."""
-    links, persons, identity = (lit(p.as_posix()) for p in (source.links, source.persons, source.identity))
+def link_tables(db, source: Source, digests: dict) -> dict:
+    """The schema `l` (module docstring). `digests` is what check_files returned. Returns the counts the extract and the
+    manifest record."""
+    persons, identity = (lit(p.as_posix()) for p in (source.persons, source.identity))
+    linked = link_repairs.relation(source.links.as_posix(), digests[LINKS_FILE])
     _require_columns(db, f'read_parquet({persons})', PERSONS_COLUMNS, PERSONS_FILE)
     strong = ', '.join(lit(t) for t in STRONG)
     # The identity file as a whole, in one pass: person ids are v5.1 ids, a keyed row's key is its person id and no other
@@ -303,7 +312,10 @@ def link_tables(db, source: Source) -> dict:
     # The people set B can use: a runner key with a keyed half of the half database and a keyed marathon.
     db.execute(f"""CREATE TEMP TABLE cand AS SELECT person_id FROM read_parquet({identity}) WHERE status = 'keyed'
         GROUP BY person_id HAVING bool_or(distance = 'half' AND source_db = 'half') AND bool_or(distance = 'marathon')""")
-    db.execute(f"CREATE TEMP VIEW rrl AS SELECT {', '.join(RRL_COLUMNS)} FROM read_parquet({links})")
+    absent = db.execute(f'SELECT count(*) FROM cand c ANTI JOIN read_parquet({persons}) p ON p.person_id = c.person_id').fetchone()[0]
+    if absent:
+        fail(f'{absent} runner keys with a half and a marathon are not in {PERSONS_FILE}: the join below would drop them without a word')
+    db.execute(f"CREATE TEMP VIEW rrl AS SELECT {', '.join(RRL_COLUMNS)} FROM {linked}")
     for statement in NS_KEYS_SQL.strip().split(';'):
         if statement.strip():
             db.execute(statement)

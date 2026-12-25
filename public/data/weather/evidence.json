@@ -1,43 +1,43 @@
 {
   "schema_version": 1,
   "id": "weather_screen",
-  "as_of": "2026-11-19T15:54:02Z",
+  "as_of": "2026-12-25T20:33:48Z",
   "input": {
     "repository": "koolkam00/pace-notes",
-    "release_tag": "pace-notes-marathon-half-20261113-1113",
-    "release_published_at": "2026-11-13T23:21:04Z",
+    "release_tag": "pace-notes-marathon-half-20261223-1812",
+    "release_published_at": "2026-12-24T12:49:43Z",
     "layout": "combined",
-    "asset": "pace-notes-CORE-20261113-1113.tar.gz",
-    "asset_sha256": "a76b1615d2e6769dab61cfc3cfa1cf54a6b3897b1bf54c4bbc682083d6f790e0",
-    "asset_path": "release-assets/pace-notes-CORE-20261113-1113.tar.gz",
+    "asset": "pace-notes-CORE-20261223-1812.tar.gz",
+    "asset_sha256": "bbadef40d3f281e29767f2b16f4a206060a123a96b2c3bf62d006ab203d1a6fc",
+    "asset_path": "release-assets/pace-notes-CORE-20261223-1812.tar.gz",
     "bundle": "FULL",
-    "manifest_sha256": "e994ac1590d8b3204c02cc6327c83cb7315b5cc5fd2914a445f07fa809ba085c",
+    "manifest_sha256": "c7e012dd8c604da4da3ca671bb76210d6966b772223eefd1fce214fe2e953d63",
     "release_checksums": {
-      "asset": "RELEASE-SHA256SUMS-20261113-1113.txt",
-      "sha256": "857c5add4e8bb73b63c59faa2829af3c1b03e4fccbde45aa78960d077f33f988"
+      "asset": "RELEASE-SHA256SUMS-20261223-1812.txt",
+      "sha256": "565505367989bb67d52d09f2c1e67257bec445e2bca4327bea9d10329e2424a0"
     },
     "core": {
-      "asset": "pace-notes-CORE-20261113-1113.tar.gz",
-      "folder": "pace-notes-marathon-half-20261113-1113",
-      "sha256sums_sha256": "1b19e0545b08d11c9a252d3df41c5b0f72b209317fb15c006db6c7770102f2ae",
-      "manifest_sha256": "58343051e8610128bf4af2efd4ccf747031e90c2eec7045f6e3651a4ce9a61c4"
+      "asset": "pace-notes-CORE-20261223-1812.tar.gz",
+      "folder": "pace-notes-marathon-half-20261223-1812",
+      "sha256sums_sha256": "227eaabcca128f743693d9d1240ad463fbf4f31797bb73821cb1f41b1344ccd1",
+      "manifest_sha256": "13a743649a4819d6fa78d3c9592224ff863e39e6394cc452c0648a43ab9f8c7a"
     },
     "assets": {
-      "pace-notes-CORE-20261113-1113.tar.gz": "a76b1615d2e6769dab61cfc3cfa1cf54a6b3897b1bf54c4bbc682083d6f790e0",
-      "person-ids-v5.1-race_results_linked.parquet": "60d528ee5f47360a6222674ea684af0e3631fd9ed1a696d825c88babe9f3a593",
-      "person-ids-v5.1-persons.parquet": "f94e63aceb446f18cefda9f0b39f585ad80f9dac5fc99abc62d1d6904abdb89a",
-      "EDITION-TIERS.csv": "f3a8f5ed2f696f3c0945fcaf83d324a2592c7f14731ace73da19610016e949bd",
-      "RELEASE-EXCLUSIONS.csv": "8bb177581bb88c57bd56dc1d9d0212e16907383b89c97d83b8fddf050df249e6",
-      "README.md": "85649ef7a988d24ca714f14029dc707149dc9d8475f353de31252b21fb6da7a7",
-      "DATA-CARD.md": "611438b34f03faaa96fedd772d58006c9a4f0e0376a3531446f3f055eb238535",
-      "CHANGE-REPORT.md": "b4859efad4bfe57ddb6be81db950570e3a0ed84d1f29a835be54ddd4b209d125",
-      "person-ids-v5.1-README.md": "72378adde97f0a872a84588c831e272ac17c9d562e17b23b9b5e8da3742b7517",
+      "pace-notes-CORE-20261223-1812.tar.gz": "bbadef40d3f281e29767f2b16f4a206060a123a96b2c3bf62d006ab203d1a6fc",
+      "person-ids-v5.1-race_results_linked.parquet": "b3513f5bd90fec09dd4e0af685059d4abc4bfa4f434f1cb904dc492065c2da95",
+      "person-ids-v5.1-persons.parquet": "725e5f9a25a45eeab447adebc90c0c4f6f3af1ec136a88d6c3150c112c8331c2",
+      "EDITION-TIERS.csv": "c4ed26f86bbebd26aebe40a84c745f0e5386391e1e404248f858ca513f6cb28f",
+      "RELEASE-EXCLUSIONS.csv": "254817fec2032af044e5780e3d1c68fdae7852faa8916da4e21699bec969c2b9",
+      "README.md": "f15de58f9d11e18eb108589b68c5ebf69ed4461825d5819ac0620fd6323b7543",
+      "DATA-CARD.md": "09da53c13b74b0aecb046ba68a4ad1fc1aef7578e382a893b4d95f687edd25d0",
+      "CHANGE-REPORT.md": "e4722f4dbf9b2a82d4c0ab64ff0bb0e7013c94b4646e290e20b6643a7508e45d",
+      "person-ids-v5.1-README.md": "1179a5266e1a5e190759dd31e6f09a701d34b3ff2723a26c4aed04a895c44225",
       "person-ids-v5.1-COLUMNS.md": "b94f48f92f424dda6d29e26b922e85e96baeea0ccff282f5a3358283f8fe8c76",
-      "person-ids-v5.1-MATCHING.md": "ffae60f80e55bf53a3f800ed110e66ffd20e39ebb9bca88761e5c9a3d799ab94",
+      "person-ids-v5.1-MATCHING.md": "3bc9ce7e8111c188a154c5a49d7cb2112ad2f2177e2725f37983de2877eb5c87",
       "person-ids-v5.1-MATCHING-V5-BASE.md": "c3eeac35f863f90e98d3f640f6c9b4717adbb1b70fe24f49b3719cabc540d3f1",
       "person-ids-v5.1-MATCHING-V4-BASE.md": "6a2f38e4d8f65d8cb774557ab638e3a2945340cd14b72cfc260931e0f2bc6110",
-      "person-ids-v5.1-checks.txt": "9e1c6121398a4db3ebd831e9e03655892c673dd57678f4ae599b85765de54572",
-      "person-ids-v5.1-eval-metrics.txt": "ee2661a117ae504b8360e8f62b81d022bfca04aa808f88cd64eeefb346cefd73"
+      "person-ids-v5.1-checks.txt": "265e3140dce68f4e59ffb657357718150afd14d54d06375e260f8374c5372ddf",
+      "person-ids-v5.1-eval-metrics.txt": "942d2e0146da12b36f276cf50bfd6d3cfdfb2fee445fd586b12cc4bd21aeb55a"
     },
     "baseline": {
       "tag": "private-export-20261021-1050",
@@ -47,10 +47,37 @@
       "checksums_asset": "RELEASE-SHA256SUMS-20261021-1050.txt",
       "checksums_sha256": "a1307f35940b517142780f1e9ba19cd0eb4cb7515fb3a1e1bbc96056ab2d742f"
     },
-    "adapter_sha256": "ead29ea49571f63091d8278bdd291633c2c393804da925568d8a366d6bf1c023",
-    "adapter_version": 3,
-    "race_registry_sha256": "446e9c1d954b6de6f41cce7415f32fb94ad79b30e4132d9e3c1920e88c1cd72b",
-    "as_of": "2026-11-13T19:30:55Z",
+    "adapter_sha256": "4d5695b653bebe8ebde8b88db7f51265229ca60d19239e18bc2850819a8896ba",
+    "adapter_version": 4,
+    "race_registry_sha256": "1f2c87e0b788e46bebc44aaa2831fba0df67531fc25908b54c2f4df0c7fefcc9",
+    "link_repairs": {
+      "file": "analysis/link-repairs-20261223-1812.parquet",
+      "sha256": "f1b2a240e3e28a6bca9695d686dbebc4cce644d8d46c4b287669894ec90f744a",
+      "reviewed": "2026-12-25",
+      "readings_of": {
+        "release": "pace-notes-marathon-half-20261113-1113",
+        "sha256": "60d528ee5f47360a6222674ea684af0e3631fd9ed1a696d825c88babe9f3a593"
+      },
+      "counts": {
+        "results": 446673,
+        "names_read": 25728,
+        "names_partly_read": 247,
+        "ages_read": 422333,
+        "ages_left_out": 150259,
+        "lost": 25303,
+        "links": 24274,
+        "runners": 12498,
+        "left_runner_joined": 215,
+        "left_read_right_and_not_joined": 810,
+        "left_id_of_another": 4
+      },
+      "written_results": {
+        "names_read": 25702,
+        "ages_read": 422274,
+        "links": 24252
+      }
+    },
+    "as_of": "2026-12-23T23:52:04Z",
     "race_conditions_sha256": "a2efadb42d1570d499e6b2b9fb2390afc1e03c14e32dd86ff268aba85942a401"
   },
   "calculation": {
@@ -58,31 +85,31 @@
     "pacing_script_sha256": "d799a3c92f7ce00d4dae7a20d145a0904486e3e186f9c342c3182a3f7926039b",
     "duckdb_version": "1.4.4",
     "numpy_version": "2.5.3",
-    "source_quality_script_sha256": "10b6bee6fb47807aa86236d0e11e44dc763768b557fd9e0ee364619de70a8965"
+    "source_quality_script_sha256": "7c76933905a6f0d2e5468891f68e575cf6b50c32c93999b66bc5ea1400054df9"
   },
   "source_quality": {
     "version": 2,
-    "release_tag": "pace-notes-marathon-half-20261113-1113",
+    "release_tag": "pace-notes-marathon-half-20261223-1812",
     "reviewed_edition_policy": true,
-    "policy_sha256": "6fd848dba85aa5b745a023d101cd80303607d506c03aea708774d0b5dd0c22cd",
-    "script_sha256": "10b6bee6fb47807aa86236d0e11e44dc763768b557fd9e0ee364619de70a8965",
+    "policy_sha256": "ed4ef94320b4b8dd07e2ddd79a522f67cb5baf2dcd67ea562e43ac7abd8ca38d",
+    "script_sha256": "7c76933905a6f0d2e5468891f68e575cf6b50c32c93999b66bc5ea1400054df9",
     "editions_file": "edition-policy.json",
-    "editions_sha256": "793dec4d47de131ebd2e0674c81ef3b05f423b003aff1defa570a9c022b968dd",
+    "editions_sha256": "49d97115e493b344c049835f4bad265da7d725274424d6843f145873fb8bcb03",
     "counts": {
-      "editions": 2487,
-      "own_record_editions": 32,
-      "raw_records": 3581938,
-      "deduplicated_records": 3581892,
-      "timing_eligible_excluded": 563771,
-      "timing_eligible_own_record": 218435,
+      "editions": 2660,
+      "own_record_editions": 35,
+      "raw_records": 3962003,
+      "deduplicated_records": 3961957,
+      "timing_eligible_excluded": 614063,
+      "timing_eligible_own_record": 268727,
       "by_category": {
         "finish_time_only": {
-          "editions": 1926,
+          "editions": 2081,
           "own_record_editions": 0,
           "timing_eligible_excluded": 0
         },
         "held_for_review": {
-          "editions": 163,
+          "editions": 168,
           "own_record_editions": 0,
           "timing_eligible_excluded": 68249
         },
@@ -92,7 +119,7 @@
           "timing_eligible_excluded": 416
         },
         "invalid_split_grid": {
-          "editions": 158,
+          "editions": 160,
           "own_record_editions": 0,
           "timing_eligible_excluded": 68221
         },
@@ -107,7 +134,7 @@
           "timing_eligible_excluded": 112056
         },
         "selected_field": {
-          "editions": 6,
+          "editions": 7,
           "own_record_editions": 0,
           "timing_eligible_excluded": 44932
         },
@@ -117,27 +144,27 @@
           "timing_eligible_excluded": 163518
         },
         "unverified": {
-          "editions": 202,
-          "own_record_editions": 23,
-          "timing_eligible_excluded": 106379
+          "editions": 212,
+          "own_record_editions": 26,
+          "timing_eligible_excluded": 156671
         }
       }
     }
   },
-  "cohort_manifest_sha256": "a812fa41079b7632b014993d8764dc7ba2a009384803c1b3ab0b1480154e2299",
-  "cohort_manifest_as_of": "2026-11-14T15:24:11Z",
+  "cohort_manifest_sha256": "ad4bba685d214cd68d9f51f1f425f26c4fa5c11eca7774f6bec5ff9626a7497b",
+  "cohort_manifest_as_of": "2026-12-25T20:24:01Z",
   "cohort": {
-    "deduplicated": 7820396,
-    "complete": 4736955,
-    "increasing": 4705521,
-    "timing_eligible": 4687797,
+    "deduplicated": 8200461,
+    "complete": 4787290,
+    "increasing": 4755853,
+    "timing_eligible": 4738089,
     "eligible": 4124026,
-    "source_quality_excluded": 563771,
-    "raw": 7820442,
+    "source_quality_excluded": 614063,
+    "raw": 8200507,
     "duplicates_removed": 46,
-    "missing_or_unparsed": 3083441,
-    "non_increasing": 31434,
-    "outside_quality_bounds": 17724,
+    "missing_or_unparsed": 3413171,
+    "non_increasing": 31437,
+    "outside_quality_bounds": 17764,
     "weather_rows": 299,
     "weather_unique_valid_rows": 299,
     "eligible_editions_before_weather": 201,

@@ -10,7 +10,7 @@ export type DirectoryEdition = [number, number, number, number, number, number, 
 export type DirectoryRace = {
   label: string; name: string; place: string | null; page: 'course' | 'results' | 'row'; slug?: string;
   years: [number, number]; results: number; finishes: number; tiers: Record<string, number>;
-  editions: DirectoryEdition[]; flags?: string[]; aliases?: string[]; withheld?: string;
+  editions: DirectoryEdition[]; flags?: string[]; aliases?: string[]; words?: string[]; withheld?: string;
 };
 
 export type RaceDirectory = {

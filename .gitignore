@@ -20,6 +20,8 @@ Thumbs.db
 # Complete source records are public GitHub Release assets; this is not an access restriction.
 *.parquet
 *.tar.gz
+# The reviewed repair of a release's person links is an input the pipeline reads (1.2 MB; analysis/link_repairs.py).
+!analysis/link-repairs-*.parquet
 analysis/private/
 __pycache__/
 

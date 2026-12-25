@@ -25,6 +25,11 @@ export const signedPct = (v: number, digits = 1) => {
   const s = pctOf(Math.abs(v), digits);
   return Number((v).toFixed(digits)) === 0 ? pctOf(0, digits) : `${v > 0 ? '+' : MINUS}${s}`;
 };
+/**
+ * One end of an interval: as signedPct, but an end that is not zero and would print as "0.0%" says on which side of zero
+ * it lies, since a verdict can rest on that side (December 25, 2026: Berlin's −0.001% read "0.0%" beside "Faster").
+ */
+export const endPct = (v: number) => (v !== 0 && Number(v.toFixed(1)) === 0 ? `just ${v < 0 ? 'below' : 'above'} 0` : signedPct(v));
 /** Points, signed: "+10.3 points". */
 export const signedPoints = (v: number, digits = 1) => `${Number(v.toFixed(digits)) === 0 ? '' : v > 0 ? '+' : MINUS}${Math.abs(v).toFixed(digits)} points`;
 

@@ -56,6 +56,8 @@ RACES = [
         (2019, 'stamped', 'finish_time_only', 620, 0, 'finish_time_only', 620, 0),
         (2020, 'unverified', 'finish_time_only', 620, 0, 'finish_time_only', None, 0)]),
 ]
+# What the release calls one race in four of its keys: another place, an accent, an entity, a platform's name, a placeholder.
+ZETA_KEYS = ['Somewhere: New Zeta Marathon', 'Old Zetaville: 12th Søren &#39;Łamp&#39; Marathon 2015', 'XACT: Zet Lampshade Run', 'TBD, TBD: Zeta 5K Éclair']
 SERIES = [{'name': 'Old Zeta Marathon', 'first_year': 2015, 'last_year': 2017}, {'name': 'New Zeta Marathon', 'first_year': 2018, 'last_year': 2020}]
 
 
@@ -98,6 +100,7 @@ class Fixture:
                       'flags': [], 'clears': [], 'page_rulings': [], 'aliases': [], 'duplicate_editions': [], 'set_aside_editions': [], 'edition_notes': []}
         self.audit_pairs = []
         self.series = {'Zeta': SERIES}
+        self.keys = {}               # label: the release's keys of the race, where they are more than its one
         self.hold_notes = {('Alpha', 2022): 'Re-pull on hold (source 403)'}
         self.timing = {('Alpha', 2019): 'chip', ('Alpha', 2020): 'gun', ('Gamma City', 2018): 'chip (clock if no chip)'}
         self.source_types = {}
@@ -161,7 +164,7 @@ class Fixture:
         dump(self.p['release'], {'tag': TAG})
         registry = {'tag': TAG, 'distance': 'marathon', 'races': []}
         for label, slug, name, place, flags, labelled_by, own in sorted(self.races, key=lambda r: r[1]):
-            race = {'race_id': slug, 'slug': slug, 'label': label, 'name': name, 'place': place, 'keys': [f'Somewhere: {name}'], 'flags': flags,
+            race = {'race_id': slug, 'slug': slug, 'label': label, 'name': name, 'place': place, 'keys': self.keys.get(label, [f'Somewhere: {name}']), 'flags': flags,
                     'labelled_by': labelled_by, 'first_year': min(e[0] for e in own), 'last_year': max(e[0] for e in own), 'editions': len(own),
                     'rows': sum(e[3] for e in own)}
             if label in self.series:
@@ -541,6 +544,16 @@ class Rulings(Base):
         self.fx.notes['aliases'] = [{'word': 'Zeta', 'alias': 'Zed'}]
         self.refused('an alias needs')
 
+    def test_a_joined_race_is_found_under_its_other_names(self):
+        files, _, _ = self.fx.build()
+        self.assertEqual([r['label'] for r in files['directory.json']['races'] if 'words' in r], [])      # no race of one key has any
+        self.fx.keys = {'Zeta': ZETA_KEYS}
+        self.fx.notes['aliases'] = [{'word': 'Zeta', 'alias': 'Runners', 'evidence': 'A made-up alias.'}]
+        files, _, _ = self.fx.build()
+        # Accents, case and entities aside; no platform's name, placeholder, number or word that a shown text or a longer word already starts with.
+        self.assertEqual({r['label']: r['words'] for r in files['directory.json']['races'] if 'words' in r}, {'Zeta': ['eclair', 'lampshade', 'old', 'somewhere', 'soren', 'zetaville']})
+        self.assertNotIn('words', next(p for p in files['pages.json']['pages'] if p['label'] == 'Zeta'))
+
     def test_the_notes_may_clear_a_flag_the_rule_gives(self):
         self.fx.notes['clears'] = [{'label': 'Delta Half & 10K', 'flag': 'not_a_marathon_title', 'evidence': 'The made-up title names a marathon in its small print.'}]
         files, _, _ = self.fx.build()
@@ -668,10 +681,12 @@ class Verifier(unittest.TestCase):
         fx.notes['flags'] = [{'label': 'Epsilon Marathon', 'flag': 'cancelled', 'evidence': 'The made-up title says so elsewhere.'}]
         fx.notes['clears'] = [{'label': 'Delta Half & 10K', 'flag': 'not_a_marathon_title', 'evidence': 'The made-up title names a marathon in its small print.'}]
         fx.notes['aliases'] = [{'word': 'Gamma City', 'alias': 'Gammatown', 'evidence': 'The made-up English name of Gamma City.'}]
+        fx.keys = {'Zeta': ZETA_KEYS}
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stderr)
         directory = json.loads((fx.out / 'directory.json').read_text())
         self.assertEqual(([r['label'] for r in directory['left_out']], len(directory['set_aside_editions'])), (['Eta Run'], 2))
+        self.assertEqual(next(r['words'] for r in directory['races'] if r['label'] == 'Zeta'), ['eclair', 'lampshade', 'old', 'run', 'somewhere', 'soren', 'zetaville'])
         # A notes file that says something else than the build was made with is refused, and so is a ruling the build did not follow.
         notes = json.loads(fx.p['notes'].read_text())
         notes['duplicate_editions'][2].update(ruling='pending', ruled_by=None, ruled_on=None, words=None)
