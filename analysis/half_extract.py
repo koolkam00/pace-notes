@@ -210,7 +210,7 @@ def cut(source, out: Path, *, pin_it: bool = False, log=print) -> dict:
         fail(f'{bad} official counts are not whole numbers')
     joins = check_joins(db, source)
     log(f'the half rows of the link file are the rows of race_records: {joins}')
-    link_counts = half_source.link_tables(db, source)
+    link_counts = half_source.link_tables(db, source, digests)
     db.execute("""CREATE TEMP TABLE x_subraces AS SELECT row_number() OVER (ORDER BY city NULLS FIRST, year, race NULLS FIRST) AS sub_id, city, year, race
         FROM (SELECT DISTINCT city, year::INTEGER AS year, race FROM h.race_records)""")
     db.execute('CREATE TEMP TABLE x_people AS SELECT row_number() OVER (ORDER BY person_id) AS pid, * FROM l.people')

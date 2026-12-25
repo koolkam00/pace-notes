@@ -19,7 +19,7 @@ const USES = ['counted', 'own_record'];
 const REASONS = { d: 'duplicate', m: 'missing_checkpoints', o: 'times_out_of_order', b: 'outside_bounds' };
 const SEX_LETTERS = ['M', 'F', 'X', '-'];
 // The scripts a cohort manifest names with their digests, and the sources of a race date (analysis/cohort.py SCRIPTS, DATE_SOURCES).
-const SCRIPTS = ['build_cohort.py', 'cohort.py', 'build_pacing.py', 'source_quality.py', 'build_record_status.py', 'build_identity.py'];
+const SCRIPTS = ['build_cohort.py', 'cohort.py', 'build_pacing.py', 'source_quality.py', 'build_record_status.py', 'build_identity.py', 'link_repairs.py'];
 const DATE_SOURCES = ['weather', 'reviewed', 'external'];
 const POINTS_KM = [5, 10, 15, 20, 25, 30, 35, 40, 42.195];
 // The release's tiers of an edition with rows, its split tiers, and the columns of the manifest's `other_editions` rows.

@@ -19,6 +19,7 @@
     { "source": "/tools/marathon-pace", "destination": "/tools/marathon-pace-chart", "permanent": true },
     { "source": "/courses/melbourne", "destination": "/courses", "permanent": true },
     { "source": "/courses/vienna", "destination": "/courses", "permanent": true },
+    { "source": "/courses/levis-quebec", "destination": "/courses/quebec", "permanent": true },
     { "source": "/packs", "destination": "/methodology#downloads", "permanent": true },
     { "source": "/packs/:id*", "destination": "/methodology#downloads", "permanent": true },
     { "source": "/research/personalized", "destination": "/research", "permanent": true },

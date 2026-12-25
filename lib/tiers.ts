@@ -113,11 +113,12 @@ export const GUN_TIMING: TimingClass = 'gun';
  * class it before a page shows the edition. Only client pages that pass the release's text carry this list.
  */
 export const TIMING_BASES: Readonly<Record<TimingClass, readonly string[]>> = {
-  chip: ['chip', 'chip (Tiempo real)', 'chip (netto) time', 'chip (ot) as published', 'chip time', 'chiptime', 'net (chip) time', 'net (last time column)',
+  chip: ['chip', 'chip (Tiempo real)', 'chip (netto) time', 'chip (ot) as published', 'chip (splitFinishSeconds)', 'chip time', 'chiptime', 'net (chip) time', 'net (last time column)',
     'net time (PDF says wg czasu netto)', 'net(chip)', 'netto (chip) time', 'netto as published', 'real (chip) time', 'real time as published'],
   chip_fallback: ['chip (clock if no chip)', 'chip (delta_net), clock if no chip', 'chip (gun if no chip)', 'chip (tiempoChip) else gun', 'chip elapsed (gun if no chip)',
     'chip time else gun', 'chip where published, else gun', "net 'time' (gun if none)", 'net (Tempo Liquido) else gun', 'netto if published else bruto',
-    'realTime (net) as published, else officialTime', 'chip (realTime) where published', 'net if published'],
+    'realTime (net) as published, else officialTime', 'chip (realTime) where published', 'net if published',
+    'real time (chip) else official time as published'],
   gun: ['gun', 'gross (gun / Brutto; the source net column was not loaded)', 'gun (official, matches organiser winners) else chip'],
   mixed: ['mixed'],
   not_stated: ['as published', 'as published (Czas)', 'as published (Tiempo)', 'as published (Time)', 'final time as published', 'official time', 'time', 'unknown'],

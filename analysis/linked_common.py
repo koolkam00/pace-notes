@@ -67,9 +67,12 @@ FINISH_BAND_SECONDS = 600 # the 10-minute finish bands of the matched comparison
 # chip: the finish is a chip or net time (some sources say they fall back to gun or clock time for a row without one).
 TIMING_CLASS = {
     'chip': 'chip',
+    'chip (Tiempo real)': 'chip',
     'chip (ot) as published': 'chip',
+    'chip (splitFinishSeconds)': 'chip',
     'real time as published': 'chip',
     'realTime (net) as published, else officialTime': 'chip_fallback',
+    'real time (chip) else official time as published': 'chip_fallback',
     'chip (clock if no chip)': 'chip_fallback',
     'chip (delta_net), clock if no chip': 'chip_fallback',
     'chip (gun if no chip)': 'chip_fallback',
@@ -200,7 +203,7 @@ IDENTITY_KEY = re.compile(r'^(ids?|rids?|record_?ids?|profile_?ids?|runners?|run
 RANK_KEY = re.compile(r'(^|_)(rank(s|ed|ing)?|order(ed|ing)?|position|place|top|bottom|fastest|slowest|league|equivalent|converted|adjusted)(_|$)', re.I)
 PERSON_ID = re.compile(r'\bp\d+_[0-9a-f]{8,}\b')
 RELEASE_LABEL = re.compile(r'private-export|half-snapshot-|half-dataset-|runner-links-|person-ids-|htw-db-|20260912|20261016|20261021|20261029|'
-                           r'20261030|master-[0-9]{8}|20261103|pace-notes-marathon-half|20261113')
+                           r'20261030|master-[0-9]{8}|20261103|pace-notes-marathon-half|20261113|20261130|20261223')
 # Strings are data codes under these keys, each from a closed set; a race label is a registry label; a `rule` is prose.
 CODE_KEYS = {
     'tier': set(F_TIERS) | {'unverified'},

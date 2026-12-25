@@ -189,7 +189,9 @@ export const STORY_CARD: Record<string, (nugget: Nugget) => StoryCard> = {
     };
   },
   'getting-older': (n) => {
-    const { bands } = readLinked<LinkedAge>('age.json').data;
+    // Only the ages the page states a rate for: a band without a verdict has no dot on its card either (December 25, 2026:
+    // the ages 18 to 24 lost theirs on the new release; the page left them out and this card still drew them).
+    const bands = readLinked<LinkedAge>('age.json').data.bands.filter((b) => b.verdict === 'stated');
     const points = bands.map((b) => [(b.age_from + Math.min(b.age_to, b.age_from + 4)) / 2, b.median_pct_per_year / 100] as [number, number]);
     const at = (v(n, 'age_from') + v(n, 'age_to')) / 2;
     return {

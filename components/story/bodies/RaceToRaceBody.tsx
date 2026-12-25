@@ -1,6 +1,6 @@
 import { getLinkedRaces } from '@/lib/linked-server';
 import { getNugget } from '@/lib/nuggets';
-import { raceReadings, RACES_PATH, signedPct } from '@/lib/nuggets/linked';
+import { endPct, raceReadings, RACES_PATH, signedPct } from '@/lib/nuggets/linked';
 import { count } from '@/lib/nuggets/format';
 import { STORIES } from '@/lib/stories';
 import ShareBar from '@/components/viz/ShareBar';
@@ -60,7 +60,7 @@ export default function RaceToRaceBody() {
     <StoryPage path={RACES_PATH} numbers={[
       <Values key="races" bare id="rr-races" caption="Each race against the other races of the same years, for linked runners (minus is faster), in alphabetical order"
         columns={[{ key: 'r', label: 'Race', text: true }, { key: 'v', label: 'Reading' }, { key: 'i', label: 'Interval' }, { key: 'w', label: 'Verdict', text: true }, { key: 'e', label: 'Years' }, { key: 'f', label: 'Results' }]}
-        rows={readings.map((x) => [name(x), x.row.verdict ? signedPct(x.row.reading_pct) : '—', `${signedPct(x.row.lo_pct)} to ${signedPct(x.row.hi_pct)}`, x.row.verdict ? WORDS[x.row.verdict] : 'No reading', String(x.row.editions), count(x.row.finishes)])} />,
+        rows={readings.map((x) => [name(x), x.row.verdict ? signedPct(x.row.reading_pct) : '—', `${endPct(x.row.lo_pct)} to ${endPct(x.row.hi_pct)}`, x.row.verdict ? WORDS[x.row.verdict] : 'No reading', String(x.row.editions), count(x.row.finishes)])} />,
     ]}>
       <StoryHero path={RACES_PATH} title={story.heading ?? story.title}
         figure={faster.figure ? { ...faster.figure } : undefined} fallback={!faster.guard}

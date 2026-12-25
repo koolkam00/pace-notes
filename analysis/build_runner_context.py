@@ -94,13 +94,15 @@ def run(source, output, cohort_root):
     files = verified_inputs(source, origin)
     db = duckdb.connect()
     # 5 GB (3 GB until the combined release, 7.8 million rows): the prepared tables no longer fit in 3 GB without a large
-    # spill. The temporary folder is capped, so a plan that needs more fails at once instead of filling the disk.
+    # spill. The temporary folder is capped, so a plan that needs more fails at once instead of filling the disk. The cap is
+    # 6 GB since December 25, 2026 (4 GB before): on 8.2 million rows the build spilled 3.5 GB alone, and past 4 GB (it
+    # stopped) when other work shared the processor, since what spills depends on how the threads take turns.
     db.execute("SET memory_limit='5GB'")
     db.execute('SET threads=2')
     scratch = output.parent/'runner-context-temp'
     scratch.mkdir(parents=True, exist_ok=True)
     db.execute('SET temp_directory=?', [str(scratch)])
-    db.execute("SET max_temp_directory_size='4GB'")
+    db.execute("SET max_temp_directory_size='6GB'")
     cohort = prepare(db, source, keep_record_id=True)
     quality = source_quality_report(db, source)
     assert cohort == base['cohort'] and quality == base['source_quality'], 'The input does not reproduce the cohort'

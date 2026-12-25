@@ -76,6 +76,9 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
     const zero = x(typical.at), line = x(typical.x), peak = Math.min(...pts.map((p) => p.y));
     // Each share stands clear of the bins, outside the flank that is half as tall as the peak, at one height.
     const tall = pts.filter((_, i) => counts[i] >= max / 2), beside = y(max * 0.77);
+    // The left one steps up to 4 px towards the bins where the narrowest phone would push it over the plot's edge (its 8 px
+    // from the bins, and 3 more: textWidth runs a little short of these letters).
+    const short = Math.max(...typical.left.map((t) => textWidth(t, 13, 600))) + 11 - tall[0].x * REF_WIDTH, step = Math.min(4, Math.max(0, short));
     return (
       <g className="viz-annotations">
         <rect className="half-level" x={pc(zero)} width={1} y={pc(peak)} height={pc(1 - peak)} transform="translate(-0.5 0)" />
@@ -85,7 +88,7 @@ function Silhouette({ lo, counts, mark, name, typical, ticks, axisTitle, label, 
         <text className="viz-label is-signal to-240" y={pc(peak)} textAnchor="middle"><tspan x={pc(line)} dy={-34}>{typical.text[0]}</tspan><tspan x={pc(line)} dy={16}>{typical.text[1]}</tspan></text>
         {/* Two lines each at every width: whose share it is, then what they did (December 23, 2026: "28% faster" beside
             "3% slower" read as a pace, and it is a share of halves). */}
-        <text className="viz-label is-sm w240" y={pc(beside)} textAnchor="end">{typical.left.map((t, i) => <tspan key={t} x={pc(tall[0].x)} dx={-8} dy={i ? 16 : 0}>{t}</tspan>)}</text>
+        <text className="viz-label is-sm w240" y={pc(beside)} textAnchor="end">{typical.left.map((t, i) => <tspan key={t} x={pc(tall[0].x)} dx={step - 8} dy={i ? 16 : 0}>{t}</tspan>)}</text>
         <text className="viz-label is-sm w240" y={pc(beside)}>{typical.right.map((t, i) => <tspan key={t} x={pc(tall[tall.length - 1].x + w)} dx={8} dy={i ? 16 : 0}>{t}</tspan>)}</text>
       </g>
     );

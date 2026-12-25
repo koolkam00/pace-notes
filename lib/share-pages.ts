@@ -168,7 +168,7 @@ export const RESULTS_CARD_YEARS = 3;
  */
 export const CARD_RACE_NAME: Record<string, string> = {
   'big-cottonwood': 'Big Cottonwood Marathon', 'blue-nose': 'Blue Nose Marathon', 'grand-rapids': 'Grand Rapids Marathon', 'kansas-city': 'Kansas City Marathon',
-  'levis-quebec': 'Marathon Lévis-Québec', 'niagara-falls': 'Niagara Falls Marathon', okanagan: 'Okanagan Marathon', quebec: 'Marathon de Québec',
+  'niagara-falls': 'Niagara Falls Marathon', okanagan: 'Okanagan Marathon', quebec: 'Marathon de Québec',
   'queen-city': 'Queen City Marathon', 'twin-cities': 'Twin Cities Marathon', vancouver: 'Vancouver Marathon',
 };
 

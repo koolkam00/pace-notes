@@ -117,6 +117,14 @@ for (const story of STORIES) {
   report(`story ${story.slug}`, faults({ ...card, linked: /linked/i.test(text), said: `${text} ${story.title}`, values: n.values }));
 }
 for (const slug of Object.keys(STORY_CARD)) if (!STORIES.some((s) => s.slug === slug)) problems.push(`lib/share-stories.ts has a card for ${slug}, which is no story`);
+// 2026-12-25: a card draws no rate its page withholds. An age band states its rate only under its verdict: on the release of
+// December 23, 2026 the ages 18 to 24 lost theirs, the page left them out, and the card still drew their dot.
+{
+  const card = share.storyShareCard(STORIES.find((s) => s.slug === 'getting-older'));
+  const bands = JSON.parse(fs.readFileSync(path.join(root, 'public/data/linked/age.json'), 'utf8')).bands;
+  const drawn = card ? card.art.spec.series[0].points.map(([, y]) => y) : null, stated = bands.filter((b) => b.verdict === 'stated').map((b) => b.median_pct_per_year / 100);
+  if (drawn && JSON.stringify(drawn) !== JSON.stringify(stated)) problems.push(`story getting-older: its card draws ${drawn.length} ages, and its page states a rate for ${stated.length}`);
+}
 for (const page of coursePages().values()) {
   const card = share.courseShareCard(page);
   if (!card) continue;

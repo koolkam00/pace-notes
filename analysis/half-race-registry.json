@@ -1,9 +1,9 @@
 {
  "document": "The half race registry of this release: every half-marathon race key with rows, of either source database, as a race with the label a visitor reads, its name and place and the release keys it holds. analysis/half_race_registry.py rebuilds `races` from the release’s tier table and `reviewed`, and stops on any difference; analysis/half_races.py and the runner lookup read races from this file.",
  "schema_version": 2,
- "tag": "pace-notes-marathon-half-20261113-1113",
+ "tag": "pace-notes-marathon-half-20261223-1812",
  "distance": "half",
- "reviewed_on": "2026-11-19",
+ "reviewed_on": "2026-12-25",
  "rule": {
   "key": "a release key of a half edition is its source database (\"half\": the half database; \"full\": the half editions the marathon database holds) and its key; every key with rows is in exactly one race",
   "join": "a key joins a race only by a reviewed join of this file; a key with no entry is its own race; no key joins by similarity; keys that would give a race two editions of one year in one database never join",
@@ -19,16 +19,16 @@
   "order": "races are sorted by label (accents and case aside), then by label as written; a race’s keys by first year, then database, then key"
  },
  "expected": {
-  "keys": 4561,
-  "plain_keys": 239,
+  "keys": 4563,
+  "plain_keys": 241,
   "keys_by_database": {
-   "half": 4555,
+   "half": 4557,
    "full": 6
   },
-  "races": 4433,
+  "races": 4435,
   "races_by_join": {
    "reviewed join": 95,
-   "single key": 4338
+   "single key": 4340
   },
   "races_by_label": {
    "name": 3934,
@@ -37,7 +37,7 @@
    "name, place and first year": 8,
    "name, place, first year, database": 1,
    "name, place, first year, number": 1,
-   "plain key": 239,
+   "plain key": 241,
    "reviewed label": 7
   },
   "races_by_flag": {
@@ -47,13 +47,13 @@
    "platform_prefix": 0,
    "virtual_in_title": 0
   },
-  "editions": 9600,
-  "rows": 7893466
+  "editions": 9602,
+  "rows": 7919889
  },
- "keys_sha256": "2aeb52b80a53650576fa4a917233cd563cf62126a78dde86581b923b6fb5c7da",
- "races_sha256": "c86829b7fec0ce1841319c91ef9bf2332e3268f8cbdedbef23342b5c7ef1b58a",
+ "keys_sha256": "bb07865bbdef8aa3d7d43de7932b0e2500e8f1be3cbabd63b6c332b69587aa07",
+ "races_sha256": "2ab13e27bea0a8e465e7ae728c15c5ddaf0059dbadf91d5ee2cc2ccbae24bc7c",
  "reviewed": {
-  "reviewed_on": "2026-11-19",
+  "reviewed_on": "2026-12-25",
   "joins": [
    {
     "id": "achill-half-marathon-10k-achill",
@@ -62436,7 +62436,7 @@
    "first_year": 2016,
    "last_year": 2025,
    "editions": 8,
-   "rows": 166676
+   "rows": 176384
   },
   {
    "race_id": "newport-news-one-city-marathon",
@@ -66593,6 +66593,25 @@
    "last_year": 2019,
    "editions": 3,
    "rows": 3810
+  },
+  {
+   "race_id": "philadelphia",
+   "label": "Philadelphia",
+   "name": "Philadelphia",
+   "place": null,
+   "keys": [
+    {
+     "source_db": "half",
+     "key": "Philadelphia"
+    }
+   ],
+   "joined_by": "single key",
+   "labelled_by": "plain key",
+   "flags": [],
+   "first_year": 2026,
+   "last_year": 2026,
+   "editions": 1,
+   "rows": 12704
   },
   {
    "race_id": "pie-gobbler-1m-5k-10k-15k-half-marathon-at-eagle-lakes-communi",
@@ -86391,6 +86410,25 @@
    "last_year": 2018,
    "editions": 2,
    "rows": 234
+  },
+  {
+   "race_id": "tulsa",
+   "label": "Tulsa",
+   "name": "Tulsa",
+   "place": null,
+   "keys": [
+    {
+     "source_db": "half",
+     "key": "Tulsa"
+    }
+   ],
+   "joined_by": "single key",
+   "labelled_by": "plain key",
+   "flags": [],
+   "first_year": 2026,
+   "last_year": 2026,
+   "editions": 1,
+   "rows": 4011
   },
   {
    "race_id": "tulsa-river-run",

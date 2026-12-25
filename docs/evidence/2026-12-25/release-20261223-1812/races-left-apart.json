@@ -1,0 +1,312 @@
+{
+ "document": "Races the registry keeps apart although their titles or places look alike and some of the same names run both: why, as read on 2026-12-25 from titles, places, years, shared names and public pages. directory.py looks for such pairs by the rule it states (`not_joined_candidates` in race-registry-review.json), writes each with its reason from here, and stops on a pair without one.",
+ "reviewed": "2026-12-25",
+ "groups": [
+  {
+   "races": [
+    "techcombank-hanoi-international-marathon",
+    "vnexpress-marathon-hanoi-midnight",
+    "viettel-marathon"
+   ],
+   "reason": "Three marathons of Hanoi under three sponsors’ titles: VnExpress’s midnight race (2022 and 2023), Techcombank’s (2024 to 2026) and Viettel’s (2024, a year Techcombank’s has too). The same runners enter them, and no source read says that one follows another."
+  },
+  {
+   "races": [
+    "cu-chi-city-trail",
+    "techcombank-ho-chi-minh-city-international-marathon",
+    "vpbank-vnexpress-marathon-ho-chi-minh-city-midnight",
+    "aia-100-gio-chinh-phuc-son-doong"
+   ],
+   "reason": "Races of different titles and sponsors whose results state Ho Chi Minh City as the place."
+  },
+  {
+   "races": [
+    "vnexpress-marathon-da-nang-midnight",
+    "vnexpress-marathon-hanoi-midnight",
+    "vnexpress-marathon-quy-nhon",
+    "vnexpress-marathon-marvelous-nha-trang",
+    "vnexpress-marathon-halong",
+    "vnexpress-marathon-hai-phong",
+    "vnexpress-marathon-hue"
+   ],
+   "reason": "One organizer’s marathons in different cities."
+  },
+  {
+   "races": [
+    "hue-amazing-marathon",
+    "hue-marathon-heritage-journey",
+    "vnexpress-marathon-hue"
+   ],
+   "reason": "Three titles in Huế, in 2019, 2020 to 2024 and 2026; no source read says that one follows another."
+  },
+  {
+   "races": [
+    "quang-binh-discovery-marathon",
+    "quang-tri-amazing-marathon",
+    "tam-ky-discovery-marathon"
+   ],
+   "reason": "Different provinces of Viet Nam; the titles share a word."
+  },
+  {
+   "races": [
+    "bangkok-airways-lanna-marathon",
+    "muang-thai-chiang-mai-marathon",
+    "bangkok-airways-chiang-rai-marathon",
+    "chiangrai-international-marathon"
+   ],
+   "reason": "Two cities, Chiang Mai and Chiang Rai. Chiang Rai’s two races both have results in 2017; Chiang Mai’s two have titles and sponsors of their own, and no source read says that one follows the other."
+  },
+  {
+   "races": [
+    "bangkok",
+    "king-s-college",
+    "dong-ma-fai-trail-run",
+    "nakhon-phanom-khammouan-marathon"
+   ],
+   "reason": "Different towns: Nakhon, the word their places share, means city."
+  },
+  {
+   "races": [
+    "big-c-buakaw-surin-marathon",
+    "buakaw-country-marathon-3"
+   ],
+   "reason": "Two titles in Surin: the race of 2018 calls itself the third, and a public page counts that of 2019 as a first edition."
+  },
+  {
+   "races": [
+    "bangkok-airways-samui-marathon",
+    "samui-festival-marathon-trail"
+   ],
+   "reason": "Two titles on Samui, in 2017 and 2018, with four names in both; no source read says they are one race."
+  },
+  {
+   "races": [
+    "cork-city-marathon",
+    "mci-blackrock",
+    "clonakilty-waterfront-marathon",
+    "clonakilty-waterfront-marathon-vi-round-ll",
+    "clonakilty-back2back-marathons-day-1",
+    "clonakilty-back2back-marathons-day-2",
+    "clonakilty-directors-run",
+    "clonakilty-waterfront-directors-run",
+    "keith-whyte-waterfront-marathon-directors-run",
+    "east-cork-harbour-marathon",
+    "endurance-race-midleton"
+   ],
+   "reason": "Races of County Cork. Clonakilty’s Waterfront Marathon stands beside other races of the town: a second round of its sixth edition on February 6, 2016, with a directors’ run of its own the day before (the seventh edition and its directors’ run were in December of that year, and a race holds one edition a year); two back-to-back days (2014, a year the marathon has too); and the run its directors hold each year on the Friday before the marathon (2014 to 2018). The other places are other towns."
+  },
+  {
+   "races": [
+    "dingle-marathon",
+    "tralee-marathon",
+    "glenbeigh-glencar-marathon-run",
+    "born-to-run-tralee"
+   ],
+   "reason": "Races of County Kerry in different towns, and in Tralee a race of 2025 (28 results) under another title than the marathon of 2017 to 2019."
+  },
+  {
+   "races": [
+    "h-e-r-o-day-1",
+    "h-e-r-o-day-2",
+    "mci-lilliput",
+    "lilliput-freedom-run-day-1-marathon-half",
+    "the-last-of-the-summer-runs-marathon-and-half-marathon",
+    "run-for-toby",
+    "bressie-marathon-mind",
+    "mci-fore",
+    "celtic-warrior-day-1"
+   ],
+   "reason": "Races of County Westmeath, most at one venue, Lilliput, each with a title of its own: six of them have results in 2020 and four in 2021."
+  },
+  {
+   "races": [
+    "mci-bracknagh-bracknagh-co-offaly",
+    "mci-bracknagh-bracknagh",
+    "mci-bracknagh-day-1",
+    "mci-bracknagh-day-2",
+    "mci-rhode",
+    "mci-geashill"
+   ],
+   "reason": "Races of County Offaly in different villages. Bracknagh has a race of July 22, 2018, the day after the race at Rhode; one of January 29, 2022; and a back-to-back weekend in July (2019, 2022 and 2026) whose two days are two races. The title of the first two is the same, their time of the year is not, and nothing read says they are one race."
+  },
+  {
+   "races": [
+    "clonakilty-back2back-marathons-day-1",
+    "clonakilty-back2back-marathons-day-2",
+    "mci-marathon-lough-derg-back2back-5th-6th",
+    "mci-marathon-lough-derg-back2back-6th-day2"
+   ],
+   "reason": "Back-to-back is a format, a marathon on each of two days, and the two places are different."
+  },
+  {
+   "races": [
+    "tullaroan-marathon",
+    "run-off-the-pudding"
+   ],
+   "reason": "Tullaroan has a marathon and a run of another title, both with results in 2022 and 2024."
+  },
+  {
+   "races": [
+    "mci-marathon-day1-ul",
+    "mci-marathon-ul-day-2",
+    "ul-24-hour",
+    "mci-cappamore"
+   ],
+   "reason": "Limerick: the two days of one weekend, a race over 24 hours and a race in another place of the county."
+  },
+  {
+   "races": [
+    "connemara-international-marathon",
+    "mci-anniversary-marathon",
+    "portumna-forest-marathon",
+    "mci-portumna",
+    "mci-balinasloe"
+   ],
+   "reason": "Races of County Galway of different places and titles; the two of Portumna both have results in 2019."
+  },
+  {
+   "races": [
+    "mci-carlow",
+    "mci-tullow"
+   ],
+   "reason": "Two titles with Tullow as the place, in 2022 (21 results) and 2026 (44); fewer than five names are in both and no source read says they are one race."
+  },
+  {
+   "races": [
+    "mci-blueway-clonmel",
+    "mci-tullaroan-blueway"
+   ],
+   "reason": "Two titles with Clonmel as the place, in 2022 (29 results) and 2026 (39); fewer than five names are in both and no source read says they are one race."
+  },
+  {
+   "races": [
+    "paul-brunnock-memorial-run",
+    "waterford-viking-marathon"
+   ],
+   "reason": "Two titles in Waterford: a memorial run of 2023 with 28 results, and the city’s marathon."
+  },
+  {
+   "races": [
+    "lap-of-the-gap",
+    "wicklow-half-full-marathon"
+   ],
+   "reason": "Two titles in County Wicklow; the first is a race of Glendalough."
+  },
+  {
+   "races": [
+    "maratona-citta-di-ragusa",
+    "marsala-marathon-citta-garibaldina",
+    "maratona-di-ravenna-citta-d-arte",
+    "maratona-citta-di-trino-maratonina-terre-d-acqua-trino-trino-che-corre",
+    "maratona-citta-di-cuneo"
+   ],
+   "reason": "Different cities; the word their titles share means city."
+  },
+  {
+   "races": [
+    "8-ore-e-maratona-dei-leoni",
+    "maratona-di-san-silvestro"
+   ],
+   "reason": "Two titles in Calderara di Reno: a race over eight hours with a marathon (2013) and one named after December 31 (2019)."
+  },
+  {
+   "races": [
+    "maratona-e-maratonina-di-colico",
+    "south-valtellina-marathon-e-half-marathon"
+   ],
+   "reason": "Two titles in Colico, on March 11, 2012 and March 3, 2013, with 10 names in both. They may be one race; two searches found no page that says so, so they stay apart until one does."
+  },
+  {
+   "races": [
+    "maratona-reale",
+    "maratona-reale-una-corsa-da-re"
+   ],
+   "reason": "The list of 2023 is a ranking that adds up several stages, not one race of 42.195 km; the race of Venaria Reale began in 2025."
+  },
+  {
+   "races": [
+    "neapolis-marathon",
+    "maratona-del-golfo-capri-napoli"
+   ],
+   "reason": "The Capri-Napoli is an open-water swim of 36 km, not a run; the race notes say so."
+  },
+  {
+   "races": [
+    "chianti-classico-marathon",
+    "ecomaratona-del-chianti-classico"
+   ],
+   "reason": "Two races of different towns, Mercatale and Castelnuovo Berardenga."
+  },
+  {
+   "races": [
+    "ecomaratona-del-chianti-classico",
+    "ecomaratona-di-monte-sole",
+    "ecomaratona-del-parco-del-delta-del-po"
+   ],
+   "reason": "Different places; ecomaratona is a kind of race."
+  },
+  {
+   "races": [
+    "mec-ottawa-road-race-2",
+    "ottawa"
+   ],
+   "reason": "A shop’s road race in Chelsea, across the river, beside Ottawa’s marathon."
+  },
+  {
+   "races": [
+    "course-mec-grand-montreal-route-2-marathon-de-chambly",
+    "course-mec-longueuil-5"
+   ],
+   "reason": "One organizer’s races in different towns, Chambly and Longueuil."
+  },
+  {
+   "races": [
+    "bougebouge-notre-dame-de-l-ile-perrot",
+    "bougebouge-pointe-des-cascades"
+   ],
+   "reason": "One organizer’s races in two towns west of Montreal, Pointe-des-Cascades (2022) and Notre-Dame-de-l’Île-Perrot (2023 on). The second may be the first after a move; no page read says so."
+  },
+  {
+   "races": [
+    "austin",
+    "double-decker-marathon"
+   ],
+   "reason": "A race of 2008 with 18 results beside the city’s marathon."
+  },
+  {
+   "races": [
+    "bound-for-boston-marathon-half-marathon-minneapolis",
+    "twin-cities"
+   ],
+   "reason": "A race of 2025 in Richfield with 12 results beside the marathon of Minneapolis and St. Paul."
+  },
+  {
+   "races": [
+    "anchorage-mayor-s-marathon-half-marathon",
+    "the-anchored-marathon"
+   ],
+   "reason": "A race of 2020 with 47 results under a title of its own; the Mayor’s Marathon has results from 2021. No source read says that one stood in for the other."
+  },
+  {
+   "races": [
+    "richland-run-fest",
+    "tri-cities-marathon"
+   ],
+   "reason": "Two titles in Richland: the Tri-Cities Marathon was itself held on October 30, 2016 (marathonguide.com), so the Run Fest of that year is another race."
+  },
+  {
+   "races": [
+    "cellcom-green-bay-marathon",
+    "epic-marathon-and-running-festival"
+   ],
+   "reason": "Two titles in Green Bay, in 2022 and from 2025: the organizers of the second call 2025 its inaugural year (marathonguide.com, press release)."
+  },
+  {
+   "races": [
+    "clearwater-distance-classic",
+    "clearwater-running-festival-presented-by-bj-s-wholesale-club"
+   ],
+   "reason": "Two titles in Clearwater, in 2018 and 2019; no page read connects them."
+  }
+ ]
+}

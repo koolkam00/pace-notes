@@ -1,622 +1,613 @@
 city,outcome,label,value,n_value
-Amsterdam,More than 2% faster,5,-1.055907563524533,9328
-Amsterdam,More than 2% slower,5,-6.164239923365999,8615
-Amsterdam,Within 2%,5,-2.1861509598969486,5536
-Austin,More than 2% faster,5,-1.330754490512881,816
-Austin,More than 2% slower,5,-6.057317387442524,734
-Austin,Within 2%,5,-2.512909148970155,359
-Berlin,More than 2% faster,5,-2.4609660925726584,71935
-Berlin,More than 2% slower,5,-8.462931241015815,78767
-Berlin,Within 2%,5,-3.6962701683072305,42776
-Boston,More than 2% faster,5,-2.4922844860095106,22739
-Boston,More than 2% slower,5,-7.801340260523415,42442
-Boston,Within 2%,5,-2.84059303165432,21768
-Chicago,More than 2% faster,5,-2.9863719008264455,84093
-Chicago,More than 2% slower,5,-10.21188599706745,87469
-Chicago,Within 2%,5,-4.401385524240059,41452
-Copenhagen,More than 2% faster,5,-2.0638330898466006,8699
-Copenhagen,More than 2% slower,5,-7.807452799471121,8608
-Copenhagen,Within 2%,5,-3.5347450526237614,4756
-Dubai,More than 2% faster,5,-4.1235942691270955,334
-Dubai,More than 2% slower,5,-8.38576776380846,355
-Dubai,Within 2%,5,-4.219343409005393,220
-Eindhoven,More than 2% faster,5,-2.305300894223794,2195
-Eindhoven,More than 2% slower,5,-7.14873722078423,1868
+Amsterdam,More than 2% faster,5,-1.05518283639508,9326
+Amsterdam,More than 2% slower,5,-6.164633206716108,8610
+Amsterdam,Within 2%,5,-2.181728377514036,5535
+Austin,More than 2% faster,5,-1.3345034013605317,813
+Austin,More than 2% slower,5,-6.049745900267934,732
+Austin,Within 2%,5,-2.493617852756996,358
+Berlin,More than 2% faster,5,-2.459706648887816,71787
+Berlin,More than 2% slower,5,-8.459822059863297,78615
+Berlin,Within 2%,5,-3.6967174598912522,42715
+Boston,More than 2% faster,5,-2.483346953151372,22662
+Boston,More than 2% slower,5,-7.797064534663745,42266
+Boston,Within 2%,5,-2.84085127944228,21690
+Chicago,More than 2% faster,5,-2.981717580105492,83828
+Chicago,More than 2% slower,5,-10.21188599706745,87159
+Chicago,Within 2%,5,-4.405121515858845,41341
+Copenhagen,More than 2% faster,5,-2.07089229852524,8641
+Copenhagen,More than 2% slower,5,-7.812561403508756,8587
+Copenhagen,Within 2%,5,-3.5437750653879663,4751
+Dubai,More than 2% faster,5,-4.132533922372983,301
+Dubai,More than 2% slower,5,-8.016653348249958,329
+Dubai,Within 2%,5,-4.416567870766903,208
+Eindhoven,More than 2% faster,5,-2.3064994648408055,2194
+Eindhoven,More than 2% slower,5,-7.1454388102036255,1864
 Eindhoven,Within 2%,5,-3.292334605677877,1398
-Frankfurt,More than 2% faster,5,-1.1151557449309402,1673
-Frankfurt,More than 2% slower,5,-5.909146203796583,1264
-Frankfurt,Within 2%,5,-2.336487917185759,950
-Hamburg,More than 2% faster,5,-0.9446759939971128,11544
-Hamburg,More than 2% slower,5,-5.9014698843602496,12076
-Hamburg,Within 2%,5,-2.2241549057787857,8154
+Frankfurt,More than 2% faster,5,-1.102960200897951,1649
+Frankfurt,More than 2% slower,5,-5.880434254877892,1254
+Frankfurt,Within 2%,5,-2.3439702335232626,944
+Hamburg,More than 2% faster,5,-0.9447778266608031,11525
+Hamburg,More than 2% slower,5,-5.893442298820284,12075
+Hamburg,Within 2%,5,-2.2290361349250887,8139
 Helsinki,More than 2% faster,5,0.7607788199156751,422
 Helsinki,More than 2% slower,5,-4.496983458600012,1008
 Helsinki,Within 2%,5,-1.093741353185318,391
-London,More than 2% faster,5,-4.562819519752126,6983
-London,More than 2% slower,5,-10.339696526557612,10678
-London,Within 2%,5,-5.09342580686778,4760
-Los Angeles,More than 2% faster,5,-7.363043646245426,3480
-Los Angeles,More than 2% slower,5,-13.475308588317114,5029
-Los Angeles,Within 2%,5,-8.757975108802558,1596
+London,More than 2% faster,5,-4.548703723074798,6966
+London,More than 2% slower,5,-10.335063748064044,10642
+London,Within 2%,5,-5.083797702614373,4742
+Los Angeles,More than 2% faster,5,-7.377483317445188,3465
+Los Angeles,More than 2% slower,5,-13.452940254037937,5015
+Los Angeles,Within 2%,5,-8.743180333942156,1592
 Madrid,More than 2% faster,5,-1.3434957020057148,959
-Madrid,More than 2% slower,5,-4.064633312081778,1776
-Madrid,Within 2%,5,-1.5863832969495117,846
-New York,More than 2% faster,5,-4.534763980757662,57309
-New York,More than 2% slower,5,-9.248670333225494,86073
-New York,Within 2%,5,-5.152039151712884,35977
-Oslo,More than 2% faster,5,-0.7847134179212789,822
-Oslo,More than 2% slower,5,-3.9384371793574013,678
-Oslo,Within 2%,5,-1.5026805191551529,488
-Paris,More than 2% faster,5,-2.3299634034766536,2737
-Paris,More than 2% slower,5,-7.6158841817450025,2434
-Paris,Within 2%,5,-3.53033861352145,1368
-Prague,More than 2% faster,5,8.63257836153215,2008
-Prague,More than 2% slower,5,6.386030664395226,2759
+Madrid,More than 2% slower,5,-4.109213287978575,1775
+Madrid,Within 2%,5,-1.5754644755265779,846
+New York,More than 2% faster,5,-4.53217650845672,57083
+New York,More than 2% slower,5,-9.2504145322653,85748
+New York,Within 2%,5,-5.151257238790796,35840
+Oslo,More than 2% faster,5,-0.771793193717285,815
+Oslo,More than 2% slower,5,-3.963028820127612,678
+Oslo,Within 2%,5,-1.4985628277335294,487
+Paris,More than 2% faster,5,-2.3299634034766536,2733
+Paris,More than 2% slower,5,-7.614001246083591,2430
+Paris,Within 2%,5,-3.5378821224883894,1362
+Prague,More than 2% faster,5,8.62011227727606,2007
+Prague,More than 2% slower,5,6.389489966914441,2757
 Prague,Within 2%,5,6.939244640320242,1312
-Rotterdam,More than 2% faster,5,-2.624443794146003,11474
-Rotterdam,More than 2% slower,5,-7.948979591836736,13077
-Rotterdam,Within 2%,5,-3.7383634468882097,8394
-Stockholm,More than 2% slower,5,-10.743966926977578,100
+Rotterdam,More than 2% faster,5,-2.6247043543646043,11459
+Rotterdam,More than 2% slower,5,-7.948979591836736,13069
+Rotterdam,Within 2%,5,-3.7385982328998257,8391
 Toronto Waterfront,More than 2% faster,5,-2.1066829665851605,231
 Toronto Waterfront,More than 2% slower,5,-8.972511929973825,126
-Valencia,More than 2% faster,5,-0.5926822916666685,9755
-Valencia,More than 2% slower,5,-5.886109197382017,9485
-Valencia,Within 2%,5,-1.2674122846931868,6828
-Warsaw,More than 2% faster,5,1.172053598619427,5211
-Warsaw,More than 2% slower,5,-3.203287946288502,4567
+Valencia,More than 2% faster,5,-0.5926822916666685,9753
+Valencia,More than 2% slower,5,-5.881766170153357,9484
+Valencia,Within 2%,5,-1.2673271654403795,6825
+Warsaw,More than 2% faster,5,1.169921848641775,5202
+Warsaw,More than 2% slower,5,-3.2095893987858393,4563
 Warsaw,Within 2%,5,-0.11311630042876719,2782
-Washington,More than 2% faster,5,-2.740344168260034,15539
-Washington,More than 2% slower,5,-8.277877537363365,23991
-Washington,Within 2%,5,-3.979968379446641,9065
-Amsterdam,More than 2% faster,10,-2.7893817956324174,9328
-Amsterdam,More than 2% slower,10,-7.247510736440277,8615
-Amsterdam,Within 2%,10,-3.7016612259640924,5536
-Austin,More than 2% faster,10,-6.415948393877113,816
-Austin,More than 2% slower,10,-10.067245803589875,734
-Austin,Within 2%,10,-6.368249400479609,359
-Berlin,More than 2% faster,10,-2.2467245119305868,71935
-Berlin,More than 2% slower,10,-6.818451129795067,78767
-Berlin,Within 2%,10,-3.15692632044694,42776
-Boston,More than 2% faster,10,-3.102633435222202,22739
-Boston,More than 2% slower,10,-7.212297361411979,42442
-Boston,Within 2%,10,-3.285095979888358,21768
-Chicago,More than 2% faster,10,-3.1551999999999913,84093
-Chicago,More than 2% slower,10,-8.592547775400272,87469
-Chicago,Within 2%,10,-4.1271649448462515,41452
-Copenhagen,More than 2% faster,10,-2.292951245312047,8699
-Copenhagen,More than 2% slower,10,-7.496517249771972,8608
-Copenhagen,Within 2%,10,-3.692453809708185,4756
-Dubai,More than 2% faster,10,-4.760119257483336,334
-Dubai,More than 2% slower,10,-7.761649089165868,355
-Dubai,Within 2%,10,-4.479490249056061,220
-Eindhoven,More than 2% faster,10,-1.7195146850950027,2195
-Eindhoven,More than 2% slower,10,-6.1772434305585815,1868
+Washington,More than 2% faster,5,-2.732835573253689,15445
+Washington,More than 2% slower,5,-8.29026370083581,23842
+Washington,Within 2%,5,-3.9904265658747384,9009
+Amsterdam,More than 2% faster,10,-2.786986648072337,9326
+Amsterdam,More than 2% slower,10,-7.24675277626754,8610
+Amsterdam,Within 2%,10,-3.7014020511488943,5535
+Austin,More than 2% faster,10,-6.405905417300151,813
+Austin,More than 2% slower,10,-9.979723060664757,732
+Austin,Within 2%,10,-6.361329929841936,358
+Berlin,More than 2% faster,10,-2.2461876832844396,71787
+Berlin,More than 2% slower,10,-6.816640746500779,78615
+Berlin,Within 2%,10,-3.1576536643025954,42715
+Boston,More than 2% faster,10,-3.100683412453181,22662
+Boston,More than 2% slower,10,-7.2115167090289365,42266
+Boston,Within 2%,10,-3.290829174994825,21690
+Chicago,More than 2% faster,10,-3.151214077528791,83828
+Chicago,More than 2% slower,10,-8.591102514506776,87159
+Chicago,Within 2%,10,-4.127517275419546,41341
+Copenhagen,More than 2% faster,10,-2.2994535059694177,8641
+Copenhagen,More than 2% slower,10,-7.4969803978091605,8587
+Copenhagen,Within 2%,10,-3.6932242681149696,4751
+Dubai,More than 2% faster,10,-4.739043824701195,301
+Dubai,More than 2% slower,10,-7.614500370096222,329
+Dubai,Within 2%,10,-4.722853044101327,208
+Eindhoven,More than 2% faster,10,-1.722463129841717,2194
+Eindhoven,More than 2% slower,10,-6.1772434305585815,1864
 Eindhoven,Within 2%,10,-2.490391950984705,1398
-Frankfurt,More than 2% faster,10,-1.2723603192702382,1673
-Frankfurt,More than 2% slower,10,-5.2386021150183595,1264
-Frankfurt,Within 2%,10,-2.1633711250779952,950
-Hamburg,More than 2% faster,10,-2.5151516234566795,11544
-Hamburg,More than 2% slower,10,-6.246494998683334,12076
-Hamburg,Within 2%,10,-3.3707209034881225,8154
+Frankfurt,More than 2% faster,10,-1.2517821116341588,1649
+Frankfurt,More than 2% slower,10,-5.2112904665158615,1254
+Frankfurt,Within 2%,10,-2.1727513204848394,944
+Hamburg,More than 2% faster,10,-2.517518447663303,11525
+Hamburg,More than 2% slower,10,-6.239764076537957,12075
+Hamburg,Within 2%,10,-3.3717374336559525,8139
 Helsinki,More than 2% faster,10,-3.872875611183985,422
 Helsinki,More than 2% slower,10,-7.394471699854971,1008
 Helsinki,Within 2%,10,-4.734271153309133,391
-London,More than 2% faster,10,-3.539894053570103,6983
-London,More than 2% slower,10,-8.250075395281536,10678
-London,Within 2%,10,-4.014392243379522,4760
-Los Angeles,More than 2% faster,10,-5.565762452010908,3480
-Los Angeles,More than 2% slower,10,-9.033909723781708,5029
-Los Angeles,Within 2%,10,-5.968451780419526,1596
+London,More than 2% faster,10,-3.5366839853716856,6966
+London,More than 2% slower,10,-8.247209172720071,10642
+London,Within 2%,10,-4.002560623381002,4742
+Los Angeles,More than 2% faster,10,-5.564714116977987,3465
+Los Angeles,More than 2% slower,10,-9.024045518820289,5015
+Los Angeles,Within 2%,10,-5.9129341520372085,1592
 Madrid,More than 2% faster,10,-5.566622946292976,959
-Madrid,More than 2% slower,10,-8.111133658751768,1776
-Madrid,Within 2%,10,-5.9822238040630635,846
-New York,More than 2% faster,10,-5.633701888596699,57309
-New York,More than 2% slower,10,-9.33656100011162,86073
-New York,Within 2%,10,-5.949174345970687,35977
-Oslo,More than 2% faster,10,-5.441173347613348,822
-Oslo,More than 2% slower,10,-8.148591248789938,678
-Oslo,Within 2%,10,-5.813628218819355,488
-Paris,More than 2% faster,10,-2.6201746482777843,2737
-Paris,More than 2% slower,10,-6.640754943782007,2434
-Paris,Within 2%,10,-3.4801031045857576,1368
-Prague,More than 2% faster,10,-5.8347444318826,2008
-Prague,More than 2% slower,10,-10.31707502930832,2759
+Madrid,More than 2% slower,10,-8.101448947249256,1775
+Madrid,Within 2%,10,-5.963080896787609,846
+New York,More than 2% faster,10,-5.631212298112464,57083
+New York,More than 2% slower,10,-9.337820095631727,85748
+New York,Within 2%,10,-5.950556690815012,35840
+Oslo,More than 2% faster,10,-5.440539337842642,815
+Oslo,More than 2% slower,10,-8.163723483117158,678
+Oslo,Within 2%,10,-5.823112857778434,487
+Paris,More than 2% faster,10,-2.6201746482777843,2733
+Paris,More than 2% slower,10,-6.628639966254207,2430
+Paris,Within 2%,10,-3.482665470034169,1362
+Prague,More than 2% faster,10,-5.836269320347243,2007
+Prague,More than 2% slower,10,-10.317442322991244,2757
 Prague,Within 2%,10,-6.540642679334235,1312
-Rotterdam,More than 2% faster,10,-3.3698227077769705,11474
-Rotterdam,More than 2% slower,10,-8.382520615544442,13077
-Rotterdam,Within 2%,10,-4.38848121258345,8394
-Stockholm,More than 2% slower,10,-9.866666353403208,100
+Rotterdam,More than 2% faster,10,-3.3707798871216,11459
+Rotterdam,More than 2% slower,10,-8.381140277545551,13069
+Rotterdam,Within 2%,10,-4.388427825438268,8391
 Toronto Waterfront,More than 2% faster,10,-3.319529411764721,231
 Toronto Waterfront,More than 2% slower,10,-9.03909051232813,126
-Valencia,More than 2% faster,10,-1.7504648074369245,9755
-Valencia,More than 2% slower,10,-6.433731234361972,9485
-Valencia,Within 2%,10,-2.4133981161375773,6828
-Warsaw,More than 2% faster,10,-2.3482642777155727,5211
-Warsaw,More than 2% slower,10,-7.4863222401906455,4567
+Valencia,More than 2% faster,10,-1.7519261841993372,9753
+Valencia,More than 2% slower,10,-6.432646167110745,9484
+Valencia,Within 2%,10,-2.411618682896799,6825
+Warsaw,More than 2% faster,10,-2.3479933102243833,5202
+Warsaw,More than 2% slower,10,-7.497566100507791,4563
 Warsaw,Within 2%,10,-3.7082326327982917,2782
-Washington,More than 2% faster,10,-6.034240929244983,15539
-Washington,More than 2% slower,10,-10.644050913115667,23991
-Washington,Within 2%,10,-6.937816178312051,9065
-Amsterdam,More than 2% faster,15,-2.345304038853102,9328
-Amsterdam,More than 2% slower,15,-6.219026548672568,8615
-Amsterdam,Within 2%,15,-3.1175708015212633,5536
-Austin,More than 2% faster,15,-2.296835192502372,816
-Austin,More than 2% slower,15,-4.821550413273745,734
-Austin,Within 2%,15,-2.5419322799096977,359
-Berlin,More than 2% faster,15,-2.672114789603963,71935
-Berlin,More than 2% slower,15,-6.342174501837894,78767
-Berlin,Within 2%,15,-3.3473625827287856,42776
-Boston,More than 2% faster,15,-2.7128084102124084,22739
-Boston,More than 2% slower,15,-5.819401732827767,42442
-Boston,Within 2%,15,-2.8109110481955577,21768
-Chicago,More than 2% faster,15,-3.9144664427131604,84093
-Chicago,More than 2% slower,15,-8.627728967827576,87469
-Chicago,Within 2%,15,-4.663518884767509,41452
-Copenhagen,More than 2% faster,15,-2.2552468556410687,8699
-Copenhagen,More than 2% slower,15,-7.071030364519087,8608
-Copenhagen,Within 2%,15,-3.4396982992871417,4756
-Dubai,More than 2% faster,15,-4.739367290686975,334
-Dubai,More than 2% slower,15,-7.326487852600694,355
-Dubai,Within 2%,15,-4.016257719580013,220
-Eindhoven,More than 2% faster,15,-1.9363338788870643,2195
-Eindhoven,More than 2% slower,15,-5.939517986188947,1868
+Washington,More than 2% faster,10,-6.037125550660805,15445
+Washington,More than 2% slower,10,-10.65306491706321,23842
+Washington,Within 2%,10,-6.944795064529863,9009
+Amsterdam,More than 2% faster,15,-2.3435709101455036,9326
+Amsterdam,More than 2% slower,15,-6.219233232848653,8610
+Amsterdam,Within 2%,15,-3.115502134351833,5535
+Austin,More than 2% faster,15,-2.303665046609815,813
+Austin,More than 2% slower,15,-4.791472736091657,732
+Austin,Within 2%,15,-2.5253779046607305,358
+Berlin,More than 2% faster,15,-2.671593724194876,71787
+Berlin,More than 2% slower,15,-6.340878423964369,78615
+Berlin,Within 2%,15,-3.3468476945825887,42715
+Boston,More than 2% faster,15,-2.7124378299612117,22662
+Boston,More than 2% slower,15,-5.816726859082461,42266
+Boston,Within 2%,15,-2.8132720346445597,21690
+Chicago,More than 2% faster,15,-3.911062383047331,83828
+Chicago,More than 2% slower,15,-8.628784430303316,87159
+Chicago,Within 2%,15,-4.662784611358273,41341
+Copenhagen,More than 2% faster,15,-2.2624639076034514,8641
+Copenhagen,More than 2% slower,15,-7.078565064724074,8587
+Copenhagen,Within 2%,15,-3.439419662191423,4751
+Dubai,More than 2% faster,15,-4.6770052036605,301
+Dubai,More than 2% slower,15,-7.150677302829633,329
+Dubai,Within 2%,15,-4.139608217331132,208
+Eindhoven,More than 2% faster,15,-1.9347802473954179,2194
+Eindhoven,More than 2% slower,15,-5.939517986188947,1864
 Eindhoven,Within 2%,15,-2.609803863529203,1398
-Frankfurt,More than 2% faster,15,-3.561089164785558,1673
-Frankfurt,More than 2% slower,15,-6.658742785624922,1264
-Frankfurt,Within 2%,15,-4.131442276817649,950
-Hamburg,More than 2% faster,15,-3.233567306437013,11544
-Hamburg,More than 2% slower,15,-6.69381747263964,12076
-Hamburg,Within 2%,15,-3.970683511577744,8154
+Frankfurt,More than 2% faster,15,-3.550442336813575,1649
+Frankfurt,More than 2% slower,15,-6.627104489227858,1254
+Frankfurt,Within 2%,15,-4.162435982500306,944
+Hamburg,More than 2% faster,15,-3.2333581349206386,11525
+Hamburg,More than 2% slower,15,-6.681408198312555,12075
+Hamburg,Within 2%,15,-3.973037866565432,8139
 Helsinki,More than 2% faster,15,-4.929923771266809,422
 Helsinki,More than 2% slower,15,-7.7879088808262225,1008
 Helsinki,Within 2%,15,-5.293929954537802,391
-London,More than 2% faster,15,-1.7288991361195438,6983
-London,More than 2% slower,15,-5.194405595133944,10678
-London,Within 2%,15,-1.9705380549125573,4760
-Los Angeles,More than 2% faster,15,-6.452335410040188,3480
-Los Angeles,More than 2% slower,15,-9.126570893191754,5029
-Los Angeles,Within 2%,15,-6.360777749079305,1596
+London,More than 2% faster,15,-1.7214257937169908,6966
+London,More than 2% slower,15,-5.187945761414669,10642
+London,Within 2%,15,-1.9647329448616302,4742
+Los Angeles,More than 2% faster,15,-6.446177914110429,3465
+Los Angeles,More than 2% slower,15,-9.11395977808599,5015
+Los Angeles,Within 2%,15,-6.340462595544705,1592
 Madrid,More than 2% faster,15,-3.464574097530082,959
-Madrid,More than 2% slower,15,-5.610121079279329,1776
+Madrid,More than 2% slower,15,-5.609588520383912,1775
 Madrid,Within 2%,15,-3.7147523430889007,846
-New York,More than 2% faster,15,-4.233534935540351,57309
-New York,More than 2% slower,15,-7.165519308587697,86073
-New York,Within 2%,15,-4.4114923522116545,35977
-Oslo,More than 2% faster,15,-2.1719316736628747,822
-Oslo,More than 2% slower,15,-4.6500854763636905,678
-Oslo,Within 2%,15,-2.565567882666281,488
-Paris,More than 2% faster,15,-2.142975206611575,2737
-Paris,More than 2% slower,15,-5.84453473590833,2434
-Paris,Within 2%,15,-2.839704187421388,1368
-Prague,More than 2% faster,15,-4.959088766453018,2008
-Prague,More than 2% slower,15,-8.528016349337742,2759
+New York,More than 2% faster,15,-4.235630237118915,57083
+New York,More than 2% slower,15,-7.167712619985522,85748
+New York,Within 2%,15,-4.411461955490681,35840
+Oslo,More than 2% faster,15,-2.1512811723369496,815
+Oslo,More than 2% slower,15,-4.656431439622649,678
+Oslo,Within 2%,15,-2.587314177945421,487
+Paris,More than 2% faster,15,-2.141353383458655,2733
+Paris,More than 2% slower,15,-5.843026309008459,2430
+Paris,Within 2%,15,-2.839704187421388,1362
+Prague,More than 2% faster,15,-4.959212344541697,2007
+Prague,More than 2% slower,15,-8.537913264092612,2757
 Prague,Within 2%,15,-5.458900849461052,1312
-Rotterdam,More than 2% faster,15,-2.7902660016375815,11474
-Rotterdam,More than 2% slower,15,-6.973752368919772,13077
-Rotterdam,Within 2%,15,-3.533124759883699,8394
-Stockholm,More than 2% slower,15,-7.3663882628180355,100
+Rotterdam,More than 2% faster,15,-2.792581837381203,11459
+Rotterdam,More than 2% slower,15,-6.972642070812263,13069
+Rotterdam,Within 2%,15,-3.5350608872137035,8391
 Toronto Waterfront,More than 2% faster,15,-2.4398368678629656,231
 Toronto Waterfront,More than 2% slower,15,-7.696266976115224,126
-Valencia,More than 2% faster,15,-1.6804102134784449,9755
-Valencia,More than 2% slower,15,-5.873359840954285,9485
-Valencia,Within 2%,15,-2.2662329189389094,6828
-Warsaw,More than 2% faster,15,-3.048942363671636,5211
-Warsaw,More than 2% slower,15,-7.487572859064418,4567
+Valencia,More than 2% faster,15,-1.6838645980253863,9753
+Valencia,More than 2% slower,15,-5.869517215577213,9484
+Valencia,Within 2%,15,-2.2658758096310905,6825
+Warsaw,More than 2% faster,15,-3.041391527582671,5202
+Warsaw,More than 2% slower,15,-7.488738616283808,4563
 Warsaw,Within 2%,15,-4.099851322738324,2782
-Washington,More than 2% faster,15,-4.302291161908778,15539
-Washington,More than 2% slower,15,-7.656933901129415,23991
-Washington,Within 2%,15,-4.822121991119421,9065
-Amsterdam,More than 2% faster,20,-1.4620497512568886,9328
-Amsterdam,More than 2% slower,20,-4.1808219178082195,8615
-Amsterdam,Within 2%,20,-1.8920438950849994,5536
-Austin,More than 2% faster,20,-2.4106055205048493,816
-Austin,More than 2% slower,20,-3.052144341950369,734
-Austin,Within 2%,20,-2.1097514340344126,359
-Berlin,More than 2% faster,20,-2.040978393040882,71935
-Berlin,More than 2% slower,20,-4.277522213119922,78767
-Berlin,Within 2%,20,-2.4372053876400845,42776
-Boston,More than 2% faster,20,-1.5255770368909016,22739
-Boston,More than 2% slower,20,-3.242662887956116,42442
-Boston,Within 2%,20,-1.541010620250588,21768
-Chicago,More than 2% faster,20,-2.379430909429048,84093
-Chicago,More than 2% slower,20,-5.008734725544706,87469
-Chicago,Within 2%,20,-2.7782311745785604,41452
-Copenhagen,More than 2% faster,20,-1.8475676158171694,8699
-Copenhagen,More than 2% slower,20,-5.364573466593203,8608
-Copenhagen,Within 2%,20,-2.7488253927214434,4756
-Dubai,More than 2% faster,20,-3.5553226895325194,334
-Dubai,More than 2% slower,20,-4.776451822532046,355
-Dubai,Within 2%,20,-2.745377078897632,220
-Eindhoven,More than 2% faster,20,-2.202811570694785,2195
-Eindhoven,More than 2% slower,20,-5.336033824405007,1868
+Washington,More than 2% faster,15,-4.297687605209532,15445
+Washington,More than 2% slower,15,-7.669810668903315,23842
+Washington,Within 2%,15,-4.822362932061964,9009
+Amsterdam,More than 2% faster,20,-1.4617227342840933,9326
+Amsterdam,More than 2% slower,20,-4.179668611712017,8610
+Amsterdam,Within 2%,20,-1.8916654794130294,5535
+Austin,More than 2% faster,20,-2.4050521998508545,813
+Austin,More than 2% slower,20,-3.009252632689524,732
+Austin,Within 2%,20,-2.070197762169923,358
+Berlin,More than 2% faster,20,-2.041082960755103,71787
+Berlin,More than 2% slower,20,-4.277112266748229,78615
+Berlin,Within 2%,20,-2.4369663244747097,42715
+Boston,More than 2% faster,20,-1.525915875169609,22662
+Boston,More than 2% slower,20,-3.240558055593862,42266
+Boston,Within 2%,20,-1.543549973812569,21690
+Chicago,More than 2% faster,20,-2.375521472755576,83828
+Chicago,More than 2% slower,20,-5.0070302684180445,87159
+Chicago,Within 2%,20,-2.779545454545451,41341
+Copenhagen,More than 2% faster,20,-1.8553860258005317,8641
+Copenhagen,More than 2% slower,20,-5.369368183527645,8587
+Copenhagen,Within 2%,20,-2.752484749293249,4751
+Dubai,More than 2% faster,20,-3.486740059959703,301
+Dubai,More than 2% slower,20,-4.707942583732061,329
+Dubai,Within 2%,20,-2.822121228938351,208
+Eindhoven,More than 2% faster,20,-2.208300858881657,2194
+Eindhoven,More than 2% slower,20,-5.336033824405007,1864
 Eindhoven,Within 2%,20,-2.6232734200918486,1398
-Frankfurt,More than 2% faster,20,-1.6191163356303218,1673
-Frankfurt,More than 2% slower,20,-3.8348601682793193,1264
-Frankfurt,Within 2%,20,-1.747368809250427,950
-Hamburg,More than 2% faster,20,-1.914634066821691,11544
-Hamburg,More than 2% slower,20,-3.778837641401045,12076
-Hamburg,Within 2%,20,-2.250452068235437,8154
+Frankfurt,More than 2% faster,20,-1.606273267326741,1649
+Frankfurt,More than 2% slower,20,-3.8296784098300063,1254
+Frankfurt,Within 2%,20,-1.74950309111786,944
+Hamburg,More than 2% faster,20,-1.9159354638535464,11525
+Hamburg,More than 2% slower,20,-3.7755775064167385,12075
+Hamburg,Within 2%,20,-2.2501430013459056,8139
 Helsinki,More than 2% faster,20,-4.361505871032817,422
 Helsinki,More than 2% slower,20,-5.829675575103422,1008
 Helsinki,Within 2%,20,-4.434516821760925,391
-London,More than 2% faster,20,-2.440859872611467,6983
-London,More than 2% slower,20,-4.01535639753241,10678
-London,Within 2%,20,-2.4876161589853285,4760
-Los Angeles,More than 2% faster,20,-5.4989984832418575,3480
-Los Angeles,More than 2% slower,20,-6.662442229270504,5029
-Los Angeles,Within 2%,20,-5.235794493134033,1596
+London,More than 2% faster,20,-2.431780664779187,6966
+London,More than 2% slower,20,-4.0106745167672315,10642
+London,Within 2%,20,-2.486322305500688,4742
+Los Angeles,More than 2% faster,20,-5.498824995549234,3465
+Los Angeles,More than 2% slower,20,-6.6522883709696945,5015
+Los Angeles,Within 2%,20,-5.221551432873195,1592
 Madrid,More than 2% faster,20,-2.176583965552592,959
-Madrid,More than 2% slower,20,-3.538554566912971,1776
-Madrid,Within 2%,20,-2.3696538416898782,846
-New York,More than 2% faster,20,-2.641404805914971,57309
-New York,More than 2% slower,20,-4.165711135611916,86073
-New York,Within 2%,20,-2.7337137569401593,35977
-Oslo,More than 2% faster,20,-1.990541528522477,822
-Oslo,More than 2% slower,20,-3.5796080027537256,678
-Oslo,Within 2%,20,-2.0539137412656006,488
-Paris,More than 2% faster,20,-2.582494296577942,2737
-Paris,More than 2% slower,20,-4.660727486702709,2434
-Paris,Within 2%,20,-2.9776553592191837,1368
-Prague,More than 2% faster,20,-4.1046800001521335,2008
-Prague,More than 2% slower,20,-6.845430486944249,2759
+Madrid,More than 2% slower,20,-3.5394151205221713,1775
+Madrid,Within 2%,20,-2.3659791370317764,846
+New York,More than 2% faster,20,-2.6432960048426213,57083
+New York,More than 2% slower,20,-4.16687560438091,85748
+New York,Within 2%,20,-2.7329211450963173,35840
+Oslo,More than 2% faster,20,-1.979167264895898,815
+Oslo,More than 2% slower,20,-3.5972529201145576,678
+Oslo,Within 2%,20,-2.055348749764996,487
+Paris,More than 2% faster,20,-2.582494296577942,2733
+Paris,More than 2% slower,20,-4.651084048237031,2430
+Paris,Within 2%,20,-2.9858456302585266,1362
+Prague,More than 2% faster,20,-4.10708727303154,2007
+Prague,More than 2% slower,20,-6.845430486944249,2757
 Prague,Within 2%,20,-4.391187638345324,1312
-Rotterdam,More than 2% faster,20,-2.4535435328545963,11474
-Rotterdam,More than 2% slower,20,-5.52892857142856,13077
-Rotterdam,Within 2%,20,-2.9789634321226,8394
-Stockholm,More than 2% slower,20,-5.145244027582308,100
+Rotterdam,More than 2% faster,20,-2.4549003112644074,11459
+Rotterdam,More than 2% slower,20,-5.530181774551557,13069
+Rotterdam,Within 2%,20,-2.979082148392753,8391
 Toronto Waterfront,More than 2% faster,20,-2.254218671992003,231
 Toronto Waterfront,More than 2% slower,20,-5.843575508138943,126
-Valencia,More than 2% faster,20,-1.8184386391251528,9755
-Valencia,More than 2% slower,20,-4.948753076292034,9485
-Valencia,Within 2%,20,-2.261122274991334,6828
-Warsaw,More than 2% faster,20,-1.6539371772805511,5211
-Warsaw,More than 2% slower,20,-4.561543466944295,4567
+Valencia,More than 2% faster,20,-1.8190934968250416,9753
+Valencia,More than 2% slower,20,-4.945454370540464,9484
+Valencia,Within 2%,20,-2.2588822894168414,6825
+Warsaw,More than 2% faster,20,-1.6542972714470028,5202
+Warsaw,More than 2% slower,20,-4.5648591668072225,4563
 Warsaw,Within 2%,20,-2.3510749984531953,2782
-Washington,More than 2% faster,20,-4.834609818546143,15539
-Washington,More than 2% slower,20,-6.804448135843488,23991
-Washington,Within 2%,20,-5.0126118795769,9065
-Amsterdam,More than 2% faster,25,-1.7270842871639158,9328
-Amsterdam,More than 2% slower,25,-2.8984426790129914,8615
-Amsterdam,Within 2%,25,-2.02648753777549,5536
-Austin,More than 2% faster,25,-0.007564009978994202,816
-Austin,More than 2% slower,25,-0.08700963900107883,734
-Austin,Within 2%,25,-0.08248333032978561,359
-Berlin,More than 2% faster,25,-0.5927897715363617,71935
-Berlin,More than 2% slower,25,-0.8344584160600022,78767
-Berlin,Within 2%,25,-0.6288401694196255,42776
-Boston,More than 2% faster,25,-1.2078798477522912,22739
-Boston,More than 2% slower,25,-1.5937839289795974,42442
-Boston,Within 2%,25,-1.2015856329960994,21768
-Chicago,More than 2% faster,25,-1.026129414085608,84093
-Chicago,More than 2% slower,25,-1.13353934899052,87469
-Chicago,Within 2%,25,-1.0578711175130873,41452
-Copenhagen,More than 2% faster,25,-1.0414593446601894,8699
-Copenhagen,More than 2% slower,25,-1.6544878946779251,8608
-Copenhagen,Within 2%,25,-1.220859450165257,4756
-Dubai,More than 2% faster,25,-1.1600185970270682,334
-Dubai,More than 2% slower,25,-1.790034843205579,355
-Dubai,Within 2%,25,-1.0496071102706672,220
-Eindhoven,More than 2% faster,25,-1.0609252046737239,2195
-Eindhoven,More than 2% slower,25,-1.8533508544044341,1868
+Washington,More than 2% faster,20,-4.839235373624251,15445
+Washington,More than 2% slower,20,-6.808353870980954,23842
+Washington,Within 2%,20,-5.018133785265677,9009
+Amsterdam,More than 2% faster,25,-1.7270842871639158,9326
+Amsterdam,More than 2% slower,25,-2.9038080108122974,8610
+Amsterdam,Within 2%,25,-2.0265643447461623,5535
+Austin,More than 2% faster,25,-0.008487394957990002,813
+Austin,More than 2% slower,25,-0.08700963900107883,732
+Austin,Within 2%,25,-0.08021225340019145,358
+Berlin,More than 2% faster,25,-0.5929008952410775,71787
+Berlin,More than 2% slower,25,-0.8354663067758672,78615
+Berlin,Within 2%,25,-0.6294459699563881,42715
+Boston,More than 2% faster,25,-1.2092062599293185,22662
+Boston,More than 2% slower,25,-1.5926169709135685,42266
+Boston,Within 2%,25,-1.200839322827968,21690
+Chicago,More than 2% faster,25,-1.0252209850391103,83828
+Chicago,More than 2% slower,25,-1.1324976348155213,87159
+Chicago,Within 2%,25,-1.0563895781637633,41341
+Copenhagen,More than 2% faster,25,-1.041432116270824,8641
+Copenhagen,More than 2% slower,25,-1.6547027593891372,8587
+Copenhagen,Within 2%,25,-1.223146453089241,4751
+Dubai,More than 2% faster,25,-1.1636341562120567,301
+Dubai,More than 2% slower,25,-1.714933970216348,329
+Dubai,Within 2%,25,-1.0496071102706672,208
+Eindhoven,More than 2% faster,25,-1.059401720091141,2194
+Eindhoven,More than 2% slower,25,-1.8533508544044341,1864
 Eindhoven,Within 2%,25,-1.1134026843524103,1398
-Frankfurt,More than 2% faster,25,-1.163412304165079,1673
-Frankfurt,More than 2% slower,25,-2.000121846268593,1264
-Frankfurt,Within 2%,25,-1.3081052577078256,950
-Hamburg,More than 2% faster,25,-0.7097212882029691,11544
-Hamburg,More than 2% slower,25,-1.048860222294068,12076
-Hamburg,Within 2%,25,-0.7015796285066045,8154
+Frankfurt,More than 2% faster,25,-1.1568766244539064,1649
+Frankfurt,More than 2% slower,25,-1.9969563135780244,1254
+Frankfurt,Within 2%,25,-1.3111826056809273,944
+Hamburg,More than 2% faster,25,-0.7092553461246043,11525
+Hamburg,More than 2% slower,25,-1.0495079996995393,12075
+Hamburg,Within 2%,25,-0.700667008722422,8139
 Helsinki,More than 2% faster,25,-1.0173519496578964,422
 Helsinki,More than 2% slower,25,-1.8057799129130858,1008
 Helsinki,Within 2%,25,-1.080850741749928,391
-London,More than 2% faster,25,-1.0367154194267703,6983
-London,More than 2% slower,25,-0.9219597818094227,10678
-London,Within 2%,25,-1.0339118827760563,4760
-Los Angeles,More than 2% faster,25,-2.2524237944744674,3480
-Los Angeles,More than 2% slower,25,-1.5123549366184652,5029
-Los Angeles,Within 2%,25,-1.7467397434865084,1596
+London,More than 2% faster,25,-1.03477123507697,6966
+London,More than 2% slower,25,-0.9237663677749031,10642
+London,Within 2%,25,-1.0367379575842328,4742
+Los Angeles,More than 2% faster,25,-2.2447193062528403,3465
+Los Angeles,More than 2% slower,25,-1.5254614010716372,5015
+Los Angeles,Within 2%,25,-1.7467397434865084,1592
 Madrid,More than 2% faster,25,-3.0081835291063674,959
-Madrid,More than 2% slower,25,-3.5331369077795713,1776
+Madrid,More than 2% slower,25,-3.531560522418198,1775
 Madrid,Within 2%,25,-3.04958250618238,846
-New York,More than 2% faster,25,1.4488824649228071,57309
-New York,More than 2% slower,25,1.7964649015222323,86073
-New York,Within 2%,25,1.4655800341435654,35977
-Oslo,More than 2% faster,25,-0.3538891794341359,822
-Oslo,More than 2% slower,25,-0.3331228601025693,678
-Oslo,Within 2%,25,-0.03383513311236985,488
-Paris,More than 2% faster,25,-2.366752760954749,2737
-Paris,More than 2% slower,25,-2.583941877987944,2434
-Paris,Within 2%,25,-2.345392139790603,1368
-Prague,More than 2% faster,25,-3.9593486583519857,2008
-Prague,More than 2% slower,25,-4.944636988347762,2759
+New York,More than 2% faster,25,1.4481616401220032,57083
+New York,More than 2% slower,25,1.7979053546142598,85748
+New York,Within 2%,25,1.4657812194178277,35840
+Oslo,More than 2% faster,25,-0.34145879381117794,815
+Oslo,More than 2% slower,25,-0.3436491813028131,678
+Oslo,Within 2%,25,-0.02767026622474411,487
+Paris,More than 2% faster,25,-2.3681554629461865,2733
+Paris,More than 2% slower,25,-2.583941877987944,2430
+Paris,Within 2%,25,-2.3412325577484907,1362
+Prague,More than 2% faster,25,-3.9639701616245304,2007
+Prague,More than 2% slower,25,-4.94514609232718,2757
 Prague,Within 2%,25,-3.8857042402446584,1312
-Rotterdam,More than 2% faster,25,-0.9978817719401123,11474
-Rotterdam,More than 2% slower,25,-1.996410472972976,13077
-Rotterdam,Within 2%,25,-1.212930192645334,8394
-Stockholm,More than 2% slower,25,0.4892920180457949,100
+Rotterdam,More than 2% faster,25,-0.9996174578334127,11459
+Rotterdam,More than 2% slower,25,-1.9974451283242378,13069
+Rotterdam,Within 2%,25,-1.212924600152332,8391
 Toronto Waterfront,More than 2% faster,25,-1.0641548346156715,231
 Toronto Waterfront,More than 2% slower,25,-1.7773497278114336,126
-Valencia,More than 2% faster,25,-0.7784445805266382,9755
-Valencia,More than 2% slower,25,-2.229851017441853,9485
-Valencia,Within 2%,25,-0.952152654654792,6828
-Warsaw,More than 2% faster,25,-1.6952718864614913,5211
-Warsaw,More than 2% slower,25,-2.564980916030535,4567
+Valencia,More than 2% faster,25,-0.778998104968287,9753
+Valencia,More than 2% slower,25,-2.2293178359093613,9484
+Valencia,Within 2%,25,-0.9529579067121707,6825
+Warsaw,More than 2% faster,25,-1.6966094099554074,5202
+Warsaw,More than 2% slower,25,-2.5676756921204746,4563
 Warsaw,Within 2%,25,-1.9457043555957787,2782
-Washington,More than 2% faster,25,-2.34344978165939,15539
-Washington,More than 2% slower,25,-2.5417322834645706,23991
-Washington,Within 2%,25,-2.290475259143354,9065
-Amsterdam,More than 2% faster,30,-0.3391681434416205,9328
-Amsterdam,More than 2% slower,30,0.9098804882725187,8615
-Amsterdam,Within 2%,30,-0.05048985206572154,5536
-Austin,More than 2% faster,30,0.2408450584866051,816
-Austin,More than 2% slower,30,2.379950624620175,734
-Austin,Within 2%,30,0.5927795954788984,359
-Berlin,More than 2% faster,30,0.8007889273356383,71935
-Berlin,More than 2% slower,30,2.9920709114746646,78767
-Berlin,Within 2%,30,1.1832685564656553,42776
-Boston,More than 2% faster,30,2.0462216529797406,22739
-Boston,More than 2% slower,30,3.751695145307332,42442
-Boston,Within 2%,30,2.192097366456547,21768
-Chicago,More than 2% faster,30,0.2267092015921346,84093
-Chicago,More than 2% slower,30,3.2209526394354704,87469
-Chicago,Within 2%,30,0.6303661623122792,41452
-Copenhagen,More than 2% faster,30,0.040562353553763586,8699
-Copenhagen,More than 2% slower,30,1.205424377018749,8608
-Copenhagen,Within 2%,30,0.24504445396686947,4756
-Dubai,More than 2% faster,30,0.552454268433511,334
-Dubai,More than 2% slower,30,2.428487075186969,355
-Dubai,Within 2%,30,1.104907092746621,220
-Eindhoven,More than 2% faster,30,-0.09854498663762756,2195
-Eindhoven,More than 2% slower,30,1.017555760066391,1868
+Washington,More than 2% faster,25,-2.3398280098280155,15445
+Washington,More than 2% slower,25,-2.543307228555464,23842
+Washington,Within 2%,25,-2.293790149892938,9009
+Amsterdam,More than 2% faster,30,-0.34062288067195357,9326
+Amsterdam,More than 2% slower,30,0.9077204936361882,8610
+Amsterdam,Within 2%,30,-0.05234175832180554,5535
+Austin,More than 2% faster,30,0.24150497309634034,813
+Austin,More than 2% slower,30,2.358789564024677,732
+Austin,Within 2%,30,0.5947305189566543,358
+Berlin,More than 2% faster,30,0.8000449606594184,71787
+Berlin,More than 2% slower,30,2.989727448315316,78615
+Berlin,Within 2%,30,1.182665222101864,42715
+Boston,More than 2% faster,30,2.0461299995386817,22662
+Boston,More than 2% slower,30,3.7523062950726938,42266
+Boston,Within 2%,30,2.1938225459198324,21690
+Chicago,More than 2% faster,30,0.2260578941398972,83828
+Chicago,More than 2% slower,30,3.2247179169249796,87159
+Chicago,Within 2%,30,0.6312373680664729,41341
+Copenhagen,More than 2% faster,30,0.03923525185598464,8641
+Copenhagen,More than 2% slower,30,1.2015605229860782,8587
+Copenhagen,Within 2%,30,0.24604868913860045,4751
+Dubai,More than 2% faster,30,0.564372748869646,301
+Dubai,More than 2% slower,30,2.2986979364958415,329
+Dubai,Within 2%,30,1.1979549842609627,208
+Eindhoven,More than 2% faster,30,-0.09880520359918377,2194
+Eindhoven,More than 2% slower,30,1.017555760066391,1864
 Eindhoven,Within 2%,30,0.08785765603478435,1398
-Frankfurt,More than 2% faster,30,0.04893373641636778,1673
-Frankfurt,More than 2% slower,30,1.044736222132403,1264
-Frankfurt,Within 2%,30,0.23814096373556692,950
-Hamburg,More than 2% faster,30,0.348854097956941,11544
-Hamburg,More than 2% slower,30,2.1348460848544915,12076
-Hamburg,Within 2%,30,0.7439745086302407,8154
+Frankfurt,More than 2% faster,30,0.04893373641636778,1649
+Frankfurt,More than 2% slower,30,1.032065372840385,1254
+Frankfurt,Within 2%,30,0.24592995652807925,944
+Hamburg,More than 2% faster,30,0.34883837122159367,11525
+Hamburg,More than 2% slower,30,2.1315312703819256,12075
+Hamburg,Within 2%,30,0.7440410365731731,8139
 Helsinki,More than 2% faster,30,-0.003602108534289661,422
 Helsinki,More than 2% slower,30,2.7729625338739905,1008
 Helsinki,Within 2%,30,0.5773049645389827,391
-London,More than 2% faster,30,1.2116735034415793,6983
-London,More than 2% slower,30,3.4752492378473887,10678
-London,Within 2%,30,1.4665251725185735,4760
-Los Angeles,More than 2% faster,30,1.932485971205311,3480
-Los Angeles,More than 2% slower,30,4.288488512696498,5029
-Los Angeles,Within 2%,30,2.3341258286145528,1596
-Madrid,More than 2% faster,30,1.4986335257392014,959
-Madrid,More than 2% slower,30,2.3730357906999178,1776
+London,More than 2% faster,30,1.2088707615654393,6966
+London,More than 2% slower,30,3.4734134501483993,10642
+London,Within 2%,30,1.464429455358085,4742
+Los Angeles,More than 2% faster,30,1.937839256653895,3465
+Los Angeles,More than 2% slower,30,4.256174253001954,5015
+Los Angeles,Within 2%,30,2.33009605050557,1592
+Madrid,More than 2% faster,30,1.5185405643739047,959
+Madrid,More than 2% slower,30,2.370555821753717,1775
 Madrid,Within 2%,30,1.6927295299045242,846
-New York,More than 2% faster,30,-0.34186222558667545,57309
-New York,More than 2% slower,30,1.1993902439024318,86073
-New York,Within 2%,30,-0.18167754411407833,35977
-Oslo,More than 2% faster,30,-0.3838392808250102,822
+New York,More than 2% faster,30,-0.34205177657443686,57083
+New York,More than 2% slower,30,1.199265348077394,85748
+New York,Within 2%,30,-0.18275627007749984,35840
+Oslo,More than 2% faster,30,-0.3916880204996698,815
 Oslo,More than 2% slower,30,0.75639439456332,678
-Oslo,Within 2%,30,-0.18917326369579102,488
-Paris,More than 2% faster,30,0.7851790101790046,2737
-Paris,More than 2% slower,30,1.866261579479267,2434
-Paris,Within 2%,30,1.0071260310325236,1368
-Prague,More than 2% faster,30,-1.4023952566136033,2008
-Prague,More than 2% slower,30,-0.0852928201169112,2759
+Oslo,Within 2%,30,-0.1885507993811375,487
+Paris,More than 2% faster,30,0.7841430638825919,2733
+Paris,More than 2% slower,30,1.8593168972794505,2430
+Paris,Within 2%,30,1.0051770985515907,1362
+Prague,More than 2% faster,30,-1.4041829288987007,2007
+Prague,More than 2% slower,30,-0.09064482987851674,2757
 Prague,Within 2%,30,-0.9479619185794708,1312
-Rotterdam,More than 2% faster,30,0.07992411205066663,11474
-Rotterdam,More than 2% slower,30,1.3208453757225458,13077
-Rotterdam,Within 2%,30,0.32614440325146044,8394
-Stockholm,More than 2% slower,30,4.854995300399945,100
+Rotterdam,More than 2% faster,30,0.07928534438115253,11459
+Rotterdam,More than 2% slower,30,1.3206340956340767,13069
+Rotterdam,Within 2%,30,0.326417064439144,8391
 Toronto Waterfront,More than 2% faster,30,0.20029197080293493,231
 Toronto Waterfront,More than 2% slower,30,3.2489940359864744,126
-Valencia,More than 2% faster,30,0.03580481141383096,9755
-Valencia,More than 2% slower,30,1.2124142347452072,9485
-Valencia,Within 2%,30,0.14317573584969878,6828
-Warsaw,More than 2% faster,30,-0.2392547381946719,5211
-Warsaw,More than 2% slower,30,1.6266824085005904,4567
+Valencia,More than 2% faster,30,0.03509513742070425,9753
+Valencia,More than 2% slower,30,1.2123168755914238,9484
+Valencia,Within 2%,30,0.14347976180202338,6825
+Warsaw,More than 2% faster,30,-0.23600325266991407,5202
+Warsaw,More than 2% slower,30,1.6266824085005904,4563
 Warsaw,Within 2%,30,0.14602691816093527,2782
-Washington,More than 2% faster,30,0.4254880926839677,15539
-Washington,More than 2% slower,30,2.4738192132198744,23991
-Washington,Within 2%,30,0.8760245901639374,9065
-Amsterdam,More than 2% faster,35,2.523775438491571,9328
-Amsterdam,More than 2% slower,35,8.664733067729081,8615
-Amsterdam,Within 2%,35,3.6111067989252454,5536
-Austin,More than 2% faster,35,0.8928645816936642,816
-Austin,More than 2% slower,35,4.632658510716626,734
-Austin,Within 2%,35,1.1692982456140477,359
-Berlin,More than 2% faster,35,1.6105951099492533,71935
-Berlin,More than 2% slower,35,6.179387298032313,78767
-Berlin,Within 2%,35,2.493681394461389,42776
-Boston,More than 2% faster,35,4.303189269746643,22739
-Boston,More than 2% slower,35,8.48633342466406,42442
-Boston,Within 2%,35,4.497205563060125,21768
-Chicago,More than 2% faster,35,3.1770659189503725,84093
-Chicago,More than 2% slower,35,9.146659281312752,87469
-Chicago,Within 2%,35,4.324130358755385,41452
-Copenhagen,More than 2% faster,35,2.278942442676657,8699
-Copenhagen,More than 2% slower,35,8.95209560869069,8608
-Copenhagen,Within 2%,35,3.896969042138476,4756
-Dubai,More than 2% faster,35,4.7415776589330605,334
-Dubai,More than 2% slower,35,8.859984676464428,355
-Dubai,Within 2%,35,4.867673644659143,220
-Eindhoven,More than 2% faster,35,2.179050721265696,2195
-Eindhoven,More than 2% slower,35,7.257440784256519,1868
+Washington,More than 2% faster,30,0.4206372194062169,15445
+Washington,More than 2% slower,30,2.479387762766039,23842
+Washington,Within 2%,30,0.8760245901639374,9009
+Amsterdam,More than 2% faster,35,2.5219879518072363,9326
+Amsterdam,More than 2% slower,35,8.651623215380845,8610
+Amsterdam,Within 2%,35,3.6103864194773294,5535
+Austin,More than 2% faster,35,0.8939358503174066,813
+Austin,More than 2% slower,35,4.592503489055,732
+Austin,Within 2%,35,1.1466156362673008,358
+Berlin,More than 2% faster,35,1.6113387293173798,71787
+Berlin,More than 2% slower,35,6.173738394492512,78615
+Berlin,Within 2%,35,2.493112991223212,42715
+Boston,More than 2% faster,35,4.297833842865395,22662
+Boston,More than 2% slower,35,8.483748264569146,42266
+Boston,Within 2%,35,4.499282580819408,21690
+Chicago,More than 2% faster,35,3.1735919615202723,83828
+Chicago,More than 2% slower,35,9.14481797919764,87159
+Chicago,Within 2%,35,4.326000582580836,41341
+Copenhagen,More than 2% faster,35,2.288454894433789,8641
+Copenhagen,More than 2% slower,35,8.966435788269678,8587
+Copenhagen,Within 2%,35,3.897743401642617,4751
+Dubai,More than 2% faster,35,4.767836624775601,301
+Dubai,More than 2% slower,35,8.532593709607927,329
+Dubai,Within 2%,35,4.925099524326793,208
+Eindhoven,More than 2% faster,35,2.177253659422096,2194
+Eindhoven,More than 2% slower,35,7.251370411280278,1864
 Eindhoven,Within 2%,35,3.0586321809290107,1398
-Frankfurt,More than 2% faster,35,2.449254151421343,1673
-Frankfurt,More than 2% slower,35,7.451951353074726,1264
-Frankfurt,Within 2%,35,3.4532040509207107,950
-Hamburg,More than 2% faster,35,1.78179502573943,11544
-Hamburg,More than 2% slower,35,5.88542631556479,12076
-Hamburg,Within 2%,35,2.7495089668608252,8154
+Frankfurt,More than 2% faster,35,2.4137367915465946,1649
+Frankfurt,More than 2% slower,35,7.425604981999745,1254
+Frankfurt,Within 2%,35,3.4853442919279165,944
+Hamburg,More than 2% faster,35,1.7820769878319487,11525
+Hamburg,More than 2% slower,35,5.878471729358892,12075
+Hamburg,Within 2%,35,2.7512895877727983,8139
 Helsinki,More than 2% faster,35,5.487180442081385,422
 Helsinki,More than 2% slower,35,10.451801497935653,1008
 Helsinki,Within 2%,35,6.907847111625887,391
-London,More than 2% faster,35,4.006973684210524,6983
-London,More than 2% slower,35,9.195747084242424,10678
-London,Within 2%,35,4.493500437091058,4760
-Los Angeles,More than 2% faster,35,8.659583310299212,3480
-Los Angeles,More than 2% slower,35,12.990484154929582,5029
-Los Angeles,Within 2%,35,9.184376173669905,1596
-Madrid,More than 2% faster,35,1.6378508217446353,959
-Madrid,More than 2% slower,35,3.3972896421050836,1776
-Madrid,Within 2%,35,1.7604538962963545,846
-New York,More than 2% faster,35,5.131621821772425,57309
-New York,More than 2% slower,35,9.054856813930057,86073
-New York,Within 2%,35,5.461081893313291,35977
-Oslo,More than 2% faster,35,0.9998001289163061,822
-Oslo,More than 2% slower,35,3.6200732459430007,678
-Oslo,Within 2%,35,1.3123474154126957,488
-Paris,More than 2% faster,35,3.395386002294698,2737
-Paris,More than 2% slower,35,7.735697297485789,2434
-Paris,Within 2%,35,4.367245083382876,1368
-Prague,More than 2% faster,35,1.6038122453794657,2008
-Prague,More than 2% slower,35,5.823566371681399,2759
+London,More than 2% faster,35,3.997445368037811,6966
+London,More than 2% slower,35,9.200437221622582,10642
+London,Within 2%,35,4.489566334030237,4742
+Los Angeles,More than 2% faster,35,8.663510698731303,3465
+Los Angeles,More than 2% slower,35,12.983285161149594,5015
+Los Angeles,Within 2%,35,9.151406946707684,1592
+Madrid,More than 2% faster,35,1.6576990445859918,959
+Madrid,More than 2% slower,35,3.391393298059975,1775
+Madrid,Within 2%,35,1.7540735332159163,846
+New York,More than 2% faster,35,5.132545582596437,57083
+New York,More than 2% slower,35,9.05522376263791,85748
+New York,Within 2%,35,5.461015399211389,35840
+Oslo,More than 2% faster,35,0.9977487340905977,815
+Oslo,More than 2% slower,35,3.6442342228821034,678
+Oslo,Within 2%,35,1.3139734422880522,487
+Paris,More than 2% faster,35,3.3917218543046523,2733
+Paris,More than 2% slower,35,7.735697297485789,2430
+Paris,Within 2%,35,4.367245083382876,1362
+Prague,More than 2% faster,35,1.6055599999999837,2007
+Prague,More than 2% slower,35,5.820920980926436,2757
 Prague,Within 2%,35,2.577614185761179,1312
-Rotterdam,More than 2% faster,35,2.223427079701079,11474
-Rotterdam,More than 2% slower,35,8.386200716845881,13077
-Rotterdam,Within 2%,35,3.297642800702849,8394
-Stockholm,More than 2% slower,35,7.198938729888871,100
+Rotterdam,More than 2% faster,35,2.2248629921259866,11459
+Rotterdam,More than 2% slower,35,8.392640337513168,13069
+Rotterdam,Within 2%,35,3.2986439752457297,8391
 Toronto Waterfront,More than 2% faster,35,2.642860136928893,231
 Toronto Waterfront,More than 2% slower,35,8.63557430635894,126
-Valencia,More than 2% faster,35,2.2841168658698674,9755
-Valencia,More than 2% slower,35,8.14066458601066,9485
-Valencia,Within 2%,35,3.0851350141096523,6828
-Warsaw,More than 2% faster,35,2.691445783132518,5211
-Warsaw,More than 2% slower,35,8.733935166187923,4567
+Valencia,More than 2% faster,35,2.2870297330097156,9753
+Valencia,More than 2% slower,35,8.139611954022286,9484
+Valencia,Within 2%,35,3.084839692441599,6825
+Warsaw,More than 2% faster,35,2.698865431424824,5202
+Warsaw,More than 2% slower,35,8.733935166187923,4563
 Warsaw,Within 2%,35,3.9111242233508148,2782
-Washington,More than 2% faster,35,4.282554517133952,15539
-Washington,More than 2% slower,35,9.05049030289824,23991
-Washington,Within 2%,35,5.227577486707302,9065
-Amsterdam,More than 2% faster,40,4.308757725245771,9328
-Amsterdam,More than 2% slower,40,10.43327287566882,8615
-Amsterdam,Within 2%,40,5.767960002341377,5536
-Austin,More than 2% faster,40,6.0201552418911675,816
-Austin,More than 2% slower,40,8.97622641174307,734
-Austin,Within 2%,40,6.165564738292018,359
-Berlin,More than 2% faster,40,5.426909821941406,71935
-Berlin,More than 2% slower,40,11.742411057077028,78767
-Berlin,Within 2%,40,6.768629403573822,42776
-Boston,More than 2% faster,40,2.7078293838862733,22739
-Boston,More than 2% slower,40,7.613941023204951,42442
-Boston,Within 2%,40,2.9398522414721073,21768
-Chicago,More than 2% faster,40,7.0946502770083075,84093
-Chicago,More than 2% slower,40,14.34632859536964,87469
-Chicago,Within 2%,40,8.546705144695675,41452
-Copenhagen,More than 2% faster,40,5.169744308231183,8699
-Copenhagen,More than 2% slower,40,13.321488886366428,8608
-Copenhagen,Within 2%,40,7.53593202950732,4756
-Dubai,More than 2% faster,40,9.403901438852003,334
-Dubai,More than 2% slower,40,12.626418663303918,355
-Dubai,Within 2%,40,8.178573566159088,220
-Eindhoven,More than 2% faster,40,5.22525637041642,2195
-Eindhoven,More than 2% slower,40,12.815787744727336,1868
+Washington,More than 2% faster,35,4.281541425818869,15445
+Washington,More than 2% slower,35,9.062735277570976,23842
+Washington,Within 2%,35,5.224573400651877,9009
+Amsterdam,More than 2% faster,40,4.308757725245771,9326
+Amsterdam,More than 2% slower,40,10.436750195721721,8610
+Amsterdam,Within 2%,40,5.7679453095328626,5535
+Austin,More than 2% faster,40,6.016996653653095,813
+Austin,More than 2% slower,40,8.966162141080725,732
+Austin,Within 2%,40,6.164713620630224,358
+Berlin,More than 2% faster,40,5.426610043704128,71787
+Berlin,More than 2% slower,40,11.74487231221535,78615
+Berlin,Within 2%,40,6.768465391621126,42715
+Boston,More than 2% faster,40,2.705721902025926,22662
+Boston,More than 2% slower,40,7.613794545059593,42266
+Boston,Within 2%,40,2.9421094778254053,21690
+Chicago,More than 2% faster,40,7.08795694546146,83828
+Chicago,More than 2% slower,40,14.337040674832458,87159
+Chicago,Within 2%,40,8.54611614497529,41341
+Copenhagen,More than 2% faster,40,5.176186152099871,8641
+Copenhagen,More than 2% slower,40,13.331347168484008,8587
+Copenhagen,Within 2%,40,7.535737029406242,4751
+Dubai,More than 2% faster,40,9.112790952207206,301
+Dubai,More than 2% slower,40,12.014141096579479,329
+Dubai,Within 2%,40,8.25903209646256,208
+Eindhoven,More than 2% faster,40,5.223224258139492,2194
+Eindhoven,More than 2% slower,40,12.823444425870479,1864
 Eindhoven,Within 2%,40,6.524623475782088,1398
-Frankfurt,More than 2% faster,40,4.3535870690341705,1673
-Frankfurt,More than 2% slower,40,9.402977021787105,1264
-Frankfurt,Within 2%,40,5.3943791093974625,950
-Hamburg,More than 2% faster,40,4.517293667894662,11544
-Hamburg,More than 2% slower,40,9.928559362326439,12076
-Hamburg,Within 2%,40,5.717934465673425,8154
+Frankfurt,More than 2% faster,40,4.3185517768437265,1649
+Frankfurt,More than 2% slower,40,9.398854390679766,1254
+Frankfurt,Within 2%,40,5.427541576493489,944
+Hamburg,More than 2% faster,40,4.5180571510626155,11525
+Hamburg,More than 2% slower,40,9.925602049530324,12075
+Hamburg,Within 2%,40,5.721166625646057,8139
 Helsinki,More than 2% faster,40,4.511158746983823,422
 Helsinki,More than 2% slower,40,8.012894267554183,1008
 Helsinki,Within 2%,40,5.32379730213679,391
-London,More than 2% faster,40,4.687282463186082,6983
-London,More than 2% slower,40,9.156382101686278,10678
-London,Within 2%,40,5.226306247238776,4760
-Los Angeles,More than 2% faster,40,8.824913968875991,3480
-Los Angeles,More than 2% slower,40,12.891085231371747,5029
-Los Angeles,Within 2%,40,9.147127465019945,1596
+London,More than 2% faster,40,4.6754500577741,6966
+London,More than 2% slower,40,9.14567770817769,10642
+London,Within 2%,40,5.2235404593208195,4742
+Los Angeles,More than 2% faster,40,8.802797202797198,3465
+Los Angeles,More than 2% slower,40,12.854637047827143,5015
+Los Angeles,Within 2%,40,9.030816336829151,1592
 Madrid,More than 2% faster,40,7.529718472811409,959
-Madrid,More than 2% slower,40,11.318287270950877,1776
-Madrid,Within 2%,40,7.939249041598828,846
-New York,More than 2% faster,40,7.243215194830621,57309
-New York,More than 2% slower,40,11.06124399568671,86073
-New York,Within 2%,40,7.6541427972613985,35977
-Oslo,More than 2% faster,40,5.405968818173113,822
-Oslo,More than 2% slower,40,8.71518028051803,678
-Oslo,Within 2%,40,5.638993641791501,488
-Paris,More than 2% faster,40,5.6865151379031476,2737
-Paris,More than 2% slower,40,12.879694779620444,2434
-Paris,Within 2%,40,7.19070571978806,1368
-Prague,More than 2% faster,40,6.194559644218057,2008
-Prague,More than 2% slower,40,12.274534505008305,2759
+Madrid,More than 2% slower,40,11.331109433962272,1775
+Madrid,Within 2%,40,7.924540698041305,846
+New York,More than 2% faster,40,7.245730790059568,57083
+New York,More than 2% slower,40,11.063393510829801,85748
+New York,Within 2%,40,7.651821825657579,35840
+Oslo,More than 2% faster,40,5.386270871985155,815
+Oslo,More than 2% slower,40,8.762211945423791,678
+Oslo,Within 2%,40,5.652324218749993,487
+Paris,More than 2% faster,40,5.684446359327899,2733
+Paris,More than 2% slower,40,12.879694779620444,2430
+Paris,Within 2%,40,7.212335998595709,1362
+Prague,More than 2% faster,40,6.195245390670401,2007
+Prague,More than 2% slower,40,12.274534505008305,2757
 Prague,Within 2%,40,7.364396605280521,1312
-Rotterdam,More than 2% faster,40,6.845799124421359,11474
-Rotterdam,More than 2% slower,40,14.080363978241905,13077
-Rotterdam,Within 2%,40,8.372482560026285,8394
-Stockholm,More than 2% slower,40,12.740069351388893,100
+Rotterdam,More than 2% faster,40,6.849884686346863,11459
+Rotterdam,More than 2% slower,40,14.08493228448624,13069
+Rotterdam,Within 2%,40,8.371582435791215,8391
 Toronto Waterfront,More than 2% faster,40,5.22835554232115,231
 Toronto Waterfront,More than 2% slower,40,13.66036239224243,126
-Valencia,More than 2% faster,40,3.0138381685049564,9755
-Valencia,More than 2% slower,40,10.726071811361205,9485
-Valencia,Within 2%,40,4.177023705009708,6828
-Warsaw,More than 2% faster,40,5.9194409827309835,5211
-Warsaw,More than 2% slower,40,13.486106155218568,4567
+Valencia,More than 2% faster,40,3.020512276608156,9753
+Valencia,More than 2% slower,40,10.720465843358118,9484
+Valencia,Within 2%,40,4.1756197312411425,6825
+Warsaw,More than 2% faster,40,5.919929109696542,5202
+Warsaw,More than 2% slower,40,13.492613381230356,4563
 Warsaw,Within 2%,40,8.114105478739507,2782
-Washington,More than 2% faster,40,9.578599485304085,15539
-Washington,More than 2% slower,40,14.97690156094922,23991
-Washington,Within 2%,40,10.69797297297297,9065
-Amsterdam,More than 2% faster,42.195,3.878533434138487,9328
-Amsterdam,More than 2% slower,42.195,8.261540662614264,8615
-Amsterdam,Within 2%,42.195,5.033252268083876,5536
-Austin,More than 2% faster,42.195,6.3785259580392495,816
-Austin,More than 2% slower,42.195,7.742541753351273,734
-Austin,Within 2%,42.195,6.652882375743729,359
-Berlin,More than 2% faster,42.195,1.9162870159453504,71935
-Berlin,More than 2% slower,42.195,5.469695318223655,78767
-Berlin,Within 2%,42.195,2.93350354839107,42776
-Boston,More than 2% faster,42.195,2.373841160235468,22739
-Boston,More than 2% slower,42.195,6.124026835835572,42442
-Boston,Within 2%,42.195,2.6900138057603273,21768
-Chicago,More than 2% faster,42.195,2.5600718828886704,84093
-Chicago,More than 2% slower,42.195,5.765607431998965,87469
-Chicago,Within 2%,42.195,3.465930770371861,41452
-Copenhagen,More than 2% faster,42.195,2.42699782545881,8699
-Copenhagen,More than 2% slower,42.195,7.214172573505828,8608
-Copenhagen,Within 2%,42.195,4.092233657033328,4756
-Dubai,More than 2% faster,42.195,4.557057595521597,334
-Dubai,More than 2% slower,42.195,6.5999720220733415,355
-Dubai,Within 2%,42.195,4.64365580717846,220
-Eindhoven,More than 2% faster,42.195,2.8912184549171327,2195
-Eindhoven,More than 2% slower,42.195,6.223748616100455,1868
+Washington,More than 2% faster,40,9.581240298044102,15445
+Washington,More than 2% slower,40,14.989313926090874,23842
+Washington,Within 2%,40,10.701114827201774,9009
+Amsterdam,More than 2% faster,42.195,3.878533434138487,9326
+Amsterdam,More than 2% slower,42.195,8.262131566882502,8610
+Amsterdam,Within 2%,42.195,5.041039361664867,5535
+Austin,More than 2% faster,42.195,6.389165115302053,813
+Austin,More than 2% slower,42.195,7.742541753351273,732
+Austin,Within 2%,42.195,6.675009627714235,358
+Berlin,More than 2% faster,42.195,1.9136059473090272,71787
+Berlin,More than 2% slower,42.195,5.469776266354165,78615
+Berlin,Within 2%,42.195,2.9371602834017407,42715
+Boston,More than 2% faster,42.195,2.371804018071766,22662
+Boston,More than 2% slower,42.195,6.124758186465417,42266
+Boston,Within 2%,42.195,2.6961310840820985,21690
+Chicago,More than 2% faster,42.195,2.552470172924215,83828
+Chicago,More than 2% slower,42.195,5.759449815028006,87159
+Chicago,Within 2%,42.195,3.4625472904503463,41341
+Copenhagen,More than 2% faster,42.195,2.4488193067003117,8641
+Copenhagen,More than 2% slower,42.195,7.219877172889744,8587
+Copenhagen,Within 2%,42.195,4.0928537622962,4751
+Dubai,More than 2% faster,42.195,4.567597906965859,301
+Dubai,More than 2% slower,42.195,6.43737291892803,329
+Dubai,Within 2%,42.195,4.816610456681236,208
+Eindhoven,More than 2% faster,42.195,2.8888787695808715,2194
+Eindhoven,More than 2% slower,42.195,6.238031633036146,1864
 Eindhoven,Within 2%,42.195,3.62589104985519,1398
-Frankfurt,More than 2% faster,42.195,2.7365081607791497,1673
-Frankfurt,More than 2% slower,42.195,6.335453881367592,1264
-Frankfurt,Within 2%,42.195,3.5773979905257103,950
-Hamburg,More than 2% faster,42.195,3.091321923680601,11544
-Hamburg,More than 2% slower,42.195,6.32306775741962,12076
-Hamburg,Within 2%,42.195,4.144854777188323,8154
+Frankfurt,More than 2% faster,42.195,2.738962878601714,1649
+Frankfurt,More than 2% slower,42.195,6.317027810821707,1254
+Frankfurt,Within 2%,42.195,3.603303324549334,944
+Hamburg,More than 2% faster,42.195,3.090843036746138,11525
+Hamburg,More than 2% slower,42.195,6.320496649757379,12075
+Hamburg,Within 2%,42.195,4.144815244780364,8139
 Helsinki,More than 2% faster,42.195,4.87771381625598,422
 Helsinki,More than 2% slower,42.195,6.773480241380603,1008
 Helsinki,Within 2%,42.195,5.461036047505208,391
-London,More than 2% faster,42.195,3.345039709074693,6983
-London,More than 2% slower,42.195,6.064748254732544,10678
-London,Within 2%,42.195,3.960935093362561,4760
-Los Angeles,More than 2% faster,42.195,9.810534484783705,3480
-Los Angeles,More than 2% slower,42.195,8.974253885829109,5029
-Los Angeles,Within 2%,42.195,9.155163361153619,1596
+London,More than 2% faster,42.195,3.3435346676275346,6966
+London,More than 2% slower,42.195,6.048406531952166,10642
+London,Within 2%,42.195,3.960935093362561,4742
+Los Angeles,More than 2% faster,42.195,9.810534484783705,3465
+Los Angeles,More than 2% slower,42.195,9.000636301844246,5015
+Los Angeles,Within 2%,42.195,9.138073431309834,1592
 Madrid,More than 2% faster,42.195,8.46718053986708,959
-Madrid,More than 2% slower,42.195,10.773899745493122,1776
-Madrid,Within 2%,42.195,8.209939853275017,846
-New York,More than 2% faster,42.195,3.0832150932082136,57309
-New York,More than 2% slower,42.195,5.303445562187381,86073
-New York,Within 2%,42.195,3.55328043255152,35977
-Oslo,More than 2% faster,42.195,7.97593245602215,822
-Oslo,More than 2% slower,42.195,11.288558852973495,678
-Oslo,Within 2%,42.195,8.472899877806684,488
-Paris,More than 2% faster,42.195,1.8058497872203372,2737
-Paris,More than 2% slower,42.195,3.9504475192194244,2434
-Paris,Within 2%,42.195,2.2961058879550245,1368
-Prague,More than 2% faster,42.195,1.5518571060132436,2008
-Prague,More than 2% slower,42.195,4.626740588992884,2759
+Madrid,More than 2% slower,42.195,10.77494610998151,1775
+Madrid,Within 2%,42.195,8.20137649989723,846
+New York,More than 2% faster,42.195,3.087089265086984,57083
+New York,More than 2% slower,42.195,5.30524304883323,85748
+New York,Within 2%,42.195,3.555356664206044,35840
+Oslo,More than 2% faster,42.195,7.934295331024677,815
+Oslo,More than 2% slower,42.195,11.311723881203463,678
+Oslo,Within 2%,42.195,8.468978294737251,487
+Paris,More than 2% faster,42.195,1.8058497872203372,2733
+Paris,More than 2% slower,42.195,3.9504475192194244,2430
+Paris,Within 2%,42.195,2.2961058879550245,1362
+Prague,More than 2% faster,42.195,1.5529906507115498,2007
+Prague,More than 2% slower,42.195,4.626740588992884,2757
 Prague,Within 2%,42.195,2.5807733930734655,1312
-Rotterdam,More than 2% faster,42.195,4.273442737251942,11474
-Rotterdam,More than 2% slower,42.195,8.703619621699342,13077
-Rotterdam,Within 2%,42.195,5.491458396899751,8394
-Stockholm,More than 2% slower,42.195,5.334212109628722,100
+Rotterdam,More than 2% faster,42.195,4.281742354031515,11459
+Rotterdam,More than 2% slower,42.195,8.704781563148224,13069
+Rotterdam,Within 2%,42.195,5.491111656649084,8391
 Toronto Waterfront,More than 2% faster,42.195,4.5207900761688125,231
 Toronto Waterfront,More than 2% slower,42.195,7.702815936439865,126
-Valencia,More than 2% faster,42.195,0.7072384007637433,9755
-Valencia,More than 2% slower,42.195,5.015818780055681,9485
-Valencia,Within 2%,42.195,1.8413318991846173,6828
-Warsaw,More than 2% faster,42.195,-3.767003818656378,5211
-Warsaw,More than 2% slower,42.195,-0.8686868119000102,4567
+Valencia,More than 2% faster,42.195,0.7102919859184098,9753
+Valencia,More than 2% slower,42.195,5.0231981206044445,9484
+Valencia,Within 2%,42.195,1.8378310492102035,6825
+Warsaw,More than 2% faster,42.195,-3.7643116152569602,5202
+Warsaw,More than 2% slower,42.195,-0.8575477854450786,4563
 Warsaw,Within 2%,42.195,-2.019840395542732,2782
-Washington,More than 2% faster,42.195,7.86042944785279,15539
-Washington,More than 2% slower,42.195,11.794883064534245,23991
-Washington,Within 2%,42.195,8.966232774516424,9065
+Washington,More than 2% faster,42.195,7.876740894655576,15445
+Washington,More than 2% slower,42.195,11.814531352416711,23842
+Washington,Within 2%,42.195,8.984003580059529,9009

@@ -38,6 +38,8 @@ on:
       - 'analysis/adapt_combined.py'
       - 'analysis/adapt_master.py'
       - 'analysis/build_identity.py'
+      - 'analysis/link_repairs.py'
+      - 'analysis/link-repairs-*.parquet'
       - 'analysis/download_release.py'
       - 'analysis/requirements.txt'
       - 'analysis/release.json'
@@ -78,6 +80,8 @@ on:
       - 'analysis/adapt_combined.py'
       - 'analysis/adapt_master.py'
       - 'analysis/build_identity.py'
+      - 'analysis/link_repairs.py'
+      - 'analysis/link-repairs-*.parquet'
       - 'analysis/download_release.py'
       - 'analysis/requirements.txt'
       - 'analysis/release.json'
@@ -152,7 +156,7 @@ jobs:
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only "$BASE" "$HEAD" | grep -Eq '^(analysis/half-[a-z0-9-]+\.json|analysis/release\.json|analysis/race-registry\.json|analysis/marathon-cohort/manifest\.json|analysis/build_half\.py|analysis/half_[a-z0-9_]+\.py|analysis/(build_fast_start|insights_data|insights_stats|insights_round|charts_common|cohort|race_registry|adapt_combined|adapt_master|build_identity|download_release)\.py|analysis/download_half\.py|analysis/requirements\.txt|scripts/verify-half-source\.cjs|scripts/half/[a-z0-9_-]+\.cjs|\.github/workflows/half\.yml)$'; then
+          if git diff --name-only "$BASE" "$HEAD" | grep -Eq '^(analysis/half-[a-z0-9-]+\.json|analysis/release\.json|analysis/race-registry\.json|analysis/marathon-cohort/manifest\.json|analysis/build_half\.py|analysis/half_[a-z0-9_]+\.py|analysis/(build_fast_start|insights_data|insights_stats|insights_round|charts_common|cohort|race_registry|adapt_combined|adapt_master|build_identity|link_repairs|download_release)\.py|analysis/link-repairs-[0-9-]+\.parquet|analysis/download_half\.py|analysis/requirements\.txt|scripts/verify-half-source\.cjs|scripts/half/[a-z0-9_-]+\.cjs|\.github/workflows/half\.yml)$'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "skipped: this change touches no half pin, policy, builder, imported module, downloader or recount file"

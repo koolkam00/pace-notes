@@ -4,57 +4,57 @@
   "repository": "koolkam00/pace-notes",
   "license": "CC BY 4.0",
   "half": {
-    "tag": "pace-notes-marathon-half-20261113-1113",
-    "key": "pace-notes-marathon-half-20261113-1113",
+    "tag": "pace-notes-marathon-half-20261223-1812",
+    "key": "pace-notes-marathon-half-20261223-1812",
     "private_tag": null,
-    "doi": "10.6084/m9.figshare.34858428.v3",
-    "doi_note": "the database lead's intake note of 2026-11-13 names this Figshare version as holding the same 20 files and asks that it be cited (a claim; the release's own README states no DOI); the DOI answered 302 at doi.org on 2026-11-14T14:24Z, redirecting to figshare article 34858428, version 3",
-    "snapshot": "2026-11-13 11:13 ET",
-    "published_at": "2026-11-13T23:21:04Z",
+    "doi": "10.6084/m9.figshare.34858428.v5",
+    "doi_note": "read on 2026-12-25 from the Figshare record’s public API: version 5 of article 34858428, published 2026-12-24T12:59:38Z, lists files under this release’s names (20261223-1812); that they are the same files is the record’s claim (their bytes were not compared here), its version notes still describe version 4, and its licence field was not readable there (the release’s own README states CC BY 4.0)",
+    "snapshot": "2026-12-23 18:13 ET",
+    "published_at": "2026-12-24T12:49:43Z",
     "checksums": {
-      "asset": "RELEASE-SHA256SUMS-20261113-1113.txt",
-      "sha256": "857c5add4e8bb73b63c59faa2829af3c1b03e4fccbde45aa78960d077f33f988"
+      "asset": "RELEASE-SHA256SUMS-20261223-1812.txt",
+      "sha256": "565505367989bb67d52d09f2c1e67257bec445e2bca4327bea9d10329e2424a0"
     },
     "assets": {
-      "pace-notes-CORE-20261113-1113.tar.gz": "a76b1615d2e6769dab61cfc3cfa1cf54a6b3897b1bf54c4bbc682083d6f790e0",
-      "EDITION-TIERS.csv": "f3a8f5ed2f696f3c0945fcaf83d324a2592c7f14731ace73da19610016e949bd",
-      "README.md": "85649ef7a988d24ca714f14029dc707149dc9d8475f353de31252b21fb6da7a7",
-      "DATA-CARD.md": "611438b34f03faaa96fedd772d58006c9a4f0e0376a3531446f3f055eb238535",
-      "CHANGE-REPORT.md": "b4859efad4bfe57ddb6be81db950570e3a0ed84d1f29a835be54ddd4b209d125"
+      "pace-notes-CORE-20261223-1812.tar.gz": "bbadef40d3f281e29767f2b16f4a206060a123a96b2c3bf62d006ab203d1a6fc",
+      "EDITION-TIERS.csv": "c4ed26f86bbebd26aebe40a84c745f0e5386391e1e404248f858ca513f6cb28f",
+      "README.md": "f15de58f9d11e18eb108589b68c5ebf69ed4461825d5819ac0620fd6323b7543",
+      "DATA-CARD.md": "09da53c13b74b0aecb046ba68a4ad1fc1aef7578e382a893b4d95f687edd25d0",
+      "CHANGE-REPORT.md": "e4722f4dbf9b2a82d4c0ab64ff0bb0e7013c94b4646e290e20b6643a7508e45d"
     },
     "core": {
-      "asset": "pace-notes-CORE-20261113-1113.tar.gz",
-      "folder": "pace-notes-marathon-half-20261113-1113",
-      "sha256sums_sha256": "1b19e0545b08d11c9a252d3df41c5b0f72b209317fb15c006db6c7770102f2ae",
+      "asset": "pace-notes-CORE-20261223-1812.tar.gz",
+      "folder": "pace-notes-marathon-half-20261223-1812",
+      "sha256sums_sha256": "227eaabcca128f743693d9d1240ad463fbf4f31797bb73821cb1f41b1344ccd1",
       "members": {
-        "race_records.parquet": "d56d8e4b850ae64659c9efe8768135bf29d8d4af6a5e489221cd57de25541678",
-        "edition_meta.parquet": "bc6583569e2b62810f6dc2dc17ce426d92c5d79127b65c47f4e965e04b5cbad7",
-        "record_flags.parquet": "a462bc8d77cd201b1d61cb960981de831ca0a7a387a6b415200d6347d7ee799f",
-        "qa_row_flags.parquet": "62bfffcd4ebc9cc01754dd377a0e2900dbc58619305ebab27c5f85bc2f8919c6",
-        "pending_review_flags.parquet": "0aa038c3b1dc2947d4249df6f6d0cf9f0a2e746eee8f9922bdfd9ccbb845d71b",
-        "RELEASE-ROW-EXCLUSIONS.parquet": "b1752d7d6723a15118aaddd17931a0312e799dcac6c87fb04a6454a0ae4af77f",
-        "EDITION-TIERS.csv": "f3a8f5ed2f696f3c0945fcaf83d324a2592c7f14731ace73da19610016e949bd"
+        "race_records.parquet": "30b1cb3aa7829995351f09a91d4c05a7e01d027494b04f241dc06e39388271f1",
+        "edition_meta.parquet": "64c4904b9fddf9cac819107e75ac43755b3424b646b5d4d6941ea958ca9373d6",
+        "record_flags.parquet": "941df249b20639bdd528006adf2f9711dee60d2443181053dfaeab73d8d4d9b4",
+        "qa_row_flags.parquet": "b83393572723f6f95267c82beb4ba286efc5ccd13f62fb907882b47ef05fe3ef",
+        "pending_review_flags.parquet": "8dc53c2c90967065fa7e76b744b4376aae1efa471cbe5a5be822e7e7e6db47e6",
+        "RELEASE-ROW-EXCLUSIONS.parquet": "4867d771edcdec15388493b9c6ae1e10e656010809babc14d5cd70ff42f98945",
+        "EDITION-TIERS.csv": "c4ed26f86bbebd26aebe40a84c745f0e5386391e1e404248f858ca513f6cb28f"
       }
     },
     "scope": "the half rows of the half database: race_records rows with distance = half and source_db = half; a record is (source_db, id), an edition (source_db, city, year)"
   },
   "links": {
-    "tag": "pace-notes-marathon-half-20261113-1113",
+    "tag": "pace-notes-marathon-half-20261223-1812",
     "key": "person-ids-v5.1",
     "private_tag": null,
-    "version": "v5.1 (the combined marathon and half build of 2026-11-13; person ids p51_…)",
-    "applies_to": "pace-notes-marathon-half-20261113-1113",
+    "version": "v5.1 (the combined marathon and half build shipped with this release; its README still gives the date of the build before it, 2026-11-30, its own checks are of 2026-12-23; person ids p51_…)",
+    "applies_to": "pace-notes-marathon-half-20261223-1812",
     "applies_to_rule": "the release itself: the link file holds exactly one row for every race_records row of both distances, joined on (source_db, record_id), so there is no coverage boundary and no edition outside the link build",
     "assets": {
-      "person-ids-v5.1-race_results_linked.parquet": "60d528ee5f47360a6222674ea684af0e3631fd9ed1a696d825c88babe9f3a593",
-      "person-ids-v5.1-persons.parquet": "f94e63aceb446f18cefda9f0b39f585ad80f9dac5fc99abc62d1d6904abdb89a",
-      "person-ids-v5.1-README.md": "72378adde97f0a872a84588c831e272ac17c9d562e17b23b9b5e8da3742b7517",
+      "person-ids-v5.1-race_results_linked.parquet": "b3513f5bd90fec09dd4e0af685059d4abc4bfa4f434f1cb904dc492065c2da95",
+      "person-ids-v5.1-persons.parquet": "725e5f9a25a45eeab447adebc90c0c4f6f3af1ec136a88d6c3150c112c8331c2",
+      "person-ids-v5.1-README.md": "1179a5266e1a5e190759dd31e6f09a701d34b3ff2723a26c4aed04a895c44225",
       "person-ids-v5.1-COLUMNS.md": "b94f48f92f424dda6d29e26b922e85e96baeea0ccff282f5a3358283f8fe8c76",
-      "person-ids-v5.1-MATCHING.md": "ffae60f80e55bf53a3f800ed110e66ffd20e39ebb9bca88761e5c9a3d799ab94",
+      "person-ids-v5.1-MATCHING.md": "3bc9ce7e8111c188a154c5a49d7cb2112ad2f2177e2725f37983de2877eb5c87",
       "person-ids-v5.1-MATCHING-V5-BASE.md": "c3eeac35f863f90e98d3f640f6c9b4717adbb1b70fe24f49b3719cabc540d3f1",
       "person-ids-v5.1-MATCHING-V4-BASE.md": "6a2f38e4d8f65d8cb774557ab638e3a2945340cd14b72cfc260931e0f2bc6110",
-      "person-ids-v5.1-checks.txt": "9e1c6121398a4db3ebd831e9e03655892c673dd57678f4ae599b85765de54572",
-      "person-ids-v5.1-eval-metrics.txt": "ee2661a117ae504b8360e8f62b81d022bfca04aa808f88cd64eeefb346cefd73"
+      "person-ids-v5.1-checks.txt": "265e3140dce68f4e59ffb657357718150afd14d54d06375e260f8374c5372ddf",
+      "person-ids-v5.1-eval-metrics.txt": "942d2e0146da12b36f276cf50bfd6d3cfdfb2fee445fd586b12cc4bd21aeb55a"
     },
     "identity": {
       "file": "identity.parquet",
@@ -130,18 +130,18 @@
         "people": 115,
         "elite": {
           "people": 50,
-          "pair_recall": 0.978,
+          "pair_recall": 0.971,
           "pairs": [
-            1176,
+            1167,
             1202
           ],
           "known_wrong_pairs_linked": 0
         },
         "non_elite": {
           "people": 65,
-          "pair_recall": 0.993,
+          "pair_recall": 0.988,
           "pairs": [
-            568,
+            565,
             572
           ],
           "known_wrong_pairs_linked": 12
@@ -149,7 +149,7 @@
       }
     },
     "extract": "half-extract.sqlite",
-    "extract_content_sha256": "78d0c4c5e56c3403bc3ece37c6a40fdd0e8786a151512c879243cf5bdf10a2a1"
+    "extract_content_sha256": "4fa6786a12c4ff419ca89ac827c48eb9a5780803e867ec0dd67e0a2bb668d8cb"
   },
   "stamps": {
     "rule": "verified = tier stamped or stamped_weaker_source in the release's EDITION-TIERS.csv, equal to the policy's reviewed list, never an edition of the frozen never-stamp list",
@@ -166,8 +166,8 @@
     }
   },
   "provenance": {
-    "history": "Schema 3 pinned half-dataset-20261030-1904 (the snapshot platform_half.sqlite, person IDs v4 as links-v4.sqlite, and the stamp reference half-dataset-20261029-2157) against master-20261103b; schema 2 pinned half-dataset-20261029-1202. Git history keeps both pins, and analysis/half-policy-20261030-1904.json and analysis/half-policy-20261029-1133.json stay as their frozen policies."
+    "history": "Schema 4 pinned pace-notes-marathon-half-20261113-1113 before this release. Schema 3 pinned half-dataset-20261030-1904 (the snapshot platform_half.sqlite, person IDs v4 as links-v4.sqlite, and the stamp reference half-dataset-20261029-2157) against master-20261103b; schema 2 pinned half-dataset-20261029-1202. Git history keeps the three pins, and analysis/half-policy-20261113-1113.json, analysis/half-policy-20261030-1904.json and analysis/half-policy-20261029-1133.json stay as their frozen policies."
   },
-  "marathon_release": "pace-notes-marathon-half-20261113-1113",
-  "policy": "analysis/half-policy-20261113-1113.json"
+  "marathon_release": "pace-notes-marathon-half-20261223-1812",
+  "policy": "analysis/half-policy-20261223-1812.json"
 }

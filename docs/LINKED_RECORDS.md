@@ -11,21 +11,21 @@ Keep these apart:
 - **Decisions.** The adoption plan's lead decisions of 2026-11-14 (UTC): D4 (links of `high_elite`, `high` and `medium` key a runner; the existing sex, birth-year and duplicate-edition screens stay), D24 item 2 (one identity rule, evaluated once over both distances and read from one file), D13 (which analyses to build, and the limits on each), D19 (the registry label is the pipeline's `city`), D22 (the finish-time universe F) and D3 (counted editions supply every sustained-slowdown share). The owner has not seen this family. Two questions recorded for the owner touch it: D4's use of `medium` links, and whether a race-against-race reading may stand beside the recorded rejection of a fastest-course ranking and a course time converter ([tools](TOOLS.md)); this family publishes neither a rank nor a converted time.
 - **Definitions.** Frozen in this document and in `analysis/linked_common.py` before the first build that was kept. A change to any of them is a reviewed change with a dated note here. Two so far, both on November 14, 2026, the day of the first build: the standard error of a race level (see `se` under [races](#the-same-linked-runners-at-different-races-racesjson)), which can only make a guard harder to pass; and the linked-runner rule, which now reads the release's identity file as the lead's ruling D24 item 2 requires (see [linked runners](#linked-runners-and-kept-results)).
 - **Rulings of the lead on the first report** (November 14, 2026, UTC). (1) D22 is read as this document reads it: a race reading uses the race's chip- or net-stated editions, compared inside one basis; the fields that let a page apply the strict reading stay in the file. (2) The 6% screen stays as frozen and New York 2022 stays held; a held edition is released only by a review, as a dated entry here with its evidence, never by moving the bar (the evidence the lead asked for, on the two held editions and on the 28 fitted editions of 2020 and 2021: [`linked-held-review.md`](evidence/2026-11-14/release-20261113-1113/linked-held-review.md)). (3) D29: a label that holds two races is read per series ([a race](#a-race-a-label-or-a-series-of-a-label)). (4) Marathon pages do not say "the same runners" as a bare claim ([what may be said](#what-may-be-said-and-what-must-never-be-printed)). (5) The pandemic years: no rule yet; the lead decides on the listed evidence. (6) A table of who is recorded again is added ([who is recorded again](#who-is-recorded-again-recorded_againjson)).
-- **Rulings of the lead on the review evidence** (November 14, 2026, UTC; [reviews](#reviews-a-held-edition-released-an-edition-excluded)). (1) A held edition is released only by a written review against measurements that use no person link; the bar does not move. (2) New York 2022 is released by that review; Lévis-Québec 2012 stays held. (3) Warsaw 2020 is excluded: its note states another course; every build searches the producer's notes for a virtual run or another course and stops on a sentence without a ruling. (4) No rule for 2020 and 2021 as such. (5) The frozen bound of a kept result stays, and the two results of London 2026 it leaves out are stated ([kept results](#linked-runners-and-kept-results)). (6) Later the same day: the three other sentences the notes search finds (Houston, Madrid, Washington) are kept, and the recorded-again table is not built by sex.
+- **Rulings of the lead on the review evidence** (November 14, 2026, UTC; [reviews](#reviews-a-held-edition-released-an-edition-excluded)). (1) A held edition is released only by a written review against measurements that use no person link; the bar does not move. (2) New York 2022 is released by that review; Lévis-Québec 2012 stays held (Québec 2012 since December 25, 2026, when the race list joined the race's two names). (3) Warsaw 2020 is excluded: its note states another course; every build searches the producer's notes for a virtual run or another course and stops on a sentence without a ruling. (4) No rule for 2020 and 2021 as such. (5) The frozen bound of a kept result stays, and the two results of London 2026 it leaves out are stated ([kept results](#linked-runners-and-kept-results)). (6) Later the same day: the three other sentences the notes search finds (Houston, Madrid, Washington) are kept, and the recorded-again table is not built by sex.
 - **Two definitions added on November 14, 2026 after the first report, each before any build of it on real data:** the race as a label or a series (D29), which changes nothing for a label without a series note; and the recorded-again table. Both are in the builders, the tests and the verifier, and both are in `public/data/linked/` since the rebuild on the final inputs (recorded November 19, 2026).
 - **Measured results.** See [Measured](#measured) for the build this branch holds.
-- **Repository state.** Built on the branch `claude/release-20261113-linked`, cut from `claude/release-20261113` and integrated into pull request #101. The family in `public/data/linked/` is built on the adoption's final inputs (release branch commit `99d760bed`) with both additions and every ruling above, and `verify-linked` passes (November 19, 2026; [Measured](#measured)).
-- **Deployed state.** Nothing of this family is deployed. No page reads it.
+- **Repository state.** On `main` since pull request #101 (November 20, 2026), built then on `pace-notes-marathon-half-20261113-1113`. Rebuilt on December 25, 2026 on `pace-notes-marathon-half-20261223-1812` with the same rules, rulings and reviews ([Measured](#measured)).
+- **Deployed state.** What production serves is in the handoff's [Current state](PROJECT_HANDOFF.md#current-state). Four stories read the family.
 
 ## Inputs and what the manifest binds
 
 | Input | Read for | Bound by |
 | --- | --- | --- |
 | The adapted marathon input (`analysis/adapt_combined.py`, FULL bundle): `features.parquet`, `race_records.parquet`, `edition_meta.parquet`, `race_conditions.parquet`, `EDITIONS.json` | results, links, tiers, timing basis, weather rows | the sha256 of its `MANIFEST.json`, which must be the one the frozen edition policy names (`inputs.adapted_manifest_sha256`); every member read must be the file that manifest lists |
-| The edition policy, `analysis/edition-policy-20261113-1113.json` | counted editions; the category of every other edition | its sha256 (`analysis/source_quality.py` refuses any other bytes) |
+| The edition policy, `analysis/edition-policy-20261223-1812.json` | counted editions; the category of every other edition | its sha256 (`analysis/source_quality.py` refuses any other bytes) |
 | The race registry, `analysis/race-registry.json` | race labels, and the reviewed `series` note of a label that holds two or more races | its sha256, which the edition policy also names |
 | The release's identity file, `identity.parquet` (`analysis/build_identity.py`, outside the repository, with `identity.parquet.json` beside it) | the runner key of every marathon record | its sha256, stated in the manifest; the builder checks that the file is the one its `.json` describes and was built from this adapted input, this link file and the `build_identity.py` of the repository, whose sha256 the manifest carries and the verifier compares; the marathon cohort's manifest, which is in the repository, must name the same file |
-| The marathon cohort, `analysis/marathon-cohort/` (`analysis/build_cohort.py`; lead ruling D24 item 1) | nothing in the build: the cohort has no file for an edition that gives recorded times only, and F holds 486 of those (`pace-notes-marathon-half-20261113-1113`, 2026-11-14). The verifier reads it | not bound by the manifest, because the family is not built from it. The verifier requires the cohort's manifest to name the same release, adapted input and identity file as the family's, and counts the counted editions again from the cohort's records ([how it is verified](#how-it-is-verified), item 5) |
+| The marathon cohort, `analysis/marathon-cohort/` (`analysis/build_cohort.py`; lead ruling D24 item 1) | nothing in the build: the cohort has no file for an edition that gives recorded times only, and F holds 494 of those (`pace-notes-marathon-half-20261223-1812`, 2026-12-25). The verifier reads it | not bound by the manifest, because the family is not built from it. The verifier requires the cohort's manifest to name the same release, adapted input and identity file as the family's, and counts the counted editions again from the cohort's records ([how it is verified](#how-it-is-verified), item 5) |
 | The release's link file, `person-ids-v5.1-race_results_linked.parquet` | one flag: `age_is_group_floor` in `record_flags` (the adapted `record_flags.parquet` holds flag names without values, so the flag cannot be read there) | its sha256 in `analysis/release.json` |
 | The builders: `build_linked.py`, `linked_common.py`, `linked_universe.py`, `linked_model.py`, `linked_races.py`, `linked_histories.py`, `linked_return.py`, and the two site definitions they import (`build_pacing.py` for the timing-eligible cohort, `build_public_explorer.py` for the sustained-slowdown test) | | each by sha256; a changed script without a rebuild fails the verifier. `source_quality.py` is not bound: the policy it applies is bound by the policy file's digest, and the verifier compares the counted cohort with the release's published list (`public/data/edition-policy.json`) |
 
@@ -57,8 +57,8 @@ The release states a timing basis per edition as free text. Each string is class
 
 | Code | Strings | Basis for comparisons |
 | --- | --- | --- |
-| `chip` | `chip`, `chip (ot) as published`, `real time as published` | chip or net |
-| `chip_fallback` | `chip (clock if no chip)`, `chip (delta_net), clock if no chip`, `chip (gun if no chip)`, `chip time else gun`, `chip elapsed (gun if no chip)`, `chip where published, else gun`, `net 'time' (gun if none)`, `realTime (net) as published, else officialTime` | chip or net (the source falls back to gun or clock time for a row without a chip time) |
+| `chip` | `chip`, `chip (Tiempo real)`, `chip (ot) as published`, `chip (splitFinishSeconds)`, `real time as published` | chip or net |
+| `chip_fallback` | `chip (clock if no chip)`, `chip (delta_net), clock if no chip`, `chip (gun if no chip)`, `chip time else gun`, `chip elapsed (gun if no chip)`, `chip where published, else gun`, `net 'time' (gun if none)`, `realTime (net) as published, else officialTime`, `real time (chip) else official time as published` | chip or net (the source falls back to gun or clock time for a row without a chip time) |
 | `gun` | `gun` | gun |
 | `mixed` | `mixed` (gun splits, net or chip finish, inferred from splits) | none: a mixed edition is compared with nothing |
 | `not_stated` | `unknown`, `as published`, `as published (Time)`, no value | not stated |
@@ -101,7 +101,7 @@ A held edition that lacks either measurement, or is held on the fast side, has n
 | --- | --- | --- |
 | New York 2022 | stamped; chip, as the 14 other years of its group; 47,710 finishes against 47,839 official (−0.27%); 6.48% above its group's median; whole-field sustained-slowdown share 45.20%, the highest of the race's 17 counted years (next 42.71%, 2015); 19.9 °C at the start, the warmest of the race's 17 weather rows (next 12.2 °C, 2017). On that build it would read +6.44% (+6.29 to +6.60) against its 14 other years. | the lead, 2026-11-14 |
 
-Lévis-Québec 2012 stays held: a weaker-source stamp, no weather row and no counted year.
+Québec 2012 (Lévis-Québec 2012 until December 25, 2026) stays held: a weaker-source stamp, no weather row and no counted year.
 
 **An edition excluded by review.** An edition whose release notes state a virtual run or another course is not a year of its race. It enters no fit of the pair model, so it has no reading and is in no comparison group, no race reading and no check; its results stay in the universe for the other files. It is published with the producer's own sentence (`checks.json` `reviewed.exclusions[]`).
 
@@ -118,7 +118,7 @@ Lévis-Québec 2012 stays held: a weaker-source stamp, no weather row and no cou
 
 Every sentence found (its digits read as `#`, so one ruling covers the same sentence in other years) must be on the reviewed list with a ruling, `excluded` or `kept`. The build stops on a sentence that is not on the list, on a listed sentence that the notes no longer hold, and on an exclusion whose quotation is no longer the note's own words. A moved date, a smaller field or a wave start is not searched for: none of them is another race (ruling 4).
 
-On `pace-notes-marathon-half-20261113-1113` (input manifest `c0ddc847…`, 2026-11-14) the search reads 845 editions and finds 31 sentences of four kinds (on the final input `e994ac15…`, built 2026-11-14 16:03 UTC and recorded 2026-11-19, it finds the same 31 sentences, 30 kept and 1 excluded):
+On `pace-notes-marathon-half-20261113-1113` (input manifest `c0ddc847…`, 2026-11-14) the search reads 845 editions and finds 31 sentences of four kinds (on the final input `e994ac15…`, built 2026-11-14 16:03 UTC and recorded 2026-11-19, it finds the same 31 sentences, 30 kept and 1 excluded; on `pace-notes-marathon-half-20261223-1812`, built 2026-12-25, it reads 855 editions and finds the same 31):
 
 | Sentence (digits as `#`) | Editions | Ruling |
 | --- | --- | --- |
@@ -338,9 +338,9 @@ rmdir /home/user/pn-data/heavy.lock
 node scripts/verify-linked.cjs
 ```
 
-A rebuild whose cohort counts differ from the manifest in `public/data/linked/` prints the change and stops unless `--accept-counts` (a reviewed refresh only). Rebuild when the adapted input, the identity file or its builder, the edition policy, the race registry, the release pin or any bound script changes; the verifier fails until then. An identity file rebuilt with an unchanged builder is outside the repository; it shows through the marathon cohort, whose manifest names the identity file it was built on: once the cohort is rebuilt, the two manifests differ and the verifier fails until this family is rebuilt too. The identity file of the final inputs already holds the half's row rule (M3; recorded November 19, 2026); a later identity file means rebuilding this family and the cohort (the verifier requires both on one identity file).
+A rebuild whose cohort counts differ from the manifest in `public/data/linked/` prints the change and stops unless `--accept-counts` (a reviewed refresh only). Rebuild when the adapted input, the identity file or its builder, the edition policy, the race registry, the release pin or any bound script changes; the verifier fails until then. An identity file rebuilt with an unchanged builder is outside the repository; it shows through the marathon cohort, whose manifest names the identity file it was built on: once the cohort is rebuilt, the two manifests differ and the verifier fails until this family is rebuilt too. The identity file already holds the half's row rule (M3; since November 19, 2026); a later identity file means rebuilding this family and the cohort (the verifier requires both on one identity file).
 
-`docs/evidence/2026-11-14/release-20261113-1113/linked-recount.py` recounts the histories from the adapted input in SQL and compares them with the published files; run it after a rebuild.
+`docs/evidence/2026-12-25/release-20261223-1812/linked-recount.py` recounts the histories from the adapted input in SQL and compares them with the published files; run it after a rebuild.
 
 ## Files and fields
 
@@ -348,18 +348,137 @@ Sizes are those of the build below. Every file starts with `family`, `file` and 
 
 | File | Bytes (gzip) | Shape |
 | --- | --- | --- |
-| `editions.json` | 93,065 (11,509) | `races[label][year]` = `{tier, timing, basis, finishes, others, reading_pct, lo_pct, hi_pct, high_pct, year_sd_pct, verdict}`, with `series` on the rows of a label that has a series note and `reviewed_release: true` on an edition a review released; `summary`; `margin_pct`, `min_editions`, `min_finishes`. Small enough to load whole on a course page or beside a runner's race (the largest race, Berlin, is 4.2 KB of it); it is not split by race. |
-| `races.json` | 34,136 (5,533) | `races[label]` = the reading with its intervals, order readings, counts, tier and timing mix, variants, `trail_or_mountain` and `verdict`; `series[label][name]` = the same for each series of a label with a series note (present only when there is one); `summary`; `band_pct`, `min_editions`, `min_people_each_way` |
-| `bests.json` | 19,132 (3,997) | `cohort`; `by_recorded_attempt[]`; `by_years_since_previous_recorded_best[]`; `new_recorded_best_size`; `steps` (`by_step[]`, `first_recorded_to_second_any_years_apart`, `first_recorded_to_second_by_mean_finish[]`) |
-| `age.json` | 6,409 (1,430) | `cohort`; `bands[]` (the main column with `same_race`, `verified`, `high`, `all_pairs`, `by_sex`, `cross_section`, `verdict`); `survivorship` |
-| `return.json` | 2,180 (727) | the matched shares, `difference_points` with its interval, `unmatched`, `by_finish[]`, `verified`, `high`, `tiers`, `verdict` |
-| `recorded_again.json` | 25,437 (4,590) | `cohort`, `age_cohort`; `by_finish_band[]`, `by_finish[]`, `by_age_band[]`, each row `{finish_from_s, finish_to_s}` or `{age_from, age_to}` with `finishes`, `recorded_again`, `all_finishes`, `editions`, `share`, `expected_share`, `difference_points`, `lo_points`, `hi_points`, `verified`, `high`, `same_race`, `men`, `women`, `verdict`; left out when its floors fail |
-| `checks.json` | 62,242 (13,947) | `temperature`, `slowdown` (each with its `points`), `fits`, `beyond`, `spread`, `year_levels`, `floor_of_five`, `plain_mean_and_two_standard_errors`, `held_for_review` |
-| `manifest.json` | 7 KB | the bindings, `definitions`, `cohort` (the universe, the fit and each file's counts), `files` |
+| `editions.json` | 93,914 (11,658) | `races[label][year]` = `{tier, timing, basis, finishes, others, reading_pct, lo_pct, hi_pct, high_pct, year_sd_pct, verdict}`, with `series` on the rows of a label that has a series note and `reviewed_release: true` on an edition a review released; `summary`; `margin_pct`, `min_editions`, `min_finishes`. Small enough to load whole on a course page or beside a runner's race (the largest race, Berlin, is 4.2 KB of it); it is not split by race. |
+| `races.json` | 33,522 (5,438) | `races[label]` = the reading with its intervals, order readings, counts, tier and timing mix, variants, `trail_or_mountain` and `verdict`; `series[label][name]` = the same for each series of a label with a series note (present only when there is one); `summary`; `band_pct`, `min_editions`, `min_people_each_way` |
+| `bests.json` | 19,134 (4,020) | `cohort`; `by_recorded_attempt[]`; `by_years_since_previous_recorded_best[]`; `new_recorded_best_size`; `steps` (`by_step[]`, `first_recorded_to_second_any_years_apart`, `first_recorded_to_second_by_mean_finish[]`) |
+| `age.json` | 6,410 (1,419) | `cohort`; `bands[]` (the main column with `same_race`, `verified`, `high`, `all_pairs`, `by_sex`, `cross_section`, `verdict`); `survivorship` |
+| `return.json` | 2,180 (736) | the matched shares, `difference_points` with its interval, `unmatched`, `by_finish[]`, `verified`, `high`, `tiers`, `verdict` |
+| `recorded_again.json` | 25,431 (4,582) | `cohort`, `age_cohort`; `by_finish_band[]`, `by_finish[]`, `by_age_band[]`, each row `{finish_from_s, finish_to_s}` or `{age_from, age_to}` with `finishes`, `recorded_again`, `all_finishes`, `editions`, `share`, `expected_share`, `difference_points`, `lo_points`, `hi_points`, `verified`, `high`, `same_race`, `men`, `women`, `verdict`; left out when its floors fail |
+| `checks.json` | 62,408 (13,991) | `temperature`, `slowdown` (each with its `points`), `fits`, `beyond`, `spread`, `year_levels`, `floor_of_five`, `plain_mean_and_two_standard_errors`, `held_for_review` |
+| `manifest.json` | 8 KB | the bindings, `definitions`, `cohort` (the universe, the fit and each file's counts), `files` |
 
 A verdict is one of the codes in the tables above or `null`. `null` is the fallback: the page states no reading in any slot ([AGENTS.md](../AGENTS.md) rule 13).
 
 ## Measured
+
+Release `pace-notes-marathon-half-20261223-1812` (published 2026-12-24T12:49:43Z), built December 25, 2026 on the adapted input whose `MANIFEST.json` has sha256 `c7e012dd…3d63` (input time 2026-12-23T23:52:04Z), with the identity file `4541dc3d…be59`, the edition policy `7884b4d0…65ab`, the race registry `1f2c87e0…fcc9` and the link file `b3513f5b…da95`, read through [its repair](REFRESH_20261223_1812.md#the-person-links-and-their-repair) (`f1b2a240…744a`). Every count below is this build's, written from its files by a script that gave the November section again from November's files. Two builds gave the same bytes for all eight files. One build takes about 4 minutes (248 and 262 s beside other work) and 4.1 GB at its peak (DuckDB capped at 5 GB). `scripts/verify-linked.cjs`: 73,236 checks pass with the built site; its self-test refuses 26 of 26 broken copies. An independent SQL recount (`linked-recount.py` in the [evidence folder](evidence/2026-12-25/release-20261223-1812/linked-recount.py): window functions, not the builders' code) compared 50 published groups (the universe, every recorded attempt and step, every age band; it does not recount `recorded_again.json`, which the verifier recounts from its rows) and none differs. The log and the digests are in [`linked-build.txt`](evidence/2026-12-25/release-20261223-1812/linked-build.txt).
+
+**The universe.** 2,861 editions with rows. F: 855 editions (194 stamped, 626 weaker-source stamped, 35 partial within 5%; 361 with splits, 494 finish-time-only) in 197 races; by timing code 376 chip, 375 chip with a fallback, 15 gun, 4 mixed, 85 not stated. V: 820 editions. W: 2,163 (1,308 unverified). Linked runners: 3,435,641 runner keys with 6,260,026 marathon records, of 3,463,217 keys and 6,437,936 records in the keyed tiers before the screens. Kept results in F: 4,405,771 of 2,577,065 linked runners, 823,606 of them with two or more. Counted editions: 201, with 4,124,026 timing-eligible finishes and 1,288,216 sustained slowdowns (31.24%), the same cohort as the release's published edition-policy list. The frozen bound of a kept result leaves out 2 linked results of F under 2:00:00, the first two finishers of London 2026 (1:59:30 and 1:59:41), and 133 over 12:00:00. The notes search found 31 sentences: 30 kept by ruling, 1 excluded (Warsaw 2020). One label is read per series (2 series, 12 editions with rows).
+
+**The fit.** 2,094,230 pairs (212,157 of them inside one calendar year) of 643,872 linked runners; 518 editions fitted in 100 races (180 stamped, 307 weaker-source, 31 partial); 323 editions of F fall under the floor of 100 connecting runners, 0 lie outside the largest connected set and 0 are undetermined. Drift: −0.15% over one year apart and +0.20% over two (under rule 3; not a finding). The 6% screen holds 2 editions; the written review releases **New York 2022** (6.47% from the median of its chip-timed years; every condition met: release finishes −0.27% from the official count, the whole field's sustained-slowdown share 45.2%, the highest of its 17 counted years, and 19.9 °C at the start, the warmest of its 17 fitted years), so 1 stays held: Québec 2012 (6.33%). The review excludes Warsaw 2020 ("COVID edition: four separate waves (max 250 each) on a 5 km city loop, 2020-09-26/27"): no reading, no comparison group, no race reading.
+
+**Fast years and slow years.** 447 edition readings in 58 races (162 stamped, 258 weaker-source, 27 partial; 403 on a chip or net basis, 36 not stated, 8 gun): 84 fast, 79 slow, 68 usual, 216 with no verdict. 119 of the 447 (26.6%) lie more than 2% from their race's other years and 54 (12.1%) more than 3%; among the 420 on verified tiers 106 (25.2%) and 47 (11.2%). The median half-width of an interval is 0.60 points. 64 readings have no high-links reading beside them.
+
+| Edition | Tier | Basis | Others | Finishes | Reading | Interval | High links | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Chicago 2008 | stamped | not stated | 11 | 12,091 | +4.88 | +4.66 to +5.10 | +4.86 | slow |
+| Berlin 2025 | partial | chip or net | 20 | 17,123 | +4.46 | +4.30 to +4.64 | +4.44 | slow |
+| Boston 2018 | partial | chip or net | 9 | 13,597 | +2.87 | +2.68 to +3.07 | +2.80 | slow |
+| Boston 2026 | partial | chip or net | 9 | 14,239 | −3.90 | −4.05 to −3.74 | −3.99 | fast |
+| Chicago 2023 | stamped | chip or net | 7 | 25,024 | −1.39 | −1.52 to −1.25 | −1.21 | fast |
+| New York 2019 | stamped | chip or net | 14 | 22,023 | −0.40 | −0.55 to −0.24 | −0.40 | usual |
+| New York 2022 | stamped | chip or net | 14 | 19,757 | +6.45 | +6.29 to +6.60 | +6.38 | slow |
+
+Chicago's fitted editions fall into two groups, because the release states a timing basis for 8 of the 20 (2015 to 2019 and 2023 to 2025): each year is compared inside its group. The same holds for Paris (2014 to 2018 not stated, read among themselves; its two chip years are too few). Warsaw is read per series: the Orlen Warsaw Marathon's four chip-timed years (2015 to 2018) among themselves, the PZU Warsaw Marathon's six years with no stated basis (2019 and 2021 to 2025; 2020 excluded) among themselves.
+
+**Races.** 51 races are read; one more has three chip-timed editions but fewer than 100 linked runners one way. With the one series reading (Warsaw's Orlen years: −1.58, −3.22 to +0.08 across 4 editions, no verdict because the interval reaches past 0; the PZU years have no stated basis and no reading) the file holds 52 readings. Verdicts: 19 faster, 6 slower, 9 about the same, 18 none.
+
+| Race | Editions used of fitted | Reading | Interval across editions | Runner bootstrap | Earlier / later | Verified / high / wider | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Amsterdam | 12 of 13 | −1.73 | −2.49 to −0.96 | −1.82 to −1.64 | −1.53 / −1.92 | −1.68 / −1.62 / −1.75 | faster |
+| Athens | 8 of 8 | +5.14 | +4.60 to +5.68 | +4.95 to +5.32 | +5.93 / +4.35 | +5.26 / +5.09 / +5.11 | slower |
+| Berlin | 21 of 21 | −0.88 | −1.75 to −0.01 | −0.96 to −0.81 | −0.82 / −0.94 | −0.90 / −0.94 / −1.00 | faster |
+| Boston | 10 of 10 | +0.62 | −0.70 to +1.95 | +0.54 to +0.69 | −0.32 / +1.56 | +0.72 / +0.80 / +0.71 | about the same |
+| Chicago | 8 of 20 | −1.18 | −2.31 to −0.04 | −1.24 to −1.11 | −1.24 / −1.12 | −2.01 / −1.20 / −1.16 | faster |
+| Hamburg | 9 of 9 | −2.64 | −3.74 to −1.53 | −2.75 to −2.52 | −2.34 / −2.94 | −2.61 / −2.53 / −2.71 | faster |
+| London | 3 of 3 | +0.87 | −3.89 to +5.86 | +0.67 to +1.08 | +0.60 / +1.13 | – / +0.59 / +0.85 | none |
+| Los Angeles | 8 of 8 | +4.34 | +2.70 to +6.01 | +4.08 to +4.56 | +4.68 / +4.00 | +4.30 / +4.01 / +4.27 | slower |
+| New York | 15 of 18 | +1.34 | +0.44 to +2.25 | +1.29 to +1.40 | +1.20 / +1.49 | +1.25 / +1.38 / +1.37 | slower |
+| Philadelphia | 12 of 12 | −1.86 | −2.28 to −1.43 | −1.98 to −1.76 | −1.47 / −2.25 | −1.81 / −1.70 / −1.69 | faster |
+| Rotterdam | 11 of 12 | −1.16 | −2.47 to +0.16 | −1.28 to −1.05 | −0.84 / −1.48 | −1.14 / −1.17 / −1.12 | none |
+| Valencia | 5 of 6 | −3.04 | −4.20 to −1.88 | −3.20 to −2.89 | −3.08 / −3.00 | −2.60 / −3.10 / −3.01 | faster |
+| Washington | 12 of 12 | +1.76 | +0.69 to +2.85 | +1.64 to +1.87 | +1.48 / +2.04 | +1.62 / +1.70 / +1.68 | slower |
+
+Paris, Frankfurt, Tokyo, Barcelona, Stockholm, Sydney, Gold Coast, Oslo, Vienna, Honolulu and Prague have no race reading: fewer than three chip-timed editions of F are fitted. With a floor of five editions 36 races would be read (17 faster, 5 slower, 8 about the same, 6 none). By editions used: of the 8 races read on three editions 7 have no verdict; of the 31 read on six or more, 26 have one. The scout's rule alone (plain mean, two standard errors, the order readings) would call 21 faster and 11 slower on the same 51; the plain means correlate 0.995 with the readings. One race read is a mountain course by the registry's flags (Blue Ridge, +14.6%); two read faster on net-downhill courses the registry does not flag (St. George −4.1%, Big Cottonwood −5.5%). By the registry's `labelled_by`, 19 of the races read carry a plain key and 33 a reviewed label; none carries an unreviewed name.
+
+**The checks.** Temperature: inside races the edition readings correlate 0.82 with the race-window temperature (188 editions in 22 race-and-basis groups; 0.40% per °C; 0.71 with the start-hour temperature); by band, against the race's own mean: under 8 °C −1.22% (11 editions), 8 to 12 −1.31% (47), 12 to 16 −0.29% (64), 16 to 20 +1.00% (53), 20 and over +3.12% (13 editions in 7 races). Whole field: the readings correlate **0.86** with the whole field's sustained-slowdown share (162 counted editions in 18 groups; 3.62 points per percent), above the bar of 0.7, so the verdict is `holds`. Other fits, against the main one: verified tiers 0.991 over 413 edition readings and 0.997 over 49 races (47 with the same sign); high links 0.980 over 383 and 0.998 over 43 (43); the wider set 0.977 over 447 and 0.995 over 52 (50). The median year-to-year spread of a race is 1.78 points and the spread between the 52 race readings 3.06.
+
+**Recorded bests.** One-marathon-per-year runners in F: 3,683,779 results of 2,443,115 linked runners; the rule leaves out 133,950 runners with two or more results (721,992 results). 1,240,664 results have an earlier recorded marathon (865,826 in stamped editions, 186,051 weaker-source, 188,787 partial); 521,165 were a recorded best. Attempts 2 to 18 are published.
+
+| Recorded attempt | Results | Recorded best | 1/k | Verified / high / complete | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 689,656 | 53.9% | 50.0% | 53.7 / 53.6 / 54.1 | more often |
+| 3 | 279,180 | 35.2% | 33.3% | 35.0 / 34.5 / 35.5 | more often |
+| 4 | 127,988 | 25.0% | 25.0% | 24.5 / 24.4 / 25.2 | as often |
+| 5 | 63,011 | 17.9% | 20.0% | 17.1 / 17.5 / 18.0 | less often |
+| 6 | 32,864 | 13.7% | 16.7% | 12.3 / 13.7 / 14.1 | less often |
+| 8 | 10,693 | 7.1% | 12.5% | 6.2 / 6.9 / 6.9 | less often |
+| 10 | 4,350 | 3.9% | 10.0% | 3.2 / 3.7 / 3.5 | less often |
+
+Years since the previous recorded best (third and later attempts): one year 41.7%, two 31.9%, five 20.3%, ten or more 10.0%. A new recorded best beats the old one by a median 5.19% (12.95 minutes; middle half 5.65 to 25.58 minutes); 23,400 of the 521,165 (4.5%) are by under a minute. Steps at most two years apart: first recorded to second 458,924 pairs, median −1.31%, 56.96% faster (verified 57.0, high 56.5, complete 57.0; `more_often`); second to third 200,804 pairs, +0.02%, 49.89% (`as_often`); third to fourth 95,361 pairs, +0.53%, 47.0% (`less_often`), and `less_often` at every later step to the 17th. First recorded to second over any years apart: 689,656 pairs, −0.84%, 53.9% faster. By the mean of the two finishes: under 3:00 −1.14%, 3:00 to 3:29 −1.89%, 3:30 to 3:59 −1.79%, 4:00 to 4:29 −1.74%, 4:30 to 4:59 −0.90%, 5:00 to 5:59 +0.01% and 6:00 and over +0.77%.
+
+**Getting older.** 1,209,533 linked runners with an exact birth year (2,363,228 results; 1,714,857 results carry their own exact age); 552,212 pairs, 131,337 from the third recorded marathon on (90,088 stamped, 21,840 weaker-source, 19,409 partial). Every band's verdict is `stated` except ages 18 to 24, which has none: its reading on the verified tiers (−0.82) lies 0.302 points from the main one (−1.12) and the rule allows 0.3 (0.298 in November).
+
+| Age | Pairs | Median % per year | Same race | Verified | High | All pairs | Women / men | Cross-section, women / men |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 18–24 | 952 | −1.12 | −1.20 | −0.82 | −0.82 | −1.44 | −1.17 / −1.01 | −1.82 / −1.49 |
+| 25–29 | 6,660 | −0.22 | −0.14 | −0.18 | −0.20 | −1.12 | −0.34 / +0.04 | +0.07 / +0.02 |
+| 30–34 | 12,176 | +0.05 | +0.10 | +0.11 | +0.01 | −0.81 | +0.06 / +0.02 | +0.31 / +0.02 |
+| 35–39 | 17,228 | +0.25 | +0.21 | +0.31 | +0.31 | −0.53 | +0.39 / +0.15 | +0.15 / +0.17 |
+| 40–44 | 22,447 | +0.57 | +0.60 | +0.58 | +0.62 | −0.15 | +0.79 / +0.43 | +0.16 / +0.18 |
+| 45–49 | 23,776 | +0.79 | +0.72 | +0.83 | +0.80 | +0.26 | +0.91 / +0.73 | +0.67 / +0.55 |
+| 50–54 | 20,000 | +0.99 | +1.02 | +1.04 | +0.98 | +0.51 | +1.02 / +0.98 | +0.53 / +0.72 |
+| 55–59 | 14,066 | +1.28 | +1.22 | +1.29 | +1.30 | +0.93 | +1.24 / +1.30 | +0.69 / +1.08 |
+| 60–64 | 8,215 | +1.39 | +1.45 | +1.34 | +1.39 | +1.17 | +1.19 / +1.51 | +0.77 / +1.18 |
+| 65–69 | 3,911 | +1.83 | +1.70 | +1.84 | +1.81 | +1.57 | +1.53 / +1.92 | +1.61 / +1.61 |
+| 70 and over | 1,906 | +2.54 | +2.57 | +2.46 | +2.59 | +2.32 | +2.71 / +2.43 | +1.97 / +1.91 |
+
+Survivorship (later result of 2012 to 2019, ages 45 to 64): runners not seen again had slowed a median 1.37% per year in their last pair (13,083 pairs), those seen again 0.96% (20,888).
+
+**Seen again.** 2,716 matched cells in 98 counted editions of 2010 to 2019 (84 stamped, 3 weaker-source, 11 partial): of 505,307 finishes with a sustained slowdown 29.41% were seen again within two years, against 31.87% of their matches: −2.46 points (−2.83 to −2.12), verdict `less_often`. Verified tiers: −2.39; high links: −2.35. Unmatched, the shares are 29.21% (of 526,842) and 34.14% (of 1,094,131). By finish: under 3:30 −5.62 points, 3:30 to 3:59 −2.55 points, 4:00 to 4:29 −1.65 points, 4:30 to 4:59 −1.99 points, 5:00 and over −2.87 points.
+
+**Recorded again.** 1,620,973 finishes in 100 counted editions of 2010 to 2019 (the two unmatched counts of `return.json`), 527,383 of them (32.5%) recorded again within two years; the age rows use 547,161 finishes with their own exact birth year in 22 editions (29.3%). Each row is read against the other finishes of its own editions. Verdicts: by finish band 26 rows, 10 more often, 14 less often, 2 none; by finish group 5 rows, 2 more often, 2 less often, 1 none; by age band 11 rows, 7 more often, 3 less often, 1 none. A verdict needs all five variants on the main row's side, `same_race` among them. In the finish rows `same_race` is much smaller than the main row (where linked runners race next carries most of those differences); in the age rows from 60 on it is as large or larger.
+
+| Row | Finishes (of all) | Editions | Share | Other finishes | Difference, points | Interval | Verified / high / same race / men / women | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| under 3:30 | 233,410 (294,458) | 100 | 41.1% | 30.9% | +10.28 | +8.86 to +12.08 | +9.37 / +10.07 / +2.15 / +8.99 / +12.84 | more often |
+| 3:30 to 3:59 | 364,873 (450,674) | 100 | 36.1% | 31.8% | +4.25 | +3.51 to +4.98 | +3.95 / +4.15 / +0.87 / +2.20 / +7.87 | more often |
+| 4:00 to 4:29 | 358,737 (438,257) | 100 | 32.2% | 33.0% | −0.80 | −1.15 to −0.41 | −0.88 / −0.23 / −0.40 / −1.86 / +1.34 | none |
+| 4:30 to 4:59 | 294,378 (355,489) | 100 | 29.8% | 33.4% | −3.60 | −4.12 to −3.11 | −3.47 / −2.97 / −0.93 / −4.21 / −1.81 | less often |
+| 5:00 and over | 369,575 (440,628) | 100 | 26.2% | 34.4% | −8.25 | −9.28 to −7.31 | −7.54 / −7.87 / −0.91 / −7.41 / −7.96 | less often |
+| ages 18–24 | 26,771 (31,635) | 22 | 20.7% | 28.3% | −7.68 | −9.38 to −6.23 | −7.12 / −7.35 / −2.96 / −10.92 / −3.88 | less often |
+| ages 35–39 | 86,781 (103,999) | 22 | 30.0% | 29.4% | +0.63 | +0.11 to +1.07 | +0.57 / +0.94 / −0.03 / +0.43 / +0.88 | none |
+| ages 40–44 | 92,311 (110,107) | 22 | 31.2% | 29.3% | +1.91 | +1.48 to +2.39 | +1.88 / +2.08 / +0.08 / +1.56 / +2.22 | more often |
+| ages 70 and over | 2,659 (3,189) | 22 | 37.8% | 29.1% | +8.78 | +6.03 to +11.91 | +7.51 / +5.71 / +13.31 / +7.60 / +9.89 | more often |
+
+### What changed from the November build
+
+The rules, the floors and the reviewed lists are the ones of the November build; the input, the person links, the tiers and the race list changed.
+
+- **Ten editions joined F**, all of the weaker-source tier and eight of them finish-time-only: Bemidji, Clarence DeMar (Keene), Columbus, Irving and Manchester City 2018, El Paso 2008, Lincoln 2019 and The Woodlands 2017, 2018 and 2019. None left. Kept results in F fell by 8,901 all the same (4,414,672 to 4,405,771), because this release's person links differ from November's: of the 7,820,442 marathon records both releases hold, 35,686 lost their runner key (34,542 now have a link below `medium`, 508 fail the birth-year screen, 636 have no link) and 13,445 gained one (measured December 25, 2026, after the [repair of the link file](REFRESH_20261223_1812.md#the-person-links-and-their-repair); as released, 59,938 had lost theirs). Two things make the producer's links for a name weaker than in November: 59% of the results that lost their key carry a name that gained results in this release, and 19% have, or belong to a runner with, a result whose age text states no age (Stockholm's "YOB 94", Hamburg's classes by year of birth, Frankfurt's "U23"), which November read as an age and the repair does not give back.
+- **Race readings: two verdicts changed, and two entries are one race.** The Woodlands, read on nine editions instead of six, gains `faster` (−2.24, −4.25 to −0.19). Berlin's reading is almost the same (−0.88 against −0.87) and its interval now ends at −0.006 instead of +0.004, so it reads `faster` instead of `about_the_same`. The rule is a line and Berlin stands on it: its high-links reading and the wider set agree with the sign, and `/stories/race-to-race` prints an end that is not zero but rounds to it as "just below 0" or "just above 0", never as "0.0%". Québec, which stood in the list under two names, is read on 13 of its 14 fitted editions (2012 is held): +0.18, −1.30 to +1.69, `about_the_same`; its two halves read −0.68 and +1.35, both without a verdict. The next largest moves are Dubai, 0.21 points, and Tomoka, 0.17.
+- **Edition readings: four more** (The Woodlands 2017, −5.05, `fast`; Columbus 2018 and The Woodlands 2018 and 2019, no verdict), **and fourteen verdicts changed.** Six are in the three races that gained editions or were joined: Columbus 2019 becomes `slow`, Québec 2015 `usual` and Québec 2024 `fast`; Columbus 2021 loses `usual`, Québec 2016 and The Woodlands 2021 lose `fast`. The other eight have an interval end near the ±1% margin: Los Angeles 2010, Rotterdam 2013 and Toronto Waterfront 2022 become `slow`, Vancouver 2008 `fast` and Austin 2023 `usual`; Rimouski 2015 loses `fast`, and Toronto 2006 and Toronto 2008 `usual`. Outside the three races no edition reading moved by more than 0.45 points.
+- **Histories.** No share of a recorded attempt moved by more than 0.05 points, and no verdict of an attempt, a step, the matched comparison or a recorded-again row changed except as the next line says.
+- **Getting older, ages 18 to 24, loses `stated`.** No band's median moved by more than 0.02 points a year; this one's gap to its verified-tiers reading went from 0.298 to 0.302, past the 0.3 the rule allows (`agree_pct`). `/stories/getting-older` therefore states no rate for that band, and its heading falls back to its plain title: `age.title` ("slowed more with each age group") asks for a verdict on every band. The page's other readings (`age.fifty`, `age.across`, `again.age`) hold. Its share card and its glyph on `/stories` drew every band whatever its verdict; since December 25, 2026 they draw the stated ones only, as the page does, and `verify-share` and `verify-index` recount that.
+
+### Open points
+
+- **Held for review.** Québec 2012 (Lévis-Québec 2012 in November) stays held; New York 2022 stays released (the builder checks the review's conditions on every build). The 6% bar is unchanged.
+- **The strict reading of D22** (every fitted edition of the race chip or net timed, none held) would keep 45 of the 52 readings and lose Amsterdam, Chicago, Eindhoven, New York, Québec, Rotterdam and Valencia, as in November (Québec under its other name).
+- **No stated timing basis** on 85 editions of F (12 of Chicago's 20 fitted, the six PZU Warsaw years, Paris 2014 to 2018): a producer question.
+- **Three editions** carry a race verdict for 1 of the 8 races read on three (Okanagan, faster).
+- **Race labels.** Every race read carries a plain key or a reviewed label (20 and 32); so do the 58 labels with edition readings (22 and 36).
+- **The notes search** reads the 855 editions of F and finds the same 31 sentences.
+- **The cohort manifest's rule `not_held`** and this family's use of the finish times of the 494 finish-time-only editions of F still want one wording (November's note, below).
+- What November's section says about the research numbers, 2020 and 2021 and the identity file is unchanged and stands in [the November build](#the-november-build-november-14-2026).
+
+## History
+
+### The November build (November 14, 2026)
+
+Moved here word for word on December 25, 2026, when the family was rebuilt on `pace-notes-marathon-half-20261223-1812` ([Measured](#measured) is that build); only the heading levels and names changed. Every count is of `pace-notes-marathon-half-20261113-1113`.
+
+#### Measured in November
 
 Release `pace-notes-marathon-half-20261113-1113` (published 2026-11-13T23:21:04Z), built November 14, 2026 (16:03 UTC) on the adoption's final inputs (release branch commit `99d760bed`): the adapted input whose `MANIFEST.json` has sha256 `e994ac15…085c` (input time 2026-11-13T19:30:55Z), with the identity file `0bde20d2…3383`, the edition policy `fe5707e1…75a2`, the race registry `446e9c1d…d72b` and the link file `60d528ee…a593`. Every count below is this build's; none is deployed (recorded November 19, 2026; the first kept build's section is under [History](#history)). Two builds gave the same bytes for all seven files. One build takes about 3 minutes (212 s) and 5.0 GB at its peak (DuckDB capped at 5 GB), under the heavy-job lock. `scripts/verify-linked.cjs`: 72,505 checks pass; its self-test refuses 26 of 26 broken copies (both run from a clean checkout of the commit that holds the files). An independent SQL recount (`linked-recount.py` in the evidence folder: window functions, not the builders' code) compared 50 published groups (the universe, every recorded attempt and step, every age band; it does not recount `recorded_again.json`, which the verifier recounts from its rows) and none differs; and, on the first kept build's pairs, the research prototype's solver gave the same edition readings to 2 × 10⁻¹² once the three rules are applied.
 
@@ -451,7 +570,7 @@ Survivorship (later result of 2012 to 2019, ages 45 to 64): runners not seen aga
 | ages 40–44 | 92,600 (110,107) | 22 | 31.2% | 29.3% | +1.88 | +1.46 to +2.35 | +1.86 / +2.08 / +0.07 / +1.50 / +2.25 | more often |
 | ages 70 and over | 2,691 (3,189) | 22 | 37.9% | 29.0% | +8.86 | +6.20 to +11.95 | +7.63 / +6.31 / +13.46 / +7.72 / +9.84 | more often |
 
-### Against the research numbers
+##### Against the research numbers
 
 The scout measured on its wider set W (2,065 editions, unverified ones included; 1,012 fitted; 2,846,593 pairs of 778,438 runners) without the linked-runner screens. This family differs in six ways, and each moves numbers:
 
@@ -464,7 +583,7 @@ The scout measured on its wider set W (2,065 editions, unverified ones included;
 
 Recorded bests, the steps, the age bands and the matched comparison reproduce the scout's figures to within a few tenths of a point (attempt 2: 53.9% here, 54.0% there; fifth 17.9% and 17.9%; first to second −1.32% and 57.0% faster against −1.3% and 56.9%; ages 50 to 54 +0.99% a year against +1.0; the matched difference −2.47 points against −2.6), on a smaller universe.
 
-### What changed from the first kept build (November 19, 2026)
+##### What changed from the first kept build (November 19, 2026)
 
 The first kept build of November 14 (its section is under [History](#history)) and this one differ in their inputs (the final adapted input, identity file, policy and registry of the adoption: 99 reviewed labels, six new joins, and the Warsaw series note) and in the rulings of November 14 that were coded before this build (the reviews, the series, the recorded-again table). Readings that changed state, and why:
 
@@ -473,7 +592,7 @@ The first kept build of November 14 (its section is under [History](#history)) a
 - **The registry's new joins and labels.** Eighteen races read under a platform title now carry a reviewed label (for example Bayshore, Blue Ridge, Grand Rapids), with no change of state. Glass City (two keys joined, five editions) now reads −3.87, `faster`; on the 2024 to 2026 key alone it had no verdict. Rimouski (joined) is new, with no verdict; Irving (joined, the same three years in F) and Kansas City changed label and still have no race reading.
 - **At the margin, on the final inputs** (916 pairs fewer, new person keys): Berlin's race reading moves from `faster` to `about_the_same` (interval −1.74 to +0.004, which now touches 0), and six edition verdicts change with an interval end within 0.12 of the ±1% margin: Eindhoven 2016 and Prague 2019 lose `fast`, Napa Valley 2026 loses `usual`, Madrid 2024 gains `usual`, Prague 2018 gains `slow`. No edition reading outside New York and Warsaw moved by more than 0.02 points, and no race reading outside New York by more than 0.08.
 
-### Open points for the lead
+##### Open points for the lead
 
 - **New York 2022** is released by the written review of November 14, 2026 ([reviews](#reviews-a-held-edition-released-an-edition-excluded)); the builder checks the review's conditions on every build and stops if they no longer hold. Lévis-Québec 2012 stays held (6.24% from its median; it meets none of the stamped-tier, field-share and weather conditions). The 6% bar is unchanged.
 - **"Chip or net timing on every one"** (D22; ruled November 14, 2026: this document's reading stands): a race reading uses the race's chip- or net-stated editions, at least three. Read the other way (every fitted edition of the race must be chip or net timed, and none held), 45 of the 52 races keep a reading and Amsterdam, Chicago, Eindhoven, Lévis-Québec, New York, Rotterdam and Valencia lose it; `timing` and `held_for_review` on each race let a page apply that rule without a rebuild.
@@ -485,8 +604,6 @@ The first kept build of November 14 (its section is under [History](#history)) a
 - **Three kept sentences of the notes search** (Houston's count of rows not loaded, "0 virtual"; the course-profile notes of Madrid and of Washington, which say the course changed over the years). Ruled November 14, 2026: kept; no edition is excluded. Every build searches the notes again and stops on a sentence without a ruling: this build found the same 31 sentences.
 - **The identity file.** This build reads the final identity file of the adoption (`0bde20d2…3383`, described by `analysis/identity.json`), which includes the half's row rule (M3). A later identity file means a rebuild of this family and of the marathon cohort (the verifier requires both on one identity file).
 - **The cohort of D24 item 1** holds the records the pacing analyses can use; this family also needs the finish times of the 486 finish-time-only editions of F and the age-group-floor flag, so it reads the adapted input, the identity file and the link file directly. What the cohort does hold, the verifier counts again (the counted editions' finishes and sustained slowdowns). The cohort manifest's rule `not_held` says of the editions without a file that "no analysis may use them"; under D22 this family uses their finish times, read from the adapted input as that rule goes on to allow, so the two texts want one wording.
-
-## History
 
 ### Superseded on December 24, 2026 (the site-ten programme)
 

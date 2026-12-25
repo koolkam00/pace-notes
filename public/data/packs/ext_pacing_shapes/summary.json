@@ -34,17 +34,17 @@
   "statistics": {},
   "audit": {
     "cohort": {
-      "deduplicated": 7820396,
-      "complete": 4736955,
-      "increasing": 4705521,
-      "timing_eligible": 4687797,
+      "deduplicated": 8200461,
+      "complete": 4787290,
+      "increasing": 4755853,
+      "timing_eligible": 4738089,
       "eligible": 4124026,
-      "source_quality_excluded": 563771,
-      "raw": 7820442,
+      "source_quality_excluded": 614063,
+      "raw": 8200507,
       "duplicates_removed": 46,
-      "missing_or_unparsed": 3083441,
-      "non_increasing": 31434,
-      "outside_quality_bounds": 17724
+      "missing_or_unparsed": 3413171,
+      "non_increasing": 31437,
+      "outside_quality_bounds": 17764
     },
     "packs": [
       {

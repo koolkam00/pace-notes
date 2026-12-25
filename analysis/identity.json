@@ -1,10 +1,32 @@
 {
  "schema_version": 1,
- "release_tag": "pace-notes-marathon-half-20261113-1113",
- "input_manifest_sha256": "e994ac1590d8b3204c02cc6327c83cb7315b5cc5fd2914a445f07fa809ba085c",
+ "release_tag": "pace-notes-marathon-half-20261223-1812",
+ "input_manifest_sha256": "c7e012dd8c604da4da3ca671bb76210d6966b772223eefd1fce214fe2e953d63",
  "link_file": {
   "asset": "person-ids-v5.1-race_results_linked.parquet",
-  "sha256": "60d528ee5f47360a6222674ea684af0e3631fd9ed1a696d825c88babe9f3a593"
+  "sha256": "b3513f5bd90fec09dd4e0af685059d4abc4bfa4f434f1cb904dc492065c2da95"
+ },
+ "link_repairs": {
+  "file": "analysis/link-repairs-20261223-1812.parquet",
+  "sha256": "f1b2a240e3e28a6bca9695d686dbebc4cce644d8d46c4b287669894ec90f744a",
+  "reviewed": "2026-12-25",
+  "readings_of": {
+   "release": "pace-notes-marathon-half-20261113-1113",
+   "sha256": "60d528ee5f47360a6222674ea684af0e3631fd9ed1a696d825c88babe9f3a593"
+  },
+  "counts": {
+   "results": 446673,
+   "names_read": 25728,
+   "names_partly_read": 247,
+   "ages_read": 422333,
+   "ages_left_out": 150259,
+   "lost": 25303,
+   "links": 24274,
+   "runners": 12498,
+   "left_runner_joined": 215,
+   "left_read_right_and_not_joined": 810,
+   "left_id_of_another": 4
+  }
  },
  "identity_rule": {
   "build": "person-ids v5.1",
@@ -45,6 +67,7 @@
  },
  "birth_year_spread_max": 2,
  "rule": {
+  "links": "the release’s person-link file; where the release has a reviewed repair (analysis/link_repairs.py: results whose recorded name or age that file no longer reads although nothing about them changed), the repaired readings and links of those results, named under `link_repairs`",
   "key": "a release row (source_db, record_id) gets a runner key when conditions 1 to 3 all hold; the key is the producer’s person id of its link, so one runner has one key across marathons and half marathons",
   "1_written": "the row takes part: a marathon row the adapter’s row rule (ROW_RULE) leaves out of the adapted input, and a half row that the frozen half row rule (HALF_ROW_RULE in analysis/adapt_combined.py: the pending flags wheelchair_handcycle_published_category and published_disqualified_status, every flag of the marathon’s row rule, and the row-quality flag finish_implausibly_fast; a flag that every row of an edition carries removes nothing from it) leaves out, gets no key and takes no part in any screen (status left_out)",
   "2_tier": "the confidence of its link in the producer’s build is one of the keyed tiers of IDENTITY in analysis/adapt_combined.py (high_elite, high, medium)",
@@ -53,84 +76,85 @@
   "origin": "conditions 2 and 3 are the screens analysis/build_extended.py applied to a marathon input until this file existed (safe_ids: one recorded sex, birth years within two, one record per edition), now over both distances at once"
  },
  "scripts": {
-  "build_identity.py": "e728f544c12dc9110a922d259ea6b82b20b072ca25a495d7498ad6b2a0054080",
-  "adapt_combined.py": "ead29ea49571f63091d8278bdd291633c2c393804da925568d8a366d6bf1c023"
+  "build_identity.py": "8ccb2c59c990113a8254930423bc32e977b40ce93035e460a8e19ad8d50aff9e",
+  "adapt_combined.py": "4d5695b653bebe8ebde8b88db7f51265229ca60d19239e18bc2850819a8896ba",
+  "link_repairs.py": "77fed952509d28c8714a47a61e00781f46145877de3a5acc7765a51ee6b8d689"
  },
  "counts": {
   "rows": {
    "half": {
-    "rows": 7893466
+    "rows": 7919889
    },
    "marathon": {
-    "rows": 7822422
+    "rows": 8202497
    }
   },
   "by_status": {
    "half": {
-    "keyed": 4974021,
+    "keyed": 4983879,
     "left_out": 951,
-    "possible_match": 2377381,
-    "unlinked": 541113
+    "possible_match": 2392714,
+    "unlinked": 542345
    },
    "marathon": {
-    "keyed": 6004382,
-    "left_out": 1980,
-    "possible_match": 1673608,
-    "unlinked": 142452
+    "keyed": 6260026,
+    "left_out": 1990,
+    "possible_match": 1788557,
+    "unlinked": 151924
    }
   },
   "by_link_tier": {
    "half": {
-    "high": 2068856,
-    "high_elite": 5669,
-    "low": 603221,
-    "low_carryover": 12999,
-    "low_city_pace": 15788,
-    "low_noage": 1473764,
-    "low_noage_series": 66462,
-    "low_nosex": 56610,
-    "medium": 2937704,
-    "medium_variant": 110713,
-    "unlinked": 541680
+    "high": 2070133,
+    "high_elite": 5935,
+    "low": 617911,
+    "low_carryover": 13645,
+    "low_city_pace": 16099,
+    "low_noage": 1471871,
+    "low_noage_series": 66722,
+    "low_nosex": 56448,
+    "medium": 2946302,
+    "medium_variant": 111911,
+    "unlinked": 542912
    },
    "marathon": {
-    "high": 3459539,
-    "high_elite": 12051,
-    "low": 731493,
-    "low_carryover": 3041,
-    "low_city_pace": 15431,
-    "low_noage": 537013,
-    "low_noage_series": 11662,
-    "low_nosex": 14396,
-    "medium": 2710022,
-    "medium_variant": 184970,
-    "unlinked": 142804
+    "high": 3619216,
+    "high_elite": 14058,
+    "low": 801419,
+    "low_carryover": 3365,
+    "low_city_pace": 16456,
+    "low_noage": 564027,
+    "low_noage_series": 12583,
+    "low_nosex": 14515,
+    "medium": 2805920,
+    "medium_variant": 198660,
+    "unlinked": 152278
    }
   },
   "keyed_by_link_tier": {
    "half": {
-    "high": 2041995,
-    "high_elite": 5543,
-    "medium": 2926483
+    "high": 2043177,
+    "high_elite": 5805,
+    "medium": 2934897
    },
    "marathon": {
-    "high": 3333030,
-    "high_elite": 11642,
-    "medium": 2659710
+    "high": 3491865,
+    "high_elite": 13597,
+    "medium": 2754564
    }
   },
   "by_not_keyed_reason": {
    "half": {
-    "birth_year_spread": 38031,
+    "birth_year_spread": 38314,
     "left_out_by_row_rule": 951,
-    "tier_below_medium": 2339350,
-    "unlinked": 541113
+    "tier_below_medium": 2354400,
+    "unlinked": 542345
    },
    "marathon": {
-    "birth_year_spread": 175978,
-    "left_out_by_row_rule": 1980,
-    "tier_below_medium": 1497630,
-    "unlinked": 142452
+    "birth_year_spread": 177910,
+    "left_out_by_row_rule": 1990,
+    "tier_below_medium": 1610647,
+    "unlinked": 151924
    }
   },
   "screens": {
@@ -141,10 +165,10 @@
     "half": 0
    },
    "birth_year_spread": {
-    "persons": 27509,
-    "results": 214009,
-    "marathon": 175978,
-    "half": 38031
+    "persons": 27577,
+    "results": 216224,
+    "marathon": 177910,
+    "half": 38314
    },
    "two_results_in_one_edition": {
     "persons": 0,
@@ -153,19 +177,19 @@
     "half": 0
    },
    "any": {
-    "persons": 27509,
-    "results": 214009,
-    "marathon": 175978,
-    "half": 38031
+    "persons": 27577,
+    "results": 216224,
+    "marathon": 177910,
+    "half": 38314
    }
   },
-  "candidate_persons": 5619633,
+  "candidate_persons": 5710720,
   "runner_keys": {
-   "all": 5592124,
-   "with_a_marathon": 3322175,
-   "with_a_half": 2961992,
-   "with_both_distances": 692043,
-   "with_two_or_more_marathons": 1126396
+   "all": 5683143,
+   "with_a_marathon": 3435641,
+   "with_a_half": 2970603,
+   "with_both_distances": 723101,
+   "with_two_or_more_marathons": 1172060
   },
   "half_rows_left_out": {
    "rows_by_flag": {
@@ -200,16 +224,16 @@
   },
   "marathon_rows_alone": {
    "note": "the three screens on the written marathon records alone, as analysis/build_extended.py evaluated them before this file",
-   "keys_passing": 3322883,
-   "records_passing": 6006372,
-   "keys_failing": 26800,
-   "records_failing": 173988,
-   "marathon_records_keyed_alone_and_not_over_both_distances": 1990
+   "keys_passing": 3436313,
+   "records_passing": 6261873,
+   "keys_failing": 26904,
+   "records_failing": 176063,
+   "marathon_records_keyed_alone_and_not_over_both_distances": 1847
   }
  },
  "file": {
   "name": "identity.parquet",
-  "bytes": 269815077,
-  "sha256": "0bde20d232f5483a367c469ba8a228b06f3a16a2698571e5823a71dd0fe13383"
+  "bytes": 276471330,
+  "sha256": "4541dc3d0901c9c69c7cf2c84490854338ac910624f073c0b65c87da1856be59"
  }
 }

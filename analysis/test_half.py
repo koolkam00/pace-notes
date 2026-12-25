@@ -16,6 +16,7 @@ import tempfile
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -485,6 +486,54 @@ def build_linked(frame, **kw):
 
 def member(linked, id_):
     return next(m for m in linked['checks']['battery']['members'] if m['id'] == id_)
+
+
+class LinkTables(unittest.TestCase):
+    """half_source.link_tables on a small link file: the people set B can use and their `ns_keys`, read through the
+    release's reviewed repair where the file has one (analysis/link_repairs.py), and the stop for a runner the persons
+    file does not hold."""
+
+    # (source_db, distance, record_id, name_norm, age_key, person, confidence): one runner with a half and a marathon, and
+    # three other results under the same name and sex. The marathon of 24 lost its reading; the repair gives it back.
+    ROWS = [('half', 'half', 11, 'ann lee', 'yob:1980', pid(1), 'high'), ('full', 'marathon', 21, 'ann lee', 'yob:1980', pid(1), 'medium'),
+            ('full', 'marathon', 22, 'ann lee', 'band:30-34', None, None), ('full', 'marathon', 23, 'ann lee', 'band:50-54', None, None),
+            ('full', 'marathon', 24, None, None, None, None)]
+    REPAIRED = [('full', 24, 'ann lee', 'band:60-64', None, None, None)]
+
+    def tables(self, *, repaired=False, persons=(pid(1),)):
+        import half_source
+        import link_repairs
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            db = hc.connect()
+            write = lambda name, columns, rows: (db.execute(f'CREATE OR REPLACE TEMP TABLE made ({columns})'),  # noqa: E731
+                                                 db.executemany(f"INSERT INTO made VALUES ({', '.join('?' * len(rows[0]))})", rows),
+                                                 db.execute(f"COPY made TO '{folder / name}' (FORMAT parquet)"))
+            links = [(p, c, 'runner_v2' if p else None, d, 2024, 'Oslo', 6000.0 if d == 'half' else 14000.0, 'F', a, n, s, r, False, None if p else 'noage_ambiguous')
+                     for s, d, r, n, a, p, c in self.ROWS]
+            write(half_source.LINKS_FILE, ', '.join(f'{n} {t}' for n, t in half_source.RRL_COLUMNS.items()) + ', unlinked_reason VARCHAR', links)
+            write(half_source.PERSONS_FILE, 'person_id VARCHAR, sex VARCHAR', [(x, 'F') for x in persons])
+            write('identity.parquet', ', '.join(f'{n} {t}' for n, t in half_source.IDENTITY_COLUMNS.items()),
+                  [(s, r, d, p, 'keyed' if p else 'unlinked', c, p) for s, d, r, _, _, p, c in self.ROWS])
+            write('repair.parquet', ', '.join(f'{n} {t}' for n, t in link_repairs.COLUMNS), self.REPAIRED)
+            source = half_source.Source(core=folder, release=folder, identity=folder / 'identity.parquet')
+            digests = {half_source.LINKS_FILE: hc.file_sha256(source.links)}
+            entry = {'later': {'release': 'x', 'sha256': digests[half_source.LINKS_FILE]}, 'file': 'repair.parquet', 'sha256': hc.file_sha256(folder / 'repair.parquet')}
+            with mock.patch.object(link_repairs, 'REPAIRS', {'x': entry} if repaired else {}), mock.patch.object(link_repairs, 'FOLDER', folder):
+                counts = half_source.link_tables(db, source, digests)
+            return counts, db.execute('SELECT person_id, ns_keys FROM l.people').fetchall()
+
+    def test_the_link_file_is_read_through_its_repair(self):
+        counts, people = self.tables()
+        self.assertEqual(people, [(pid(1), 3)])
+        self.assertEqual((counts['people'], counts['links'], counts['links_keyed'], counts['runner_keys_with_both_distances']), (1, 2, 2, 1))
+        # The repair reads one more result of that name, with a fourth age: a name that common never pairs (ns_keys <= 3).
+        counts, people = self.tables(repaired=True)
+        self.assertEqual((counts['people'], people), (1, [(pid(1), 4)]))
+
+    def test_a_runner_missing_from_the_persons_file_stops_the_build(self):
+        with self.assertRaisesRegex(hc.HalfError, '1 runner keys with a half and a marathon are not in'):
+            self.tables(persons=(pid(2),))
 
 
 class Windows(unittest.TestCase):
@@ -1519,6 +1568,13 @@ class PolicyFiles(unittest.TestCase):
     def test_the_1133_policy_is_reproduced_byte_for_byte(self):
         self.assertEqual(hq.policy_bytes(hq.TAG_1133), (ROOT / 'analysis' / 'half-policy-20261029-1133.json').read_bytes(),
                          'a later entry changed a rule the 1133 entry uses')
+
+    def test_the_first_combined_policy_is_reproduced_byte_for_byte(self):
+        # Added 2026-12-25 with the entry of pace-notes-marathon-half-20261223-1812, which reuses the 1113 entry's rules.
+        self.assertEqual(hq.TAG_1113, 'pace-notes-marathon-half-20261113-1113')
+        self.assertEqual(hq.policy_bytes(hq.TAG_1113), (ROOT / 'analysis' / 'half-policy-20261113-1113.json').read_bytes(),
+                         'a later entry changed a rule the 1113 entry uses')
+        hq.check_policy_file(hq.TAG)
 
     def test_the_1904_policy_file_matches_its_entry(self):
         hq.check_policy_file(hq.TAG_1904)

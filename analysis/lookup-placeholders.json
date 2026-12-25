@@ -1,13 +1,13 @@
 {
  "document": "Names that are not a person's: the reviewed list of the runner lookup (lead decision D24.6). A result is not listed when the producer flags its name as a placeholder (unlinked_reason = placeholder_name in the person-links file), or when the set of its search words equals the set of search words of a name below (analysis/lookup_names.py: a trailing country code dropped, accents and case aside, word order and repeats aside). The results stay in the release, the cohort and the analyses. A name is on the list only when its own words say it is not a person's name; initials and one-letter names (\"N N\", \"X X\", \"N A\", \"M Name\") were read and left off.",
  "schema_version": 1,
- "tag": "pace-notes-marathon-half-20261113-1113",
- "reviewed_on": "2026-11-14",
- "counts": "release_rows is the number of rows of pace-notes-marathon-half-20261113-1113, both distances, flagged or not, whose search words equal the name's (measured 2026-11-14). The builder recounts each and stops on a difference: read the difference, then update the count.",
+ "tag": "pace-notes-marathon-half-20261223-1812",
+ "reviewed_on": "2026-12-25",
+ "counts": "release_rows is the number of rows of pace-notes-marathon-half-20261223-1812, both distances, flagged or not, whose search words equal the name's (measured 2026-12-25). The builder recounts each and stops on a difference: read the difference, then update the count.",
  "names": [
   {
    "name": "Anonymous Anonymous",
-   "release_rows": 11353,
+   "release_rows": 11355,
    "reason": "says the entrant is anonymous; the producer flags 11,187 of these rows as placeholder names"
   },
   {
@@ -27,7 +27,7 @@
   },
   {
    "name": "Runner Unknown",
-   "release_rows": 554,
+   "release_rows": 555,
    "reason": "says the runner is unknown; the producer flags 490 of these rows"
   },
   {
@@ -57,8 +57,8 @@
   },
   {
    "name": "Unknown",
-   "release_rows": 61,
-   "reason": "says the name is unknown; the producer flags 39 of these rows"
+   "release_rows": 62,
+   "reason": "says the name is unknown; the producer flags 40 of these rows"
   },
   {
    "name": "Pacer Runner's World",
@@ -102,7 +102,7 @@
   },
   {
    "name": "Unknown Athlete",
-   "release_rows": 32,
+   "release_rows": 41,
    "reason": "says the athlete is unknown"
   },
   {

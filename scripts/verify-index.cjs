@@ -815,7 +815,8 @@ if (process.argv.includes('--build')) {
         'kick.twins': (v) => ({ kind: 'lines', series: [{ points: [[0, 0], [KM, 0]], tone: 'quiet' }, { points: [[0, 0], [20, 0], [KM, v.median_gap_s]], tone: 'ink', dots: true }, { points: [[KM, v.median_gap_s]], tone: 'signal' }], x: [0, KM], y: [0, v.median_gap_s] }),
         'races.faster': (v) => ({ kind: 'cols', values: [v.faster, v.about_the_same, v.no_verdict, v.slower], tones: ['signal', 'quiet', 'quiet', 'quiet'] }),
         'bests.turn': (v) => { const a = linked('bests.json').by_recorded_attempt.find((x) => x.recorded_attempt === v.from_attempt); return { kind: 'bars', values: [a.share, a.shuffled_share], tones: ['signal', 'quiet'] }; },
-        'age.fifty': () => { const b = linked('age.json').bands; return { kind: 'cols', values: b.map((x) => x.median_pct_per_year), tones: b.map((x) => (x.age_from === 50 ? 'signal' : 'quiet')) }; },
+        // 2026-12-25: the ages whose rate the page states, as on the page's own chart (a band without a verdict draws nothing).
+        'age.fifty': () => { const b = linked('age.json').bands.filter((x) => x.verdict === 'stated'); return { kind: 'cols', values: b.map((x) => x.median_pct_per_year), tones: b.map((x) => (x.age_from === 50 ? 'signal' : 'quiet')) }; },
       };
       pages.forEach((p, i) => {
         const n = nuggets.getNugget(p.nugget), got = /<svg class="iglyph"[\s\S]*<\/svg>/.exec(built[i])?.[0] ?? null;

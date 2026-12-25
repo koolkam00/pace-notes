@@ -4,33 +4,33 @@
   "question_id": "r11_course_section_traps",
   "title": "How does pacing align with course terrain?",
   "status": "ready",
-  "as_of": "2026-11-19T17:09:06Z",
+  "as_of": "2026-12-25T20:53:17Z",
   "n": 4025383,
-  "input_export_id": "pace-notes-marathon-half-20261113-1113",
-  "input_as_of": "2026-11-13T19:30:55Z",
+  "input_export_id": "pace-notes-marathon-half-20261223-1812",
+  "input_as_of": "2026-12-23T23:52:04Z",
   "live_json_as_of": "2026-11-19T17:07:30Z",
-  "input_asset_sha256": "a76b1615d2e6769dab61cfc3cfa1cf54a6b3897b1bf54c4bbc682083d6f790e0",
-  "input_manifest_sha256": "e994ac1590d8b3204c02cc6327c83cb7315b5cc5fd2914a445f07fa809ba085c",
-  "analysis_script_sha256": "7806bede42ce4da38f7d1c0bbe94960ee64374bdb963336bf652e17385791a60",
+  "input_asset_sha256": "bbadef40d3f281e29767f2b16f4a206060a123a96b2c3bf62d006ab203d1a6fc",
+  "input_manifest_sha256": "c7e012dd8c604da4da3ca671bb76210d6966b772223eefd1fce214fe2e953d63",
+  "analysis_script_sha256": "516287e395abfa2bd1aab1f0bc360ec39658509d3203a6c2f39b1ffcbacd405c",
   "analysis_version": 2,
   "engine": "DuckDB 1.4.4",
   "corpus": {
-    "n_records": 7820442,
-    "n_cities": 805,
-    "n_race_years": 2688
+    "n_records": 8200507,
+    "n_cities": 670,
+    "n_race_years": 2861
   },
   "cohort": {
-    "deduplicated": 7820396,
-    "complete": 4736955,
-    "increasing": 4705521,
-    "timing_eligible": 4687797,
+    "deduplicated": 8200461,
+    "complete": 4787290,
+    "increasing": 4755853,
+    "timing_eligible": 4738089,
     "eligible": 4124026,
-    "source_quality_excluded": 563771,
-    "raw": 7820442,
+    "source_quality_excluded": 614063,
+    "raw": 8200507,
     "duplicates_removed": 46,
-    "missing_or_unparsed": 3083441,
-    "non_increasing": 31434,
-    "outside_quality_bounds": 17724
+    "missing_or_unparsed": 3413171,
+    "non_increasing": 31437,
+    "outside_quality_bounds": 17764
   },
   "methodology_prose": [
     "Join a unique supplied course segment by city and exact checkpoint distance. Classify net grade above +0.15% as uphill, below \u22120.15% as downhill and the remainder near level. At each distance, plot median individual section pace relative to that runner\u2019s full-marathon average.",
@@ -45,27 +45,27 @@
   "minimum_public_cell": 100,
   "source_quality": {
     "version": 2,
-    "release_tag": "pace-notes-marathon-half-20261113-1113",
+    "release_tag": "pace-notes-marathon-half-20261223-1812",
     "reviewed_edition_policy": true,
-    "policy_sha256": "6fd848dba85aa5b745a023d101cd80303607d506c03aea708774d0b5dd0c22cd",
-    "script_sha256": "10b6bee6fb47807aa86236d0e11e44dc763768b557fd9e0ee364619de70a8965",
+    "policy_sha256": "ed4ef94320b4b8dd07e2ddd79a522f67cb5baf2dcd67ea562e43ac7abd8ca38d",
+    "script_sha256": "7c76933905a6f0d2e5468891f68e575cf6b50c32c93999b66bc5ea1400054df9",
     "editions_file": "edition-policy.json",
-    "editions_sha256": "793dec4d47de131ebd2e0674c81ef3b05f423b003aff1defa570a9c022b968dd",
+    "editions_sha256": "49d97115e493b344c049835f4bad265da7d725274424d6843f145873fb8bcb03",
     "counts": {
-      "editions": 2487,
-      "own_record_editions": 32,
-      "raw_records": 3581938,
-      "deduplicated_records": 3581892,
-      "timing_eligible_excluded": 563771,
-      "timing_eligible_own_record": 218435,
+      "editions": 2660,
+      "own_record_editions": 35,
+      "raw_records": 3962003,
+      "deduplicated_records": 3961957,
+      "timing_eligible_excluded": 614063,
+      "timing_eligible_own_record": 268727,
       "by_category": {
         "finish_time_only": {
-          "editions": 1926,
+          "editions": 2081,
           "own_record_editions": 0,
           "timing_eligible_excluded": 0
         },
         "held_for_review": {
-          "editions": 163,
+          "editions": 168,
           "own_record_editions": 0,
           "timing_eligible_excluded": 68249
         },
@@ -75,7 +75,7 @@
           "timing_eligible_excluded": 416
         },
         "invalid_split_grid": {
-          "editions": 158,
+          "editions": 160,
           "own_record_editions": 0,
           "timing_eligible_excluded": 68221
         },
@@ -90,7 +90,7 @@
           "timing_eligible_excluded": 112056
         },
         "selected_field": {
-          "editions": 6,
+          "editions": 7,
           "own_record_editions": 0,
           "timing_eligible_excluded": 44932
         },
@@ -100,34 +100,34 @@
           "timing_eligible_excluded": 163518
         },
         "unverified": {
-          "editions": 202,
-          "own_record_editions": 23,
-          "timing_eligible_excluded": 106379
+          "editions": 212,
+          "own_record_editions": 26,
+          "timing_eligible_excluded": 156671
         }
       }
     }
   },
-  "source_quality_script_sha256": "10b6bee6fb47807aa86236d0e11e44dc763768b557fd9e0ee364619de70a8965",
+  "source_quality_script_sha256": "7c76933905a6f0d2e5468891f68e575cf6b50c32c93999b66bc5ea1400054df9",
   "observation_unit": "eligible finishes",
   "evidence_scope": "route proxy",
   "supporting_script_sha256": "d799a3c92f7ce00d4dae7a20d145a0904486e3e186f9c342c3182a3f7926039b",
   "linkage_audit": {
-    "feature_rows": 7820442,
-    "safe_identity_groups": 3322175,
+    "feature_rows": 8200507,
+    "safe_identity_groups": 3435641,
     "identity_file": {
-      "file_sha256": "0bde20d232f5483a367c469ba8a228b06f3a16a2698571e5823a71dd0fe13383",
+      "file_sha256": "4541dc3d0901c9c69c7cf2c84490854338ac910624f073c0b65c87da1856be59",
       "rule": "analysis/build_identity.py: links of a keyed tier whose person passes the three screens over both distances",
-      "marathon_records_with_a_runner_key": 6004382
+      "marathon_records_with_a_runner_key": 6260026
     },
     "record_join_method": "canonical_record_id",
     "canonical_id_contract_verified": true,
-    "candidate_link_rows": 3369183,
+    "candidate_link_rows": 3358402,
     "natural_key_candidate_rows": 0,
-    "canonical_id_candidate_rows": 3369183,
+    "canonical_id_candidate_rows": 3358402,
     "ambiguous_cross_export_matches": 0,
-    "linked_eligible_finishes": 3233091,
-    "recent_benchmark_finishes": 936040,
-    "consecutive_cross_year_pairs": 841592,
-    "linked_with_supplied_date": 3233091
+    "linked_eligible_finishes": 3222259,
+    "recent_benchmark_finishes": 933176,
+    "consecutive_cross_year_pairs": 839031,
+    "linked_with_supplied_date": 3222259
   }
 }

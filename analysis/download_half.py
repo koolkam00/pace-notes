@@ -8,7 +8,7 @@ The half rows, the edition tiers and the person links are assets of the combined
 token or signed URL is needed: every request goes anonymously to
 `https://github.com/{repository}/releases/download/{tag}/{asset}`, never to api.github.com, and carries no
 Authorization header. Nothing is written under the repository or `public/`: the files go to `--out`, default
-`$PACE_HALF_DIR` (itself defaulting to `~/data/half-20261113-1113`). The pages publish aggregates of these files only.
+`$PACE_HALF_DIR` (itself defaulting to `~/data/half-20261223-1812`). The pages publish aggregates of these files only.
 
 The release's own checksum file (`half.checksums`) is fetched first; its sha256 must equal the pin's (a release is not
 immutable on GitHub, so a replaced file fails here), and every asset this script takes must be listed in it with the
@@ -60,7 +60,7 @@ MARGIN = 1 << 28
 
 
 def half_dir() -> Path:
-    return Path(os.environ.get('PACE_HALF_DIR') or Path.home() / 'data' / 'half-20261113-1113').expanduser()
+    return Path(os.environ.get('PACE_HALF_DIR') or Path.home() / 'data' / 'half-20261223-1812').expanduser()
 
 
 def parse_sums(text: str, where: str = 'SHA256SUMS') -> dict[str, str]:
@@ -238,7 +238,7 @@ def place(what: dict, assets: dict[str, Path], out: Path, *, replace: bool = Fal
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--out', type=Path, default=None, help='where the files go (default $PACE_HALF_DIR, else ~/data/half-20261113-1113)')
+    parser.add_argument('--out', type=Path, default=None, help='where the files go (default $PACE_HALF_DIR, else ~/data/half-20261223-1812)')
     parser.add_argument('--from-dir', type=Path, action='append', default=[], help='a folder already filled from the release; repeatable')
     parser.add_argument('--only', choices=('core', 'links'), default=None)
     parser.add_argument('--replace', action='store_true', help='write a file again even if one with the pinned digest is in place')

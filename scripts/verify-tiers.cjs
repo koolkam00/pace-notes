@@ -116,8 +116,11 @@ const GUN_TEXTS = ['gun', 'gross (gun / Brutto; the source net column was not lo
  * classes. Reviewed November 14, 2026 against the release's edition table (--source: 39 texts, none unclassed, none the
  * release lacks) and the linked-records module (--linked: its 16 marathon texts and the missing value class the same).
  * A text moved, added or dropped changes it: review the change the same two ways, then set the new digest and date.
+ * Reviewed again December 25, 2026 for pace-notes-marathon-half-20261223-1812, whose table adds three texts, all chip
+ * time: `chip (splitFinishSeconds)` and `chip (Tiempo real)` as chip, `real time (chip) else official time as published`
+ * as chip_fallback (its value is the official time where no chip time was published). 07120cda… before.
  */
-const TIMING_SHA256 = '07120cda5540696640ebd6afba039be9a3a3a91eca02ae52ec0743fefee667e5';
+const TIMING_SHA256 = '2138f167b0576613c99820fb0aa32dc3c96b00204ffc9ff3316b7dd53114c29c';
 /** The editions whose text says gross (decision D6): the Berlin half marathon of these years. */
 const GROSS = { distance: 'half', city: 'Berlin', years: [2018, 2019, 2021, 2022, 2023] };
 /** The linked-records contract's own classing, where the tree has it (the module must agree with every text it lists). */
@@ -126,7 +129,7 @@ const ANCHOR = { tier: '/methodology#edition-tiers', split: '/methodology#editio
 const CLASS = { badge: 'tier-badge', pill: 'tier-chip' };
 
 // ---- 2. Checked-in files of the pinned release that carry its codes. Each names the release it was built from.
-const EVIDENCE = 'docs/evidence/2026-11-14/release-20261113-1113';
+const EVIDENCE = 'docs/evidence/2026-12-25/release-20261223-1812';
 const PIN = 'analysis/release.json';
 
 // ---- 6. What stood before the module (November 14, 2026). Not edited by the module's author; each is reported to
@@ -559,7 +562,8 @@ const json = (file) => JSON.parse(read(file));
  * The numbers /methodology#edition-tiers and #link-confidence print, recounted from the files and formatted as the page
  * formats them: the race list's edition file (public/data/races/editions.csv, copies set aside), the cohort manifest,
  * the study evidence, the race summary only where nothing else holds the count (the sensitivity rows' slowdown shares,
- * the editions without results), analysis/identity.json and the lookup manifest.
+ * the editions without results), analysis/identity.json (its counts, and those of the links' reviewed repair, where the
+ * release has one) and the lookup manifest.
  */
 function expectedNumbers() {
   const t = require(path.join(ROOT, MODULE));
@@ -595,7 +599,7 @@ function expectedNumbers() {
   out.push(f(counted.length - strong.length), share(summary.sensitivity.without_weaker_source_editions, strong), f(finishes(strong)), f(strong.length));
   out.push(f(summary.editions.without_results.n));
   // #link-confidence
-  const id = json('analysis/identity.json').counts;
+  const { counts: id, link_repairs: repairs } = json('analysis/identity.json');
   for (const d of ['marathon', 'half']) {
     const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
     eq(total(id.by_status[d]), id.rows[d].rows, `identity: the ${d} statuses add up to its rows`);
@@ -604,6 +608,7 @@ function expectedNumbers() {
   for (const c of t.LINK_CONFIDENCES) out.push(f(id.by_link_tier.marathon[c]), f(id.by_link_tier.half[c]));
   out.push(f(id.by_link_tier.marathon.unlinked), f(id.by_link_tier.half.unlinked));
   for (const k of ['keyed', 'possible_match', 'left_out']) out.push(f(id.by_status.marathon[k]), f(id.by_status.half[k]));
+  if (repairs) out.push(...['names_read', 'ages_read', 'links'].map((k) => f(repairs.counts[k])));
   for (const screen of Object.keys(t.SCREEN_WORDS)) if (id.screens[screen].results > 0) out.push(f(id.screens[screen].persons), f(id.screens[screen].results));
   const link = cohort.linkage;
   out.push(...[link.runners_with_a_counted_record, link.runners_with_two_or_more_counted_records, link.high_links.runners_with_a_counted_record, link.high_links.runners_with_two_or_more_counted_records].map(f));

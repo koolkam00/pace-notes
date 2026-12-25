@@ -27,13 +27,15 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
   /**
    * Direct labels, no key and no value column (the site-ten spec, section 0.5): the first row's two marks carry their
    * names over them (keyLabels) and every mark its own value on its outer side (rows' aText and bText). For a short
-   * list whose two marks stand well apart on every row.
+   * list whose two marks stand well apart on every row. A figure under 300 px shows the key over the rows instead of
+   * the names, which have no room there (chart-frame.css; December 25, 2026: at 320 px "Men of different ages" began
+   * off the screen).
    */
   direct?: boolean;
 }) {
   const x = linear(domain ?? extent(rows.flatMap((r) => [r.a, r.b])));
   const key = (
-    <ul className={`viz-key${keyFirst ? ' is-first' : ''}`} aria-hidden="true">
+    <ul className={`viz-key${keyFirst || direct ? ' is-first' : ''}`} aria-hidden="true">
       <li><i className="viz-key-mark is-rest" />{keyLabels.a}</li>
       <li><i className="viz-key-mark" />{keyLabels.b}</li>
     </ul>
@@ -41,7 +43,7 @@ export default function Dumbbell({ rows, domain, ticks, label, keyLabels, values
   return (
     <figure className={`viz viz-frame dumbbell${bare || direct ? ' is-bare' : ''}${direct ? ' is-direct' : ''}`}>
       {axisTitle ? <AxisTitle>{axisTitle}</AxisTitle> : null}
-      {keyFirst && !direct ? key : null}
+      {keyFirst || direct ? key : null}
       <ul className="dumbbell-rows" role="img" aria-label={label}>
         {rows.map((r, i) => {
           const xa = x(r.a), xb = x(r.b);

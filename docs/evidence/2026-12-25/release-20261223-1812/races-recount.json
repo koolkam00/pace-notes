@@ -1,0 +1,21 @@
+{
+ "compared": {
+  "editions": 2861,
+  "editions_with_a_share_of_women": 496,
+  "editions_with_finishes": 496,
+  "editions_with_quartiles": 496,
+  "editions_without_results": 243,
+  "race_files": 63
+ },
+ "document": "The source recount of the race directory (analysis/races_recount.py): recorded results and finishes of every edition, the finishes, quartiles and women of every edition in a race file and the count of editions without results, counted again from the adapted input with other code than the builder’s. scripts/verify-races.cjs requires it to be clean and bound to the published manifest.",
+ "input_manifest_sha256": "c7e012dd8c604da4da3ca671bb76210d6966b772223eefd1fce214fe2e953d63",
+ "mismatch_count": 0,
+ "mismatches": [],
+ "races_manifest_sha256": "15ea559f2febfd37a877e83124080ef52a16b97f3febf252e8a77a57d1a0a98a",
+ "release_tag": "pace-notes-marathon-half-20261223-1812",
+ "schema_version": 1,
+ "script": {
+  "analysis/races_recount.py": "d25ac77557c25410c855f37dca04240463675d69429791a847d4de9ecd0e088d"
+ },
+ "status": "pass"
+}

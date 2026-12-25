@@ -4,33 +4,33 @@
   "question_id": "r23_gender_pacing",
   "title": "How does pacing differ across recorded gender groups?",
   "status": "ready",
-  "as_of": "2026-11-19T17:14:13Z",
+  "as_of": "2026-12-25T20:20:38Z",
   "n": 3577206,
-  "input_export_id": "pace-notes-marathon-half-20261113-1113",
-  "input_as_of": "2026-11-13T19:30:55Z",
+  "input_export_id": "pace-notes-marathon-half-20261223-1812",
+  "input_as_of": "2026-12-23T23:52:04Z",
   "live_json_as_of": "2026-11-19T17:07:30Z",
-  "input_asset_sha256": "a76b1615d2e6769dab61cfc3cfa1cf54a6b3897b1bf54c4bbc682083d6f790e0",
-  "input_manifest_sha256": "e994ac1590d8b3204c02cc6327c83cb7315b5cc5fd2914a445f07fa809ba085c",
+  "input_asset_sha256": "bbadef40d3f281e29767f2b16f4a206060a123a96b2c3bf62d006ab203d1a6fc",
+  "input_manifest_sha256": "c7e012dd8c604da4da3ca671bb76210d6966b772223eefd1fce214fe2e953d63",
   "analysis_script_sha256": "d799a3c92f7ce00d4dae7a20d145a0904486e3e186f9c342c3182a3f7926039b",
   "analysis_version": 1,
   "engine": "DuckDB 1.4.4",
   "corpus": {
-    "n_records": 7820442,
-    "n_cities": 805,
-    "n_race_years": 2688
+    "n_records": 8200507,
+    "n_cities": 670,
+    "n_race_years": 2861
   },
   "cohort": {
-    "deduplicated": 7820396,
-    "complete": 4736955,
-    "increasing": 4705521,
-    "timing_eligible": 4687797,
+    "deduplicated": 8200461,
+    "complete": 4787290,
+    "increasing": 4755853,
+    "timing_eligible": 4738089,
     "eligible": 4124026,
-    "source_quality_excluded": 563771,
-    "raw": 7820442,
+    "source_quality_excluded": 614063,
+    "raw": 8200507,
     "duplicates_removed": 46,
-    "missing_or_unparsed": 3083441,
-    "non_increasing": 31434,
-    "outside_quality_bounds": 17724
+    "missing_or_unparsed": 3413171,
+    "non_increasing": 31437,
+    "outside_quality_bounds": 17764
   },
   "methodology_prose": [
     "Compare average percentage change from the first 20 km to the second 20 km. The pooled chart uses all eligible women\u2019s and men\u2019s records. The matched chart uses only race-edition and one-minute 20 km strata containing at least 20 finishes in each category.",
@@ -45,27 +45,27 @@
   "minimum_public_cell": 100,
   "source_quality": {
     "version": 2,
-    "release_tag": "pace-notes-marathon-half-20261113-1113",
+    "release_tag": "pace-notes-marathon-half-20261223-1812",
     "reviewed_edition_policy": true,
-    "policy_sha256": "6fd848dba85aa5b745a023d101cd80303607d506c03aea708774d0b5dd0c22cd",
-    "script_sha256": "10b6bee6fb47807aa86236d0e11e44dc763768b557fd9e0ee364619de70a8965",
+    "policy_sha256": "ed4ef94320b4b8dd07e2ddd79a522f67cb5baf2dcd67ea562e43ac7abd8ca38d",
+    "script_sha256": "7c76933905a6f0d2e5468891f68e575cf6b50c32c93999b66bc5ea1400054df9",
     "editions_file": "edition-policy.json",
-    "editions_sha256": "793dec4d47de131ebd2e0674c81ef3b05f423b003aff1defa570a9c022b968dd",
+    "editions_sha256": "49d97115e493b344c049835f4bad265da7d725274424d6843f145873fb8bcb03",
     "counts": {
-      "editions": 2487,
-      "own_record_editions": 32,
-      "raw_records": 3581938,
-      "deduplicated_records": 3581892,
-      "timing_eligible_excluded": 563771,
-      "timing_eligible_own_record": 218435,
+      "editions": 2660,
+      "own_record_editions": 35,
+      "raw_records": 3962003,
+      "deduplicated_records": 3961957,
+      "timing_eligible_excluded": 614063,
+      "timing_eligible_own_record": 268727,
       "by_category": {
         "finish_time_only": {
-          "editions": 1926,
+          "editions": 2081,
           "own_record_editions": 0,
           "timing_eligible_excluded": 0
         },
         "held_for_review": {
-          "editions": 163,
+          "editions": 168,
           "own_record_editions": 0,
           "timing_eligible_excluded": 68249
         },
@@ -75,7 +75,7 @@
           "timing_eligible_excluded": 416
         },
         "invalid_split_grid": {
-          "editions": 158,
+          "editions": 160,
           "own_record_editions": 0,
           "timing_eligible_excluded": 68221
         },
@@ -90,7 +90,7 @@
           "timing_eligible_excluded": 112056
         },
         "selected_field": {
-          "editions": 6,
+          "editions": 7,
           "own_record_editions": 0,
           "timing_eligible_excluded": 44932
         },
@@ -100,12 +100,12 @@
           "timing_eligible_excluded": 163518
         },
         "unverified": {
-          "editions": 202,
-          "own_record_editions": 23,
-          "timing_eligible_excluded": 106379
+          "editions": 212,
+          "own_record_editions": 26,
+          "timing_eligible_excluded": 156671
         }
       }
     }
   },
-  "source_quality_script_sha256": "10b6bee6fb47807aa86236d0e11e44dc763768b557fd9e0ee364619de70a8965"
+  "source_quality_script_sha256": "7c76933905a6f0d2e5468891f68e575cf6b50c32c93999b66bc5ea1400054df9"
 }

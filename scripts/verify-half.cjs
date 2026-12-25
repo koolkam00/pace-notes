@@ -94,6 +94,13 @@ eq([manifest.links.tag, manifest.links.key, manifest.links.private_tag, manifest
   [pin.links.tag, pin.links.key, pin.links.private_tag, pin.links.applies_to, pin.links.extract_content_sha256], 'the manifest binds the pinned link build and the extract');
 eq(manifest.links.assets, Object.fromEntries(['person-ids-v5.1-race_results_linked.parquet', 'person-ids-v5.1-persons.parquet'].map((n) => [n, pin.links.assets[n]])), 'the manifest binds the two person-link files, by the pinned sha256');
 ok(/^[0-9a-f]{64}$/.test(pin.links.extract_content_sha256 || ''), 'the pin holds the extract digest');
+// The reviewed repair of the release's link file (analysis/link_repairs.py), where it has one: the link tables read the file
+// through the repair the identity file was built with, and that is the file in the repository.
+{
+  const repairs = readJson('analysis/identity.json').link_repairs ?? null;
+  eq(manifest.links.repairs ?? null, repairs, 'the manifest names the repair of the link file the identity file was built with');
+  if (repairs) eq(fileSha(repairs.file), repairs.sha256, `${repairs.file} is that repair`);
+}
 eq(pin.links.applies_to, pin.half.key, 'the pinned link build applies to the pinned half rows');
 // The source is the owner's public release (owner decision, October 30, 2026: "publish everything and full merge").
 eq([pin.schema_version, pin.repository, pin.license, pin.access], [4, 'koolkam00/pace-notes', 'CC BY 4.0', 'public (CC BY 4.0), owner releases; pages publish aggregates'], 'the pin names the owner’s public release and its access');

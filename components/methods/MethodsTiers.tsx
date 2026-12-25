@@ -21,7 +21,8 @@ import { Definition, Glyph, and, n } from './shared';
  * No number is typed here (November 19, 2026, the counts joined the words): editions and results by tier, split tier
  * and timing, the counted and not-counted editions, the three readings of the sustained-slowdown share and the
  * producer's notes come from the race list's summary (lib/nuggets/core.ts raceFiles); results by link confidence, by
- * status and by screen from analysis/identity.json; the runners with counted marathons from the cohort manifest's
+ * status and by screen, and what the reviewed repair of the links gives back (December 25, 2026: analysis/link_repairs.py;
+ * no sentence when the release needs none), from analysis/identity.json; the runners with counted marathons from the cohort manifest's
  * `linkage`; the search's profiles from the runner lookup's manifest. scripts/verify-tiers.cjs renders this section
  * and recounts every number in it from those files. The stamp's own tolerance stays in words (ruling b).
  * Each meaning below restates the release's own definition (its data card and readme for the tiers; its person-link
@@ -85,7 +86,7 @@ const CATEGORY_WORDS: Record<string, string> = {
   invalid_split_grid: 'whose checkpoint times fail the timing screens',
   partial_coverage: 'whose results are not close to the official count',
   unreconciled_hold: 'whose results have not been matched with the official count',
-  selected_field: 'that hold a selected field, such as the first finishers only',
+  selected_field: 'that hold a selected field, such as the first finishers or one division only',
   mixed_distance_list: 'whose list mixes distances',
   incomplete_ingestion: 'whose results were only partly read',
 };
@@ -103,7 +104,8 @@ export function tierCounts() {
   if (identity.release_tag !== release.tag || lookup.release_tag !== release.tag || lookup.schema_version !== 2) throw new Error('The edition-tier and link counts must come from the adopted release.');
   for (const tier of Object.keys(summary.editions.by_tier)) if (!isShownTier(tier)) throw new Error(`The race summary counts editions of the tier ${tier}, which no page shows.`);
   for (const category of Object.keys(summary.editions.not_counted_by_category)) if (!CATEGORY_WORDS[category]) throw new Error(`lib: the edition policy's category ${category} has no words on /methodology#edition-tiers.`);
-  return { summary, linkage: cohort.linkage, lookup: lookup.counts, identity: identity.counts };
+  const repairs = (identity as { link_repairs?: { counts: { names_read: number; ages_read: number; links: number } } | null }).link_repairs?.counts ?? null;
+  return { summary, linkage: cohort.linkage, lookup: lookup.counts, identity: identity.counts, repairs };
 }
 
 /** "London 2015: London re-pull on hold (source 403)", with the edition's tier, as a list of the producer's notes. */
@@ -113,7 +115,7 @@ function Notes({ notes }: { notes: RaceNote[] }) {
 
 export default function MethodsTiers() {
   const possible = inline(POSSIBLE_MATCH);
-  const { summary, linkage, lookup, identity: links } = tierCounts();
+  const { summary, linkage, lookup, identity: links, repairs } = tierCounts();
   const { editions, counted, sensitivity, notes } = summary;
   const tiers = SHOWN_TIERS.filter((tier) => editions.by_tier[tier]);
   const finishOnly = editions.by_split_tier.finish_time_only;
@@ -183,7 +185,7 @@ export default function MethodsTiers() {
       <details className="fold is-sub methods-more"><summary><span className="fold-title">Which links count as a {possible}</span><Glyph /></summary>
         <div className="fold-body"><dl className="methods-badges">{linkRows(false)}</dl></div>
       </details></>}>
-      <p><strong>What joins a runner.</strong> A link of high or medium confidence joins its result to a runner, and the runner’s results are read together. The exception is a runner whose joined results disagree: recorded sexes that differ, recorded ages too far apart, or two results in the same edition. Every result of such a runner is shown as a {possible}, with the reason after its confidence.</p>
+      <p><strong>What joins a runner.</strong> A link of high or medium confidence joins its result to a runner, and the runner’s results are read together. The exception is a runner whose joined results disagree: recorded sexes that differ, recorded ages that do not fit one year of birth, or two results in the same edition. Every result of such a runner is shown as a {possible}, with the reason after its confidence.</p>
       <p>A confidence describes the evidence for a link. It is not a certainty: these are records linked by name, not verified people. How the links are checked is under <a href="#linking">how runners are linked</a>.</p>
       <div className="table-wrap" role="region" tabIndex={0} aria-labelledby="link-confidence-caption">
         <table className="table">
@@ -196,6 +198,7 @@ export default function MethodsTiers() {
         </table>
       </div>
       <p>{n(keyed.marathon)} marathon and {n(keyed.half)} half-marathon results join a runner. {n(possibleCount.marathon)} and {n(possibleCount.half)} are shown as a {possible}. {n(status('left_out').marathon)} and {n(status('left_out').half)} fail the release’s own row checks and are not shown; the table counts them under their link, as it counts every row of the release.</p>
+      {repairs ? <p><strong>A repair in this release.</strong> Its link file does not read {n(repairs.names_read)} recorded names in full and has no reading of {n(repairs.ages_read)} recorded ages or age groups. An earlier release’s file could read them, and those results have not changed since. Until that is corrected, Pace Notes keeps the earlier readings and, for {n(repairs.links)} results, the runner they stood under.</p> : null}
       <p>Runners whose joined results disagree, by screen: {and(failing.map((screen) => `${screen.words}, ${n(screen.persons)} runners with ${n(screen.results)} results`))}{passing.length ? `; none where ${passing.map((screen) => screen.words).join(' or ')}` : ''}.</p>
       <p>{n(linkage.runners_with_a_counted_record)} runners have a counted marathon finish, and {n(linkage.runners_with_two_or_more_counted_records)} have two or more. On links of high confidence alone, {n(linkage.high_links.runners_with_a_counted_record)} and {n(linkage.high_links.runners_with_two_or_more_counted_records)}.</p>
       <p>Find a runner holds {n(lookup.profiles)} profiles: {n(kinds.one_result)} of a single result, {n(kinds.confirmed_only)} of joined results only, {n(kinds.confirmed_and_possible)} with {inline(POSSIBLE_MATCHES)} beside joined results and {n(kinds.possible_only)} of {inline(POSSIBLE_MATCHES)} only.</p>

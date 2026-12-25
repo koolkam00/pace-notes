@@ -288,6 +288,7 @@ function verify(dataDir, { pins = true, registryPath = null } = {}) {
     eq([manifest.registry?.file, manifest.registry?.sha256], ['analysis/race-registry.json', sha(registryBytes)], 'the exact race registry');
     eq(registry.tag, release.tag, 'the race registry is the adopted release’s');
     eq([manifest.links?.file, manifest.links?.sha256], ['person-ids-v5.1-race_results_linked.parquet', release.assets?.['person-ids-v5.1-race_results_linked.parquet']], 'the link file is the pinned release asset');
+    eq(manifest.links?.repairs ?? null, JSON.parse(read('analysis/identity.json')).link_repairs ?? null, 'the link file was read through the repair the identity file was built with (analysis/link_repairs.py), or neither has one');
     // The runner keys come from the release's identity file (analysis/build_identity.py), which lives outside the repository:
     // the manifest states its digest and the digest of the builder that wrote it, and that builder must be the repository's.
     eq([manifest.identity?.file, manifest.identity?.builder], ['identity.parquet', 'analysis/build_identity.py'], 'the manifest names the identity file and its builder');
@@ -866,6 +867,29 @@ function yearsPage(html, editions) {
   return { problems, checks };
 }
 
+// ---------- 10. The built page on races against races: its table, against races.json (December 25, 2026) ----------
+const RACES_PAGE = path.join(ROOT, 'out/stories/race-to-race.html');
+function racesPage(html, races) {
+  const problems = [];
+  let checks = 0;
+  const same = (got, want, what) => { checks++; if (got !== want) problems.push(`${what}: "${got}", not "${want}"`); };
+  const text = (s) => (s ?? '').replace(/<!--[\s\S]*?-->|<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
+  const signed = (v) => { const s = Math.abs(v).toFixed(1); return `${Number(s) === 0 ? '' : v > 0 ? '+' : '−'}${s}%`; };
+  // An end that is not zero never reads as zero: the verdict beside it can rest on its side of zero.
+  const end = (v) => (Number(Math.abs(v).toFixed(1)) !== 0 || v === 0 ? signed(v) : v < 0 ? 'just below 0' : 'just above 0');
+  const NAMES = { faster: 'Faster', slower: 'Slower', about_the_same: 'About the same' };
+  const all = Object.entries(races.races).map(([label, row]) => ({ label, series: '', row }));
+  for (const [label, named] of Object.entries(races.series ?? {})) for (const [series, row] of Object.entries(named)) all.push({ label, series, row });
+  all.sort((a, b) => RACES.display(a.label).localeCompare(RACES.display(b.label), 'en') || a.series.localeCompare(b.series, 'en'));
+  const wanted = all.map(({ label, series, row: r }) => [series ? `${label} · ${series}, ${r.years[0]}–${r.years[1]}` : RACES.short(label), r.verdict ? signed(r.reading_pct) : '—',
+    `${end(r.lo_pct)} to ${end(r.hi_pct)}`, r.verdict ? NAMES[r.verdict] : 'No reading', String(r.editions), r.finishes.toLocaleString('en-US')].join('|'));
+  const table = html.slice(html.indexOf('id="rr-races"'));
+  const rows = [...table.slice(0, table.indexOf('</table>')).matchAll(/<tr>(<th scope="row"[\s\S]*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => text(c[1])).join('|'));
+  same(rows.length, wanted.length, 'the rows of the table');
+  wanted.forEach((want, i) => same(rows[i], want, `table row ${i + 1}`));
+  return { problems, checks };
+}
+
 // ---------- The self-test: the verifier must refuse each broken copy ----------
 function selfTest() {
   const base = verify(opt.data);
@@ -930,6 +954,12 @@ function selfTest() {
       if (broken === html || !yearsPage(broken, E0).problems.length) { failed++; console.error(`self-test: a wrong number in the years page (${what}) was not refused`); }
     }
   }
+  if (fs.existsSync(RACES_PAGE)) {
+    const html = fs.readFileSync(RACES_PAGE, 'utf8'), R0 = JSON.parse(fs.readFileSync(path.join(opt.data, 'races.json'), 'utf8'));
+    if (racesPage(html, R0).problems.length) { failed++; console.error('self-test: the built races page does not pass first'); }
+    const broken = html.replace(/just below 0(?=<\/td>)/, '0.0%').replace(/−(\d+\.\d)%(?= to )/, '−99.9%');
+    if (broken === html || !racesPage(broken, R0).problems.length) { failed++; console.error('self-test: a wrong interval in the races page was not refused'); }
+  }
   if (failed) { console.error(`verify-linked self-test: ${failed} of ${mutations.length} broken copies passed`); process.exit(1); }
   console.log(`verify-linked self-test: ${mutations.length} broken copies refused`);
 }
@@ -946,6 +976,11 @@ if (require.main === module) {
       checks += page.checks;
       problems.push(...page.problems.map((p) => `/stories/fast-and-slow-years: ${p}`));
     } else if (!opt.familyOnly) notes.push('no export: /stories/fast-and-slow-years is not recounted');
+    if (!opt.familyOnly && fs.existsSync(RACES_PAGE)) {
+      const page = racesPage(fs.readFileSync(RACES_PAGE, 'utf8'), JSON.parse(fs.readFileSync(path.join(opt.data, 'races.json'), 'utf8')));
+      checks += page.checks;
+      problems.push(...page.problems.map((p) => `/stories/race-to-race: ${p}`));
+    } else if (!opt.familyOnly) notes.push('no export: /stories/race-to-race is not recounted');
     if (opt.familyOnly) notes.push('family-only mode (tests): the pins of this repository were not checked');
     for (const note of notes) console.log(`verify-linked: note: ${note}`);
     if (problems.length) {

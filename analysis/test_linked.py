@@ -844,7 +844,8 @@ class Published(unittest.TestCase):
     def test_words_no_file_string_may_hold(self):
         for text in ('this is the fastest race', 'a 3:45 is equivalent to a 3:39', 'what your chance of a best is', 'the heat cost five percent',
                      'runners hit the wall', 'slower because of the heat', 'a recorded PB', 'a debut marathon', 'you will slow one percent a year',
-                     'a slowdown puts runners off', 'ranked by reading', 'from the pace-notes-marathon-half-20261113-1113 release', 'a goal time'):
+                     'a slowdown puts runners off', 'ranked by reading', 'from the pace-notes-marathon-half-20261113-1113 release',
+                     'from the pace-notes-marathon-half-20261223-1812 release', 'a goal time'):
             self.assertTrue(lc.word_problems(text) or lc.RELEASE_LABEL.search(text), text)
             self.bad({'rule': text})
         self.ok({'rule': 'records linked by name; a first recorded marathon is the first in these records'})

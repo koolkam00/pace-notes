@@ -254,6 +254,18 @@ RULES_MASTER_20261103B = [
 RELEASE_20261113_1113 = 'pace-notes-marathon-half-20261113-1113'
 POLICY_FILE_20261113_1113 = Path(__file__).with_name('edition-policy-20261113-1113.json')
 POLICY_FILE_SHA256_20261113_1113 = 'fe5707e1e436ef894726e7fd6bcb6f1482762f360539af001f9721a971f475a2'
+# Reviewed December 25, 2026 for pace-notes-marathon-half-20261223-1812 (evidence in docs/evidence/2026-12-25/
+# release-20261223-1812/): the rule, its thresholds and its 44 reviewed exceptions are the November release's, unchanged.
+# The release adds 173 marathon editions and removes none, and changes no record of the others, so every decision above
+# stands with the same reason. One exception is added, for one of the new editions: Dallas 2012, whose 327 results are one
+# division of the field (selected_field; by the rule alone it would read as unverified). The 201 counted editions are the
+# same: the only new editions that are verified and have
+# split times (The Woodlands 2018 and 2019) have checkpoints at 10 and 30 km alone, so no finish has a complete grid
+# (screen a). Three unverified December editions with full grids (Valencia, Philadelphia and Sacramento 2026) keep an
+# own-record view, which makes 35.
+RELEASE_20261223_1812 = 'pace-notes-marathon-half-20261223-1812'
+POLICY_FILE_20261223_1812 = Path(__file__).with_name('edition-policy-20261223-1812.json')
+POLICY_FILE_SHA256_20261223_1812 = '7884b4d0e57a680a84fc11f5d3ba4db029e2048738668db193324743dbe065ab'
 
 
 def frozen_policy(path, sha256, tag):
@@ -271,12 +283,16 @@ def frozen_policy(path, sha256, tag):
 
 
 RULES_20261113_1113, OWN_RECORD_20261113_1113 = frozen_policy(POLICY_FILE_20261113_1113, POLICY_FILE_SHA256_20261113_1113, RELEASE_20261113_1113)
+RULES_20261223_1812, OWN_RECORD_20261223_1812 = frozen_policy(POLICY_FILE_20261223_1812, POLICY_FILE_SHA256_20261223_1812, RELEASE_20261223_1812)
 REVIEWED_POLICIES = {RELEASE: RULES, LATEST_RELEASE: LATEST_RULES, RELEASE_1652: RULES_1652, RELEASE_1050: RULES_1050,
-                     RELEASE_MASTER_20261103B: RULES_MASTER_20261103B, RELEASE_20261113_1113: RULES_20261113_1113}
+                     RELEASE_MASTER_20261103B: RULES_MASTER_20261103B, RELEASE_20261113_1113: RULES_20261113_1113,
+                     RELEASE_20261223_1812: RULES_20261223_1812}
+# The frozen policy file of each release that has one: linked_universe reads the adopted release's.
+POLICY_FILES = {RELEASE_20261113_1113: POLICY_FILE_20261113_1113, RELEASE_20261223_1812: POLICY_FILE_20261223_1812}
 # Releases whose policy says, for each edition it leaves out, whether a record of it keeps an own-record view (R4).
-OWN_RECORD = {RELEASE_20261113_1113: OWN_RECORD_20261113_1113}
+OWN_RECORD = {RELEASE_20261113_1113: OWN_RECORD_20261113_1113, RELEASE_20261223_1812: OWN_RECORD_20261223_1812}
 # Releases whose outputs carry the policy's digest and counts while the list is one published file (R8).
-LISTED_IN_ONE_FILE = {RELEASE_20261113_1113}
+LISTED_IN_ONE_FILE = {RELEASE_20261113_1113, RELEASE_20261223_1812}
 EDITIONS_FILE = 'edition-policy.json'   # under public/data
 EDITION_COLUMNS = ['city', 'year', 'category', 'reason', 'own_record', 'raw_records', 'deduplicated_records', 'timing_eligible_excluded']
 METHOD = ('Apply the reviewed source-quality edition exclusions for this exact export after the timing checks. '

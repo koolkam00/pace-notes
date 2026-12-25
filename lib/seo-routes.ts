@@ -157,6 +157,11 @@ export const CONTENT_DATES: Readonly<Record<string, string>> = {
   // December 25 (the merge day set for the analytics work, #111): found by diffing the two builds' visible text against
   // main's (5654404a), not from memory. Eight sitemap pages change: the home page and the six lists end with "Did you
   // find what you came for?", and /privacy says what is counted now. If the merge slips past this day, move these dates.
+  // December 25, later (the merge day set for the results of December 23, 2026): found by diffing the two builds' visible
+  // text and reading each page's date in the live sitemap, not from memory. The pages on the marathon analyses take their
+  // rebuilt data's date. The ones below that changed would not move, because the half data carries the release's own day
+  // and the linked records no day here: /half, /half/races, the half story and the four stories of Over the years; and
+  // six results pages (RESULTS_PAGES_REWRITTEN below). If the merge slips past this day, move these dates.
   '/': '2026-12-25',
   '/research': '2026-12-25',
   '/about': '2026-10-30',
@@ -177,11 +182,11 @@ export const CONTENT_DATES: Readonly<Record<string, string>> = {
   '/stories/courses': '2026-10-19',
   '/stories/who-holds-pace': '2026-11-05',
   '/stories/race-morning': '2026-10-19',
-  '/half': '2026-11-05',
-  '/stories/half-to-full': '2026-11-05',
+  '/half': '2026-12-25',
+  '/stories/half-to-full': '2026-12-25',
   // The chapter Over the years (the linked-records family) and the half race list: new with the combined release.
-  '/stories/fast-and-slow-years': '2026-11-20', '/stories/race-to-race': '2026-11-20', '/stories/recorded-bests': '2026-11-20', '/stories/getting-older': '2026-11-20',
-  '/half/races': '2026-11-20',
+  '/stories/fast-and-slow-years': '2026-12-25', '/stories/race-to-race': '2026-12-25', '/stories/recorded-bests': '2026-12-25', '/stories/getting-older': '2026-12-25',
+  '/half/races': '2026-12-25',
 };
 
 /**
@@ -200,6 +205,14 @@ export type SitemapEntry = { path: string; lastmod?: string };
 export const COURSE_PAGES_WRITTEN = '2026-10-19';
 /** The results pages (/courses/<slug> of a race with finish times only) were first written on this date. */
 export const RESULTS_PAGES_WRITTEN = '2026-11-20';
+/**
+ * The results pages written or changed after that, by slug, with the day the change merged: December 25, 2026 (the results
+ * of December 23): Irving's page is new; Columbus, Philadelphia, The Woodlands and Twin Cities gained editions; Québec's
+ * page takes in the years its race was held as Lévis-Québec, whose own page forwards there (found by diffing the built text).
+ */
+export const RESULTS_PAGES_REWRITTEN: Readonly<Record<string, string>> = {
+  columbus: '2026-12-25', irving: '2026-12-25', philadelphia: '2026-12-25', quebec: '2026-12-25', 'the-woodlands': '2026-12-25', 'twin-cities': '2026-12-25',
+};
 
 /**
  * New content pages register in their own module under lib/seo-pages/ (pace, qualifying, finish-times), collected here.
@@ -331,7 +344,7 @@ export function allSourceDates(): string[] {
   const sources: DataSource[] = ['insights', 'study', 'weather', 'personalized', 'fastStart', 'allFinisher', 'qualifying', 'charts', ...(halfManifest() ? ['half' as const] : [])];
   const extras = EXTRA_SITEMAP_PAGES.map(page => typeof page.lastmod === 'function' ? page.lastmod() : page.lastmod);
   const coursePack = extensionForQuestion('s3_course_breaks');
-  return [...new Set([...sources.map(dataDate), coursePack ? day(coursePack.asOf) : undefined, ...Object.values(CONTENT_DATES), REDESIGN_MERGED, COURSE_PAGES_WRITTEN, RESULTS_PAGES_WRITTEN, ...(halfManifest() ? [HALF_TEXT_WRITTEN, ...Object.values(HALF_TEXT_REWRITTEN)] : []), ...extras].filter((date): date is string => !!date))].sort();
+  return [...new Set([...sources.map(dataDate), coursePack ? day(coursePack.asOf) : undefined, ...Object.values(CONTENT_DATES), REDESIGN_MERGED, COURSE_PAGES_WRITTEN, RESULTS_PAGES_WRITTEN, ...Object.values(RESULTS_PAGES_REWRITTEN), ...(halfManifest() ? [HALF_TEXT_WRITTEN, ...Object.values(HALF_TEXT_REWRITTEN)] : []), ...extras].filter((date): date is string => !!date))].sort();
 }
 
 // ---------- Sitemap ----------
@@ -379,8 +392,8 @@ export function sitemapEntries(): SitemapEntry[] {
     const lastmod = latest(at('insights'), coursePack ? day(coursePack.asOf) : undefined, COURSE_PAGES_WRITTEN);
     entries.push({ path: `/courses/${slugifyCity(city)}`, ...(lastmod ? { lastmod } : {}) });
   }
-  // The results pages (the race directory's pages.json, page type `results`; November 19, 2026), written on that day.
-  for (const race of racePages().filter((p) => p.page === 'results')) entries.push({ path: `/courses/${race.slug}`, lastmod: RESULTS_PAGES_WRITTEN });
+  // The results pages (the race directory's pages.json, page type `results`; November 19, 2026), written on that day or since.
+  for (const race of racePages().filter((p) => p.page === 'results')) entries.push({ path: `/courses/${race.slug}`, lastmod: latest(RESULTS_PAGES_WRITTEN, own(RESULTS_PAGES_REWRITTEN, race.slug)) });
 
   // The Top 100 charts: a section of its own, off the chapter chain (its one way in is a line on /research).
   add('/charts', 'content', 'charts');

@@ -28,7 +28,7 @@ The opening views reused the previously verified all-finisher fast-start output 
 
 [build_all_finisher_context.py](../analysis/build_all_finisher_context.py) reads the cohort's counted records (`cohort.load`, which checks each edition file against the cohort manifest) and every runner-context file, which is keyed by the cohort manifest's edition index; a counted edition without a context file has no weather or terrain. It checks the context files' sizes and SHA-256 checksums, record-ID uniqueness, the cohort and source policy, the cohort manifest's digest in both its own output and the context manifest (`cohort_manifest_sha256`), and the calculation hashes. `scripts/verify-all-finisher-context.cjs` recounts every group from the cohort with `scripts/lib/cohort.cjs`. A matching release tag alone is insufficient. Rebuilding the cohort or the context requires rebuilding the output.
 
-The source since pull request #101 is `pace-notes-marathon-half-20261113-1113` (built November 19, 2026): **7,820,442 raw records** and **4,124,026 eligible finishes** across **201 counted editions**; the context's weather covers 189 of them (3,955,561 finishes) and its terrain 178 (3,788,391 finishes).
+The source is `pace-notes-marathon-half-20261223-1812` (built December 25, 2026): **8,200,507 raw records** and **4,124,026 eligible finishes** across **201 counted editions**, the same counted finishes as under `pace-notes-marathon-half-20261113-1113`; the context's weather covers 189 of them (3,955,561 finishes) and its terrain 178 (3,788,391 finishes).
 
 Exact filters are course, recorded age band, recorded gender and the same race's early pace. Unknown age or gender remains in All; neither is imputed. There is no eventual-finish, target-time or earlier-result selection in the new calculation. No sparse result is silently replaced with another course or a broader demographic group.
 
@@ -86,6 +86,8 @@ Historical route validity remains unknown. A current supplied profile does not e
 Opening pace bands retain the [all-finisher fast-start definitions](FAST_START_ANALYSIS.md): first 5 km versus 5–20 km, with six fixed bands from more than 10% faster to more than 5% slower. The opening and later outcomes share a baseline; a quick first section is not proof of excessive effort. A runner who holds an ambitious pace through 20 km and then fades can remain in the steady-opening group.
 
 ## Measured output for the adopted source
+
+**`pace-notes-marathon-half-20261223-1812` (December 25, 2026).** Built on the marathon cohort (manifest `ad4bba68…`) and the runner context bound to it (`9b511315…`). `public/data/all-finisher-context/evidence.json` (`as_of` 2026-12-25T20:29:13Z) is 14,432,001 bytes, SHA-256 `c0081e3d7a4005e47dc0d8fe3de08795b862f278a9f888375f154a513d3d6bf8`, with the same 1,520 filter rows, 23,141 supported groups and figures as the build below (only the cohort's edition numbers moved, compared value by value); `verify-all-finisher-context` recounted every group from the cohort.
 
 **`pace-notes-marathon-half-20261113-1113` (November 19, 2026, pull request #101).** Built on the marathon cohort (manifest `a812fa41…`) and the runner context bound to it (`69839b08…`). `public/data/all-finisher-context/evidence.json` (`as_of` 2026-11-19T16:42:42Z) is 14,431,916 bytes, SHA-256 `667550fdacd95214914b5904a64a81c9fbe56ed9f38af8226c6a131afa77952d`, with 1,520 filter rows and 23,141 supported groups (8,872 sparse groups omitted); `verify-all-finisher-context` recounted every group from the cohort.
 

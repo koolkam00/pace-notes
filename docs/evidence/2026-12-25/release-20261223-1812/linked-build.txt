@@ -1,0 +1,121 @@
+Linked records (public/data/linked): the kept build, its second build, an independent recount and the files' digests.
+Release pace-notes-marathon-half-20261223-1812, its person links read through link-repairs-20261223-1812.parquet; machine: 4 CPUs, 16 GB; every time is UTC, December 25, 2026.
+Contract: docs/LINKED_RECORDS.md. The rules, floors and reviewed lists are those of the November build.
+
+== 1. The kept build (analysis/build_linked.py, 400 bootstrap draws), into a folder of its own, compared, then published ==
+linked: inputs match their pins (2 s)
+linked: 5,272,837 kept results read
+linked: universe F 855 editions, 4,405,771 kept results (52 s)
+linked: main fit 2,094,230 pairs, 643,872 linked runners, 518 editions
+linked: verified fit 1,522,116 pairs, 483 editions
+linked: high fit 1,306,742 pairs, 436 editions
+linked: wider fit 2,701,105 pairs, 1077 editions
+linked: readings done (200 s)
+linked: histories done (213 s)
+{"files": {"editions.json": 93914, "races.json": 33522, "checks.json": 62408, "bests.json": 19134, "age.json": 6410, "return.json": 2180, "recorded_again.json": 25431}, "seconds": 213, "peak_rss_mb": 4062}
+exit 0
+
+== 2. The second build, into a scratch folder, and the byte comparison with the published files ==
+linked: inputs match their pins (2 s)
+linked: 5,272,837 kept results read
+linked: universe F 855 editions, 4,405,771 kept results (56 s)
+linked: main fit 2,094,230 pairs, 643,872 linked runners, 518 editions
+linked: verified fit 1,522,116 pairs, 483 editions
+linked: high fit 1,306,742 pairs, 436 editions
+linked: wider fit 2,701,105 pairs, 1077 editions
+linked: readings done (208 s)
+linked: histories done (221 s)
+{"files": {"editions.json": 93914, "races.json": 33522, "checks.json": 62408, "bests.json": 19134, "age.json": 6410, "return.json": 2180, "recorded_again.json": 25431}, "seconds": 221, "peak_rss_mb": 4069}
+start 2026-12-25T20:40:15Z
+second linked build exit 0, 2026-12-25T20:43:56Z
+same bytes: age.json
+same bytes: bests.json
+same bytes: checks.json
+same bytes: editions.json
+same bytes: manifest.json
+same bytes: races.json
+same bytes: recorded_again.json
+same bytes: return.json
+
+== 3. The counts that moved, November's published files -> these ==
+  age.pairs: 553565 -> 552212
+  age.pairs_from_the_third_recorded_marathon: 131857 -> 131337
+  age.people_with_an_exact_birth_year: 1210020 -> 1209533
+  bests.people_with_two_or_more: 691281 -> 689656
+  bests.recorded_bests: 522401 -> 521165
+  bests.results_with_an_earlier_recorded_marathon: 1243901 -> 1240664
+  editions.by_tier.stamped_weaker_source: 254 -> 258
+  editions.by_verdict.slow: 75 -> 79
+  editions.by_verdict.usual: 69 -> 68
+  editions.editions: 443 -> 447
+  editions.no_verdict: 215 -> 216
+  editions.races: 60 -> 59
+  fit.editions_fitted: 513 -> 518
+  fit.fitted_by_tier.stamped: 181 -> 180
+  fit.fitted_by_tier.stamped_weaker_source: 301 -> 307
+  fit.fitted_by_timing.chip: 291 -> 290
+  fit.fitted_by_timing.chip_fallback: 162 -> 165
+  fit.fitted_by_timing.not_stated: 50 -> 53
+  fit.not_fitted.under_connected_floor: 318 -> 323
+  fit.pairs: 2097637 -> 2094230
+  fit.people: 645254 -> 643872
+  fit.races_fitted: 101 -> 100
+  fit.same_year_pairs: 212233 -> 212157
+  races.by_verdict.faster: 17 -> 19
+  races.no_verdict: 21 -> 18
+  races.races: 53 -> 52
+  recorded_again.finishes: 1625164 -> 1620973
+  recorded_again.recorded_again: 528639 -> 527383
+  return.cells: 2719 -> 2716
+  return.finishes_with_slowdown: 506860 -> 505307
+  universe.F.editions: 845 -> 855
+  universe.F.editions_by_split_tier.finish_time_only: 486 -> 494
+  universe.F.editions_by_split_tier.splits: 359 -> 361
+  universe.F.editions_by_tier.stamped_weaker_source: 616 -> 626
+  universe.F.editions_by_timing.chip_fallback: 370 -> 375
+  universe.F.editions_by_timing.not_stated: 80 -> 85
+  universe.F.kept_results: 4414672 -> 4405771
+  universe.F.people: 2582515 -> 2577065
+  universe.F.people_with_two_or_more: 825387 -> 823606
+  universe.F.races: 200 -> 197
+  universe.complete.kept_results: 3063474 -> 2983683
+  universe.complete.people: 2036737 -> 1996630
+  universe.editions_with_rows: 2688 -> 2861
+  universe.high.kept_results: 2671553 -> 2660010
+  universe.high.people: 1514566 -> 1507588
+  universe.keyed_records: 6004382 -> 6260026
+  universe.keyed_records_before_the_screens: 6180360 -> 6437936
+  universe.keys_before_the_screens: 3349683 -> 3463217
+  universe.linked_results_outside_the_finish_range.over_twelve_hours: 134 -> 133
+  universe.linked_runners: 3322175 -> 3435641
+  universe.verified.editions: 810 -> 820
+  universe.verified.editions_by_tier.stamped_weaker_source: 616 -> 626
+  universe.verified.kept_results: 3712355 -> 3704687
+  universe.verified.people: 2256530 -> 2251278
+  universe.verified.people_with_two_or_more: 692518 -> 691133
+  universe.verified.races: 198 -> 195
+  universe.wider.editions: 2067 -> 2163
+  universe.wider.editions_by_tier.stamped_weaker_source: 616 -> 626
+  universe.wider.editions_by_tier.unverified: 1222 -> 1308
+  universe.wider.kept_results: 5066427 -> 5272837
+  universe.wider.people: 2912147 -> 3013568
+  universe.wider.people_with_two_or_more: 953479 -> 991327
+  universe.wider.races: 700 -> 589
+
+== 4. sha256 of the published files ==
+8e6325ffdc85dfdbb3b1d42b2ac09d2f177e6e20c5c2fb17199b4cd3c3bdfdc9  age.json
+7b8e14feea308b11e89f0f41b3a276065d6f7504f810695a2c099af8ea534ca1  bests.json
+8760ee371f9b77fdbcf82ca2da06cd9497203ab992a024ecb8f17d847a6739c3  checks.json
+f0264805a4d6a62a403c574954df7caccc1e2a0d46a2d4a85611065e11cf6f3b  editions.json
+ea743a8464930282b52184dc16b8d1d37a999a46550b2d441196120be1428c31  manifest.json
+edebbfb9018248b382f98c8c77a90d51bc9ed3cc547eb952f252d1ca43f89f80  races.json
+9c6aa5473c0ffca7783454634c1467f4dbfb7bfc9186cf9fe1604237936f5772  recorded_again.json
+3b81c2aa5abec41579ef707f39bc9efbcf52afaabb14614ce11d949068ad8fa5  return.json
+
+== 5. the checks on these files (2026-12-25) ==
+node scripts/verify-linked.cjs (with the built site): 73,053 checks passed in 2.6 s
+node scripts/verify-linked.cjs --self-test: 26 broken copies refused
+python3 -m unittest discover -s analysis -p 'test_linked*.py': Ran 79 tests, OK
+python3 -I linked-recount.py <adapted FULL> <links> <identity> public/data/linked, 2026-12-25T20:44:08Z:
+{"linked_runners": 3435641, "keys_passing_the_screens_on_marathon_rows_alone": 3436313, "kept_results": 4405771, "people": 2577065, "bests": {"2": [689656, 371974], "3": [279180, 98220], "4": [127988, 31957], "5": [63011, 11251], "6": [32864, 4511], "7": [18090, 1786], "8": [10693, 758], "9": [6693, 348], "10": [4350, 168], "11": [2854, 91], "12": [1885, 49], "13": [1221, 22], "14": [832, 14], "15": [557, 7], "16": [358, 5], "17": [246, 2], "18": [135, 1], "19": [40, 1], "20": [11, 0]}, "steps": {"1": [458924, 261420, -1.315], "2": [200804, 100180, 0.016], "3": [95361, 44842, 0.534], "4": [48458, 21355, 1.035], "5": [26351, 11643, 0.983], "6": [14853, 6328, 1.21], "7": [9069, 3745, 1.393], "8": [5901, 2408, 1.395], "9": [3922, 1613, 1.463], "10": [2539, 990, 1.635], "11": [1688, 664, 1.848], "12": [1105, 450, 1.31], "13": [773, 294, 2.321], "14": [507, 195, 1.75], "15": [338, 128, 1.874], "16": [244, 84, 2.349], "17": [129, 43, 3.155], "18": [36, 16, 0.792], "19": [11, 2, 6.266]}, "people_with_an_exact_birth_year": 1209533, "age_pairs": 552212, "age_bands": {"18": [952, -1.123], "25": [6660, -0.218], "30": [12176, 0.046], "35": [17228, 0.251], "40": [22447, 0.567], "45": [23776, 0.792], "50": [20000, 0.993], "55": [14066, 1.282], "60": [8215, 1.385], "65": [3911, 1.826], "70": [1906, 2.545]}, "pairs_at_most_two_years_apart": 2122016}
+linked-recount: 50 published groups compared, 0 differ

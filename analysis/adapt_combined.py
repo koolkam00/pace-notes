@@ -68,6 +68,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 import duckdb  # noqa: E402
 
 import adapt_master  # noqa: E402
+import link_repairs  # noqa: E402
 import race_registry  # noqa: E402
 from adapt_master import (AdaptError, FIELDS, OVERLAY_SCHEMAS, RACE_RECORDS, SECONDS, copy_parquet, encode_json, fail,  # noqa: E402
                           file_sha256, is_digest, literal, parse_sums, place, rows, scalar)
@@ -75,14 +76,16 @@ from adapt_master import (AdaptError, FIELDS, OVERLAY_SCHEMAS, RACE_RECORDS, SEC
 # 2 (2026-11-14): registry labels in `city`, release_keys.parquet, the edition-wide exception of the row rule.
 # 3 (2026-11-14): HALF_ROW_RULE and its counts, race dates from a cited external source, the label check by tier, the
 # reviewed row exceptions (lead ruling D33).
-ADAPTER_VERSION = 3
+# 4 (2026-12-25): the features read the person links through the release's reviewed repair (analysis/link_repairs.py).
+ADAPTER_VERSION = 4
 COMBINED_TAG = re.compile(r'pace-notes-marathon-half-[0-9]{8}-[0-9]{4}')
 LAYOUT = 'combined'
 PIN_PATH = Path(__file__).with_name('release.json')
 RACE_DATES_PATH = Path(__file__).with_name('reviewed-race-dates.json')
 ROW_EXCEPTIONS_PATH = Path(__file__).with_name('reviewed-row-exceptions.json')
 # The frozen counted-editions policy of a release (built after a first adaptation): a reviewed row exception needs it.
-EDITION_POLICY_PATHS = {'pace-notes-marathon-half-20261113-1113': Path(__file__).with_name('edition-policy-20261113-1113.json')}
+EDITION_POLICY_PATHS = {'pace-notes-marathon-half-20261113-1113': Path(__file__).with_name('edition-policy-20261113-1113.json'),
+                        'pace-notes-marathon-half-20261223-1812': Path(__file__).with_name('edition-policy-20261223-1812.json')}
 SOURCE_DIR, CORE_DIR, BASELINE_DIR = 'release-assets', 'release-assets/core', 'baseline'
 LABEL = 'Adapter output (analysis/adapt_combined.py), not a producer document.'
 
@@ -183,6 +186,8 @@ ROW_RULE = {
         'reviewed_exceptions': {'qa_row_flags': ['finish_faster_than_world_record'], 'edition': 'counted by the frozen edition policy'},
     },
 }
+# 2026-12-25: the rule is the same for the December release, word for word (no new flag on a marathon row).
+ROW_RULE['pace-notes-marathon-half-20261223-1812'] = ROW_RULE['pace-notes-marathon-half-20261113-1113']
 # The half rows that take no part in the identity rule (lead ruling D28 of the adoption plan, 2026-11-14; frozen before
 # the final identity file was built). The adapter writes no half row: analysis/build_identity.py evaluates one identity
 # rule over both distances, and a half row (any `source_db`) that this rule leaves out gets no runner key and takes no
@@ -202,6 +207,8 @@ HALF_ROW_RULE = {
         'kept_when_edition_wide': ['finish_equals_earlier_split', 'sportstats_nonfinish_status'],
     },
 }
+# 2026-12-25: the same rule for the December release (no new flag on a half row).
+HALF_ROW_RULE['pace-notes-marathon-half-20261223-1812'] = HALF_ROW_RULE['pace-notes-marathon-half-20261113-1113']
 # The identity rule (lead decision D4, 2026-11-14; frozen before any outcome was computed). A record's cross-race key
 # (`runner_id` and `match_key` in features.parquet) is its v5.1 `person_id` when the link's confidence is one of
 # `keyed_confidences`. A link of a `possible_confidences` tier keeps its `person_id`, `link_confidence` and
@@ -216,6 +223,11 @@ IDENTITY = {
                                  'low_carryover'],
     },
 }
+# 2026-12-25: the same rule for the December release. Its links are a new build of the same method (person-ids v5.1) with
+# the same eleven confidences; 98.8% of the results both releases hold keep the November id, or the lack of one. That
+# build no longer reads some recorded names and ages: the adapter, the identity builder and every other reader of the link
+# file take those results through the reviewed repair of analysis/link_repairs.py.
+IDENTITY['pace-notes-marathon-half-20261223-1812'] = IDENTITY['pace-notes-marathon-half-20261113-1113']
 # What the producer's documents state in prose only (the machine-readable counts are read from the release
 # MANIFEST.json at run time). Each is recounted; the documents themselves are pinned by digest.
 CLAIMS = {
@@ -244,8 +256,42 @@ CLAIMS = {
                                 'same_race_collision': 6, 'inconsistent_age_text': 1},
             'sex_source': {'none': 403232, 'published': 15104725, 'category': 207931}},
     },
+    'pace-notes-marathon-half-20261223-1812': {
+        # This release's CHANGE-REPORT.md compares it with pace-notes-marathon-half-20261130-0925, not with the baseline.
+        # The marathon delta against the baseline is therefore carried from three producer reports: section B of
+        # 20261113-1113 (above), then the marathon sections A of 20261130-0925 (309,574 rows added, none removed or
+        # changed) and of this release (70,501 added, none removed). It also lists 2,725,235 rows as changed: their empty
+        # `age_or_group` took the age or age group the row already states. They are all rows added since the baseline, so
+        # the comparison with the baseline counts none of them (measured: no shared row differs in that column).
+        'change_report_vs_baseline': {
+            'source': ('CHANGE-REPORT.md section B of pace-notes-marathon-half-20261113-1113 (marathon versus private-export-20261021-1050) and the '
+                       'marathon sections A of the CHANGE-REPORT.md of pace-notes-marathon-half-20261130-0925 and of this release, added up'),
+            'removed': 2158, 'added': 2497076 + 309574 + 70501, 'changed': 16013, 'unchanged': 5309333,
+            'removed_by_edition': {'Honolulu 2021': 111, 'Honolulu 2022': 433, 'Honolulu 2023': 434, 'Honolulu 2024': 437,
+                                   'Honolulu 2025': 743},
+            'changed_by_edition': {'Amsterdam 2023': 16013}},
+        'readme': {'mixed_lists': 17, 'mixed_lists_with_half_rows': 8, 'stamp_tolerance_pct': 0.5},
+        'data_card': {'lemignano_2012_rows': 631, 'kilkenny_2025_rows_ge_24h': 114},
+        # person-ids-v5.1-README.md and person-ids-v5.1-checks.txt of this release (read 2026-12-25).
+        'person_links': {
+            'rows': 16122386, 'linked': 15403487, 'persons': 7582675, 'persons_2plus_series': 1990764,
+            'persons_half_and_marathon': 994162,
+            'confidence_rows': {'medium': 5728010, 'high': 5689291, 'low_noage': 2035898, 'low': 1419787, 'unlinked': 718899,
+                                'medium_variant': 310675, 'low_noage_series': 79305, 'low_nosex': 70963,
+                                'low_city_pace': 32559, 'high_elite': 19989, 'low_carryover': 17010},
+            # `no_name` was 4,409 in November: 25,481 of these results have a name, which this build reads as empty
+            # (analysis/link_repairs.py). The claim is the producer's count of its own file, which is why it is kept.
+            'unlinked_reason': {'no_published_sex': 327225, 'noage_no_compatible': 304008, 'no_name': 29914,
+                                'noage_ambiguous': 26398, 'placeholder_name': 19063, 'single_token_wide_interval': 7960,
+                                'common_name_wide_interval': 2295, 'post51_same_race_collision': 1230,
+                                'excluded_by_record_flag': 436, 'nosex_same_race_collision': 310,
+                                'post_comb_same_event_collision': 36, 'noage_same_race_collision': 17,
+                                'same_race_collision': 6, 'inconsistent_age_text': 1},
+            'sex_source': {'none': 404182, 'published': 15510264, 'category': 207940}},
+    },
 }
-# What a review of each combined release accepted (docs/evidence/2026-11-14/release-20261113-1113). Anything else fails.
+# What a review of each combined release accepted (docs/evidence/2026-11-14/release-20261113-1113 and
+# docs/evidence/2026-12-25/release-20261223-1812). Anything else fails.
 # - baseline_equal: members whose marathon values must equal the baseline's; its bytes are then kept.
 # - left_out: the rows the ROW_RULE removes (distinct rows; a row can carry two of the flags).
 # - edition_wide_kept: the editions whose every row carries a `kept_when_edition_wide` flag, by flag, with their rows.
@@ -277,6 +323,30 @@ REVIEWED = {
         # EDITION-TIERS.csv does not list and lacks 13 that it does (the 8 half lists taken from marathon lists among
         # them). The marathon tier fields agree on all 2,901 editions, which is what this adapter writes; the half pages
         # must read their tiers from EDITION-TIERS.csv or EDITIONS.json.
+        'known_mismatches': [
+            ['editions_marathon', 'EDITION-TIERS.csv against edition_meta.parquet: official count and completeness status'],
+            ['editions_half', 'EDITION-TIERS.csv against edition_meta.parquet: the same editions, tier, badge, weaker-source label, split tier and release note'],
+            ['editions_half', 'EDITION-TIERS.csv against edition_meta.parquet: official count and completeness status'],
+        ],
+    },
+    'pace-notes-marathon-half-20261223-1812': {
+        'baseline_equal': ['race_conditions', 'course_profiles', 'course_segments'],
+        # Read on 2026-12-25 (recounted from the release files by a second script before the adapter ran): 2,441 rows carry a
+        # flag of the rule; the same 448 rows of the same four small editions stay, and the same three rows of London 2026 are
+        # written by reviewed exception, so 1,990 rows are left out and 8,200,507 written. The ten more than in November are in
+        # six editions added since: Lubbock Mayor's 2019 (4), Irving 2015 (2), and one each in Austin 2009, Cowtown 2009 and
+        # 2011, and Omaha 2012.
+        'left_out': 1990, 'written_rows': 8200507,
+        'row_exceptions': [[782236, 'London 2026', 'finish_faster_than_world_record', '1:59:30'],
+                           [782238, 'London 2026', 'finish_faster_than_world_record', '1:59:41'],
+                           [782242, 'London 2026', 'finish_faster_than_world_record', '2:00:28']],
+        'half_left_out': 951, 'half_edition_wide_kept': {},
+        'edition_wide_kept': {
+            'pending_review_flags.sportstats_nonfinish_status': {
+                'King George Island, TBD: Antarctica Marathon & Half Marathon - Voyage 2 2019': 116},
+            'qa_row_flags.finish_equals_earlier_split': {
+                'Ottawa, ON: Ottawa Fall Colours Run 2010': 105, 'TBD, TBD: Run Barbados Festival 2002': 95,
+                'TBD, TBD: Run Barbados Festival 2003': 132}},
         'known_mismatches': [
             ['editions_marathon', 'EDITION-TIERS.csv against edition_meta.parquet: official count and completeness status'],
             ['editions_half', 'EDITION-TIERS.csv against edition_meta.parquet: the same editions, tier, badge, weaker-source label, split tier and release note'],
@@ -454,13 +524,16 @@ def csv_table(db, name, path):
       quote='"', escape='"', max_line_size=10000000, strict_mode=false, nullstr='')""")
 
 
-def open_sources(db, core, assets):
-    """Views over the verified release files (both distances), and the per-edition counts every later check reads."""
+def open_sources(db, pin, core, assets):
+    """Views over the verified release files (both distances), and the per-edition counts every later check reads. `lk` is
+    the release's own person-link file, which the producer's counts are recounted on; `lkr` is the same rows as the
+    pipeline reads them, with the release's reviewed repair where it has one (analysis/link_repairs.py)."""
     for view, name in (('rr', 'race_records'), ('em', 'edition_meta'), ('qa', 'qa_row_flags'), ('rf', 'record_flags'),
                        ('pend', 'pending_review_flags'), ('rx', 'RELEASE-ROW-EXCLUSIONS'), ('src', 'sources'),
                        ('wx', 'race_conditions'), ('cp', 'course_profiles'), ('cs', 'course_segments')):
         db.execute(f"CREATE OR REPLACE VIEW {view} AS SELECT * FROM read_parquet({literal(core / (name + '.parquet'))})")
     db.execute(f"CREATE OR REPLACE VIEW lk AS SELECT * FROM read_parquet({literal(assets[LINKS])})")
+    db.execute(f"CREATE OR REPLACE VIEW lkr AS SELECT * FROM {link_repairs.relation(assets[LINKS], pin['assets'][LINKS])}")
     db.execute(f"CREATE OR REPLACE VIEW pp AS SELECT * FROM read_parquet({literal(assets[PERSONS])})")
     csv_table(db, 'tiers_csv', core / 'EDITION-TIERS.csv')
     csv_table(db, 'excl_csv', core / 'RELEASE-EXCLUSIONS.csv')
@@ -481,7 +554,7 @@ def reconcile(db, pin, core, assets, baseline):
     manifest = json.loads((core / 'MANIFEST.json').read_text())
     if manifest.get('tag') != tag or manifest.get('row_key') != ['source_db', 'id']:
         fail('the CORE MANIFEST.json is not for the pinned tag, or names another row key')
-    open_sources(db, core, assets)
+    open_sources(db, pin, core, assets)
 
     step('manifest: files')
     for name, entry in sorted(manifest['files'].items()):
@@ -786,7 +859,8 @@ def reconcile(db, pin, core, assets, baseline):
       count(*) FILTER(WHERE r.id IS NOT NULL AND b.id IS NOT NULL AND ({differ})) AS changed,
       count(*) FILTER(WHERE r.id IS NOT NULL AND b.id IS NOT NULL AND NOT ({differ})) AS unchanged
       FROM (SELECT * FROM rr WHERE distance='marathon') r FULL JOIN base_rr b ON r.id=b.id GROUP BY ALL""")
-    stated, source = claims['change_report_vs_baseline'], f"CHANGE-REPORT.md section B (marathon versus {pin['baseline']['tag']})"
+    stated = claims['change_report_vs_baseline']
+    source = stated.get('source', f"CHANGE-REPORT.md section B (marathon versus {pin['baseline']['tag']})")
     totals = rows(db, 'SELECT sum(removed)::BIGINT AS removed, sum(added)::BIGINT AS added, sum(changed)::BIGINT AS changed, sum(unchanged)::BIGINT AS unchanged FROM base_delta')[0]
     checks.add('baseline_delta', 'ids removed, added, changed in place and unchanged', source, {k: stated[k] for k in totals}, totals)
     checks.add('baseline_delta', 'removed ids by edition', source, dict(sorted(stated['removed_by_edition'].items())),
@@ -1169,10 +1243,10 @@ def write_members(db, pin, core, baseline, root, checks):
         written[name] = 'the release’s marathon rows of the written records, under their labels'
     step('features')
     # features.parquet: the identity subset the builders read (FULL; computed for both bundles so their documents agree).
-    confidences = rows(db, "SELECT confidence AS c, count(*) AS n, count(person_id) AS with_person FROM lk WHERE distance='marathon' GROUP BY 1")
+    confidences = rows(db, "SELECT confidence AS c, count(*) AS n, count(person_id) AS with_person FROM lkr WHERE distance='marathon' GROUP BY 1")
     allowed = set(identity['keyed_confidences']) | set(identity['possible_confidences']) | {None}
     surprise = [x for x in confidences if x['c'] not in allowed or (x['c'] is None) != (x['with_person'] == 0) or (x['c'] is not None and x['with_person'] != x['n'])]
-    if surprise or scalar(db, f"SELECT count(*) FROM lk WHERE distance='marathon' AND person_id IS NOT NULL AND NOT starts_with(person_id, '{identity['prefix']}')"):
+    if surprise or scalar(db, f"SELECT count(*) FROM lkr WHERE distance='marathon' AND person_id IS NOT NULL AND NOT starts_with(person_id, '{identity['prefix']}')"):
         fail(f'link confidences or person ids the identity rule has not reviewed: {surprise}')
     db.execute(SECONDS)
     secs = ', '.join(f'seconds({f}) AS t{i}' for i, f in enumerate(FIELDS))
@@ -1182,7 +1256,7 @@ def write_members(db, pin, core, baseline, root, checks):
     keyed = ', '.join(f"'{c}'" for c in identity['keyed_confidences'])
     copy_parquet(db, f"""WITH p AS (SELECT r.*, {secs} FROM out_rr r),
       k AS (SELECT p.*, l.person_id, l.confidence, l.method, l.age_key, l.sex_source,
-        CASE WHEN l.confidence IN ({keyed}) THEN l.person_id END AS pid FROM p JOIN lk l ON l.distance='marathon' AND l.source_db='full' AND l.record_id=p.id)
+        CASE WHEN l.confidence IN ({keyed}) THEN l.person_id END AS pid FROM p JOIN lkr l ON l.distance='marathon' AND l.source_db='full' AND l.record_id=p.id)
       SELECT k.id AS record_id, k.city, k.year, d.race_date, k.race, k.runner AS runner_name,
         CASE WHEN k.sex='X' THEN NULL ELSE k.sex END AS sex, k.age,
         CAST(nullif(regexp_extract(k.age_key, '^yob:([0-9]{{4}})$', 1), '') AS BIGINT) AS yob, k.age_group,
@@ -1205,7 +1279,7 @@ def write_members(db, pin, core, baseline, root, checks):
         AND regexp_extract(runner_id_v1, '\|yob:([0-9]{4})$', 1) <> substr(age_key, 5)) AS years_that_disagree,
       count(*) FILTER(WHERE regexp_matches(runner_id_v1, '\|yob:[0-9]{4}$') AND age_key NOT LIKE 'yob:%') AS v1_year_with_another_age_key,
       count(*) FILTER(WHERE regexp_matches(runner_id_v1, '\|yob:[0-9]{4}$') AND age_key IS NULL) AS v1_year_without_age_key
-      FROM lk WHERE distance='marathon'""")[0]
+      FROM lkr WHERE distance='marathon'""")[0]
     if yob['years_that_disagree']:
         fail(f'the link age keys disagree with the v1 keys on a birth year: {yob}')
     dates = rows(db, """SELECT count(*) AS editions_with_rows, count(*) FILTER(WHERE d.race_date_source='weather') AS weather,
@@ -1213,7 +1287,14 @@ def write_members(db, pin, core, baseline, root, checks):
       count(*) FILTER(WHERE d.race_date IS NULL) AS without_a_race_date,
       count(*) FILTER(WHERE d.race_date IS NULL AND d.producer_note_date IS NOT NULL) AS of_those_with_a_producer_note_date
       FROM wed e JOIN edition_dates d ON d.city=e.release_city AND d.year=e.year""")[0]
-    return {'members_written': written, 'features': features, 'features_by_link_confidence': by_confidence,
+    repair = link_repairs.described(pin['assets'][LINKS])
+    if repair:
+        repair['written_results'] = rows(db, """SELECT count(*) FILTER(WHERE r.name_norm IS DISTINCT FROM l.name_norm) AS names_read,
+          count(*) FILTER(WHERE r.age_key IS DISTINCT FROM l.age_key) AS ages_read,
+          count(*) FILTER(WHERE r.person_id IS DISTINCT FROM l.person_id OR r.confidence IS DISTINCT FROM l.confidence) AS links
+          FROM lk l JOIN lkr r ON r.source_db=l.source_db AND r.record_id=l.record_id JOIN out_rr o ON o.id=l.record_id
+          WHERE l.distance='marathon' AND l.source_db='full'""")[0]
+    return {'members_written': written, 'features': features, 'features_by_link_confidence': by_confidence, 'link_repairs': repair,
             'identity_rule': identity, 'row_rule': ROW_RULE[tag], 'birth_year_keys': yob, 'race_dates': dates}
 
 
@@ -1275,7 +1356,10 @@ def write_documents(db, pin, core, assets, root, checks, details, sums):
     report = {'document': LABEL, 'tag': tag, 'adapter_version': ADAPTER_VERSION, 'summary': checks.summary(),
               'known_mismatches': REVIEWED[tag]['known_mismatches'], **details, 'checks': checks.items}
     head = f'> {LABEL} Built from `{tag}` (pinned in analysis/release.json); adapter version {ADAPTER_VERSION}.\n\n'
-    f, rule, identity = details['features'], ROW_RULE[tag], IDENTITY[tag]
+    f, rule, identity, repair = details['features'], ROW_RULE[tag], IDENTITY[tag], details['link_repairs']
+    repaired = (f' The link build of this release no longer reads some recorded names and ages that the build before it read; '
+                f'{repair["written_results"]["links"]:,} results here therefore keep the link that build gave them, under the reviewed rule of '
+                f'analysis/link_repairs.py (`{repair["file"]}`).' if repair else '')
     left = {c['check']: c['measured'] for c in checks.items if c['family'] == 'rows_left_out'}
     half_left = {c['check']: c['measured'] for c in checks.items if c['family'] == 'half_rows_left_out'}
     delta = next(c['measured'] for c in checks.items if c['family'] == 'baseline_delta' and c['check'].startswith('ids removed'))
@@ -1313,7 +1397,7 @@ def write_documents(db, pin, core, assets, root, checks, details, sums):
             'history-based output and can be shown only as a possible match. `is_ambiguous` and `link_preliminary` are false '
             'where a key is present and unknown (null) where it is absent. `yob` is the year of the link build’s `age_key` '
             '(`yob:YYYY`), and null otherwise. `sex_source` says whether the sex is the published one or the published '
-            'category’s. These are records linked by name, not verified people. '
+            f'category’s. These are records linked by name, not verified people.{repaired} '
             f'Records with a key: {f["with_key"]:,} in {f["keys"]:,} keys; possible matches without a key: '
             f'{f["possible_match_rows"]:,}; unlinked: {f["unlinked"]:,}.\n\n'
             '## The producer’s person-ids-v5.1-COLUMNS.md (verbatim)\n\n' + assets['person-ids-v5.1-COLUMNS.md'].read_text()
@@ -1372,7 +1456,7 @@ def write_documents(db, pin, core, assets, root, checks, details, sums):
                           'rows_left_out': half_left['distinct half rows left out of the identity rule'],
                           'rows_left_out_by_flag': half_left['half rows left out of the identity rule, by flag (a row can carry two)'],
                           'rows_kept_edition_wide': half_left['half rows kept although flagged, because every row of their edition carries the flag (by flag and edition)']},
-        'editions_without_rows': len(not_written),
+        'editions_without_rows': len(not_written), 'link_repairs': repair,
         'canonical_record_id': 'race_records.id (= the release id for source_db full, distance marathon)',
         'edition_checksum_method': CHECKSUM_METHOD,
         'tiers': {'CORE': sorted(EXPECTED_COMBINED), 'FULL': 'CORE + features.parquet'},
@@ -1448,7 +1532,7 @@ def adapt(pin, output, bundle='FULL', from_dirs=(), core_dir=None, baseline_dir=
         'manifest_sha256': file_sha256(root / 'MANIFEST.json'),
         'release_checksums': dict(pin['checksums']), 'core': pin['core'], 'assets': pin['assets'], 'baseline': pin['baseline'],
         'adapter_sha256': manifest['adapter']['sha256'], 'adapter_version': ADAPTER_VERSION,
-        'race_registry_sha256': manifest['race_registry']['sha256'],
+        'race_registry_sha256': manifest['race_registry']['sha256'], 'link_repairs': manifest['link_repairs'],
     }
     (root / 'provenance.json').write_text(json.dumps(provenance, indent=2) + '\n')
     return provenance

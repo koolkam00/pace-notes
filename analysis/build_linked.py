@@ -41,6 +41,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 
 import numpy as np  # noqa: E402
 
+import link_repairs  # noqa: E402
 import linked_common as lc  # noqa: E402
 from linked_common import ANALYSIS, OUTPUT, LinkedError, bytes_sha256, check_published, encode, fail, file_sha256  # noqa: E402
 
@@ -112,7 +113,8 @@ def manifest(binding: dict, counts: dict, out_bytes: dict, boot: int) -> dict:
         'input': {'manifest_sha256': binding['input_manifest_sha256'], 'adapter_sha256': binding['adapter_sha256']},
         'policy': {'file': binding['policy_file'], 'sha256': binding['policy_sha256']},
         'registry': {'file': binding['registry_file'], 'sha256': binding['registry_sha256']},
-        'links': {'file': binding['link_file'], 'sha256': binding['link_file_sha256'], 'use': 'the age-group-floor flag of a record'},
+        'links': {'file': binding['link_file'], 'sha256': binding['link_file_sha256'], 'repairs': link_repairs.described(binding['link_file_sha256']),
+                  'use': 'the age-group-floor flag of a record'},
         'identity': {'file': binding['identity_file'], 'sha256': binding['identity_sha256'], 'builder': 'analysis/build_identity.py',
                      'builder_sha256': binding['identity_builder_sha256']},
         'scripts': {f'analysis/{name}': file_sha256(ANALYSIS / name) for name in SCRIPTS + SHARED_SCRIPTS},

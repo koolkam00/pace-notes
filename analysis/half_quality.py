@@ -63,8 +63,9 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 
 from half_common import ANALYSIS, ROOT, encode, fail, file_sha256, secs_sql  # noqa: E402
 
-TAG = 'pace-notes-marathon-half-20261113-1113'   # the pinned release's key (analysis/half-release.json half.key)
-TAG_1904 = 'half-dataset-20261030-1904'          # the previous pin's snapshot, kept as history (its policy file is frozen)
+TAG = 'pace-notes-marathon-half-20261223-1812'   # the pinned release's key (analysis/half-release.json half.key)
+TAG_1113 = 'pace-notes-marathon-half-20261113-1113'   # the previous pin, kept as history (its policy file is frozen)
+TAG_1904 = 'half-dataset-20261030-1904'          # the pin before that, kept as history (its policy file is frozen)
 TAG_1133 = 'half-snapshot-20261029-1133'         # the first pin's snapshot, kept as history (its policy file is frozen)
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -466,7 +467,7 @@ def _half_row_rule():
     return half_source.row_rule()
 
 
-REVIEWED_HALF_POLICIES[TAG] = {
+REVIEWED_HALF_POLICIES[TAG_1113] = {
     'file': 'analysis/half-policy-20261113-1113.json',
     'schema_version': 3,
     'reviewed': '2026-11-14',
@@ -496,6 +497,25 @@ REVIEWED_HALF_POLICIES[TAG] = {
         'not_virtual': tuple(NOT_VIRTUAL_20261113_1113), 'policy_words': POLICY_WORDS_20261113_1113,
         'tiers': True, 'row_rule': _half_row_rule,
     },
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# pace-notes-marathon-half-20261223-1812 (reviewed 2026-12-25). No rule changes: the entry is November's, rule for rule,
+# and every reviewed list was compared with the release before it was carried (half_policy_lists.py says how). What is
+# its own is the frozen computed lists, the counts and the dates of the review.
+# ---------------------------------------------------------------------------------------------------------------
+
+EXPECTED_20261223_1812 = getattr(_lists, 'EXPECTED_20261223_1812', None)
+FROZEN_20261223_1812 = getattr(_lists, 'FROZEN_20261223_1812', None)
+
+REVIEWED_HALF_POLICIES[TAG] = {
+    **REVIEWED_HALF_POLICIES[TAG_1113],
+    'file': 'analysis/half-policy-20261223-1812.json',
+    'reviewed': '2026-12-25',
+    'expected': EXPECTED_20261223_1812,
+    'frozen': FROZEN_20261223_1812,
+    'tiers': {**REVIEWED_HALF_POLICIES[TAG_1113]['tiers'], 'reviewed': '2026-12-25'},
+    'battery': {**REVIEWED_HALF_POLICIES[TAG_1113]['battery'], 'reviewed': '2026-12-25'},
 }
 
 # Compatibility names for the pinned entry (the builders read them; every rule they name is the pinned entry's).

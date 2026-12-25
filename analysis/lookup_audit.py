@@ -48,6 +48,7 @@ import duckdb
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import link_repairs  # noqa: E402
 import lookup_format as fmt  # noqa: E402
 from build_runner_lookup import Stopped, TempWatch  # noqa: E402  (the temporary-folder watch only: every query here is this file's own)
 from lookup_names import normalize_name, search_key  # noqa: E402
@@ -126,7 +127,7 @@ def source_tables(db, core, links, status, identity, placeholders, set_aside=())
         s.word, s.label, s.label_year, s.record_id IS NOT NULL AS in_status, l.person_id, l.confidence, l.flagged
       FROM {records} r
       JOIN (SELECT {KEY.format(id='record_id', db="source_db='half'")} AS k, person_id, confidence, coalesce(unlinked_reason='placeholder_name', false) AS flagged
-            FROM read_parquet({quote(links)})) l ON l.k={KEY.format(id='r.id', db="r.source_db='half'")}
+            FROM {link_repairs.relation(links)}) l ON l.k={KEY.format(id='r.id', db="r.source_db='half'")}
       LEFT JOIN (SELECT source_db, record_id, sex_from_category, age_implausible FROM {qa}) q ON q.source_db=r.source_db AND q.record_id=r.id
       LEFT JOIN (SELECT record_id, coalesce(reason, status) AS word, city AS label, year AS label_year FROM read_parquet({quote(status)})) s
         ON s.record_id=CASE WHEN r.distance='marathon' THEN r.id END""")

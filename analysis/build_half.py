@@ -3,12 +3,12 @@
     python3 -I analysis/build_half.py [--core DIR] [--release DIR] [--identity FILE] [--out public/data/half] [--accept-counts]
 
 Reads, read-only and outside the repository, the pinned files of the combined release the site adopts
-(pace-notes-marathon-half-20261113-1113, fetched anonymously by analysis/download_half.py and checked against
+(pace-notes-marathon-half-20261223-1812, fetched anonymously by analysis/download_half.py and checked against
 analysis/half-release.json, schema 4): the CORE members with the half rows, flags, registry and tiers (`--core`), the
 two person-link parquet files (`--release`) and the pipeline's identity file (`--identity`, which must be the one the
 marathon cohort was built on). Defaults: $PACE_HALF_CORE, $PACE_HALF_RELEASE, $PACE_HALF_IDENTITY, else `core/`,
-`release/` and `identity.parquet` under $PACE_HALF_DIR (default ~/data/half-20261113-1113). It applies the frozen
-policy (analysis/half-policy-20261113-1113.json, checked against analysis/half_quality.py) and takes the marathon side
+`release/` and `identity.parquet` under $PACE_HALF_DIR (default ~/data/half-20261223-1812). It applies the frozen
+policy (analysis/half-policy-20261223-1812.json, checked against analysis/half_quality.py) and takes the marathon side
 from the checked-in marathon cohort (analysis/marathon-cohort).
 Writes aggregates only: field.json and women.json (verified half finishes), linked.json and tools/half-to-full.json
 (half and marathon records linked by name), cards.json (the card plots, read from those files), pacing.json (how halves
@@ -66,6 +66,7 @@ def as_of(pin: dict) -> str:
 
 def manifest(pin, policy_sha, module_sha, counts, set_b, marathons, files, out_bytes, digests, link_counts) -> dict:
     import half_source
+    import link_repairs
     from half_pairs import LINK_RULES
     cohort = marathons.manifest
     quality = cohort['source_quality']
@@ -78,6 +79,7 @@ def manifest(pin, policy_sha, module_sha, counts, set_b, marathons, files, out_b
         'links': {**{k: pin['links'][k] for k in ('tag', 'key', 'private_tag', 'applies_to', 'extract_content_sha256')},
                   'assets': {name: digests[name] for name in (half_source.LINKS_FILE, half_source.PERSONS_FILE)},
                   'identity_sha256': digests['identity.parquet'],
+                  'repairs': link_repairs.described(digests[half_source.LINKS_FILE]),
                   'ns_keys_sql_sha256': half_source.sql_sha256(half_source.NS_KEYS_SQL),
                   'tables': link_counts},
         'stamps': {'rule': pin['stamps']['rule']},
@@ -188,7 +190,7 @@ def run(source, out: Path, accept_counts: bool = False) -> dict:
         fail(f'the identity file and the half row rule name different half rows: {rows}')
     marathons = half_marathon.load()
     log(f'marathon side: {marathons.n:,} eligible finishes ({time.time() - started:.0f} s)')
-    link_counts = half_source.link_tables(db, source)
+    link_counts = half_source.link_tables(db, source, digests)
     log(f"link tables: {link_counts['people']:,} people, {link_counts['links']:,} rows ({time.time() - started:.0f} s)")
     families, set_b = build_families(db, pin, policy, marathons, reviewed, key, policy_sha, module_sha)
     log(f"set B: {set_b['pairs']:,} pairs ({time.time() - started:.0f} s)")

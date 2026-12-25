@@ -4,6 +4,7 @@ import json
 import re
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 import duckdb
@@ -11,7 +12,7 @@ import duckdb
 from build_pacing import FIELDS, Publisher, prepare
 import source_quality
 from source_quality import (RELEASE, RULES, LATEST_RELEASE, LATEST_RULES, RELEASE_1652, RULES_1652, RELEASE_1050, RULES_1050, RELEASE_MASTER_20261103B,
-                            RULES_MASTER_20261103B, RELEASE_20261113_1113, RULES_20261113_1113, REVIEWED_POLICIES,
+                            RULES_MASTER_20261103B, RELEASE_20261113_1113, RULES_20261113_1113, RELEASE_20261223_1812, RULES_20261223_1812, REVIEWED_POLICIES,
                             policy_metadata, source_quality_report, validate_source_quality)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +36,26 @@ def fixture(source, tag, rules=RULES):
     return db
 
 
+def recounted(review, frozen):
+    """The counted and the own-record editions of a release from the stored facts of every edition: the rule in a few
+    lines, written here and not imported."""
+    exceptions = {(e['city'], e['year']) for e in frozen['reviewed_exceptions']}
+    counted, own = set(), set()
+    for e in review['editions']:
+        key = (e['city'], e['year'])
+        stamped = e['tier'] in ('stamped', 'stamped_weaker_source')
+        within = e['tier'] == 'partial' and e['official_finishers'] and 0.95 <= e['finishes_in_release'] / e['official_finishers'] <= 1.05
+        usable = e['usable_pct'] is not None and e['usable_pct'] >= 5
+        selective = e['quickest_quarter_pct'] is not None and e['quickest_quarter_pct'] >= 75 and e['slowest_quarter_pct'] < 50
+        mixed = e['mixed_basis_pct'] is not None and e['mixed_basis_pct'] >= 25
+        grid = usable and not selective and not mixed
+        if e['split_tier'] == 'splits' and (stamped or within) and grid and key not in exceptions:
+            counted.add(key)
+        if not e['counted'] and e['category'] in ('unverified', 'partial_coverage') and grid:
+            own.add(key)
+    return counted, own
+
+
 class SourceQualityTests(unittest.TestCase):
     def test_new_release_preserves_holds_without_applying_them_retroactively(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -53,7 +74,8 @@ class SourceQualityTests(unittest.TestCase):
 
     def test_htw_db_release_has_its_own_reviewed_policy(self):
         # 2026-11-14: the combined release pace-notes-marathon-half-20261113-1113 has its own reviewed policy (below).
-        self.assertEqual(set(REVIEWED_POLICIES), {RELEASE, LATEST_RELEASE, RELEASE_1652, RELEASE_1050, RELEASE_MASTER_20261103B, RELEASE_20261113_1113})
+        # 2026-12-25: so has pace-notes-marathon-half-20261223-1812.
+        self.assertEqual(set(REVIEWED_POLICIES), {RELEASE, LATEST_RELEASE, RELEASE_1652, RELEASE_1050, RELEASE_MASTER_20261103B, RELEASE_20261113_1113, RELEASE_20261223_1812})
         keys = [(city, year) for city, year, _, _ in RULES_1652]
         self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual(len(RULES_1652), 30)
@@ -219,35 +241,19 @@ class SourceQualityTests(unittest.TestCase):
         # here and not imported, gives the frozen counted list.
         review = json.loads((ROOT / 'docs/evidence/2026-11-14/release-20261113-1113/edition-policy-review.json').read_text())
         self.assertEqual(review['frozen_policy_sha256'], source_quality.POLICY_FILE_SHA256_20261113_1113)
-        exceptions = {(e['city'], e['year']) for e in frozen['reviewed_exceptions']}
-        recount = set()
-        for e in review['editions']:
-            stamped = e['tier'] in ('stamped', 'stamped_weaker_source')
-            within = e['tier'] == 'partial' and e['official_finishers'] and 0.95 <= e['finishes_in_release'] / e['official_finishers'] <= 1.05
-            usable = e['usable_pct'] is not None and e['usable_pct'] >= 5
-            selective = e['quickest_quarter_pct'] is not None and e['quickest_quarter_pct'] >= 75 and e['slowest_quarter_pct'] < 50
-            mixed = e['mixed_basis_pct'] is not None and e['mixed_basis_pct'] >= 25
-            if e['split_tier'] == 'splits' and (stamped or within) and usable and not selective and not mixed and (e['city'], e['year']) not in exceptions:
-                recount.add((e['city'], e['year']))
+        recount, own = recounted(review, frozen)
         self.assertEqual(recount, counted)
         self.assertEqual({(e['city'], e['year']) for e in review['editions']}, counted | set(rule))
         # Two levels of use (ruling R4): an edition left out only as unverified or as partial outside the coverage band, with
         # a grid that passes the three screens, keeps an own-record view; recounted here from the same facts.
-        own = {(e['city'], e['year']) for e in review['editions'] if not e['counted'] and e['category'] in ('unverified', 'partial_coverage')
-               and (e['usable_pct'] is not None and e['usable_pct'] >= 5)
-               and not (e['quickest_quarter_pct'] is not None and e['quickest_quarter_pct'] >= 75 and e['slowest_quarter_pct'] < 50)
-               and not (e['mixed_basis_pct'] is not None and e['mixed_basis_pct'] >= 25)}
         self.assertEqual(own, set(source_quality.OWN_RECORD[RELEASE_20261113_1113]))
         self.assertEqual(own, {(e['city'], e['year']) for e in frozen['editions'] if e['own_record']})
         self.assertEqual((len(own), frozen['expected']['own_record_by_category']), (32, {'partial_coverage': 9, 'unverified': 23}))
         self.assertTrue({('New York', 2014), ('Sydney', 2019), ('Copenhagen', 2026), ('Singapore', 2025), ('San Sebastián', 2023)} <= own)
         self.assertFalse(own & ({('Athens', 2021), ('Helsinki', 2024), ('Los Angeles', 2020), ('Boston', 2012)} | counted))
-        # Every counted or own-record edition belongs to a race with a plain or reviewed label of the race registry (D19).
-        registry = json.loads((ROOT / 'analysis/race-registry.json').read_text())
-        self.assertEqual(frozen['inputs']['race_registry_sha256'], __import__('hashlib').sha256((ROOT / 'analysis/race-registry.json').read_bytes()).hexdigest())
-        reviewed_labels = {race['label'] for race in registry['races'] if race['labelled_by'] in ('plain key', 'reviewed label')}
-        self.assertTrue({city for city, _ in counted | own} <= reviewed_labels)
-        self.assertTrue({city for city, _ in counted | set(rule)} <= {race['label'] for race in registry['races']})
+        # The registry it was frozen on (Git history, since 2026-12-25): the checked-in one is the next release's, whose
+        # test below reads the labels (D19).
+        self.assertEqual(frozen['inputs']['race_registry_sha256'], '446e9c1d954b6de6f41cce7415f32fb94ad79b30e4132d9e3c1920e88c1cd72b')
         # The policy as data: version 2 carries each rule's own-record flag, and its digest covers it.
         metadata = policy_metadata(RELEASE_20261113_1113)
         self.assertEqual((metadata['version'], len(metadata['editions']), sum(row['own_record'] for row in metadata['editions'])), (2, 2487, 32))
@@ -264,6 +270,75 @@ class SourceQualityTests(unittest.TestCase):
         master = policy_metadata(RELEASE_MASTER_20261103B)
         self.assertEqual((master['version'], len(master['editions']), set(master['editions'][0])), (1, 39, {'city', 'year', 'category', 'reason'}))
         self.assertEqual(master['policy_sha256'], '3a673c3a' + master['policy_sha256'][8:])
+
+    def test_release_20261223_1812_policy(self):
+        """Reviewed December 25, 2026: the November rule, thresholds and exceptions on a release that adds 173 marathon
+        editions, with one more exception, for a new edition that holds one division. No earlier decision changes, the same
+        201 editions are counted, and three unverified December editions with full grids keep an own-record view."""
+        frozen = json.loads(source_quality.POLICY_FILE_20261223_1812.read_text())
+        november = json.loads(source_quality.POLICY_FILE_20261113_1113.read_text())
+        rule = {(city, year): (category, reason) for city, year, category, reason in RULES_20261223_1812}
+        before = {(city, year): (category, reason) for city, year, category, reason in RULES_20261113_1113}
+        counted = {tuple(key) for key in frozen['counted']}
+        self.assertEqual(len(rule), len(RULES_20261223_1812))
+        self.assertFalse(counted & set(rule))
+        self.assertEqual((len(counted), len(rule), len(counted) + len(rule)), (201, 2660, 2861))
+        self.assertEqual(frozen['expected']['not_counted_by_category'], {
+            'finish_time_only': 2081, 'held_for_review': 168, 'incomplete_ingestion': 3, 'invalid_split_grid': 160, 'mixed_distance_list': 5,
+            'partial_coverage': 12, 'selected_field': 7, 'unreconciled_hold': 12, 'unverified': 212})
+        self.assertEqual([[c, y, *rule[(c, y)]] for c, y in sorted(rule)], [[e['city'], e['year'], e['category'], e['reason']] for e in frozen['editions']])
+        # The rule, its thresholds and its reviewed exceptions are November's, word for word, but for the added exception
+        # (Dallas 2012: every result is of one division); so are the counted editions and every decision on an edition that
+        # keeps its label. The others changed label with the reviewed joins; none of them is counted or keeps an own-record view.
+        self.assertEqual(frozen['thresholds'], november['thresholds'])
+        self.assertEqual({part for part in november['rule'] if frozen['rule'][part] != november['rule'][part]}, {'5_exceptions'})
+        self.assertEqual(set(frozen['rule']), set(november['rule']))
+        self.assertEqual(frozen['reviewed_exceptions'][:-1], november['reviewed_exceptions'])
+        added = frozen['reviewed_exceptions'][-1]
+        self.assertEqual((added['city'], added['year'], added['category']), ('Dallas', 2012, 'selected_field'))
+        self.assertEqual(rule[('Dallas', 2012)], (added['category'], added['reason']))
+        self.assertEqual(counted, {tuple(key) for key in november['counted']})
+        self.assertEqual({key: rule[key] for key in before if key in rule}, {key: value for key, value in before.items() if key in rule})
+        # 401 editions that stood under 211 labels in November stand under another now, the one of their race: the review of
+        # December 25, 2026 read every pair of races with like names and gave 89 races that took 244 entries one each
+        # (analysis/race-registry.json; counted against November's EDITIONS.json the same day). Each keeps its year, category and
+        # reason.
+        relabelled = {key for key in before if key not in rule}
+        self.assertEqual((len(relabelled), len({city for city, _ in relabelled})), (401, 211))
+        again = Counter((year, *rule[(city, year)]) for city, year in rule if (city, year) not in before)
+        self.assertFalse(Counter((year, *before[(city, year)]) for city, year in relabelled) - again)
+        self.assertFalse(relabelled & set(source_quality.OWN_RECORD[RELEASE_20261113_1113]))
+        # An independent recount from the stored facts of every edition gives the frozen lists.
+        review = json.loads((ROOT / 'docs/evidence/2026-12-25/release-20261223-1812/edition-policy-review.json').read_text())
+        self.assertEqual(review['frozen_policy_sha256'], source_quality.POLICY_FILE_SHA256_20261223_1812)
+        recount, own = recounted(review, frozen)
+        self.assertEqual(recount, counted)
+        self.assertEqual({(e['city'], e['year']) for e in review['editions']}, counted | set(rule))
+        self.assertEqual(own, set(source_quality.OWN_RECORD[RELEASE_20261223_1812]))
+        self.assertEqual(own, {(e['city'], e['year']) for e in frozen['editions'] if e['own_record']})
+        self.assertEqual(own - set(source_quality.OWN_RECORD[RELEASE_20261113_1113]), {('Philadelphia', 2026), ('Sacramento', 2026), ('Valencia', 2026)})
+        self.assertEqual((len(own), frozen['expected']['own_record_by_category']), (35, {'partial_coverage': 9, 'unverified': 26}))
+        # The only new editions that are verified and have split times miss screen (a): checkpoints at 10 and 30 km alone.
+        for year in (2018, 2019):
+            self.assertEqual(rule[('The Woodlands', year)][0], 'invalid_split_grid')
+        # Visitor-visible reasons: no release label, no hold jargon, no rank word, none of the words the site never uses.
+        banned = re.compile(r'master-|pace-notes-marathon|private-export|htw-db|2026111[34]|20261130|20261223|arithmetic|the wall|your chance', re.I)
+        self.assertEqual([key for key, (_, reason) in rule.items() if banned.search(reason) or RANK.search(reason) or 'HOLD' in reason], [])
+        # Every counted or own-record edition belongs to a race with a plain or reviewed label of the race registry (D19).
+        registry = json.loads((ROOT / 'analysis/race-registry.json').read_text())
+        self.assertEqual(frozen['inputs']['race_registry_sha256'], __import__('hashlib').sha256((ROOT / 'analysis/race-registry.json').read_bytes()).hexdigest())
+        reviewed_labels = {race['label'] for race in registry['races'] if race['labelled_by'] in ('plain key', 'reviewed label')}
+        self.assertTrue({city for city, _ in counted | own} <= reviewed_labels)
+        self.assertTrue({city for city, _ in counted | set(rule)} <= {race['label'] for race in registry['races']})
+        # The policy as data, applied only to its own tag.
+        metadata = policy_metadata(RELEASE_20261223_1812)
+        self.assertEqual((metadata['version'], len(metadata['editions']), sum(row['own_record'] for row in metadata['editions'])), (2, 2660, 35))
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder); db = fixture(source, RELEASE_20261223_1812, RULES_20261223_1812)
+            counts = prepare(db, source, keep_record_id=True)
+            self.assertEqual((counts['source_quality_excluded'], counts['eligible']), (2660, 1))
+            self.assertEqual(source_quality_report(db, source)['release_tag'], RELEASE_20261223_1812)
+            self.assertEqual(db.execute('SELECT count(*), count(*) FILTER(WHERE own_record) FROM source_quality_editions').fetchone(), (2660, 35))
 
     def test_an_output_states_digests_and_the_list_is_one_published_file(self):
         """Ruling R8 (2026-11-14): from the combined release on, an output carries the policy's digests and counts; the list

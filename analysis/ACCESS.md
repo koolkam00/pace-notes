@@ -1,8 +1,55 @@
 # Public export access
 
-Updated November 20, 2026 for **`pace-notes-marathon-half-20261113-1113`**, the release both pins name since pull request #101 (the adoption of the combined release; the owner asked for its merge on November 20, 2026). Production served `master-20261103b` when read on 2026-11-20 at 00:26 UTC (what production serves is recorded in the [project handoff](../docs/PROJECT_HANDOFF.md#current-state)); that release's section is [below](#the-master-20261103b-release-november-5-2026-historical). Full source records, recorded names, overlays and the producer's documents are public research material. Files are compressed or plain, never encrypted.
+Updated December 25, 2026 for **`pace-notes-marathon-half-20261223-1812`**, the release the three pins name on the branch `claude/data-20261223` (the owner asked for this update on December 25, 2026). What production serves is recorded in the [project handoff](../docs/PROJECT_HANDOFF.md#current-state). The release before it, `pace-notes-marathon-half-20261113-1113`, has its section [below](#pace-notes-marathon-half-20261113-1113-adopted-on-the-branch). Full source records, recorded names, overlays and the producer's documents are public research material. Files are compressed or plain, never encrypted.
+
+## pace-notes-marathon-half-20261223-1812 (adopted December 25, 2026)
+
+- [`pace-notes-marathon-half-20261223-1812` and all assets](https://github.com/koolkam00/pace-notes/releases/tag/pace-notes-marathon-half-20261223-1812) (published 2026-12-24 12:49:43 UTC; licence CC BY 4.0, as its README states; the Figshare copy is [`10.6084/m9.figshare.34858428.v5`](https://doi.org/10.6084/m9.figshare.34858428.v5), published 2026-12-24 12:59:38 UTC, whose version notes still describe version 4): one CORE archive for the marathon and the half, the producer's person links v5.1 and ten documents (`README.md`, `DATA-CARD.md`, `CHANGE-REPORT.md` and seven about the links).
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [`pace-notes-CORE-20261223-1812.tar.gz`](https://github.com/koolkam00/pace-notes/releases/download/pace-notes-marathon-half-20261223-1812/pace-notes-CORE-20261223-1812.tar.gz) (the combined CORE archive: `race_records.parquet` (both distances, keyed on (`source_db`, `id`)), `edition_meta`, flags, exclusions, sources, weather and course tables, with its own `SHA256SUMS.txt`) | 459,972,283 | `bbadef40d3f281e29767f2b16f4a206060a123a96b2c3bf62d006ab203d1a6fc` |
+| [`person-ids-v5.1-race_results_linked.parquet`](https://github.com/koolkam00/pace-notes/releases/download/pace-notes-marathon-half-20261223-1812/person-ids-v5.1-race_results_linked.parquet) (the person link of every result, with its confidence) | 1,028,914,037 | `b3513f5bd90fec09dd4e0af685059d4abc4bfa4f434f1cb904dc492065c2da95` |
+| [`person-ids-v5.1-persons.parquet`](https://github.com/koolkam00/pace-notes/releases/download/pace-notes-marathon-half-20261223-1812/person-ids-v5.1-persons.parquet) (one row per linked person) | 159,545,370 | `725e5f9a25a45eeab447adebc90c0c4f6f3af1ec136a88d6c3150c112c8331c2` |
+| [`person-ids-v5.1.sqlite.zst.part00`](https://github.com/koolkam00/pace-notes/releases/download/pace-notes-marathon-half-20261223-1812/person-ids-v5.1.sqlite.zst.part00) (the links as SQLite, part 1 of 3 (concatenate, check the digest in the release's README, then `zstd -d`)) | 734,003,200 | `ea1c7f7fd348ec60503aa955eaa2c504f576dc2d81cc23a5b5c4e871bb308dfe` |
+| [`person-ids-v5.1.sqlite.zst.part01`](https://github.com/koolkam00/pace-notes/releases/download/pace-notes-marathon-half-20261223-1812/person-ids-v5.1.sqlite.zst.part01) (part 2 of 3) | 734,003,200 | `b454316a7c32bd0384e0b3ca2b02794c2aae075c8a09c04becae1466fc6e545d` |
+| [`person-ids-v5.1.sqlite.zst.part02`](https://github.com/koolkam00/pace-notes/releases/download/pace-notes-marathon-half-20261223-1812/person-ids-v5.1.sqlite.zst.part02) (part 3 of 3) | 101,549,301 | `062fe1c7aed5b018a52aadb85a3b21f8038eea10cc20f5a6b7ca6f7ebc28b486` |
+| [`EDITION-TIERS.csv`](https://github.com/koolkam00/pace-notes/releases/download/pace-notes-marathon-half-20261223-1812/EDITION-TIERS.csv) (every edition of both distances with its tier, badge, weaker-source label, split tier and notes (the tier source)) | 2,749,784 | `c4ed26f86bbebd26aebe40a84c745f0e5386391e1e404248f858ca513f6cb28f` |
+| [`RELEASE-EXCLUSIONS.csv`](https://github.com/koolkam00/pace-notes/releases/download/pace-notes-marathon-half-20261223-1812/RELEASE-EXCLUSIONS.csv) (editions left out of the release, and why) | 119,182 | `254817fec2032af044e5780e3d1c68fdae7852faa8916da4e21699bec969c2b9` |
+| [`person-ids-v5.1-code.tgz`](https://github.com/koolkam00/pace-notes/releases/download/pace-notes-marathon-half-20261223-1812/person-ids-v5.1-code.tgz) (the producer's linking code (not pinned; not read by the pipeline)) | 350,456 | `8a2377a73888467c59c76b59c5c45b0e1a1b7702092a7986327f20e40a2e8819` |
+| [`RELEASE-SHA256SUMS-20261223-1812.txt`](https://github.com/koolkam00/pace-notes/releases/download/pace-notes-marathon-half-20261223-1812/RELEASE-SHA256SUMS-20261223-1812.txt) (the release's checksums) | 1,788 | `565505367989bb67d52d09f2c1e67257bec445e2bca4327bea9d10329e2424a0` |
+
+The ten documents' digests are in [`analysis/release.json`](release.json) (`person-ids-v5.1-code.tgz` is listed only in the release's checksums).
+
+Steps, with standard tools:
+
+1. Download the files you want and `RELEASE-SHA256SUMS-20261223-1812.txt` into one folder; `sha256sum -c --ignore-missing RELEASE-SHA256SUMS-20261223-1812.txt` (on macOS, `shasum -a 256 -c --ignore-missing …`).
+2. `tar xzf pace-notes-CORE-20261223-1812.tar.gz`, then check its `SHA256SUMS.txt` inside the folder.
+3. Read with DuckDB: `SELECT * FROM 'race_records.parquet' WHERE distance = 'marathon' LIMIT 10;`. Always join on (`source_db`, `id`): ids overlap between `full` and `half`. Filter on `distance`, not `source_db`, to separate the distances. Person links join on (`source_db`, `record_id`).
+
+Or let the repository build the folder the analysis commands read: `analysis/download_release.py` hands this pin to `analysis/adapt_combined.py`, which downloads every pinned file from github.com with no token, checks each against the pin and the release's checksums, reconciles them and writes the input folder ([refresh record](../docs/REFRESH_20261223_1812.md#how-it-was-adapted)); `analysis/build_identity.py` then writes the identity file. The whole order is in [`pipeline.sh`](../docs/evidence/2026-12-25/release-20261223-1812/pipeline.sh).
+
+```bash
+python -m pip install -r analysis/requirements.txt
+python analysis/download_release.py --bundle FULL --output /path/to/20261223-1812-input
+python analysis/download_release.py --bundle CORE --output /path/to/20261223-1812-core
+```
+
+**Anonymous access (checked December 25, 2026, 14:03:04–14:03:06 UTC):** with `GH_TOKEN` and `GITHUB_TOKEN` removed and no Authorization header, a ranged GET on the github.com download URL of every one of the 20 assets answered 206, each `Content-Range` total as listed above; `https://doi.org/10.6084/m9.figshare.34858428.v5` answered 302 to figshare article 34858428, version 5 ([receipt](../docs/evidence/2026-12-25/release-20261223-1812/anonymous-access-2026-12-25.txt)). A first round at 12:41 UTC gave the same 20 of 20. No private control was read in either round.
+
+| Verification (`pace-notes-marathon-half-20261223-1812`, measured 2026-12-25) | Value |
+| --- | --- |
+| Marathon rows (release; written by the adapter) | 8,202,497; 8,200,507 in 2,861 editions (1,990 left out by the row rule) |
+| Half rows | 7,919,889 (7,899,808 `source_db = half`, 20,081 from mixed-distance marathon lists) |
+| Counted marathon finishes under the reviewed policy | 4,124,026 in 201 editions and 28 race labels |
+
+The audit, the identity contract, the edition policy and the delta against `pace-notes-marathon-half-20261113-1113` are in [the refresh record](../docs/REFRESH_20261223_1812.md). Downloading a release does not change either pin, the website or the ingestion database.
 
 ## pace-notes-marathon-half-20261113-1113 (adopted on the branch)
+
+Historical: the release before the one above. The paragraph that opened this document is kept here as it stood on December 25, 2026, and the section below it is unchanged:
+
+Updated November 20, 2026 for **`pace-notes-marathon-half-20261113-1113`**, the release both pins name since pull request #101 (the adoption of the combined release; the owner asked for its merge on November 20, 2026). Production served `master-20261103b` when read on 2026-11-20 at 00:26 UTC (what production serves is recorded in the [project handoff](../docs/PROJECT_HANDOFF.md#current-state)); that release's section is [below](#the-master-20261103b-release-november-5-2026-historical). Full source records, recorded names, overlays and the producer's documents are public research material. Files are compressed or plain, never encrypted.
 
 The heading keeps its wording so that links to it hold: since November 20, 2026 the release is on `main`, merged as #101 (`03f3dfb4`, 18:18:54 UTC), and production served it from 18:23 UTC ([project handoff](../docs/PROJECT_HANDOFF.md#current-state)).
 
@@ -94,7 +141,7 @@ The audit, the identity contract, the edition policy and the delta against 1050 
 
 ## Half-marathon releases (October 31, 2026)
 
-**The half pin before pull request #101 (November 20, 2026).** Since pull request #101 `analysis/half-release.json` (schema 4) names `pace-notes-marathon-half-20261113-1113` and reads the half from the same assets as the marathon ([above](#pace-notes-marathon-half-20261113-1113-adopted-on-the-branch); [half marathon](../docs/HALF_MARATHON.md#sources-and-access)). The text below describes the pin `main` held before it.
+**The half pin before pull request #101 (November 20, 2026).** Since pull request #101 `analysis/half-release.json` (schema 4) names the same combined release as the marathon pin (`pace-notes-marathon-half-20261223-1812` now, `pace-notes-marathon-half-20261113-1113` before it) and reads the half from the same assets ([above](#pace-notes-marathon-half-20261223-1812-adopted-december-25-2026); [half marathon](../docs/HALF_MARATHON.md#sources-and-access)). The text below describes the pin `main` held before it.
 
 The half-marathon pages (`/half`, the half-to-full story and the tools' half panels) read the owner's public half releases in the same repository, under CC BY 4.0, pinned by sha256 in [`analysis/half-release.json`](half-release.json) (schema 3). This pin was measured and reviewed on October 31, 2026 and is on `main` since #89 (`b35789b8`, squash-merged November 5, 2026). The first pin, which it replaced, is [below](#half-marathon-releases-october-30-2026-historical). Contract, rules and evidence: [half marathons](../docs/HALF_MARATHON.md#sources-and-access).
 

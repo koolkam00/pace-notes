@@ -26,7 +26,7 @@
 //
 //   npm run verify:half-source -- [--extract half-extract.sqlite] [--out DIR] [--no-write] [--policy-only]
 //
-// Default: $PACE_HALF_DIR/half-extract.sqlite (PACE_HALF_DIR defaults to ~/data/half-20261113-1113). `--out` compares
+// Default: $PACE_HALF_DIR/half-extract.sqlite (PACE_HALF_DIR defaults to ~/data/half-20261223-1812). `--out` compares
 // another folder than public/data/half (a trial build); `--policy-only` stops after the policy and the tier check (a new
 // release's review, before any figure exists): neither writes the receipt.
 //
@@ -54,7 +54,7 @@ const { pacing: pacingOf } = require('./half/pacing.cjs');
 const started = Date.now();
 const log = (message) => console.log(`[${Math.round((Date.now() - started) / 1000)} s] ${message}`);
 const argv = process.argv.slice(2);
-const halfDir = process.env.PACE_HALF_DIR || path.join(os.homedir(), 'data', 'half-20261113-1113');
+const halfDir = process.env.PACE_HALF_DIR || path.join(os.homedir(), 'data', 'half-20261223-1812');
 const pinFor = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'analysis', 'half-release.json'), 'utf8'));
 const opt = { extract: path.join(halfDir, pinFor.links.extract), out: path.join(ROOT, 'public', 'data', 'half'), write: true, policyOnly: false, trial: false };
 const USAGE = 'Usage: node scripts/verify-half-source.cjs [--extract half-extract.sqlite] [--out DIR] [--no-write] [--policy-only]';
@@ -185,6 +185,12 @@ const PERSON_ID = /^p51_[0-9a-f]{16}$/;
 for (const [k, v] of Object.entries(LINK)) if (JSON.stringify(manifest.link_rules?.[k]) !== JSON.stringify(v)) fail(`the manifest's link rule ${k} is not this recount's`);
 if (!/keyed rows of one runner key/.test(manifest.link_rules?.identity || '') || !/variant_union/.test(manifest.link_rules?.never_pairs || '')) fail("the manifest's link rule does not state the identity and variant-union clauses this recount applies");
 if (manifest.links?.extract_content_sha256 !== extractSha) fail('the manifest names another extract than the one read');
+// The reviewed repair of the link file, where the release has one: the extract was cut through the file in the repository.
+{
+  const repairs = manifest.links.repairs ?? null;
+  const cut = build['source_sha256:link-repairs.parquet'] ?? null;
+  if (cut !== (repairs ? sha(fs.readFileSync(rel(repairs.file))) : null) || cut !== (repairs?.sha256 ?? null)) fail('the extract was cut with another repair of the link file than the manifest and the repository hold; re-cut it');
+}
 
 // ---------- Comparison ----------
 const mismatches = [];
@@ -242,7 +248,9 @@ const MAR = loadMarathons(ROOT);
 // The cohort's eligible finishes, those with a sustained slowdown and the counted editions with a race date
 // (half_marathon.EXPECTED's twin), set from the real run on the final inputs.
 // Set 2026-11-19 from the build of 2026-11-14 16:01 UTC on the final inputs (99d760bed).
-const REVIEWED_MARATHON = { 'pace-notes-marathon-half-20261113-1113': { eligible: 4124026, sustained: 1288216, dated_editions: 201 } };
+// 2026-12-25, pace-notes-marathon-half-20261223-1812: the same 201 editions and finishes are counted.
+const REVIEWED_MARATHON = { 'pace-notes-marathon-half-20261113-1113': { eligible: 4124026, sustained: 1288216, dated_editions: 201 },
+  'pace-notes-marathon-half-20261223-1812': { eligible: 4124026, sustained: 1288216, dated_editions: 201 } };
 const marathonCounts = { eligible: MAR.n, sustained: MAR.slowdowns, dated_editions: MAR.datedEditions,
   ...(MAR.undated.length || 'undated' in (REVIEWED_MARATHON[MAR.releaseTag] || {}) ? { undated: MAR.undated } : {}) };
 if (!opt.trial) compare('policy', 'marathon side (reviewed)', REVIEWED_MARATHON[MAR.releaseTag] || null, marathonCounts);

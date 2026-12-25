@@ -13,6 +13,7 @@ from download_release import EXPECTED, HTW_DB_DOCS, HTW_DB_FULL_DOCS, PACE_NOTES
 from adapt_master import EXPECTED_MASTER, RACE_RECORDS
 import adapt_combined
 from adapt_combined import EXPECTED_COMBINED, IDENTITY, LINKS, QA_FLAGS, ROW_RULE
+import link_repairs
 import race_registry
 
 
@@ -228,7 +229,10 @@ def combined_reconciliation(db, source, provenance, manifest):
         location = str(core/(name+'.parquet')).replace("'", "''")
         db.execute(f"CREATE VIEW {view} AS SELECT * FROM read_parquet('{location}') WHERE distance='marathon' AND source_db='full'")
     location = str(assets/LINKS).replace("'", "''")
-    db.execute(f"CREATE VIEW pl AS SELECT * FROM read_parquet('{location}') WHERE distance='marathon' AND source_db='full'")
+    repair = link_repairs.described(provenance['assets'][LINKS])
+    assert (provenance.get('link_repairs') or {}).get('sha256') == (repair or {}).get('sha256'), 'The folder was adapted with another repair of the person links than analysis/link_repairs.py pins'
+    db.execute(f"CREATE VIEW pr_links AS SELECT * FROM read_parquet('{location}') WHERE distance='marathon' AND source_db='full'")
+    db.execute(f"CREATE VIEW pl AS SELECT * FROM {link_repairs.relation(assets/LINKS, provenance['assets'][LINKS])} WHERE distance='marathon' AND source_db='full'")
     rule, identity = ROW_RULE[provenance['release_tag']], IDENTITY[provenance['release_tag']]
     assert set(rule['qa_row_flags']) <= set(QA_FLAGS)
     # The row rule, recounted: a row is left out when it carries a flag of the rule, unless that flag is one the rule
@@ -300,6 +304,11 @@ def combined_reconciliation(db, source, provenance, manifest):
       count(*) FILTER(WHERE f.person_id IS NOT NULL AND f.runner_id IS NULL) AS possible_matches,
       count(*) FILTER(WHERE f.person_id IS NULL) AS unlinked FROM f LEFT JOIN pl l ON l.record_id=f.record_id''')[0]
     assert out['links']['without_link_row'] == out['links']['link_differs'] == out['links']['key_rule_breaches'] == 0, out['links']
+    # What the reviewed repair of the link file changed among the written results, against the release's own file.
+    out['link_repairs'] = repair and {'file': repair['file'], 'sha256': repair['sha256'], **records(db, '''SELECT
+      count(*) FILTER(WHERE f.person_id IS DISTINCT FROM l.person_id OR f.link_confidence IS DISTINCT FROM l.confidence) AS links_changed_by_the_repair,
+      count(*) FILTER(WHERE f.person_id IS NOT NULL AND l.person_id IS NULL) AS of_those_unlinked_there,
+      count(*) FILTER(WHERE f.person_id IS NULL AND l.person_id IS NOT NULL) AS links_taken_away FROM f JOIN pr_links l ON l.record_id=f.record_id''')[0]}
     out['columns_compared'] = [name for name, _ in RACE_RECORDS if name != 'id']
     out['columns_compared_through_the_registry'] = ['city', 'race']
     out['row_rule'], out['identity_rule'] = rule, identity
