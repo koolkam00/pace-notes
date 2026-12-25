@@ -401,7 +401,10 @@ async function units() {
   const pageHtml = html(h(RunnerSearch));
   const input = pageHtml.match(/<input id="runner-name"[^>]*>/)?.[0];
   ok(input && !/\sname=/.test(input), 'The search field has no name, so no form can put ?q= in the address');
-  assert.doesNotMatch(pageHtml.match(/<form[^>]*>/)[0], /\saction=|\smethod=/i);
+  assert.doesNotMatch(pageHtml.match(/<form[^>]*>/)[0], /\saction=/i);
+  // December 25, 2026: the form's method is "dialog" and nothing else: the one method that sends nothing and loads no page.
+  // It had none, so Search pressed before the page's scripts were ready loaded /runners again and lost the name typed.
+  assert.deepEqual([...pageHtml.match(/<form[^>]*>/)[0].matchAll(/\smethod="([^"]*)"/gi)].map(m => m[1]), ['dialog']);
   assert.match(pageHtml.match(/<form[^>]*>/)[0], /ph-no-capture/);
   const source = fs.readFileSync(path.join(ROOT, 'components/RunnerSearch.tsx'), 'utf8');
   const client = fs.readFileSync(path.join(ROOT, 'lib/runner-search.ts'), 'utf8');

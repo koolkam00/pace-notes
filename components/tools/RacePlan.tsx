@@ -10,6 +10,7 @@ import PaceBandStrip from '@/components/tools/PaceBandStrip';
 import { usePrint } from '@/components/share/usePrint';
 import { Choice, CopyLink } from '@/components/tools/ui';
 import { useQueryState } from '@/components/tools/useQueryState';
+import { useEarlyEntry } from '@/components/useEarlyEntry';
 import Arrow from '@/components/ui/Arrow';
 import BigNumber from '@/components/ui/BigNumber';
 import Values from '@/components/ui/Values';
@@ -300,6 +301,8 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
   const setGoal = (s: number | null) => { if (s !== null) setQ({ goal: fmtGoal(clampGoal(s)) }); };
 
   const isAll = q.course === 'all' || q.course === '';
+  const courseBox = useRef<HTMLSelectElement>(null);
+  useEarlyEntry(courseBox, isAll ? 'all' : q.course, (entry) => setQ({ course: entry }));
   const course = isAll ? null : courses.find((c) => c.slug === q.course) ?? null;
   // Never echo an unknown slug from the address into the copy.
   const unknown = !isAll && !course;
@@ -485,7 +488,7 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
           <div className="tool-results plan-half-note">{minute !== null && minute < halfUnder ? <p>Running a half? <Link href="/tools/half-marathon-pace-chart">See the half marathon pace chart</Link></p> : null}</div>
           <label className="plan-course">
             <span>Course</span>
-            <select id="plan-course" value={isAll ? 'all' : q.course} onChange={(e) => setQ({ course: e.target.value })}>
+            <select id="plan-course" ref={courseBox} value={isAll ? 'all' : q.course} onChange={(e) => setQ({ course: e.target.value })}>
               <option value="all">Any course</option>
               {unknown ? <option value={q.course} disabled>Unknown course</option> : null}
               {/* The two kinds of course, each under its name, so the line below the box can be acted on (December 23, 2026). */}

@@ -1,8 +1,9 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { copyLink } from '@/lib/share';
+import { useEarlyEntry } from './useEarlyEntry';
 
 const recipient = 'andrew.kam00@gmail.com';
 const SITE = 'https://splithappens.run';
@@ -39,6 +40,9 @@ export default function AnalysisRequest() {
   const words = WORDS[page === null ? 'idea' : 'page'], subject = words.subject;
   const [question, setQuestion] = useState('');
   const [details, setDetails] = useState('');
+  const questionBox = useRef<HTMLTextAreaElement>(null), detailsBox = useRef<HTMLTextAreaElement>(null);
+  useEarlyEntry(questionBox, question, setQuestion);
+  useEarlyEntry(detailsBox, details, setDetails);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const message = `${page === null ? 'Analysis idea\n' : `About ${SITE}${page}\n\n`}${question.trim()}${details.trim() ? `\n\nMore context\n${details.trim()}` : ''}\n\nSent from Pace Notes\n${SITE}/request-analysis`;
@@ -72,12 +76,12 @@ export default function AnalysisRequest() {
     <form className="request-form" action={`mailto:${recipient}`} method="post" encType="text/plain" onSubmit={prepareEmail}>
       <div className="request-field">
         <label className="field-label" htmlFor="analysis-question">{words.ask}</label>
-        <textarea id="analysis-question" name="Question" rows={3} required maxLength={160} value={question} aria-describedby="question-hint" aria-invalid={error ? true : undefined} onChange={event => { setQuestion(event.target.value); setError(''); setStatus(''); }} />
+        <textarea id="analysis-question" ref={questionBox} name="Question" rows={3} required maxLength={160} value={question} aria-describedby="question-hint" aria-invalid={error ? true : undefined} onChange={event => { setQuestion(event.target.value); setError(''); setStatus(''); }} />
         <p className="request-hint" id="question-hint">{words.hint}</p>
       </div>
       <div className="request-field">
         <label className="field-label" htmlFor="analysis-details">A little more context <span>(optional)</span></label>
-        <textarea id="analysis-details" name="Context" rows={4} maxLength={1000} value={details} aria-describedby="details-hint" onChange={event => { setDetails(event.target.value); setStatus(''); }} />
+        <textarea id="analysis-details" ref={detailsBox} name="Context" rows={4} maxLength={1000} value={details} aria-describedby="details-hint" onChange={event => { setDetails(event.target.value); setStatus(''); }} />
         <p className="request-hint" id="details-hint">{words.more}</p>
       </div>
       {error && <p className="request-error" role="alert">{error}</p>}

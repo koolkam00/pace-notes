@@ -861,6 +861,75 @@ async function stretchPaces(h) {
   h.check('stretch paces: paces=yes leaves the address, with no paces and the print options closed', junk.paces === null && junk.count === 0 && !junk.open, junk);
 }
 
+// What a visitor types or chooses while the page's scripts are still on their way (a slow connection; 2.5 s here) is kept
+// when they arrive (December 25, 2026: a controlled field took its own value back, so a typed name or goal vanished): the
+// runner search's name, with a Search pressed too early doing nothing (it had loaded the page again without the name) and
+// the next press searching; the planner's course and goal, over a link's own goal, with the field left or still being
+// typed in. The entry sends nothing by itself.
+async function typedEarly(h) {
+  // A busy phone: what a script puts off "to now" runs 150 ms later, and keys come in between.
+  const run = await h.run('typed before the scripts', { ...PHONE, initScript: () => { const later = window.setTimeout; window.setTimeout = (task, ms, ...rest) => later(task, ms || 150, ...rest); } });
+  const page = await run.newPage();
+  const lift = run.delay((url) => url.pathname.startsWith('/_next/static/chunks/'), 2500);
+  const ready = () => page.waitForFunction(() => { const field = document.querySelector('#runner-name, .plan-goal input, #analysis-question'); return !!field && Object.keys(field).some((key) => key.startsWith('__reactProps')); }, null, { timeout: 20000 });
+  await page.goto(SITE + '/runners', { waitUntil: 'commit' });
+  await page.waitForSelector('#runner-name');
+  const early = await page.evaluate(() => Object.keys(document.querySelector('#runner-name')).length === 0);
+  await page.locator('#runner-name').pressSequentially('Qzxqzxq', { delay: 15 });
+  await page.locator('.runner-search-form button[type="submit"]').click();
+  await ready(); await page.waitForTimeout(500);
+  const name = await page.evaluate(() => ({ value: document.querySelector('#runner-name').value, address: location.pathname + location.search, invalid: document.querySelector('#runner-name').getAttribute('aria-invalid') }));
+  const loads = run.requests.filter((request) => request.type === 'document' && request.path === '/runners').length;
+  await page.locator('.runner-search-form button[type="submit"]').click();
+  await page.waitForFunction(() => /No matching recorded name/.test(document.querySelector('.runner-results')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => {});
+  const found = await page.locator('.runner-results').innerText();
+  await page.waitForTimeout(6000); // the analytics file is held back too: past its arrival and an event batch
+  h.check('typed early: the runner search keeps the name, a Search pressed too early changes nothing, and the next press searches it',
+    early && name.value === 'Qzxqzxq' && name.address === '/runners' && name.invalid === null && loads === 1 && /^No matching recorded name/.test(found), { early, ...name, loads, found: found.slice(0, 120) });
+
+  const plan = async (address, left) => {
+    await page.goto(SITE + address, { waitUntil: 'commit' });
+    const goal = page.locator('.plan-goal input');
+    await goal.waitFor();
+    await page.locator('#plan-course').selectOption('boston');
+    await goal.fill('3:47');
+    if (left) await goal.blur();
+    await ready(); await page.waitForTimeout(1200);
+    return page.evaluate(() => ({ goal: document.querySelector('.plan-goal input').value, course: document.querySelector('#plan-course').value,
+      headline: document.querySelector('.plan-headline')?.textContent ?? '', address: new URL(location.href).searchParams.toString(), focused: document.activeElement === document.querySelector('.plan-goal input') }));
+  };
+  // December 25, 2026 (second review): the link has a course too, which used to win over the one just chosen.
+  const left = await plan('/tools/plan', true), typing = await plan('/tools/plan?course=berlin&goal=4:30', false);
+  for (const [name, seen, focused] of [['the field left', left, false], ['still in the field, over a link\'s goal and course', typing, true]])
+    h.check(`typed early: the planner keeps the course and the goal (${name})`, seen.goal === '3:47' && seen.course === 'boston' && /goal=3(:|%3A)47/.test(seen.address) && /course=boston/.test(seen.address) && seen.focused === focused, seen);
+  // Half typed when the scripts arrive, the rest typed at once (same review: the goal 3:47:15 read 4:47:15, and a name lost its start).
+  const across = async (address, selector, first, rest) => {
+    await page.goto(SITE + address, { waitUntil: 'commit' });
+    const field = page.locator(selector);
+    await field.waitFor();
+    await field.fill(''); await field.pressSequentially(first);
+    await ready();
+    await field.pressSequentially(rest);
+    await page.waitForTimeout(1200);
+    return field.inputValue();
+  };
+  const goal = await across('/tools/plan', '.plan-goal input', '3:4', '7:15'), whole = await across('/runners', '#runner-name', 'Qzxq', 'zxq');
+  h.check('typed early: typing that is still going as the scripts arrive is kept whole', goal === '3:47:15' && whole === 'Qzxqzxq', { goal, whole });
+  // The request form, the one page made for typing (fourth review, the same day). Another page is named in its address, so its words change as the scripts arrive.
+  await page.goto(SITE + '/request-analysis?about=/tools/plan', { waitUntil: 'commit' });
+  await page.locator('#analysis-question').waitFor();
+  const before = await page.locator('main h1').innerText();
+  await page.locator('#analysis-question').fill('Qzxq one'); await page.locator('#analysis-details').fill('Qzxq two');
+  await ready(); await page.waitForTimeout(700);
+  const form = await page.evaluate(() => ({ question: document.querySelector('#analysis-question').value, details: document.querySelector('#analysis-details').value, title: document.querySelector('main h1').textContent,
+    draft: new URL(document.querySelector('.request-other a[href^="https://mail.google.com"]')?.href ?? 'https://x/').searchParams.get('body') }));
+  h.check('typed early: the request form keeps both answers and puts them in the draft', before === 'What should we look at next?' && form.title === 'Tell Andrew more' && form.question === 'Qzxq one' && form.details === 'Qzxq two'
+    && /^About \S+\/tools\/plan\n\nQzxq one\n\nMore context\nQzxq two\n/.test(form.draft ?? ''), { before, ...form });
+  lift();
+  await page.waitForTimeout(3500);
+  h.check('typed early: the entries send no event of their own', named(run, 'tool_used').length === 0 && named(run, 'runner_search_submitted').length === 1, { used: named(run, 'tool_used').length, searched: named(run, 'runner_search_submitted').length });
+}
+
 // The terrain splits as both pages draw them (New York 5:15, the visitor's case), with no data file needed: the planner's
 // card, basis and splits are in place while every data file is still held back (2.5 s), with the Published research badge on
 // the basis and no data badge there, both buttons working at once; then the data panel's as-run fold (Pace Notes data) with
@@ -1292,6 +1361,7 @@ module.exports = {
       { name: 'tool edits', weight: 8, run: toolEdits },
       { name: 'planner sections, print and copy link', weight: 8, run: planner },
       { name: 'planner splits choice', weight: 6, run: plannerSplits },
+      { name: 'typed before the scripts', weight: 12, run: typedEarly },
       { name: 'terrain figures', weight: 8, run: terrainFigures },
       { name: 'stretch paces', weight: 6, run: stretchPaces },
       { name: 'half sections and the guess', weight: 8, run: halfSections },

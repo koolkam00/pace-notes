@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import KeypadHint from '@/components/KeypadHint';
+import { useEarlyEntry } from '@/components/useEarlyEntry';
 import { keypadInput } from '@/lib/keypad';
 import { formatDuration, readTime, readWith, stepTime, timeProblem, type TimeContext } from '@/lib/tools/time';
 
@@ -120,6 +121,8 @@ export default function TimeField({
   const commitTimer = useRef<number | undefined>(undefined);
   const pauseTimer = useRef<number | undefined>(undefined);
   const editing = useRef(false);
+  const ownBox = useRef<HTMLInputElement>(null);
+  const box = inputRef ?? ownBox;
   useEffect(() => () => { window.clearTimeout(commitTimer.current); window.clearTimeout(pauseTimer.current); }, []);
   useEffect(() => {
     const fresh = value === null && rejected !== '' && rejected !== seenRejected.current && !editing.current;
@@ -149,13 +152,40 @@ export default function TimeField({
   const shown = problem !== null && own && (left || paused) ? problem : null;
   useEffect(() => { onProblem?.(shown); }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** A change of the text by the visitor: a usable time is taken after a short pause, a problem shows after a longer one. */
+  const type = (typed: string) => {
+    setText(typed);
+    setOwn(true);
+    if (!editing.current) { editing.current = true; onEditing?.(true); }
+    setPaused(false);
+    window.clearTimeout(pauseTimer.current);
+    pauseTimer.current = window.setTimeout(() => setPaused(true), TIME_PAUSE_MS);
+    window.clearTimeout(commitTimer.current);
+    const r = read(typed);
+    if (r.seconds !== null) { const s = r.seconds; commitTimer.current = window.setTimeout(() => latest.current.send(s), TIME_COMMIT_MS); }
+    else if (optional && r.problem === 'empty') commitTimer.current = window.setTimeout(() => latest.current.send(null), TIME_COMMIT_MS);
+  };
   /** Leaving the field or Enter: take a usable time now and write it out in the field's own form. */
-  const settle = (typed: string) => {
-    if (!own) return;
+  const settle = (typed: string, mine = own) => {
+    if (!mine) return;
     window.clearTimeout(commitTimer.current);
     const r = read(typed);
     if (r.seconds !== null) { setText(show(r.seconds)); setOwn(false); send(r.seconds); } else if (kept(r.problem) && value !== null) { setText(show(value)); setOwn(false); } else if (optional && r.problem === 'empty') send(null);
   };
+  const leave = (typed: string, mine = own) => { setLeft(true); settle(typed, mine); if (editing.current) { editing.current = false; onEditing?.(false); } };
+  // What a timer does, it does with the field and the page as they are by then: a page still opening may have read its
+  // address since the timer was set.
+  const latest = useRef({ send, leave });
+  useEffect(() => { latest.current = { send, leave }; });
+  // A time typed before the page's scripts were ready is typed now. If the visitor has moved on it is left a moment later,
+  // once the page has read its address, so it is the time in use and not the link's.
+  useEarlyEntry(box, text, () => {
+    const input = box.current;
+    if (!input) return;
+    const typed = keypadInput(input, undefined, pace ? 'pace' : 'race');
+    type(typed);
+    window.setTimeout(() => { if (document.activeElement !== input) latest.current.leave(typed, true); }, 0);
+  });
   const press = (delta: number) => {
     window.clearTimeout(commitTimer.current);
     window.clearTimeout(pauseTimer.current);
@@ -172,22 +202,10 @@ export default function TimeField({
   const keypad = pace || !keypadHint ? null : <KeypadHint />;
   const atEnd = (delta: number) => value !== null && (delta < 0 ? value <= min : value >= max);
   const input = (
-    <input id={inputId} ref={inputRef} inputMode="decimal" autoComplete="off" spellCheck={false} enterKeyHint="done" placeholder={placeholder ?? (big && value !== null ? show(value) : undefined)}
+    <input id={inputId} ref={box} inputMode="decimal" autoComplete="off" spellCheck={false} enterKeyHint="done" placeholder={placeholder ?? (big && value !== null ? show(value) : undefined)}
       autoFocus={autoFocus} value={text} aria-invalid={message ? true : undefined} aria-describedby={message || hint ? hintId : undefined}
       onFocus={solved || big ? (e) => e.currentTarget.select() : undefined}
-      onChange={(e) => {
-        const typed = keypadInput(e.target, e.nativeEvent, pace ? 'pace' : 'race');
-        setText(typed);
-        setOwn(true);
-        if (!editing.current) { editing.current = true; onEditing?.(true); }
-        setPaused(false);
-        window.clearTimeout(pauseTimer.current);
-        pauseTimer.current = window.setTimeout(() => setPaused(true), TIME_PAUSE_MS);
-        window.clearTimeout(commitTimer.current);
-        const r = read(typed);
-        if (r.seconds !== null) { const s = r.seconds; commitTimer.current = window.setTimeout(() => send(s), TIME_COMMIT_MS); }
-        else if (optional && r.problem === 'empty') commitTimer.current = window.setTimeout(() => send(null), TIME_COMMIT_MS);
-      }}
+      onChange={(e) => type(keypadInput(e.target, e.nativeEvent, pace ? 'pace' : 'race'))}
       onKeyDown={(e) => {
         if (e.key === 'Enter') { e.preventDefault(); settle(text); setLeft(true); }
         // The goal field: Up is a step slower and Down a step quicker, five with Shift, inside the range.
@@ -197,7 +215,7 @@ export default function TimeField({
           if (!atEnd(dir)) press(dir * step * (e.shiftKey ? 5 : 1));
         }
       }}
-      onBlur={() => { setLeft(true); settle(text); if (editing.current) { editing.current = false; onEditing?.(false); } }} />
+      onBlur={() => leave(text)} />
   );
   if (big) {
     // One line under the figure, so nothing below it moves when the message comes and goes: the range alone. The card
