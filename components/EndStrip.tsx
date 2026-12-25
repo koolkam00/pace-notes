@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Arrow from './ui/Arrow';
-import PageFeedback from './PageFeedback';
+import PageFeedback, { type Question } from './PageFeedback';
 import { UnitLink as Link } from './UnitsProvider';
 
 /**
@@ -9,10 +9,12 @@ import { UnitLink as Link } from './UnitsProvider';
  * column, the way back at the left (always the page's parent, December 22, 2026) and the question at the right; on a phone the question goes under it. "How we know"
  * is the footer's, on every page (it stood here on some pages and not on others until December 22, 2026). The gap to the footer is the footer's own
  * (footer.css), so no page adds padding under it. Styles: app/styles/components/next-card.css.
+ * The home page and the lists end on it too since December 25, 2026, with `question="found"` ("Did you find what you came for?").
  */
-export default function EndStrip({ back, feedback = true }: {
+export default function EndStrip({ back, feedback = true, question }: {
   back?: { href: string; label: ReactNode } | null;
   feedback?: boolean;
+  question?: Question;
 }) {
   if (!back && !feedback) return null;
   return (
@@ -22,7 +24,7 @@ export default function EndStrip({ back, feedback = true }: {
           <Link href={back.href} className="chapter-prev"><Arrow dir="left" /><span>{back.label}</span></Link>
         </p>
       ) : null}
-      {feedback ? <PageFeedback /> : null}
+      {feedback ? <PageFeedback question={question} /> : null}
     </div>
   );
 }

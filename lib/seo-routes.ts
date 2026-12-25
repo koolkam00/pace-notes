@@ -154,17 +154,21 @@ export const CONTENT_DATES: Readonly<Record<string, string>> = {
   // keep their dates. New on the merge day: the four stories of Over the years, /stories/final-kick's seen-again beat,
   // /half/races (the half data's own date is the release's, before the page existed) and the 35 results pages
   // (RESULTS_PAGES_WRITTEN below).
-  '/': '2026-11-05',
-  '/research': '2026-11-05',
+  // December 25 (the merge day set for the analytics work, #111): found by diffing the two builds' visible text against
+  // main's (5654404a), not from memory. Eight sitemap pages change: the home page and the six lists end with "Did you
+  // find what you came for?", and /privacy says what is counted now. If the merge slips past this day, move these dates.
+  '/': '2026-12-25',
+  '/research': '2026-12-25',
   '/about': '2026-10-30',
   '/methodology': '2026-11-05',
-  '/stories': '2026-11-05',
-  '/tools': '2026-10-19',
+  '/stories': '2026-12-25',
+  '/tools': '2026-12-25',
   '/tools/pace-calculator': '2026-10-19',
-  '/analyses': '2026-11-20',
-  '/courses': '2026-10-19',
+  '/analyses': '2026-12-25',
+  '/courses': '2026-12-25',
+  '/charts': '2026-12-25',
   '/slowdown': '2026-10-19',
-  '/privacy': '2026-10-19',
+  '/privacy': '2026-12-25',
   '/stories/pacing-types': '2026-10-19',
   '/stories/round-numbers': '2026-10-31',
   '/stories/race-replay': '2026-10-19',
@@ -379,7 +383,7 @@ export function sitemapEntries(): SitemapEntry[] {
   for (const race of racePages().filter((p) => p.page === 'results')) entries.push({ path: `/courses/${race.slug}`, lastmod: RESULTS_PAGES_WRITTEN });
 
   // The Top 100 charts: a section of its own, off the chapter chain (its one way in is a line on /research).
-  add('/charts', 'charts');
+  add('/charts', 'content', 'charts');
   for (const chart of CHART_CATALOG) add(`/charts/${chart.number}`, 'charts');
 
   // The half marathon: a page of its own, off the chapter chain like the charts, built only with the half data.

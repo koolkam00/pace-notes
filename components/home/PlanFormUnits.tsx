@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useUnits } from '@/components/UnitsProvider';
 import { keypadInput } from '@/lib/keypad';
+import { homeUnits } from '@/lib/unit-preference';
 import { KM_PER_MILE, MARATHON_KM } from '@/lib/units';
 
 /** The planner's goals, 1:30 to 8:00 (lib/tools/plan.ts PLAN_GOAL_MIN_S and PLAN_GOAL_MAX_S; verify-tools holds the two together). */
@@ -14,7 +15,7 @@ type Problem = 'range' | 'unread';
 /**
  * The home page's course-and-goal form is a plain GET form to /tools/plan, so it works before (and without) the page's
  * JavaScript. Once this has run it adds the things only the browser can do: the visitor's units, as `units=km` when
- * kilometres are chosen (a disabled field is not sent, so miles, the default, add nothing), and an empty goal left out,
+ * they are not the ones their place starts with (a disabled field is not sent; lib/unit-preference.ts), and an empty goal left out,
  * so the planner opens at its 4:00 example, as the field's placeholder shows (with "Any course" left out too, since that
  * is the planner's default). Before then, or without JavaScript, an
  * empty goal is sent as `goal=`, which the planner reads as no goal and asks for one (S1 checks both). It also
@@ -77,7 +78,8 @@ export default function PlanFormUnits({ goalSeconds, problemWords }: { goalSecon
       // The reader has not arrived yet (the field never had focus: a restored or autofilled goal): wait for it, then send.
       // If it cannot load, the form goes as it would without JavaScript and the planner reads the goal.
       event.preventDefault();
-      load().then((m) => { if (check(m)) form.submit(); }, () => form.submit());
+      // Sent as a press would send it (requestSubmit), so the way on is counted (components/SiteAnalytics.tsx).
+      load().then((m) => { if (!check(m)) return; if (typeof form.requestSubmit === 'function') form.requestSubmit(); else form.submit(); }, () => form.submit());
     };
     /** The button's pace follows the field: the goal it holds now, or none. */
     const follow = () => {
@@ -115,7 +117,7 @@ export default function PlanFormUnits({ goalSeconds, problemWords }: { goalSecon
   const pace = perUnit === null ? '' : `${Math.floor(perUnit / 60)}:${String(perUnit % 60).padStart(2, '0')}`;
   return (
     <>
-      <input ref={field} type="hidden" name="units" value="km" disabled={!(resolved && units === 'km')} />
+      <input ref={field} type="hidden" name="units" value={units} disabled={!resolved || units === homeUnits()} />
       {/* Always in the page, so the words are announced the moment they show; it stands under the field (home.css). */}
       <p className="home-plan-problem" id="home-plan-goal-problem" role="status">{problem ? problemWords[problem] : ''}</p>
       <button type="submit" className="btn btn-primary is-block home-plan-button">

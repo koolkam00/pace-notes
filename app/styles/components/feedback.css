@@ -1,5 +1,7 @@
-/* "Was this useful?" (components/PageFeedback.tsx, markup unchanged; the redesign spec, section 3.5): one compact row,
-   the question and two 44 px buttons, in the end strip (next-card.css); after No, the four fixed reasons as 44 px chips. No text box. */
+/* A question and its answers as buttons (components/Ask.tsx): "Was this useful?" and "Did you find what you came for?" at
+   the end of a page (components/PageFeedback.tsx; the redesign spec, section 3.5), one compact row in the end strip
+   (next-card.css) with two 44 px buttons and, after No, the four fixed reasons as 44 px chips; and what an empty runner
+   search was after (components/runner/SearchResults.tsx). No text box. */
 
 .page-feedback { margin: 0; }
 .page-feedback-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }

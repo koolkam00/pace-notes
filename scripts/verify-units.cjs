@@ -220,6 +220,32 @@ for (const href of ['https://example.org/5km?units=km#source', '//example.org/da
   assert.equal(unitHref(href, 'mi'), href, 'Do not rewrite external, relative or fragment links');
   assert.equal(unitHref(href, 'km'), href, 'Do not rewrite external, relative or fragment links');
 }
+// December 25, 2026: a visitor starts in the units of the place their device's clock names, miles in the United States, its
+// territories and the United Kingdom and kilometres everywhere else, and their links leave those units out: a link sent
+// from Berlin opens in the reader's own units, and only the other units are written (units=mi there, as units=km here).
+const { placeUnits, homeUnits } = require('../lib/unit-preference.ts');
+for (const zone of ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'America/Adak', 'America/Boise', 'America/Detroit', 'America/Indianapolis', 'America/Indiana/Knox', 'America/Kentucky/Louisville', 'America/Louisville',
+  'America/North_Dakota/Center', 'America/Menominee', 'America/Puerto_Rico', 'America/St_Thomas', 'Pacific/Honolulu', 'Pacific/Guam', 'Pacific/Pago_Pago', 'US/Eastern', 'Europe/London', 'Europe/Belfast', 'Europe/Jersey', 'Europe/Guernsey', 'Europe/Isle_of_Man', 'UTC', 'GMT', 'Etc/UTC', 'Etc/GMT+5', 'EST5EDT', '', undefined]) {
+  assert.equal(placeUnits(zone), 'mi', `${zone} starts in miles`);
+}
+for (const zone of ['Europe/Berlin', 'Europe/Dublin', 'Europe/Paris', 'Europe/Madrid', 'Atlantic/Reykjavik', 'America/Toronto', 'America/Vancouver', 'America/Halifax', 'America/Atikokan', 'America/Montreal', 'America/Mexico_City', 'America/Tijuana', 'America/Sao_Paulo', 'America/Buenos_Aires',
+  'Australia/Sydney', 'Pacific/Auckland', 'Asia/Tokyo', 'Asia/Calcutta', 'Asia/Singapore', 'Africa/Johannesburg']) assert.equal(placeUnits(zone), 'km', `${zone} starts in kilometres`);
+assert.equal(homeUnits(), 'mi', 'The server draws every page in miles');
+// In a browser the place is read once; one that stops the question with an error starts in miles, and the page still opens.
+{
+  const file = require.resolve('../lib/unit-preference.ts'), loaded = require.cache[file], format = Intl.DateTimeFormat, was = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const starts = zone => { delete require.cache[file]; Intl.DateTimeFormat = zone; return require(file).homeUnits(); };
+  try {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: {} });
+    assert.equal(starts(() => ({ resolvedOptions: () => ({ timeZone: 'Europe/Berlin' }) })), 'km');
+    assert.equal(starts(() => ({ resolvedOptions: () => ({}) })), 'mi');
+    assert.equal(starts(() => { throw new RangeError('no time zone'); }), 'mi');
+  } finally { Intl.DateTimeFormat = format; require.cache[file] = loaded; if (was) Object.defineProperty(globalThis, 'window', was); else delete globalThis.window; }
+}
+for (const [href, units, want] of [['/analyses', 'km', '/analyses'], ['/analyses?units=km', 'km', '/analyses'], ['/analyses', 'mi', '/analyses?units=mi'], ['/analyses?units=km#x', 'mi', '/analyses?units=mi#x'], ['/tools/pace-band?goal=3:30&units=mi', 'km', '/tools/pace-band?goal=3:30'], ['https://example.org/5km?units=km', 'km', 'https://example.org/5km?units=km']]) {
+  assert.equal(unitHref(href, units, 'km'), want, `${href} in ${units}, from a place that starts in kilometres`);
+  assert.equal(unitHref(want, units, 'km'), want, 'unitHref is idempotent there too');
+}
 for (const units of ['mi', 'km']) for (const href of ['/', '/courses/berlin', '/analyses/pacing-pattern?race=Boston&goal=210#comparison', '/tools/split-check?s=0:25:00,0:50:00']) {
   const once = unitHref(href, units);
   assert.equal(unitHref(once, units), once, 'unitHref is idempotent');

@@ -135,7 +135,7 @@ const KINDS = {
   text: value => typeof value === 'string', number: value => typeof value === 'number' && Number.isFinite(value), uuid: value => typeof value === 'string' && UUID.test(value),
   path: value => typeof value === 'string' && CLEAN_PATH.test(value), 'site url': value => typeof value === 'string' && value.startsWith(SITE) && CLEAN_PATH.test(value.slice(SITE.length)),
   referrer: value => value === '$direct' || (typeof value === 'string' && /^https:\/\/[a-z0-9.-]+$/i.test(value)), domain: value => value === '$direct' || (typeof value === 'string' && /^[a-z0-9.-]+$/i.test(value)),
-  host: value => value === 'splithappens.run',
+  host: value => value === 'splithappens.run', link: value => value === 'external' || value === 'email' || (typeof value === 'string' && CLEAN_PATH.test(value)),
 };
 /** Whether a value is of a kind in allowed-properties.json. */
 function fits(kind, value) {

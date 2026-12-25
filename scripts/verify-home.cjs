@@ -217,6 +217,8 @@ if (process.argv.includes('--build')) {
   ok(whole.includes(h(still.first_s)), `the clock opens on the first finish (${h(still.first_s)})`);
   eq((main.match(/<h1\b/g) || []).length, 1, 'one h1');
   eq((main.match(/class="home-row"/g) || []).length, 5, 'five rows');
+  // December 25, 2026: the page ends on its question, once, after the trust line.
+  ok(/promise of a result\.<\/span><\/p><div class="end-strip"><aside class="page-feedback/.test(main) && whole.split('Did you find what you came for?').length === 2, 'the page ends on its question');
   // The same count and noun as the menu's Courses row on the same page (review round 1).
   const menuCourses = (html.match(/<a[^>]*href="\/courses\/?"[^>]*><span class="nav-name">Courses<\/span><span class="nav-hint">([^<]*)<\/span>/) || [])[1];
   eq(menuCourses, `${thousands(figures.marathons)} marathons`, 'the menu\'s Courses row says what the home row says');

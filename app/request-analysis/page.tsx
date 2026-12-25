@@ -8,15 +8,10 @@ export const metadata = pageMetadata({
   noindex: true,
 });
 
-/** Request an analysis (the redesign spec, section 7.15): the question, a little context, then an email draft. */
+/**
+ * Request an analysis (the redesign spec, section 7.15): the question, a little context, then an email draft; or, for a
+ * reader with more to say about the page they were on, that page's name in the draft (December 25, 2026).
+ */
 export default function RequestAnalysisPage() {
-  return <article className="info-page">
-    <header className="info-hero">
-      <h1 className="t-title">What should we look at next?</h1>
-      <p className="info-dek">Have a marathon question the data might answer? Send it to Andrew. Each idea needs enough reliable data to answer well, so not every one becomes a page.</p>
-    </header>
-    <div className="info-body">
-      <AnalysisRequest />
-    </div>
-  </article>;
+  return <article className="info-page"><AnalysisRequest /></article>;
 }

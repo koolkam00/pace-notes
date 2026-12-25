@@ -182,31 +182,3 @@ export async function renderPaceCard(model: PaceCardModel, look: CardLook): Prom
 
 /** The saved file's name: "pace-card-boston-4-00.png". Only the course and goal the visitor chose, on their own device. */
 export const paceCardFile = (model: PaceCardModel) => `pace-card-${model.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}.png`;
-
-/**
- * Save the image: the system share sheet where it takes files (a phone: "Save Image" puts it in Photos), else a
- * download. 'shared' and 'downloaded' are both a save; 'cancelled' when the visitor closed the share sheet.
- */
-export async function savePaceCard(blob: Blob, name: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
-  // Only a touch device's share sheet saves to Photos; a desktop browser downloads.
-  const touch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-  if (file && touch && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return 'shared';
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
-      // Any other refusal (no permission, a gesture that timed out): fall through to the download.
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-  return 'downloaded';
-}

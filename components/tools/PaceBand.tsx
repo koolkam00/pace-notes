@@ -8,6 +8,7 @@ import BandChoice, { KickerText, TerrainLine } from '@/components/tools/BandChoi
 import PaceBandStrip, { type RouteProfile } from '@/components/tools/PaceBandStrip';
 import StretchTables from '@/components/tools/StretchTables';
 import MatLines, { aheadText } from '@/components/tools/MatLines';
+import { usePrint } from '@/components/share/usePrint';
 import { Choice, GoalBar, ShareBar } from '@/components/tools/ui';
 import GoalField, { GOAL_FIELD_STEP_S } from '@/components/tools/GoalField';
 import { useQueryState } from '@/components/tools/useQueryState';
@@ -21,8 +22,8 @@ import type { NoTerrainWhy, TerrainCourse, TerrainFeature } from '@/lib/tools/te
 import { PACES_LABEL, pacesNote, pacesUnit, stretchCount, stretchesName, stretchesTitle, stripPaces, tidyPaces, type StripPaces } from '@/lib/tools/stretch-paces';
 import { formatDuration, formatHM, readTime, stepTime } from '@/lib/tools/time';
 import { GOAL_PROBLEM, MARATHON_GOAL } from '@/lib/tools/plan';
-import { DEFAULT_UNITS, KM_PER_MILE, matLabel, type UnitSystem } from '@/lib/units';
-import { unitHref } from '@/lib/unit-preference';
+import { KM_PER_MILE, matLabel, type UnitSystem } from '@/lib/units';
+import { homeUnits, unitHref } from '@/lib/unit-preference';
 import { count } from '@/lib/viz/format';
 import { byRace, inRace, raceNoun, shortRace, theRace } from '@/lib/race-names';
 
@@ -92,8 +93,8 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
   // The goal bar's − and +: 5 minutes, to the next multiple in the direction pressed (3:32 → 3:35 or 3:30), as the field's.
   const step = (delta: number) => setGoal(stepTime(goal, delta, { min: GOAL_MIN_S, max: GOAL_MAX_S, start: 4 * 3600 }));
 
-  // The address carries units=km when the band is in kilometres (rows follow the units); miles, the default, need no
-  // parameter, so the miles address stays clean. The Copy link button always names the units on screen.
+  // The address carries units=km when the band is in kilometres (rows follow the units); the units the visitor's place
+  // starts with (miles, on the server) need no parameter, so that address stays clean. The Copy link button always names the units on screen.
   // A goal from a link or from the visitor stays in the URL even when it is 4:00 (useQueryState drops defaults), so a
   // reload or a shared link does not present it as the example.
   const goalExplicit = fromUrl.has('goal') || changed.goal;
@@ -101,7 +102,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
     if (!ready) return;
     const url = new URL(window.location.href);
     let dirty = false;
-    if (url.searchParams.get('units') !== (units === DEFAULT_UNITS ? null : units)) dirty = true;
+    if (url.searchParams.get('units') !== (units === homeUnits() ? null : units)) dirty = true;
     if (goalExplicit && !url.searchParams.has('goal')) { url.searchParams.set('goal', q.goal); dirty = true; }
     if (!dirty) return;
     const search = url.searchParams.toString().replace(/%3A/gi, ':').replace(/%2C/gi, ',');
@@ -264,12 +265,15 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
 
   // The full page prints the tables inside their Values disclosures, so it opens the closed ones for the print and closes
   // them again afterwards.
+  const { print, blocked } = usePrint();
   const printAs = (mode: 'strip' | 'page') => {
     setQuery({ print: mode });
     const opened = mode === 'page' ? [...document.querySelectorAll<HTMLDetailsElement>('.pace-band-root details.values:not([open])')] : [];
     opened.forEach((d) => { d.open = true; });
-    if (opened.length) window.addEventListener('afterprint', () => opened.forEach((d) => { d.open = false; }), { once: true });
-    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+    const close = () => opened.forEach((d) => { d.open = false; });
+    if (opened.length) window.addEventListener('afterprint', close, { once: true });
+    // Where no print view opens, no afterprint follows either, so the tables are closed here.
+    requestAnimationFrame(() => requestAnimationFrame(() => { void print().then((shown) => { if (!shown) { window.removeEventListener('afterprint', close); close(); } }); }));
   };
 
   // A wider group, where one can help: never for a goal outside the observed range (All courses and every recorded gender
@@ -338,7 +342,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
                 kicker={bandKicker({ goal, place, terrain: banded, units, overrun, example: isExample })} busy={busy}
                 line={banded ? <TerrainLine goal={goal} city={banded.city} climbs={climbText} /> : null}
                 choice={<BandChoice id="pace-band-choice" state={bandState} mode={mode} onChange={(m) => setQ({ pace: bandChoice(m) })} line={noTerrain} className="no-print" />}
-                profile={profile} showBack={showBack} onBack={(v) => setQ({ back: v ? '1' : '0' })} onPrint={printAs} waiting={held}
+                profile={profile} showBack={showBack} onBack={(v) => setQ({ back: v ? '1' : '0' })} onPrint={printAs} blocked={blocked} waiting={held}
                 mats={mats} terrain={Boolean(banded)} table={wrist} paces={paces} pacesOn={pacesOn} paceUnits={paceUnits} onPaces={(v) => setQ({ paces: v ? '1' : '' })}
                 stretches={pacesOn ? stretches : null}
                 cardHref={`/tools/plan?${[`goal=${fmtGoal(goal)}`, scope && course !== 'all' ? `course=${course}` : '', banded || !offered ? '' : 'pace=even'].filter(Boolean).join('&')}`}
@@ -484,12 +488,12 @@ export function Wristband({ rows, goal, pKm, units, overrun, even = null, featur
  * folded under it: rows, a watch that reads long, the back strip, the full page and the band as a table. The full page
  * prints that table (`table`) in place of the strips.
  */
-function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, city, genderWord, kicker, line, choice, busy, profile, showBack, onBack, onPrint, waiting, controls, values, optionsOpen = false, mats, terrain, table, paces, pacesOn, paceUnits, onPaces, stretches, cardHref }: {
+function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, city, genderWord, kicker, line, choice, busy, profile, showBack, onBack, onPrint, blocked, waiting, controls, values, optionsOpen = false, mats, terrain, table, paces, pacesOn, paceUnits, onPaces, stretches, cardHref }: {
   /** The planner with this goal, course and basis: its pace card is the same splits as an image for a lock screen. */
   cardHref: string;
   goal: number; pKm: number; units: UnitSystem; rows: ReturnType<typeof splitTable>; interval: SplitInterval; overrun: number; place: string; city: string | null; genderWord: string;
   kicker: string; line: ReactNode; choice: ReactNode; busy: boolean;
-  profile: RouteProfile | null; showBack: boolean; onBack: (v: boolean) => void; onPrint: (mode: 'strip' | 'page') => void;
+  profile: RouteProfile | null; showBack: boolean; onBack: (v: boolean) => void; onPrint: (mode: 'strip' | 'page') => void; blocked: ReactNode;
   /** The goal field holds text that is not a goal: printing waits until it is fixed. */
   waiting: boolean; controls: ReactNode; values: ReactNode;
   /** Open the print options on arrival: a link set one of them. */
@@ -516,6 +520,7 @@ function PrintPanel({ goal, pKm, units, rows, interval, overrun, place, city, ge
         profile={profile} showBack={showBack} waiting={waiting} mats={mats} terrain={terrain} paces={paces} />
       <p className="tool-note no-print pace-band-swipe">Swipe the band sideways to read every time.</p>
       <ShareBar extra={<button type="button" className="btn btn-primary" data-not-edit disabled={waiting} aria-describedby={waiting ? 'pace-band-print-held' : undefined} onClick={() => onPrint('strip')}>Print wristband</button>} />
+      {blocked}
       {waiting ? <p className="tool-note" id="pace-band-print-held">Fix the goal to print. The preview still shows {fmtGoal(goal)}.</p> : null}
       <p className="tool-note no-print pace-band-card-link">Rather carry it on your phone? <Link href={cardHref}>Save a pace card in the planner</Link></p>
       {/* One control for the beat: the print options fold into one disclosure (rows, a watch that reads long, the back,

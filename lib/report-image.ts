@@ -10,6 +10,7 @@
  * percentile, and nothing only a runner record has; the definition and its citation are on /methodology.
  */
 import { REPORT_DATA_LABEL, REPORT_IMAGE_NAME, reportLines, type ReportModel } from './report';
+import { closed, sharesFile } from './share';
 import type { UnitSystem } from './units';
 
 const W = 1080;
@@ -171,31 +172,23 @@ export async function renderReportImage(model: ReportModel, units: UnitSystem): 
   });
 }
 
-const cancelled = (error: unknown) => (error as { name?: unknown } | null)?.name === 'AbortError';
-
 /**
  * The share sheet (components/report/ReportActions.tsx, Share): the image when the browser can share files (iOS Safari
  * 15 and later), else the report's link, else 'save' (the caller saves the image instead). 'cancelled' when the visitor
  * closes the sheet; 'ready' when drawing a fresh image outlasted the press a browser lets a share sheet open from, so the
- * image is ready for the next press. Throws when sharing fails otherwise.
+ * image is ready for the next press; 'refused' when the browser would not share it. Throws only when the image cannot be
+ * drawn.
  */
-export async function shareReport(image: () => Promise<Blob>, url: string | null, fresh: boolean): Promise<'shared' | 'cancelled' | 'ready' | 'save'> {
+export async function shareReport(image: () => Promise<Blob>, url: string | null, fresh: boolean): Promise<'shared' | 'cancelled' | 'ready' | 'refused' | 'save'> {
   const probe = typeof File === 'function' ? new File([new Blob()], REPORT_IMAGE_NAME, { type: 'image/png' }) : null;
+  const files = !!probe && sharesFile(probe);
+  if (!files && (typeof navigator.share !== 'function' || !url)) return 'save';
+  const data: ShareData = files ? { files: [new File([await image()], REPORT_IMAGE_NAME, { type: 'image/png' })], title: 'Race report' } : { title: 'Race report', url: url! };
   try {
-    if (probe && typeof navigator.canShare === 'function' && navigator.canShare({ files: [probe] })) {
-      const file = new File([await image()], REPORT_IMAGE_NAME, { type: 'image/png' });
-      try {
-        await navigator.share({ files: [file], title: 'Race report' });
-      } catch (error) {
-        if (fresh && (error as { name?: unknown }).name === 'NotAllowedError') return 'ready';
-        throw error;
-      }
-    } else if (typeof navigator.share === 'function' && url) {
-      await navigator.share({ title: 'Race report', url });
-    } else return 'save';
+    await navigator.share(data);
+    return 'shared';
   } catch (error) {
-    if (cancelled(error)) return 'cancelled';
-    throw error;
+    if (closed(error)) return 'cancelled';
+    return files && fresh && (error as { name?: unknown }).name === 'NotAllowedError' ? 'ready' : 'refused';
   }
-  return 'shared';
 }

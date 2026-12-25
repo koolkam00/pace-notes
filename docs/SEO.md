@@ -242,7 +242,7 @@ CI runs it after `npm run build` in [`site-validation.yml`](../.github/workflows
 | `fastest` | "fastest" is in a title, description, `<h1>` or og/X tag (body text may use it) |
 | `runner-counts` | a title or description says "million runners" or "N runners" (counts are finishes) |
 | `personal-data` | `q=` is in a canonical, `og:url`, the sitemap or JSON-LD, or `/runners` is not noindex |
-| `units-links` | an internal `href` in the static HTML carries `units=mi`, the default unit |
+| `units-links` | an internal `href` in the static HTML carries `units=mi`, the unit the static HTML is drawn in |
 | `old-host` | `htw-live-study.vercel.app` is in any `<head>` (or in JSON-LD) |
 | `finish-counts` | an "N.N million" or "N.NM" in a title or description is not `finishesM()` |
 | `orphans` | a story or analysis page in the sitemap is not linked from `/research`, or any other sitemap page but the home page is linked from no other page in the export (October 16, 2026) |
@@ -534,3 +534,5 @@ And the two sentences of this file that waited for the answer, word for word (Ti
 > The race name is the data's (the supplied route's race, else the course summary's): "Washington Marathon" stays until the owner decides (below).
 
 > "Washington Marathon" is shown as the data names it; if the owner renames that race, re-run the script.
+
+Changed on December 25, 2026 (#111, the units a visitor starts with), word for word: "| `units-links` | an internal `href` in the static HTML carries `units=mi`, the default unit |".

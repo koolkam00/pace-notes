@@ -9,7 +9,8 @@ import { withEm } from './withEm';
  * then the reveal on the same marks: the truth as a signal fill, the guess as an orange ring labelled You, a comparison
  * hollow. On the ruler the ruler itself is the control: the You ring is the thumb (a native range laid over the ruler,
  * 44 px tall, its own track and thumb invisible), so one guess has one scale. After the reveal it is read-only. The verdict states the gap in plain numbers and never scolds, then the page's own sentence
- * (`answer`, from lib/nuggets/). The guess lives in component state only: no storage, no URL, no analytics.
+ * (`answer`, from lib/nuggets/). The guess lives in component state only: no storage and no URL, and analytics
+ * hears that the guess was used (part_used), never what it was.
  *
  * The root carries .which-card, a masked token in lib/replay-policy.ts, so session replay never sees the guess. Never
  * place it on /stories/pacing-types (S2's .which-card input is the type calculator's there), and never on a number the

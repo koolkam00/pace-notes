@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Ask from '@/components/Ask';
 import Arrow from '@/components/ui/Arrow';
 import { UnitLink as Link } from '@/components/UnitsProvider';
+import { trackAnalytics } from '@/lib/analytics';
+import type { AnalyticsEvents } from '@/lib/analytics-policy';
 import { POSSIBLE_MATCHES, possibleMatchCount } from '@/lib/tiers';
 import { RUNNER_PAGE_SIZE, displayName, exactName, matchResults, normalizeRunnerName, onlyPossible, queryTokens, runnerSearchPage, type RunnerManifest, type RunnerMatch, type RunnerSearchResult } from '@/lib/runner-search';
 import { distanceWords, editionRace } from './records';
@@ -148,8 +151,28 @@ export function NoMatchNext() {
   return <nav className="runner-nomatch runner-nomatch-next" aria-label="Start without a name"><ul className="runner-rows">
     <li><Link className="runner-row" href="/tools/compare"><b>Compare your finish</b><span>Only know the time? See where it sits.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/tools/split-check"><b>Split check</b><span>Enter your 5K splits and see where the race slowed.</span><Arrow /></Link></li>
-    <li><Link className="runner-row" href="/request-analysis"><b>Ask for your race</b><span>Tell Andrew which race or year is missing.</span><Arrow /></Link></li>
+    <li><Link className="runner-row" href="/request-analysis?about=/runners"><b>Ask for your race</b><span>Tell Andrew which race or year is missing.</span><Arrow /></Link></li>
   </ul></nav>;
+}
+
+type Missed = AnalyticsEvents['runner_search_missed']['looking_for'];
+const MISSED: readonly [Missed, string][] = [['marathon', 'A marathon'], ['half', 'A half marathon'], ['other_distance', 'Another distance'], ['not_sure', 'Not sure']];
+/** Whether this page load's visitor has answered (the module lives as long as the page). */
+let told = false;
+/**
+ * What an empty search was after, asked under its ways on (December 25, 2026: two in five of that month's searches found
+ * nobody, and nothing said whether a race, a distance or only a spelling was missing). The visitor's own choice of four
+ * fixed answers, never anything read from the search text. Once answered, a later empty search does not ask again.
+ */
+function WhatWasMissing() {
+  const [asks] = useState(!told);
+  const [given, setGiven] = useState<Missed>();
+  if (!asks) return null;
+  const tell = (value: Missed) => { told = true; setGiven(value); trackAnalytics('runner_search_missed', { looking_for: value }); };
+  return <div className="runner-missed">
+    <Ask id="runner-missed" question="Which race did you expect to find?" answers={MISSED} given={given} onAnswer={tell} />
+    <p className="page-feedback-thanks" role="status">{given ? 'Thank you. That helps us choose what to add next.' : ''}</p>
+  </div>;
 }
 
 const plain = (value: string) => normalizeRunnerName(value).split(' ').filter(Boolean);
@@ -238,6 +261,7 @@ export default function SearchResults({ result, searched, manifest, focusFirst, 
     {rows.length > 0 && <MatchRows rows={rows} manifest={manifest} openKey={null} loadingKey={loadingKey} onOpen={onOpen} alike={alike} named={name} unsure={shown.unsure} />}
     {pages > 1 && <nav className="runner-pagination" aria-label="Search result pages"><button type="button" className="btn btn-secondary is-compact" disabled={page === 0} onClick={() => onPage(page - 1)}>Previous</button><span>{count(page * RUNNER_PAGE_SIZE + 1)}–{count(Math.min(shown.rows.length, (page + 1) * RUNNER_PAGE_SIZE))} of {count(shown.rows.length)}</span><button type="button" className="btn btn-secondary is-compact" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>Next</button></nav>}
     <SearchMore result={result} searched={searched} busy={moreLoading} onMore={onMore} />
-    {deadEnd && <NoMatchNext />}
+    {/* What was missing is asked only where the search looked everywhere: a word too many names hold found them all. */}
+    {deadEnd && <><NoMatchNext />{alone || result.capped ? null : <WhatWasMissing />}</>}
   </div>;
 }

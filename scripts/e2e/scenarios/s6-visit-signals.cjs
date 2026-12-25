@@ -3,7 +3,9 @@
 // tags on the first page view (allowed and junk values, and the address cleaned), section views, units, reading depth
 // (a story read to the end stays so after a client-side navigation to a longer page, and its $pageleave names it),
 // "Was this useful?", tool use (edits outside the workspace count; jump and print buttons do not), runner search
-// results, Web Vitals sent as a tab closes (with and without a tap) and errors by kind only. Then the error page (a
+// results, Web Vitals sent as a tab closes (with and without a tap) and errors by kind only; the links followed, how long
+// each page was on screen, the parts of a page used, the two questions of December 25, 2026, and what was kept, or could not be inside another
+// app's browser. Then the error page (a
 // render error, and a page chunk that fails to load), a file the page's HTML names failing on a direct load (the
 // page reloads itself and reports it once), and every page that fetches data with its data requests failing:
 // each reports data_fetch and shows its own error state. `$feature/*` may appear only for a running experiment in
@@ -185,13 +187,17 @@ async function using(h) {
   await page.waitForTimeout(300);
   await page.evaluate(sentinel => { setTimeout(() => { throw new Error(sentinel + ' again'); }, 0); }, SENTINEL);
   await page.evaluate(() => { const img = new Image(); img.src = '/no-such-image.png?E2E%20sentinel'; document.body.appendChild(img); });
-  await page.waitForTimeout(800);
+  // 1.5 s since December 25, 2026 (0.8 before): an error within a second of leaving a page counts as one of the leaving.
+  await page.waitForTimeout(1500);
   // The pace chart's view switch and paging are edits too (outside .tool-workspace).
   await page.goto(SITE + '/tools/pace-calculator?view=chart', { waitUntil: 'load' });
   await page.waitForTimeout(1000);
   await page.locator('.pace-chart button:has-text("Faster paces")').click();
   await page.locator('.pace-chart button:has-text("Slower paces")').click();
   await page.waitForTimeout(500);
+  // A script that fails as the page is left, as the apps' browsers on Android do; it names one of the site's own files.
+  await page.evaluate(sentinel => { const script = document.createElement('script'); script.textContent = `setTimeout(() => { throw new Error('${sentinel} leaving'); }, 0)\n//# sourceURL=${location.origin}/_next/static/chunks/e2e-leaving.js`; document.head.appendChild(script); }, SENTINEL);
+  await page.waitForTimeout(150);
   await page.goto(SITE + '/runners', { waitUntil: 'load' });
   await page.waitForSelector('#runner-name:not([disabled])', { timeout: 30000 });
   // November 20, 2026: a two-word name, so the search lists whole-word matches at once. The one common surname typed
@@ -227,16 +233,318 @@ async function using(h) {
   const tool = named(run, 'tool_used');
   const calculator = tool.filter(p => p.$pathname === '/tools/pace-calculator').map(p => p.action);
   h.check('tool_used: one edit per page view, then copy_link and print', JSON.stringify(calculator) === '["edit","copy_link","print","edit"]', shown(tool));
-  const errors = named(run, 'site_error').filter(p => p.$pathname === '/tools/pace-calculator').map(p => p.category);
-  h.check('site_error by kind, once per kind per page view; a failed image is not one', JSON.stringify(errors) === '["js_error","unhandled_rejection"]', shown(named(run, 'site_error')));
+  // December 25, 2026: an error says when it came (phase) and whose script it was (source); the kinds are as before, and the
+  // third is the one planted that day on the pace chart, thrown as the page is left. A script the test's own evaluate()
+  // runs has no address, so no source; the planted one names a file of the site's.
+  const failures = named(run, 'site_error').filter(p => p.$pathname === '/tools/pace-calculator');
+  h.check('site_error by kind, once per kind per page view, with when it came and whose script it was; a failed image is not one',
+    JSON.stringify(failures.map(p => `${p.category} ${p.phase} ${p.source}`)) === '["js_error use none","unhandled_rejection use none","js_error exit own"]', shown(named(run, 'site_error')));
   const search = named(run, 'runner_search_completed').map(p => `${p.outcome}:${p.results}`);
   h.check('runner_search_completed with its result band', search.includes('matches:6+') && search.includes('no_matches:0'), search);
-  h.check('a link on from no match carries no search text', new URL(onward).pathname === '/request-analysis' && !new URL(onward).search && !onward.includes('Qzxqzxq'), onward);
+  // December 25, 2026: the link names the page it stands on, always the same words, so the request page asks what is missing.
+  h.check('a link on from no match carries no search text', new URL(onward).pathname === '/request-analysis' && new URL(onward).search === '?about=/runners' && !onward.includes('Qzxqzxq'), onward);
   // A tap, then the tab closes: all four values go out as it closes, INP and CLS included.
   const vitals = named(run, '$web_vitals').filter(p => p.$pathname === '/tools/predictor');
   h.check('closing a tab after a tap sends its LCP, INP, CLS and FCP', vitals.some(p => ['LCP', 'INP', 'FCP'].every(k => Number.isInteger(p[`$web_vitals_${k}_value`])) && typeof p.$web_vitals_CLS_value === 'number'), shown(named(run, '$web_vitals')));
   if (vitals.length) h.note(`$web_vitals as sent: ${JSON.stringify(Object.fromEntries(Object.entries(vitals[0]).filter(([k]) => k.startsWith('$web_vitals_') || k === '$pathname')))}`);
   experimentChecks(h, run);
+}
+
+// December 25, 2026: the ways on a visitor takes (link_followed: the part of the page the link stood in, and the page it
+// leads to), how long each page was on screen (page_read), and the two questions added that day: "Which race did you
+// expect to find?" after a search that found nobody, and the lists' "Did you find what you came for?".
+async function waysOn(h) {
+  const run = await h.run('ways on', { ...PHONE, needles: ['Qzxqzxq', 'Zzqxzzqx'] });
+  const page = await run.newPage();
+  const at = async pathname => { await page.waitForURL(url => new URL(url).pathname === pathname); await page.waitForTimeout(1200); };
+  await page.goto(SITE + '/', { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  await page.locator('.home-door-others a:has-text("Find a runner")').click();
+  await at('/runners');
+  await page.waitForSelector('#runner-name:not([disabled])', { timeout: 30000 });
+  const search = async name => {
+    await page.locator('#runner-name').fill('');
+    await page.locator('#runner-name').pressSequentially(name, { delay: 15 });
+    await page.click('button[type="submit"]');
+    await page.waitForTimeout(2500);
+    await page.waitForSelector('.runner-nomatch-next', { timeout: 15000 });
+  };
+  await search('Qzxqzxq');
+  const missed = page.locator('.runner-missed');
+  const asked = await missed.locator('.page-feedback-label').innerText();
+  // The page's own "Was this useful?" waits for that answer, then comes back: a No after an empty search counts too.
+  const own = page.locator('.end-strip .page-feedback'), waited = !await own.isVisible();
+  await missed.locator('button:has-text("A half marathon")').click();
+  await missed.locator('button:has-text("Not sure")').click({ force: true });
+  const thanked = await missed.locator('[role="status"]').innerText();
+  const back = await own.isVisible();
+  // A second empty search in the same page load does not ask again.
+  await search('Zzqxzzqx');
+  const again = await page.locator('.runner-missed button[aria-pressed="false"]:not([aria-disabled="true"])').count();
+  await page.locator('.runner-nomatch-next a:has-text("Ask for your race")').click();
+  await at('/request-analysis');
+  // The form fits what was pressed: it asks for a word about that page, and the draft names it.
+  await page.locator('#analysis-question').fill('Zzqxzzqx');
+  const form = () => page.evaluate(() => ({ title: document.querySelector('h1').textContent, ask: document.querySelector('label[for="analysis-question"]').textContent, draft: new URL(document.querySelector('.request-other a[href^="https://mail.google.com/"]').href).searchParams.get('body') }));
+  const more = await form();
+  // The footer's own link to this page keeps it up and takes the other page's name out of the address, so out of the form
+  // and the draft too (December 25, 2026, third review); what was typed stays, and a link to the same page is not followed.
+  await page.locator('.site-footer a[href="/request-analysis"]').click();
+  await page.waitForFunction(() => !location.search, null, { timeout: 10000 });
+  await page.waitForTimeout(300);
+  const plain = await form();
+  await page.locator('.site-header .nav-toggle').click();
+  await page.waitForSelector('#site-sheet.is-open');
+  await page.waitForTimeout(500);
+  await page.locator('#site-menu a[href="/courses"]').click();
+  await at('/courses');
+  // Read to the end; then another app comes to the front, and the visitor comes back: the browser's own event, with the
+  // state it reports. The second time adds about 1 s on screen and none of the 4 s away; the rest pass the limit of five.
+  const hide = () => page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); });
+  const show = () => page.evaluate(() => { delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); });
+  for (let i = 0; i < 80 && await page.evaluate(() => scrollY + innerHeight < document.documentElement.scrollHeight - 2); i++) { await page.mouse.wheel(0, 900); await page.waitForTimeout(60); }
+  await page.waitForTimeout(500);
+  await hide(); await page.waitForTimeout(4000); await show();
+  await page.waitForTimeout(1000);
+  for (let i = 0; i < 6; i++) { await hide(); await page.waitForTimeout(80); await show(); await page.waitForTimeout(80); }
+  const feedback = page.locator('.page-feedback');
+  const listQuestion = await feedback.locator('.page-feedback-label').first().innerText();
+  await feedback.locator('button:has-text("No")').click();
+  await feedback.locator('button:has-text("A race")').click();
+  await page.waitForTimeout(300);
+  const say = await feedback.locator('[role="status"] a').getAttribute('href');
+  await page.locator('.doors a[href^="/research"]').click();
+  await at('/research');
+  await run.closePage(page, { unload: true });
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  await run.close();
+
+  const followed = named(run, 'link_followed').map(p => `${p.$pathname} ${p.link_from} → ${p.link_to}`);
+  h.check('each link followed names its place on the page and the page it leads to', JSON.stringify(followed) === JSON.stringify([
+    '/ paths → /runners', '/runners no_match → /request-analysis', '/request-analysis menu → /courses', '/courses next → /research']), followed);
+  h.check('a search that found nobody asks which race was expected, once a page load, and one answer counts',
+    asked === 'Which race did you expect to find?' && /^Thank you/.test(thanked) && again === 0 && JSON.stringify(named(run, 'runner_search_missed').map(p => p.looking_for)) === '["half"]', { asked, thanked, again, sent: shown(named(run, 'runner_search_missed')) });
+  h.check('the page\'s own question waits until that one is answered, then comes back', waited && back, { waited, back });
+  h.check('"Ask for your race" and "Tell Andrew more" open the request page on what was missing or wrong, with the page named in the draft',
+    more.title === 'Tell Andrew more' && more.ask === 'What should Andrew know?' && more.draft.startsWith('About https://splithappens.run/runners\n\nZzqxzzqx') && say === '/request-analysis?about=/courses', { more, say });
+  h.check('the footer\'s "Request an analysis" asks for an idea again, names no page in the draft and keeps what was typed',
+    plain.title === 'What should we look at next?' && plain.ask === 'What would you like to understand?' && plain.draft.startsWith('Analysis idea\nZzqxzzqx') && !plain.draft.includes('/runners'), plain);
+  h.check('a list asks whether the visitor found what they came for, and what was missing', listQuestion === 'Did you find what you came for?'
+    && JSON.stringify(named(run, 'page_feedback').map(p => `${p.question}:${p.answer}`)) === '["found:no"]' && JSON.stringify(named(run, 'page_feedback_reason').map(p => p.reason)) === '["race_missing"]', { listQuestion, sent: shown([...named(run, 'page_feedback'), ...named(run, 'page_feedback_reason')]) });
+  const view = named(run, '$pageview').find(p => p.$pathname === '/courses');
+  const read = named(run, 'page_read').filter(p => p.$pathname === '/courses'), seconds = read.map(p => p.seconds);
+  h.check('page_read: at most five a page view, the time adds up without the time away, read to the end, by a visitor who acted',
+    view && read.length === 5 && read.every(p => p.$pageview_id === view.$pageview_id && p.depth >= 0.9 && p.acted === 'yes')
+      && seconds.every((s, i) => !i || s >= seconds[i - 1]) && seconds[1] - seconds[0] >= 1 && seconds[4] - seconds[0] <= 3, shown(read));
+  const last = named(run, 'page_read').filter(p => p.$pathname === '/research');
+  h.check('page_read: closing the tab sends the last page its own time, by a visitor who did nothing on it', last.length === 1 && last[0].seconds >= 1 && last[0].seconds <= 5 && last[0].acted === 'no', shown(last));
+}
+
+// December 25, 2026: the parts of a page a visitor uses (part_used), each once a page view and never what was picked or
+// typed. A finger that scrolls the page from a chart, or a mouse that passes over one, uses nothing; a finger's drag along
+// a chart does, though it makes no click.
+async function partsUsed(h) {
+  const run = await h.run('parts used', { ...PHONE, needles: ['Qzxqzxq'] });
+  const page = await run.newPage();
+  const finger = await run.context.newCDPSession(page);
+  const swipe = async (locator, dx, dy) => {
+    await locator.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    const box = await locator.boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2, from = await page.evaluate(() => scrollY);
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 8; i++) { await finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i / 8, y: y + dy * i / 8 }] }); await page.waitForTimeout(16); }
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(400);
+    return Math.abs(await page.evaluate(() => scrollY) - from);
+  };
+  const open = async pathname => { await page.goto(SITE + pathname, { waitUntil: 'load' }); await page.waitForTimeout(1500); };
+  await open('/stories/round-numbers');
+  const scrolled = await swipe(page.locator('.scrub-area').first(), 0, -160);
+  await open('/stories/courses');
+  const place = () => page.locator('.scrub [role="slider"]').first().getAttribute('aria-valuenow'), before = await place();
+  const still = await swipe(page.locator('.scrub-area').first(), 90, 4);
+  const moved = await place() !== before;
+  await open('/stories/half-to-full');
+  await page.locator('.scrub .step-prev').first().tap();
+  await page.locator('.guess button:has-text("Lock it in")').first().tap();
+  await page.locator('a.frame-act').tap();
+  // A guess skipped is no guess: the same page again, where Skip is all that is pressed.
+  await open('/stories/half-to-full');
+  await page.locator('.guess button:has-text("Skip")').first().tap();
+  await page.waitForSelector('.guess.is-revealed', { timeout: 6000 });
+  await open('/courses');
+  await page.locator('#race-find').pressSequentially('Qzxqzxq', { delay: 15 });
+  await page.locator('.race-finder-clear').tap();
+  await page.locator('.course-sort-bar button[aria-pressed="false"]').first().tap();
+  await page.locator('.course-sort-bar button[aria-pressed="false"]').first().tap();
+  await page.locator('.site-header .nav-toggle').tap();
+  await page.waitForSelector('#site-sheet.is-open');
+  await open('/courses/boston');
+  await page.locator('.course-toc-tab').nth(1).tap();
+  await page.waitForTimeout(800);
+  await page.locator('details.course-numbers > summary').tap();
+  await open('/');
+  await page.locator('.home-replay-pp').tap({ timeout: 20000 });
+  await page.waitForTimeout(500);
+  await run.close();
+  const used = named(run, 'part_used').map(p => `${p.$pathname} ${p.part}`);
+  h.check('part_used: each part once a page view, in the order used, and none for a scroll that starts on a chart or a guess skipped', scrolled > 60 && still < 20 && moved
+    && JSON.stringify(used) === JSON.stringify(['/stories/courses chart', '/stories/half-to-full chart', '/stories/half-to-full guess', '/stories/half-to-full table', '/courses race_finder', '/courses choice', '/courses menu', '/courses/boston contents', '/courses/boston fold', '/ replay']), { scrolled, still, moved, used });
+
+  const desk = await h.run('parts used with a mouse and keys', {});
+  const wide = await desk.newPage();
+  await wide.goto(SITE + '/charts/12', { waitUntil: 'load' });
+  await wide.waitForTimeout(1500);
+  await wide.locator('.cframe-plot').hover();
+  await wide.mouse.wheel(0, 300);
+  await wide.waitForTimeout(300);
+  await wide.locator('.cframe-plot').focus();
+  await wide.keyboard.press('Tab');
+  await wide.goto(SITE + '/charts/14', { waitUntil: 'load' });
+  await wide.waitForTimeout(1500);
+  await wide.locator('.cframe-plot').focus();
+  await wide.keyboard.press('ArrowRight');
+  await wide.keyboard.press('ArrowRight');
+  await wide.locator('button.frame-act').click();
+  await wide.waitForTimeout(300);
+  // Chart 3 is a still picture: a press on it moves nothing.
+  await wide.goto(SITE + '/charts/3', { waitUntil: 'load' });
+  await wide.waitForTimeout(1500);
+  const picture = await wide.locator('.cframe-plot').count() === 1 && await wide.locator('.cframe-walk').count() === 0;
+  await wide.locator('.cframe-plot').click();
+  await wide.goto(SITE + '/charts', { waitUntil: 'load' });
+  await wide.waitForTimeout(1500);
+  await wide.locator('.chart-filter-chip').nth(1).click();
+  await wide.waitForTimeout(300);
+  // The pace charts are a page to print, with one switch: both count as the tool they are.
+  await wide.goto(SITE + '/tools/marathon-pace-chart', { waitUntil: 'load' });
+  await wide.waitForTimeout(1500);
+  // window.print() would open the print dialog: the page's beforeprint stands in for it.
+  await wide.evaluate(() => { window.print = () => { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); }; });
+  await wide.locator('.goal-chart-controls button:has-text("Every mile")').click();
+  await wide.locator('.goal-chart-controls button:has-text("Print chart")').click();
+  await wide.waitForTimeout(500);
+  await desk.close();
+  const keyed = named(desk, 'part_used').map(p => `${p.$pathname} ${p.part}`);
+  h.check('part_used: a chart moved with the keys, its table and a list\'s topic, and nothing for a mouse passing over a chart, the Tab key or a chart that is a still picture', picture && JSON.stringify(keyed) === '["/charts/14 chart","/charts/14 table","/charts choice"]', { picture, keyed });
+  const paceChart = named(desk, 'tool_used').map(p => `${p.$pathname} ${p.action}`);
+  h.check('tool_used: the pace chart\'s columns and its print', JSON.stringify(paceChart) === '["/tools/marathon-pace-chart edit","/tools/marathon-pace-chart print"]', paceChart);
+}
+
+// Keeping a page or passing it on, in an ordinary phone browser: closing the share sheet is nothing, a picture handed to
+// it (or downloaded, where it takes no files) is one kept, a copied link one passed on. In a tool the link stays the
+// tool's own action.
+async function kept(h) {
+  const run = await h.run('kept', { ...PHONE });
+  await run.context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE });
+  const page = await run.newPage();
+  await page.goto(SITE + '/stories/final-kick', { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  const row = page.locator('.share-row[data-share-row]').last();
+  await row.scrollIntoViewIfNeeded();
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), row.locator('.share-verb:has-text("Save image")').click()]);
+  const file = download.suggestedFilename();
+  await page.waitForTimeout(2300);
+  await page.evaluate(() => {
+    window.__e2eShares = 0;
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: data => Boolean(data && data.files) });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async () => { window.__e2eShares += 1; if (window.__e2eShares === 1) throw new DOMException('Share canceled', 'AbortError'); } });
+  });
+  for (let i = 1; i <= 2; i++) {
+    await row.locator('.share-verb:has-text("Save image")').click();
+    await waitFor(() => page.evaluate(n => window.__e2eShares === n, i), 10000, 100);
+    await page.waitForTimeout(400);
+  }
+  await row.locator('.share-verb:has-text("Copy link")').click();
+  await page.waitForTimeout(500);
+  await page.goto(SITE + '/tools/plan?course=berlin&goal=3:30', { waitUntil: 'load' });
+  await page.waitForSelector('.plan-actions', { timeout: 20000 });
+  await page.waitForTimeout(800);
+  await page.locator('.plan-actions button:has-text("Save pace card")').click();
+  await page.waitForSelector('.pace-card-save-button:not([disabled])', { timeout: 20000 });
+  const [card] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.locator('.pace-card-save-button').click()]);
+  const cardFile = card.suggestedFilename();
+  await page.waitForTimeout(800);
+  await run.close();
+  const sent = named(run, 'page_shared').map(p => `${p.$pathname} ${p.item} ${p.method}`);
+  h.check('a story\'s picture downloaded, then handed to the share sheet (a closed sheet is nothing), and its link copied', /\.png$/.test(file) && JSON.stringify(sent.filter(s => s.startsWith('/stories/'))) === JSON.stringify(
+    ['/stories/final-kick page save_image', '/stories/final-kick page save_image', '/stories/final-kick page copy_link']), { file, sent });
+  h.check('the pace card: opened once, then its picture saved; neither is an edit of the plan', /\.png$/.test(cardFile) && named(run, 'pace_card_opened').length === 1
+    && JSON.stringify(sent.filter(s => s.startsWith('/tools/'))) === '["/tools/plan pace_card save_image"]' && !named(run, 'tool_used').length, { cardFile, sent, used: shown(named(run, 'tool_used')) });
+  h.check('nothing failed, so no button_failed', !named(run, 'button_failed').length, shown(named(run, 'button_failed')));
+}
+
+// A browser inside another app (Instagram's, nearly half of the visits in December 2026): it takes a press of Save image or
+// Print and does nothing. The page says what to do instead, and the press is one that did nothing (button_failed), never a
+// picture kept or a page printed. Its clipboard may refuse too; the older way of copying then still works.
+const IN_INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 360.0.0.30.109 (iPhone15,2; iOS 18_1; en_US; en; scale=3.00; 1179x2556; 0)';
+async function insideAnApp(h) {
+  const run = await h.run('inside an app', { ...PHONE, userAgent: IN_INSTAGRAM, initScript: () => {
+    window.print = () => {};
+    Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: async () => { throw new DOMException('Permission denied', 'NotAllowedError'); } });
+    Object.defineProperty(Navigator.prototype, 'clipboard', { configurable: true, get: () => ({ writeText: async () => { throw new DOMException('Write permission denied.', 'NotAllowedError'); } }) });
+    document.addEventListener('copy', () => { window.__e2eCopied = document.activeElement && document.activeElement.value; });
+  } });
+  const page = await run.newPage();
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.goto(SITE + '/stories/final-kick', { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  const row = page.locator('.share-row[data-share-row]').last();
+  await row.scrollIntoViewIfNeeded();
+  await row.locator('.share-verb:has-text("Save image")').click();
+  await page.waitForSelector('#hold-picture', { timeout: 15000 });
+  await page.waitForTimeout(600);
+  const held = await page.evaluate(() => { const sheet = document.querySelector('#hold-picture'), img = sheet.querySelector('img'), box = img.getBoundingClientRect();
+    return { words: sheet.querySelector('.hold-picture-how').textContent, drawn: img.complete && img.naturalWidth > 0, width: Math.round(box.width), inside: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight, overflow: document.documentElement.scrollWidth - innerWidth }; });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await row.locator('.share-verb:has-text("Copy link")').click();
+  await page.waitForTimeout(500);
+  const copied = await page.evaluate(() => window.__e2eCopied || '');
+  // Share refused: the link is copied instead, and the row says so.
+  await page.waitForTimeout(2200);
+  await page.evaluate(() => { window.__e2eCopied = ''; });
+  await row.locator('.share-verb:has-text("Share")').click();
+  await page.waitForTimeout(600);
+  const refused = { copied: await page.evaluate(() => window.__e2eCopied || ''), row: await row.innerText() };
+  await page.goto(SITE + '/tools/plan?course=berlin&goal=3:30', { waitUntil: 'load' });
+  await page.waitForSelector('.plan-actions', { timeout: 20000 });
+  await page.waitForTimeout(800);
+  await page.locator('.plan-actions button:has-text("Print wristband")').click();
+  await page.waitForSelector('.plan-actions .print-blocked', { timeout: 6000 }).catch(() => {});
+  const blocked = await page.locator('.plan-actions .print-blocked').innerText().catch(() => '');
+  await page.locator('.plan-actions button:has-text("Save pace card")').click();
+  await page.waitForSelector('.pace-card-save-button:not([disabled])', { timeout: 20000 });
+  await page.locator('.pace-card-save-button').click();
+  await page.waitForTimeout(800);
+  const cardSays = await page.locator('.pace-card-save-note').innerText();
+  // The race report's sheet on a small phone: what to do with the picture is said beside the press, on the screen (December
+  // 25, 2026, second review: it stood at the sheet's foot, under the screen's edge, so the press seemed to do nothing).
+  await page.setViewportSize({ width: 375, height: 560 });
+  await page.goto(`${SITE}/report?s=${REPORT_S}&course=berlin`, { waitUntil: 'load' });
+  await page.locator('.race-report-actions .race-report-share-open').click();
+  await page.waitForSelector('.race-report-sheet.is-open img.race-report-preview', { timeout: 20000 });
+  await page.waitForTimeout(500);
+  await page.locator('.race-report-sheet [data-report-save]').click();
+  await page.waitForTimeout(900);
+  const sheet = await page.evaluate(() => { const note = document.querySelector('.race-report-sheet .race-report-note'), box = note.getBoundingClientRect(), at = document.elementFromPoint(box.left + 6, box.top + box.height / 2);
+    return { words: note.textContent, top: Math.round(box.top), bottom: Math.round(box.bottom), height: innerHeight, seen: box.height > 0 && box.top >= 0 && box.bottom <= innerHeight && at === note }; });
+  // Its share sheet refused: a press that did nothing, not an error of the site's (December 25, 2026, third review).
+  await page.locator('.race-report-sheet .race-report-share-native').click();
+  await page.waitForFunction(() => /^Sharing/.test(document.querySelector('.race-report-sheet .race-report-note').textContent), null, { timeout: 6000 }).catch(() => {});
+  const reportShare = await page.locator('.race-report-sheet .race-report-note').innerText();
+  await waitFor(() => named(run, 'button_failed').some(p => p.$pathname === '/report' && p.action === 'share'), 15000, 100); // as after the report's own presses below
+  await run.close();
+  h.check('Save image shows the picture to press and hold, whole on the screen, and downloads nothing', held.words === 'Press and hold the picture to save it. If nothing happens, open this page in Safari or Chrome.' && held.drawn && held.inside && held.width >= 200 && held.overflow <= 1 && !downloads, { held, downloads });
+  h.check('Copy link still copies the page\'s address where the clipboard refuses', copied === SITE + '/stories/final-kick', copied);
+  h.check('a refused Share copies the link instead and says so', refused.copied === SITE + '/stories/final-kick' && /Link copied/.test(refused.row), refused);
+  h.check('the report\'s Save image says on the screen, at 375 by 560, how to keep the picture', sheet.seen && /^Press and hold the image above to save it\./.test(sheet.words), sheet);
+  h.check('the report\'s refused share says so and points to Save image, and is no site_error', reportShare === 'Sharing did not work here. Try Save image.' && !named(run, 'site_error').length, { reportShare, errors: shown(named(run, 'site_error')) });
+  h.check('Print says to open the page in Safari or Chrome, and the pace card to press and hold', /cannot print\. Open this page in Safari or Chrome/.test(blocked) && /Press and hold the picture to save it/.test(cardSays), { blocked, cardSays });
+  h.check('each press that did nothing is one button_failed, and no print, save or edit is counted',
+    JSON.stringify(named(run, 'button_failed').map(p => `${p.$pathname} ${p.action}`)) === '["/stories/final-kick save_image","/stories/final-kick share","/tools/plan print","/tools/plan save_image","/report save_image","/report share"]'
+      && JSON.stringify(named(run, 'page_shared').map(p => `${p.item} ${p.method}`)) === '["page copy_link","page copy_link"]' && !named(run, 'tool_used').length, shown([...named(run, 'button_failed'), ...named(run, 'page_shared'), ...named(run, 'tool_used')]));
 }
 
 // A page restored from the back/forward cache. Headless Chromium does not keep pages there under Playwright, so the
@@ -267,12 +575,14 @@ async function restored(h) {
   const signals = await h.run('back-forward cache signals', { ...PHONE, expectErrors: [/E2E sentinel/] });
   const tab = await signals.newPage();
   const restore = async () => { await away(tab); await tab.waitForTimeout(500); await back(tab); await tab.waitForTimeout(1200); };
-  // Two uncaught errors, then a rejected promise.
+  // Two uncaught errors, then a rejected promise; then the second a failure is held for, so that none counts as one that
+  // came as the page was left (December 25, 2026, third review: such a one no longer uses up a place of the five).
   const fail = async () => {
     for (const how of ['thrown', 'again', 'rejected']) {
       await tab.evaluate(([sentinel, how]) => { if (how === 'rejected') Promise.reject(new Error(sentinel + ' rejected')); else setTimeout(() => { throw new Error(sentinel + ' ' + how); }, 0); }, [SENTINEL, how]);
       await tab.waitForTimeout(250);
     }
+    await tab.waitForTimeout(1200);
   };
   // The home page: the sections on screen as it opens count on each page view, once, even scrolled away and back.
   await tab.goto(SITE + '/', { waitUntil: 'load' });
@@ -293,7 +603,7 @@ async function restored(h) {
   await type(tab, time, '3:17:43'); await type(tab, time, '3:16:41');
   await fail();
   await tab.evaluate(() => { const el = document.createElement('script'); el.src = '/_next/static/chunks/e2e-restored-chunk.js'; document.head.appendChild(el); });
-  await tab.waitForTimeout(600);
+  await tab.waitForTimeout(1400);
   const kept = await feedback.evaluate(el => ({ yes: el.querySelector('button[aria-pressed="true"]')?.textContent, thanks: el.querySelector('[role="status"]').textContent }));
   await feedback.locator('button:has-text("No")').click({ force: true });
   await feedback.locator('button:has-text("Yes")').click({ force: true });
@@ -305,14 +615,20 @@ async function restored(h) {
   await new Promise(resolve => setTimeout(resolve, 1000));
   await signals.close();
   signals.options.needles = ['3:17:43', '3:16:41', { needle: 'e2e-restored-chunk', allowAt: IN_RECORDING }];
-  const all = props(signals);
-  const perView = pathname => named(signals, '$pageview').filter(p => p.$pathname === pathname).map(view => all.filter(p => p.$pageview_id === view.$pageview_id && p.event !== '$pageview'));
+  // A failure carries no page-view ID (it may go out after the next page has opened): it joins the view open at its time.
+  const all = signals.events().map(({ e }) => ({ event: e.event, time: Date.parse(e.timestamp), ...e.properties }));
+  const perView = pathname => all.filter(p => p.event === '$pageview' && p.$pathname === pathname).map((view, i, views) => all.filter(p => p.event !== '$pageview'
+    && (p.event === 'site_error' ? p.$pathname === pathname && p.time >= view.time && !(p.time >= views[i + 1]?.time) : p.$pageview_id === view.$pageview_id)));
   const home = perView('/').map(list => list.filter(p => p.event === 'section_viewed').map(p => p.section));
   h.check('home: the restored page is a new page view whose sections on screen count once more, each once', home.length === 2 && home[0].length > 0 && home[0].includes('hero') && home[0].every(s => home[1].includes(s)) && home.every(list => new Set(list).size === list.length), home);
   const tool = perView('/tools/pace-calculator').map(list => list.filter(p => ['tool_used', 'site_error', 'page_feedback', 'page_feedback_reason'].includes(p.event)).map(p => p.event === 'tool_used' ? p.action : p.event === 'site_error' ? p.category : `${p.event}:${p.answer || p.reason}`));
-  h.check('tool: one edit, one report per kind of failure and one answer on the first page view', JSON.stringify(tool[0]) === '["edit","js_error","unhandled_rejection","page_feedback:yes"]', tool);
-  h.check('tool: after a restore, the first edit and each kind of failure count once more, and no answer is asked for again', JSON.stringify(tool[1]) === '["edit","js_error","unhandled_rejection","chunk_load"]', tool);
+  // December 25, 2026: compared in any order. A failure goes by itself, up to a second after it came; the rest go in batches.
+  const each = (list, ...expected) => JSON.stringify([...list].sort()) === JSON.stringify(expected.sort());
+  h.check('tool: one edit, one report per kind of failure and one answer on the first page view', each(tool[0], 'edit', 'js_error', 'unhandled_rejection', 'page_feedback:yes'), tool);
+  h.check('tool: after a restore, the first edit and each kind of failure count once more, and no answer is asked for again', each(tool[1], 'edit', 'js_error', 'unhandled_rejection', 'chunk_load'), tool);
   h.check('tool: failures stay within five per page load, restores included', tool.length === 3 && tool[2].length === 0, tool);
+  const failed = all.filter(p => p.event === 'site_error');
+  h.check('tool: each failure was met on the open page, and none names a page view', failed.length === 5 && failed.every(p => p.phase === 'use' && !('$pageview_id' in p) && !('$prev_pageview_id' in p)), shown(failed));
   h.check('tool: the restored page still shows its answer and thanks the visitor', kept.yes === 'Yes' && /Thank you/.test(kept.thanks), kept);
   h.check('page_feedback once on the tool, as sent', named(signals, 'page_feedback').length === 1 && named(signals, 'page_feedback_reason').length === 0, shown(named(signals, 'page_feedback')));
 }
@@ -543,6 +859,75 @@ async function stretchPaces(h) {
     band.open && band.ticked === true && band.label === 'Add each stretch’s pace (per mile)' && band.at5k === '12:01/mi' && band.mile1 === '12:50/mi' && band.count === 9 + 26 && band.paces === '1'
       && band.note === NOTE && band.summary === 'Time and pace of each 5K and mile 36 rows' /* 2026-12-23: named by what it holds, beside "Clock time at every marker" */, band);
   h.check('stretch paces: paces=yes leaves the address, with no paces and the print options closed', junk.paces === null && junk.count === 0 && !junk.open, junk);
+}
+
+// What a visitor types or chooses while the page's scripts are still on their way (a slow connection; 2.5 s here) is kept
+// when they arrive (December 25, 2026: a controlled field took its own value back, so a typed name or goal vanished): the
+// runner search's name, with a Search pressed too early doing nothing (it had loaded the page again without the name) and
+// the next press searching; the planner's course and goal, over a link's own goal, with the field left or still being
+// typed in. The entry sends nothing by itself.
+async function typedEarly(h) {
+  // A busy phone: what a script puts off "to now" runs 150 ms later, and keys come in between.
+  const run = await h.run('typed before the scripts', { ...PHONE, initScript: () => { const later = window.setTimeout; window.setTimeout = (task, ms, ...rest) => later(task, ms || 150, ...rest); } });
+  const page = await run.newPage();
+  const lift = run.delay((url) => url.pathname.startsWith('/_next/static/chunks/'), 2500);
+  const ready = () => page.waitForFunction(() => { const field = document.querySelector('#runner-name, .plan-goal input, #analysis-question'); return !!field && Object.keys(field).some((key) => key.startsWith('__reactProps')); }, null, { timeout: 20000 });
+  await page.goto(SITE + '/runners', { waitUntil: 'commit' });
+  await page.waitForSelector('#runner-name');
+  const early = await page.evaluate(() => Object.keys(document.querySelector('#runner-name')).length === 0);
+  await page.locator('#runner-name').pressSequentially('Qzxqzxq', { delay: 15 });
+  await page.locator('.runner-search-form button[type="submit"]').click();
+  await ready(); await page.waitForTimeout(500);
+  const name = await page.evaluate(() => ({ value: document.querySelector('#runner-name').value, address: location.pathname + location.search, invalid: document.querySelector('#runner-name').getAttribute('aria-invalid') }));
+  const loads = run.requests.filter((request) => request.type === 'document' && request.path === '/runners').length;
+  await page.locator('.runner-search-form button[type="submit"]').click();
+  await page.waitForFunction(() => /No matching recorded name/.test(document.querySelector('.runner-results')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => {});
+  const found = await page.locator('.runner-results').innerText();
+  await page.waitForTimeout(6000); // the analytics file is held back too: past its arrival and an event batch
+  h.check('typed early: the runner search keeps the name, a Search pressed too early changes nothing, and the next press searches it',
+    early && name.value === 'Qzxqzxq' && name.address === '/runners' && name.invalid === null && loads === 1 && /^No matching recorded name/.test(found), { early, ...name, loads, found: found.slice(0, 120) });
+
+  const plan = async (address, left) => {
+    await page.goto(SITE + address, { waitUntil: 'commit' });
+    const goal = page.locator('.plan-goal input');
+    await goal.waitFor();
+    await page.locator('#plan-course').selectOption('boston');
+    await goal.fill('3:47');
+    if (left) await goal.blur();
+    await ready(); await page.waitForTimeout(1200);
+    return page.evaluate(() => ({ goal: document.querySelector('.plan-goal input').value, course: document.querySelector('#plan-course').value,
+      headline: document.querySelector('.plan-headline')?.textContent ?? '', address: new URL(location.href).searchParams.toString(), focused: document.activeElement === document.querySelector('.plan-goal input') }));
+  };
+  // December 25, 2026 (second review): the link has a course too, which used to win over the one just chosen.
+  const left = await plan('/tools/plan', true), typing = await plan('/tools/plan?course=berlin&goal=4:30', false);
+  for (const [name, seen, focused] of [['the field left', left, false], ['still in the field, over a link\'s goal and course', typing, true]])
+    h.check(`typed early: the planner keeps the course and the goal (${name})`, seen.goal === '3:47' && seen.course === 'boston' && /goal=3(:|%3A)47/.test(seen.address) && /course=boston/.test(seen.address) && seen.focused === focused, seen);
+  // Half typed when the scripts arrive, the rest typed at once (same review: the goal 3:47:15 read 4:47:15, and a name lost its start).
+  const across = async (address, selector, first, rest) => {
+    await page.goto(SITE + address, { waitUntil: 'commit' });
+    const field = page.locator(selector);
+    await field.waitFor();
+    await field.fill(''); await field.pressSequentially(first);
+    await ready();
+    await field.pressSequentially(rest);
+    await page.waitForTimeout(1200);
+    return field.inputValue();
+  };
+  const goal = await across('/tools/plan', '.plan-goal input', '3:4', '7:15'), whole = await across('/runners', '#runner-name', 'Qzxq', 'zxq');
+  h.check('typed early: typing that is still going as the scripts arrive is kept whole', goal === '3:47:15' && whole === 'Qzxqzxq', { goal, whole });
+  // The request form, the one page made for typing (fourth review, the same day). Another page is named in its address, so its words change as the scripts arrive.
+  await page.goto(SITE + '/request-analysis?about=/tools/plan', { waitUntil: 'commit' });
+  await page.locator('#analysis-question').waitFor();
+  const before = await page.locator('main h1').innerText();
+  await page.locator('#analysis-question').fill('Qzxq one'); await page.locator('#analysis-details').fill('Qzxq two');
+  await ready(); await page.waitForTimeout(700);
+  const form = await page.evaluate(() => ({ question: document.querySelector('#analysis-question').value, details: document.querySelector('#analysis-details').value, title: document.querySelector('main h1').textContent,
+    draft: new URL(document.querySelector('.request-other a[href^="https://mail.google.com"]')?.href ?? 'https://x/').searchParams.get('body') }));
+  h.check('typed early: the request form keeps both answers and puts them in the draft', before === 'What should we look at next?' && form.title === 'Tell Andrew more' && form.question === 'Qzxq one' && form.details === 'Qzxq two'
+    && /^About \S+\/tools\/plan\n\nQzxq one\n\nMore context\nQzxq two\n/.test(form.draft ?? ''), { before, ...form });
+  lift();
+  await page.waitForTimeout(3500);
+  h.check('typed early: the entries send no event of their own', named(run, 'tool_used').length === 0 && named(run, 'runner_search_submitted').length === 1, { used: named(run, 'tool_used').length, searched: named(run, 'runner_search_submitted').length });
 }
 
 // The terrain splits as both pages draw them (New York 5:15, the visitor's case), with no data file needed: the planner's
@@ -832,7 +1217,9 @@ async function errorPages(h) {
   h.check('site_error render on /runners', errors.includes('/runners:render'), errors);
   h.check('site_error chunk_load for a failed /_next/ script', errors.includes('/tools:chunk_load'), errors);
   h.check('site_error chunk_load for the failed page chunk', errors.includes('/about:chunk_load') || errors.includes('/stories:chunk_load'), errors);
-  h.check('site_error carries its kind only', named(run, 'site_error').every(p => Object.keys(p).filter(k => !k.startsWith('$') && !['event', 'token', 'distinct_id'].includes(k)).join() === 'category'), shown(named(run, 'site_error')));
+  // December 25, 2026: an error also says when it came (phase; "its kind only" until then). None of these is a script error, so
+  // none names a source.
+  h.check('site_error carries its kind and when it came, nothing else', named(run, 'site_error').every(p => Object.keys(p).filter(k => !k.startsWith('$') && !['event', 'token', 'distinct_id'].includes(k)).sort().join() === 'category,phase'), shown(named(run, 'site_error')));
   run.options.needles = [{ needle: 'e2e-missing-chunk', allowAt: IN_RECORDING }, 'ChunkLoadError', 'Loading chunk'];
 }
 
@@ -884,7 +1271,6 @@ async function halfSections(h) {
   const storyOrder = await read('/stories/half-to-full');
   const keys = () => page.evaluate(() => ({ local: Object.keys(localStorage).sort(), session: Object.keys(sessionStorage).sort() }));
   const before = await keys();
-  const eventsBefore = props(run).length;
   const guess = page.locator('.guess').first();
   await guess.scrollIntoViewIfNeeded();
   await guess.locator('button:has-text("Lock it in")').click();
@@ -892,8 +1278,8 @@ async function halfSections(h) {
   const verdict = (await guess.locator('.guess-verdict').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
   await page.waitForTimeout(800);
   const after = await keys();
-  const sinceGuess = props(run).slice(eventsBefore).filter(p => !['$pageview', '$pageleave', '$web_vitals', 'section_viewed'].includes(p.event));
   await run.close();
+  const guessed = props(run).filter(p => p.$pathname === '/stories/half-to-full' && !['$pageview', '$pageleave', '$web_vitals', 'section_viewed', 'page_read'].includes(p.event));
   const sections = pathname => named(run, 'section_viewed').filter(p => p.$pathname === pathname).map(p => p.section);
   // Beat 3 (chapter-3, the women's columns) is drawn only while women.json publishes the band medians (20 editions; 15
   // qualify since the stamp correction, October 30, 2026); the other beats keep their ids.
@@ -913,7 +1299,9 @@ async function halfSections(h) {
   const flagF = linked.windows.F.find((w) => w.h === Math.round(linked.checks.battery.pooled_half_p50_s / 300) * 300);
   const answers = flagF ? [`${Math.round(flagF.sus * 100)}%`, `${Math.round(flagF.sus * 10)} in 10`] : [];
   h.check(`the half-to-full guess reveals its answer (${answers.join(' or ')})`, answers.some((a) => verdict.includes(a)), verdict);
-  h.check('the guess writes no storage key and sends no event of its own', JSON.stringify(before) === JSON.stringify(after) && !sinceGuess.length, { before, after, events: shown(sinceGuess) });
+  // 2026-12-25: that the guess was used is now counted (part_used); what it was still goes nowhere.
+  h.check('the guess writes no storage key and sends only that it was used, never the guess', JSON.stringify(before) === JSON.stringify(after) && guessed.length === 1 && guessed[0].event === 'part_used'
+    && JSON.stringify(Object.entries(guessed[0]).filter(([k]) => !k.startsWith('$') && !['event', 'token', 'distinct_id'].includes(k))) === '[["part","guess"]]', { before, after, events: shown(guessed) });
 }
 
 // Every page that fetches data, with each of its data requests failing. Tools are taken from the registry.
@@ -966,9 +1354,14 @@ module.exports = {
     return [
       { name: 'reading signals', weight: 26, run: reading },
       { name: 'tool signals and errors', weight: 16, run: using },
+      { name: 'links followed, reading time and what was missing', weight: 26, run: waysOn },
+      { name: 'parts of a page used', weight: 24, run: partsUsed },
+      { name: 'pictures and links kept', weight: 14, run: kept },
+      { name: 'a browser inside another app', weight: 14, run: insideAnApp },
       { name: 'tool edits', weight: 8, run: toolEdits },
       { name: 'planner sections, print and copy link', weight: 8, run: planner },
       { name: 'planner splits choice', weight: 6, run: plannerSplits },
+      { name: 'typed before the scripts', weight: 12, run: typedEarly },
       { name: 'terrain figures', weight: 8, run: terrainFigures },
       { name: 'stretch paces', weight: 6, run: stretchPaces },
       { name: 'half sections and the guess', weight: 8, run: halfSections },

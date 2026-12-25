@@ -2,6 +2,7 @@
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useUnits } from './UnitsProvider';
+import { useEarlyEntry } from './useEarlyEntry';
 import type { UnitSystem } from '@/lib/units';
 import RunnerContext from './RunnerContext';
 import Arrow from './ui/Arrow';
@@ -104,7 +105,9 @@ export function SelectedAnalysis({ races, manifest, units, copyEditions = NO_COP
  * without a name (`starts`): under the search until one is made, then under the matches until a race is chosen (a search
  * that finds none has its own next steps). From 900 px the search stands at the left and what it finds at the right, as
  * on the tools. `report` is what the race report needs from the build.
- * The field and its button work from the first paint: a search made while the search data still loads waits for it.
+ * The field works from the first paint: a name typed before the page's scripts are ready is kept (Search pressed that
+ * early does nothing: the form's own submission would load the page again without the name), and a search made while the
+ * search data still loads waits for it.
  */
 export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, example, starts, wet, years }: { copyEditions?: readonly CopyEdition[]; report?: ReportData; head?: ReactNode; example?: ReactNode; starts?: ReactNode; wet?: string[]; years?: LinkedYears }) {
   const { units } = useUnits();
@@ -149,6 +152,8 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
   const searchController = useRef<AbortController | null>(null);
   const profileController = useRef<AbortController | null>(null);
   const nameHeading = useRef<HTMLHeadingElement>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  useEarlyEntry(nameField, '', entry => { if (!saved().runnerQuery) setQuery(entry); });
   const analysisRef = useRef<HTMLDivElement>(null);
   // True once the visitor has pressed Search in this visit: only then does the "add a first name" field take focus
   // (a search restored by Back or a reload must not open a phone's keyboard).
@@ -345,10 +350,10 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
     <div className={`runner-split${folded ? ' is-folded' : reading ? ' is-open' : ''}`}>
     <div className="runner-side">
     {narrowing && !formOpen && !reading ? <p className="runner-results-row"><b>{searched}</b><button type="button" className="btn btn-tertiary" onClick={() => { setFormOpen(true); requestAnimationFrame(() => document.getElementById('runner-name')?.focus()); }}>Change</button></p> : null}
-    <form className="runner-search-form ph-no-capture" role="search" hidden={reading || (narrowing && !formOpen)} onSubmit={event => {
+    <form className="runner-search-form ph-no-capture" role="search" method="dialog" hidden={reading || (narrowing && !formOpen)} onSubmit={event => {
       event.preventDefault();
       submit(query);
-    }}><label htmlFor="runner-name" className="runner-search-label">Runner’s name</label><div className="runner-search-fields"><input id="runner-name" className="input" type="search" enterKeyHint="search" autoComplete="name" maxLength={120} value={query} onChange={event => { setQuery(event.target.value); setNameError(false); }} placeholder="First and last name" aria-invalid={nameError || undefined} aria-describedby={nameError ? 'runner-name-error' : undefined} />{nameError ? <p id="runner-name-error" className="runner-note runner-name-error" role="alert">Type a first and last name.</p> : null}<button className={`btn ${selected.length && !confirmed ? 'btn-secondary' : 'btn-primary'} runner-search-go`} type="submit" aria-busy={busy || undefined}>{busy ? 'Searching…' : 'Search'}</button></div></form>
+    }}><label htmlFor="runner-name" className="runner-search-label">Runner’s name</label><div className="runner-search-fields"><input id="runner-name" ref={nameField} className="input" type="search" enterKeyHint="search" autoComplete="name" maxLength={120} value={query} onChange={event => { setQuery(event.target.value); setNameError(false); }} placeholder="First and last name" aria-invalid={nameError || undefined} aria-describedby={nameError ? 'runner-name-error' : undefined} />{nameError ? <p id="runner-name-error" className="runner-note runner-name-error" role="alert">Type a first and last name.</p> : null}<button className={`btn ${selected.length && !confirmed ? 'btn-secondary' : 'btn-primary'} runner-search-go`} type="submit" aria-busy={busy || undefined}>{busy ? 'Searching…' : 'Search'}</button></div></form>
     {waiting !== null && <p className="runner-note runner-status" role="status">Finding matching names…</p>}
     {manifestError && <div className="runner-error" role="alert"><p>{manifestError}</p><button type="button" className="btn btn-secondary is-compact" onClick={() => setManifestRetry(value => value + 1)}>Try again</button></div>}
     {searchError && <div className="runner-error" role="alert"><p>{searchError}</p>{searched && <button type="button" className="btn btn-secondary is-compact" onClick={() => manifest && void runSearch(searched, manifest)}>Try again</button>}</div>}

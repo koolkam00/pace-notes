@@ -32,7 +32,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { SelectedAnalysis, RunnerRecordDetails, RecordedDetails } = require('../components/RunnerSearch.tsx');
 const ProfileView = require('../components/runner/ProfileView.tsx').default;
-const { NoMatchNext, racesLine, countLine, oneName, SearchMore, NarrowForm, MatchRows, alikeRows, matchKey, filterRows } = require('../components/runner/SearchResults.tsx');
+const { default: SearchResults, NoMatchNext, racesLine, countLine, oneName, SearchMore, NarrowForm, MatchRows, alikeRows, matchKey, filterRows } = require('../components/runner/SearchResults.tsx');
 const { listSummary, linkKey } = require('../components/runner/ProfileView.tsx');
 const { profileNames } = require('../components/runner/records.tsx');
 const { statusTag, linkSaid } = require('../components/runner/records.tsx');
@@ -401,7 +401,10 @@ async function units() {
   const pageHtml = html(h(RunnerSearch));
   const input = pageHtml.match(/<input id="runner-name"[^>]*>/)?.[0];
   ok(input && !/\sname=/.test(input), 'The search field has no name, so no form can put ?q= in the address');
-  assert.doesNotMatch(pageHtml.match(/<form[^>]*>/)[0], /\saction=|\smethod=/i);
+  assert.doesNotMatch(pageHtml.match(/<form[^>]*>/)[0], /\saction=/i);
+  // December 25, 2026: the form's method is "dialog" and nothing else: the one method that sends nothing and loads no page.
+  // It had none, so Search pressed before the page's scripts were ready loaded /runners again and lost the name typed.
+  assert.deepEqual([...pageHtml.match(/<form[^>]*>/)[0].matchAll(/\smethod="([^"]*)"/gi)].map(m => m[1]), ['dialog']);
   assert.match(pageHtml.match(/<form[^>]*>/)[0], /ph-no-capture/);
   const source = fs.readFileSync(path.join(ROOT, 'components/RunnerSearch.tsx'), 'utf8');
   const client = fs.readFileSync(path.join(ROOT, 'lib/runner-search.ts'), 'utf8');
@@ -427,7 +430,13 @@ async function units() {
   assert.doesNotMatch(source + client, /fetch\([^)]*(?:query|searched|normalize)/, 'A request never carries the search text');
   for (const id of ['runner-results', 'runner-profile', 'runner-selection', 'runner-reading']) assert.match(source, new RegExp(`${id}[^"]*ph-no-capture|ph-no-capture[^"]*${id}|id="${id}" className="ph-no-capture"|className="${id}[^"]*ph-no-capture`), `${id} is never recorded`);
   // No match: fixed addresses, never the search text.
-  assert.deepEqual([...html(h(NoMatchNext)).matchAll(/href="([^"]*)"/g)].map(m => m[1]), ['/tools/compare', '/tools/split-check', '/request-analysis']); // December 23, 2026 (review round 5): three doors, the first two as the page named them before the search; the races covered are links in the hint
+  assert.deepEqual([...html(h(NoMatchNext)).matchAll(/href="([^"]*)"/g)].map(m => m[1]), ['/tools/compare', '/tools/split-check', '/request-analysis?about=/runners']); // December 23, 2026 (review round 5): three doors, the first two as the page named them before the search; the races covered are links in the hint. December 25, 2026: the last names this page, always the same, so the request page asks what is missing and not for an analysis
+  // December 25, 2026: which race was expected is asked where the search looked everywhere and found nobody, and not where
+  // too many names hold the word: there the race was never in question.
+  const listed = extra => html(h(SearchResults, { result: { matches: [], stage: 1, bytes: 0, alone: null, more: null, capped: null, ...extra }, searched: 'Lee', manifest: { editions }, focusFirst: false, busy: false, moreLoading: false, narrowing: false, beginnings: false, page: 0, filter: '', loadingKey: null, back: null, onPage() {}, onFilter() {}, onOpen() {}, onNarrow() {}, onMore() {} }));
+  const asksWhich = extra => /Which race did you expect to find\?/.test(listed(extra));
+  assert.ok(asksWhich({}), 'Nobody found: asked');
+  for (const extra of [{ capped: 'whole' }, { capped: 'beginnings' }, { alone: { word: 'lee', names: 44365 } }, { more: { step: 'whole', bytes: 400000 } }]) assert.ok(!asksWhich(extra), `Not asked: ${JSON.stringify(extra)}`);
   // Method, source and coverage copy is /methodology's (rule 15).
   assert.doesNotMatch(source + fs.readFileSync(path.join(ROOT, 'components/runner/ProfileView.tsx'), 'utf8'), /How search and analysis work|Download the complete data|records in the database|\/about#data-coverage|person_id|identity file/, 'No method copy on /runners');
   // Every screen the lookup can carry has its words, and the page no longer guesses one from the identity file.

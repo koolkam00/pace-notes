@@ -197,6 +197,48 @@ export function measureWebVitals(posthog: Pick<PostHog, 'capture'>, library = { 
   });
 }
 
+/** The page view now open, as lib/analytics.ts keeps it: one object per page view. */
+export type OpenPage = { started: number; depth: number };
+/** What counts as acting on a page: a touch, a click, a scroll by finger or wheel, a key. Only that one happened is kept. */
+const ACTS = ['pointerdown', 'touchmove', 'wheel', 'keydown'] as const;
+/** A page view reports at most this many times: a tab switched to and fro all day is not a stream of events. */
+const READINGS = 5;
+
+/**
+ * How long each page was on screen (`page_read`), sent by beacon each time the page leaves it: another app or tab, a
+ * locked phone, a closed tab, the next site. `$pageleave` is sent only as a page unloads, which a phone's browser often
+ * skips (the visitor swipes to another app and the tab is thrown away later), so nearly half of the visits from iPhones
+ * ended with no time at all (December 25, 2026). The time adds up over a page view, without the time spent away, so a page
+ * view's last `page_read` is its reading up to the last time it left the screen (or the fifth). A link to another page of
+ * the site takes no page off the screen and sends none: the next `$pageview` carries that page's whole time instead, time
+ * away included. `open` gives the page view, whose own time starts it; a new one (a client-side navigation, a page restored
+ * from the back/forward cache) starts from nothing. `shownAt` is when the page last came on screen before this ran.
+ */
+export function measureReading(posthog: Pick<PostHog, 'capture'>, open: () => OpenPage | null, shownAt = 0): void {
+  if (typeof document === 'undefined' || typeof window.addEventListener !== 'function') return;
+  let page: OpenPage | null = null, seen = 0, sent = 0, acted = false;
+  let shown: number | null = document.visibilityState === 'hidden' ? null : shownAt;
+  const current = () => {
+    const now = open();
+    if (now !== page) { page = now; seen = 0; sent = 0; acted = false; }
+    return now;
+  };
+  const act = (event: Event) => { if (event.isTrusted && current()) acted = true; };
+  for (const type of ACTS) window.addEventListener(type, act, { capture: true, passive: true });
+  window.addEventListener('visibilitychange', () => {
+    const at = performance.now();
+    if (document.visibilityState !== 'hidden') { shown = at; return; }
+    const view = current();
+    if (!view || shown === null) return;
+    seen += Math.max(0, at - Math.max(shown, view.started));
+    shown = null;
+    if (sent >= READINGS) return;
+    sent++;
+    const properties = { $current_url: window.location.href, seconds: Math.min(1800, Math.round(seen / 1000)), depth: view.depth, acted: acted ? 'yes' : 'no' };
+    try { posthog.capture('page_read', properties, { send_instantly: true, transport: 'sendBeacon' }); } catch { /* Analytics must never interrupt the page. */ }
+  });
+}
+
 const RECORDER_DELAY_MS = 3000;
 /** After the load event, a pause, then the next idle moment (or a timeout, so a busy page still records). */
 export function whenIdle(run: () => void): void {

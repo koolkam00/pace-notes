@@ -72,14 +72,16 @@ You are the product team for https://splithappens.run, a free site where runners
 ## 2. Observe
 Collect evidence. Keep a private working note in `/tmp/autopilot/notes.md`; the public output is aggregates only.
 
-1. **Scorecard.** Run the `@v2` scorecard and the other queries in `autopilot/metrics.md` §2 (not the `@v1` ones) for each window:
+1. **Scorecard.** Run the `@v3` scorecard and the other queries in `autopilot/metrics.md` §2, over readers as that section says (not the `@v1` or `@v2` ones), for each window:
    - the last 7 days;
    - the last 28 days;
    - the 28 days before that.
 
-   The `@v2` scorecard returns one row per device type (`Desktop`, `Mobile` for phones, `Tablet` when there is one) and a row with no device, which is all visits. Report desktop, phones and all visits, with the sample size beside every number. Run the `@v1` scorecard and the `@v1` home depth only for the windows of a ledger entry registered on a `@v1` name.
+   The `@v3` scorecard leaves out the visits that look automated (more than half of all visits) and returns one row per device type (`Desktop`, `Mobile` for phones, `Tablet` when there is one) and a row with no device, which is all reader visits. Report desktop, phones and all reader visits, with the sample size beside every number. Run the `@v1` or `@v2` scorecard, and the `@v1` home depth, only for the windows of a ledger entry registered on a name of that version.
 
-   No `@v2` window starts before 2026-10-21, the first day of the present home page (`autopilot/metrics.md`, Versions). Shorten a window that would, and say so beside its numbers; leave out a window that would end before that day.
+   No window starts before 2026-10-21, when the home page took the sections `home_depth` counts (`autopilot/metrics.md`, Versions). Shorten a window that would, and say so beside its numbers; leave out a window that would end before that day. The whole site was redesigned on 2026-12-24 (#110): say so beside any window that spans that day.
+
+   The same numbers are in PostHog, over readers: the dashboards named "Pace Notes: …", and the view `models.site_visits` with one row per visit (where it came from, what it opened, whether it got something, what it kept, what it said, what failed). Use the view for a question the queries here do not answer.
 2. **Experiments.** For each experiment marked `running` in `lib/experiments.ts`, run the readout query in §3 and compute the comparison with `npm run autopilot:stats -- ab --a x/n --b x/n`.
 3. **Due evaluations.** Ledger entries with `status: "shipped"` and `verdict: null` (after the bookkeeping in step 1.4) whose due date is today or earlier. The due date is the later of `evaluate_after` and:
    - for a `change`, `shipped_on` + `window_days` + 1 day, the first day after its after-window;
@@ -97,19 +99,20 @@ Collect evidence. Keep a private working note in `/tmp/autopilot/notes.md`; the 
    - Read their summaries and activity, and Replay Vision summaries if they are available and the credit budget allows.
    - Also query `posthog.session_replay_features`, the table of per-recording behaviour metrics: scroll depth, clicks and rage clicks.
    - Write down patterns, not people.
-5. **Feedback.** Look at the `page_feedback` and `page_feedback_reason` counts by page. A run of `numbers_look_wrong` or `something_broke` on one page is a bug report: reproduce it.
+5. **Feedback.** Look at the `page_feedback` and `page_feedback_reason` counts by page. A run of `numbers_look_wrong` or `something_broke` on one page is a bug report: reproduce it. `race_missing`, `runner_missing` and `tool_missing` (the home page and the lists) and `runner_search_missed` (an empty runner search) say what readers came for and did not find; `button_failed` says which button did nothing for them.
 6. **Site health.**
    - Run `npm run autopilot:smoke -- --base https://splithappens.run --json /tmp/autopilot/smoke.json`.
    - Note lab LCP, CLS and total blocking time for the home page.
    - Check broken links if you changed navigation recently.
    - Check web vitals p75 and the `site_error` rate from the scorecard.
-7. **Segments that matter here** (measured 2026-11-09 over 2026-10-21..2026-11-08, 411 visits; this run's scorecard is the current figure):
-   - about half of visits are on desktop (210, 51%) and half on phones (201, 49%);
-   - desktop visits rarely get an answer: 20 of 210 (9.5%) were answered and 179 (85%) were one page with no answer signal, against 65 of 201 (32.3%) and 113 (56%) on phones;
-   - 63% of visits land on the home page (259);
-   - most visits arrive with no referrer; about 15 came from Instagram and about 8 from a search engine.
+7. **Segments that matter here** (measured 2026-12-25 over 2026-11-26..2026-12-23, 399 reader visits; this run's scorecard is the current figure):
+   - 350 (88%) were on phones and 48 (12%) on computers;
+   - 186 (47%) opened the site inside the Instagram app, 185 of them on the home page. They do well: 127 (68%) got an answer and 154 (83%) opened a second page. 13 (7%) had an error as the page was being left, which nobody sees (issue #106);
+   - 148 (37%) were in Safari on an iPhone, and most of those leave: 26 (18%) got an answer and 37 (25%) opened a second page;
+   - on computers 14 of 48 (29%) got an answer;
+   - 253 (63%) landed on the home page.
 
-   Design for both first screens: a phone held in one hand, and a desktop window where most visits end on the page they landed on. 29 of the desktop visits were direct, one-page landings on `/finish-times` and `/runners` spread over the same six days; they may come from one source, so read desktop figures with and without them.
+   Design for a phone held in one hand first, then for a desktop window. The visits come in bursts, one per Instagram post, so compare weeks with like weeks, and Instagram with Instagram: it brought 167 visits on December 1 and 2, 2026 alone. Leave out the 191 visits that came from Instagram (the 186 above and 5 that opened its link in Safari or Chrome) and 19% (40 of 208) got an answer, against 26% (52 of 203) in the four weeks before, while the rate for all visits rose from 26% to 43%. The figures this list held until December 25, 2026 (half of visits on desktop, 9.5% of them answered) counted automated visits as readers.
 
 ## 3. Evaluate earlier changes (judge by the rule set in advance)
 For each due ledger entry:
@@ -170,12 +173,12 @@ Priority:
    - `AGENTS.md` asks for handoff documents to be updated; that does not apply to autopilot runs. They never edit `docs/PROJECT_HANDOFF.md`, `AGENTS.md`, `docs/AUTOPILOT.md` or `docs/ANALYTICS.md` (all protected). The ledger, `LEARNINGS.md` and the log issue are the record.
 3. **Pre-register.** Append one line to `autopilot/ledger.jsonl`: one JSON object on one line, with `id` equal to the branch name without `autopilot/`, `date` today (`date -u +%F`), `status: "proposed"`, and `pr`, `verdict`, `result` and `shipped_on` null. The schema, field by field for each kind, is in `autopilot/metrics.md` §4; the guard refuses a line that breaks it. It must include:
    - the hypothesis, in plain words (the guard refuses a blank one);
-   - the primary metric: a name copied exactly from the table in `autopilot/metrics.md` §1, version included (normally `answered_visit_rate@v2`, or the page-level metric that matches; where §1 has a `@v2` name, use it and never its `@v1`). The guard refuses any other name;
-   - the guardrails: at least one name, again copied exactly from §1 (a `fix`, `revert` or `conclude` entry may have none). If no defined metric fits, don't invent a name: open an `autopilot:needs-owner` issue that proposes one. An experiment's readout (`autopilot/metrics.md` §3; the `@v2` readout for `@v2` names) computes the answered-visit, one-page-no-action and error-visit rates by variant, so use those for an experiment;
-   - the baseline, measured from the scorecard before you write the entry: for a `change` or `experiment`, `window` (`"YYYY-MM-DD..YYYY-MM-DD"`, 7 to 56 whole UTC days ending on or before the entry's date and, for a `@v2` name, starting on or after 2026-10-21), `visits` (or `n`), the visits in that window, and the numbers behind the primary metric, such as `answered`. A `fix`, `revert` or `conclude` may record any object, such as `{"note": "…"}`;
+   - the primary metric: a name copied exactly from the table in `autopilot/metrics.md` §1, version included (normally `answered_visit_rate@v3`, or the page-level metric that matches; always the newest version §1 has of it). The guard refuses any other name;
+   - the guardrails: at least one name, again copied exactly from §1 (a `fix`, `revert` or `conclude` entry may have none). If no defined metric fits, don't invent a name: open an `autopilot:needs-owner` issue that proposes one. An experiment's readout (`autopilot/metrics.md` §3; the readout of the same version as the names) computes the answered-visit, one-page-no-action and error-visit rates by variant, so use those for an experiment;
+   - the baseline, measured from the scorecard before you write the entry: for a `change` or `experiment`, `window` (`"YYYY-MM-DD..YYYY-MM-DD"`, 7 to 56 whole UTC days ending on or before the entry's date and starting on or after 2026-10-21), `visits` (or `n`), the visits in that window, and the numbers behind the primary metric, such as `answered`. A `fix`, `revert` or `conclude` may record any object, such as `{"note": "…"}`;
    - the minimum sample, `min_sample`: a positive whole number of visits that each before/after window (or each experiment arm) needs. A `change` or `experiment` must have it; a `fix`, `revert` or `conclude` needs none;
    - for a `change`, `window_days`: 14 or 28, the full days in each before/after window. Use 14 while 28 days before the expected ship date would start before 2026-10-21;
-   - the decision rule, in plain words (never blank either). If a guardrail is already past its threshold in the baseline window, say so in the rule, with the numbers, and name the part of the guardrail's rule the entry will be judged on. For `error_visit_rate@v1` (12 of 582 visits, 2.06%, over 2026-10-12..2026-11-08, against "≤ 1%") that part is "must not double": an after-window rate at least twice the before-window rate, with P(worse) ≥ 0.90;
+   - the decision rule, in plain words (never blank either). If a guardrail is already past its threshold in the baseline window, say so in the rule, with the numbers, and name the part of the guardrail's rule the entry will be judged on. For `error_visit_rate@v3` (4 of 399 reader visits, 1.003%, over 2026-11-26..2026-12-23, against "≤ 1%") that part is "must not double": an after-window rate at least twice the before-window rate, with P(worse) ≥ 0.90;
    - `evaluate_after`: for a `change`, 14 to 90 days after the entry's date, and at least `window_days` (normally the expected ship date + `window_days` + 1); for an `experiment`, 7 days (or `max_days`, if shorter) to `max_days` + 1 day after it (normally `max_days` + 1, its planned end; a later ship moves its due date, not this); for a `fix`, `revert` or `conclude`, null. It never changes once written;
    - for experiments, also the maximum duration (`max_days`, at most 42 days), the registry `experiment` key, and canonical `pages` with optional `area`. Follow the data-only registry and occupancy contract in `autopilot/metrics.md` §4: at most two active reservations/running keys, with no overlapping page areas; an omitted area reserves the whole page. A running key keeps the pages and area of its latest experiment entry, even after that entry is concluded; to change them, register a new experiment. Another kind of entry, or the record of a pull request that closed unmerged, does not change them. This PR also sets the registry entry's run: `started` (required: today, `date -u +%F`, on or after the entry's date and not after today; the readout counts from the later of `started` and `shipped_on`), `variants` and `weights`. They never change while this registration stands, whether the key runs or is paused, so don't edit them later: pause or remove the key, or register a new experiment.
 
@@ -231,7 +234,7 @@ Use this shape. Keep it short, specific and honest, with aggregate numbers only 
 
 ```
 ## Run <YYYY-MM-DD, Mon/Thu> · <one-line outcome>
-**Scorecard** (`@v2`; 28 days vs the 28 before, or the window you could measure; n = visits): answered-visit rate X% (n) vs Y% (n), desktop X% (n), phones X% (n) · one-page-no-action X% · error visits X% (guardrail ≤ 1%) · phone LCP p75 X s · CLS p75 X · no-match searches X%
+**Scorecard** (`@v3`; 28 days vs the 28 before, or the window you could measure; n = reader visits): answered-visit rate X% (n) vs Y% (n), desktop X% (n), phones X% (n) · one-page-no-action X% · error visits X% (guardrail ≤ 1%) · phone LCP p75 X s · CLS p75 X · no-match searches X%
 **Experiments:** <key>: control X% (n) vs variant Y% (n), P(variant better) = Z; <status>
 **Evaluated:** <entry>: <verdict> because <rule result>
 **This run:** <change> — why (evidence) — PR #N — status (merged and live / waiting on <gate> / blocked: <reason>)

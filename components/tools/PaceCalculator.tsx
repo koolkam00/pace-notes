@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
+import { usePrint } from '@/components/share/usePrint';
 import { Choice, ShareBar } from '@/components/tools/ui';
 import TimeField from '@/components/tools/TimeField';
 import Values from '@/components/ui/Values';
@@ -85,7 +86,9 @@ function useSettled<T>(value: T, ms: number): T {
 export default function PaceCalculator({ halfRange = null }: { halfRange?: [number, number] | null }) {
   const { units } = useUnits();
   const [q, setQ] = useQueryState(DEFAULTS);
-  const [chartFrom, setChartFrom] = useState(units === 'mi' ? 300 : 180);
+  // The chart's fastest pace, in the units it was chosen in: the units are read after the first paint, and can change.
+  const [chart, setChart] = useState<{ units: UnitSystem; from: number } | null>(null);
+  const chartFrom = chart?.units === units ? chart.from : units === 'mi' ? 300 : 180;
   // The visitor changed an input on this page (hides the example note and lets the status line speak).
   const [touched, setTouched] = useState(false);
   // The custom distance as typed, kept while it is incomplete ("26.", "0.") or invalid; null shows the stored distance.
@@ -166,7 +169,7 @@ export default function PaceCalculator({ halfRange = null }: { halfRange?: [numb
       <div className="tool-tabs no-print" data-tool-controls>
         <Choice label="View" value={q.view} onChange={(v) => setQ({ view: v })} options={[{ value: 'calc', label: 'Calculator' }, { value: 'chart', label: 'Pace chart' }]} />
       </div>
-      {q.view === 'chart' ? <PaceChart units={units} from={chartFrom} setFrom={setChartFrom} /> : (
+      {q.view === 'chart' ? <PaceChart units={units} from={chartFrom} setFrom={(from) => setChart({ units, from })} /> : (
         <div className="tool-workspace">
           <form className="tool-inputs" onSubmit={(e) => e.preventDefault()} aria-label="Pace calculator inputs">
             <h2>Any two of three</h2>
@@ -318,6 +321,7 @@ function PaceChart({ units, from, setFrom }: { units: UnitSystem; from: number; 
   const step = 5;
   const to = from + (units === 'mi' ? 600 : 360);
   const rows = paceChart(from, to, step, units);
+  const { print, blocked } = usePrint();
   return (
     <section className="tool-panel panel-plain pace-chart" data-tool-controls aria-labelledby="pace-chart-title">
       <header className="tool-panel-head">
@@ -327,8 +331,9 @@ function PaceChart({ units, from, setFrom }: { units: UnitSystem; from: number; 
       <div className="tool-share no-print">
         <button type="button" className="btn btn-secondary is-compact" onClick={() => setFrom(Math.max(units === 'mi' ? 240 : 150, from - (units === 'mi' ? 300 : 180)))}>Faster paces</button>
         <button type="button" className="btn btn-secondary is-compact" onClick={() => setFrom(Math.min(units === 'mi' ? 1200 : 750, from + (units === 'mi' ? 300 : 180)))}>Slower paces</button>
-        <button type="button" className="btn btn-secondary is-compact" data-not-edit onClick={() => window.print()}>Print chart</button>
+        <button type="button" className="btn btn-secondary is-compact" data-not-edit onClick={() => void print()}>Print chart</button>
       </div>
+      {blocked}
       <div className="tool-table-wrap pace-chart-wrap" role="region" aria-label="Pace chart" tabIndex={0}>
         <table className="tool-table pace-chart-table">
           <thead><tr><th scope="col">Pace /{units}</th><th scope="col">/{units === 'mi' ? 'km' : 'mi'}</th>{DISTANCES.map((d) => <th key={d.key} scope="col">{d.label}</th>)}</tr></thead>
