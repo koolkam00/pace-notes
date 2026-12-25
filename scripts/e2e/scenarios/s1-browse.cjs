@@ -516,6 +516,43 @@ async function unitSwitch(h) {
   h.note(`units switch: placeholder pages ${placeholders.join(', ')}; ${forwards.length} moved addresses' stubs left out`);
 }
 
+/** The units a page shows and passes on: the pressed side of the switch, what is stored, the address, the links and the home form. */
+const unitsSeen = page => page.evaluate(() => ({
+  pressed: [...document.querySelectorAll('.site-header .unit-switch button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.querySelector('.unit-name').textContent).join(),
+  stored: localStorage.getItem('marathon-study-units'), search: location.search,
+  carried: [...new Set([...document.querySelectorAll('a[href^="/"]')].map(a => (/[?&]units=(\w+)/.exec(a.getAttribute('href')) || [])[1] || 'none'))].sort().join(),
+  button: (document.querySelector('.home-plan-button') || { innerText: '' }).innerText.replace(/\s+/g, ' '),
+  field: (f => f && { value: f.value, sent: !f.disabled })(document.querySelector('.home-plan input[name="units"]')),
+}));
+
+// A tool link copied in kilometers, opened by a reader in miles (December 25, 2026): its units hold while the reader is
+// here, on the pages they go on to, and are not kept (second review: they were, so one friend's link changed a reader's
+// units for good). The calculator's pace chart opens on kilometer paces there: it kept the range of the served miles.
+async function linkedUnits(h) {
+  const boston = await h.run('a phone in Boston, a link in kilometers', { ...PHONE, timezone: 'America/New_York' });
+  const chart = await boston.newPage();
+  await chart.goto(SITE + '/tools/pace-calculator?view=chart&units=km', { waitUntil: 'load' });
+  await chart.waitForSelector('#pace-chart-title', { timeout: 20000 });
+  await chart.waitForTimeout(800);
+  const range = await chart.locator('#pace-chart-title').innerText();
+  await boston.closePage(chart);
+  h.check('the calculator\'s pace chart opens on kilometer paces for a reader in kilometers', range === 'Finish times from 3:00 to 9:00 per kilometer', range);
+  const theirs = await boston.newPage();
+  await theirs.goto(SITE + '/tools/pace-band?goal=3:30&units=km', { waitUntil: 'load' });
+  await theirs.waitForTimeout(1200);
+  const linked = await unitsSeen(theirs);
+  await theirs.locator('.site-header a.site-title').click();
+  await theirs.waitForURL(url => new URL(url).pathname === '/');
+  await theirs.waitForTimeout(1200);
+  const onward = await unitsSeen(theirs);
+  await theirs.goto(SITE + '/', { waitUntil: 'load' });
+  await theirs.waitForTimeout(1200);
+  const later = await unitsSeen(theirs);
+  await boston.close();
+  h.check('a link\'s units hold for that visit and are not kept: the next visit is in the reader\'s own',
+    [linked, onward].every(at => at.pressed === 'Kilometers' && at.stored === null) && later.pressed === 'Miles' && later.stored === null && /\/mi\b/.test(later.button), { linked, onward, later });
+}
+
 // A course page's in-page links (the contents, "sustained slowdown", "finish times by year") go through the router, so
 // after one of them, following any other link and going Back shows the course page again, with its own page view; a
 // plain fragment link left the address on the course page and the page left on screen.
@@ -730,6 +767,7 @@ module.exports = {
     ...(quick ? [] : [{ name: 'home form', weight: 16, run: homeForm }]),
     { name: 'keypad colon', weight: 8, run: keypad },
     { name: 'units switch', weight: 12, run: unitSwitch },
+    { name: 'units a link names', weight: 8, run: linkedUnits },
     { name: 'course page Back', weight: 8, run: h => courseBack(h, PHONE) },
     { name: 'Tables row', weight: 6, run: tablesRow },
     { name: 'Menu Open data', weight: 8, run: menuOpenData },

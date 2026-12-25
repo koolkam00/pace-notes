@@ -1,6 +1,10 @@
 'use client';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { dataFetch } from '@/lib/data-fetch';
+import { copyLink, saveImage, shareLink } from '@/lib/share';
+
+// The picture itself, for a browser that can neither share nor download one: loaded only there.
+const HoldPicture = lazy(() => import('./HoldPicture.client'));
 
 type Copy = 'idle' | 'done' | 'failed';
 type Save = 'idle' | 'busy' | 'done' | 'failed';
@@ -11,6 +15,8 @@ function useShare({ title, image, imageName }: { title: string; image?: string |
   const [sheet, setSheet] = useState(true);
   const [copy, setCopy] = useState<Copy>('idle');
   const [save, setSave] = useState<Save>('idle');
+  const [held, setHeld] = useState(false);
+  const release = useCallback(() => setHeld(false), []);
   const timers = useRef<number[]>([]);
   useEffect(() => {
     setSheet(typeof navigator.share === 'function');
@@ -20,13 +26,12 @@ function useShare({ title, image, imageName }: { title: string; image?: string |
   const later = (run: () => void) => { timers.current.push(window.setTimeout(run, 2000)); };
   const address = () => window.location.href.split('#')[0];
 
-  const onShare = async () => {
-    try { await navigator.share({ title, url: address() }); } catch { /* the visitor closed the sheet */ }
-  };
   const onCopy = async () => {
-    try { await navigator.clipboard.writeText(address()); setCopy('done'); } catch { setCopy('failed'); }
+    setCopy((await copyLink(address(), 'page')) ? 'done' : 'failed');
     later(() => setCopy('idle'));
   };
+  // A share sheet the browser refuses to open says nothing, so the link is copied instead and Copy link says so.
+  const onShare = async () => { if (!(await shareLink('page', { title, url: address() }))) await onCopy(); };
   const onSave = async (event: MouseEvent<HTMLAnchorElement>) => {
     if (!image || save === 'busy') { event.preventDefault(); return; }
     event.preventDefault();
@@ -37,24 +42,8 @@ function useShare({ title, image, imageName }: { title: string; image?: string |
       // (verify-analytics; December 19, 2026).
       const response = await dataFetch(image);
       if (!response.ok) throw new Error('No image');
-      const blob = await response.blob();
-      const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
-      // Only a touch device's share sheet saves to Photos; a desktop browser downloads.
-      const touch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-      let handed = false;
-      if (file && touch && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); handed = true; } catch (e) {
-          // Closing the sheet is not a failure and not a save; any other refusal falls through to the download.
-          if (e instanceof DOMException && e.name === 'AbortError') { setSave('idle'); return; }
-        }
-      }
-      if (!handed) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-      }
+      const done = await saveImage('page', await response.blob(), name);
+      if (done !== 'saved') { setSave('idle'); if (done === 'hold') setHeld(true); return; }
       setSave('done');
     } catch { setSave('failed'); }
     later(() => setSave('idle'));
@@ -63,7 +52,7 @@ function useShare({ title, image, imageName }: { title: string; image?: string |
   const copyWords = copy === 'done' ? 'Link copied' : copy === 'failed' ? 'Could not copy' : 'Copy link';
   const saveWords = save === 'busy' ? 'Saving' : save === 'done' ? 'Saved' : save === 'failed' ? 'Could not save' : 'Save image';
   const said = [copy !== 'idle' ? copyWords : '', save !== 'idle' ? saveWords : ''].filter(Boolean).join('. ');
-  return { sheet, copy, save, copyWords, saveWords, said, onShare, onCopy, onSave };
+  return { sheet, copy, save, copyWords, saveWords, said, onShare, onCopy, onSave, held, release };
 }
 
 /**
@@ -78,13 +67,14 @@ export default function ShareRow({ title, image, imageName }: {
   image?: string | null;
   imageName?: string;
 }) {
-  const { sheet, copy, save, copyWords, saveWords, said, onShare, onCopy, onSave } = useShare({ title, image, imageName });
+  const { sheet, copy, save, copyWords, saveWords, said, onShare, onCopy, onSave, held, release } = useShare({ title, image, imageName });
   return (
     <div className="share-row" data-share-row>
       {sheet ? <button type="button" className="share-verb js-only-act" onClick={onShare}>Share</button> : null}
       <button type="button" className={`share-verb js-only-act${copy === 'done' ? ' is-done' : ''}`} onClick={onCopy}>{copyWords}</button>
       {image ? <a className={`share-verb${save === 'done' ? ' is-done' : ''}`} href={image} download={imageName} aria-disabled={save === 'busy' || undefined} onClick={onSave}>{saveWords}</a> : null}
       <span className="sr-only" role="status">{said}</span>
+      {held && image ? <Suspense fallback={null}><HoldPicture src={image} alt={title} onClose={release} /></Suspense> : null}
     </div>
   );
 }

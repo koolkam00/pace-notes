@@ -225,6 +225,8 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
 
 /* One sentence a line where a line holds one. */
 @media (min-width: 600px) { .home-trust span { display: block; } }
+/* The question after it ("Did you find what you came for?"): under a rule on a phone, beside the trust line from 900 px. */
+.home-lower > .end-strip { margin-top: var(--s-5); }
 
 /* ---------- Narrow (320 px, and 200% zoom) ---------- */
 @media (max-width: 359.98px) {
@@ -291,7 +293,8 @@ html[data-my-race] .home-replay-box { height: clamp(132px, calc(100vh - 555px), 
   .home-finding-bars svg { position: absolute; inset: var(--pair) 0 0; height: calc(100% - var(--pair)); }
   .home-finding-foot { border-bottom: 1px solid var(--rule); }
   .home-finding-figure { font-size: 8.5rem; }
-  .home-trust { grid-column: 1 / -1; padding-top: var(--s-7); }
+  .home-trust { grid-column: 1; padding-top: var(--s-7); }
+  .home-lower > .end-strip { grid-column: 2; margin-top: 0; padding-top: calc(var(--s-7) - 12px); border-top: 0; }
 }
 @media (min-width: 1180px) {
   .home-hero-grid { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); column-gap: var(--s-8); }

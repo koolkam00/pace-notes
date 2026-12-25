@@ -14,20 +14,27 @@ const COUNTED: Record<keyof AnalyticsEvents, string> = {
   runner_search_submitted: 'starting a runner search',
   runner_search_completed: 'whether a runner search finds results, and roughly how many: none, one, two to five, or six or more',
   runner_profile_opened: 'opening a runner’s race records',
-  race_comparison_opened: 'opening a race comparison',
+  race_comparison_opened: 'opening a race comparison: one race or several, and whether those races can be compared with others',
   analysis_filters_applied: 'changing analysis filters: which analysis, and whether one course or all courses, never the values chosen',
   data_download_clicked: 'clicks on data download links',
   units_changed: 'choosing miles or kilometers',
   tool_used: 'whether a tool was used, printed or its link copied, never what you entered',
-  page_feedback: 'your answer to “Was this useful?”',
+  page_feedback: 'your answer to “Was this useful?” or “Did you find what you came for?”',
   page_feedback_reason: 'the reason you pick after answering “No”, from four fixed choices',
-  site_error: 'the kind of error if something breaks, such as a file that did not load, never its message',
+  site_error: 'the kind of error if something breaks, such as a file that did not load, when it happened and whether it came from our own code, never its message',
   section_viewed: 'which parts of a page, such as the home page’s sections, come into view',
   report_exported: 'saving a race report as an image, or sharing it, never what it shows',
+  page_shared: 'sharing a page, copying its link or saving its image, never who it goes to',
+  pace_card_opened: 'opening the pace card in the race planner, never the course or goal on it',
+  button_failed: 'a print, copy, save or share button that your browser did not allow',
+  link_followed: 'which link you follow: where on the page it was, and which of our pages it leads to; a link to another site, or an email, is noted only as that',
+  page_read: 'how long a page was on your screen, how far down you scrolled, and whether you touched, clicked, scrolled or pressed a key',
+  part_used: 'which kinds of controls you use on a page, such as a chart, a race replay or the menu, never what you pick, guess or type',
+  runner_search_missed: 'after a search that finds nobody, whether you say it was a marathon, a half marathon or another distance, never the name',
 };
 // Measured in the browser (by PostHog or the site) or added to every event, rather than counted as an action.
 const MEASURED = [
-  'how long a page stays open and how far down it is scrolled',
+  'the page you came from, how long it stayed open and how far down it was scrolled',
   'page-speed measurements: how quickly a page appears, responds and stays still while it loads',
   'the fixed tags on our own Instagram links, such as whether a visit came from the bio or a story; any other tags in a link are ignored',
   'which version of a page you were shown, when we test two designs',
@@ -39,7 +46,7 @@ const Glyph = () => <span className="fold-glyph" aria-hidden="true" />;
 /**
  * Privacy (the redesign spec, sections 7.15, 6.7 and 00): four short facts, the visitor's switch, then the
  * full account in folds: what is counted (the COUNTED list names every event, verify-analytics), what replays show,
- * what identifies a visitor and what does not, what stays on this device, and analysis requests.
+ * what identifies a visitor and what does not, what stays on this device, and writing to Andrew.
  */
 export default function PrivacyPage() {
   return <article className="info-page">
@@ -80,7 +87,8 @@ export default function PrivacyPage() {
           <summary><h2 className="fold-title">What identifies you, and what does not</h2><Glyph /></summary>
           <div className="fold-body">
             <p>A random ID for your browser tab links the visits made in that tab. It is kept in that tab’s session storage and goes away when the tab is closed, although a tab your browser restores or duplicates keeps it; if your browser blocks session storage, it is kept only in the open page.</p>
-            <p>Events include the page path, referring website domain, browser and device type, and broad action categories. We exclude search text, runner names, selected record IDs, personal filter values, URL query strings and fragments. Like any website service, PostHog receives your IP address with each request. It uses the address to estimate the visit’s country and city and to spot automated traffic, then discards it, so the address is not stored. Automatic click capture and advertising tracking are off.</p>
+            <p>Events include the page path, the referring website’s domain, broad action categories, and what your browser says about itself and your device: its name and version, the operating system and its version, the type of device, and the size of the screen and the window. Inside some apps, such as Instagram, that includes the phone’s model and language. We exclude search text, runner names, selected record IDs, personal filter values, URL query strings and fragments. Automatic click capture and advertising tracking are off.</p>
+            <p>Like any website service, PostHog receives your IP address with each request. It uses the address to estimate the visit’s country and city and to spot automated traffic, then discards it, so the address is not stored.</p>
             <p>PostHog processes analytics data on our behalf. Read <a href="https://posthog.com/privacy">PostHog’s privacy notice</a> and <a href="https://posthog.com/docs/session-replay/privacy">how its session replays mask data</a>. Website hosting providers also process requests to deliver the site.</p>
           </div>
         </details>
@@ -88,14 +96,17 @@ export default function PrivacyPage() {
           <summary><h2 className="fold-title">Runner searches, and what stays on this device</h2><Glyph /></summary>
           <div className="fold-body">
             <p>Runner lookup uses public race records. Comparison filters and tool inputs, such as a goal time or recorded splits, can appear in the page address, so they can be included when you share a link and in requests to the website host. Runner-name searches are kept out of the page address: the search text stays in this browser tab’s history, so Back and Forward return to your results. Filters and search text are removed from PostHog analytics events, and runner-search pages are never recorded.</p>
-            <p>If you open a page from a runner’s results, this tab notes only that fact in its session storage, so the pages you reach from there in this tab are not recorded either, even after a reload, until you open another part of the site. The site stores your miles or kilometers preference locally, and your analytics choice when you change it. When you plan a race, the planner keeps the course and goal on this device, so the home page and the tools page can offer them back as “Your race”. They are never sent to us or to PostHog, the row is masked in replays, and Clear on that row removes them. When we test two designs of a page, this tab’s session storage keeps which one you were given, so the page stays the same while the tab is open; it holds nothing else, and goes away when the tab is closed. If a page’s files fail to load, the tab also notes the time it reloaded the page, so it does not keep reloading.</p>
+            <p>If you open a page from a runner’s results, this tab notes only that fact in its session storage, so the pages you reach from there in this tab are not recorded either, even after a reload, until you open another part of the site.</p>
+            <p>The site stores the units you choose, miles or kilometers, locally, and your analytics choice when you change it. The site also keeps your choice on the Animations switch in the footer.</p>
+            <p>When you plan a race, the planner keeps the course and goal on this device, so the home page and the tools page can offer them back as “Your race”. They are never sent to us or to PostHog, the row is masked in replays, and Clear on that row removes them. If you tick the box to remember your date of birth, the qualifying checker keeps it on this device. The finish projector keeps the start time you type, which it drops when you next open it more than 12 hours later, and the runners you add, with any names you give them, until you remove them. The date of birth, the start time and those names are never sent.</p>
+            <p>When we test two designs of a page, this tab’s session storage keeps which one you were given, so the page stays the same while the tab is open; it holds nothing else, and goes away when the tab is closed. If a page’s files fail to load, the tab also notes the time it reloaded the page, so it does not keep reloading.</p>
             <p>The public marathon dataset is separate from visitor analytics. Searching for a runner does not identify you as that runner.</p>
           </div>
         </details>
         <details className="fold">
-          <summary><h2 className="fold-title">Analysis requests</h2><Glyph /></summary>
+          <summary><h2 className="fold-title">Writing to Andrew</h2><Glyph /></summary>
           <div className="fold-body">
-            <p>The request page prepares a draft in your email app or Gmail. Your request is sent to Andrew only when you send that email. The website does not store your draft or include its contents in analytics, and session replays mask what you type.</p>
+            <p>The request page prepares a draft in your email app or Gmail. If you came to it from a question on another page, the draft names that page. It reaches Andrew only when you send that email. The website does not store your draft or include its contents in analytics, and session replays mask what you type.</p>
           </div>
         </details>
       </div>

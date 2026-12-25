@@ -133,14 +133,21 @@ const kept = (event, properties) => { const result = sanitize(event, properties)
 const enumerated = {
   runner_search_completed: { outcome: ['matches', 'no_matches', 'error'], results: ['0', '1', '2-5', '6+'] },
   tool_used: { action: ['edit', 'print', 'copy_link'] },
-  page_feedback: { answer: ['yes', 'no'] },
-  page_feedback_reason: { reason: ['hard_to_follow', 'not_what_i_needed', 'numbers_look_wrong', 'something_broke'] },
-  site_error: { category: ['js_error', 'unhandled_rejection', 'chunk_load', 'data_fetch', 'render', 'export'] },
+  page_feedback: { answer: ['yes', 'no'], question: ['useful', 'found'] },
+  page_feedback_reason: { reason: ['hard_to_follow', 'not_what_i_needed', 'numbers_look_wrong', 'something_broke', 'race_missing', 'runner_missing', 'tool_missing', 'something_else'] },
+  site_error: { category: ['js_error', 'unhandled_rejection', 'chunk_load', 'data_fetch', 'render', 'export'], phase: ['load', 'use', 'hidden', 'exit'], source: ['own', 'inline', 'other', 'none'] },
   section_viewed: { section: [...policy.TRACKED_SECTIONS] },
   report_exported: { format: ['image', 'share'] },
   units_changed: { units: ['mi', 'km'] },
   data_download_clicked: { destination: ['release', 'site_data'] },
   race_comparison_opened: { selection: ['one', 'multiple'], availability: ['eligible', 'mixed', 'limited'] },
+  // December 25, 2026: what is kept or passed on, a press the browser refused, links, reading time and empty searches.
+  page_shared: { item: ['page', 'pace_card', 'finish', 'race'], method: ['share', 'copy_link', 'save_image'] },
+  button_failed: { action: ['print', 'copy_link', 'save_image', 'share'] },
+  link_followed: { link_from: [...policy.TRACKED_SECTIONS, 'header', 'menu', 'footer', 'next', 'no_match', 'feedback', 'page'] },
+  page_read: { acted: ['yes', 'no'] },
+  part_used: { part: ['chart', 'replay', 'table', 'choice', 'guess', 'own_splits', 'race_finder', 'contents', 'fold', 'menu'] },
+  runner_search_missed: { looking_for: ['marathon', 'half', 'other_distance', 'not_sure'] },
 };
 const junk = ['Private Name', 'TypeError: x', '7', 'maybe', 'ID 123', '', ' edit', 'EDIT', 'edit,print', '__proto__'];
 for (const [event, fields] of Object.entries(enumerated)) {
@@ -151,6 +158,18 @@ for (const [event, fields] of Object.entries(enumerated)) {
 }
 assert.equal(kept('site_error', { category: 'js_error', message: 'boom 3:16:41 Private Name', stack: 'at x (https://splithappens.run/tools?t=3:16:41)', filename: 'https://splithappens.run/_next/x.js' }).message, undefined);
 assert.doesNotMatch(JSON.stringify(sanitize('site_error', { category: 'js_error', message: 'boom 3:16:41 Private Name', stack: 'at x', $exception_list: [{ value: 'Private' }] })), /boom|3:16:41|Private|stack|exception/, 'An error report carries its kind only');
+// A followed link names the page it leads to as every page view names its own: a known page's clean path, never a query.
+for (const [to, want] of [['external', 'external'], ['email', 'email'], ['/tools/plan', '/tools/plan'], ['/tools/plan?course=boston&goal=3:16:41', '/tools/plan'], ['/report?s=0:25:50,0:52:24#x', '/report'], ['/courses/boston', '/courses/boston'],
+  ['/courses/Private-Name', '/courses'], ['/Private-Name', '/other'], ['Private Name', '/other'], ['https://example.com/runners?q=Private', '/runners'], [7, undefined], [{ to: '/tools' }, undefined], [null, undefined]]) {
+  assert.equal(kept('link_followed', { link_from: 'page', link_to: to }).link_to, want, `link_followed.link_to=${JSON.stringify(to)} is sent as ${want}`);
+}
+assert.equal(kept('tool_used', { action: 'edit', link_to: '/tools/plan', link_from: 'page' }).link_to, undefined, 'link_to belongs to link_followed only');
+// page_read: whole seconds up to half an hour, and depth on the 5% grid of the reading figures.
+assert.deepEqual((({ seconds, depth, acted }) => [seconds, depth, acted])(kept('page_read', { seconds: 12.4, depth: 0.4321, acted: 'yes', $prev_pageview_pathname: '/runners?q=Private', page: 'Private Name' })), [12, 0.45, 'yes']);
+assert.deepEqual([0, 1800].map(seconds => kept('page_read', { seconds }).seconds), [0, 1800]);
+for (const bad of [1801, -1, NaN, Infinity, '12', null, { value: 12 }]) assert.equal(kept('page_read', { seconds: bad }).seconds, undefined, `page_read.seconds=${String(bad)} is dropped`);
+for (const bad of [1.2, -0.1, NaN, '0.5']) assert.equal(kept('page_read', { depth: bad }).depth, undefined, `page_read.depth=${String(bad)} is dropped`);
+assert.doesNotMatch(JSON.stringify(kept('page_read', { seconds: 1, page: 'Private Name', $prev_pageview_pathname: '/runners?q=Private' })), /Private|prev_pageview_pathname/);
 assert.deepEqual([...policy.TRACKED_SECTIONS], ['hero', ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => 'chapter-' + n), 'stories', 'tools', 'analyses', 'cta', 'faq', 'related', 'result', 'comparison', 'pace-band', 'report', 'paths', 'stakes', 'guide', 'steps']);
 for (const value of ['pace_band', 'Result', 'comparison ', 'result,comparison', 'Report', 'report ']) assert.equal(kept('section_viewed', { section: value }).section, undefined, `section_viewed.section=${value} is dropped`);
 // A race report export carries its kind only: never the times, the course, the link or the file.
@@ -204,6 +223,9 @@ assert.equal(vitals.$current_url, 'https://splithappens.run/tools/split-check');
 // ID on them can name the next page view: they join to their page by $pathname and $session_id instead.
 const vitalsIds = kept('$web_vitals', { $web_vitals_LCP_value: 900, $pageview_id: UUID_A, $prev_pageview_id: UUID_B });
 assert.deepEqual([vitalsIds.$pageview_id, vitalsIds.$prev_pageview_id, vitalsIds.$session_id], [undefined, undefined, dirty.properties.$session_id], 'Web Vitals carry no page-view ID');
+// Nor does a failure (December 25, 2026, third review): it is held for up to a second, and a link followed meanwhile gave it the next page's.
+const failureIds = kept('site_error', { category: 'js_error', phase: 'use', $pageview_id: UUID_A, $prev_pageview_id: UUID_B });
+assert.deepEqual([failureIds.$pageview_id, failureIds.$prev_pageview_id, failureIds.$session_id, failureIds.phase], [undefined, undefined, dirty.properties.$session_id, 'use'], 'A failure carries no page-view ID');
 assert.doesNotMatch(JSON.stringify(vitals), /_event|attribution|runner-name|0:24:11|TTFB|allowed_metrics|enabled_server_side/, 'Web Vitals keep their values only');
 for (const [key, bad] of [['$web_vitals_LCP_value', 60001], ['$web_vitals_FCP_value', -5], ['$web_vitals_INP_value', '56'], ['$web_vitals_CLS_value', 10.5], ['$web_vitals_CLS_value', NaN]]) assert.equal(kept('$web_vitals', { [key]: bad })[key], undefined, `${key}=${String(bad)} is dropped`);
 assert.equal(kept('$web_vitals', { $web_vitals_CLS_value: 0.1 + 0.2 }).$web_vitals_CLS_value, 0.3, 'CLS is on its 0.001 grid with no rounding noise');
@@ -240,6 +262,47 @@ assert.equal(kept('$web_vitals', { $web_vitals_CLS_value: 0.1 + 0.2 }).$web_vita
     replay.measureWebVitals({ capture: () => assert.fail('nothing to send') }, library);
     assert.equal(listeners.length, 0, 'A browser the library cannot measure in sends nothing, and nothing throws');
   } finally { global.window = saved.window; global.document = saved.document; }
+}
+
+// How long a page was on screen (page_read): sent by beacon each time it leaves the screen, added up over the page view
+// without the time away, with whether the visitor did anything on it; at most five times a page view.
+{
+  const listeners = [], captured = [];
+  let clock = 0, page = { started: 0, depth: 0.42 };
+  const savedPerformance = Object.getOwnPropertyDescriptor(globalThis, 'performance'), saved = { window: global.window, document: global.document };
+  Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => clock } });
+  global.window = { addEventListener: (type, listener, options) => listeners.push({ type, listener, options }), location: { href: 'https://splithappens.run/stories/final-kick?q=Private+Name#x' } };
+  global.document = { visibilityState: 'visible' };
+  const fire = (type, event = {}) => { for (const l of listeners) if (l.type === type) l.listener({ type, isTrusted: true, ...event }); };
+  const turn = state => { global.document.visibilityState = state; fire('visibilitychange'); };
+  const read = () => captured.map(([name, { seconds, depth, acted }]) => { assert.equal(name, 'page_read'); return [seconds, depth, acted]; });
+  try {
+    replay.measureReading({ capture: (...args) => captured.push(args) }, () => page);
+    assert.deepEqual(listeners.map(l => [l.type, l.options]), [...['pointerdown', 'touchmove', 'wheel', 'keydown'].map(type => [type, { capture: true, passive: true }]), ['visibilitychange', undefined]], 'Whether the visitor did anything, and one bubbling visibilitychange listener');
+    fire('pointerdown', { isTrusted: false }); clock = 12_400; turn('hidden');
+    assert.deepEqual(read(), [[12, 0.42, 'no']], 'Time since the page loaded; an event a script made is not the visitor acting');
+    assert.deepEqual(captured[0][1].$current_url, 'https://splithappens.run/stories/final-kick?q=Private+Name#x');
+    assert.deepEqual(captured[0][2], { send_instantly: true, transport: 'sendBeacon' }, 'Sent at once by beacon, which outlives a closing tab');
+    assert.equal(sanitize('page_read', captured[0][1]).properties.$current_url, 'https://splithappens.run/stories/final-kick');
+    turn('hidden'); assert.equal(captured.length, 1, 'A page already hidden is not read again');
+    clock = 75_000; turn('visible'); fire('touchmove'); page.depth = 0.8; clock = 80_000; turn('hidden');
+    assert.deepEqual(read().at(-1), [17, 0.8, 'yes'], 'The time away is left out and the rest adds up');
+    // The next page of the visit, opened while the tab was in front: its own time, from its own start.
+    clock = 90_000; turn('visible'); page = { started: 95_000, depth: 0.1 }; clock = 98_200; turn('hidden');
+    assert.deepEqual(read().at(-1), [3, 0.1, 'no'], 'A new page view starts from nothing, from the moment it opened');
+    for (let i = 0; i < 8; i++) { turn('visible'); clock += 1000; turn('hidden'); }
+    assert.equal(captured.length, 2 + 5, 'At most five times for one page view');
+    page = { started: clock, depth: 0 }; turn('visible'); clock += 4 * 3600_000; turn('hidden');
+    assert.deepEqual(read().at(-1), [1800, 0, 'no'], 'and half an hour at most');
+    page = null; turn('visible'); clock += 1000; turn('hidden');
+    assert.equal(captured.length, 8, 'Nothing before the first page view');
+    // Opened in a background tab: nothing until it has been on screen.
+    listeners.length = 0; captured.length = 0; page = { started: 0, depth: 0 }; global.document.visibilityState = 'hidden'; clock = 0;
+    replay.measureReading({ capture: (...args) => captured.push(args) }, () => page);
+    clock = 60_000; turn('hidden'); assert.equal(captured.length, 0, 'A page never shown was not read');
+    turn('visible'); clock = 64_000; turn('hidden'); assert.deepEqual(read(), [[4, 0, 'no']]);
+    replay.measureReading({ capture: () => { throw new Error('blocked'); } }, () => page); turn('visible'); clock += 1000; turn('hidden');
+  } finally { Object.defineProperty(globalThis, 'performance', savedPerformance); global.window = saved.window; global.document = saved.document; }
 }
 
 // The SDK's capture-time override markers (from capture(..., { timestamp })) never leave.
@@ -654,20 +717,26 @@ for (const [file, label] of [['components/tools/QualifyingChecker.tsx', 'Divisio
 
 // Source guards for the visit signals.
 const feedbackSource = read('components/PageFeedback.tsx');
-assert.doesNotMatch(feedbackSource, /<input|<textarea|<select|contentEditable|contenteditable/i, 'PageFeedback has no text box: nothing typed can be sent');
+assert.doesNotMatch(feedbackSource + read('components/Ask.tsx'), /<input|<textarea|<select|contentEditable|contenteditable/i, 'PageFeedback and the question it is made of have no text box: nothing typed can be sent');
+// The question after an empty runner search has fixed answers, and its answer is never read from the search text.
+assert.match(read('components/runner/SearchResults.tsx'), /const tell = \(value: Missed\) => \{ told = true; setGiven\(value\); trackAnalytics\('runner_search_missed', \{ looking_for: value \}\); \};/, 'What an empty search was after is the visitor\'s own press');
 for (const file of ['components/SiteAnalytics.tsx', 'components/SectionTracker.tsx']) assert.doesNotMatch(read(file), /\.value\b|textContent|innerText|innerHTML|\.id\b|getAttribute|\.name\b/, `${file} never reads what was typed or which element it was`);
 const analyticsSource = read('lib/analytics.ts');
 const failureCalls = ['app', 'components', 'lib', 'hooks', 'context'].flatMap(sourceFiles).flatMap(file => [...read(file).matchAll(/\btrackFailure\(([^)]*)\)/g)].map(m => [file, m[1].trim()]));
 for (const [file, argument] of failureCalls) {
   if (file === 'lib/analytics.ts' && argument.startsWith('category:')) continue; // The definition.
-  assert.match(argument, /^'(?:js_error|unhandled_rejection|chunk_load|data_fetch|render|export)'$/, `${file}: trackFailure(${argument}) must name one literal category, never a message`);
+  // December 25, 2026: the page's error listeners also pass the script's address (`filename`, or a rejection's `stack`),
+  // read by trackFailure for whose script it was and never sent (the `source` checks below); and the page a failed file
+  // reloaded says that its visitor has met the failure already (`true`), so leaving soon after does not make it one nobody saw.
+  const reads = file === path.join('components', 'SiteAnalytics.tsx') ? /^'(?:js_error', filename|unhandled_rejection', stack|chunk_load'(?:, undefined, true)?)$/ : /^'(?:js_error|chunk_load|data_fetch|render|export)'$/;
+  assert.match(argument, reads, `${file}: trackFailure(${argument}) must name one literal category, never a message`);
 }
 for (const [file, count] of [['components/SiteAnalytics.tsx', 6], ['app/error.tsx', 2], ['app/global-error.tsx', 2], ['lib/data-fetch.ts', 2]]) assert.equal(failureCalls.filter(([f]) => f === file).length, count, `${file} reports its failures`);
 // (November 11, 2026: the ['components/QuestionViz.tsx', 2] entry, its failed Recharts chunk, went with that unshipped
 // component; architecture review P1-6.)
 // A failed file reloads the page, usually before any of the site's code runs (the <head> script in lib/chunk-reload.ts):
 // the page it reloads into reports chunk_load, once, and a page that is about to reload reports nothing.
-assert.match(read('components/SiteAnalytics.tsx'), /if \(reloadedAfterChunkError\(\)\) trackFailure\('chunk_load'\);/, 'The page a failed file reloaded reports it');
+assert.match(read('components/SiteAnalytics.tsx'), /if \(reloadedAfterChunkError\(\)\) trackFailure\('chunk_load', undefined, true\);/, 'The page a failed file reloaded reports it');
 for (const file of ['app/error.tsx', 'app/global-error.tsx']) assert.match(read(file), /if \(reloadAfterChunkError\(error\)\) return;\s*if \(chunkLoadFailed\(error\)\) trackFailure\('chunk_load'\); else trackFailure\('render'\);/, `${file} reports a failure only when the page is not reloading for it`);
 {
   const { reloadedAfterChunkError } = require('../lib/chunk-reload.ts');
@@ -683,21 +752,48 @@ for (const file of ['app/error.tsx', 'app/global-error.tsx']) assert.match(read(
       ['reload', undefined, 'ok', 'a reload with no failed file'], ['reload', Date.now(), 'throw', 'storage that cannot be read'], [undefined, Date.now(), 'ok', 'a browser without navigation timing']]) assert.equal(load(type, marker, storage), false, `Not reported: ${label}`);
   } finally { Object.defineProperty(globalThis, 'performance', descriptor); global.window = savedWindow; }
 }
-assert.match(read('components/UnitsProvider.tsx'), /const setUnits = useCallback\(\(next: UnitSystem\) => \{\s*if \(next === shown\.current\) return;\s*shown\.current = next;\s*trackAnalytics\('units_changed'/, 'units_changed is sent only when the units really change');
+assert.match(read('components/UnitsProvider.tsx'), /const setUnits = useCallback\(\(next: UnitSystem\) => \{\s*if \(next === shown\.current\) return;\s*shown\.current = named\.current = next;\s*trackAnalytics\('units_changed'/, 'units_changed is sent only when the units really change');
+// December 25, 2026: a link's units last while its reader is here; only a press of the switch is kept on the device.
+assert.equal((read('components/UnitsProvider.tsx').match(/localStorage\.setItem\(/g) || []).length, 1, 'The units are stored once, by the switch');
 assert.ok(hasClasses(read('components/tools/ui.tsx'), 'tool-share', 'share-bar'), 'ShareBar carries .share-bar');
 // The controls that count as an edit: every tool's workspace, and the controls a tool keeps outside it, marked
 // data-tool-controls. Buttons that only scroll, print or copy the link are not edits (.share-bar, data-not-edit).
 const siteAnalyticsSource = read('components/SiteAnalytics.tsx');
+// The parts and places SiteAnalytics finds by class (part_used, link_followed) are still drawn under that class: one
+// renamed in a component would stop being counted, or be counted as another, with nothing else failing.
+{
+  const drawn = ['components', 'app'].flatMap(sourceFiles).flatMap(file => [...read(file).matchAll(/className=\{?["'`]([^"'`]*)/g)].map(m => m[1]));
+  const lists = ['PLACES', 'PARTS'].map(name => siteAnalyticsSource.split(`const ${name}: readonly [string, `)[1]?.split(']];')[0]);
+  assert.ok(lists.every(Boolean), 'SiteAnalytics names its places and its parts in two lists');
+  const classes = [...new Set(lists.join(' ').match(/(?<=[' (])\.[a-z][\w-]*/g))].map(name => name.slice(1));
+  assert.ok(classes.length >= 30, `${classes.length} classes read`);
+  for (const name of classes) assert.ok(drawn.some(value => value.split(/[\s$]/).includes(name)), `SiteAnalytics looks for .${name}, which no component draws`);
+}
 assert.match(siteAnalyticsSource, /const TOOL_CONTROLS = '\.tool-workspace, \[data-tool-controls\]';\s*const NOT_EDITS = '\.share-bar, \[data-not-edit\]';[\s\S]*!target\?\.closest\(TOOL_CONTROLS\) \|\| target\.closest\(NOT_EDITS\)/, 'Edits are counted in the tool controls, without the copy-link, print and jump buttons');
 assert.doesNotMatch(siteAnalyticsSource, /closest\('\.tool-share'\)|NOT_EDITS = '[^']*\.tool-share/, 'Other .tool-share rows (faster or slower paces, the projector fallbacks) are edits');
-for (const [file, opening] of [['components/tools/PaceCalculator.tsx', '<div className="tool-tabs no-print"'], ['components/tools/PaceCalculator.tsx', '<section className="tool-panel panel-plain pace-chart"'], ['components/tools/CourseChooser.tsx', '<div className="course-chooser-list ph-no-capture"']]) {
+for (const [file, opening] of [['components/tools/PaceCalculator.tsx', '<div className="tool-tabs no-print"'], ['components/tools/PaceCalculator.tsx', '<section className="tool-panel panel-plain pace-chart"'], ['components/tools/CourseChooser.tsx', '<div className="course-chooser-list ph-no-capture"'], ['components/tools/PaceChartTable.tsx', '<div className="goal-chart-controls no-print"']]) {
   const tag = read(file).split(opening)[1];
   assert.ok(tag !== undefined && /^[^>]*\sdata-tool-controls[\s>]/.test(tag), `${file}: ${opening}> is marked data-tool-controls, so its controls count as edits`);
 }
+const printButtons = [];
 for (const file of sourceFiles('components/tools')) {
   for (const m of read(file).matchAll(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*?<\/button>/g)) {
-    if (/window\.print\(\)|onPrint\(|scrollIntoView|onClick=\{toResult\}/.test(m[0])) assert.match(m[0], /\sdata-not-edit[\s>]/, `${file}: a print or jump button is marked data-not-edit: ${m[0].slice(0, 90)}`);
+    if (!/\bprint(?:Now|As)?\(|onPrint\(|scrollIntoView|onClick=\{toResult\}/.test(m[0])) continue;
+    if (!/scrollIntoView|toResult/.test(m[0])) printButtons.push(file);
+    // The planner's Print wristband stands in its .share-bar row (verify-tools reads the row), which is no edit either.
+    if (!/ plan-print-band"/.test(m[0])) assert.match(m[0], /\sdata-not-edit[\s>]/, `${file}: a print or jump button is marked data-not-edit: ${m[0].slice(0, 90)}`);
   }
+}
+assert.ok(printButtons.length >= 6, `Every tool's print buttons were found (${printButtons.length})`);
+// Printing, the clipboard, the share sheet and a picture's download are called in one place (lib/share.ts), which counts
+// what worked and what the browser refused. The race report keeps its own share sheet call (report_exported), and the
+// request page copies a typed message, which no event mentions.
+for (const file of ['app', 'components', 'lib'].flatMap(sourceFiles)) {
+  if (file === path.join('lib', 'share.ts')) continue;
+  const code = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  const own = { [path.join('lib', 'report-image.ts')]: /navigator\.share\(/g }[file]; // December 25, 2026: the request page copies the shared way too, so its own exception is gone
+  const calls = (own ? code.replace(own, '') : code).match(/window\.print\(|\bclipboard\.writeText\(|navigator\.share\(|\.download = /g);
+  assert.equal(calls, null, `${file}: ${calls} belongs in lib/share.ts`);
 }
 // Every event the site can send is described on /privacy and in docs/ANALYTICS.md.
 const eventKeys = [...policySource.match(/export type AnalyticsEvents = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s+(\w+):/gm)].map(m => m[1]);
@@ -710,12 +806,45 @@ for (const key of eventKeys) {
   assert.match(counted[1], new RegExp(`^\\s+${key}: '`, 'm'), `/privacy describes ${key}`);
   assert.match(analyticsDoc, new RegExp(`^\\| \`${key}\` \\|`, 'm'), `docs/ANALYTICS.md's events table lists ${key}`);
 }
+const withoutComments = file => read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+// December 25, 2026 (a review found three lines that said less than was sent): what the code measures, the page says.
+const says = (what, words) => assert.match(privacySource, words, `/privacy says ${what}`);
+if (/\$prev_pageview_duration/.test(policySource)) says('that the time a page stayed open is measured', /how long it stayed open/);
+for (const [act, words] of [['pointerdown', /touched, clicked/], ['touchmove', /scrolled or pressed a key/], ['wheel', /scrolled or pressed a key/], ['keydown', /pressed a key/]]) if (read('lib/replay-policy.ts').match(/const ACTS = \[([^\]]*)\]/)[1].includes(act)) says(`what counts as acting on a page (${act})`, words);
+if (/link_to: \['external', 'email'\]/.test(policySource)) says('what a link away is noted as', /a link to another site, or an email, is noted only as that/);
+// Third review, the same day: every event also named the system, the versions, the window and the browser's own description,
+// and the page only the browser, the device type and the screen. The rest of that list names the SDK, not the visitor.
+const ABOUT_THE_VISITOR = { $raw_user_agent: /what your browser says about itself[^.]*\. Inside some apps, such as Instagram, that includes the phone’s model and language\./, $browser: /its name and version/, $browser_version: /its name and version/, $os: /the operating system and its version/,
+  $os_version: /the operating system and its version/, $device_type: /the type of device/, $screen_width: /the size of the screen/, $screen_height: /the size of the screen/, $viewport_width: /the size of the screen and the window/, $viewport_height: /the size of the screen and the window/ };
+const onEveryEvent = policySource.match(/for \(const key of \['token'([^\]]*)\]\)/)[1].match(/\$\w+/g).concat(policySource.match(/typeof source\.(\$raw_user_agent) === 'string'/)[1]);
+assert.ok(onEveryEvent.length >= 13, `${onEveryEvent.length} properties read from the allowlist`);
+for (const key of onEveryEvent.filter(name => !['$lib', '$lib_version', '$config_defaults'].includes(name))) { assert.ok(ABOUT_THE_VISITOR[key], `/privacy has words for ${key}`); says(`that ${key} is sent`, ABOUT_THE_VISITOR[key]); }
+// What the site keeps in the browser: every key its code writes is in docs/ANALYTICS.md's table and in words on /privacy.
+const KEPT = { 'marathon-study-units': /The site stores the units you choose/, 'marathon-analytics-disabled': /your analytics choice when you change it/, 'pace-notes-my-race': /the planner keeps the course and goal on this device/,
+  'pace-notes-runner-handoff': /this tab notes only that fact in its session storage/, 'pace-notes-exp:': /this tab’s session storage keeps which one you were given/, 'pace-notes-chunk-reload': /notes the time it reloaded the page/,
+  'pace-notes-qualifying-birth': /If you tick the box to remember your date of birth, the qualifying checker keeps it on this device\./, 'pace-notes-projector-start': /The finish projector keeps the start time you type, which it drops when you next open it more than 12 hours later/,
+  'pace-notes-projector-runners': /and the runners you add, with any names you give them, until you remove them\./, 'pace-notes-motion': /The site also keeps your choice on the Animations switch in the footer\./ };
+// "Never sent" is said of what no event, address or recording can hold. (Fourth review: it was said of the Animations switch,
+// whose state is an attribute of the page a recording keeps.) S2 types these values and looks for them in all that is sent.
+says('what is never sent of all that', /until you remove them\. The date of birth, the start time and those names are never sent\.<\/p>/);
+assert.match(read('components/tools/Projector.tsx'), /const START_TTL_MS = 12 \* 3600 \* 1000;/, 'The 12 hours /privacy names');
+{
+  const files = ['app', 'components', 'lib'].flatMap(sourceFiles), written = files.flatMap(file => [...withoutComments(file).matchAll(/[sS]torage\.setItem\((?:'\$\{)?([\w']+)/g)].map(m => [file, m[1]]));
+  assert.equal(written.length, 12, `Every write to the browser's storage: ${written.join(' | ')}`);
+  const keys = written.map(([file, name]) => {
+    if (file === path.join('lib', 'replay-policy.ts') && name === 'key') return null; // sessionStorageWorks writes a test key and removes it.
+    const value = [file, ...files].map(other => read(other).match(new RegExp(`const ${name} = '([^']+)'`))?.[1]).find(Boolean);
+    assert.ok(value, `${file} writes under ${name}, whose key was not found`);
+    return value;
+  }).filter(Boolean);
+  assert.deepEqual([...new Set(keys)].sort(), Object.keys(KEPT).sort(), 'Every key the site writes has words here');
+  for (const [key, words] of Object.entries(KEPT)) { says(`that ${key} is kept`, words); assert.ok(analyticsDoc.includes(`| \`${key}`), `docs/ANALYTICS.md's table of what is kept lists ${key}`); }
+}
 for (const key of ['$pageview', '$pageleave', '$web_vitals']) assert.match(analyticsDoc, new RegExp(`^\\| \`\\${key}\` \\|`, 'm'), `docs/ANALYTICS.md's events table lists ${key}`);
 for (const key of ['pace-notes-exp:<key>', 'pace-notes-chunk-reload']) assert.ok(analyticsDoc.includes('`' + key + '`'), `docs/ANALYTICS.md names the storage key ${key}`);
 // Every data request in the browser goes through lib/data-fetch.ts, so a failed one is reported (as its kind only).
 // Files that run only at build time may call fetch directly; none does today.
 const BUILD_TIME_FETCH = [];
-const withoutComments = file => read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 for (const file of ['app', 'components', 'lib', 'hooks', 'context'].flatMap(sourceFiles)) {
   if (file === path.join('lib', 'data-fetch.ts') || BUILD_TIME_FETCH.includes(file)) continue;
   assert.doesNotMatch(withoutComments(file), /(?<![\w$])fetch\s*\(|\.fetch\s*\(/, `${file} calls fetch directly; use dataFetch from lib/data-fetch.ts so failures are reported`);
@@ -843,7 +972,96 @@ assert.deepEqual(paused.properties.$snapshot_data.map(event => event.type === 5 
 assert.equal(replayPolicy.sanitizeEvent(snapshot([{ type: 3, data: { source: 1, positions: [] }, timestamp: 10 }])), null);
 assert.equal(replayPolicy.sanitizeEvent(snapshot([meta('https://splithappens.run/htw-live-study/runners'), fullSnapshot(text('Private Name'))]), '/htw-live-study'), null, 'Blocked under a base path');
 
+// Copying, sharing, saving a picture and printing (lib/share.ts, December 25, 2026): what worked is counted once, what the
+// browser refused or ignored is counted as that, a sheet the visitor closed as neither, and the page is told which.
+async function sharing() {
+  const sent = [], loadNow = Module._load, saved = Object.fromEntries(['window', 'document', 'File', 'navigator', 'URL'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  Module._load = function(request, parent, ...rest) { return parent?.filename?.endsWith(path.join('lib', 'share.ts')) && request === './analytics' ? { trackAnalytics: (event, properties) => sent.push([event, properties]) } : loadNow.call(this, request, parent, ...rest); };
+  const set = (key, value) => Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  const named = name => Object.assign(new Error('Private Name 3:16:41'), { name });
+  const make = tag => ({ tag, style: {}, select() { log.push('select'); }, click() { log.push(`download ${this.download}`); }, remove() { log.push(`remove ${tag}`); } });
+  const listeners = new Map(), dialog = { appendChild: node => log.push(`${node.tag} in the sheet`) }, button = { closest: selector => selector === '[role="dialog"]' && inSheet ? dialog : null, focus: () => log.push('focus back') };
+  let log = [], inSheet = false, copies = true, coarse = true;
+  set('document', { activeElement: button, body: { appendChild: node => log.push(`${node.tag} on the page`) }, createElement: make, execCommand: what => { log.push(what); if (copies === 'throw') throw named('NotAllowedError'); return copies; } });
+  set('window', { matchMedia: () => ({ matches: coarse }), setTimeout: (run, ms) => { waits.push(ms); setImmediate(run); return 0; }, addEventListener: (type, fn) => listeners.set(type, fn), removeEventListener: type => listeners.delete(type), print: () => {} });
+  set('File', class { constructor(parts, name) { this.name = name; } });
+  set('URL', Object.assign(function URL() {}, { createObjectURL: () => 'blob:1', revokeObjectURL: () => {} }));
+  const waits = [], agent = (userAgent, extra = {}) => set('navigator', { userAgent, ...extra });
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+  const SAFARI = `${IPHONE} Version/18.6 Mobile/15E148 Safari/604.1`, INSTAGRAM = `${IPHONE} Mobile/22G86 Instagram 402.0.0.30.85 (iPhone16,1; iOS 18_6)`;
+  const IPAD_APP = 'Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15';
+  const ANDROID_APP = 'Mozilla/5.0 (Linux; Android 15; Pixel 9 Build/AP4A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/142.0.0.0 Mobile Safari/537.36', ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36';
+  const file = require.resolve('../lib/share.ts');
+  try {
+    delete require.cache[file];
+    const share = require(file), did = () => { const all = [sent.splice(0), log]; log = []; return all; };
+    for (const [userAgent, inside] of [[SAFARI, false], [ANDROID, false], [INSTAGRAM, true], [ANDROID_APP, true], [`${IPHONE} Mobile/22G86 [FBAN/FBIOS;FBAV/520.0]`, true],
+      [`${IPHONE} Mobile/22G86 musical_ly_42.1.0 BytedanceWebview/d8a21c6`, true], [`${IPHONE} Mobile/15E148 Barcelona 406.0.0.33.75 (iPhone16,1; iOS 18_6)`, true], [IPAD_APP, true], [MAC, false], [`${IPHONE} CriOS/142.0.7444.77 Mobile/15E148 Safari/604.1`, false], [`${IPHONE} GSA/390.0.820126201 Mobile/15E148 Safari/604.1`, false]]) { agent(userAgent); assert.equal(share.insideApp(), inside, userAgent.slice(-60)); }
+    // A copied link: the clipboard, else the older way (inside an open sheet, which keeps the focus), else said so.
+    const written = []; agent(SAFARI, { clipboard: { writeText: async text => { written.push(text); } } });
+    assert.equal(await share.copyLink('https://splithappens.run/stories', 'page'), true);
+    assert.deepEqual(did(), [[['page_shared', { item: 'page', method: 'copy_link' }]], []]); assert.deepEqual(written, ['https://splithappens.run/stories']);
+    assert.equal(await share.copyLink('x'), true); assert.deepEqual(did()[0], [], 'A tool counts its own copied link (tool_used copy_link)');
+    for (const clipboard of [{ writeText: async () => { throw named('NotAllowedError'); } }, undefined]) {
+      agent(INSTAGRAM, { clipboard }); inSheet = clipboard === undefined;
+      assert.equal(await share.copyLink('x', 'race'), true);
+      assert.deepEqual(did(), [[['page_shared', { item: 'race', method: 'copy_link' }]], [inSheet ? 'textarea in the sheet' : 'textarea on the page', 'select', 'copy', 'remove textarea', 'focus back']]);
+    }
+    for (copies of [false, 'throw']) { assert.equal(await share.copyLink('x', 'page'), false); assert.deepEqual(did()[0], [['button_failed', { action: 'copy_link' }]]); }
+    // The share sheet: sent, closed, already open, refused (the page then copies the link instead).
+    for (const [outcome, want] of [[undefined, [['page_shared', { item: 'finish', method: 'share' }]]], ['AbortError', []], ['InvalidStateError', []], ['NotAllowedError', [['button_failed', { action: 'share' }]]]]) {
+      agent(SAFARI, { share: async () => { if (outcome) throw named(outcome); } });
+      assert.equal(await share.shareLink('finish', { title: 't', url: 'https://splithappens.run/tools/compare?t=3:16:41' }), outcome !== 'NotAllowedError'); assert.deepEqual(did()[0], want, String(outcome));
+    }
+    // The race report calls the share sheet itself (its picture may still be drawing). A refusal is no failure of the
+    // site's (December 25, 2026, third review: until then it was sent as site_error export); only a drawing that fails is.
+    const { shareReport } = require('../lib/report-image.ts'), drawn = async () => new Blob(['x']), LINK = 'https://splithappens.run/report?s=1';
+    for (const [asks, fresh, outcome, want] of [['files', true, undefined, 'shared'], ['files', true, 'AbortError', 'cancelled'], ['files', false, 'InvalidStateError', 'cancelled'], ['files', true, 'NotAllowedError', 'ready'], ['files', false, 'NotAllowedError', 'refused'],
+      ['files', true, 'DataError', 'refused'], ['link', true, undefined, 'shared'], ['link', true, 'AbortError', 'cancelled'], ['link', true, 'NotAllowedError', 'refused'], ['neither', true, undefined, 'save']]) {
+      let asked = null;
+      agent(SAFARI, { ...(asks === 'files' ? { canShare: () => true } : {}), ...(asks === 'neither' ? {} : { share: async data => { asked = data; if (outcome) throw named(outcome); } }) });
+      assert.equal(await shareReport(drawn, LINK, fresh), want, `${asks}, ${fresh ? 'just drawn' : 'drawn before'}, ${outcome}`);
+      assert.deepEqual(asked && [asked.title, asked.url ?? null, asked.files?.length ?? 0], { files: ['Race report', null, 1], link: ['Race report', LINK, 0], neither: null }[asks]);
+    }
+    agent(SAFARI, { canShare: () => true, share: async () => {} });
+    await assert.rejects(shareReport(async () => { throw named('EncodingError'); }, LINK, true), { name: 'EncodingError' }, 'A drawing that fails is thrown, for the page to report');
+    agent(SAFARI, { share: async () => {} }); assert.equal(await shareReport(drawn, null, true), 'save', 'No link to share and no files: the picture is saved');
+    // A browser with half of a share sheet, or one that throws at the question, cannot share a file: neither a refusal nor a failed drawing (fourth review, the same day).
+    const throws = () => { throw named('TypeError'); };
+    agent(SAFARI, { canShare: () => true }); assert.equal(await shareReport(drawn, LINK, true), 'save', 'canShare without share: the picture is saved');
+    agent(SAFARI, { canShare: throws }); assert.equal(await shareReport(drawn, LINK, true), 'save', 'canShare that throws, and no share');
+    agent(SAFARI, { canShare: throws, share: async () => {} }); assert.equal(await shareReport(drawn, LINK, true), 'shared', 'canShare that throws: the link is shared');
+    assert.match(read('components/report/ReportActions.tsx'), /else if \(result === 'refused'\) \{ trackAnalytics\('button_failed', \{ action: 'share' \}\); setNote\(/, 'A refused share of the race report is a button that failed, and the sheet says so'); did();
+    // A picture: the share sheet where it takes files, else a download, else the visitor presses and holds it.
+    const files = { canShare: () => true, share: async () => {} }, saving = [['page_shared', { item: 'pace_card', method: 'save_image' }]], refused = [['button_failed', { action: 'save_image' }]];
+    for (const [userAgent, extra, touch, result, events, downloads] of [
+      [SAFARI, files, true, 'saved', saving, 0], [SAFARI, { ...files, share: async () => { throw named('AbortError'); } }, true, 'closed', [], 0], [SAFARI, { ...files, share: async () => { throw named('NotAllowedError'); } }, true, 'saved', saving, 1],
+      [SAFARI, { ...files, canShare: () => false }, true, 'saved', saving, 1], [SAFARI, { ...files, canShare: throws }, true, 'saved', saving, 1], [SAFARI, {}, true, 'saved', saving, 1], ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', files, false, 'saved', saving, 1],
+      [INSTAGRAM, files, true, 'saved', saving, 0], [INSTAGRAM, {}, true, 'hold', refused, 0], [ANDROID_APP, {}, true, 'hold', refused, 0], [INSTAGRAM, { ...files, share: async () => { throw named('NotAllowedError'); } }, true, 'hold', refused, 0]]) {
+      agent(userAgent, extra); coarse = touch;
+      assert.equal(await share.saveImage('pace_card', {}, 'pace-card-boston-4-00.png'), result); const [events_, steps] = did();
+      assert.deepEqual(events_, events); assert.equal(steps.filter(step => step === 'download pace-card-boston-4-00.png').length, downloads);
+    }
+    assert.match(share.holdWords(), /^Press and hold the picture to save it\. .*Safari or Chrome\.$/); assert.match(share.holdWords('the image above'), /^Press and hold the image above to save it\./);
+    // Printing: a browser that prints says so before it does; one that ignores the call never does.
+    agent(SAFARI); window.print = () => listeners.get('beforeprint')?.();
+    assert.equal(await share.printPage(), true); assert.deepEqual(did()[0], [], 'A print is counted by beforeprint (components/SiteAnalytics.tsx), not here');
+    let late; window.print = () => { late = () => listeners.get('beforeprint')?.(); }; const setTimer = window.setTimeout; window.setTimeout = (run, ms) => { waits.push(ms); setImmediate(() => { late(); run(); }); };
+    assert.equal(await share.printPage(), true, 'A print view that opens a moment later'); window.setTimeout = setTimer; did();
+    for (const [userAgent, wait, words] of [[SAFARI, 2500, /^No print view opened/], [INSTAGRAM, 600, /cannot print.*Safari or Chrome/]]) for (const print of [() => {}, () => { throw named('NotAllowedError'); }]) {
+      agent(userAgent); window.print = print; waits.length = 0;
+      assert.equal(await share.printPage(), false); assert.deepEqual(did()[0], [['button_failed', { action: 'print' }]]); assert.deepEqual(waits, [wait]); assert.match(share.noPrintWords(), words);
+    }
+    assert.ok(listeners.size === 0, 'The wait for a print view ends, and its listener with it');
+    assert.doesNotMatch(JSON.stringify(sent), /Private|3:16|splithappens/);
+  } finally {
+    Module._load = loadNow; delete require.cache[file];
+    for (const [key, descriptor] of Object.entries(saved)) if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key];
+  }
+}
+
 async function main() {
+  await sharing();
   const originalLoad = Module._load;
   let sdkLoads = 0, recorderLoads = 0, config;
   const events = [], storage = new Map(), session = new Map(), recordingCalls = [], idle = [], captureOptions = [], registered = {}, addresses = [];
@@ -1119,7 +1337,97 @@ async function main() {
   visit('/tools/predictor'); fresh2.analytics.trackPage('/tools/predictor');
   for (const category of ['js_error', 'render', 'unhandled_rejection', 'data_fetch']) fresh2.analytics.trackFailure(category); await settle();
   assert.deepEqual(failures(), ['js_error', 'data_fetch', 'chunk_load', 'js_error', 'render'], 'and at most five per page load, so a loop of errors cannot flood the project');
-  assert.deepEqual(Object.keys(events.find(event => event.event === 'site_error').properties).filter(key => !key.startsWith('$') && !['token', 'distinct_id'].includes(key)), ['category']);
+  const own = event => Object.fromEntries(Object.entries(event.properties).filter(([key]) => !key.startsWith('$') && !['token', 'distinct_id'].includes(key)));
+  assert.deepEqual(own(events.find(event => event.event === 'site_error')), { category: 'js_error', phase: 'use' }, 'The kind, and that the page had loaded');
+  // When it happened, and whose script it was: read from the script's address, of which nothing leaves.
+  {
+    const failure = async (file, state = {}, left = false) => {
+      fresh2 = signals(); events.length = 0; visit('/tools/pace-band'); fresh2.analytics.trackPage('/tools/pace-band'); await settle();
+      Object.assign(global.document, state);
+      if (left && left !== 'after') { fresh2.analytics.pageLeft(true); if (left === 'back') fresh2.analytics.pageLeft(false); }
+      fresh2.analytics.trackFailure('js_error', file); if (left === 'after') fresh2.analytics.pageLeft(true); await settle();
+      global.document.readyState = 'complete'; delete global.document.visibilityState;
+      const sent = events.filter(event => event.event === 'site_error');
+      assert.equal(sent.length, 1); assert.doesNotMatch(JSON.stringify(sent[0]), /chunks|Private|extension|cdn\.example|3:16/, 'Nothing of the script\'s address leaves');
+      return own(sent[0]);
+    };
+    window.location.origin = 'https://splithappens.run';
+    for (const [file, source] of [['https://splithappens.run/_next/static/chunks/app/page-1.js', 'own'], ['https://splithappens.run/tools/pace-band?goal=3:16', 'inline'], ['https://cdn.example/x.js', 'other'], ['safari-web-extension://Private/x.js', 'other'], ['', 'none'], ['<anonymous>', 'none'],
+      ['TypeError: Private\n    at t (https://splithappens.run/_next/static/chunks/1-2.js:1:22)\n    at https://cdn.example/y.js:1:1', 'own'], ['TypeError: Private', 'none'], ['undefined', 'none']]) assert.deepEqual(await failure(file), { category: 'js_error', phase: 'use', source }, `${file.slice(0, 50)} is ${source}`);
+    assert.deepEqual(await failure(undefined), { category: 'js_error', phase: 'use' }, 'No source where no script is named');
+    assert.equal((await failure('', { readyState: 'interactive' })).phase, 'load');
+    // Until December 25, 2026 a hidden page's errors were called exit too; it may be one the visitor comes back to.
+    assert.equal((await failure('', { visibilityState: 'hidden' })).phase, 'hidden', 'A page that is not on screen');
+    assert.equal((await failure('', { visibilityState: 'hidden' }, true)).phase, 'exit', 'and one that has been left');
+    assert.equal((await failure('', {}, true)).phase, 'exit', 'A page being left');
+    assert.equal((await failure('', {}, 'after')).phase, 'exit', 'and one left within a second of the error, as Android\'s in-app browsers do');
+    assert.equal((await failure('', {}, 'back')).phase, 'use', 'and one the visitor came back to');
+    delete window.location.origin;
+  }
+  // The same with the page's own visibility and a clock (December 25, 2026, from the review of these events): a failure the
+  // page is still waiting on keeps its page and time; what fails on a hidden page has its own count; and time before
+  // analytics was switched on, or before the page was first shown, is in no reading.
+  {
+    const listeners = new Map(), clock = { at: 0 }, realPerformance = Object.getOwnPropertyDescriptor(globalThis, 'performance');
+    const turn = state => { global.document.visibilityState = state; for (const listener of listeners.get('visibilitychange') ?? []) listener(); };
+    const start = async (pathname, { state = 'visible', off = false } = {}) => {
+      fresh2 = signals(); listeners.clear(); events.length = 0; captureOptions.length = 0; clock.at = 0; global.document.visibilityState = state; storage.clear();
+      if (off) fresh2.analytics.setAnalyticsDisabled(true);
+      visit(pathname); fresh2.analytics.trackPage(pathname);
+    };
+    const failed = () => events.filter(event => event.event === 'site_error').map(({ properties }) => [properties.category, properties.phase, properties.$pathname]);
+    const readings = () => events.filter(event => event.event === 'page_read').map(({ properties }) => properties.seconds);
+    Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => clock.at } });
+    window.addEventListener = (type, listener) => listeners.set(type, [...(listeners.get(type) ?? []), listener]);
+    try {
+      await start('/tools/pace-band'); await settle();
+      const asked = Date.now(); fresh2.analytics.trackFailure('js_error'); clock.at = 700; visit('/stories'); turn('hidden'); await settle();
+      assert.deepEqual(failed(), [['js_error', 'exit', '/tools/pace-band']], 'Hidden within a second: the page was going, and the error keeps the page it came from');
+      assert.ok(captureOptions.at(-1).timestamp - asked < 10 && captureOptions.at(-1).transport === 'sendBeacon', 'and its own time, sent so that it outlives the page');
+      turn('visible'); fresh2.analytics.trackFailure('data_fetch'); clock.at += 1200; turn('hidden'); await settle();
+      assert.equal(failed().at(-1)[1], 'use', 'Not one the visitor met more than a second before leaving, however late the timer runs');
+      fresh2.analytics.trackFailure('render'); await settle(); turn('visible'); fresh2.analytics.trackFailure('render'); await settle();
+      assert.deepEqual(failed().slice(-2).map(([category, phase]) => [category, phase]), [['render', 'hidden'], ['render', 'use']], 'A failure in the background does not hide the same one on screen');
+      await start('/tools/pace-band', { state: 'hidden' }); await settle();
+      for (const category of ['js_error', 'data_fetch', 'chunk_load', 'unhandled_rejection', 'export', 'render']) fresh2.analytics.trackFailure(category);
+      turn('visible'); fresh2.analytics.trackFailure('render'); await settle();
+      assert.deepEqual(failed().map(([category, phase]) => `${category} ${phase}`), ['js_error hidden', 'data_fetch hidden', 'chunk_load hidden', 'unhandled_rejection hidden', 'export hidden', 'render use'], 'nor use up the five a page load may send');
+      // One that nobody saw gives its place back (December 25, 2026, third review): the visitor who returns and meets the
+      // same error is counted, and five such exits do not hide what comes later in the same page load. Exits have their own
+      // limit: one per kind per page view and five per page load.
+      const leave = async category => { fresh2.analytics.trackFailure(category); clock.at += 200; turn('hidden'); await settle(); turn('visible'); clock.at += 40_000; };
+      await start('/stories'); await settle();
+      await leave('js_error'); await leave('js_error'); fresh2.analytics.trackFailure('js_error'); fresh2.analytics.trackFailure('js_error'); await settle();
+      assert.deepEqual(failed().map(([category, phase]) => `${category} ${phase}`), ['js_error exit', 'js_error use'], 'An error as the page was left does not hide the same one met after coming back');
+      await start('/stories'); await settle();
+      for (let i = 1; i <= 7; i++) { await leave('js_error'); visit(`/stories/${i}`); fresh2.analytics.trackPage(`/stories/${i}`); await settle(); }
+      fresh2.analytics.trackFailure('render'); await settle();
+      assert.deepEqual(failed().map(([category, phase]) => `${category} ${phase}`), [...Array(5).fill('js_error exit'), 'render use'], 'nor do five of them hide an error page on a later page view, and a sixth is not sent');
+      // The page a failed file reloaded: its visitor has met that failure, however soon they leave, and it is sent at once.
+      await start('/stories'); await settle();
+      fresh2.analytics.trackFailure('chunk_load', undefined, true); clock.at += 300; await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(failed(), [['chunk_load', 'use', '/stories']], 'Sent without waiting'); turn('hidden'); await settle();
+      assert.deepEqual(failed().map(([, phase]) => phase), ['use'], 'and never as one nobody saw');
+      // Time on screen: from when analytics was switched on, or from when the tab was first shown.
+      await start('/stories', { off: true }); clock.at = 900_000; visit('/privacy'); fresh2.analytics.trackPage('/privacy');
+      clock.at = 920_000; fresh2.analytics.setAnalyticsDisabled(false); fresh2.analytics.trackPage('/privacy'); await settle();
+      clock.at += 5_000; turn('hidden'); assert.deepEqual(readings(), [5], 'Nothing from before the visitor switched analytics on');
+      await start('/stories'); await settle(); clock.at = 10_000; fresh2.analytics.setAnalyticsDisabled(true); fresh2.analytics.trackPage('/stories');
+      clock.at = 400_000; visit('/privacy'); fresh2.analytics.trackPage('/privacy'); fresh2.analytics.setAnalyticsDisabled(false);
+      const sdkCapture = sdk.capture; sdk.capture = (event, properties, options) => sdkCapture(event, { ...properties, $prev_pageview_pathname: '/stories', $prev_pageview_duration: 400 }, options);
+      try { fresh2.analytics.trackPage('/privacy'); await settle(); } finally { sdk.capture = sdkCapture; }
+      assert.deepEqual([events.at(-1).event, Object.keys(events.at(-1).properties).filter(key => key.startsWith('$prev_'))], ['$pageview', []], 'nor how long it had been off');
+      clock.at += 4_000; turn('hidden'); assert.deepEqual(readings(), [4]);
+      // The same choice made in another tab (third review): this tab hears of it by its storage event, on the page it is on.
+      await start('/stories'); await settle(); clock.at = 10_000; turn('hidden'); turn('visible');
+      const elsewhere = value => { storage.set(policy.ANALYTICS_PREFERENCE, value); fresh2.analytics.trackPage('/stories'); };
+      elsewhere('true'); clock.at = 310_000; elsewhere('false'); await settle(); clock.at = 313_000; turn('hidden'); await settle();
+      assert.deepEqual(readings(), [10, 3], 'Time read while analytics was off in another tab is never sent');
+      assert.equal(events.filter(event => event.event === '$pageview').length, 2, 'Switched back on there, the page still open here is a new page view');
+      await start('/stories', { state: 'hidden' }); clock.at = 60_000; turn('visible'); await settle(); clock.at = 63_000; turn('hidden');
+      assert.deepEqual(readings(), [3], 'A tab opened in the background, shown before the SDK had loaded');
+    } finally { delete window.addEventListener; delete global.document.visibilityState; storage.clear(); Object.defineProperty(globalThis, 'performance', realPerformance); }
+  }
   // The trackers as the page runs them (components/SiteAnalytics.tsx, SectionTracker.tsx and PageFeedback.tsx), with a
   // minimal React: state, effects (after each render whose dependencies changed, the previous cleanup first) and
   // external stores. Each page view sends its first edit, each section's first view and each kind of failure once. A
@@ -1167,6 +1475,7 @@ async function main() {
     Module._load = function(request, parent, ...rest) {
       if (parent?.filename?.startsWith(COMPONENTS) && request === 'react') return react;
       if (parent?.filename?.startsWith(COMPONENTS) && request === 'next/navigation') return navigation;
+      if (parent?.filename?.startsWith(COMPONENTS) && request === '@/components/UnitsProvider') return { UnitLink: 'a' };
       return loadNow.call(this, request, parent, ...rest);
     };
     Object.assign(global, { Element, HTMLScriptElement, HTMLLinkElement: class extends Element {}, IntersectionObserver: class {
@@ -1190,11 +1499,12 @@ async function main() {
       assert.deepEqual(since(3), ['$pageview', 'hero', 'chapter-1'], 'A page restored from the back/forward cache is a new page view: a section seen before counts once more');
       visit('/tools/pace-calculator'); site.render();
       const answers = mount(component('PageFeedback')); mounted.push(answers);
-      const elements = node => !node || typeof node !== 'object' ? [] : Array.isArray(node) ? node.flatMap(elements) : [node, ...elements(node.props?.children)];
+      const elements = node => !node || typeof node !== 'object' ? [] : Array.isArray(node) ? node.flatMap(elements) : typeof node.type === 'function' ? elements(node.type(node.props)) : [node, ...elements(node.props?.children)];
       const button = label => elements(answers.tree).find(node => node.type === 'button' && node.props.children === label);
-      const thanked = () => /Thank you/.test(elements(answers.tree).find(node => node.props?.role === 'status').props.children);
+      const thanked = () => /Thank you/.test([elements(answers.tree).find(node => node.props?.role === 'status').props.children].flat().filter(child => typeof child === 'string').join(''));
       show(hero); edit(); fail(); button('Yes').props.onClick(); await settle();
-      assert.deepEqual(since(6), ['$pageview', 'hero', 'edit', 'js_error', 'unhandled_rejection', 'answer:yes'], 'A client-side navigation is a new page view: a section seen before counts once more, one edit, one report per kind of failure, one answer');
+      // December 25, 2026: a failure is sent up to a second after it happened (is the page going?), so it comes after the answer here.
+      assert.deepEqual(since(6), ['$pageview', 'hero', 'edit', 'answer:yes', 'js_error', 'unhandled_rejection'], 'A client-side navigation is a new page view: a section seen before counts once more, one edit, one report per kind of failure, one answer');
       restore(); edit(); fail(); win.fire('error', { target: script }); button('Yes').props.onClick(); button('No').props.onClick(); await settle();
       assert.deepEqual(since(12), ['$pageview', 'edit', 'js_error', 'unhandled_rejection', 'chunk_load'], 'After a restore the first edit and each kind of failure count once more, and the answer already given is not asked for again');
       assert.ok(button('Yes').props['aria-pressed'] === true && button('No').props['aria-disabled'] === true && thanked(), 'The restored page still shows its answer and thanks the visitor');
@@ -1204,6 +1514,62 @@ async function main() {
       assert.doesNotMatch(JSON.stringify(events), /Private Name|TypeError|page-e2e/, 'Failures are sent by kind only');
       visit('/tools/predictor'); answers.render();
       assert.ok(button('Yes').props['aria-pressed'] === false && !thanked(), 'Another page starts unanswered');
+      // A No asks why, once, and then offers the request page to say more; the home page and the lists ask their own question.
+      const asks = () => elements(answers.tree).filter(node => node.props?.className === 'page-feedback-label').map(node => node.props.children);
+      const answered = start => events.slice(start).filter(event => /^page_feedback/.test(event.event)).map(own);
+      const at = events.length;
+      assert.deepEqual(asks(), ['Was this useful?']);
+      button('No').props.onClick(); await settle();
+      assert.deepEqual(asks(), ['Was this useful?', 'What was the problem?']); assert.ok(!thanked(), 'Not thanked before the reason');
+      button('Something didn’t work').props.onClick(); button('Hard to follow').props.onClick(); await settle();
+      assert.deepEqual(answered(at), [{ answer: 'no', question: 'useful' }, { reason: 'something_broke' }], 'One answer and one reason');
+      assert.ok(thanked() && elements(answers.tree).some(node => node.type === 'a' && node.props.href === '/request-analysis?about=/tools/predictor'), 'Thanked, with a way to say more about this page');
+      visit('/research'); const found = mount(props => component('PageFeedback')({ ...props, question: 'found' })); mounted.push(found); answers.tree = null;
+      const foundButton = label => elements(found.tree).find(node => node.type === 'button' && node.props.children === label), from = events.length;
+      foundButton('No').props.onClick(); foundButton('A race').props.onClick(); await settle();
+      assert.deepEqual(answered(from), [{ answer: 'no', question: 'found' }, { reason: 'race_missing' }], 'What a list or the home page lacked');
+      // Links: where each stood and the clean page it leads to; never a query, a download, or a link within the page.
+      window.location.href = 'https://splithappens.run/research'; window.location.origin = 'https://splithappens.run';
+      const link = (href, inside = null, extra = {}) => { const node = Object.assign(new Element(), { href, dataset: {}, target: '', hasAttribute: name => name in extra, closest: selector => selector === 'a[href]' ? node : inside && selector.split(', ').includes(inside[0]) ? { dataset: { trackSection: inside[1] } } : null }); return node; };
+      const press = (node, button = 0) => { doc.fire('click', { target: node, button }); };
+      const links = start => events.slice(start).filter(event => event.event === 'link_followed').map(own);
+      const start = events.length;
+      press(link('https://splithappens.run/tools/plan?course=boston&goal=3:16:41', ['[data-track-section]', 'paths']));
+      press(link('https://splithappens.run/runners', ['.site-header'])); press(link('https://splithappens.run/courses/boston#x', ['.doors'])); press(link('https://example.com/Private?q=1'));
+      press(link('mailto:private@example.com', ['.site-footer']), 1);
+      press(link('https://splithappens.run/research#analyses')); press(link('https://splithappens.run/og/card.png', null, { download: '' })); press(link('https://splithappens.run/data/live.json')); press(link('https://splithappens.run/tools'), 2);
+      await settle();
+      assert.deepEqual(links(start), [{ link_from: 'paths', link_to: '/tools/plan' }, { link_from: 'header', link_to: '/runners' }, { link_from: 'next', link_to: '/courses/boston' }, { link_from: 'page', link_to: 'external' }, { link_from: 'footer', link_to: 'email' }],
+        'Followed links; not a link within the page, a saved picture, a data file or a right click');
+      // The interactive parts of a page: the first use of each on each page view. Not counted: a press the page made
+      // itself, a field only pressed, a guess skipped, the mouse lifted from a chart, a key that moves no chart, a second use.
+      visit('/stories/half-to-full'); site.render();
+      // "Skip, show me" is a button of the guess too: it answers to `.guess button`, and only the list's own `:not` leaves it
+      // out. (Fourth review: the stand-in did not know that, so counting a skip again would have passed here.)
+      const ANSWERS = { '.guess-skip': ['.guess-skip', '.guess button'] };
+      const worked = (type, controls, event = {}) => {
+        const node = Object.assign(new Element(), { closest: selector => (selector === 'input, select' ? /input|select/.test(controls) : selector.split(', ').some(one => (ANSWERS[controls] ?? [controls]).includes(one))) ? node : null });
+        doc.fire(type, { target: node, isTrusted: true, ...event });
+      };
+      const parts = from => events.slice(from).filter(event => event.event === 'part_used').map(own);
+      const using = events.length;
+      worked('click', '.frame-act', { isTrusted: false }); worked('click', '.which-grid input'); worked('click', '.guess input'); worked('click', '.somewhere-else'); worked('click', '.guess-skip');
+      worked('pointerup', '.scrub-area', { pointerType: 'mouse' }); worked('pointerup', '.frame-act', { pointerType: 'touch' });
+      worked('keydown', '.cframe-walk .cframe-plot', { key: 'Tab' }); worked('keydown', 'summary', { key: 'End' }); await settle();
+      assert.deepEqual(parts(using), [], 'None of these is a use');
+      worked('pointerup', '.scrub-area', { pointerType: 'touch' }); worked('click', '.readout-steps button'); worked('keydown', '.cprof', { key: 'ArrowRight' });
+      worked('click', '.frame-act'); worked('input', '.which-grid input'); worked('input', '.guess input'); worked('click', '.guess button:not(.guess-skip)'); worked('click', 'summary'); worked('click', '.nav-toggle'); await settle();
+      assert.deepEqual(parts(using), ['chart', 'table', 'own_splits', 'guess', 'fold', 'menu'].map(part => ({ part })), 'Each part once, by its kind alone');
+      restore(); worked('keydown', '.cprof', { key: 'End' }); worked('input', '.linked-picker select'); worked('click', '.guess button:not(.guess-skip)'); await settle();
+      assert.deepEqual(parts(using).slice(6), [{ part: 'chart' }, { part: 'choice' }, { part: 'guess' }], 'A restored page is a new page view; a guess locked in as it stood is one');
+      visit('/research'); site.render();
+      const form = (action, inside) => Object.assign(link('', inside), { action });
+      const submits = events.length;
+      doc.fire('submit', { target: form('https://splithappens.run/tools/plan', ['[data-track-section]', 'paths']) }); doc.fire('submit', { target: form('https://splithappens.run/tools/plan'), defaultPrevented: true });
+      doc.fire('submit', { target: form('mailto:private@example.com'), defaultPrevented: true }); doc.fire('submit', { target: form('https://splithappens.run/research?x=1'), defaultPrevented: false }); await settle();
+      assert.deepEqual(links(submits), [{ link_from: 'paths', link_to: '/tools/plan' }, { link_from: 'page', link_to: 'email' }], 'The home page\'s form and the email draft are ways on; a form the page stopped, or one that stays on it, is not');
+      assert.doesNotMatch(JSON.stringify(events), /private@|3:16:41|example\.com|course=/, 'Never an address, a query or a mail recipient');
+      delete window.location.href; delete window.location.origin;
     } finally {
       for (const host of mounted) host.unmount();
       Module._load = loadNow;

@@ -31,6 +31,12 @@ span.tool-copy .share-verb { min-height: 48px; padding: 0; font-size: .9375rem; 
 span.tool-copy .share-verb:focus-visible { outline-offset: 2px; border-radius: var(--r-xs); }
 /* The line under a runner record's row (components/runner/RaceShare.tsx): what the link and the image carry. */
 .share-note { margin: 10px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-3); }
+/* Where a browser cannot do what a button says (one inside another app; lib/share.ts): the line under a print button, and
+   the picture to press and hold in place of a download. */
+.print-blocked { flex-basis: 100%; margin: var(--s-2) 0 0; font-family: var(--sans); font-size: var(--t-small); line-height: 1.4; color: var(--signal-ink); }
+.plan-actions > .print-blocked { grid-row: auto; justify-self: start; white-space: normal; color: var(--signal-ink); }
+.hold-picture-how { margin: 0 0 var(--s-4); font-size: 1rem; line-height: 1.5; color: var(--ink-2); }
+.hold-picture img { display: block; width: 100%; height: auto; border-radius: var(--r-sm); -webkit-touch-callout: default; }
 @media (min-width: 900px) {
   .share-row, .tool-share.tool-copy { justify-content: end; grid-auto-columns: auto; column-gap: var(--s-5); }
   .tool-share.tool-copy { border: 0; }

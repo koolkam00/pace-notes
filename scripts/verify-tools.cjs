@@ -474,7 +474,8 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.match(html, /<div class="tool-results plan-basis no-print" id="plan-band-choice"><\/div>/, 'All courses: the basis\'s box is empty'); ok();
   assert.match(sourceOf('app/styles/pages/tools/plan.css'), /\.plan-basis:empty \{ display: none; \}/, 'An empty basis takes no room'); ok();
   assert.doesNotMatch(html, /[" ]band-choice[" ]|plan-basis-|Terrain|terrain splits|evidence-research|Ground/, 'All courses: even pace, no terrain, no choice and no ground'); ok();
-  assert.doesNotMatch(planSource, /trackAnalytics|posthog/i, 'The planner sends no event of its own'); ok();
+  // 2026-12-25: one event of its own, with nothing in it: the pace card opened (docs/ANALYTICS.md). The course and goal stay in the address.
+  assert.deepEqual([...planSource.replace(/^import .*$/gm, '').matchAll(/trackAnalytics\([^)]*\)|posthog/gi)].map((m) => m[0]), ["trackAnalytics('pace_card_opened', {})"], 'The planner says only that its pace card was opened'); ok();
 }
 
 // ---- the terrain splits (lib/tools/terrain-band.ts and terrain-data.ts; owner decision, October 23, 2026: "It should use an
@@ -754,9 +755,11 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
     assert.equal(pcard.paceCardFile(ps.paceCardModel(clock(4, 0), terrain.boston, 'Boston', 'mi')), 'pace-card-boston-4-00.png'); ok();
     const cardSource = sourceOf('lib/tools/pace-card.ts'), sheetSource = sourceOf('components/tools/PaceCardSheet.tsx');
     assert.match(cardSource, /await Promise\.all\(CARD_FONTS\.map\(\(font\) => document\.fonts\.load\(font, sample\)/, 'The fonts load before the card is drawn'); ok();
-    assert.match(cardSource, /navigator\.canShare\?\.\(\{ files: \[file\] \}\)/, 'Sharing with files only where the browser can'); ok();
+    // 2026-12-25: the picture is saved by the one saver every page uses (lib/share.ts), which also counts it.
+    assert.match(sourceOf('lib/share.ts'), /navigator\.canShare\?\.\(\{ files: \[file\] \}\)/, 'Sharing with files only where the browser can'); ok();
+    assert.match(sheetSource, /await saveImage\('pace_card', current\.blob, paceCardFile\(model\)\)/, 'The sheet saves through the shared saver'); ok();
     assert.match(sheetSource, /alt=\{l === look \? paceCardAlt\(model\) : ''\}/, 'The chosen picture\'s alt reads every row (2026-12-22: both looks show from 900 px, with the same words)'); ok();
-    assert.doesNotMatch(cardSource + sheetSource, /trackAnalytics|posthog/i, 'The pace card sends no event'); ok();
+    assert.doesNotMatch(cardSource + sheetSource, /trackAnalytics|posthog/i, 'The card and its sheet send nothing themselves: no course, goal or pace can reach an event'); ok();
   }
 
   /** The share of the goal at a marker, read from the published arrays by index (independent of terrainAt). */
@@ -1302,7 +1305,7 @@ near(pace.watchTarget(298.613, 0.01), 295.656, 0.001, 'watch target'); ok();
   assert.match(planSource, /<PaceBandStrip goal=\{goal\} pKm=\{pKm\} units=\{units\} rows=\{rows\} /, 'The planner\'s strips print the band\'s rows'); ok();
   // December 18, 2026: the print action is the secondary button beside "Save pace card" (one accent button a screen), inside
   // the .share-bar row, which the edit tracker leaves out; a course without terrain splits shows no line (the site-ten spec).
-  assert.match(planSource, /<div className="plan-actions tool-share share-bar no-print">\s*<button type="button" className="btn btn-primary" aria-haspopup="dialog" aria-describedby="plan-card-hint" onClick=\{\(\) => setCard\('open'\)\}>Save pace card<\/button>\s*<button type="button" className="btn btn-secondary plan-print-band" onClick=\{\(\) => printAs\('strip'\)\}>Print wristband<\/button>\s*<p id="plan-card-hint">An image for your lock screen<\/p>/, 'The planner prints at once'); ok();
+  assert.match(planSource, /<div className="plan-actions tool-share share-bar no-print">\s*<button type="button" className="btn btn-primary" aria-haspopup="dialog" aria-describedby="plan-card-hint" onClick=\{\(\) => \{ trackAnalytics\('pace_card_opened', \{\}\); setCard\('open'\); \}\}>Save pace card<\/button>\s*<button type="button" className="btn btn-secondary plan-print-band" onClick=\{\(\) => printAs\('strip'\)\}>Print wristband<\/button>\s*<p id="plan-card-hint">An image for your lock screen<\/p>/, 'The planner prints at once'); ok();
   assert.match(planSource, /bandView\(\{ terrain: isAll \? null : course\?\.terrain \?\? null, choice: q\.pace \}\)/, 'The planner: All courses has no terrain'); ok();
   assert.match(planSource, /const where = isAll \? 'on all courses' : city \? inRace\(city\) : 'on this course';/, 'The planner says where in one form'); ok();
   // December 18, 2026: the card's second kicker says "Average pace" in both modes (the figure is the goal's average either way).

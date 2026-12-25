@@ -37,16 +37,18 @@ export default function UnitsProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // The units on screen, for setUnits: pressing the button already chosen is not a change.
   const shown = useRef<UnitSystem>(DEFAULT_UNITS);
+  // The units an address or a press of the switch has named since the page loaded. A link's hold while its reader is here
+  // and are not kept: until December 25, 2026 they were, so one tool link copied by a friend left its reader in the
+  // friend's units for good. Only a press of the switch is stored.
+  const named = useRef<UnitSystem | null>(null);
   useEffect(() => { shown.current = units; }, [units]);
   useEffect(() => {
     const restore = () => {
-      const requested = unitsFromSearch(window.location.search);
+      named.current = unitsFromSearch(window.location.search) ?? named.current;
       let stored: string | null = null;
-      try { stored = window.localStorage.getItem(STORAGE_KEY); } catch { /* Storage may be unavailable. URL preference still works. */ }
-      const next = requested || (stored === 'mi' || stored === 'km' ? stored : DEFAULT_UNITS);
-      updateUnits(next);
+      try { stored = window.localStorage.getItem(STORAGE_KEY); } catch { /* Storage may be unavailable. The address and the switch still work. */ }
+      updateUnits(named.current ?? (stored === 'mi' || stored === 'km' ? stored : DEFAULT_UNITS));
       setResolved(true);
-      if (requested) { try { window.localStorage.setItem(STORAGE_KEY, requested); } catch {} }
     };
     restore();
     window.addEventListener('popstate', restore);
@@ -54,7 +56,7 @@ export default function UnitsProvider({ children }: { children: ReactNode }) {
   }, [pathname]);
   const setUnits = useCallback((next: UnitSystem) => {
     if (next === shown.current) return;
-    shown.current = next;
+    shown.current = named.current = next;
     trackAnalytics('units_changed', { units: next });
     updateUnits(next);
     try { window.localStorage.setItem(STORAGE_KEY, next); } catch {}

@@ -8,6 +8,8 @@
 .goal-chart { display: grid; gap: var(--s-3); min-width: 0; margin: 0 0 var(--s-6); }
 .goal-chart-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .goal-chart-controls > .tool-choice.seg { width: auto; }
+/* Kilometres have no choice of columns: the print button stays where it was when the page turns to them. */
+.goal-chart-controls > .btn { margin-left: auto; }
 .goal-chart-hint { margin: 0; font-size: var(--t-label); color: var(--ink-3); }
 .goal-chart-wrap.is-overflow { -webkit-mask-image: linear-gradient(to right, var(--ink) 0, var(--ink) calc(100% - 20px), transparent); mask-image: linear-gradient(to right, var(--ink) 0, var(--ink) calc(100% - 20px), transparent); }
 .goal-chart-table th, .goal-chart-table td { height: 44px; padding-top: 0; padding-bottom: 0; }

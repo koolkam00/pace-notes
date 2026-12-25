@@ -1,5 +1,5 @@
 {
-  "note": "What an event may carry, written out here on its own so the browser checks (I2) do not take lib/analytics-policy.ts's word for it: an event fails if it has a property not listed for it, or a value of another kind. A change to the allowlist there needs the same change here, reviewed with it. Kinds: \"text\" (a string the SDK measures), \"number\" (a finite number the SDK measures), \"uuid\", \"path\" (a clean page path, no query or fragment), \"site url\" (https://splithappens.run and a path), \"referrer\" ($direct or https://<host>), \"domain\" ($direct or a host name), \"host\" (splithappens.run), false, a list of the only strings allowed, or [min, max, step] for a measured number on that grid. null: not on this event. $feature/<key> is checked against the running experiments in lib/experiments.ts.",
+  "note": "What an event may carry, written out here on its own so the browser checks (I2) do not take lib/analytics-policy.ts's word for it: an event fails if it has a property not listed for it, or a value of another kind. A change to the allowlist there needs the same change here, reviewed with it. Kinds: \"text\" (a string the SDK measures), \"number\" (a finite number the SDK measures), \"uuid\", \"path\" (a clean page path, no query or fragment), \"link\" (a path, or the word external or email), \"site url\" (https://splithappens.run and a path), \"referrer\" ($direct or https://<host>), \"domain\" ($direct or a host name), \"host\" (splithappens.run), false, a list of the only strings allowed, or [min, max, step] for a measured number on that grid. null: not on this event. $feature/<key> is checked against the running experiments in lib/experiments.ts.",
   "every event": {
     "token": "text",
     "distinct_id": "uuid",
@@ -63,10 +63,17 @@
     "data_download_clicked": { "destination": ["release", "site_data"] },
     "units_changed": { "units": ["mi", "km"] },
     "tool_used": { "action": ["edit", "print", "copy_link"] },
-    "page_feedback": { "answer": ["yes", "no"] },
-    "page_feedback_reason": { "reason": ["hard_to_follow", "not_what_i_needed", "numbers_look_wrong", "something_broke"] },
-    "site_error": { "category": ["js_error", "unhandled_rejection", "chunk_load", "data_fetch", "render", "export"] },
+    "page_feedback": { "answer": ["yes", "no"], "question": ["useful", "found"] },
+    "page_feedback_reason": { "reason": ["hard_to_follow", "not_what_i_needed", "numbers_look_wrong", "something_broke", "race_missing", "runner_missing", "tool_missing", "something_else"] },
+    "site_error": { "$pageview_id": null, "$prev_pageview_id": null, "category": ["js_error", "unhandled_rejection", "chunk_load", "data_fetch", "render", "export"], "phase": ["load", "use", "hidden", "exit"], "source": ["own", "inline", "other", "none"] },
     "section_viewed": { "section": ["hero", "chapter-1", "chapter-2", "chapter-3", "chapter-4", "chapter-5", "chapter-6", "chapter-7", "chapter-8", "stories", "tools", "analyses", "cta", "faq", "related", "result", "comparison", "pace-band", "report", "paths", "stakes", "guide", "steps"] },
-    "report_exported": { "format": ["image", "share"] }
+    "report_exported": { "format": ["image", "share"] },
+    "page_shared": { "item": ["page", "pace_card", "finish", "race"], "method": ["share", "copy_link", "save_image"] },
+    "pace_card_opened": {},
+    "button_failed": { "action": ["print", "copy_link", "save_image", "share"] },
+    "link_followed": { "link_from": ["hero", "chapter-1", "chapter-2", "chapter-3", "chapter-4", "chapter-5", "chapter-6", "chapter-7", "chapter-8", "stories", "tools", "analyses", "cta", "faq", "related", "result", "comparison", "pace-band", "report", "paths", "stakes", "guide", "steps", "header", "menu", "footer", "next", "no_match", "feedback", "page"], "link_to": "link" },
+    "page_read": { "seconds": [0, 1800, 1], "depth": [0, 1, 0.05], "acted": ["yes", "no"] },
+    "part_used": { "part": ["chart", "replay", "table", "choice", "guess", "own_splits", "race_finder", "contents", "fold", "menu"] },
+    "runner_search_missed": { "looking_for": ["marathon", "half", "other_distance", "not_sure"] }
   }
 }

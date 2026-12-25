@@ -7,11 +7,13 @@ import AsRunTable, { MatName } from '@/components/tools/AsRunTable';
 import { EvidenceTag, SlowdownTerm } from '@/components/tools/EvidenceTag';
 import GoalField from '@/components/tools/GoalField';
 import PaceBandStrip from '@/components/tools/PaceBandStrip';
+import { usePrint } from '@/components/share/usePrint';
 import { Choice, CopyLink } from '@/components/tools/ui';
 import { useQueryState } from '@/components/tools/useQueryState';
 import Arrow from '@/components/ui/Arrow';
 import BigNumber from '@/components/ui/BigNumber';
 import Values from '@/components/ui/Values';
+import { trackAnalytics } from '@/lib/analytics';
 import { loadInsight } from '@/lib/insights';
 import { loadShard, type CourseGoal, type PaceBandIndex, type PaceBandShard } from '@/lib/tools/data';
 import { bandChoice, bandMinute, bandRows, bandView, cardMats, climbs, matRows, slowestMiles, tidyChoice, unitSplits, type BandMode } from '@/lib/tools/terrain-band';
@@ -385,9 +387,11 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
     window.addEventListener('afterprint', reset);
     return () => window.removeEventListener('afterprint', reset);
   }, []);
+  const { print, blocked } = usePrint();
   const printAs = (as: 'plan' | 'strip') => {
     setPrintMode(as);
-    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+    // Where no print view opens, no afterprint follows either, so the plan is put back here.
+    requestAnimationFrame(() => requestAnimationFrame(() => { void print().then((opened) => { if (!opened) setPrintMode('plan'); }); }));
   };
   // The pace card: its panel is loaded on the first press and stays mounted after it.
   const [card, setCard] = useState<'unasked' | 'open' | 'closed'>('unasked');
@@ -459,10 +463,11 @@ export default function RacePlan({ courseGoalSha, paceBandSha, courses, strips =
   // the three is an edit of the plan (.share-bar). The wristband's options stand under the splits.
   const actions = planned ? (
     <div className="plan-actions tool-share share-bar no-print">
-      <button type="button" className="btn btn-primary" aria-haspopup="dialog" aria-describedby="plan-card-hint" onClick={() => setCard('open')}>Save pace card</button>
+      <button type="button" className="btn btn-primary" aria-haspopup="dialog" aria-describedby="plan-card-hint" onClick={() => { trackAnalytics('pace_card_opened', {}); setCard('open'); }}>Save pace card</button>
       <button type="button" className="btn btn-secondary plan-print-band" onClick={() => printAs('strip')}>Print wristband</button>
       <p id="plan-card-hint">An image for your lock screen</p>
       <CopyLink />
+      {blocked}
     </div>
   ) : null;
   return (

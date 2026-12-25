@@ -190,7 +190,6 @@ a.race-report-badge:focus-visible { outline: 2px solid var(--focus); outline-off
 .race-report-actions .share-bar .btn-primary { flex: 1 1 auto; }
 .race-report-sheet .btn[aria-disabled='true'] { opacity: .55; cursor: progress; }
 .race-report-sheet .race-report-hint { margin-top: var(--s-4); }
-.race-report-sheet .race-report-note { margin-top: var(--s-2); }
 .race-report-hint, .race-report-note { margin: 0; font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
 .race-report-note:empty { display: none; }
 .race-report-note.is-error { color: var(--signal-ink); }

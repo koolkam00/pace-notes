@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { shareCarries } from '@/lib/report-carries';
+import { copyLink, shareLink } from '@/lib/share';
 
 /**
  * A runner record's share row on /runners (the site-ten programme, December 19, 2026; the share row of the spec's
@@ -8,8 +9,8 @@ import { shareCarries } from '@/lib/report-carries';
  * the system share sheet (left out where the browser has none), "Copy link" copies it, and "Save image" opens the
  * report on its picture, which is drawn in this browser from the record's times (lib/report-image.ts) and is never
  * uploaded. The link is the report's own (reportLink in lib/report-shared.ts): nine mat times, the course and the
- * marker that keeps the page it opens out of recordings; never a name, a record number or a year. The row sends no
- * analytics event of its own, and /runners is never recorded (rule 18).
+ * marker that keeps the page it opens out of recordings; never a name, a record number or a year. Analytics hears only
+ * that a race was shared or its link copied (lib/share.ts; December 25, 2026), and /runners is never recorded (rule 18).
  */
 export default function RaceShare({ link, onImage }: {
   /** The report's site-relative address for this record, or null when the times cannot be written as one. */
@@ -25,12 +26,13 @@ export default function RaceShare({ link, onImage }: {
     return () => { if (timer.current !== null) window.clearTimeout(timer.current); };
   }, []);
   const address = () => window.location.origin + link;
-  const onShare = async () => { try { await navigator.share({ title: 'Race report | Pace Notes', url: address() }); } catch { /* the visitor closed the sheet */ } };
   const onCopy = async () => {
-    try { await navigator.clipboard.writeText(address()); setCopy('done'); } catch { setCopy('failed'); }
+    setCopy((await copyLink(address(), 'race')) ? 'done' : 'failed');
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopy('idle'), 2000);
   };
+  // Refused by the browser: the link is copied instead, and Copy link says so (as on every page's share row).
+  const onShare = async () => { if (!(await shareLink('race', { title: 'Race report | Pace Notes', url: address() }))) await onCopy(); };
   const copyWords = copy === 'done' ? 'Link copied' : copy === 'failed' ? 'Could not copy' : 'Copy link';
   return (
     <div className="rc-share">

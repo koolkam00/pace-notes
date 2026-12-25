@@ -93,9 +93,16 @@ export function pauseRecordingBefore(href: string): void {
 // the SDK had loaded named the page after it as its previous page. So the page a view belongs to and how far down it
 // was scrolled are measured here, only while the address is still that page's. before_send (withReading) puts them on
 // the $pageview that follows, as they were when that page view started, and on $pageleave.
-type Reading = { pathname: string; scrollY: number; scrollHeight: number; contentY: number; contentHeight: number; closed: boolean };
+// `started` is when the page view began (a load's first, with the load itself, unless analytics was off until now) and
+// `depth` how far down it has been scrolled: what page_read needs of it (lib/replay-policy.ts measureReading).
+type Reading = { pathname: string; scrollY: number; scrollHeight: number; contentY: number; contentHeight: number; closed: boolean; started: number; readonly depth: number };
 let reading: Reading | null = null;
 let measuring = false;
+// Whether analytics has been off since the last page view: nothing from before that, nor the time it was off, is reported.
+let wasOff = false;
+// When the page last came on screen, by the clock page_read uses: a tab opened in the background may be shown, or hidden
+// and shown again, before the SDK that measures it has loaded.
+let shownAt = 0;
 const PREVIOUS_PAGE = 'pace_notes_previous_page';
 function measure(): void {
   if (!reading || window.location.pathname !== reading.pathname) return;
@@ -115,9 +122,12 @@ function startReading(): Record<string, unknown> | null {
   if (!measuring && typeof window.addEventListener === 'function') {
     measuring = true;
     for (const type of ['scroll', 'resize']) window.addEventListener(type, measure, { passive: true });
+    window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') goingAway(); else shownAt = performance.now(); });
   }
-  const previous = reading;
-  reading = { pathname: window.location.pathname, scrollY: 0, scrollHeight: 0, contentY: 0, contentHeight: 0, closed: false };
+  const previous = wasOff ? null : reading;
+  reading = { pathname: window.location.pathname, scrollY: 0, scrollHeight: 0, contentY: 0, contentHeight: 0, closed: false, started: reading || wasOff ? performance.now() : 0,
+    get depth() { return share(this.scrollY, this.scrollHeight); } };
+  wasOff = false;
   measure();
   // A page view already closed by $pageleave (the tab went into the back/forward cache) is not reported twice.
   return previous && !previous.closed ? readingFigures(previous) : null;
@@ -150,6 +160,7 @@ async function client(): Promise<PostHog | null> {
       const variants = Object.entries(activeVariants());
       if (variants.length) posthog.register(Object.fromEntries(variants.map(([key, variant]) => ['$feature/' + key, variant])));
       replay.measureWebVitals(posthog);
+      replay.measureReading(posthog, () => { measure(); return reading; }, shownAt);
       instance = posthog;
       replayPolicy = replay;
       // Recording starts only once the page has loaded and gone idle; the page or choice may have changed by then.
@@ -162,16 +173,20 @@ async function client(): Promise<PostHog | null> {
   return result;
 }
 
-async function send(event: keyof AnalyticsEvents | '$pageview', properties: Record<string, unknown>): Promise<void> {
+/**
+ * `later`: properties known only a moment after the event, which keeps its own page and time while it waits for them (null:
+ * it is not sent after all). The page may be closing by then, so it goes by beacon, which outlives it.
+ */
+async function send(event: keyof AnalyticsEvents | '$pageview', properties: Record<string, unknown>, later?: Promise<Record<string, unknown> | null>): Promise<void> {
   if (!analyticsConfigured() || analyticsDisabled()) return;
   const safeProperties = { ...properties, $current_url: 'https://splithappens.run' + analyticsPath(window.location.pathname, basePath()), $referrer: document.referrer };
   // Before the SDK has loaded, the moment it happened, not when loading finished: the first page view's time on page
   // starts here. After that the SDK's own time is the same moment, and an event without options joins the SDK's batch
   // (given any options, posthog-js sends it at once, one request each).
-  const at = instance ? undefined : { timestamp: new Date() };
+  const at = later ? { timestamp: new Date(), transport: 'sendBeacon' as const } : instance ? undefined : { timestamp: new Date() };
   try {
-    const posthog = await client();
-    if (posthog && !analyticsDisabled()) posthog.capture(event, safeProperties, at);
+    const posthog = await client(), rest = later ? await later : {};
+    if (posthog && rest && !analyticsDisabled()) posthog.capture(event, { ...safeProperties, ...rest }, at);
   } catch { /* Analytics must never interrupt a search, comparison or download. */ }
 }
 
@@ -194,19 +209,54 @@ export function onPageView(listener: () => void): () => void {
 }
 
 // At most one report per kind of failure per page view, and five per page load (a page restored from the back/forward
-// cache is a new page view but not a new load), so a loop of errors cannot flood the project.
+// cache is a new page view but not a new load), so a loop of errors cannot flood the project. What fails while the page is
+// not on screen, or as it is being left, is counted apart from what a visitor meets, and never takes its place.
 const failures = new Set<string>();
 let failureView = -1;
-let failuresSent = 0;
-/** A failure, by its kind only: never its message, stack, address or the data involved. */
-export function trackFailure(category: AnalyticsEvents['site_error']['category']): void {
+const failuresSent = { seen: 0, hidden: 0, exit: 0 };
+// The apps' browsers on Android report script errors as they take a page down, while it still says it is on screen: all 16
+// between October 21 and December 22, 2026 came 12 to 746 ms before the page was left, and nobody saw them (issue #106).
+// So a failure waits this long to learn whether the page was going.
+const GOING_MS = 1000;
+const waiting = new Set<(gone: boolean) => void>();
+const goingAway = () => { waiting.forEach(tell => tell(true)); waiting.clear(); };
+/**
+ * A failure, by its kind only: never its message, stack, address or the data involved. `phase` says whether the page was
+ * still loading, in use, not on screen (`hidden`: another tab or app), or on its way out (`exit`: it left the screen within
+ * a second, or had already been left). `file` is the address of the script it came from, read here only to say whose it was
+ * (`source`): the site's own, one written into the page (its own address, which is also what a script an app injects gets),
+ * another site's or an extension's, or none named. `met`: the visitor has already seen what it did, so nothing is waited for.
+ */
+export function trackFailure(category: AnalyticsEvents['site_error']['category'], file?: string, met = false): void {
   if (typeof window === 'undefined') return;
+  const place = document.visibilityState === 'hidden' ? 'hidden' : 'seen';
   if (failureView !== pageView) { failureView = pageView; failures.clear(); }
-  if (failures.has(category) || failuresSent >= 5) return;
-  failures.add(category);
-  failuresSent++;
-  void send('site_error', { category });
+  const hasRoom = (as: keyof typeof failuresSent) => {
+    if (failures.has(as + category) || failuresSent[as] >= 5) return false;
+    failures.add(as + category);
+    failuresSent[as]++;
+    return true;
+  };
+  if (!hasRoom(place)) return;
+  const at = performance.now(), phase = place === 'hidden' ? 'hidden' : document.readyState === 'complete' ? 'use' : 'load';
+  const gone = new Promise<boolean>(tell => { if (met) tell(false); else if (leftPage) tell(true); else { waiting.add(tell); setTimeout(tell, GOING_MS, false); } });
+  void send('site_error', { category, ...(file === undefined ? {} : { source: scriptSource(file) }) }, gone.then(left => {
+    // A hidden page's timers run late, so the time is checked too.
+    if (!left || performance.now() - at > GOING_MS) return { phase };
+    // Nobody saw it, so it gives its place back to one a visitor meets on this page later.
+    failures.delete(place + category);
+    failuresSent[place]--;
+    return hasRoom('exit') ? { phase: 'exit' } : null;
+  }));
 }
+const scriptSource = (file: string): AnalyticsEvents['site_error']['source'] => {
+  const at = /[a-z][a-z-]*:\/\/[^\s)]+/i.exec(file)?.[0];
+  if (!at) return 'none';
+  return !at.startsWith(window.location.origin + '/') ? 'other' : at.includes('/_next/') ? 'own' : 'inline';
+};
+// Between pagehide and pageshow the page is gone or on its way out, though it may still say it is visible.
+let leftPage = false;
+export const pageLeft = (left: boolean): void => { leftPage = left; if (left) goingAway(); };
 
 // The owner's own Instagram links carry fixed utm_* tags. They are read once, from the address the tab opened with, and
 // sent with its first page view only when every tag in it is one of CAMPAIGN's values. Every utm_* is then removed from
@@ -247,7 +297,8 @@ export function trackPage(pathname: string): void {
   // Navigation and privacy changes also start or stop the recorder: it stops before a blocked page's view is sent.
   if (leavingFrom !== null && window.location.pathname !== leavingFrom) leavingFrom = null;
   if (instance) syncRecording(instance);
-  if (!analyticsConfigured() || analyticsDisabled()) return;
+  // Switched off here or in another tab: switched on again, the page still open starts a new page view, with nothing from before.
+  if (!analyticsConfigured() || analyticsDisabled()) { wasOff = true; lastPage = null; return; }
   // Filters and unit changes update the URL but are not additional page views.
   if (pathname === lastPage) return;
   lastPage = pathname;

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCopyLink } from '@/components/tools/ui';
 import Sheet from '@/components/ui/Sheet.client';
-import { paceCardFile, renderPaceCard, savePaceCard, type CardLook } from '@/lib/tools/pace-card';
+import { holdWords, saveImage } from '@/lib/share';
+import { paceCardFile, renderPaceCard, type CardLook } from '@/lib/tools/pace-card';
 import { paceCardAlt, type PaceCardModel } from '@/lib/tools/plan-splits';
 
 const LOOKS: { value: CardLook; label: string }[] = [{ value: 'night', label: 'Night' }, { value: 'paper', label: 'Paper' }];
@@ -49,7 +50,7 @@ export default function PaceCardSheet({ open, onClose, model }: { open: boolean;
   const [look, setLook] = useState<CardLook>('night');
   const [images, setImages] = useState<Partial<Record<CardLook, { key: string; url: string; blob: Blob }>>>({});
   const [failed, setFailed] = useState(false);
-  const [save, setSave] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle');
+  const [save, setSave] = useState<'idle' | 'busy' | 'saved' | 'hold' | 'failed'>('idle');
   const [clock, setClock] = useState<{ time: string; date: string } | null>(null);
   const [device, setDevice] = useState<Device>('ios');
   const [wide, setWide] = useState(false);
@@ -60,7 +61,7 @@ export default function PaceCardSheet({ open, onClose, model }: { open: boolean;
     mq.addEventListener('change', set);
     return () => mq.removeEventListener('change', set);
   }, []);
-  const { copied, copy } = useCopyLink();
+  const link = useCopyLink();
   const key = JSON.stringify(model);
   const shown = wide ? LOOKS : LOOKS.filter((l) => l.value === look);
   const imageOf = (l: CardLook) => (images[l]?.key === key ? images[l]! : null);
@@ -92,9 +93,9 @@ export default function PaceCardSheet({ open, onClose, model }: { open: boolean;
     setSave('busy');
     window.clearTimeout(timer.current);
     try {
-      const done = await savePaceCard(current.blob, paceCardFile(model));
-      setSave(done === 'cancelled' ? 'idle' : 'saved');
-      if (done !== 'cancelled') timer.current = window.setTimeout(() => setSave('idle'), 2000);
+      const done = await saveImage('pace_card', current.blob, paceCardFile(model));
+      setSave(done === 'closed' ? 'idle' : done);
+      if (done === 'saved') timer.current = window.setTimeout(() => setSave('idle'), 2000);
     } catch {
       setSave('failed');
     }
@@ -151,25 +152,25 @@ export default function PaceCardSheet({ open, onClose, model }: { open: boolean;
             ))}
           </div>
         ) : <figure className="pace-card-figure">{phone(look)}</figure>}
-        {wide ? null : <PhoneSteps device={device} copied={copied} copy={copy} />}
+        {wide ? null : <PhoneSteps device={device} link={link} />}
       </div>
       <div className="pace-card-save" data-not-edit="">
         <button type="button" className="btn btn-primary pace-card-save-button" disabled={!current || save === 'busy'} onClick={onSave}>{save === 'saved' ? 'Saved' : `Save ${look} image`}</button>
-        <p className="pace-card-save-note" role="status">{save === 'failed' ? 'Could not save. Press and hold the picture instead.' : ''}</p>
+        <p className="pace-card-save-note" role="status">{save === 'failed' ? 'Could not save. Press and hold the picture instead.' : save === 'hold' ? holdWords() : ''}</p>
       </div>
-      {wide ? <div className="pace-card-after" data-not-edit=""><PhoneSteps device={device} copied={copied} copy={copy} /></div> : null}
+      {wide ? <div className="pace-card-after" data-not-edit=""><PhoneSteps device={device} link={link} /></div> : null}
     </Sheet>
   );
 }
 
 /** How the picture gets on a lock screen: three taps on a phone; on a computer, the one step to the phone. */
-function PhoneSteps({ device, copied, copy }: { device: Device; copied: boolean; copy: () => void }) {
+function PhoneSteps({ device, link }: { device: Device; link: ReturnType<typeof useCopyLink> }) {
   if (device !== 'computer') return <ol className="pace-card-steps">{STEPS[device].map((step) => <li key={step}>{step}</li>)}</ol>;
   return (
     <p className="pace-card-desk">
       To set it on your phone, open this plan there.{' '}
-      <button type="button" className="pace-card-copy" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
-      <span className="sr-only" aria-live="polite">{copied ? 'Link copied to the clipboard' : ''}</span>
+      <button type="button" className="pace-card-copy" onClick={link.copy}>{link.words}</button>
+      <span className="sr-only" aria-live="polite">{link.said}</span>
     </p>
   );
 }

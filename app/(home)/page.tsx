@@ -12,6 +12,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { assertCohortTotals } from '@/components/CohortNote';
+import EndStrip from '@/components/EndStrip';
 import HomeDoors from '@/components/home/HomeDoors';
 import HomeReplay from '@/components/home/HomeReplay.client';
 import UnitSentence from '@/components/home/UnitSentence.client';
@@ -152,6 +153,7 @@ export default function Page() {
       ) : null}
 
       <p className="home-trust" data-track-section="cta"><span>Free, nothing to sign up for, and the code and data are public.</span> <span>Not a training plan or a promise of a result.</span></p>
+      <EndStrip question="found" />
     </div>
   </div><JsonLd data={website} /></>;
 }

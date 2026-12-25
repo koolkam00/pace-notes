@@ -6,6 +6,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useUnits } from '@/components/UnitsProvider';
 import { withUnits } from '@/lib/unit-preference';
 import { trackAnalytics } from '@/lib/analytics';
+import { usePrint } from '@/components/share/usePrint';
+import { copyLink } from '@/lib/share';
 
 /**
  * A segmented choice of 2 to 5 options: buttons in role="group" with aria-pressed (the pattern the verifiers read),
@@ -116,19 +118,21 @@ export function ExampleNote({ children }: { children?: ReactNode }) {
   );
 }
 
-/** Copy the page's address (with the units on screen, so it opens the same way for someone else); `copied` for 1.8 s. */
+/**
+ * Copy the page's address (with the units on screen, so it opens the same way for someone else). `words` is what the button
+ * says, "Link copied" or "Could not copy" for 1.8 s after a press, and `said` the same for a screen reader.
+ */
 export function useCopyLink() {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<'idle' | 'done' | 'failed'>('idle');
   const { units } = useUnits();
   const copy = async () => {
     const { origin, pathname, search, hash } = window.location;
-    try {
-      await navigator.clipboard.writeText(origin + withUnits(pathname + search + hash, units));
-      trackAnalytics('tool_used', { action: 'copy_link' });
-      setCopied(true); setTimeout(() => setCopied(false), 1800);
-    } catch { /* clipboard unavailable */ }
+    const done = await copyLink(origin + withUnits(pathname + search + hash, units));
+    if (done) trackAnalytics('tool_used', { action: 'copy_link' });
+    setState(done ? 'done' : 'failed'); setTimeout(() => setState('idle'), 1800);
   };
-  return { copied, copy };
+  const words = state === 'done' ? 'Link copied' : state === 'failed' ? 'Could not copy' : 'Copy link';
+  return { copied: state === 'done', copy, words, said: state === 'done' ? 'Link copied to the clipboard' : state === 'failed' ? words : '' };
 }
 
 /**
@@ -138,15 +142,17 @@ export function useCopyLink() {
  * print action carries `CopyLink` under its result instead.
  */
 export function ShareBar({ print = false, extra }: { print?: boolean; extra?: ReactNode }) {
-  const { copied, copy } = useCopyLink();
+  const { copied, copy, words, said } = useCopyLink();
+  const { print: printNow, blocked } = usePrint();
   return (
     <div className="tool-share share-bar no-print">
       {/* The page's own action first (the pace band's print), then Print, then Copy link, the share row's plain
           word at the right end (December 23, 2026). */}
       {extra}
-      {print ? <button type="button" className="btn btn-secondary" data-not-edit onClick={() => window.print()}>Print</button> : null}
-      <span className="tool-copy"><button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button></span>
-      <span className="sr-only" aria-live="polite">{copied ? 'Link copied to the clipboard' : ''}</span>
+      {print ? <button type="button" className="btn btn-secondary" data-not-edit onClick={() => void printNow()}>Print</button> : null}
+      <span className="tool-copy"><button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{words}</button></span>
+      <span className="sr-only" aria-live="polite">{said}</span>
+      {blocked}
     </div>
   );
 }
@@ -156,11 +162,11 @@ export function ShareBar({ print = false, extra }: { print?: boolean; extra?: Re
  * with its one verb, a ruled cell on a phone, a plain word at the right edge from 900 px (December 23, 2026). `.share-bar` keeps it out of the count of edits.
  */
 export function CopyLink() {
-  const { copied, copy } = useCopyLink();
+  const { copied, copy, words, said } = useCopyLink();
   return (
     <div className="tool-share share-bar no-print tool-copy">
-      <button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
-      <span className="sr-only" aria-live="polite">{copied ? 'Link copied to the clipboard' : ''}</span>
+      <button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{words}</button>
+      <span className="sr-only" aria-live="polite">{said}</span>
     </div>
   );
 }

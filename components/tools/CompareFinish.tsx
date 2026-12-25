@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
 import { EvidenceTag } from '@/components/tools/EvidenceTag';
 import GoalField from '@/components/tools/GoalField';
@@ -9,6 +9,7 @@ import { useQueryState } from '@/components/tools/useQueryState';
 import Arrow from '@/components/ui/Arrow';
 import Sheet from '@/components/ui/Sheet.client';
 import { loadVerified } from '@/lib/insights';
+import { saveImage as savePicture, shareLink } from '@/lib/share';
 import {
   COMPARE_AGES, COMPARE_ALL, COMPARE_DIR, COMPARE_SEXES, MIDDLE_SHARE, NEIGHBOUR_MIN, ageWords, axisTitle, clock, columns, compareRacePath, countOf, courseLine, crowdedEnd, drawnOf, endLine,
   gridlines, groupFinishes, groupKey, groupParts, isAge, isSex, middleHalf, minuteOf, noneFaster, pctWords, samePct, standing, undrawn, undrawnWords, whoLine, widerLine,
@@ -18,6 +19,9 @@ import { fmtGoal } from '@/lib/tools/pace-band-data';
 import { PLAN_GOAL_MAX_S, PLAN_GOAL_MIN_S, readPlanGoal } from '@/lib/tools/plan';
 import { count } from '@/lib/viz/format';
 import { raceNoun, inRace, theRace } from '@/lib/race-names';
+
+// Loaded only where a picture can be neither shared nor downloaded.
+const HoldPicture = lazy(() => import('@/components/share/HoldPicture.client'));
 
 /** The address: the time and the group it is compared with. A value equal to its default stays out. */
 const DEFAULTS = { t: '4:00', race: 'all', sex: 'all', age: 'all' };
@@ -265,12 +269,15 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
     return () => media.removeEventListener('change', sync);
   }, []);
 
-  const { copied, copy } = useCopyLink();
+  const { copied, copy, words: copyWords, said: copySaid } = useCopyLink();
   const [canShare, setCanShare] = useState(false);
   useEffect(() => { setCanShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function'); }, []);
-  const share = () => { navigator.share({ title: TITLE, url: window.location.href }).catch(() => { /* closed without sharing */ }); };
+  const share = async () => { if (!(await shareLink('finish', { title: TITLE, url: window.location.href }))) await copy(); };
   // Save image: the answer and the crowd as a picture, drawn in the browser by a module loaded on the first press.
   const [save, setSave] = useState<Save>('idle');
+  // The picture itself, where the browser can neither share nor download it (components/share/HoldPicture.client.tsx).
+  const [picture, setPicture] = useState<string | null>(null);
+  const release = useCallback(() => setPicture((url) => { if (url) URL.revokeObjectURL(url); return null; }), []);
   const saveTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(saveTimer.current), []);
   const saveImage = async () => {
@@ -279,12 +286,14 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
     window.clearTimeout(saveTimer.current);
     let next: Save = 'failed';
     try {
-      const { renderCompareImage, saveCompareImage } = await import('@/lib/tools/compare-image');
+      const { COMPARE_IMAGE_NAME, renderCompareImage } = await import('@/lib/tools/compare-image');
       const blob = await renderCompareImage({
         title: TITLE, time: clock(minute), none, bound: s.pct.bound, value: s.pct.value, sentence: `${of.slice(0, -1)} were slower than ${clock(minute)}.`, faster: `${pctWords(s.rest)} faster`, slower: `${pctWords(s.pct)} slower`,
         note: NOT_A_PREDICTION, dist, drawn: drawnOf(dist), minute,
       });
-      next = (await saveCompareImage(blob)) ? 'done' : 'idle';
+      const done = await savePicture('finish', blob, COMPARE_IMAGE_NAME);
+      next = done === 'saved' ? 'done' : 'idle';
+      if (done === 'hold') setPicture(URL.createObjectURL(blob));
     } catch { /* the row says it could not save */ }
     setSave(next);
     if (next !== 'idle') saveTimer.current = window.setTimeout(() => setSave('idle'), 2000);
@@ -411,9 +420,10 @@ export default function CompareFinish({ initial }: { initial: CompareInitial }) 
         {/* The share row of every page (share.css), drawn here: its image is the answer on show. .share-bar: no edit. */}
         <div className="share-row share-bar no-print" data-share-row>
           {canShare ? <button type="button" className="share-verb" onClick={share}>Share</button> : null}
-          <button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
+          <button type="button" className={`share-verb${copied ? ' is-done' : ''}`} onClick={copy}>{copyWords}</button>
           <button type="button" className={`share-verb${save === 'done' ? ' is-done' : ''}`} aria-disabled={save === 'busy' || !s || undefined} onClick={saveImage}>{saveWords}</button>
-          <span className="sr-only" role="status">{copied ? 'Link copied to the clipboard' : save === 'idle' ? '' : saveWords}</span>
+          <span className="sr-only" role="status">{copySaid || (save === 'idle' ? '' : saveWords)}</span>
+          {picture ? <Suspense fallback={null}><HoldPicture src={picture} alt={TITLE} onClose={release} /></Suspense> : null}
         </div>
       </div>
 

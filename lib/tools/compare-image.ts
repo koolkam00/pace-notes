@@ -199,21 +199,3 @@ export async function renderCompareImage(m: CompareImage): Promise<Blob> {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('This browser cannot save the image.'))), 'image/png');
   });
 }
-
-/** Hands the image to a phone's share sheet (which saves to Photos) or downloads it; false when the visitor closed the sheet. */
-export async function saveCompareImage(blob: Blob): Promise<boolean> {
-  const file = typeof File === 'function' ? new File([blob], COMPARE_IMAGE_NAME, { type: 'image/png' }) : null;
-  const touch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-  if (file && touch && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return true; } catch (e) {
-      if ((e as { name?: unknown } | null)?.name === 'AbortError') return false;
-      // Any other refusal (a press that drawing outlasted) falls through to the download.
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = COMPARE_IMAGE_NAME;
-  document.body.appendChild(a); a.click(); a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-  return true;
-}

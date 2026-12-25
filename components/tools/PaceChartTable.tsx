@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { UnitLink as Link, useUnits } from '@/components/UnitsProvider';
+import { usePrint } from '@/components/share/usePrint';
 import { Choice } from '@/components/tools/ui';
 import { calculatorHref, chartRows, chartSpec, goalLabel, goalPagePath, hasGoalPage, paceBandHref, type ChartPoint, type ChartRace } from '@/lib/tools/pace-chart';
 import { formatDuration } from '@/lib/tools/time';
@@ -56,8 +57,9 @@ function PointHead({ point, units }: { point: ChartPoint; units: UnitSystem }) {
 /**
  * The printable pace chart by goal time: one row per goal with the even pace per mile and per km and the even-pace
  * elapsed time at each timing point (or, in miles, at the mile markers: one table at a time). Rendered into the static
- * HTML (miles, the default) and redrawn in km after the units preference is read. Every number is calculated from the
- * goal at an even pace; nothing here is recorded, so the chart carries no evidence badge.
+ * HTML in miles and redrawn in km once the visitor's units are read, in the same cells and with the print button where it
+ * was, so nothing on the page moves. Every number is calculated from the goal at an even pace; nothing here is recorded,
+ * so the chart carries no evidence badge.
  */
 export default function PaceChartTable({ race }: { race: ChartRace }) {
   const { units } = useUnits();
@@ -76,16 +78,18 @@ export default function PaceChartTable({ race }: { race: ChartRace }) {
     : spec.points.map((p) => ({ key: p.km, head: <PointHead point={p} units={units} />, half: !!p.halfway }));
   const times = (r: (typeof rows)[number]) => (miles ? r.miles : r.times);
   const paces = miles ? (['mi'] as UnitSystem[]) : paceUnits;
+  const { print, blocked } = usePrint();
 
   return (
     <section className="goal-chart" aria-labelledby={`${tableId}-caption`}>
-      <div className="goal-chart-controls no-print">
+      <div className="goal-chart-controls no-print" data-tool-controls>
         {units === 'mi' ? (
           <Choice label="Columns" small value={view} onChange={setView}
             options={[{ value: 'mats', label: 'Every 5K' }, { value: 'miles', label: 'Every mile' }]} />
         ) : null}
-        <button type="button" className="btn btn-secondary is-compact" data-not-edit onClick={() => window.print()}>Print chart</button>
+        <button type="button" className="btn btn-secondary is-compact" data-not-edit onClick={() => void print()}>Print chart</button>
       </div>
+      {blocked}
       <ChartScroller labelledBy={`${tableId}-caption`}>
         <table className="tool-table goal-chart-table" id={tableId}>
           <caption id={`${tableId}-caption`} className="sr-only">
@@ -94,7 +98,7 @@ export default function PaceChartTable({ race }: { race: ChartRace }) {
           <thead>
             <tr>
               <th scope="col" className="goal-chart-goal">Goal</th>
-              {paces.map((u) => <th key={u} scope="col">/{u}</th>)}
+              {paces.map((u, j) => <th key={`pace${j}`} scope="col">/{u}</th>)}
               {heads.map((h) => <th key={h.key} scope="col">{h.head}</th>)}
               <th scope="col" className="goal-chart-plan no-print"><span className="sr-only">Next</span></th>
             </tr>
@@ -108,7 +112,7 @@ export default function PaceChartTable({ race }: { race: ChartRace }) {
                   {repeatBefore(i, rows.length) ? (
                     <tr className="goal-chart-rehead" aria-hidden="true">
                       <td className="goal-chart-goal">Goal</td>
-                      {paces.map((u) => <td key={u}>/{u}</td>)}
+                      {paces.map((u, j) => <td key={`pace${j}`}>/{u}</td>)}
                       {heads.map((h) => <td key={h.key}>{h.head}</td>)}
                       <td className="goal-chart-plan no-print" />
                     </tr>
@@ -117,7 +121,7 @@ export default function PaceChartTable({ race }: { race: ChartRace }) {
                     <th scope="row" className="goal-chart-goal">
                       {page ? <Link href={goalPagePath(r.goal)} aria-label={`${label} marathon pace page`}>{label}</Link> : label}
                     </th>
-                    {paces.map((u) => <td key={u}>{pace(r, u)}</td>)}
+                    {paces.map((u, j) => <td key={`pace${j}`}>{pace(r, u)}</td>)}
                     {times(r).map((t, j) => <td key={heads[j].key} className={heads[j].half ? 'goal-chart-half' : undefined}>{elapsed(t)}</td>)}
                     <td className="goal-chart-plan no-print">
                       {race === 'marathon'

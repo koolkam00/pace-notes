@@ -783,7 +783,11 @@ if (process.argv.includes('--build')) {
       ok(nav, `${file}: closes on its doors`);
       eq([...nav[0].matchAll(/<a\b[^>]*href="([^"?#]*)[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1], plain(m[2])]), doors, `${file}: its doors`);
       ok(/<header class="index-hero"[^>]*><h1 class="t-title">(?:[^<]|<!-- -->)*<\/h1><p class="index-dek">/.test(main), `${file}: the family's head, an H1 and a dek`);
-      ok(!/reading-crumbs|chapter-end|data-reading=|page-feedback/.test(main), `${file}: no chapter plate, reading bar or chapter foot on an index page`);
+      ok(!/reading-crumbs|chapter-end|data-reading=/.test(main), `${file}: no chapter plate, reading bar or chapter foot on an index page`);
+      // December 25, 2026: a list ends on its own question, once, right under the doors; never "Was this useful?", which is a page's.
+      const after = main.slice(nav.index + nav[0].length);
+      ok(after.startsWith('<div class="end-strip"><aside class="page-feedback') && !/page-feedback|end-strip/.test(main.slice(0, nav.index)), `${file}: the question right under the doors`);
+      eq([...main.matchAll(/class="page-feedback-label"[^>]*>([^<]*)</g)].map((m) => plain(m[1])), ['Did you find what you came for?'], `${file}: its question`);
       for (const [href] of doors) ok(fs.existsSync(path.join(ROOT, 'out', `${href.slice(1)}.html`)), `${file}: the door to ${href} opens a page`);
     }
   }

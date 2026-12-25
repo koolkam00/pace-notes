@@ -2,11 +2,13 @@
 
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { UnitLink as Link } from '@/components/UnitsProvider';
+import { usePrint } from '@/components/share/usePrint';
 import Arrow from '@/components/ui/Arrow';
 import { trackAnalytics, trackFailure } from '@/lib/analytics';
 import { chunkLoadFailed } from '@/lib/chunk-reload';
 import { REPORT_IMAGE_NAME, reportImageAlt, reportLines, type ReportGender, type ReportModel } from '@/lib/report';
 import { shareCarries } from '@/lib/report-carries';
+import { copyLink, downloadImage, holdWords, printPage } from '@/lib/share';
 import type { UnitSystem } from '@/lib/units';
 
 type Note = { kind: 'ok' | 'error'; text: string } | null;
@@ -18,9 +20,9 @@ const Sheet = lazy(() => import('@/components/ui/Sheet.client'));
  * Print only the report card: every sibling on its way up to <body> is hidden for the printout (`data-print-hide`) and
  * the containers around the card lose their spacing (`data-print-path`; app/report/report.css), so on /runners the
  * search, the records and the other views stay off the page. A browser that never sends afterprint keeps the marks,
- * which only change printing.
+ * which only change printing. False where no print view opened (a browser inside another app; lib/share.ts printPage).
  */
-export function printCard(cardId: string) {
+export async function printCard(cardId: string): Promise<boolean> {
   const marked: [Element, string][] = [];
   const mark = (element: Element, name: string) => { if (!element.hasAttribute(name)) { element.setAttribute(name, ''); marked.push([element, name]); } };
   for (let node = document.getElementById(cardId); node && node.parentElement && node !== document.body; node = node.parentElement) {
@@ -29,7 +31,9 @@ export function printCard(cardId: string) {
   }
   const done = () => { for (const [element, name] of marked) element.removeAttribute(name); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
-  window.print();
+  const opened = await printPage();
+  if (!opened) done();
+  return opened;
 }
 
 /**
@@ -40,8 +44,9 @@ export function printCard(cardId: string) {
  * with import() then; a quiet 4:5 placeholder holds its place meanwhile), then saving it, the device's share sheet, the
  * report's link and what the link carries, and on /report these times in the split check (`onward`). Analytics hears
  * only that an
- * image was saved or a share went through (`report_exported`), a copied link and a print (`tool_used`), and a failure's
- * kind (`site_error` `export`): never a time, a course or the link.
+ * image was saved or a share went through (`report_exported`), a copied link and a print (`tool_used`), a press the
+ * browser refused (`button_failed`) and an image that could not be drawn (`site_error` `export`): never a time, a course
+ * or the link.
  */
 export default function ReportActions({ id, model, units, link, cardId, gender, onward = null, openShare = false }: { id: string; model: ReportModel; units: UnitSystem; link: string | null; cardId: string; gender: ReportGender; onward?: string | null;
   /** Opened from the runner view's "Save image": the share sheet opens with the report, on its picture. */
@@ -78,14 +83,10 @@ export default function ReportActions({ id, model, units, link, cardId, gender, 
   };
   const saveImage = async () => {
     const blob = await image();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = REPORT_IMAGE_NAME;
-    a.click();
-    trackAnalytics('report_exported', { format: 'image' });
-    setPreview({ url, alt: reportImageAlt(model, units) });
-    setNote({ kind: 'ok', text: 'Saved. On a phone, press and hold the image above to keep it.' });
+    const saved = downloadImage(blob, REPORT_IMAGE_NAME);
+    if (saved) trackAnalytics('report_exported', { format: 'image' });
+    setPreview({ url: URL.createObjectURL(blob), alt: reportImageAlt(model, units) });
+    setNote({ kind: 'ok', text: saved ? 'Saved. On a phone, press and hold the image above to keep it.' : holdWords('the image above') });
   };
   // The sheet opens on the image it shares: drawn once the sheet is open and the data is in, and again only when the
   // numbers or the units change. Drawing it is not an export, so analytics hears nothing until it is saved or shared.
@@ -114,20 +115,24 @@ export default function ReportActions({ id, model, units, link, cardId, gender, 
       const { shareReport } = await import('@/lib/report-image');
       const result = await shareReport(image, link ? window.location.origin + link : null, fresh);
       if (result === 'save') await saveImage();
-      else if (result === 'ready') setNote({ kind: 'ok', text: 'The image is ready. Press Share again to send it.' });
+      else if (result === 'ready') setNote({ kind: 'ok', text: 'The image is ready. Press “Send with another app” again.' });
       else if (result === 'shared') { trackAnalytics('report_exported', { format: 'share' }); setNote({ kind: 'ok', text: 'Shared.' }); }
+      else if (result === 'refused') { trackAnalytics('button_failed', { action: 'share' }); setNote({ kind: 'error', text: 'Sharing did not work here. Try Save image.' }); }
     } catch (error) {
-      failed(error, 'Sharing did not work here. Try Save image.');
+      failed(error, 'The image could not be made here. Try Print instead.');
     } finally { setBusy(false); }
   };
   const onCopy = async () => {
     if (!link) return;
-    try {
-      await navigator.clipboard.writeText(window.location.origin + link);
-      trackAnalytics('tool_used', { action: 'copy_link' });
-      setCopied(true); setTimeout(() => setCopied(false), 1800);
-    } catch { setNote({ kind: 'error', text: 'This browser did not allow copying the link.' }); }
+    if (!(await copyLink(window.location.origin + link))) { setNote({ kind: 'error', text: 'This browser did not allow copying the link.' }); return; }
+    trackAnalytics('tool_used', { action: 'copy_link' });
+    setCopied(true); setTimeout(() => setCopied(false), 1800);
   };
+  const { print: onPrint, blocked } = usePrint(() => printCard(cardId));
+  // What a press came to stands under Save image, and is brought into the sheet's view: at the sheet's foot, until December
+  // 25, 2026, it lay below the edge of a phone, so a press that could only say how to keep the image seemed to do nothing.
+  const said = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (note) said.current?.scrollIntoView({ block: 'nearest' }); }, [note]);
 
   const hint = shareCarries(link, model.record !== null, gender);
   return (
@@ -137,8 +142,9 @@ export default function ReportActions({ id, model, units, link, cardId, gender, 
             between a phone and a desktop). */}
         <button type="button" className="btn btn-primary is-compact race-report-share-open" data-sheet-open={sheetId} aria-haspopup="dialog" aria-expanded={open} aria-controls={sheetId}
           onClick={() => { setMounted(true); setOpen(true); }}>Share</button>
-        <button type="button" className="btn btn-secondary is-compact race-report-print" data-not-edit onClick={() => printCard(cardId)}>Print or save as PDF</button>
+        <button type="button" className="btn btn-secondary is-compact race-report-print" data-not-edit onClick={() => void onPrint()}>Print or save as PDF</button>
       </div>
+      {blocked}
       {mounted ? (
         <Suspense fallback={null}>
           <Sheet id={sheetId} title="Share this report" open={open} onClose={close} className="race-report-sheet">
@@ -149,12 +155,13 @@ export default function ReportActions({ id, model, units, link, cardId, gender, 
             </figure>
             <div className="share-actions">
               <button type="button" className="btn btn-primary is-block" data-report-save aria-disabled={waiting || undefined} onClick={onSave}>{busy ? 'Making the image…' : pending ? `Loading ${pending}…` : 'Save image'}</button>
+              <p ref={said} className={`race-report-note${note?.kind === 'error' ? ' is-error' : ''}`} aria-live="polite">{note?.text ?? ''}</p>
               <button type="button" className="btn btn-secondary is-block race-report-share-native" aria-disabled={waiting || undefined} onClick={onShare}>Send with another app</button>
               {link ? <button type="button" className="btn btn-secondary is-block" onClick={onCopy}>{copied ? 'Link copied' : 'Copy link'}</button> : null}
               {onward ? <Link className="btn btn-tertiary is-block" href={onward}>Open these splits in the split check<Arrow /></Link> : null}
             </div>
             <p className="race-report-hint">{hint}</p>
-            <p className={`race-report-note${note?.kind === 'error' ? ' is-error' : ''}`} aria-live="polite">{copied ? 'Link copied to the clipboard.' : note?.text ?? ''}</p>
+            <span className="sr-only" role="status">{copied ? 'Link copied to the clipboard.' : ''}</span>
           </Sheet>
         </Suspense>
       ) : null}

@@ -61,6 +61,8 @@
 /* ---------- The end strip: a rule, the page's doors at the left, "Was this useful?" at the right ---------- */
 .end-strip { display: grid; gap: var(--s-1); padding-top: var(--s-3); border-top: 1px solid var(--rule); }
 .chapter-end .end-strip > .page-feedback { margin: 0; }
+/* The doors at the foot of a list (components/ui/Doors.tsx) close on their own rule, which is the strip's. */
+.doors + .end-strip { border-top: 0; }
 /* A chart page's previous and next are its own ruled pair, whose lower rule is the strip's. */
 .chart-pager + .chapter-end { margin-top: calc(-1 * var(--s-4)); }
 .chart-pager + .chapter-end > .end-strip { border-top: 0; }

@@ -77,7 +77,8 @@ export default function PlanFormUnits({ goalSeconds, problemWords }: { goalSecon
       // The reader has not arrived yet (the field never had focus: a restored or autofilled goal): wait for it, then send.
       // If it cannot load, the form goes as it would without JavaScript and the planner reads the goal.
       event.preventDefault();
-      load().then((m) => { if (check(m)) form.submit(); }, () => form.submit());
+      // Sent as a press would send it (requestSubmit), so the way on is counted (components/SiteAnalytics.tsx).
+      load().then((m) => { if (!check(m)) return; if (typeof form.requestSubmit === 'function') form.requestSubmit(); else form.submit(); }, () => form.submit());
     };
     /** The button's pace follows the field: the goal it holds now, or none. */
     const follow = () => {
