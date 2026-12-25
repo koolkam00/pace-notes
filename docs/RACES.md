@@ -20,7 +20,7 @@ Keep these apart:
   `pace-notes-marathon-half-20261223-1812` that the frozen edition policy pins. Its numbers and the digests of its
   inputs are under [Measured](#measured).
 - **Repository.** Built on the branch `claude/release-20261113-races`, cut from `claude/release-20261113`, and integrated into pull request #101.
-  Rebuilt on the branch `claude/data-20261223` for the release of December 23, 2026 (the owner, December 25, 2026: "Yes").
+  Rebuilt for the release of December 23, 2026 in pull request #112 (merged December 25, 2026, at the owner's request).
   `public/data/races/`, the audit's evidence and the recount's receipt are committed on the branch, and
   `npm run verify:data` runs `verify-races` with its self-test.
 - **Deployed.** Recorded in the handoff's [Current state](PROJECT_HANDOFF.md#current-state). Since pull request #101 the race list on `/courses` and the results pages read the family ([website architecture](WEBSITE_ARCHITECTURE.md)).
