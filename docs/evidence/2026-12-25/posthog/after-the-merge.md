@@ -19,3 +19,5 @@ The site's side of the new analytics went live with [#111](../../../PROJECT_HAND
 | 15960679, reading time | `page_read` alone, which is sent as a page leaves the screen, so a page left by a link on the site was missing | one row for each page view: `page_read` where there is one, else what the next page reports about the one before it (`$prev_pageview_duration` and its fellows) |
 
 The third query was tried on five made-up rows with a known answer before it was saved. The first events of real visits were still to come when this was written.
+
+**The first visit** (read 21:09 UTC). No visit came for almost ten hours after the deploy; the first, at 20:35 UTC, sent `link_followed` and `page_read` with the fields [their contract](../../../ANALYTICS.md) names, and the shared view gives it one row as a reader. The other new events wait for a visit that does what they count.
