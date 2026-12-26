@@ -86,6 +86,7 @@ const LABELS = {
   'autopilot:request': { color: '0e8a16', description: "The owner's wish: the autopilot takes it before its own queue" },
   'do-not-merge': { color: 'b60205', description: 'The Autopilot merge workflow never merges a pull request that carries it' },
   [CONFIG.incidentLabel]: { color: 'd93f0b', description: 'Something broke: opened by the autopilot workflows, first on the next run\'s list' },
+  'autopilot-watch': { color: 'f9d0c4', description: 'The daily watch found something: it rewrites and closes this issue itself' },
   'autopilot-log': { color: '5319e7', description: 'The one open issue where every autopilot run reports' },
 };
 
@@ -967,6 +968,10 @@ async function main(argv, deps = realDeps()) {
   }
 }
 
-module.exports = { CONFIG, GATES, LABELS, MARK, PATIENT, BOT, BOT_EMAIL, VERCEL, ROOT, main, createClient, judgeLive, undoOnMain, runGuardWithGit, summaryOf, fixes, short };
+module.exports = {
+  CONFIG, GATES, LABELS, MARK, PATIENT, BOT, BOT_EMAIL, VERCEL, ROOT, main, createClient, judgeLive, undoOnMain, runGuardWithGit, summaryOf, fixes, short,
+  // For scripts/autopilot-status.cjs, which reads the same things.
+  realDeps, openPulls, isAutopilot, commentsOf, ensureLabels, readCheck, failuresIn, REVIEW_THREADS, plain, plural, list, time, from,
+};
 
 if (require.main === module) main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => { console.error(`autopilot-merge: ${error.stack || error.message}`); process.exitCode = 1; });
