@@ -1,0 +1,373 @@
+name: Autopilot merge (trial)
+
+# Temporary, and gone with the next commit: the jobs of autopilot-merge.yml as they are, with a token that only reads and
+# stand-ins for the steps that write; then, in three small jobs, a first download of the code that never ends.
+
+on:
+  pull_request:
+    paths: ['.github/workflows/merge-trial.yml']
+
+permissions: {}
+
+jobs:
+  gate:
+    if: github.repository == 'koolkam00/pace-notes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+      checks: read
+      statuses: read
+      deployments: read
+      issues: read
+      pull-requests: read
+    outputs:
+      ready: ${{ steps.look.outputs.ready }}
+      pr: ${{ steps.look.outputs.pr }}
+      sha: ${{ steps.look.outputs.sha }}
+      base: ${{ steps.look.outputs.base }}
+      preview_url: ${{ steps.look.outputs.preview_url }}
+    steps:
+      # The history without file contents, and only scripts/ on disk: git fetches what the guard compares. The pull
+      # request arrives as a git ref that main's guard reads; nothing of it is checked out or run.
+      # Two minutes, then a second try: sometimes this download does not end (docs/OPERATIONS.md, The download of the code).
+      - &history
+        id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &history_options
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: scripts
+      - &history_again
+        if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *history_options
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Look at every gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AUTOPILOT_MERGE: ${{ vars.AUTOPILOT_MERGE }}
+        run: node scripts/autopilot-merge.cjs evaluate --dry-run
+      - name: Stand in for its answer
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          url=''
+          for i in $(seq 1 40); do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$HEAD_SHA&per_page=20" --jq '[.[] | select(.creator.login == "vercel[bot]")][0].id // empty')
+            if [ -n "$id" ]; then url=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '[.[] | select(.state == "success")][0].environment_url // empty'); fi
+            if [ -n "$url" ]; then break; fi
+            sleep 15
+          done
+          { echo "ready=true"; echo "pr=${{ github.event.pull_request.number }}"; echo "sha=$HEAD_SHA"; echo "base=$(git rev-parse origin/main)"; echo "preview_url=$url"; } | tee -a "$GITHUB_OUTPUT"
+
+  preview:
+    needs: gate
+    if: needs.gate.outputs.ready == 'true'
+    # Pinned on 2026-11-19: Playwright 1.56.1 cannot install Chromium's system packages on the ubuntu-26.04
+    # image that ubuntu-latest now resolves to ("Playwright does not support chromium on ubuntu26.04-x64").
+    # Return to ubuntu-latest when the Playwright version here supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - &site
+        id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &site_options
+          ref: ${{ github.head_ref }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            app
+            scripts
+      - &site_again
+        if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *site_options
+      - uses: ./.github/actions/packages
+        with:
+          browser: 'true'
+      - uses: ./.github/actions/open-site
+        with:
+          name: preview
+          url: ${{ needs.gate.outputs.preview_url }}
+          sha: ${{ needs.gate.outputs.sha }}
+
+  production:
+    needs: gate
+    if: needs.gate.outputs.ready == 'true'
+    runs-on: ubuntu-24.04 # as above
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      deployments: read
+    steps:
+      - *site
+      - *site_again
+      - uses: ./.github/actions/packages
+        with:
+          browser: 'true'
+      # After a merge minutes ago the site may still serve the commit before. What is wrong now has to be what is wrong
+      # with main; if main is not deployed soon, or never, the site is read as it is.
+      - name: Wait until the live site is main
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ needs.gate.outputs.base }}
+        run: node scripts/autopilot-merge.cjs wait-deploy --sha "$BASE_SHA"
+      - uses: ./.github/actions/open-site
+        with:
+          name: production
+          url: https://splithappens.run
+
+  merge:
+    needs: [gate, preview, production]
+    # After a browser job that failed too: then it says that the checks did not finish, and does not merge.
+    if: ${{ !cancelled() && needs.gate.outputs.ready == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+      checks: read
+      statuses: read
+      deployments: read
+      issues: read
+      pull-requests: read
+    outputs:
+      merge_sha: ${{ steps.merge.outputs.merge_sha }}
+      on_checked_base: ${{ steps.merge.outputs.on_checked_base }}
+      repairs: ${{ steps.merge.outputs.repairs }}
+    steps:
+      - *history
+      - *history_again
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: preview
+          path: ${{ runner.temp }}/preview
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: production
+          path: ${{ runner.temp }}/production
+      - name: Wait for the rest, look again, and merge
+        id: merge
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AUTOPILOT_MERGE: ${{ vars.AUTOPILOT_MERGE }}
+          PR: ${{ needs.gate.outputs.pr }}
+          HEAD_SHA: ${{ needs.gate.outputs.sha }}
+          BASE_SHA: ${{ needs.gate.outputs.base }}
+        run: |
+          for d in preview production; do echo "== $d: exit $(cat "$RUNNER_TEMP/$d/exit")"; node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(r.base,r.mode,r.ok,JSON.stringify(r.search),JSON.stringify(r.failures.slice(0,8)))' "$RUNNER_TEMP/$d/site.json"; done
+          { echo "merge_sha=$BASE_SHA"; echo "on_checked_base=true"; echo "repairs="; } | tee -a "$GITHUB_OUTPUT"
+
+  live:
+    needs: merge
+    if: ${{ !cancelled() && needs.merge.outputs.merge_sha != '' }}
+    runs-on: ubuntu-24.04 # as above
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      deploy: ${{ steps.deploy.outcome }}
+      reason: ${{ steps.deploy.outputs.reason }}
+    steps:
+      - *site
+      - *site_again
+      - uses: ./.github/actions/packages
+        with:
+          browser: 'true'
+      - name: Wait until the live site is this merge
+        id: deploy
+        continue-on-error: true
+        timeout-minutes: 40
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MERGE_SHA: ${{ needs.merge.outputs.merge_sha }}
+        run: node scripts/autopilot-merge.cjs wait-deploy --sha "$MERGE_SHA"
+      - uses: ./.github/actions/open-site
+        if: steps.deploy.outcome == 'success'
+        with:
+          name: live
+          url: https://splithappens.run
+          sha: ${{ needs.merge.outputs.merge_sha }}
+
+  report:
+    needs: [gate, merge, live]
+    if: ${{ always() && needs.gate.outputs.ready == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      deployments: read
+      issues: read
+      pull-requests: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      # The undo works on this checkout and pushes with this job's token.
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &code_options
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            autopilot
+            scripts
+      - if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *code_options
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/download-artifact@v4
+        if: needs.merge.outputs.merge_sha != ''
+        continue-on-error: true
+        with:
+          name: production
+          path: ${{ runner.temp }}/production
+      - uses: actions/download-artifact@v4
+        if: needs.merge.outputs.merge_sha != ''
+        continue-on-error: true
+        with:
+          name: live
+          path: ${{ runner.temp }}/live
+      - name: Record that the live site is fine, or open an incident and undo
+        if: needs.merge.outputs.merge_sha != ''
+        env:
+          PR: ${{ needs.gate.outputs.pr }}
+          MERGE_SHA: ${{ needs.merge.outputs.merge_sha }}
+          ON_CHECKED_BASE: ${{ needs.merge.outputs.on_checked_base }}
+          DEPLOY: ${{ needs.live.outputs.deploy }}
+          REASON: ${{ needs.live.outputs.reason }}
+          REPAIRS: ${{ needs.merge.outputs.repairs }}
+        run: |
+          echo "pr $PR merge $MERGE_SHA deploy $DEPLOY reason $REASON base $ON_CHECKED_BASE repairs $REPAIRS"
+          for d in live production; do echo "== $d: exit $(cat "$RUNNER_TEMP/$d/exit")"; done
+          node -e 'const m=require("./scripts/autopilot-merge.cjs"),fs=require("fs"),read=(d)=>({exit:Number(fs.readFileSync(d+"/exit","utf8")),site:JSON.parse(fs.readFileSync(d+"/site.json","utf8"))});console.log(JSON.stringify(m.judgeLive({live:read(process.argv[1]),production:read(process.argv[2]),onCheckedBase:"true",repairs:[]})).slice(0,1500))' "$RUNNER_TEMP/live" "$RUNNER_TEMP/production" || true
+          git config user.name test; git config user.email test@example.com
+          git revert --no-commit "$MERGE_SHA" && git diff --cached --stat | tail -1 && git revert --abort
+      # Whatever happened above: a merge with neither a record nor an incident gets an incident now.
+      - if: always()
+        run: node scripts/autopilot-merge.cjs reconcile --dry-run
+
+  whole:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - &silent
+        name: A server that never answers
+        run: |
+          nohup python3 -c "import socket, time; s = socket.socket(); s.bind(('127.0.0.1', 8999)); s.listen(50); time.sleep(900)" > /dev/null 2>&1 &
+          sleep 1
+          (exec 3<>/dev/tcp/127.0.0.1/8999) && echo "it listens"
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 1
+        continue-on-error: true
+        env: &nowhere
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: url.http://127.0.0.1:8999/.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/
+        with: &try_options
+          persist-credentials: false
+      - &try_again
+        if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *try_options
+      - name: What came of it
+        run: |
+          echo "the first try: ${{ steps.code.outcome }}"
+          echo "git processes left: $(pgrep -a git || echo none)"
+          [ "${{ steps.code.outcome }}" = failure ]
+          [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]
+          [ -z "$(git status --porcelain)" ]
+          [ -s public/data/live.json ] && [ -s package.json ]
+          if git config --get-regexp '^http\..*extraheader'; then exit 1; fi
+          echo "the whole code of $GITHUB_SHA is here"
+
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - *silent
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 1
+        continue-on-error: true
+        env: *nowhere
+        with: &try_history_options
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: scripts
+      - if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *try_history_options
+      - name: What came of it
+        run: |
+          echo "the first try: ${{ steps.code.outcome }}"
+          echo "git processes left: $(pgrep -a git || echo none)"
+          [ "${{ steps.code.outcome }}" = failure ]
+          [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]
+          [ -d scripts ] && [ ! -d app ]
+          git show HEAD:app/page.tsx > /dev/null
+          echo "main's history is here: $(git rev-list --count HEAD) commits"
+
+  # The same download as in every other run, without a server in the way: the second try has to stay out of it.
+  normal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: *try_options
+      - *try_again
+      - run: '[ "${{ steps.code.outcome }}" = success ] && [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]'
