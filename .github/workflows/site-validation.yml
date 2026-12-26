@@ -64,6 +64,8 @@ jobs:
         run: npm run verify:compat -- --build
       - name: Validate search and social metadata in the build
         run: npm run verify:seo
+      - name: Run the data checks that also read the finished pages
+        run: node scripts/verify-data.cjs --built
 
   verify:
     name: verify

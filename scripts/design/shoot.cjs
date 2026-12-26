@@ -171,11 +171,16 @@ function readSteps(spec) {
 async function take(page, steps) {
   const seen = (where) => page.locator(where).filter({ visible: true }).first();
   for (const { verb, where, text } of steps) {
-    if (verb === 'fill') await seen(where).fill(text, { timeout: 8000 });
-    else if (verb === 'tap') await seen(where).click({ timeout: 8000 });
-    else if (verb === 'press') await page.keyboard.press(where);
-    else if (/^\d+$/.test(where)) await page.waitForTimeout(Number(where));
-    else await seen(where).waitFor({ timeout: 15000 });
+    try {
+      if (verb === 'fill') await seen(where).fill(text, { timeout: 8000 });
+      else if (verb === 'tap') await seen(where).click({ timeout: 8000 });
+      else if (verb === 'press') await page.keyboard.press(where);
+      else if (/^\d+$/.test(where)) await page.waitForTimeout(Number(where));
+      else await seen(where).waitFor({ timeout: 15000 });
+    } catch (e) {
+      process.exitCode = 1; // the picture does not show what was asked for
+      throw new Error(`"${verb} ${where}" did not work, so the picture shows the page without it (${String(e && e.message || e).split('\n')[0]})`);
+    }
   }
   if (steps.length) await page.waitForTimeout(500);
 }
