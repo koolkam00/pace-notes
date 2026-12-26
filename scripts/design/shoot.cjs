@@ -4,12 +4,13 @@
 //
 //   node scripts/design/shoot.cjs --routes=/,/research,/stories/round-numbers --out=<dir>
 //        [--profiles=all|phone,dark,desktop,desktop-dark,tablet,reduced,km,zoom,phone664,phone714] [--ix] [--dir=out]
-//        [--mask=canvas,.replay-hud] [--animations=allow] [--max-screens=60] [--no-scroll] [--sheets]
+//        [--mask=canvas,.replay-hud] [--animations=allow] [--max-screens=60] [--no-scroll] [--sheets] [--jobs=4]
+//        [--steps="fill input[name=q] = boston marathon; press Enter; wait .result" --name=boston]
 //
 // --routes takes a comma list or @file (one route per line, # comments allowed). Pages are served from the export in
 // --dir (default out/) through scripts/e2e/server.cjs inside Playwright's routing, the way Vercel serves it: no port is
-// opened and every other host is refused, so a capture can never reach analytics or a third party. One browser, pages
-// in series: the machine is shared.
+// opened and every other host is refused, so a capture can never reach analytics or a third party. One browser takes as
+// many captures at once as the machine has processors, four at most; --jobs=1 takes them one after another.
 //
 // Each capture waits for document.fonts.ready and 800 ms, scrolls through the page once so reveals fire, and returns to
 // the top. CSS animations are stopped at their end state unless --animations=allow. --mask=<selectors> (a comma list,
@@ -18,6 +19,11 @@
 // interaction scripts in scripts/design/interactions.cjs after the captures, on the phone and desktop profiles (and
 // at 200% zoom those that say so). --sheets lays the whole page out in pictures that can be read as they are, instead of
 // one long one: four phone screens side by side, or two computer screens one under the other (-sheet1.png, -sheet2.png).
+//
+// --steps does something on the page first, for what only shows once a reader typed or tapped: "fill <where> = <text>",
+// "tap <where>", "press <key>" and "wait <where, or milliseconds>", with ; between them. <where> is a Playwright
+// selector (#id, .class, text=Miles) and means the first match that can be seen. The first screen is then what the reader
+// is looking at after the last step, and the files are called <slug>--<name>.
 //
 // Writes <out>/<profile>/<slug>-first.png and -full.png (default <out>: pace-notes-shots in the system temp folder), and
 // merges a JSON report into <out>/report.json.
@@ -136,6 +142,44 @@ async function open(page, route, opts) {
   return { status, errors };
 }
 
+/** How many pages are worked on at once: --jobs, or as many as the machine has processors, four at most. */
+function jobsOf(value) {
+  const jobs = value === undefined ? Math.min(4, os.availableParallelism()) : Number(value);
+  if (!Number.isInteger(jobs) || jobs < 1) throw new Error(`--jobs is a whole number from 1: ${value}`);
+  return jobs;
+}
+
+/** Runs one job for each item, `jobs` of them at once; the results keep the items' order. */
+async function atOnce(items, jobs, run) {
+  const results = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(jobs, items.length) }, async () => { while (next < items.length) { const at = next++; results[at] = await run(items[at]); } }));
+  return results;
+}
+
+/** "fill #name = Boston; press Enter" → the steps, each checked before a browser starts. */
+function readSteps(spec) {
+  if (!spec) return [];
+  return String(spec).split(';').map((s) => s.trim()).filter(Boolean).map((step) => {
+    const [, verb, rest = ''] = /^(\S+)\s*(.*)$/s.exec(step);
+    const [where, text] = verb === 'fill' ? rest.split(/\s+=\s+(.*)/s) : [rest];
+    if (!['fill', 'tap', 'press', 'wait'].includes(verb) || !where || (verb === 'fill' && !text)) throw new Error(`--steps: "${step}" is not one of: fill <where> = <text>, tap <where>, press <key>, wait <where or milliseconds>`);
+    return { verb, where, text };
+  });
+}
+
+async function take(page, steps) {
+  const seen = (where) => page.locator(where).filter({ visible: true }).first();
+  for (const { verb, where, text } of steps) {
+    if (verb === 'fill') await seen(where).fill(text, { timeout: 8000 });
+    else if (verb === 'tap') await seen(where).click({ timeout: 8000 });
+    else if (verb === 'press') await page.keyboard.press(where);
+    else if (/^\d+$/.test(where)) await page.waitForTimeout(Number(where));
+    else await seen(where).waitFor({ timeout: 15000 });
+  }
+  if (steps.length) await page.waitForTimeout(500);
+}
+
 /** Cuts the picture of a whole page into sheets of four phone screens, or of two computer screens. Returns their files. */
 async function layOut(browser, picture, { width, height }, pageHeight, file) {
   const wide = width > 800, each = wide ? 2 : 4, screens = Math.ceil(pageHeight / height), gap = 8;
@@ -184,10 +228,11 @@ async function capture(browser, route, name, opts, ix) {
   const page = await context.newPage();
   const target = withQuery(route, profile.query);
   const { status, errors } = await open(page, target, opts);
+  await take(page, opts.steps).catch((e) => errors.push('steps: ' + String(e && e.message || e).split('\n')[0].slice(0, 200)));
   const metrics = await measure(page);
   const dir = path.join(opts.out, name);
   fs.mkdirSync(dir, { recursive: true });
-  const slug = slugOf(route);
+  const slug = slugOf(route) + (opts.steps.length ? `--${opts.name}` : '');
   const shot = { animations: opts.animations === 'allow' ? 'allow' : 'disabled', caret: 'hide', timeout: 120000 };
   if (opts.mask) Object.assign(shot, { mask: String(opts.mask).split(',').filter(Boolean).map((s) => page.locator(s)), maskColor: '#FF00FF' });
   const files = {};
@@ -224,7 +269,7 @@ async function capture(browser, route, name, opts, ix) {
 
 async function main() {
   const a = args(process.argv.slice(2));
-  if (a.help) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 25).join('\n')); return; }
+  if (a.help) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2).join('\n').split('\nconst ')[0]); return; }
   const routes = readRoutes(a.routes);
   const out = path.resolve(a.out || path.join(os.tmpdir(), 'pace-notes-shots'));
   const dir = path.resolve(ROOT, a.dir || 'out');
@@ -232,32 +277,30 @@ async function main() {
   const requested = !a.profiles || a.profiles === 'all' ? ALL : String(a.profiles).split(',').map((s) => s.trim());
   for (const p of requested) if (!PROFILES[p]) throw new Error(`Unknown profile ${p}; one of ${ALL.join(', ')}`);
   const explicit = a.profiles && a.profiles !== 'all';
-  const opts = { out, dir, mask: a.mask, animations: a.animations, noScroll: !!a['no-scroll'], sheets: !!a.sheets, maxScreens: Number(a['max-screens'] || 60) };
+  const opts = { out, dir, mask: a.mask, animations: a.animations, noScroll: !!a['no-scroll'], sheets: !!a.sheets, maxScreens: Number(a['max-screens'] || 60), steps: readSteps(a.steps), name: String(a.name || 'steps').replace(/[^\w-]+/g, '-') };
+  const jobs = jobsOf(a.jobs);
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
     args: ['--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=<-loopback>', '--font-render-hinting=none'],
   });
-  const results = [];
+  const applies = (name, route) => explicit || !((PROFILES[name].homeOnly && route.split('?')[0] !== '/') || (PROFILES[name].toolsOnly && !route.startsWith('/tools/')));
+  const work = routes.flatMap((route) => requested.filter((name) => applies(name, route)).map((name) => ({ route, name })));
+  let results;
   try {
-    for (const route of routes) {
-      for (const name of requested) {
-        if (PROFILES[name].homeOnly && !explicit && route.split('?')[0] !== '/') continue;
-        if (PROFILES[name].toolsOnly && !explicit && !route.startsWith('/tools/')) continue;
-        const t0 = Date.now();
-        const r = await capture(browser, route, name, opts, !!a.ix);
-        results.push(r);
-        const ixNote = r.interactions.length ? ` ix=${r.interactions.filter((i) => i.ok).length}/${r.interactions.length}` : '';
-        console.log(`${name.padEnd(8)} ${route} ${r.status} screens=${r.screens}${r.overflowX ? ` OVERFLOW-X=${r.overflowX}` : ''}${r.errors.length ? ` errors=${r.errors.length}` : ''}${ixNote} ${Date.now() - t0}ms`);
-      }
-    }
+    results = await atOnce(work, jobs, async ({ route, name }) => {
+      const t0 = Date.now(), r = await capture(browser, route, name, opts, !!a.ix);
+      const ixNote = r.interactions.length ? ` ix=${r.interactions.filter((i) => i.ok).length}/${r.interactions.length}` : '';
+      console.log(`${name.padEnd(8)} ${route} ${r.status} screens=${r.screens}${r.overflowX ? ` OVERFLOW-X=${r.overflowX}` : ''}${r.errors.length ? ` errors=${r.errors.length}` : ''}${ixNote} ${Date.now() - t0}ms`);
+      return r;
+    });
   } finally {
     await browser.close();
   }
   const reportFile = path.join(out, 'report.json');
   let report = [];
   try { report = JSON.parse(fs.readFileSync(reportFile, 'utf8')); } catch { /* a new report */ }
-  const key = (r) => `${r.profile} ${r.route}`;
+  const key = (r) => `${r.profile} ${r.slug}`;
   const fresh = new Set(results.map(key));
   report = report.filter((r) => !fresh.has(key(r))).concat(results);
   fs.writeFileSync(reportFile, JSON.stringify(report, null, 1) + '\n');
@@ -270,4 +313,4 @@ if (require.main === module) {
   main().catch((e) => { console.error(e && e.stack || e); process.exit(1); });
 }
 
-module.exports = { PROFILES, readRoutes, slugOf, serve, open, scrollThrough, SITE };
+module.exports = { PROFILES, readRoutes, slugOf, serve, open, scrollThrough, jobsOf, atOnce, SITE };
