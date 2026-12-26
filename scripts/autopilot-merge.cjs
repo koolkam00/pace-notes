@@ -10,12 +10,13 @@
  *       and preview_url: the browser checks can start while the site's checks and the review still run.
  *   node scripts/autopilot-merge.cjs merge --pr <n> --sha <head> --base <main> --preview <dir> --production <dir>
  *       Reads the browser checks, waits for whatever still runs, checks every gate again and squash-merges, pinned to that
- *       head and only while main is still that commit. Outputs merge_sha and on_checked_base.
+ *       head and only while main is still that commit. Outputs merge_sha, on_checked_base and the incidents it repairs.
  *   node scripts/autopilot-merge.cjs wait-deploy --sha <merge>
  *       Waits until Vercel has deployed the merge and the live site names it. Reads only.
  *   node scripts/autopilot-merge.cjs report --pr <n> --sha <merge> --deploy <outcome> --live <dir> --production <dir>
- *         --on-checked-base <true|false> [--deploy-reason <text>]
- *       Records that the live site is fine, or opens an incident, and undoes the merge when it broke something.
+ *         --on-checked-base <true|false> [--deploy-reason <text>] [--repairs <issue,issue>]
+ *       Records that the live site is fine, or opens an incident, undoes the merge when it broke something, and says
+ *       whether the undo went live.
  *   node scripts/autopilot-merge.cjs reconcile [--dry-run]
  *       Opens an incident for every autopilot merge of the last 14 days that has neither.
  *   node scripts/autopilot-merge.cjs --self-test      (scripts/lib/autopilot-merge-test.cjs)
@@ -24,7 +25,7 @@
  *
  * Environment: GITHUB_TOKEN (without it reads are unauthenticated, review threads cannot be read and every write is
  * refused: enough for `evaluate --dry-run` by hand), GITHUB_REPOSITORY, AUTOPILOT_MERGE (the repository variable; merges
- * happen only while it is unset or "on"), GITHUB_OUTPUT and GITHUB_STEP_SUMMARY.
+ * happen only while it is unset or "on"), GITHUB_EVENT_NAME, GITHUB_OUTPUT and GITHUB_STEP_SUMMARY.
  *
  * Rewritten on December 26, 2026 with the autopilot. What it protects is unchanged; it no longer waits fifteen minutes
  * for a review that takes five, and it no longer needs the trigger GitHub stopped running that month.
@@ -40,7 +41,8 @@ const CONFIG = {
   pauseLabel: 'autopilot:paused', incidentLabel: 'autopilot-incident',
   blockLabels: ['autopilot:paused', 'autopilot:needs-owner', 'do-not-merge'],
   allowedAuthors: ['koolkam00'],
-  requiredChecks: ['verify', 'privacy-e2e'],  // check runs from GitHub Actions on the head commit: they must succeed
+  requiredChecks: ['verify', 'privacy-e2e'],  // jobs of the workflow below on the head commit: they must succeed
+  checksWorkflow: '.github/workflows/site-validation.yml',
   requiredStatuses: ['Vercel'],               // commit statuses on the head commit, posted by Vercel
   productionUrl: 'https://splithappens.run',
   // The automatic review: an app that states its progress in a comment. Its findings arrive as review threads, which
@@ -53,6 +55,9 @@ const CONFIG = {
   checksWaitMinutes: 40,        // the site's checks take about six minutes
   deployWaitMinutes: 30,
   versionWaitMinutes: 5,
+  settleSeconds: 60,            // from Vercel's word that a deployment is up until its pages are opened
+  pageTests: 3,                 // how often one commit's pages are opened by itself (each time costs the site 12,000 requests)
+  undoTries: 3,
   reconcileDays: 14,
 };
 const ROOT = path.join(__dirname, '..');
@@ -71,6 +76,8 @@ const MARK = {
   status: '<!-- autopilot-merge-status -->',
   blocked: (sha) => `<!-- autopilot-blocked:${sha} -->`,          // this commit failed its browser checks, or GitHub refused it
   behind: (sha) => `<!-- autopilot-behind:${sha} -->`,            // this commit needs main merged in
+  held: (sha, gates) => `<!-- autopilot-held:${sha}:${gates} -->`, // something nobody else tells its session about holds it back
+  tests: (sha, n) => `<!-- autopilot-tests:${sha}:${n} -->`,      // how often this commit's pages were opened, in the status comment
   liveOk: (sha) => `<!-- autopilot-live-ok:${sha} -->`,           // the live site was fine after this merge
   incident: (number) => `<!-- autopilot-incident:${number} -->`,  // an incident about this pull request's merge
 };
@@ -102,10 +109,10 @@ const GATES = {
   'one-open': 'It is the only open autopilot pull request',
   variable: 'The repository variable AUTOPILOT_MERGE is unset or "on"',
   history: `Every autopilot merge of the last ${CONFIG.reconcileDays} days was checked live`,
-  attempt: 'No earlier attempt at this commit failed',
+  attempt: 'This commit was not tried in vain before',
   guard: "The guard (main's copy) finds nothing it may not change",
   threads: 'Every review thread is resolved',
-  reviews: 'Nobody asks for changes',
+  reviews: 'No reviewer asks for changes',
   mergeable: 'It merges cleanly and holds the latest main',
   checks: `${CONFIG.requiredChecks.join(' and ')} succeeded, and every other check passed`,
   statuses: `${CONFIG.requiredStatuses.join(', ')} reports success`,
@@ -114,6 +121,23 @@ const GATES = {
 };
 /** The gates that can pass by waiting. Any other gate that does not pass stops the run. */
 const PATIENT = ['mergeable', 'checks', 'statuses', 'review', 'preview'];
+/**
+ * The gates whose "no" reaches nobody by itself, and how each reads in a sentence. A failed check or a review comment wakes the
+ * session that opened the pull request; a label, a pause or a second pull request does not, so these get a comment of their own.
+ */
+const HELD = {
+  base: (detail) => `it targets ${detail}, not ${CONFIG.base}`,
+  branch: (detail) => `its branch is called ${detail}, not ${CONFIG.branchPrefix}…`,
+  author: (detail) => `it was opened by ${detail}`,
+  'block-labels': (detail) => `it is ${detail}`,
+  pause: (detail) => detail,
+  'one-open': (detail) => detail,
+  variable: (detail) => `the repository variable AUTOPILOT_MERGE stops every merge (${detail})`,
+  history: (detail) => detail,
+  guard: (detail) => `main's guard finds ${detail}`,
+  statuses: (detail) => detail,
+  preview: (detail) => `its preview did not come up (${detail})`,
+};
 
 // ---------- Small helpers ----------
 
@@ -204,11 +228,15 @@ function createClient({ token, fetchImpl, apiUrl, dryRun, log, sleep }) {
       if (complete && url) throw new Error(`GET ${route} has more than ${pages} pages, so the list would be incomplete`);
       return items;
     },
+    /** A query (this file sends no mutation), so it can be sent again like any other read. */
     async graphql(query, variables) {
       if (!token) throw new NeedsToken('GitHub GraphQL needs GITHUB_TOKEN');
-      const res = await send('POST', absolute('/graphql'), { query, variables });
-      if (!res.ok || (res.data && res.data.errors)) throw new Error(`GraphQL: ${res.data && res.data.errors ? res.data.errors.map((e) => e.message).join('; ') : res.status}`);
-      return res.data.data;
+      return retrying({ log, sleep }, 'GraphQL', async () => {
+        const res = await send('POST', absolute('/graphql'), { query, variables });
+        if (!res.ok) throw failure('POST', '/graphql', res);
+        if (!res.data || res.data.errors) throw new Error(`GraphQL: ${res.data ? res.data.errors.map((e) => e.message).join('; ') : 'an empty answer'}`);
+        return res.data.data;
+      });
     },
     /** A write. A dry run only logs it; without a token it is refused. */
     async write(method, route, body, what) {
@@ -223,16 +251,23 @@ function createClient({ token, fetchImpl, apiUrl, dryRun, log, sleep }) {
 
 const pullOf = (gh, repo, number) => gh.get(`/repos/${repo}/pulls/${number}`);
 const commentsOf = (gh, repo, number) => gh.list(`/repos/${repo}/issues/${number}/comments?per_page=100`);
-const isAutopilot = (p) => (p.head && String(p.head.ref || '').startsWith(CONFIG.branchPrefix)) || (p.labels || []).some((l) => l.name === CONFIG.label);
-
 /**
- * Every open autopilot pull request: its branch starts with autopilot/ (here or in a fork), or it has the label. A list
- * longer than the page limit throws rather than miss one, and one listed twice while the pages shift counts once.
+ * An autopilot pull request: a branch of this repository that starts with autopilot/, or one with the label. A fork's never is,
+ * whatever it calls its branch: anyone can open one, and it must hold nothing up.
  */
+const isAutopilot = (p, repo) => Boolean(p.head && p.head.repo && p.head.repo.full_name === repo) && (String(p.head.ref || '').startsWith(CONFIG.branchPrefix) || (p.labels || []).some((l) => l.name === CONFIG.label));
+
+/** Every open one. A list longer than the page limit throws rather than miss one, and one listed twice while the pages shift counts once. */
 async function openPulls(gh, repo) {
   const all = await gh.list(`/repos/${repo}/pulls?state=open&per_page=100`, { pages: 30, complete: true });
-  return [...new Map(all.map((p) => [p.number, p])).values()].filter(isAutopilot).sort((a, b) => a.number - b.number);
+  return [...new Map(all.map((p) => [p.number, p])).values()].filter((p) => isAutopilot(p, repo)).sort((a, b) => a.number - b.number);
 }
+
+/**
+ * Whose review comments and requests for changes hold a pull request up: the owner's, a collaborator's and those of an app the
+ * owner installed. Anyone may comment on a public repository; a stranger's words are there to read, and hold nothing up.
+ */
+const counts = (type, association) => type === 'Bot' || ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(association);
 
 /** Every open issue or pull request with the pause label; `incident` says this workflow opened it after a merge. */
 async function pausedItems(gh, repo) {
@@ -255,15 +290,19 @@ async function vercelDeployments(gh, repo, sha, environment) {
 // ---------- Gates ----------
 
 /**
- * Every check run on the head commit: per app and name only the latest attempt counts. The required ones must be there,
- * from GitHub Actions, and must have succeeded: skipped or neutral means they never passed. Every other check must have
+ * Every check run on the head commit: per workflow and name only the latest attempt counts. A name alone would not do: six
+ * workflows have a job called "build", and one of them would hide the others. The required ones must be there, from the
+ * site's own workflow, and must have succeeded: skipped or neutral means they never passed. Every other check must have
  * ended in success, neutral or skipped. Anything still running waits. (This workflow's own jobs belong to main's commit.)
  */
 async function checksGate({ gh, repo, sha }) {
   const runs = await gh.list(`/repos/${repo}/commits/${sha}/check-runs?filter=all&per_page=100`, { key: 'check_runs' });
+  const workflows = new Map((await gh.list(`/repos/${repo}/actions/runs?head_sha=${sha}&per_page=100`, { key: 'workflow_runs' })).map((w) => [w.check_suite_id, String(w.path).split('@')[0]]));
   const latest = new Map();
   for (const run of runs.sort((a, b) => time(b.started_at) - time(a.started_at) || b.id - a.id)) {
-    const key = `${run.app ? run.app.slug : 'unknown'}/${run.name}`;
+    const app = run.app ? run.app.slug : 'unknown';
+    const suite = run.check_suite ? run.check_suite.id : 0;
+    const key = `${app === ACTIONS_APP ? workflows.get(suite) || `suite ${suite}` : app}/${run.name}`;
     if (!latest.has(key)) latest.set(key, run);
   }
   const parts = [];
@@ -273,9 +312,9 @@ async function checksGate({ gh, repo, sha }) {
     if (run.status !== 'completed') { parts.push(`${name}: ${String(run.status).replace('_', ' ')}`); if (ok) ok = null; return; }
     if (!clean.includes(run.conclusion)) { parts.push(`${name}: ${run.conclusion}${note}`); ok = false; }
   };
-  for (const name of CONFIG.requiredChecks) judge(name, latest.get(`${ACTIONS_APP}/${name}`), ['success'], ' (it must succeed)');
-  const others = [...latest].filter(([key]) => !CONFIG.requiredChecks.some((name) => key === `${ACTIONS_APP}/${name}`));
-  for (const [key, run] of others) judge(key.replace(`${ACTIONS_APP}/`, ''), run, ['success', 'neutral', 'skipped']);
+  const needed = CONFIG.requiredChecks.map((name) => `${CONFIG.checksWorkflow}/${name}`);
+  for (const key of needed) judge(path.basename(key), latest.get(key), ['success'], ' (it must succeed)');
+  for (const [key, run] of [...latest].filter(([k]) => !needed.includes(k))) judge(key.startsWith(CONFIG.checksWorkflow) ? run.name : key.replace('.github/workflows/', ''), run, ['success', 'neutral', 'skipped']);
   return { ok, detail: parts.length ? parts.join('; ') : `${plural(latest.size, 'check')} passed` };
 }
 
@@ -293,14 +332,19 @@ async function statusesGate({ gh, repo, sha }) {
 }
 
 const REVIEW_THREADS = `query($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100) { totalCount nodes { isResolved path } } } }
+  repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100) { totalCount nodes { isResolved path comments(first: 1) { nodes { author { __typename login } authorAssociation } } } } } }
 }`;
-async function threadsGate({ gh, repo, pr }) {
+/** The review threads that are open and count, and how many there are in all. */
+async function openThreads(gh, repo, number) {
   const [owner, name] = repo.split('/');
-  const { totalCount, nodes } = (await gh.graphql(REVIEW_THREADS, { owner, name, number: pr.number })).repository.pullRequest.reviewThreads;
-  if (totalCount > nodes.length) return { ok: false, detail: `${totalCount} review threads, too many to check` };
-  const open = nodes.filter((t) => !t.isResolved);
-  if (!open.length) return { ok: true, detail: nodes.length ? `${plural(nodes.length, 'thread')}, all resolved` : 'none' };
+  const { totalCount, nodes } = (await gh.graphql(REVIEW_THREADS, { owner, name, number })).repository.pullRequest.reviewThreads;
+  const open = nodes.filter((t) => { const [first] = t.comments.nodes; return !t.isResolved && first && counts(first.author && first.author.__typename, first.authorAssociation); });
+  return { total: totalCount, read: nodes.length, open };
+}
+async function threadsGate({ gh, repo, pr }) {
+  const { total, read, open } = await openThreads(gh, repo, pr.number);
+  if (total > read) return { ok: false, detail: `${total} review threads, too many to check` };
+  if (!open.length) return { ok: true, detail: read ? `${plural(read, 'thread')}, none open` : 'none' };
   return { ok: false, detail: `${open.length} open: ${[...new Set(open.map((t) => t.path).filter(Boolean))].slice(0, 3).join(', ') || 'see the conversation'}` };
 }
 
@@ -308,7 +352,7 @@ async function threadsGate({ gh, repo, pr }) {
 async function reviewsGate({ gh, repo, pr }) {
   const latest = new Map();
   for (const review of (await gh.list(`/repos/${repo}/pulls/${pr.number}/reviews?per_page=100`)).sort((a, b) => time(a.submitted_at) - time(b.submitted_at) || a.id - b.id)) {
-    if (review.user && ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state)) latest.set(review.user.login, review.state);
+    if (counts(review.user && review.user.type, review.author_association) && ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state)) latest.set(review.user.login, review.state);
   }
   const asking = [...latest].filter(([, state]) => state === 'CHANGES_REQUESTED').map(([login]) => login);
   return { ok: asking.length === 0, detail: asking.length ? `changes requested by ${list(asking)}` : 'none' };
@@ -488,14 +532,18 @@ const logGates = (deps, result) => {
   for (const g of result.gates) deps.log(`  ${g.ok === true ? 'pass   ' : g.ok === false ? 'BLOCKS ' : 'waiting'} ${g.id.padEnd(12)} ${g.detail}`);
 };
 
-function statusBody(deps, result, { note = null, rows = [] } = {}) {
+const statusOf = (result) => result.comments.find((c) => from(c, BOT) && String(c.body).includes(MARK.status));
+/** How often this commit's pages were opened for a merge. Its status comment remembers it. */
+const testsOf = (result) => { const said = statusOf(result); const found = said && new RegExp(`<!-- autopilot-tests:${result.sha}:(\\d+) -->`).exec(said.body); return found ? Number(found[1]) : 0; };
+
+function statusBody(deps, result, { note = null, rows = [], tests = testsOf(result) } = {}) {
   const gates = [...result.gates, ...rows];
   const notPassing = gates.filter((g) => g.ok !== true);
   const blocks = notPassing.filter((g) => g.ok === false || !PATIENT.includes(g.id));
   const headline = note || (blocks.length ? `**Not merging:** ${blocks.length === 1 ? 'one thing blocks it' : `${blocks.length} things block it`}.`
     : notPassing.length ? '**On its way.** It merges by itself once the rest passes.' : '**Every gate passes.** It merges next.');
   return [
-    MARK.status, '### Autopilot merge', '', headline, '',
+    MARK.status, ...(tests ? [MARK.tests(result.sha, tests)] : []), '### Autopilot merge', '', headline, '',
     ...(notPassing.length ? [...table(notPassing), ''] : []),
     `<details><summary>All ${gates.length} gates at \`${short(result.sha)}\`</summary>`, '', ...table(gates), '', '</details>', '',
     `How this works, and how to stop it: [docs/AUTOPILOT.md](${deps.serverUrl}/${deps.repo}/blob/main/docs/AUTOPILOT.md).`,
@@ -505,7 +553,7 @@ function statusBody(deps, result, { note = null, rows = [] } = {}) {
 /** Keeps one status comment per pull request, edited in place and only when it changes. Never fails the run. */
 async function writeStatus(gh, deps, result, options) {
   const body = statusBody(deps, result, options);
-  const existing = result.comments.find((c) => from(c, BOT) && String(c.body).includes(MARK.status));
+  const existing = statusOf(result);
   if (existing && existing.body.replace(/\r\n/g, '\n').trim() === body.trim()) return;
   try {
     if (existing) { await gh.write('PATCH', `/repos/${deps.repo}/issues/comments/${existing.id}`, { body }, `update the status comment on #${result.number}`); existing.body = body; }
@@ -523,11 +571,24 @@ async function tell(gh, deps, result, marker, text) {
   if (made) result.comments.push(made);
 }
 
-/** main moved on (or conflicts), and that is all that blocks it: say so, because no other event would. */
-async function tellBehind(gh, deps, result) {
+/** Says, once for each commit and reason, what blocks it when no other event would. A draft is not about to merge: nothing to say. */
+async function tellBlocked(gh, deps, result) {
   const blocks = result.gates.filter((g) => g.ok === false);
-  if (blocks.length !== 1 || blocks[0].id !== 'mergeable') return;
-  try { await tell(gh, deps, result, MARK.behind(result.sha), `This branch ${blocks[0].detail}. Merge \`main\` into it and push; it then merges by itself.`); } catch (error) { deps.log(`#${result.number}: ${error.message}`); }
+  const checks = result.gates.find((g) => g.id === 'checks');
+  if (!blocks.length || blocks.some((g) => ['open', 'draft', 'same-repo'].includes(g.id))) return;
+  // The guard is said here only when the pull request's own copy of it passed: a failed check is an event already.
+  const held = blocks.filter((g) => HELD[g.id] && (g.id !== 'guard' || checks.ok !== false));
+  try {
+    if (blocks.length === 1 && blocks[0].id === 'mergeable') await tell(gh, deps, result, MARK.behind(result.sha), `This branch ${blocks[0].detail}. Merge \`main\` into it and push; it then merges by itself.`);
+    if (held.length) await tell(gh, deps, result, MARK.held(result.sha, held.map((g) => g.id).join('+')), `**This does not merge for now:** ${plain(held.map((g) => HELD[g.id](g.detail)).join('; '))}.`);
+  } catch (error) { deps.log(`#${result.number}: ${error.message}`); }
+}
+
+/** This commit's pages were opened as often as they are by themselves, and it is still not merged: say so, once. */
+async function tellTries(gh, deps, result, why) {
+  try {
+    await tell(gh, deps, result, MARK.held(result.sha, 'tests'), `**The pages of \`${short(result.sha)}\` were opened ${CONFIG.pageTests} times, and it is still not merged${why ? `:** ${plain(why)}.` : '.**'} That is not tried again by itself. The next commit starts afresh; without one, start the workflow "Autopilot merge" by hand.`);
+  } catch (error) { deps.log(`#${result.number}: ${error.message}`); }
 }
 
 /** Creates whichever label the repository lacks. Never fails a run: the next one tries again. */
@@ -553,14 +614,24 @@ async function cmdEvaluate(argv, deps) {
   const dryRun = argv.includes('--dry-run');
   const only = option(argv, '--pr') ? prArg(argv) : null;
   const gh = deps.client({ dryRun });
+  // One commit's pages are opened three times by themselves. Whoever starts the workflow by hand wants them opened again.
+  const byHand = deps.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
+  const lookAgain = async () => {
+    const found = await look(gh, deps, { only });
+    for (const result of found.results.filter((r) => !byHand && !r.blocked && testsOf(r) >= CONFIG.pageTests)) {
+      Object.assign(result.gates.find((g) => g.id === 'attempt'), { ok: false, detail: `its pages were opened ${CONFIG.pageTests} times and it still did not merge` });
+      Object.assign(result, { blocked: true, spent: true });
+    }
+    return found;
+  };
   if (gh.authenticated) await ensureLabels(gh, deps);
-  let seen = await look(gh, deps, { only });
+  let seen = await lookAgain();
   // The browser checks need the preview and the main commit to compare with. When only those are missing, wait here.
   const [first] = seen.results;
   if (!dryRun && seen.results.length === 1 && !first.blocked && !(first.preview && first.base)) {
     await writeStatus(gh, deps, first);
     await waitFor(gh, deps, first, ['preview', 'mergeable'], CONFIG.previewWaitMinutes);
-    seen = await look(gh, deps, { only });
+    seen = await lookAgain();
   }
   const { pause, open, unchecked, results } = seen;
   const chosen = results.find((r) => !r.blocked && r.preview && r.base) || null;
@@ -575,8 +646,8 @@ async function cmdEvaluate(argv, deps) {
   for (const result of results) {
     logGates(deps, result);
     await addLabel(gh, deps, result);
-    await writeStatus(gh, deps, result);
-    await tellBehind(gh, deps, result);
+    await writeStatus(gh, deps, result, { tests: testsOf(result) + (result === chosen ? 1 : 0) });
+    if (result.spent) await tellTries(gh, deps, result); else await tellBlocked(gh, deps, result);
     summary.push(`### #${result.number} ${cell(result.title)}`, '', ...table(result.gates), '');
   }
   if (chosen) deps.log(`\n#${chosen.number}: ${dryRun ? 'would go' : 'goes'} to the browser checks, against main at ${short(chosen.base)}`);
@@ -608,6 +679,8 @@ function wrongIn(report, base) {
   const seen = all.filter((f) => !f.infrastructure).map((f) => ({ ...f, id: JSON.stringify([f.where, f.message.split(base).join('')]) }));
   return seen.length ? seen : null;
 }
+/** What a report says it could not check: a sitemap that did not answer (so most pages were never opened), a page that was refused. */
+const notChecked = (report) => failuresIn(report).filter((f) => f.infrastructure);
 /** The failures of one check that the live site did not have before the merge. Without a good report on that, all of them. */
 function newIn(found, production) {
   const before = new Set((production.exit === '1' && wrongIn(production.report, CONFIG.productionUrl) || []).map((f) => f.id));
@@ -616,36 +689,51 @@ function newIn(found, production) {
 
 /**
  * The browser checks before a merge. The preview must pass, but for what is wrong on the live site already: this change
- * did not break that, and may well not be able to fix it. The live site only has to have been read.
+ * did not break that, and may well not be able to fix it. One that repairs an incident must pass whole. The live site only
+ * has to have been read, all of it: what was not looked at before the merge would count as new after it.
  */
-function browserRows(preview, production, previewUrl) {
-  const unfinished = (check) => `did not finish${check.exit === '3' && failuresIn(check.report).length ? `: ${say(failuresIn(check.report), 2)}` : ''}`;
-  const found = preview.exit === '1' ? wrongIn(preview.report, previewUrl) : null;
-  const fresh = found ? newIn(found, production) : [];
-  const live = production.exit === '1' ? wrongIn(production.report, CONFIG.productionUrl) : null;
-  const onLive = (n) => `${plural(n, 'problem')} the live site already has`;
-  return [
-    { id: 'preview-checks', label: 'The preview works', ok: preview.exit === '0' || (found && !fresh.length) ? true : preview.exit === '1' ? false : null,
-      detail: preview.exit === '0' ? 'every page and search check passed' : preview.exit !== '1' ? unfinished(preview) : !found ? 'a page or check failed, and the report cannot be read' : fresh.length ? say(fresh) : `nothing but ${onLive(found.length)}` },
-    { id: 'live-before', label: 'The live site was read before the merge', ok: production.exit === '0' || live ? true : null,
-      detail: production.exit === '0' ? 'every page and search check passed' : live ? onLive(live.length) : unfinished(production) },
-  ];
+function browserRows(preview, production, previewUrl, repairs = []) {
+  const passed = 'every page and search check passed';
+  const unfinished = (check) => `did not finish${['1', '3'].includes(check.exit) && notChecked(check.report).length ? `: ${say(notChecked(check.report), 2)}` : ''}`;
+  const judgePreview = () => {
+    if (preview.exit === '0') return [true, passed];
+    if (preview.exit !== '1') return [null, unfinished(preview)];
+    const found = wrongIn(preview.report, previewUrl);
+    if (!found) return [false, 'a page or check failed, and the report cannot be read'];
+    const fresh = newIn(found, production);
+    if (fresh.length) return [false, say(fresh)];
+    if (notChecked(preview.report).length) return [null, unfinished(preview)];
+    if (repairs.length) return [false, `it is to repair ${numbers(repairs)}, and this is still wrong: ${say(found)}`];
+    return [true, `nothing but ${plural(found.length, 'problem')} the live site already has`];
+  };
+  const judgeProduction = () => {
+    if (production.exit === '0') return [true, passed];
+    const found = production.exit === '1' && !notChecked(production.report).length ? wrongIn(production.report, CONFIG.productionUrl) : null;
+    return found ? [true, `${plural(found.length, 'problem')} the live site already has`] : [null, unfinished(production)];
+  };
+  const row = (id, label, [ok, detail]) => ({ id, label, ok, detail });
+  return [row('preview-checks', 'The preview works', judgePreview()), row('live-before', 'The live site was read before the merge', judgeProduction())];
 }
 
 // ---------- merge ----------
 
-/** After a merge request that errored: is the pull request merged at this head anyway (the answer was lost)? */
-async function mergedAnyway(gh, deps, number, sha) {
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
+/**
+ * After a merge request that errored: is the pull request merged at this head anyway? When GitHub said no, one look is enough.
+ * When its answer was lost, the merge may still be under way, so this reads for a good minute before it believes "open".
+ */
+async function mergedAnyway(gh, deps, number, sha, error) {
+  const refused = error.status >= 400 && error.status < 500;
+  for (let attempt = 1; ; attempt += 1) {
     try {
       const pr = await pullOf(gh, deps.repo, number);
       if (pr.merged && pr.head.sha === sha && isSha(pr.merge_commit_sha)) return pr.merge_commit_sha;
-      if (pr.state === 'open') return null;
-    } catch (error) { deps.log(`#${number}: could not read the pull request again: ${error.message}`); }
+    } catch (problem) { deps.log(`#${number}: could not read the pull request again: ${problem.message}`); }
+    if (refused || attempt >= 6) return null;
     await deps.sleep(attempt * 5000);
   }
-  return null;
 }
+/** A no that is over by itself: main or the branch moved in that second, or GitHub had enough of us for a moment. */
+const passing = (error) => [409, 429].includes(error.status) || /was modified|rate limit|try the merge again|already in progress/i.test(error.apiMessage || '');
 
 async function cmdMerge(argv, deps) {
   const number = prArg(argv);
@@ -657,17 +745,21 @@ async function cmdMerge(argv, deps) {
     deps.log(`#${number}: not merged: ${why}`);
     deps.summary(`### Not merged: #${number}\n\n${cell(why)}\n`);
     await writeStatus(gh, deps, result, options);
+    if (!result.blocked && result.sha === sha && testsOf(result) >= CONFIG.pageTests) await tellTries(gh, deps, result, why);
     return 0;
   };
 
-  let [result] = (await look(gh, deps, { only: number, account: false })).results;
+  const seen = await look(gh, deps, { only: number, account: false });
+  let [result] = seen.results;
   const moved = () => (result.sha !== sha ? `the pull request moved on from ${short(sha)} to ${short(result.sha)}` : null);
   if (moved()) return stop(result, moved());
-  const rows = browserRows(readCheck(option(argv, '--preview')), readCheck(option(argv, '--production')), result.preview);
+  const repairs = seen.pause.filter((i) => i.incident && fixes(result.pr.body).includes(i.number));
+  const rows = browserRows(readCheck(option(argv, '--preview')), readCheck(option(argv, '--production')), result.preview, repairs);
   if (rows[0].ok === false) {
     // This commit is blocked until a new one is pushed.
     await tell(gh, deps, result, MARK.blocked(sha), `**The preview of \`${short(sha)}\` failed its browser checks, so it does not merge:** ${rows[0].detail}${run}. Push a fix.`);
     result.gates = result.gates.map((g) => (g.id === 'attempt' ? { ...g, ok: false, detail: 'its preview failed the browser checks' } : g));
+    result.blocked = true;
     return stop(result, `the preview failed: ${rows[0].detail}`, { rows });
   }
   const unread = rows.filter((r) => r.ok !== true);
@@ -682,7 +774,7 @@ async function cmdMerge(argv, deps) {
   logGates(deps, result);
   if (moved()) return stop(result, moved());
   if (result.blocked || result.waiting.length) {
-    await tellBehind(gh, deps, result);
+    await tellBlocked(gh, deps, result);
     return stop(result, result.gates.filter((g) => g.ok !== true).map((g) => `${g.id}: ${g.detail}`).join('; '), { rows });
   }
   // GitHub's merge API pins only the head, never main. Read both once more: if either is not what was checked, the squash
@@ -701,10 +793,10 @@ async function cmdMerge(argv, deps) {
     if (!merged || !merged.merged || !isSha(merged.sha)) throw new Error(`the merge API did not confirm a merge: ${JSON.stringify(merged).slice(0, 200)}`);
     mergeSha = merged.sha;
   } catch (error) {
-    mergeSha = await mergedAnyway(gh, deps, number, sha);
+    mergeSha = await mergedAnyway(gh, deps, number, sha, error);
     if (!mergeSha) {
-      // GitHub said no (a ruleset, squash merging switched off): this commit is not tried again on every run.
-      if (error.status >= 400 && error.status < 500) await tell(gh, deps, result, MARK.blocked(sha), `**GitHub refused to merge \`${short(sha)}\`:** ${cell(`${error.status} ${error.apiMessage}`.slice(0, 300))}${run}. Push a commit to try again.`);
+      // GitHub said no for good (a ruleset, squash merging switched off): this commit is not tried again on every run.
+      if (error.status >= 400 && error.status < 500 && !passing(error)) await tell(gh, deps, result, MARK.blocked(sha), `**GitHub refused to merge \`${short(sha)}\`:** ${cell(`${error.status} ${error.apiMessage}`.slice(0, 300))}${run}. Push a commit to try again.`);
       deps.summary(`### Not merged: #${number}\n\nThe merge request failed: ${cell(error.message)}\n`);
       throw error;
     }
@@ -717,9 +809,10 @@ async function cmdMerge(argv, deps) {
   try { const commit = await gh.get(`/repos/${deps.repo}/git/commits/${mergeSha}`); parent = commit.parents[0].sha; } catch (error) { deps.log(`#${number}: could not read the merge commit's parent: ${error.message}`); }
   deps.setOutput('merge_sha', mergeSha);
   deps.setOutput('on_checked_base', parent === base ? 'true' : 'false');
+  deps.setOutput('repairs', repairs.map((i) => i.number).join(','));
   if (parent !== base) {
     try {
-      await openIncident(gh, deps, { number, title: result.title, sha: mergeSha, what: `it was merged onto ${parent ? `\`${short(parent)}\`` : 'a main commit that could not be read'}, but it was checked against \`${short(base)}\`: main moved in the seconds between. Nobody checked that combination, so look at the live site.`, undo: 'not tried: the change was not found broken' });
+      await openIncident(gh, deps, { number, title: result.title, sha: mergeSha, what: `it was merged onto ${parent ? `\`${short(parent)}\`` : 'a main commit that could not be read'}, but it was checked against \`${short(base)}\`: main moved in the seconds between. Nobody checked that combination, so look at the live site.`, undo: 'not tried' });
     } catch (error) { deps.log(`#${number}: could not open the incident: ${error.message}`); }
   }
   await writeStatus(gh, deps, result, { rows, note: `**Merged** as \`${short(mergeSha)}\`${run}. The live site is checked next, and this is undone if it broke something.` });
@@ -730,16 +823,21 @@ async function cmdMerge(argv, deps) {
 
 // ---------- wait-deploy ----------
 
-async function cmdWaitDeploy(argv, deps) {
-  const sha = shaArg(argv);
-  const gh = deps.client({ dryRun: true });
-  const give = (reason) => { deps.setOutput('reason', reason); deps.log(`wait-deploy: ${reason}`); return 1; };
+/** Waits until Vercel has deployed a commit and the live site names it: null, or why that did not happen. */
+async function waitServed(gh, deps, sha) {
+  const give = (reason) => { deps.log(`wait-deploy: ${reason}`); return reason; };
   const deadline = deps.now() + CONFIG.deployWaitMinutes * 60000;
   let last = '';
+  let ready = 0;
   for (;;) {
     let state;
     // One failed read is not a deploy problem: say so and keep looking until the deadline.
-    try { const found = await vercelDeployments(gh, deps.repo, sha, 'Production'); state = found.some((s) => s.state === 'success') ? 'success' : found.length ? found[0].state : 'not started'; } catch (error) { state = `unknown (${error.message})`; }
+    try {
+      const found = await vercelDeployments(gh, deps.repo, sha, 'Production');
+      const up = found.find((s) => s.state === 'success');
+      state = up ? 'success' : found.length ? found[0].state : 'not started';
+      ready = up ? time(up.created_at) : 0;
+    } catch (error) { state = `unknown (${error.message})`; }
     if (state !== last) { deps.log(`wait-deploy: Vercel's production deployment of ${short(sha)}: ${state}`); last = state; }
     if (state === 'success') break;
     if (['failure', 'error'].includes(state)) return give(`Vercel's production deployment of ${short(sha)} reported ${state}`);
@@ -750,10 +848,22 @@ async function cmdWaitDeploy(argv, deps) {
   for (let n = 1; ; n += 1) {
     let served;
     try { const response = await deps.fetchPublic(`${CONFIG.productionUrl}/version.json?cb=${deps.now()}-${n}`); served = response.ok ? (await response.json()).sha : `HTTP ${response.status}`; } catch (error) { served = `nothing readable (${error.message})`; }
-    if (served === sha) { deps.log(`wait-deploy: ${CONFIG.productionUrl} serves ${sha}`); return 0; }
+    if (served === sha) {
+      deps.log(`wait-deploy: ${CONFIG.productionUrl} serves ${sha}`);
+      // The site is served from many places, and for some seconds one of them may still answer with the deployment before.
+      const early = ready + CONFIG.settleSeconds * 1000 - deps.now();
+      if (early > 0) await deps.sleep(early);
+      return null;
+    }
     if (deps.now() >= versionDeadline) return give(`Vercel reported the deployment of ${short(sha)} ready, but ${CONFIG.productionUrl}/version.json still named ${served} after ${CONFIG.versionWaitMinutes} minutes`);
     await deps.sleep(10000);
   }
+}
+
+async function cmdWaitDeploy(argv, deps) {
+  const reason = await waitServed(deps.client({ dryRun: true }), deps, shaArg(argv));
+  if (reason) deps.setOutput('reason', reason);
+  return reason ? 1 : 0;
 }
 
 // ---------- report ----------
@@ -763,12 +873,14 @@ async function cmdWaitDeploy(argv, deps) {
  *   pass      nothing new is wrong. `known` lists problems the live site already had before the merge: they are named on
  *             the pull request and stay the next run's work, but they do not count against this change.
  *   revert    something is wrong that was not before.
- *   incident  nobody can tell: the checks did not finish, production served another commit, or the merge landed on a
- *             main that was not checked. Never undone automatically.
- * The report itself proves which commit was looked at: exit 0 or 1 means version.json named the merge before and after
- * everything, any doubt about that is exit 3 (scripts/autopilot-smoke.cjs).
+ *   incident  nobody can tell: the checks did not finish, or not all of them, production served another commit, or the
+ *             merge landed on a main that was not checked. Never undone automatically. Also a repair that left something
+ *             broken: GitHub closed its incident with the merge, and nothing else would say so.
+ * A page that failed for a network reason was opened again minutes later before it counted (scripts/autopilot-smoke.cjs). When
+ * version.json named another commit before or after everything, that is exit 3; when it only could not be read, a page that
+ * failed still counts.
  */
-function judgeLive({ live, production, onCheckedBase }) {
+function judgeLive({ live, production, onCheckedBase, repairs = [] }) {
   if (live.exit === '0') return { action: 'pass', known: [], reason: 'every page and search check passed' };
   if (live.exit !== '1') {
     const problems = failuresIn(live.report);
@@ -776,7 +888,12 @@ function judgeLive({ live, production, onCheckedBase }) {
   }
   const found = wrongIn(live.report, CONFIG.productionUrl);
   const fresh = found ? newIn(found, production) : null;
-  if (fresh && !fresh.length) return { action: 'pass', known: found, reason: 'nothing is wrong that was not before' };
+  if (fresh && !fresh.length) {
+    const missed = notChecked(live.report);
+    if (missed.length) return { action: 'incident', reason: `the live checks did not get to everything: ${say(missed, 3)}` };
+    if (repairs.length) return { action: 'incident', reason: `it was to repair ${list(repairs.map((n) => `#${n}`))}, and this is still wrong on the live site: ${say(found, 5)}` };
+    return { action: 'pass', known: found, reason: 'nothing is wrong that was not before' };
+  }
   const reason = fresh ? `${plural(fresh.length, 'problem')} on the live site that ${fresh.length === 1 ? 'was' : 'were'} not there before: ${say(fresh, 10)}` : 'the live checks failed and left no readable report';
   if (onCheckedBase !== 'true') return { action: 'incident', reason: `${reason}. It was not undone: it landed on a main nobody checked, so the change alone may not be the cause` };
   return { action: 'revert', reason };
@@ -786,19 +903,31 @@ function judgeLive({ live, production, onCheckedBase }) {
 const shipsIn = (text) => String(text || '').split('\n').map((line) => { try { const entry = JSON.parse(line); return entry && entry.type === 'ship' ? entry.id : null; } catch { return null; } }).filter(Boolean);
 
 /**
- * Undoes a merge on an up-to-date main and pushes it as github-actions[bot]. Never forces anything. The autopilot's own
- * records stay as main has them: nothing it wrote down is lost, and the ledger gains one `revert` line per ship line the
- * merge added.
+ * Undoes a merge on an up-to-date main and pushes it as github-actions[bot]. Never forces anything: when main moved in
+ * between, or git got no answer, it starts again from the new main, three times in all. The autopilot's own records stay
+ * as main has them: nothing it wrote down is lost, and the ledger gains one `revert` line per ship line the merge added.
  */
-function undoOnMain(sha, { cwd = ROOT, pr = null, now = Date.now() } = {}) {
+async function undoOnMain(sha, { cwd = ROOT, pr = null, now = Date.now(), sleep = async () => {}, log = () => {} } = {}) {
+  for (let attempt = 1; ; attempt += 1) {
+    const { again, ...result } = undoOnce(sha, { cwd, pr, now });
+    if (!again || attempt >= CONFIG.undoTries) return result;
+    log(`undo: ${result.detail}; trying again`);
+    await sleep(attempt * 10000);
+  }
+}
+/** One try. `again`: another try from a fresh main may go through. */
+function undoOnce(sha, { cwd, pr, now }) {
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const show = (spec) => { try { return execFileSync('git', ['show', spec], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch { return null; } };
   const bot = ['-c', `user.name=${BOT}`, '-c', `user.email=${BOT_EMAIL}`, '-c', 'commit.gpgsign=false'];
   const abort = () => { try { git('revert', '--abort'); } catch { /* nothing to abort */ } };
   const main = `refs/remotes/origin/${CONFIG.base}`;
-  const no = (why, extra = {}) => ({ pushed: false, detail: `not done: ${why}. Undo it by hand`, ...extra });
-  try { git('fetch', '--no-tags', '--quiet', 'origin', `+refs/heads/${CONFIG.base}:${main}`); } catch (error) { return no(`could not fetch ${CONFIG.base} (${firstLine(error)})`); }
+  const no = (why, again = false) => ({ pushed: false, detail: `not done: ${why}`, again });
+  try { git('fetch', '--no-tags', '--quiet', 'origin', `+refs/heads/${CONFIG.base}:${main}`); } catch (error) { return no(`could not fetch ${CONFIG.base} (${firstLine(error)})`, true); }
   try { git('merge-base', '--is-ancestor', sha, main); } catch { return no(`${short(sha)} is not on ${CONFIG.base}`); }
+  // A push whose answer was lost, or this job run once more by hand: undoing it twice would take back what came after it.
+  const [before] = git('log', '--format=%H', '--fixed-strings', `--grep=This reverts commit ${sha}`, `${sha}..${main}`).split('\n').filter(Boolean);
+  if (before) return { pushed: true, commit: before, before: true, detail: `done: \`${short(before)}\` on ${CONFIG.base}` };
   git('checkout', '--quiet', '--force', '--detach', main);
   try { git(...bot, 'revert', '--no-commit', sha); } catch (error) {
     // A conflict in the autopilot's own records alone is fine: main's copies are put back below.
@@ -824,9 +953,17 @@ function undoOnMain(sha, { cwd = ROOT, pr = null, now = Date.now() } = {}) {
     git(...bot, 'commit', '--quiet', '--no-edit');
   } catch (error) { abort(); return no(`could not commit it (${firstLine(error)})`); }
   const commit = git('rev-parse', 'HEAD');
-  try { git('push', '--quiet', 'origin', `HEAD:refs/heads/${CONFIG.base}`); } catch (error) { return no(`the push to ${CONFIG.base} was rejected (${firstLine(error)})`, { commit }); }
+  try { git('push', '--quiet', 'origin', `HEAD:refs/heads/${CONFIG.base}`); } catch (error) { return no(`the push to ${CONFIG.base} was rejected (${firstLine(error)})`, true); }
   return { pushed: true, commit, detail: `done: \`${short(commit)}\` on ${CONFIG.base}${undone.length ? `; the ledger says so for ${list(undone)}` : ''}` };
 }
+
+/** The incidents this workflow opened about one pull request's merge. */
+const incidentsOf = async (gh, deps, number, state) => (await gh.list(`/repos/${deps.repo}/issues?state=${state}&labels=${encodeURIComponent(CONFIG.incidentLabel)}&per_page=100`, { pages: 3 })).filter((i) => from(i, BOT) && String(i.body || '').includes(MARK.incident(number)));
+
+/** What an incident asks for, by what became of the undo (the playbook's §1 says the same). */
+const nextStep = (undo) => (/^done/.test(undo) ? 'The change is taken back. Find the cause, and close this issue when the workflow "Autopilot watch", started by hand, finds nothing wrong with the live site.'
+  : /^not done/.test(undo) ? 'The broken change is still live. Take it back now, in a pull request of its own.'
+    : 'Start the workflow "Autopilot watch" by hand and read what it found: repair or take back what is broken, or close this issue when nothing is.');
 
 /**
  * Opens the issue that pauses every further merge (but its own fix), and says so on the pull request. When this merge
@@ -835,7 +972,7 @@ function undoOnMain(sha, { cwd = ROOT, pr = null, now = Date.now() } = {}) {
 async function openIncident(gh, deps, { number, title, sha, what, undo }) {
   await ensureLabels(gh, deps, [CONFIG.incidentLabel, CONFIG.pauseLabel]);
   let open = null;
-  try { open = (await gh.list(`/repos/${deps.repo}/issues?state=open&labels=${encodeURIComponent(CONFIG.incidentLabel)}&per_page=100`, { pages: 1 })).find((i) => from(i, BOT) && String(i.body || '').includes(MARK.incident(number))); } catch (error) { deps.log(`incidents: ${error.message}`); }
+  try { [open] = await incidentsOf(gh, deps, number, 'open'); } catch (error) { deps.log(`incidents: ${error.message}`); }
   if (open) {
     await retrying(deps, 'incident', () => gh.write('POST', `/repos/${deps.repo}/issues/${open.number}/comments`, { body: `${what}\n\n- **Undo:** ${undo}${deps.runUrl ? `\n- **Run:** ${deps.runUrl}` : ''}` }, `add to the incident for #${number}`));
     deps.setOutput('issue_url', open.html_url);
@@ -847,7 +984,7 @@ async function openIncident(gh, deps, { number, title, sha, what, undo }) {
     `After #${number} (${plain(title)}) was merged as \`${short(sha)}\`: ${what}`, '',
     `- **Undo:** ${undo}`,
     ...(deps.runUrl ? [`- **Run:** ${deps.runUrl}`] : []), '',
-    `Autopilot merges are paused while this issue is open. The next step is the autopilot's: find the cause, make sure the live site works (\`npm run autopilot:smoke -- --base ${CONFIG.productionUrl}\`), then close this issue. A pull request that says "Fixes #" with this issue's number may still merge.`,
+    `Autopilot merges are paused while this issue is open; only a pull request that says "Fixes #" with this issue's number may still merge. The next step is the autopilot's: ${nextStep(undo)}`,
   ].join('\n');
   const issue = await retrying(deps, 'incident', () => gh.write('POST', `/repos/${deps.repo}/issues`, { title: `Autopilot incident: ${title}`, body, labels: [CONFIG.incidentLabel, CONFIG.pauseLabel] }, `open the incident for #${number}`));
   if (issue) {
@@ -869,10 +1006,11 @@ async function cmdReport(argv, deps) {
   if (option(argv, '--deploy') !== 'success') {
     const why = option(argv, '--deploy-reason') || 'the wait for the production deployment did not finish';
     deps.setOutput('action', 'incident');
-    await openIncident(gh, deps, { number, title, sha, what: `${why}. The live site was not checked.`, undo: 'not tried: the change was not found broken' });
+    await openIncident(gh, deps, { number, title, sha, what: `${why}. The live site was not checked.`, undo: 'not tried' });
     return 1;
   }
-  const decision = judgeLive({ live: readCheck(option(argv, '--live')), production: readCheck(option(argv, '--production')), onCheckedBase: option(argv, '--on-checked-base') });
+  const repairs = String(option(argv, '--repairs') || '').split(',').filter(Boolean);
+  const decision = judgeLive({ live: readCheck(option(argv, '--live')), production: readCheck(option(argv, '--production')), onCheckedBase: option(argv, '--on-checked-base'), repairs });
   deps.setOutput('action', decision.action);
   deps.log(`report: ${decision.action}: ${decision.reason}`);
   if (decision.action === 'pass') {
@@ -882,12 +1020,20 @@ async function cmdReport(argv, deps) {
     deps.summary(`### #${number} is live and checked\n\n${cell(decision.reason)}${known}\n`);
     return 0;
   }
-  let undo = { detail: 'not tried: the change was not found broken' };
+  let undo = { detail: 'not tried' };
   if (decision.action === 'revert') {
-    try { undo = deps.undo(sha, number); } catch (error) { undo = { pushed: false, detail: `not done: ${firstLine(error)}. Undo it by hand` }; }
-    if (undo.commit) deps.setOutput('undo_sha', undo.commit);
+    try { undo = await deps.undo(sha, number); } catch (error) { undo = { pushed: false, detail: `not done: ${firstLine(error)}` }; }
   }
-  await openIncident(gh, deps, { number, title, sha, what: `${decision.reason}.`, undo: undo.detail });
+  // This job was run once more, long after its incident was dealt with: nothing is new.
+  if (undo.before && (await incidentsOf(gh, deps, number, 'all')).some((i) => i.state === 'closed')) { deps.log(`#${number}: undone before (${undo.detail}), and its incident is closed`); return 1; }
+  const issue = await openIncident(gh, deps, { number, title, sha, what: `${decision.reason}.`, undo: undo.detail });
+  if (!undo.pushed) return 1;
+  // On main is not yet live. Only the live site ends the damage, so the incident says when it did, or that it did not.
+  deps.setOutput('undo_sha', undo.commit);
+  const reason = await waitServed(gh, deps, undo.commit);
+  const news = reason ? `**The undo is not live:** ${reason}. The broken change may still be what readers get: redeploy \`main\` in Vercel.` : `**The undo is live:** ${CONFIG.productionUrl} serves \`${short(undo.commit)}\`.`;
+  deps.summary(`- ${cell(news)}\n`);
+  if (issue) await retrying(deps, 'incident', () => gh.write('POST', `/repos/${deps.repo}/issues/${issue.number}/comments`, { body: news }, `say on #${issue.number} whether the undo is live`));
   return 1;
 }
 
@@ -900,7 +1046,7 @@ async function cmdReport(argv, deps) {
 async function uncheckedMerges(gh, deps) {
   const since = deps.now() - CONFIG.reconcileDays * 86400000;
   const closed = await gh.list(`/repos/${deps.repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`, { pages: 2 });
-  const merged = closed.filter((p) => p.merged_at && time(p.merged_at) >= since && p.base && p.base.ref === CONFIG.base && isAutopilot(p)).sort((a, b) => a.number - b.number);
+  const merged = closed.filter((p) => p.merged_at && time(p.merged_at) >= since && p.base && p.base.ref === CONFIG.base && isAutopilot(p, deps.repo)).sort((a, b) => a.number - b.number);
   if (!merged.length) return [];
   const incidents = (await gh.list(`/repos/${deps.repo}/issues?state=all&labels=${encodeURIComponent(CONFIG.incidentLabel)}&per_page=100`, { pages: 3 })).filter((i) => from(i, BOT));
   const out = [];
@@ -948,14 +1094,14 @@ function realDeps(env = process.env) {
     fetchPublic: (url) => globalThis.fetch(url, { cache: 'no-store', headers: { 'user-agent': 'pace-notes-autopilot-merge' }, signal: AbortSignal.timeout(20000) }),
     now: () => Date.now(),
     runGuard: (pr) => runGuardWithGit(pr),
-    undo: (sha, number) => undoOnMain(sha, { pr: number }),
+    undo: (sha, number) => undoOnMain(sha, { pr: number, sleep, log }),
     setOutput: (key, value) => { if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `${key}=${String(value ?? '').replace(/[\r\n]/g, ' ')}\n`); },
     summary: (text) => { if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `${text}\n`); },
   };
 }
 
 const COMMANDS = { evaluate: cmdEvaluate, merge: cmdMerge, 'wait-deploy': cmdWaitDeploy, report: cmdReport, reconcile: cmdReconcile };
-const USAGE = 'Usage: node scripts/autopilot-merge.cjs evaluate [--dry-run] [--pr <n>] | merge --pr <n> --sha <head> --base <main> --preview <dir> --production <dir> | wait-deploy --sha <merge> | report --pr <n> --sha <merge> --deploy <outcome> --live <dir> --production <dir> --on-checked-base <true|false> [--deploy-reason <text>] | reconcile [--dry-run] | --self-test';
+const USAGE = 'Usage: node scripts/autopilot-merge.cjs evaluate [--dry-run] [--pr <n>] | merge --pr <n> --sha <head> --base <main> --preview <dir> --production <dir> | wait-deploy --sha <merge> | report --pr <n> --sha <merge> --deploy <outcome> --live <dir> --production <dir> --on-checked-base <true|false> [--deploy-reason <text>] [--repairs <issue,issue>] | reconcile [--dry-run] | --self-test';
 
 async function main(argv, deps = realDeps()) {
   if (argv.includes('--self-test')) return require('./lib/autopilot-merge-test.cjs').selfTest();
@@ -971,7 +1117,7 @@ async function main(argv, deps = realDeps()) {
 module.exports = {
   CONFIG, GATES, LABELS, MARK, PATIENT, BOT, BOT_EMAIL, VERCEL, ROOT, main, createClient, judgeLive, undoOnMain, runGuardWithGit, summaryOf, fixes, short,
   // For scripts/autopilot-status.cjs, which reads the same things.
-  realDeps, openPulls, isAutopilot, commentsOf, ensureLabels, readCheck, failuresIn, REVIEW_THREADS, plain, plural, list, time, from,
+  realDeps, openPulls, isAutopilot, openThreads, commentsOf, ensureLabels, readCheck, failuresIn, plain, plural, list, time, from,
 };
 
 if (require.main === module) main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => { console.error(`autopilot-merge: ${error.stack || error.message}`); process.exitCode = 1; });
