@@ -171,7 +171,7 @@ export function racesNamed(searched: string, races: readonly RaceDoor[]): RaceDo
  */
 export function NoMatchNext({ named = [] }: { named?: readonly RaceDoor[] }) {
   return <nav className="runner-nomatch runner-nomatch-next" aria-label="Start without a name"><ul className="runner-rows">
-    {named.map(([name, slug]) => <li key={slug}><Link className="runner-row" href={`/courses/${slug}`}><b>{name}</b><span>Its recorded results, on a page of their own.</span><Arrow /></Link></li>)}
+    {named.map(([name, slug]) => <li key={slug}><Link className="runner-row" href={`/courses/${slug}`}><b>{name}</b><span>What its recorded results show.</span><Arrow /></Link></li>)}
     <li><Link className="runner-row" href="/tools/compare"><b>Compare your finish</b><span>Only know the time? See where it sits.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/tools/split-check"><b>Split check</b><span>Enter your 5K splits and see where the race slowed.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/request-analysis?about=/runners"><b>Ask for your race</b><span>Tell Andrew which race or year is missing.</span><Arrow /></Link></li>
