@@ -292,7 +292,7 @@ node scripts/verify-seo-live.cjs --base https://<preview>.vercel.app   # path ch
 
 On a preview, the host checks are skipped, and Vercel already sends `x-robots-tag: noindex` on every preview response, so the header checks prove only that a header is there.
 
-The old host's root check fails against production until a deploy carries the root rule (the root answered 200 there on November 10, 2026, 00:16 UTC), and `npm run verify:seo:live` exits 1 while it does. The autopilot's merge script runs this script against production just before it merges (`runProductionSeo()` in `scripts/autopilot-merge.cjs`), and its merges wait until the site passes.
+The old host's root check failed against production until #93 brought the root rule (November 11, 2026). On December 25, 2026, after #112, all 26 checks passed. The autopilot's page test (`scripts/autopilot-smoke.cjs`) runs this script beside its browser, on the preview and on production before one of its merges and on production after it, and in its daily watch when something was deployed. What fails on production already does not hold a merge back; what a change breaks does ([autopilot](AUTOPILOT.md#when-something-breaks)).
 
 ## Redirects and headers (`vercel.json`)
 

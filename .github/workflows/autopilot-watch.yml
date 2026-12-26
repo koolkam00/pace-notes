@@ -1,9 +1,9 @@
 name: Autopilot watch
 
-# Once a day: does the live site work, does main pass its checks, is main what is live, does every workflow
-# still start, and does the autopilot still run? What is wrong goes into one issue, which the next run takes up first and
-# which closes by itself (scripts/autopilot-status.cjs, docs/AUTOPILOT.md). A run also starts it by hand when it wants the
-# live site read.
+# Once a day: does the live site work, did every workflow pass on main, is main what is live, are the workflows switched on,
+# and does the autopilot still run? What is wrong goes into one issue, which the next run takes up first and which closes by
+# itself when it is repaired (scripts/autopilot-status.cjs, docs/AUTOPILOT.md). A run also starts it by hand when it wants
+# every page of the live site opened.
 
 on:
   schedule:
@@ -16,6 +16,12 @@ concurrency:
 
 permissions: {}
 
+# A download of the code that stands still for a minute is given up, and the checkout step tries again, three times in all.
+# On December 26, 2026 one hung until the time limit of its job, and with it everything that waited for that job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   # The browser has a machine of its own and a token that only reads.
   open:
@@ -24,9 +30,11 @@ jobs:
     # image that ubuntu-latest now resolves to ("Playwright does not support chromium on ubuntu26.04-x64").
     # Return to ubuntu-latest when the Playwright version here supports it.
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 35
     permissions:
+      actions: read
       contents: read
+      issues: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,33 +45,17 @@ jobs:
             .github
             app
             scripts
+      # When this step fails, every page is opened.
+      - name: Does every page have to be opened, or are the key pages enough?
+        id: how
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/autopilot-status.cjs pages
       - uses: ./.github/actions/packages
         with:
           browser: 'true'
-      # The files stay the same until something is deployed. Then every page is opened, else the key pages are enough: a
-      # full look sends the site about 6,000 requests, and its free plan pauses the site after a million in a month.
-      - name: Was anything deployed since yesterday's look?
-        id: how
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          built=$(curl -fsS --max-time 20 --retry 3 https://splithappens.run/version.json | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).builtAt' || true)
-          if [ "$EVENT" = schedule ] && at=$(date -d "$built" +%s) && [ $(( $(date +%s) - at )) -gt 108000 ]; then echo "quick=true" >> "$GITHUB_OUTPUT"; fi
-          echo "live build: ${built:-unknown}"
       - uses: ./.github/actions/open-site
-        with:
-          name: site
-          url: https://splithappens.run
-          quick: ${{ steps.how.outputs.quick }}
-      # One bad minute is not a broken site: only what is wrong twice counts.
-      - name: Was everything fine?
-        id: first
-        run: |
-          code=$(cat "$RUNNER_TEMP/site/exit" 2>/dev/null || echo none)
-          echo "exit=$code" >> "$GITHUB_OUTPUT"
-          if [ "$code" != 0 ]; then sleep 180; fi
-      - if: steps.first.outputs.exit != '0'
-        uses: ./.github/actions/open-site
         with:
           name: site
           url: https://splithappens.run

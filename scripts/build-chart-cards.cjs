@@ -53,6 +53,7 @@ const share = () => (shareMemo ??= require('./share/cards.cjs')({ React, renderT
 const SHARE_SETS = { top100: 'charts', charts: 'charts', stories: 'stories', courses: 'courses', half: 'half', pages: 'pages' };
 
 function loadPlaywright() {
+  require('./lib/chromium.cjs');
   for (const id of ['playwright', '/opt/node-tools/node_modules/playwright']) {
     try { return require(id); } catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; }
   }

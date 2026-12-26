@@ -8,10 +8,11 @@
 // and -B.png (one of the two alone when that version is a sheet longer). Which letter is the new version is drawn for each
 // page, so a page's A is the same version on the phone, in the dark and on the desktop. The answer goes to <out>-key.json,
 // beside the folder and never in it: hand the reader the folder only. Pages that did not change, or that only one folder
-// holds, are named and left out.
+// holds, are named and left out. Two captures of one page can differ by a few pixels of noise, so up to 20 count as none.
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomInt } = require('node:crypto');
+const { PNG } = require('playwright-core/lib/utilsBundle');
 
 const option = (name) => (process.argv.find((a) => a.startsWith(`--${name}=`)) || '').slice(name.length + 3);
 const [before, after, out] = ['before', 'after', 'out'].map(option).map((dir) => dir && path.resolve(dir));
@@ -29,7 +30,18 @@ function captures(dir) {
   }
   return pages;
 }
-const same = (a, b) => Boolean(a && b) && fs.readFileSync(a).equals(fs.readFileSync(b));
+const NOISE = 20;
+/** Whether two captures show the same: the same file, or as large and with no more than NOISE pixels that differ. */
+function same(a, b) {
+  if (!a || !b) return false;
+  const files = [a, b].map((file) => fs.readFileSync(file));
+  if (files[0].equals(files[1])) return true;
+  const [one, two] = files.map((file) => PNG.sync.read(file));
+  if (one.width !== two.width || one.height !== two.height) return false;
+  let differ = 0;
+  for (let i = 0; i < one.data.length && differ <= NOISE; i += 4) if (one.data.readUInt32LE(i) !== two.data.readUInt32LE(i)) differ += 1;
+  return differ <= NOISE;
+}
 
 const old = captures(before), now = captures(after);
 const both = [...now.keys()].filter((page) => old.has(page)).sort();

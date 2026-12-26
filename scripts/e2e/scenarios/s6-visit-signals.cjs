@@ -122,7 +122,7 @@ async function reading(h) {
   // On the first home page view (the visit comes back to / later, which is a page view of its own).
   const sections = named(run, 'section_viewed').filter(p => p.$pathname === '/' && views[0] && p.$pageview_id === views[0].$pageview_id).map(p => p.section);
   h.check('each home section is counted once, in page order', JSON.stringify(sections) === JSON.stringify(order), { sent: sections, page: order });
-  // The home page's sections since October 16, 2026, and none of them a chapter-* (autopilot/metrics.md counts those on /).
+  // The home page's sections since October 16, 2026, and none of them a chapter-* (docs/ANALYTICS.md, "Home sections").
   h.check('the home page marks hero, paths, guide, stakes and cta, in that order', JSON.stringify(order) === JSON.stringify(HOME_SECTIONS), order);
   h.check('no chapter-* section is sent from the home page', !named(run, 'section_viewed').some(p => p.$pathname === '/' && String(p.section).startsWith('chapter-')), shown(named(run, 'section_viewed').filter(p => p.$pathname === '/')));
   // Once the SDK has loaded, the site's events join its batch (sent every few seconds) instead of one request each.

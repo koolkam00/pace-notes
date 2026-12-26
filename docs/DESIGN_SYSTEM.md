@@ -195,13 +195,15 @@ A change that alters what a page shows is reviewed from captures of the built si
 
 ### Capture
 
-The scripts serve the static export in `out/` inside Playwright's routing (no port is opened and every other host is refused, so a capture never reaches analytics). They need Playwright's Chromium (`npx playwright install chromium`; `PLAYWRIGHT_CHROMIUM_PATH` points them at another binary) and, for the sheets, Python with Pillow. Run them one at a time on a small machine.
+The scripts serve the static export in `out/` inside Playwright's routing (no port is opened and every other host is refused, so a capture never reaches analytics). They need Playwright's Chromium (`npx playwright install chromium`; `PLAYWRIGHT_CHROMIUM_PATH` points them at another binary, and the browser of a Claude cloud session is found without either, `scripts/lib/chromium.cjs`) and, for `sheet.py`, Python with Pillow. `shoot.cjs` and `lint-layout.cjs` open as many pages at once as the machine has processors, four at most (`--jobs=1`: one after another), so run one of them at a time.
 
 ```bash
 npm run build                                                    # writes out/
 node scripts/design/lint-layout.cjs --routes=<list|@file> --widths=195,320,390,1440   # add 1024 for tool routes
 node scripts/design/sweep-phone.cjs --routes=<list|@file>         # 390 and 360 px: text under 12 px, targets under 44 px, sideways scroll, folds closed and open
-node scripts/design/shoot.cjs --routes=@routes.txt --profiles=all --ix --out=<dir>
+node scripts/design/shoot.cjs --routes=@routes.txt --profiles=all --ix --out=<dir>   # --sheets: long pages as pictures that can be read as they are
+node scripts/design/shoot.cjs --routes=/tools/predictor --out=<dir> --name=two-hours --steps="fill input = 2:00:00; press Enter; wait 500"   # after typing or tapping
+node scripts/design/blind.cjs --before=<dir> --after=<dir> --out=<dir>   # pairs for a reader who must not know which is new
 python3 scripts/design/sheet.py sheets <dir>                     # one contact sheet per route; `strips` cuts full pages into screens
 python3 scripts/design/sheet.py diff <before> <after>            # pixel diff of two capture folders
 ```
@@ -215,15 +217,16 @@ python3 scripts/design/sheet.py diff <before> <after>            # pixel diff of
 | `desktop` | 1440 × 900 | first screen and full page | all |
 | `tablet` | 1024 × 768 | first screen and full page | `/tools/*` only |
 | `dark` | the phone, system setting dark | first screen and full page | all |
+| `desktop-dark` | the desktop, system setting dark | first screen and full page | all |
 | `reduced` | the phone, reduced motion | full page | all |
 | `km` | the phone, `?units=km` | first screen | all |
 | `zoom` | 195 × 332 (the 390 phone at 200% zoom) | first screen | all |
 
-`--ix` adds the interaction captures of `scripts/design/interactions.cjs` on the phone, desktop and zoom profiles (menu, sheet, scrubs to a detent, the guess before and after, segments, the replay at its flag, folds open); a page without the control records "n/a". For a before-and-after diff, capture both with `--mask=canvas,.replay-hud` so the replay's moving parts compare equal. The layout linter's thirteen checks are listed at the top of `lint-layout.cjs`; it lints each width at its own height (195 × 332, 320 × 640, 390 × 844, 1024 × 768, 1440 × 900).
+`--ix` adds the interaction captures of `scripts/design/interactions.cjs` on the phone, desktop and zoom profiles (menu, sheet, scrubs to a detent, the guess before and after, segments, the replay at its flag, folds open); a page without the control records "n/a". For a before-and-after diff, capture both with `--mask=canvas,.replay-hud` so the replay's moving parts compare equal. `--sheets` (December 26, 2026) lays a whole page out in pictures of four phone screens side by side, or two desktop screens one under the other. `--steps` does something on the page first, for what shows only after a reader typed or tapped: `fill <where> = <text>`, `tap <where>`, `press <key>` and `wait <where, or milliseconds>`, with `;` between them; the files are then called `<page>--<name>`. `blind.cjs` copies the captures that differ between two folders (by more than 20 pixels) as pairs A and B, drawn at random for each page, and writes the answer beside the folder, never in it: that is how the autopilot has its own changes judged. The layout linter's thirteen checks are listed at the top of `lint-layout.cjs`; it lints each width at its own height (195 × 332, 320 × 640, 390 × 844, 1024 × 768, 1440 × 900).
 
 The phone sweep (`scripts/design/sweep-phone.cjs`, December 19, 2026) looks at what the linter does not: any visible text under 12 px, HTML as well as SVG; every link, button, field, summary and slider under 44 px in either direction, with links in running text listed apart as "inline" (they do not fail it); and a page that can move sideways at 390 or 360 px. It runs each page twice, with every `<details>` closed and then open, because a fold's table is where a page widens: on its first run an open "All numbers" in the pace band made the page 465 px wide and Boston's open cut-off table made the qualifying checker 536 px wide, both from a grid item without `min-width: 0` (`.values` has it since). A miniature of something printed (the pace band's wristband preview) is a picture of the paper: the sweep skips `.pace-band-sheet`, its one exemption.
 
-The matrix has gaps: no real WebKit or iOS device (Playwright's WebKit is not installed; [older browsers](WEBSITE_ARCHITECTURE.md#older-browsers-and-error-pages)), dark only at phone width, and no 320 px capture profile (the linter covers 320). Add what a change needs: a 320 × 568 phone and a 195 × 422 zoom found most of the half pages' collisions; scrubbers at their first, home and last points; a guess before, made and revealed; every state of a tool (empty, typed, too few, each chip).
+The matrix has gaps: no real WebKit or iOS device (Playwright's WebKit is not installed; [older browsers](WEBSITE_ARCHITECTURE.md#older-browsers-and-error-pages)), dark only on the phone and the desktop, and no 320 px capture profile (the linter covers 320). Add what a change needs: a 320 × 568 phone and a 195 × 422 zoom found most of the half pages' collisions; scrubbers at their first, home and last points; a guess before, made and revealed; every state of a tool (empty, typed, too few, each chip).
 
 ### Critics, skeptics and the exit rule
 

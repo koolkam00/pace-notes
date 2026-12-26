@@ -19,6 +19,12 @@ concurrency:
   group: site-validation-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+# A download of the code that stands still for a minute is given up, and the checkout step tries again, three times in all.
+# On December 26, 2026 one hung until the time limit of its job, and with it everything that waited for that job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   data:
     name: data (${{ matrix.group }})
@@ -78,7 +84,7 @@ jobs:
   # PostHog answered by a local mock so nothing is sent anywhere. The dummy key is safe here because Vercel builds
   # production separately with the real one. Four equal shares of the work, each on a machine of its own.
   browser:
-    name: browser (${{ matrix.share }}/4)
+    name: browser (${{ matrix.share }}/${{ strategy.job-total }})
     strategy:
       fail-fast: false
       matrix:
@@ -103,7 +109,7 @@ jobs:
           NEXT_PUBLIC_POSTHOG_KEY: phc_test_dummy
           NEXT_PUBLIC_POSTHOG_HOST: https://us.i.posthog.com
       - name: Check recordings, events and storage in the browser
-        run: npm run verify:replay-e2e -- --shard=${{ matrix.share }}/4 --keep e2e-failures
+        run: npm run verify:replay-e2e -- --shard=${{ matrix.share }}/${{ strategy.job-total }} --keep e2e-failures
       - name: Keep what the failed checks captured
         if: failure()
         uses: actions/upload-artifact@v4

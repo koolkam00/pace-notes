@@ -102,7 +102,8 @@ export const ROBOTS_DISALLOW: readonly string[] = ['/data/runners/index/', '/dat
 /**
  * Hand-kept dates for pages whose main content is written text rather than data.
  * Change the date when the visible content of that page changes in a meaningful way.
- * Pages without an entry (and without data) get no lastmod, which is better than a wrong one.
+ * Every page of the sitemap may have an entry; one without an entry (and without data) gets no lastmod, which is better
+ * than a wrong one.
  * Story pages also show data: their lastmod is the later of this date and their data date,
  * so an entry here only matters when their wording changed after the data did.
  */
@@ -424,5 +425,9 @@ export function sitemapEntries(): SitemapEntry[] {
     seen.add(path);
     if (canonicalPathFor(path) !== path) throw new Error(`Sitemap paths must be indexable and their own canonical: ${path}`);
   }
-  return entries.map((entry) => REDESIGN_UNCHANGED.includes(entry.path) ? entry : { ...entry, lastmod: latest(entry.lastmod, REDESIGN_MERGED) });
+  // A date of its own counts for every page (December 26, 2026; before, only for the pages added with 'content').
+  return entries.map((entry) => {
+    const lastmod = latest(entry.lastmod, own(CONTENT_DATES, entry.path), REDESIGN_UNCHANGED.includes(entry.path) ? undefined : REDESIGN_MERGED);
+    return lastmod ? { ...entry, lastmod } : entry;
+  });
 }

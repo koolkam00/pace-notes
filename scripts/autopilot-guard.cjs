@@ -65,7 +65,7 @@ const LIMITS = {
   files: 60, lines: 1500, ships: 5,
   binaryBytes: 600 * 1024, binaryTotalBytes: 2 * 1024 * 1024,
   textBytes: 200 * 1024, textTotalBytes: 1024 * 1024,
-  lineLength: 3000, ledgerDateDays: 3, lookDays: [14, 90],
+  lineLength: 3000, ledgerDateDays: 3, lookDays: [28, 90],
 };
 
 /** Page and route handlers (and the metadata routes behind /robots.txt, /sitemap.xml and the manifest): URLs are owner decisions. */
@@ -313,7 +313,8 @@ const parseLine = (line) => { try { const value = JSON.parse(line); return value
 /**
  * The ledger only grows: main's copy is the start of the pull request's, byte for byte, and each new line is one JSON
  * object: `ship` (one improvement of this pull request), `verdict` (what became of a shipped one) or `revert` (one that
- * was taken back). A pull request that changes the site says in a `ship` line what each improvement is.
+ * was taken back). A pull request that changes the site says in a `ship` line what each improvement is, or in a `revert`
+ * line what it takes back.
  */
 function ledgerProblems(before, after, { branchDate = null, changesSite = false } = {}) {
   const problems = [], say = (line, message) => problems.push({ line, message });
@@ -322,7 +323,7 @@ function ledgerProblems(before, after, { branchDate = null, changesSite = false 
   if (!after.startsWith(old) || (old && !old.endsWith('\n') && after.length > old.length && after[old.length] !== '\n')) return [{ line: null, message: "changes what main already has; the ledger only grows: keep main's lines exactly as they are and add new ones at the end" }];
   const known = new Set(old.split('\n').map(parseLine).filter(Boolean).map((entry) => entry.id));
   const first = old ? old.replace(/\n$/, '').split('\n').length + 1 : 1;
-  let ships = 0;
+  let ships = 0, reverts = 0;
   const grown = after.slice(old.length);
   (old && !old.endsWith('\n') ? grown.slice(1) : grown).split('\n').forEach((text, at, all) => {
     const line = first + at;
@@ -344,11 +345,12 @@ function ledgerProblems(before, after, { branchDate = null, changesSite = false 
       known.add(entry.id);
       if (!Array.isArray(entry.pages) || !entry.pages.length || !entry.pages.every((page) => typeof page === 'string' && /^(?:\*|\/(?:[a-z0-9_-]+\/)*(?:[a-z0-9_-]*|\*))$/.test(page))) say(line, 'needs "pages", the addresses it changes, such as ["/tools/plan"], ["/courses/*"] for every page under one, or ["*"] for the whole site');
       const away = validDate(entry.look) && validDate(entry.date) ? daysFrom(entry.date, entry.look) : null;
-      if (entry.look !== null && !(away >= LIMITS.lookDays[0] && away <= LIMITS.lookDays[1])) say(line, `needs "look", the day to look at it again (${LIMITS.lookDays.join(' to ')} days after its date), or null for a repair nobody has to judge`);
+      if (entry.look !== null && !(away >= LIMITS.lookDays[0] && away <= LIMITS.lookDays[1])) say(line, `needs "look", the day to look at it again (${LIMITS.lookDays.join(' to ')} days after its date), or null when nobody has to`);
     } else if (!known.has(entry.id)) say(line, `is about ${entry.id}, which is not in the ledger`);
+    else if (entry.type === 'revert') reverts += 1;
   });
   if (ships > LIMITS.ships) say(null, `has ${ships} new improvements; a pull request holds at most ${LIMITS.ships}`);
-  if (changesSite && !ships) say(null, 'says nothing about this change; add one "ship" line for each improvement');
+  if (changesSite && !ships && !reverts) say(null, 'says nothing about this change; add one "ship" line for each improvement, or a "revert" line for what it takes back');
   return problems;
 }
 
@@ -406,6 +408,7 @@ function judge({ branch, files, ledger = { before: null, after: null } }) {
   if (result.textBytes > LIMITS.textTotalBytes) add('size', null, null, `adds ${(result.textBytes / 1024 / 1024).toFixed(2)} MB of text; at most ${LIMITS.textTotalBytes / 1024 / 1024} MB`);
   if (files.length > LIMITS.files) add('size', null, null, `${files.length} changed files; at most ${LIMITS.files}`);
   if (result.changedLines > LIMITS.lines) add('size', null, null, `${result.changedLines} changed lines (added + deleted, not counting ${LEDGER}); at most ${LIMITS.lines}`);
+  if (files.length && files.every(({ before, after }) => [before, after].every((side) => !side || RECORDS.includes(side.path)))) add('notes-only', null, null, 'changes nothing but the autopilot\'s own notes; a run that ships nothing opens no pull request for them (autopilot/CONSTITUTION.md §4.1)');
   const changesSite = files.some(({ before, after }) => [before, after].some((side) => side && !isProse(side.path)));
   for (const { line, message } of ledgerProblems(ledger.before, ledger.after, { branchDate, changesSite })) add('ledger', LEDGER, line, message);
   result.ok = result.violations.length === 0;
@@ -679,7 +682,11 @@ function selfTest() {
   ledger('six improvements', grown(...[1, 2, 3, 4, 5, 6].map((n) => ship({ id: `2026-12-28-part-${n}` }))), ['at most 5']);
   ledger('nothing said about a change to the site', DONE, ['says nothing about this change']);
   ledger('only a verdict beside a change to the site', grown({ type: 'verdict', id: '2026-12-01-earlier', date: '2026-12-28', verdict: 'keep', numbers: 'No errors in 28 days' }), ['says nothing about this change']);
-  expect('ledger: a pull request of records needs no improvement', [changed('autopilot/backlog.md', 'a\n', 'b\n')], { after: DONE });
+  ledger('only what it takes back beside a change to the site', grown({ type: 'revert', id: '2026-12-01-earlier', date: '2026-12-28', why: 'The page went blank' }));
+  ledger('taking back something unknown', grown({ type: 'revert', id: '2026-11-01-nothing', date: '2026-12-28', why: 'n' }), ['not in the ledger', 'says nothing about this change']);
+  expect('ledger: a document needs no improvement', [changed('docs/TOOLS.md', 'a\n', 'b\n'), changed('autopilot/backlog.md', 'a\n', 'b\n')], { after: DONE });
+  expect('notes and nothing else', [changed('autopilot/backlog.md', 'a\n', 'b\n'), changed(LEDGER, DONE, grown(ship()))], { rules: ['notes-only'], says: ['opens no pull request'] });
+  expect('one note deleted', [removed('autopilot/pages.json')], { rules: ['notes-only'], after: DONE });
   ledger('a verdict and a revert beside an improvement', grown(ship(), { type: 'verdict', id: '2026-12-01-earlier', date: '2026-12-28', verdict: 'unclear', numbers: '40 of 120 before, 44 of 118 after' }, { type: 'revert', id: '2026-12-28-card', date: '2026-12-28', why: 'The page went blank' }));
   ledger('the first line of all', grown(ship()).slice(DONE.length), null, { before: null });
   ledger('no line break at the end of main\'s copy', `${DONE.trimEnd()}\n${JSON.stringify(ship())}\n`, null, { before: DONE.trimEnd() });
@@ -700,7 +707,8 @@ function selfTest() {
   ledger('a reason that is not one of the four', grown(ship({ why: 'felt like it' })), ['needs "why"']);
   for (const pages of [['/courses/*'], ['*'], ['/', '/tools/plan', '/analyses/*']]) ledger(`pages ${JSON.stringify(pages)}`, grown(ship({ pages })));
   for (const pages of [undefined, [], ['tools'], ['/Tools'], ['https://splithappens.run/'], '/tools', [7], ['/cour*'], ['/*/plan'], ['**'], ['/tools//plan'], ['']]) ledger(`pages ${JSON.stringify(pages)}`, grown(ship({ pages })), ['needs "pages"']);
-  for (const look of [undefined, '2026-12-30', '2027-06-01', 'later', 28]) ledger(`look ${JSON.stringify(look)}`, grown(ship({ look })), ['needs "look"']);
+  for (const look of ['2027-01-25', '2027-03-28']) ledger(`look ${look}`, grown(ship({ look })));
+  for (const look of [undefined, '2027-01-24', '2027-03-29', 'later', 28]) ledger(`look ${JSON.stringify(look)}`, grown(ship({ look })), ['needs "look"']);
   ledger('no later look at a repair', grown(ship({ look: null })));
   ledger('a verdict on something unknown', grown(ship(), { type: 'verdict', id: '2026-11-01-nothing', date: '2026-12-28', verdict: 'keep', numbers: 'n' }), ['not in the ledger']);
   ledger('a verdict that is none of the three', grown(ship(), { type: 'verdict', id: '2026-12-01-earlier', date: '2026-12-28', verdict: 'win', numbers: 'n' }), ['needs "verdict"']);

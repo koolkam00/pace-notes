@@ -33,7 +33,9 @@
 //      December 23, 2026: "Races peak just before round / times")
 //
 //   node scripts/design/lint-layout.cjs --routes=<comma list | @file> [--widths=195,320,390,1440] [--dir=out]
-//        [--json=<file>] [--only=1,2,3] [--max=12] [--nojs]
+//        [--json=<file>] [--only=1,2,3] [--max=12] [--nojs] [--jobs=4]
+//
+// Several pages are linted at once, as many as shoot.cjs captures (--jobs).
 //
 // --nojs loads every page with JavaScript off, as the static export reads without it (the no-script style in
 // app/layout.tsx; round 4 review, October 31, 2026: at 195 px the header's "Contents" stand-in ran 3 px past the screen).
@@ -44,7 +46,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const { readRoutes, serve, open, SITE } = require('./shoot.cjs');
+const { readRoutes, serve, open, jobsOf, atOnce, SITE } = require('./shoot.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const HEIGHTS = { 195: 332, 201: 357, 320: 640, 390: 844, 402: 714, 1024: 768 };
@@ -400,23 +402,20 @@ async function main() {
   const max = Number(a.max || 12);
   if (!fs.existsSync(path.join(dir, 'index.html'))) throw new Error(`No export at ${dir}: run npm run build first.`);
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: ['--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=<-loopback>'] });
-  const results = [];
-  let failures = 0;
+  let results, failures = 0;
   try {
-    for (const route of routes) {
-      for (const width of widths) {
-        const r = await lintOne(browser, route, width, { dir, only, nojs: !!a.nojs });
-        results.push(r);
-        const failed = Object.entries(r.checks).filter(([, list]) => list.length);
-        failures += failed.length;
-        console.log(`${failed.length ? 'FAIL' : 'ok  '} ${String(width).padStart(4)} ${route}${a.nojs ? ' (no JavaScript)' : ''}`);
-        for (const [k, list] of failed) {
-          console.log(`       ${k}. ${NAMES[k]} (${list.length})`);
-          for (const item of list.slice(0, max)) console.log(`          - ${item}`);
-          if (list.length > max) console.log(`          … ${list.length - max} more in the JSON report`);
-        }
+    results = await atOnce(routes.flatMap((route) => widths.map((width) => ({ route, width }))), jobsOf(a.jobs), async ({ route, width }) => {
+      const r = await lintOne(browser, route, width, { dir, only, nojs: !!a.nojs });
+      const failed = Object.entries(r.checks).filter(([, list]) => list.length);
+      failures += failed.length;
+      console.log(`${failed.length ? 'FAIL' : 'ok  '} ${String(width).padStart(4)} ${route}${a.nojs ? ' (no JavaScript)' : ''}`);
+      for (const [k, list] of failed) {
+        console.log(`       ${k}. ${NAMES[k]} (${list.length})`);
+        for (const item of list.slice(0, max)) console.log(`          - ${item}`);
+        if (list.length > max) console.log(`          … ${list.length - max} more in the JSON report`);
       }
-    }
+      return r;
+    });
   } finally {
     await browser.close();
   }

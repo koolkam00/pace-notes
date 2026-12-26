@@ -11,19 +11,23 @@ name: Autopilot merge
 #               to know what is wrong before the merge  }
 #   merge       waits for whatever still runs, looks at everything again, and merges
 #   live        waits for the deployment and opens every page of the live site
-#   report      records that the site is fine, or opens an incident and undoes the merge when it broke something
+#   report      records that the site is fine, or opens an incident, undoes the merge when it broke something, and waits
+#               until the undo is live. It also runs when nothing was merged: a merge whose answer got lost is found here
 #
 # GitHub starts no workflow for what a workflow's own token does, so the merge and the undo start no checks on main: the
 # pull request held the latest main, and its checks covered exactly this content.
 
 on:
-  # A pull request's checks finished, or main's: then an open pull request may need the new main merged in.
+  # A pull request's checks finished, or main's: then an open pull request may need the new main merged in. Other branches
+  # start nothing: of the runs that wait for their turn GitHub keeps only the newest, so an idle one would push out a real one.
   workflow_run:
     workflows: [Website data validation, Autopilot guard]
     types: [completed]
+    branches: [main, 'autopilot/**']
   # For what starts nothing by itself: a resolved review thread, a pause that ended, a merge nobody checked.
   schedule:
     - cron: '23 * * * *'
+  # By hand it also opens the pages of a commit that was tried three times already.
   workflow_dispatch:
     inputs:
       dry_run:
@@ -32,19 +36,24 @@ on:
         default: false
 
 concurrency:
-  group: autopilot-merge
+  group: ${{ inputs.dry_run && 'autopilot-merge-dry-run' || 'autopilot-merge' }}
   cancel-in-progress: false
 
 permissions: {}
 
+# A download of the code that stands still for a minute is given up, and the checkout step tries again, three times in all.
+# On December 26, 2026 one hung until the time limit of its job, and with it everything that waited for that job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   gate:
-    if: >-
-      github.repository == 'koolkam00/pace-notes' && (github.event_name != 'workflow_run' ||
-      github.event.workflow_run.head_branch == 'main' || startsWith(github.event.workflow_run.head_branch, 'autopilot/'))
+    if: github.repository == 'koolkam00/pace-notes'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
+      actions: read
       contents: read
       checks: read
       statuses: read
@@ -83,7 +92,7 @@ jobs:
     # image that ubuntu-latest now resolves to ("Playwright does not support chromium on ubuntu26.04-x64").
     # Return to ubuntu-latest when the Playwright version here supports it.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
@@ -109,7 +118,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.ready == 'true'
     runs-on: ubuntu-24.04 # as above
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
       deployments: read
@@ -147,6 +156,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
+      actions: read
       contents: write
       checks: read
       statuses: read
@@ -156,6 +166,7 @@ jobs:
     outputs:
       merge_sha: ${{ steps.merge.outputs.merge_sha }}
       on_checked_base: ${{ steps.merge.outputs.on_checked_base }}
+      repairs: ${{ steps.merge.outputs.repairs }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -192,7 +203,7 @@ jobs:
     needs: merge
     if: ${{ !cancelled() && needs.merge.outputs.merge_sha != '' }}
     runs-on: ubuntu-24.04 # as above
-    timeout-minutes: 60
+    timeout-minutes: 80
     permissions:
       contents: read
       deployments: read
@@ -229,11 +240,12 @@ jobs:
 
   report:
     needs: [gate, merge, live]
-    if: ${{ always() && needs.merge.outputs.merge_sha != '' }}
+    if: ${{ always() && needs.gate.outputs.ready == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     permissions:
       contents: write
+      deployments: read
       issues: write
       pull-requests: write
     env:
@@ -252,25 +264,29 @@ jobs:
         with:
           node-version: '20'
       - uses: actions/download-artifact@v4
+        if: needs.merge.outputs.merge_sha != ''
         continue-on-error: true
         with:
           name: production
           path: ${{ runner.temp }}/production
       - uses: actions/download-artifact@v4
+        if: needs.merge.outputs.merge_sha != ''
         continue-on-error: true
         with:
           name: live
           path: ${{ runner.temp }}/live
       - name: Record that the live site is fine, or open an incident and undo
+        if: needs.merge.outputs.merge_sha != ''
         env:
           PR: ${{ needs.gate.outputs.pr }}
           MERGE_SHA: ${{ needs.merge.outputs.merge_sha }}
           ON_CHECKED_BASE: ${{ needs.merge.outputs.on_checked_base }}
           DEPLOY: ${{ needs.live.outputs.deploy }}
           REASON: ${{ needs.live.outputs.reason }}
+          REPAIRS: ${{ needs.merge.outputs.repairs }}
         run: >-
           node scripts/autopilot-merge.cjs report --pr "$PR" --sha "$MERGE_SHA" --deploy "$DEPLOY" --deploy-reason "$REASON"
-          --live "$RUNNER_TEMP/live" --production "$RUNNER_TEMP/production" --on-checked-base "$ON_CHECKED_BASE"
+          --live "$RUNNER_TEMP/live" --production "$RUNNER_TEMP/production" --on-checked-base "$ON_CHECKED_BASE" --repairs "$REPAIRS"
       # Whatever happened above: a merge with neither a record nor an incident gets an incident now.
       - if: always()
         run: node scripts/autopilot-merge.cjs reconcile

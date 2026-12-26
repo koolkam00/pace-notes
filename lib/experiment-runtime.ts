@@ -21,7 +21,7 @@ export type ExperimentDefinition = {
 };
 /** The registry, typed here because lib/experiments.ts holds data only: an entry of the wrong shape fails the type check. */
 export const EXPERIMENT_DEFINITIONS: readonly ExperimentDefinition[] = EXPERIMENTS;
-/** At most this many experiments run at once (the autopilot's occupancy rule, autopilot/metrics.md). */
+/** At most this many experiments run at once (docs/ANALYTICS.md, "Experiments"). */
 export const MAX_RUNNING_EXPERIMENTS = 2;
 
 /** This tab's variant of an experiment, in sessionStorage. It holds the variant's name and nothing else. */
