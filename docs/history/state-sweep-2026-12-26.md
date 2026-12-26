@@ -8,6 +8,10 @@ Line 10.
 
 4. Scheduled autopilot runs, and any request to "run the autopilot", follow `autopilot/CONSTITUTION.md` (highest authority) and the playbook in `.claude/skills/pace-notes-autopilot/SKILL.md`. How merges, live checks and automatic reverts work is in `docs/AUTOPILOT.md`. Autopilot runs never edit the files the constitution protects (§6), this file and the handoff among them (`scripts/autopilot-guard.cjs` fails such a pull request); their record is `autopilot/ledger.jsonl`, `autopilot/LEARNINGS.md` and the log issue, so rule 19 does not apply to them.
 
+Line 49.
+
+23. **Checks.** Run the checks for your change type ([operations](../OPERATIONS.md#checks-by-change-type)); calculation changes need the Python tests; site and data changes need `npm run verify:data` and `npm run build`, and visitor-facing or privacy changes also `npm run autopilot:privacy` (the CI set). Use the existing analysis and import commands in operations. Documentation-only changes require checking links, mappings and factual consistency, not a new full-data calculation. Never weaken a check to make it pass: find the cause; if a number legitimately moved, change the expectation with a dated comment saying why.
+
 ## `CLAUDE.md`
 
 Line 3.
