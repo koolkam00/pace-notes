@@ -192,5 +192,6 @@ The autopilot before made 14 runs in six weeks, and 3 of them changed the site. 
 | `.claude/agents/autopilot-reader.md`, `autopilot-checker.md` | The two reviewers of a run: what each is asked, and the few tools each gets |
 | `autopilot/backlog.md`, `LEARNINGS.md`, `pages.json`, `ledger.jsonl` | The queue, what it has learned, which pages were looked at when, and what it shipped. Runs keep these. |
 | `autopilot/metrics.md`, `autopilot/queries/` | What the numbers mean, and the queries |
-| `scripts/autopilot-merge.cjs`, `-guard.cjs`, `-status.cjs`, `-smoke.cjs`, `-stats.cjs` | The merge, the guard, the brief and the watch, the page test, the statistics. Their tests are in `scripts/lib/autopilot-*-test.cjs` or behind `--self-test`. |
+| `scripts/autopilot-merge.cjs`, `-guard.cjs`, `-status.cjs`, `-smoke.cjs` | The merge, the guard, the brief and the watch, the page test. Their tests are in `scripts/lib/autopilot-*-test.cjs` or behind `--self-test`. |
+| `scripts/autopilot-quick.cjs`, `-words.cjs`, `-stats.cjs` | What a run uses itself: the quick check, the list of every word that changed, the statistics |
 | `.github/actions/open-site`, `.github/actions/packages` | The steps the workflows share: the page test with its report, and the packages with the browser |
