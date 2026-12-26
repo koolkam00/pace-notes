@@ -181,7 +181,7 @@ A run also reads text that anyone can write, such as comments on this public rep
 
 **The trial run** of December 26 ([#115](https://github.com/koolkam00/pace-notes/pull/115)) took 31 minutes, 22 of them until its pull request was open, and made four improvements. At Anthropic's list prices it would have cost about $9.50.
 
-The autopilot before made 14 runs in six weeks, and 3 of them changed the site. Most of what it did was keeping its own records. Each change had to wait for proof that 400 visits in four weeks cannot give; a question to the owner, open since November 12, held up what had to be measured; and since December 2, when GitHub [blocked the trigger](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2) its merge workflow used, a merge had to wait for the next check to end or for the timer.
+The autopilot before made 12 runs from November 12 to December 24, 2026, and 3 of them changed the site. Two more were due and came three days late, together with the next one. Most of what it did was keeping its own records. Each change had to wait for proof that 400 visits in four weeks cannot give; a question to the owner, open since November 12, held up what had to be measured; and since December 2, when GitHub [blocked the trigger](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2) its merge workflow used, a merge had to wait for the next check to end or for the timer.
 
 ## Files
 
