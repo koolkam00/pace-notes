@@ -342,7 +342,7 @@ function ledgerProblems(before, after, { branchDate = null, changesSite = false 
       ships += 1;
       if (known.has(entry.id)) say(line, `uses the id ${entry.id} again; every improvement has its own`);
       known.add(entry.id);
-      if (!Array.isArray(entry.pages) || !entry.pages.length || !entry.pages.every((page) => typeof page === 'string' && /^\/[a-z0-9/_-]*$/.test(page))) say(line, 'needs "pages", the addresses it changes, such as ["/tools/plan"]');
+      if (!Array.isArray(entry.pages) || !entry.pages.length || !entry.pages.every((page) => typeof page === 'string' && /^(?:\*|\/(?:[a-z0-9_-]+\/)*(?:[a-z0-9_-]*|\*))$/.test(page))) say(line, 'needs "pages", the addresses it changes, such as ["/tools/plan"], ["/courses/*"] for every page under one, or ["*"] for the whole site');
       const away = validDate(entry.look) && validDate(entry.date) ? daysFrom(entry.date, entry.look) : null;
       if (entry.look !== null && !(away >= LIMITS.lookDays[0] && away <= LIMITS.lookDays[1])) say(line, `needs "look", the day to look at it again (${LIMITS.lookDays.join(' to ')} days after its date), or null for a repair nobody has to judge`);
     } else if (!known.has(entry.id)) say(line, `is about ${entry.id}, which is not in the ledger`);
@@ -698,7 +698,8 @@ function selfTest() {
   ledger('a date three days after the branch\'s', grown(ship({ date: '2026-12-31', look: null })));
   for (const field of ['what', 'evidence']) for (const value of ['', '  ', null, 7]) ledger(`${field} ${JSON.stringify(value)}`, grown(ship({ [field]: value })), [`needs "${field}"`]);
   ledger('a reason that is not one of the four', grown(ship({ why: 'felt like it' })), ['needs "why"']);
-  for (const pages of [undefined, [], ['tools'], ['/Tools'], ['https://splithappens.run/'], '/tools', [7]]) ledger(`pages ${JSON.stringify(pages)}`, grown(ship({ pages })), ['needs "pages"']);
+  for (const pages of [['/courses/*'], ['*'], ['/', '/tools/plan', '/analyses/*']]) ledger(`pages ${JSON.stringify(pages)}`, grown(ship({ pages })));
+  for (const pages of [undefined, [], ['tools'], ['/Tools'], ['https://splithappens.run/'], '/tools', [7], ['/cour*'], ['/*/plan'], ['**'], ['/tools//plan'], ['']]) ledger(`pages ${JSON.stringify(pages)}`, grown(ship({ pages })), ['needs "pages"']);
   for (const look of [undefined, '2026-12-30', '2027-06-01', 'later', 28]) ledger(`look ${JSON.stringify(look)}`, grown(ship({ look })), ['needs "look"']);
   ledger('no later look at a repair', grown(ship({ look: null })));
   ledger('a verdict on something unknown', grown(ship(), { type: 'verdict', id: '2026-11-01-nothing', date: '2026-12-28', verdict: 'keep', numbers: 'n' }), ['not in the ledger']);
