@@ -71,7 +71,7 @@ export function withUnits(href: string, units: UnitSystem): string {
  * the units switch keeps current, then to `home`.
  * Units the page's own address names stay named, there and in its links, even when they are `home` (December 26, 2026):
  * a reader who once chose miles and opened a link in kilometers in Berlin lost them at the next reload, because the pace
- * band had taken `units=km` out of the address as the place's usual units. A press of the switch still tidies them away.
+ * band had taken `units=km` out of the address as the place's usual units. A press of the switch on that page tidies them away.
  */
 export function unitHref(href: string, units: UnitSystem, home = homeUnits()): string {
   if (units !== home || namedHere() === units) return withUnits(href, units);

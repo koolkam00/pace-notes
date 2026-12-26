@@ -31,8 +31,8 @@ function linkedYears(): LinkedYears {
   return { words: LINKED_YEAR_WORDS, byName: LINKED_BY_NAME, reviewHref: LINKED_REVIEW_HREF, hrefs, rows };
 }
 
-/** Every marathon with a page, for a search that names a race: its name, its page and the other words it answers to. */
-const races = (): RaceDoor[] => racePages().map(page => [raceDisplayName(page), page.slug, [page.label, placeOf(page) ?? '', ...page.aliases, raceSearchWords(page.label)].filter(Boolean).join(' ')]);
+/** Every marathon with a page, for a search that names a race: its name, its page and the other names it answers to. */
+const races = (): RaceDoor[] => racePages().map(page => [raceDisplayName(page), page.slug, [page.label, (placeOf(page) ?? '').split(',')[0], ...page.aliases, ...raceSearchWords(page.label).split(' ')].filter(Boolean)]);
 
 // A name lookup, not a page for search results: noindex (lib/seo-routes NOINDEX), and searches never enter the address.
 export const metadata = pageMetadata({

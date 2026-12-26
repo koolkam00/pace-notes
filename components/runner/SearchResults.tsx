@@ -142,20 +142,25 @@ export function SearchMore({ result, searched, busy, onMore }: { result: RunnerS
   </>;
 }
 
-/** A marathon with a page: its name, its page's slug and the other words it answers to (label, place, aliases). */
-export type RaceDoor = readonly [name: string, slug: string, words: string];
+/** A marathon with a page: its name, its page's slug, and its other names (label, city, aliases). */
+export type RaceDoor = readonly [name: string, slug: string, names: readonly string[]];
 /** Words that say a race was meant, never which one. */
 const RACE_WORDS = new Set(['the', 'marathon', 'marathons', 'race', 'results', 'full']);
+const telling = (text: string) => plain(text).filter(word => !RACE_WORDS.has(word));
 /**
  * The marathons a search names, when it is a race and not a runner (December 26, 2026: two in five searches found nobody,
- * and "boston marathon" was told to check its spelling). Every typed word but a year and the words above must be a whole
- * word of the race's name, label, place or alias, so a half ("boston half") and a person who shares a city's name ("Boston
- * Smith") name none. It runs on this device over the list the page came with: nothing typed goes anywhere (AGENTS rule 18).
+ * and "boston marathon" was told to check its spelling). A search names a race when it holds one of its names whole (its
+ * name, label, city or alias) and, a year and the words above aside, nothing that is not in one of them. So "de", "city
+ * marathon", a half ("boston half") and a person who shares a city's name ("Boston Smith") name none. It runs on this
+ * device over the list the page came with: nothing typed goes anywhere (AGENTS rule 18).
  */
 export function racesNamed(searched: string, races: readonly RaceDoor[]): RaceDoor[] {
-  const words = plain(searched).filter(word => !RACE_WORDS.has(word) && !/^(?:19|20)\d\d$/.test(word));
+  const words = telling(searched).filter(word => !/^(?:19|20)\d\d$/.test(word));
   if (!words.length) return [];
-  return races.filter(([name, , other]) => { const own = new Set(plain(`${name} ${other}`)); return words.every(word => own.has(word)); }).slice(0, 3);
+  return races.filter(([name, , others]) => {
+    const names = [name, ...others].map(telling).filter(own => own.length), own = new Set(names.flat());
+    return words.every(word => own.has(word)) && names.some(one => one.every(word => words.includes(word)));
+  });
 }
 
 /**
@@ -166,7 +171,7 @@ export function racesNamed(searched: string, races: readonly RaceDoor[]): RaceDo
  */
 export function NoMatchNext({ named = [] }: { named?: readonly RaceDoor[] }) {
   return <nav className="runner-nomatch runner-nomatch-next" aria-label="Start without a name"><ul className="runner-rows">
-    {named.map(([name, slug]) => <li key={slug}><Link className="runner-row" href={`/courses/${slug}`}><b>{name}</b><span>The race itself, year by year.</span><Arrow /></Link></li>)}
+    {named.map(([name, slug]) => <li key={slug}><Link className="runner-row" href={`/courses/${slug}`}><b>{name}</b><span>Its recorded results, on a page of their own.</span><Arrow /></Link></li>)}
     <li><Link className="runner-row" href="/tools/compare"><b>Compare your finish</b><span>Only know the time? See where it sits.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/tools/split-check"><b>Split check</b><span>Enter your 5K splits and see where the race slowed.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/request-analysis?about=/runners"><b>Ask for your race</b><span>Tell Andrew which race or year is missing.</span><Arrow /></Link></li>
@@ -262,15 +267,15 @@ export default function SearchResults({ result, searched, manifest, focusFirst, 
   const found = `${count(matches.length)} ${matches.length === 1 ? 'match' : 'matches'}`;
   // Nothing listed and nothing more a press could list: the search's own next steps show.
   const deadEnd = !matches.length && !result.more;
-  const named = useMemo(() => deadEnd ? racesNamed(searched, races) : [], [deadEnd, searched, races]);
+  const named = useMemo(() => deadEnd && !result.alone && !result.capped ? racesNamed(searched, races) : [], [deadEnd, result, searched, races]);
   const opening = result.stage === 2 ? (beginnings ? 'Names that start with these words. ' : 'No recorded name has exactly these words, so these are names that start with them. ') : '';
   const filtering = plain(typed).length > 0;
   return <div ref={list}>
     {/* A very common word typed alone leads with how many names hold it and asks for a first name; the few records
         stored under that one word follow, under their own smaller line (review round 1, December 19, 2026: "3
         matching names" read as the whole answer for a surname 44,365 names hold). */}
-    <h2 id="runner-results-title" className="runner-h"><span role="status">{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? `${found} for ${name ?? `“${searched}”`}` : result.more ? 'No name listed yet' : 'No matching recorded name'}</span></h2>
-    {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : named.length ? 'This box finds runners by name. For the race, open its page.' : deadEnd && !result.capped ? <>Try the spelling on the original result, a surname, or fewer name parts. Not every race is here: see the <Link href="/courses">marathons</Link> and <Link href="/half/races">half marathons</Link>.</> : `For “${searched}”.`}</p>}
+    <h2 id="runner-results-title" className="runner-h"><span role="status">{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? `${found} for ${name ?? `“${searched}”`}` : result.more ? 'No name listed yet' : named.length ? 'That looks like a race' : 'No matching recorded name'}</span></h2>
+    {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : named.length ? 'This search finds runners. Open the race below, or type a runner’s name. Not every year is here.' : deadEnd && !result.capped ? <>Try the spelling on the original result, a surname, or fewer name parts. Not every race is here: see the <Link href="/courses">marathons</Link> and <Link href="/half/races">half marathons</Link>.</> : `For “${searched}”.`}</p>}
     {filterable && <div className="runner-filter ph-no-capture">
       <label htmlFor="runner-filter" className="runner-search-label">Which race or year?</label>
       <input id="runner-filter" className="input" type="search" enterKeyHint="done" autoComplete="off" maxLength={60} value={filter} onChange={event => { onFilter(event.target.value); onPage(0); }} placeholder="Boston 2015" />
