@@ -820,9 +820,12 @@ let sitemapLocs = [];
   let expected;
   try { expected = new Map(routes.sitemapEntries().map((e) => [e.path, e.lastmod])); } catch (error) { fail('sitemap', 'lib/seo-routes.ts', `sitemapEntries() throws: ${error.message}`); expected = new Map(); }
   // A page whose words changed takes the day in CONTENT_DATES (AGENTS.md, the autopilot's playbook), so an entry there has
-  // to count for every page. Until December 26, 2026 most tools, races and analyses ignored one.
+  // to count for every page. Until December 26, 2026 most tools, races and analyses ignored one. One for an address the
+  // sitemap does not have (a slip of the pen, a page that went) counts for nobody.
   if (expected.size) {
     const dates = routes.CONTENT_DATES, kept = { ...dates }, late = '9999-12-31';
+    const lost = Object.keys(kept).filter((pathname) => !expected.has(pathname));
+    if (lost.length) fail('sitemap', 'lib/seo-routes.ts', `CONTENT_DATES has a date for ${lost.slice(0, 4).join(', ')}, which the sitemap does not list`);
     try {
       for (const pathname of expected.keys()) dates[pathname] = late;
       const deaf = routes.sitemapEntries().filter((e) => e.lastmod !== late).map((e) => e.path);
