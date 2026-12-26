@@ -5,7 +5,8 @@ name: Autopilot merge (trial)
 
 on:
   pull_request:
-    paths: ['.github/workflows/merge-trial.yml']
+    paths:
+      - '.github/workflows/merge-trial.yml'
 
 permissions: {}
 
