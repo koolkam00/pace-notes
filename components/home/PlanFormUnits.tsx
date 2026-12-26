@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useUnits } from '@/components/UnitsProvider';
 import { keypadInput } from '@/lib/keypad';
-import { homeUnits } from '@/lib/unit-preference';
+import { unitHref } from '@/lib/unit-preference';
 import { KM_PER_MILE, MARATHON_KM } from '@/lib/units';
 
 /** The planner's goals, 1:30 to 8:00 (lib/tools/plan.ts PLAN_GOAL_MIN_S and PLAN_GOAL_MAX_S; verify-tools holds the two together). */
@@ -15,7 +15,7 @@ type Problem = 'range' | 'unread';
 /**
  * The home page's course-and-goal form is a plain GET form to /tools/plan, so it works before (and without) the page's
  * JavaScript. Once this has run it adds the things only the browser can do: the visitor's units, as `units=km` when
- * they are not the ones their place starts with (a disabled field is not sent; lib/unit-preference.ts), and an empty goal left out,
+ * they are not the ones their place starts with, or the page's address names them (a disabled field is not sent; lib/unit-preference.ts), and an empty goal left out,
  * so the planner opens at its 4:00 example, as the field's placeholder shows (with "Any course" left out too, since that
  * is the planner's default). Before then, or without JavaScript, an
  * empty goal is sent as `goal=`, which the planner reads as no goal and asks for one (S1 checks both). It also
@@ -117,7 +117,7 @@ export default function PlanFormUnits({ goalSeconds, problemWords }: { goalSecon
   const pace = perUnit === null ? '' : `${Math.floor(perUnit / 60)}:${String(perUnit % 60).padStart(2, '0')}`;
   return (
     <>
-      <input ref={field} type="hidden" name="units" value={units} disabled={!resolved || units === homeUnits()} />
+      <input ref={field} type="hidden" name="units" value={units} disabled={!resolved || unitHref('/', units) === '/'} />
       {/* Always in the page, so the words are announced the moment they show; it stands under the field (home.css). */}
       <p className="home-plan-problem" id="home-plan-goal-problem" role="status">{problem ? problemWords[problem] : ''}</p>
       <button type="submit" className="btn btn-primary is-block home-plan-button">

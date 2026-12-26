@@ -39,6 +39,9 @@ export function unitsFromSearch(search: string): UnitSystem | null {
   return value === 'mi' || value === 'km' ? value : null;
 }
 
+/** The units the address on screen names, if any. None on the server. */
+const namedHere = (): UnitSystem | null => typeof window === 'undefined' ? null : unitsFromSearch(window.location?.search ?? '');
+
 // Colons and commas are valid in a query and keep tool links readable (goal=3:30, s=0:25:10,0:50:31).
 const readable = (query: URLSearchParams) => query.toString().replace(/%3A/gi, ':').replace(/%2C/gi, ',');
 
@@ -66,9 +69,12 @@ export function withUnits(href: string, units: UnitSystem): string {
  * device's place) add no `units` parameter, so there is one clean URL per page; the other is written (`units=km`), so the
  * choice travels even without stored preferences. A link with no parameter falls back to the stored preference, which
  * the units switch keeps current, then to `home`.
+ * Units the page's own address names stay named, there and in its links, even when they are `home` (December 26, 2026):
+ * a reader who once chose miles and opened a link in kilometers in Berlin lost them at the next reload, because the pace
+ * band had taken `units=km` out of the address as the place's usual units. A press of the switch still tidies them away.
  */
 export function unitHref(href: string, units: UnitSystem, home = homeUnits()): string {
-  if (units !== home) return withUnits(href, units);
+  if (units !== home || namedHere() === units) return withUnits(href, units);
   const parts = splitHref(href);
   if (!parts || !parts.query.has('units')) return href;
   parts.query.delete('units');
