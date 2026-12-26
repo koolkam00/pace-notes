@@ -1,5 +1,11 @@
 name: Website data validation
 
+# Every check of the site, in jobs that run at the same time (December 26, 2026). They ran one after the other before, and
+# a pull request waited 33 minutes for its answer. No check was dropped or shortened: scripts/verify-data.cjs holds its list
+# of data checks to the repository and to the groups below, and the two last jobs fail unless every job before them passed.
+#
+# The autopilot's merge gate requires check runs named exactly `verify` and `privacy-e2e` (scripts/autopilot-merge.cjs).
+
 on:
   pull_request:
   push:
@@ -8,29 +14,43 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request makes the older run pointless. Runs on main are never cancelled.
+concurrency:
+  group: site-validation-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
-  verify:
+  data:
+    name: data (${{ matrix.group }})
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [search, charts, families]
     runs-on: ubuntu-latest
-    # Raised from 25 on 2026-11-19: on the combined release `npm run verify:data` alone took 1,569 s (26 min) as one
-    # chain on a 4-CPU machine (the runner lookup is three times larger and eight verifiers stream every shard), so the
-    # job could not finish its build and SEO checks inside 25 minutes. The checks themselves are unchanged.
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/packages
       - name: Validate published data, calculation provenance and rendered answers
-        run: npm run verify:data
+        run: node scripts/verify-data.cjs --group ${{ matrix.group }}
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/packages
+        with:
+          save: 'true'
       - name: Validate analytics collection boundaries
         run: npm run verify:analytics
       - name: Check the source for older-browser crashes
         run: npm run verify:compat
-      - name: Self-test the autopilot guard, merge gate and stats
+      - name: Self-test the autopilot's guard, merge gate, live check and tools
         run: npm run verify:autopilot
       - name: Build the static site
         run: npm run build
@@ -39,25 +59,40 @@ jobs:
       - name: Validate search and social metadata in the build
         run: npm run verify:seo
 
+  verify:
+    name: verify
+    needs: [data, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every data check and the build passed
+        env:
+          DATA: ${{ needs.data.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "data: $DATA, build: $BUILD"
+          [ "$DATA" = success ] && [ "$BUILD" = success ]
+
   # Browser privacy checks (scripts/verify-replay-e2e.cjs): real Chromium visits to a build with analytics compiled in,
   # PostHog answered by a local mock so nothing is sent anywhere. The dummy key is safe here because Vercel builds
-  # production separately with the real one. The autopilot's merge gate requires a check run with this exact name.
-  privacy-e2e:
-    name: privacy-e2e
+  # production separately with the real one. Four equal shares of the work, each on a machine of its own.
+  browser:
+    name: browser (${{ matrix.share }}/4)
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4]
     # Pinned on 2026-11-19: Playwright 1.56.1 cannot install Chromium's system packages on the ubuntu-26.04
     # image that ubuntu-latest now resolves to ("Playwright does not support chromium on ubuntu26.04-x64").
     # Return to ubuntu-latest when the Playwright version here supports it.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/packages
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
       - name: Build the static site with analytics compiled in (dummy key)
@@ -66,12 +101,26 @@ jobs:
           NEXT_PUBLIC_POSTHOG_KEY: phc_test_dummy
           NEXT_PUBLIC_POSTHOG_HOST: https://us.i.posthog.com
       - name: Check recordings, events and storage in the browser
-        run: npm run verify:replay-e2e -- --keep e2e-failures
+        run: npm run verify:replay-e2e -- --shard=${{ matrix.share }}/4 --keep e2e-failures
       - name: Keep what the failed checks captured
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: privacy-e2e-failures
+          name: privacy-e2e-failures-${{ matrix.share }}
           path: e2e-failures/
           retention-days: 7
           if-no-files-found: ignore
+
+  privacy-e2e:
+    name: privacy-e2e
+    needs: [browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every share of the browser checks passed
+        env:
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "browser: $BROWSER"
+          [ "$BROWSER" = success ]

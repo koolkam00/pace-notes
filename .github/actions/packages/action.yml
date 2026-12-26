@@ -1,0 +1,33 @@
+name: Node and the locked packages
+description: Sets up Node and node_modules, from the cache while package-lock.json is the same, else with npm ci.
+
+inputs:
+  save:
+    description: "'true' in the one job that may write the cache; every other job only reads it."
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+    - id: image
+      shell: bash
+      run: echo "key=node_modules-$RUNNER_ARCH-${ImageOS:-linux}-node20-${{ hashFiles('package-lock.json') }}" >> "$GITHUB_OUTPUT"
+    # A pull request reads main's cache and writes only its own, so it can never change what main's jobs read.
+    - id: read
+      if: inputs.save != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: node_modules
+        key: ${{ steps.image.outputs.key }}
+    - id: keep
+      if: inputs.save == 'true'
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: ${{ steps.image.outputs.key }}
+    - if: steps.read.outputs.cache-hit != 'true' && steps.keep.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci --no-audit --no-fund

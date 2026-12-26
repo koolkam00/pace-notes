@@ -7,12 +7,16 @@
 //   3. refusals: a build whose bytes differ from their digests, or whose manifest names another release, loads nothing.
 // The build is the committed lookup in public/data/runners (November 19, 2026: the final schema 2 lookup is committed and
 // no development build remains). A folder that is not a schema 2 lookup fails this check: it is never skipped.
+//
+// The searches of part 2 are shared over the processors (--threads N; default one thread each, at most 8): every query is
+// asked once, by one of the threads, through the same code, and the counts are added up.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
 const Module = require('node:module');
 const ts = require('typescript');
+const { threadsFor, share, serve, isMainThread } = require('./lib/threads.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const LOOKUP_DIR = path.join(ROOT, 'public/data/runners');
@@ -447,13 +451,10 @@ async function units() {
 // ---------------------------------------------------------------------------------------------------------------
 // 2 and 3. Parity with the reference reader on a real build, and refusals
 // ---------------------------------------------------------------------------------------------------------------
-async function parity() {
-  const head = JSON.parse(fs.readFileSync(path.join(LOOKUP_DIR, 'manifest.json'), 'utf8'));
-  assert.equal(head.schema_version, 2, `${LOOKUP_DIR} is not a schema 2 runner lookup`);
-  const { openLookup } = require('./lib/lookup-files.cjs');
-  const lookup = openLookup(LOOKUP_DIR);
+// Files for the client, answered from the folder; `tamper` changes the bytes of the files it names.
+let tamper = null, requests = 0, bytes = 0;
+function serveFiles() {
   const original = global.fetch;
-  let tamper = null, requests = 0, bytes = 0;
   global.fetch = async url => {
     const u = String(url);
     assert.ok(u.startsWith(SERVED), u);
@@ -465,6 +466,64 @@ async function parity() {
     requests++; bytes += data.length;
     return new Response(data, { status: 200 });
   };
+  return () => { global.fetch = original; };
+}
+
+/** One thread's share: the queries compared with the reference reader, or (flow) taken through the page's own search. */
+let opened = null;
+async function searches({ compare, flow }) {
+  if (!opened) { serveFiles(); opened = { manifest: await C.loadRunnerManifest(), lookup: require('./lib/lookup-files.cjs').openLookup(LOOKUP_DIR) }; }
+  const { manifest, lookup } = opened;
+  const before = { checks, requests, bytes };
+  const strip = rows => rows.map(({ words, ...row }) => row);
+  let compared = 0, refused = 0, alone = 0;
+  for (const q of compare) for (const stage of [1, 2]) for (const limit of [C.SEARCH_AUTO, C.SEARCH_HARD_CAP]) {
+    const mine = await C.searchStage(q, stage, manifest, undefined, limit);
+    const ref = lookup.search(q, stage, limit);
+    assert.deepEqual(mine.plan, ref.plan, `${q} ${stage} plan`); assert.equal(mine.refused, ref.refused, `${q} ${stage} refused`);
+    assert.deepEqual(mine.rows, strip(ref.rows), `${q} ${stage} rows`);
+    compared++; if (mine.refused) refused++; if (mine.plan.alone) alone++;
+  }
+  // The page's flow: never past the cap; a press only for what it says; every listed row matches its stage.
+  let profiles = 0;
+  const flows = { auto: 0, more: 0, capped: 0 }, rowWords = { rows: 0, oneRace: 0 };
+  for (const q of flow) {
+    const r = await C.searchRunnerNames(q, manifest);
+    ok(r.bytes <= C.SEARCH_AUTO || r.matches.length === 0, `${q}: loaded past ${C.SEARCH_AUTO} bytes unasked`);
+    if (r.more) { flows.more++; ok(r.more.bytes >= 0 && r.bytes + r.more.bytes <= C.SEARCH_HARD_CAP, `${q}: a press past the cap`); }
+    if (r.capped) flows.capped++; else if (!r.more) flows.auto++;
+    for (const row of r.matches) {
+      if (row.edition !== null) { ok(row.firstEdition === null && row.latestEdition === null, `${q}: a row of one result names a first or latest race`); continue; }
+      const first = manifest.editions[row.firstEdition], latest = manifest.editions[row.latestEdition];
+      ok(first && latest && first.year === row.firstYear && latest.year === row.lastYear && (first.year < latest.year || first.index <= latest.index), `${q}: a row's first and latest race are not its first and last year`);
+      const line = racesLine(row, manifest.editions);
+      ok(line.includes(String(first.year)) && line.includes(String(latest.year)) && !/\d{4}–\d{4}/.test(line), `${q}: the row's words do not name its races`);
+      if (first.year !== latest.year && first.distance === latest.distance && first.city === latest.city) ok(line.includes(`${first.year} to ${latest.year}`), `${q}: one race in two years is not named once`);
+      rowWords.rows++; if (row.firstEdition === row.latestEdition) rowWords.oneRace++;
+    }
+    for (const row of r.matches.slice(0, 3)) {
+      const mine = await C.loadRunnerProfile(row.shard, row.position, manifest);
+      const ref = lookup.profile(row.shard, row.position);
+      assert.deepEqual(mine.names, ref.names);
+      assert.deepEqual(mine.races.map(x => [x.key, x.id, x.db, x.edition, x.distance, x.name, x.sex, x.age, x.link, x.confirmed, x.screen, x.status === null ? null : String(x.status), x.times]),
+        ref.results.map(x => [x.key, x.id, x.db, x.edition, x.distance, x.name, x.sex, x.age, x.link, x.confirmed, x.screen, x.status, x.times]), `${q} profile ${row.shard}:${row.position}`);
+      for (const list of C.runnerLists(mine, manifest)) {
+        ok([...list.own, ...list.possible].every(x => x.distance === list.distance), 'One distance per list');
+        ok(!list.summary || list.summary.count === list.own.length, 'A list counts its own results only');
+        ok(!list.summary?.best || list.own.includes(list.summary.best), 'A best is never a possible match');
+      }
+      profiles++;
+    }
+  }
+  return { compared, refused, alone, flows, rowWords, profiles, checks: checks - before.checks, requests: requests - before.requests, bytes: bytes - before.bytes };
+}
+
+async function parity() {
+  const head = JSON.parse(fs.readFileSync(path.join(LOOKUP_DIR, 'manifest.json'), 'utf8'));
+  assert.equal(head.schema_version, 2, `${LOOKUP_DIR} is not a schema 2 runner lookup`);
+  const { openLookup } = require('./lib/lookup-files.cjs');
+  const lookup = openLookup(LOOKUP_DIR);
+  const putBack = serveFiles();
   try {
     const manifest = await C.loadRunnerManifest();
     assert.deepEqual(manifest.editions, lookup.editions, 'Every edition as the reference decodes it, its timing class (tb) included');
@@ -485,46 +544,16 @@ async function parity() {
       if (i % 4 === 0) queries.add(name); else if (i % 4 === 1) queries.add(words.map(w => w.slice(0, 3)).join(' '));
       else if (i % 4 === 2) queries.add(words[words.length - 1]); else queries.add(words.slice(0, 2).reverse().join(' ').toUpperCase());
     });
-    const strip = rows => rows.map(({ words, ...row }) => row);
-    let compared = 0, refused = 0, alone = 0;
-    for (const q of queries) for (const stage of [1, 2]) for (const limit of [C.SEARCH_AUTO, C.SEARCH_HARD_CAP]) {
-      const mine = await C.searchStage(q, stage, manifest, undefined, limit);
-      const ref = lookup.search(q, stage, limit);
-      assert.deepEqual(mine.plan, ref.plan, `${q} ${stage} plan`); assert.equal(mine.refused, ref.refused, `${q} ${stage} refused`);
-      assert.deepEqual(mine.rows, strip(ref.rows), `${q} ${stage} rows`);
-      compared++; if (mine.refused) refused++; if (mine.plan.alone) alone++;
-    }
-    // The page's flow: never past the cap; a press only for what it says; every listed row matches its stage.
-    let profiles = 0;
-    const flows = { auto: 0, more: 0, capped: 0 }, rowWords = { rows: 0, oneRace: 0 };
-    for (const q of [...queries].slice(0, 600)) {
-      const r = await C.searchRunnerNames(q, manifest);
-      ok(r.bytes <= C.SEARCH_AUTO || r.matches.length === 0, `${q}: loaded past ${C.SEARCH_AUTO} bytes unasked`);
-      if (r.more) { flows.more++; ok(r.more.bytes >= 0 && r.bytes + r.more.bytes <= C.SEARCH_HARD_CAP, `${q}: a press past the cap`); }
-      if (r.capped) flows.capped++; else if (!r.more) flows.auto++;
-      for (const row of r.matches) {
-        if (row.edition !== null) { ok(row.firstEdition === null && row.latestEdition === null, `${q}: a row of one result names a first or latest race`); continue; }
-        const first = manifest.editions[row.firstEdition], latest = manifest.editions[row.latestEdition];
-        ok(first && latest && first.year === row.firstYear && latest.year === row.lastYear && (first.year < latest.year || first.index <= latest.index), `${q}: a row's first and latest race are not its first and last year`);
-        const line = racesLine(row, manifest.editions);
-        ok(line.includes(String(first.year)) && line.includes(String(latest.year)) && !/\d{4}–\d{4}/.test(line), `${q}: the row's words do not name its races`);
-        if (first.year !== latest.year && first.distance === latest.distance && first.city === latest.city) ok(line.includes(`${first.year} to ${latest.year}`), `${q}: one race in two years is not named once`);
-        rowWords.rows++; if (row.firstEdition === row.latestEdition) rowWords.oneRace++;
-      }
-      for (const row of r.matches.slice(0, 3)) {
-        const mine = await C.loadRunnerProfile(row.shard, row.position, manifest);
-        const ref = lookup.profile(row.shard, row.position);
-        assert.deepEqual(mine.names, ref.names);
-        assert.deepEqual(mine.races.map(x => [x.key, x.id, x.db, x.edition, x.distance, x.name, x.sex, x.age, x.link, x.confirmed, x.screen, x.status === null ? null : String(x.status), x.times]),
-          ref.results.map(x => [x.key, x.id, x.db, x.edition, x.distance, x.name, x.sex, x.age, x.link, x.confirmed, x.screen, x.status, x.times]), `${q} profile ${row.shard}:${row.position}`);
-        for (const list of C.runnerLists(mine, manifest)) {
-          ok([...list.own, ...list.possible].every(x => x.distance === list.distance), 'One distance per list');
-          ok(!list.summary || list.summary.count === list.own.length, 'A list counts its own results only');
-          ok(!list.summary?.best || list.own.includes(list.summary.best), 'A best is never a possible match');
-        }
-        profiles++;
-      }
-    }
+    // Every query is in one share of 24; a share is one task, so a slow query holds up one thread only.
+    const list = [...queries], shares = Array.from({ length: 24 }, (_, i) => ({ compare: list.filter((_, at) => at % 24 === i), flow: list.slice(0, 600).filter((_, at) => at % 24 === i) }));
+    const found = await share(__filename, null, shares, threadsFor(process.argv.slice(2)));
+    const total = pick => found.reduce((sum, one) => sum + pick(one), 0);
+    const compared = total(one => one.compared), refused = total(one => one.refused), alone = total(one => one.alone), profiles = total(one => one.profiles);
+    const flows = { auto: total(one => one.flows.auto), more: total(one => one.flows.more), capped: total(one => one.flows.capped) };
+    const rowWords = { rows: total(one => one.rowWords.rows), oneRace: total(one => one.rowWords.oneRace) };
+    checks += total(one => one.checks); requests += total(one => one.requests); bytes += total(one => one.bytes);
+    assert.equal(compared, queries.size * 4, 'Every query is compared at both stages and both limits');
+    assert.equal(flows.auto + flows.more + flows.capped, Math.min(600, queries.size), 'Every flow is run');
 
     // Screened links (codes b, c, d with their w): a sweep of 16 shards, every profile that holds one compared field
     // by field, so the reason a row states is the lookup's own for that result.
@@ -574,10 +603,11 @@ async function parity() {
     ok(!(head.provisional ?? []).length, 'The published lookup names no stand-in inputs');
     console.log(`  parity on the committed lookup ${LOOKUP_DIR}: ${queries.size} queries, ${compared} stage searches (${refused} refused, ${alone} one common word), ` +
       `flows ${JSON.stringify(flows)}, ${rowWords.rows} rows of several results named by their races (${rowWords.oneRace} of one race), ${profiles} profiles, ${screenedProfiles} screened profiles ${JSON.stringify(screens)}, ${gun} gun editions; ${requests} requests, ${(bytes / 1e6).toFixed(1)} MB`);
-  } finally { global.fetch = original; }
+  } finally { putBack(); }
 }
 
-(async () => {
+if (!isMainThread) serve(searches);
+else (async () => {
   await units();
   await parity();
   if (waiting.length) { console.error(`Runner search checks NOT complete: waiting for ${waiting.join('; ')}.`); process.exitCode = 1; return; }
