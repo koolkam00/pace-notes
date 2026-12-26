@@ -39,8 +39,8 @@ const stepsOf = (job) => job.split(/^ {6}- /m).slice(1);
 function pullRequestPaths(text) {
   const [, more] = /\n {2}pull_request:.*\n((?: {4}.*\n)*)/.exec(text) || [];
   if (more === undefined) return null;
-  const [, paths] = /^ {4}paths:\n((?: {6}.*\n)+)/m.exec(more) || [];
-  return paths ? [...paths.matchAll(/^ {6}- '?([^'\n]+)'?$/gm)].map((match) => match[1]) : [];
+  const [, row, list] = /^ {4}paths:(?: \[(.*)\])?\n((?: {6}.*\n)*)/m.exec(more) || [];
+  return (row ? row.split(',') : (list || '').split('\n')).map((path) => path.trim().replace(/^- /, '').replace(/^'|'$/g, '')).filter(Boolean);
 }
 
 /**

@@ -883,6 +883,7 @@ async function selfTest() {
       ['another commit the second time', sample.replace(once, once.replace('ref: main', 'ref: other'))], ['another version the second time', sample.replace(once, once.replace('checkout@v4', 'checkout@v3'))],
     ]) ok(`a download with ${what} is noticed`, bad !== sample && workflows.downloadFault(bad) !== '', workflows.downloadFault(bad));
     ok('a part that is named and written nowhere is an error', (() => { try { workflows.expand('jobs:\n  a:\n    steps:\n      - *nothing\n'); return false; } catch (error) { return error.message.includes('*nothing is named'); } })());
+    ok('a list of paths is read in both forms, and none means every pull request', JSON.stringify(["    paths: ['a/**', 'b.yml']\n", "    paths:\n      - 'a/**'\n      - b.yml\n", ''].map((paths) => workflows.pullRequestPaths(`on:\n  pull_request:\n${paths}\njobs:\n`))) === '[["a/**","b.yml"],["a/**","b.yml"],[]]');
     ok('the records an undo keeps are the ones a run may write', RECORDS.includes(LEDGER) && RECORDS.every((f) => f.startsWith('autopilot/')), RECORDS.join());
   } catch (error) {
     failures.push(`threw ${error.stack || error.message}`);
