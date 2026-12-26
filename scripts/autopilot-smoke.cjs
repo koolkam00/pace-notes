@@ -14,7 +14,7 @@
  *                      it, another commit at either reading means the run could not check this commit: exit 3 whatever
  *                      else failed, because what was seen may belong to the other commit
  *   --json <file>      write every result to <file>; stdout gets a short summary
- *   --tabs <n>         pages open at once (16)
+ *   --tabs <n>         pages open at once, 1 to 64 (16)
  *   --self-test        the exit codes and the third-party tripwire against a stand-in browser and site (no network)
  *
  * Each page opens at 390×844 (mobile); / and /tools also at 1366×900, and is scrolled to the bottom in steps (so
@@ -27,24 +27,28 @@
  * SyntaxError), with the same checks.
  *
  * The search checks are scripts/verify-seo-live.cjs (redirects, robots.txt, the sitemap's addresses, headers), run beside
- * the pages. Each one that fails is a failure here too ("search: <check>"), and one that never got an answer counts as
- * something the run could not check.
+ * the pages. Each one that fails twice, minutes apart, is a failure here too ("search: <check>"), and one that never got an
+ * answer counts as something the run could not check.
+ *
+ * One hiccup of the network must not undo a good change. A check whose load failed for a network reason (navigation failed, the
+ * tab crashed, a request to the site failed or answered 400 or more) is loaded again at once in a fresh context. When that
+ * fails for a network reason too, it is opened once more in a new browser three minutes after the last page (at once on
+ * this machine), and counts only if that fails as well. A page error, a crash screen or a missing heading with no network
+ * cause is the page's own and counts at once, so an error that shows on some loads only is not hidden by a clean second
+ * one. A page the site refused to show (403 or 429) could not be checked: that says nothing about the page.
  *
  * Every request, in every browser context (each check, its second load and each lab run below), is routed: the base
  * origin is allowed, *.posthog.com is aborted and counted (expected on production, never a failure; posthog-js also
  * ignores headless browsers, so nothing reaches analytics), on *.vercel.app previews Vercel's own toolbar (vercel.live)
  * is aborted and counted the same way, and any other host is aborted and fails the run (a privacy tripwire), with the
- * host and page printed. A check whose first load failed for a network reason (navigation timeout, a 5xx, a request to
- * the site that failed or answered 500 or more) is loaded once more in a fresh context and counts as failed only if
- * that load fails too; a page error, a crash screen or a missing heading with no network cause fails at once. The
- * home page is then loaded three times at 390 px with 4× CPU throttling and a 1.6 Mbps / 150 ms network to report
- * LCP, CLS and total blocking time; only a median CLS above 0.25 fails (no finished lab run is a warning). sitemap.xml
- * and version.json are fetched up to three times.
+ * host and page printed. The home page is then loaded three times at 390 px with 4× CPU throttling and a 1.6 Mbps /
+ * 150 ms network to report LCP, CLS and total blocking time; only a median CLS above 0.25 fails (no finished lab run is
+ * a warning). sitemap.xml and version.json are asked for up to five times in a minute.
  *
  * Exit 0 when every check passes, 1 when a page or check failed, 3 when the run could not finish: the browser did not
- * start, or sitemap.xml, version.json or the search checks got no answer, and nothing failed; or production served
+ * start, or sitemap.xml, version.json, the search checks or a page got no answer, and nothing failed; or production served
  * another commit before or after, whatever else failed. The merge workflow then tries again or reports it, rather than
- * blaming the change.
+ * blaming the change. Exit 2: the command line is wrong.
  *
  * Needs Playwright with Chromium (npm ci, then npx playwright install chromium) and network access. Node's fetch
  * (sitemap, version.json) does not read HTTPS_PROXY by itself; behind a proxy run with NODE_USE_ENV_PROXY=1.
@@ -64,7 +68,10 @@ const NAV_TIMEOUT_MS = 45000;
 const SETTLE_MS = 1500;
 const OBSERVE_MS = 5000; // the least time a page is watched from the start of its navigation, so late errors show
 const SCROLL_STEPS = 30;
-const FETCH_ATTEMPTS = 3;
+const FETCH_ATTEMPTS = 5;
+const VERSION_READS = 3;
+const SECOND_LOOK_MS = 180000; // from the last page until the ones that failed for a network reason are opened again
+const SECOND_LOOK_MOST = 16; // a site that is down is down: beyond this many, opening more of them again tells nothing new
 const PERF_RUNS = 3;
 const CLS_LIMIT = 0.25;
 const MOBILE = { name: 'mobile', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
@@ -75,6 +82,8 @@ const POSTHOG_HOST = /(^|\.)posthog\.com$/i;
 // Vercel adds its toolbar (vercel.live/_next-live/feedback/feedback.js) to preview deployments; it is not site code.
 const PREVIEW_TOOLBAR_HOST = /^vercel\.live$/i;
 const PREVIEW_HOST = /\.vercel\.app$/i;
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
+const REFUSED = [403, 429]; // the site's guard against robots, not the page: a static page never answers either
 const NEXT_CRASH = 'Application error: a client-side exception has occurred';
 
 function loadPlaywright() {
@@ -140,26 +149,27 @@ function perfInit() {
 }
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-/** GET with up to three attempts for network errors, 5xx and 429; any other answer is final. */
+const firstLine = (error) => String((error && error.message) || error).split('\n')[0].slice(0, 200);
+/** GET with up to five attempts in a minute for network errors, 5xx, 403 and 429; any other answer is final. */
 async function fetchText(url, deps) {
   for (let attempt = 1; ; attempt += 1) {
     let retry;
     try {
       const response = await deps.fetch(url, { headers: { 'user-agent': 'pace-notes-autopilot-smoke/1 (+https://splithappens.run)', 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(30000) });
       if (response.ok) return await response.text();
-      retry = response.status >= 500 || response.status === 429;
+      retry = response.status >= 500 || REFUSED.includes(response.status);
       if (!retry || attempt >= FETCH_ATTEMPTS) throw Object.assign(new Error(`${url} answered ${response.status}`), { final: true });
     } catch (error) {
       if (error.final || attempt >= FETCH_ATTEMPTS) throw error;
     }
-    await deps.pause(attempt * 2000);
+    await deps.pause(attempt * 5000);
   }
 }
 
 /** <base>/version.json, read again while it names another commit than `expected` (an edge cache catching up): three reads at most, 10 s apart. */
 async function servedVersion(base, expected, deps) {
   let version = null;
-  for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt += 1) {
+  for (let attempt = 1; attempt <= VERSION_READS; attempt += 1) {
     if (attempt > 1) await deps.pause(10000);
     version = JSON.parse(await fetchText(`${base}/version.json?cb=${Date.now()}-${attempt}`, deps));
     if (!version || typeof version !== 'object') throw new Error('is not a JSON object');
@@ -209,9 +219,10 @@ async function main(argv, deps) {
   const QUICK = argv.includes('--quick');
   const JSON_FILE = option('--json');
   const EXPECT_SHA = option('--expect-sha');
-  const tabs = Number(option('--tabs')) || TABS;
-  if (!BASE_ARG) {
-    console.error('Usage: node scripts/autopilot-smoke.cjs --base <url> [--quick] [--json <file>] [--expect-sha <sha>] [--tabs <n>] | --self-test');
+  const tabs = argv.includes('--tabs') ? Number(option('--tabs')) : TABS;
+  const unknown = argv.filter((a) => a.startsWith('--') && !['--base', '--quick', '--json', '--expect-sha', '--tabs'].includes(a));
+  if (!BASE_ARG || !Number.isInteger(tabs) || tabs < 1 || tabs > 64 || unknown.length) {
+    console.error(`${unknown.length ? `autopilot-smoke: unknown option ${unknown.join(', ')}\n` : ''}Usage: node scripts/autopilot-smoke.cjs --base <url> [--quick] [--json <file>] [--expect-sha <sha>] [--tabs <1 to 64>] | --self-test`);
     return 2;
   }
   const base = new URL(BASE_ARG).origin;
@@ -222,6 +233,7 @@ async function main(argv, deps) {
   // otherCommit: production served another commit, so nothing the run saw is about this one (exit 3 whatever else failed).
   const fail = (where, message, { infrastructure = false, otherCommit = false } = {}) => failures.push({ where, message, ...(infrastructure ? { infrastructure } : {}), ...(otherCommit ? { otherCommit } : {}) });
   const preview = PREVIEW_HOST.test(new URL(base).hostname);
+  const local = LOCAL_HOST.test(new URL(base).hostname);
   const report = { base, mode: QUICK ? 'quick' : 'full', startedAt: new Date(started).toISOString(), expectSha: EXPECT_SHA || null, version: null, versionAfter: null, routes: [], checks: [], search: null, perf: null, posthogRequests: 0, previewToolbarRequests: 0, thirdParty: [], failures, warnings, durationMs: 0 };
 
   // A preview's address belongs to one deployment, so another commit there is a failure. Production can move on to
@@ -289,7 +301,7 @@ async function main(argv, deps) {
     const lines = [
       `autopilot-smoke: ${base} (${report.mode}: ${routes.length} pages, ${report.checks.length} checks, ${seconds(report.durationMs)})`,
       EXPECT_SHA ? `version.json: ${commit(report.version)}${versionReadAfter ? ` before the pages, ${commit(report.versionAfter)} after them` : ''} (expected ${EXPECT_SHA.slice(0, 12)})` : 'version.json: not checked (no --expect-sha)',
-      `Pages: ${passed} of ${report.checks.length} checks passed; old Safari: ${oldSafari.filter((c) => c.ok).length} of ${oldSafari.length}${retried.length ? `; ${retried.length} passed only on a second load: ${retried.slice(0, 5).map((c) => `${c.route} [${c.device}${c.oldSafari ? ', old Safari' : ''}] (${c.firstAttemptProblems[0]})`).join('; ')}` : ''}`,
+      `Pages: ${passed} of ${report.checks.length} checks passed; old Safari: ${oldSafari.filter((c) => c.ok).length} of ${oldSafari.length}${retried.length ? `; ${retried.length} passed only when opened again: ${retried.slice(0, 5).map((c) => `${c.route} [${c.device}${c.oldSafari ? ', old Safari' : ''}] (${c.firstAttemptProblems[0]})`).join('; ')}` : ''}`,
       `Search checks: ${QUICK ? 'not part of a quick run' : report.search ? `${report.search.checked - report.search.failed} of ${report.search.checked} passed${report.search.skipped ? `, ${report.search.skipped} skipped (only production can answer them)` : ''}` : 'did not finish'}`,
       `PostHog requests aborted: ${report.posthogRequests}${report.posthogRequests ? ' (expected on production; never sent)' : ''}${preview ? `; Vercel preview toolbar requests aborted: ${report.previewToolbarRequests}` : ''}`,
       `Third-party requests: ${report.thirdParty.length ? report.thirdParty.map((t) => `${t.host} on ${t.pages.slice(0, 3).join(', ')}`).join('; ') : 'none'}`,
@@ -321,16 +333,18 @@ async function main(argv, deps) {
   const headings = errorHeadings();
   report.errorHeadings = headings;
   // Behind an HTTPS proxy (a sandbox), route the browser through it too, except for a site on this machine.
-  const proxyServer = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(base).hostname) ? null : deps.env.HTTPS_PROXY || deps.env.https_proxy;
-  let browser;
-  try {
-    browser = await deps.launch({
+  const proxyServer = local ? null : deps.env.HTTPS_PROXY || deps.env.https_proxy;
+  const launch = async () => {
+    const options = {
       headless: true,
       ...(deps.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: deps.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
       ...(proxyServer ? { proxy: { server: proxyServer } } : {}),
-    });
-  } catch (error) {
-    fail('browser', `did not start: ${String(error.message).split('\n')[0]}`, { infrastructure: true });
+    };
+    try { return await deps.launch(options); } catch { await deps.pause(5000); return deps.launch(options); }
+  };
+  let browser;
+  try { browser = await launch(); } catch (error) {
+    fail('browser', `did not start: ${firstLine(error)}`, { infrastructure: true });
     return finish();
   }
 
@@ -351,9 +365,12 @@ async function main(argv, deps) {
     return { context, seen };
   }
 
+  const nothingSeen = () => ({ status: null, problems: [], networkCause: null, unchecked: false, h1: null, lookbehindThrown: 0, posthog: 0, previewToolbar: 0, thirdParty: [], sameOriginErrors: [], consoleErrors: 0 });
+  /** One load that never throws: when the browser itself gave up, the page could not be checked. */
+  const load = (task) => loadPage(task).catch((error) => ({ ...nothingSeen(), problems: [`the browser gave up: ${firstLine(error)}`], networkCause: 'the browser gave up', unchecked: true }));
   /** One load of one page in a fresh context: its status, problems and requests. */
-  async function load(task) {
-    const out = { status: null, problems: [], networkCause: null, h1: null, lookbehindThrown: 0, posthog: 0, previewToolbar: 0, thirdParty: [], sameOriginErrors: [], consoleErrors: 0 };
+  async function loadPage(task) {
+    const out = nothingSeen();
     const networkCause = (why) => { if (!out.networkCause) out.networkCause = why; };
     const { context, seen } = await newContext(task.device, task.route);
     if (task.oldSafari) await context.addInitScript(oldSafariInit);
@@ -364,8 +381,10 @@ async function main(argv, deps) {
     page.on('response', (response) => {
       const url = new URL(response.url());
       if (url.origin !== base) return;
-      if (response.status() >= 400) out.sameOriginErrors.push(`${response.status()} ${url.pathname}`);
-      if (response.status() >= 500) networkCause(`${response.status()} ${url.pathname}`);
+      if (response.status() < 400) return;
+      out.sameOriginErrors.push(`${response.status()} ${url.pathname}`);
+      networkCause(`${response.status()} ${url.pathname}`);
+      if (REFUSED.includes(response.status())) out.unchecked = true;
     });
     page.on('requestfailed', (request) => {
       const url = new URL(request.url());
@@ -390,26 +409,24 @@ async function main(argv, deps) {
       await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(Math.max(SETTLE_MS, OBSERVE_MS - (Date.now() - navigationStart)));
       if (out.status !== 200) out.problems.push(`HTTP ${out.status}`);
-      if (out.status >= 500) networkCause(`HTTP ${out.status}`);
       const state = await page.evaluate(({ headings, crash }) => {
         const norm = (s) => String(s).replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
         const text = document.body ? document.body.innerText : '';
         const h1 = document.querySelector('h1');
         return { crashed: text.includes(crash), errorHeading: headings.find((h) => norm(text).includes(norm(h))) || null, errorBoundary: Boolean(document.querySelector('[data-error-boundary]')), h1: h1 ? h1.textContent.trim().slice(0, 80) : null, lookbehind: window.__smokeLookbehind || 0 };
-      }, { headings, crash: NEXT_CRASH }).catch((error) => ({ evalError: String(error.message).split('\n')[0] }));
-      if (state.evalError) out.problems.push(`could not read the page: ${state.evalError}`);
-      else {
+      }, { headings, crash: NEXT_CRASH }).catch((error) => ({ unread: error }));
+      const visible = await page.locator('h1').first().isVisible().catch((error) => { state.unread = state.unread || error; });
+      if (state.unread) { out.problems.push(`could not read the page: ${firstLine(state.unread)}`); networkCause('the tab crashed or went away'); } else {
         out.h1 = state.h1;
         out.lookbehindThrown = state.lookbehind;
         if (state.crashed) out.problems.push(`shows "${NEXT_CRASH}"`);
         if (state.errorHeading) out.problems.push(`shows the error page ("${state.errorHeading}")`);
         else if (state.errorBoundary) out.problems.push('shows an error page (an element marked data-error-boundary)');
-        const visible = await page.locator('h1').first().isVisible().catch(() => false);
         if (!state.h1) out.problems.push('no <h1>');
         else if (!visible) out.problems.push('the <h1> is not visible');
       }
     } catch (error) {
-      out.problems.push(`navigation failed: ${String(error.message).split('\n')[0].slice(0, 200)}`);
+      out.problems.push(`navigation failed: ${firstLine(error)}`);
       networkCause('navigation failed');
     }
     for (const message of [...new Set(pageErrors)].slice(0, 3)) out.problems.push(`pageerror: ${message}`);
@@ -422,59 +439,82 @@ async function main(argv, deps) {
     return out;
   }
 
-  /**
-   * A first load that failed for a network reason is tried once more in a fresh context and fails only if that load
-   * fails too, so one dropped request or a slow edge does not revert a good deploy. A failure with no network cause (a
-   * page error, the crash screen, a missing heading) is the page's own and fails at once, so an error that shows up
-   * on some loads only is not hidden by a clean second one. A third-party request on either load always fails.
-   */
+  // The second look, as the head of this file describes it. `later` holds what is opened again minutes after the last page.
+  const later = [];
+  const toBlame = (seen) => seen.problems.length > 0 && Boolean(seen.networkCause);
+  const outside = (problem) => problem.startsWith('request to third-party host'); // on any load: never forgiven
+  /** What the loads of one check come to: the last one decides. */
+  function settle(task, loads, durationMs) {
+    const last = loads[loads.length - 1];
+    const problems = [...new Set([...last.problems, ...loads.flatMap((l) => l.problems).filter(outside)])];
+    const opened = loads.length > 1;
+    return { route: task.route, device: task.device.name, oldSafari: task.oldSafari, ...last, problems, ok: problems.length === 0, attempts: loads.length, firstAttemptProblems: opened ? loads[0].problems : [], retryCause: opened ? loads[0].networkCause : null, durationMs };
+  }
+  function record(check) {
+    const where = `${check.route} [${check.device}${check.oldSafari ? ', old Safari' : ''}]`;
+    for (const problem of check.problems) fail(where, problem, { infrastructure: check.unchecked && !outside(problem) });
+  }
   async function visit(task) {
-    const label = `${task.route} [${task.device.name}${task.oldSafari ? ', old Safari' : ''}]`;
     const t0 = Date.now();
-    const first = await load(task);
-    let final = first;
-    let firstProblems = [];
-    const retried = first.problems.length > 0 && Boolean(first.networkCause);
-    if (retried) {
-      final = await load(task);
-      firstProblems = first.problems;
-      for (const problem of first.problems) if (problem.startsWith('request to third-party host') && !final.problems.includes(problem)) final.problems.push(problem);
-    }
-    const result = { route: task.route, device: task.device.name, oldSafari: task.oldSafari, ok: final.problems.length === 0, ...final, attempts: retried ? 2 : 1, firstAttemptProblems: firstProblems, retryCause: retried ? first.networkCause : null, durationMs: Date.now() - t0 };
-    for (const problem of result.problems) fail(label, problem);
-    return result;
+    const loads = [await load(task)];
+    if (toBlame(loads[0]) && later.length < SECOND_LOOK_MOST) loads.push(await load(task));
+    const check = settle(task, loads, Date.now() - t0);
+    report.checks.push(check);
+    if (toBlame(loads[loads.length - 1])) later.push({ task, loads, check }); else record(check);
   }
-
-  let next = 0;
-  async function worker() {
-    while (next < tasks.length) {
-      const task = tasks[next];
-      next += 1;
-      report.checks.push(await visit(task));
-    }
-  }
+  const inTabs = async (items, fn) => {
+    const left = [...items];
+    await Promise.all(Array.from({ length: Math.min(tabs, items.length) }, async () => { while (left.length) await fn(left.shift()); }));
+  };
   const search = QUICK ? null : deps.search(base);
-  await Promise.all(Array.from({ length: Math.min(tabs, tasks.length) }, worker));
+  await inTabs(tasks, visit);
+  const searched = search ? await search : null;
+  const searchAgain = search && (!searched || searched.some((r) => r.ok === false));
+  let searchedAgain = null;
+  if (later.length || searchAgain) {
+    await deps.pause(local ? 0 : SECOND_LOOK_MS);
+    const second = searchAgain ? deps.search(base) : null;
+    if (later.length) {
+      // The browser may be what failed. If no new one starts, the old one is asked once more.
+      try { const fresh = await launch(); await browser.close().catch(() => {}); browser = fresh; } catch { /* the old one it is */ }
+      let still = 0;
+      await inTabs(later, async ({ task, loads, check }) => {
+        if (still < SECOND_LOOK_MOST) {
+          loads.push(await load(task));
+          Object.assign(check, settle(task, loads, check.durationMs));
+          if (!check.ok) still += 1;
+        }
+        record(check);
+      });
+    }
+    searchedAgain = await second;
+  }
   report.checks.sort((a, b) => tasks.findIndex((t) => t.route === a.route && t.device.name === a.device && t.oldSafari === a.oldSafari) - tasks.findIndex((t) => t.route === b.route && t.device.name === b.device && t.oldSafari === b.oldSafari));
 
   if (search) {
-    const results = await search;
+    const results = searchAgain ? searchedAgain : searched;
     if (!results) fail('search', 'the search checks (verify:seo:live) did not finish', { infrastructure: true });
     else {
-      const wrong = results.filter((r) => r.ok === false);
-      for (const r of wrong) fail(`search: ${r.name}`, String(r.detail).slice(0, 400), r.unanswered ? { infrastructure: true } : {});
+      // What passed the first time has not failed twice. Whatever the first run did not get to was seen once: nobody can tell.
+      const passedBefore = (r) => Boolean(searched) && searched.some((b) => b.name === r.name && b.ok === true);
+      const wrong = results.filter((r) => r.ok === false && !passedBefore(r));
+      for (const r of wrong) fail(`search: ${r.name}`, String(r.detail).slice(0, 400), { infrastructure: Boolean(r.unanswered) || !searched });
       report.search = { checked: results.filter((r) => r.ok !== null).length, failed: wrong.length, skipped: results.filter((r) => r.ok === null).length };
     }
   }
 
   // Home page lab performance, one load at a time. Its requests go through the same tripwire as a check's: another host fails the run.
+  // A site that is down has no speed to measure.
+  const down = report.checks.filter((c) => !c.ok).length >= SECOND_LOOK_MOST;
   const runs = [];
   const labThirdParty = new Set();
-  for (let i = 0; i < PERF_RUNS; i += 1) {
-    const { context, seen } = await newContext(MOBILE, '/ (performance)');
-    await context.addInitScript(perfInit);
-    const page = await context.newPage();
+  for (let i = 0; i < PERF_RUNS && !down; i += 1) {
+    let lab;
+    try { lab = await newContext(MOBILE, '/ (performance)'); } catch (error) { runs.push({ error: firstLine(error) }); continue; }
+    const { context, seen } = lab;
     try {
+      await context.addInitScript(perfInit);
+      const page = await context.newPage();
       const cdp = await context.newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
       await cdp.send('Network.enable');
@@ -490,21 +530,21 @@ async function main(argv, deps) {
       });
       runs.push(measured);
     } catch (error) {
-      runs.push({ error: String(error.message).split('\n')[0] });
+      runs.push({ error: firstLine(error) });
     }
-    await context.close();
+    await context.close().catch(() => {});
     labRequests.posthog += seen.posthog;
     labRequests.toolbar += seen.toolbar;
     for (const host of seen.thirdParty) labThirdParty.add(host);
   }
-  await browser.close();
+  await browser.close().catch(() => {});
   for (const host of labThirdParty) fail('/ (performance)', `request to third-party host ${host} (aborted)`);
   const good = runs.filter((r) => !r.error);
   report.perf = {
     page: '/', viewport: '390x844', cpuThrottling: 4, network: '1.6 Mbps down, 750 kbps up, 150 ms RTT', runs,
     median: good.length ? { lcpMs: median(good.map((r) => r.lcp)), cls: median(good.map((r) => r.cls)), tbtMs: median(good.map((r) => r.tbt)), fcpMs: median(good.map((r) => r.fcp)) } : null,
   };
-  if (!good.length) warnings.push({ where: '/ (performance)', message: `no lab run finished (reported, not a failure): ${runs.map((r) => r.error).join('; ')}` });
+  if (!good.length) warnings.push({ where: '/ (performance)', message: down ? 'not measured: too many pages failed' : `no lab run finished (reported, not a failure): ${runs.map((r) => r.error).join('; ')}` });
   else if (report.perf.median.cls > CLS_LIMIT) fail('/ (performance)', `the page moves while it loads: median CLS above ${CLS_LIMIT}`); // the number is in the lab line
   // Read again unless the first reading already named another commit: production may have moved on during the run.
   if (EXPECT_SHA && !(report.version && report.version.sha !== EXPECT_SHA)) {
@@ -516,27 +556,37 @@ async function main(argv, deps) {
 
 // ---------- Self-test ----------
 
-const SELF_TEST_SITEMAP = ['/', '/stories/final-kick', '/tools', '/tools/pace-band', '/courses/amsterdam', '/charts/1', '/about'];
+// The last one is on no list of key pages: a full run opens it once, on a phone.
+const SELF_TEST_SITEMAP = ['/', '/stories/final-kick', '/tools', '/tools/pace-band', '/courses/amsterdam', '/charts/1', '/about', '/courses/berlin'];
 
 /**
  * The site and Chromium, stood in for: just enough of fetch and of Playwright's API for main(). Every page answers
- * 200 with a visible heading unless site.pages says otherwise ({ h1: null } is a page that fails on its own). A page
- * asks for its `requests` as it loads, and each lab run for site.lab; they go through the context's route handler as
- * a real browser's requests do. version.json answers site.versions in turn (the last one from then on; null is a 503).
+ * 200 with a visible heading unless site.pages says otherwise ({ h1: null } is a page that fails on its own; a list gives
+ * the page's loads one after the other, the last one from then on). A page asks for its `requests` as it loads, and each
+ * lab run for site.lab; they go through the context's route handler as a real browser's requests do. `answers` are the
+ * statuses of files it asked the site for, `lost` the ones that got no answer, `error` what it throws, `crash` a tab that
+ * goes away and `gone` one that goes away a moment later, `hidden` a heading nobody sees. version.json answers site.versions in turn (the last one from then on; null is a 503), sitemap.xml
+ * site.sitemap's statuses likewise. site.dead lists the browsers (from 1) that open no page, site.start the ones that do not start.
  */
 function standIn(site) {
-  const reads = { version: 0 };
+  const reads = { version: 0, sitemap: 0, launches: 0, waited: 0, loads: {} };
   const fetchStub = async (url) => {
     const { origin, pathname } = new URL(url);
+    if (pathname === '/sitemap.xml' && site.sitemap) {
+      const status = site.sitemap[Math.min(reads.sitemap, site.sitemap.length - 1)];
+      reads.sitemap += 1;
+      if (status !== 200) return new Response('no', { status });
+    }
     if (pathname === '/sitemap.xml') return new Response(`<urlset>${SELF_TEST_SITEMAP.map((p) => `<url><loc>${origin}${p}</loc></url>`).join('')}</urlset>`);
     if (pathname !== '/version.json') return new Response('not found', { status: 404 });
     const sha = site.versions[Math.min(reads.version, site.versions.length - 1)];
     reads.version += 1;
     return sha === null ? new Response('unavailable', { status: 503 }) : new Response(JSON.stringify({ sha }));
   };
-  const browser = {
+  const browser = (number) => ({
     async close() {},
     async newContext() {
+      if ((site.dead || []).includes(number)) throw new Error('browser.newContext: Target page, context or browser has been closed');
       let handler = null;
       const scripts = [];
       return {
@@ -546,29 +596,42 @@ function standIn(site) {
         async close() {},
         async newPage() {
           let shown = {};
+          const heard = {};
+          const tell = (event, value) => (heard[event] || []).forEach((fn) => fn(value));
           return {
-            on() {},
+            on(event, fn) { (heard[event] = heard[event] || []).push(fn); },
             async goto(url) {
-              shown = (site.pages || {})[new URL(url).pathname] || {};
-              const requests = scripts.includes(perfInit) ? site.lab || [] : shown.requests || [];
+              const { origin, pathname } = new URL(url);
+              const lab = scripts.includes(perfInit);
+              const states = [(site.pages || {})[pathname] || {}].flat();
+              if (!lab) reads.loads[pathname] = (reads.loads[pathname] || 0) + 1;
+              shown = lab ? {} : states[Math.min(reads.loads[pathname], states.length) - 1];
+              const requests = lab ? site.lab || [] : shown.requests || [];
               for (const request of [url, ...requests]) await handler({ request: () => ({ url: () => request }), continue: async () => {}, abort: async () => {} });
-              return { status: () => 200 };
+              if (shown.unreachable) throw new Error(`page.goto: net::ERR_CONNECTION_RESET at ${url}`);
+              const status = shown.status || 200;
+              for (const [file, answer] of [[pathname, status], ...Object.entries(shown.answers || {})]) tell('response', { url: () => `${origin}${file}`, status: () => answer });
+              for (const file of shown.lost || []) tell('requestfailed', { url: () => `${origin}${file}`, failure: () => ({ errorText: 'net::ERR_TIMED_OUT' }) });
+              if (shown.error) tell('pageerror', new Error(shown.error));
+              return { status: () => status };
             },
             async waitForLoadState() {},
             async waitForTimeout() {},
             // main() reads a page three ways: the scroll (a step count), its state (the error headings) and the lab readout.
             async evaluate(fn, arg) {
               if (typeof arg === 'number') return undefined;
+              if (shown.crash) throw new Error('page.evaluate: Target crashed');
               if (arg && arg.headings) return { crashed: false, errorHeading: null, errorBoundary: false, h1: 'h1' in shown ? shown.h1 : 'A heading', lookbehind: 0 };
               return { lcp: 1200, cls: 0.01, tbt: 80, fcp: 800, longTasks: 1 };
             },
-            locator() { return { first: () => ({ isVisible: async () => true }) }; },
+            locator() { return { first: () => ({ isVisible: async () => { if (shown.gone) throw new Error('locator.isVisible: Target page, context or browser has been closed'); return !shown.hidden; } }) }; },
           };
         },
       };
     },
-  };
-  return { reads, deps: { env: {}, fetch: fetchStub, pause: async () => {}, launch: async () => browser, log: () => {} } };
+  });
+  const launch = async () => { reads.launches += 1; if ((site.start || []).includes(reads.launches)) throw new Error('browserType.launch: Timeout 180000ms exceeded.'); return browser(reads.launches); };
+  return { reads, deps: { env: {}, fetch: fetchStub, pause: async (ms) => { reads.waited += ms; }, launch, log: () => {} } };
 }
 
 async function selfTest() {
@@ -583,7 +646,7 @@ async function selfTest() {
   const brokenPage = { '/tools': { h1: null } };
   let runs = 0;
   /** One run of main() against the stand-in: its exit code, printed summary, JSON report and step summary. */
-  const run = async (site, { base = PRODUCTION, expect = THIS, quick = true } = {}) => {
+  const run = async (site, { base = PRODUCTION, expect = THIS, quick = true, tabs = null } = {}) => {
     runs += 1;
     const json = path.join(tmp, `run-${runs}.json`);
     const stepSummary = path.join(tmp, `summary-${runs}.md`);
@@ -593,11 +656,20 @@ async function selfTest() {
     deps.env = { GITHUB_STEP_SUMMARY: stepSummary };
     let searched = null;
     let readsWhenSearched = null;
+    let searches = 0;
     // The search checks answer after a moment, as the real ones do, so a second reading of version.json before them shows.
-    deps.search = async (where) => { searched = where; await pause(30); readsWhenSearched = reads.version; return site.search === undefined ? [] : site.search; };
-    const code = await main(['--base', base, ...(quick ? ['--quick'] : []), '--json', json, ...(expect ? ['--expect-sha', expect] : [])], deps);
+    // site.search is what they find each time, or, as { runs }, what they find one time after the other.
+    deps.search = async (where) => {
+      searched = where;
+      searches += 1;
+      const mine = site.search && site.search.runs ? site.search.runs[Math.min(searches, site.search.runs.length) - 1] : site.search;
+      await pause(30);
+      readsWhenSearched = reads.version;
+      return mine === undefined ? [] : mine;
+    };
+    const code = await main(['--base', base, ...(quick ? ['--quick'] : []), '--json', json, ...(expect ? ['--expect-sha', expect] : []), ...(tabs ? ['--tabs', String(tabs)] : [])], deps);
     const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return ''; } };
-    return { code, out: logs.join('\n'), report: JSON.parse(read(json) || '{}'), summary: read(stepSummary), reads, searched, readsWhenSearched };
+    return { code, out: logs.join('\n'), report: JSON.parse(read(json) || '{}'), summary: read(stepSummary), reads, searched, searches, readsWhenSearched };
   };
   const failed = (r, where, text) => r.report.failures.some((f) => f.where === where && f.message.includes(text));
   const MOVED = 'COULD NOT FINISH: production is serving another commit';
@@ -654,6 +726,74 @@ async function selfTest() {
     r = await run({ search: [wrong] });
     ok('search checks: a quick run leaves them out', r.code === 0 && r.searched === null && r.out.includes('Search checks: not part of a quick run'), `exit ${r.code}`);
 
+    // Once more, minutes later: what fails counts only when it fails both times.
+    r = await run({ search: { runs: [[good, wrong], [good, { ...wrong, ok: true }]] } }, { quick: false });
+    ok('search checks: one that passes minutes later is no failure', r.code === 0 && r.searches === 2 && r.reads.waited === SECOND_LOOK_MS && r.report.search.failed === 0, `exit ${r.code}, ${r.searches} runs, waited ${r.reads.waited}`);
+    r = await run({ search: { runs: [[good, wrong], [{ ...good, ok: false }, { ...wrong, ok: true }]] } }, { quick: false });
+    ok('search checks: two different ones that failed once each are no failure', r.code === 0, `exit ${r.code}: ${JSON.stringify(r.report.failures)}`);
+    r = await run({ search: { runs: [[{ ...good, ok: null }, wrong], [{ ...good, ok: false }, wrong]] } }, { quick: false });
+    ok('search checks: one that was skipped the first time and fails the second counts', r.code === 1 && r.report.failures.length === 2, JSON.stringify(r.report.failures));
+    r = await run({ search: { runs: [null, [good, wrong]] } }, { quick: false });
+    ok('search checks: what only the second run got to was seen once: nobody can tell (exit 3)', r.code === 3 && r.report.failures[0].infrastructure === true, `exit ${r.code}: ${JSON.stringify(r.report.failures)}`);
+    r = await run({ search: { runs: [null, [good]] } }, { quick: false });
+    ok('search checks: a first run that did not finish, and a second that passes: exit 0', r.code === 0, `exit ${r.code}`);
+    r = await run({ search: { runs: [[good, wrong], null] } }, { quick: false });
+    ok('search checks: the second run did not finish: exit 3', r.code === 3 && failed(r, 'search', 'did not finish'), `exit ${r.code}`);
+    r = await run({ search: [good] }, { quick: false });
+    ok('search checks: all well the first time: they run once and nothing waits', r.code === 0 && r.searches === 1 && r.reads.waited === 0, `${r.searches} runs, waited ${r.reads.waited}`);
+
+    // A page that fails for a network reason is opened again at once, and once more minutes later in a new browser.
+    const berlin = (...loads) => ({ pages: { '/courses/berlin': loads } });
+    const full = (site, options = {}) => run(site, { quick: false, ...options });
+    const loadsOf = (r) => r.reads.loads['/courses/berlin'];
+    const down = { status: 503 };
+    const HICCUPS = [
+      ['the page answers 503', down], ['the page cannot be reached', { unreachable: true }], ['a file of the page answers 404', { answers: { '/_next/a.js': 404 }, error: 'ChunkLoadError' }],
+      ['a file of the page gets no answer, and the page shows no heading', { lost: ['/data/a.json'], h1: null }], ['the tab crashes', { crash: true }], ['the browser dies while the page is read', { gone: true }], ['the page is refused', { status: 403, h1: null }],
+      ['a file of the page is refused', { answers: { '/data/a.json': 429 }, h1: null }],
+    ];
+    for (const [name, state] of HICCUPS) {
+      r = await full(berlin(state, {}));
+      ok(`second look: ${name}, and not when it is opened again at once: exit 0`, r.code === 0 && loadsOf(r) === 2 && r.reads.waited === 0 && r.reads.launches === 1 && r.out.includes('1 passed only when opened again'), `exit ${r.code}, ${loadsOf(r)} loads, waited ${r.reads.waited}`);
+      r = await full(berlin(state, state, {}));
+      ok(`second look: ${name} twice, and not minutes later: exit 0`, r.code === 0 && loadsOf(r) === 3 && r.reads.waited === SECOND_LOOK_MS && r.reads.launches === 2 && r.report.checks.find((c) => c.route === '/courses/berlin').attempts === 3, `exit ${r.code}, ${loadsOf(r)} loads, waited ${r.reads.waited}, ${r.reads.launches} browsers`);
+      r = await full(berlin(state));
+      const refused = name.endsWith('refused');
+      ok(`second look: ${name} minutes later too: ${refused ? 'it could not be checked (exit 3)' : 'exit 1'}`, r.code === (refused ? 3 : 1) && loadsOf(r) === 3 && r.report.failures.length > 0 && r.report.failures.every((f) => f.where === '/courses/berlin [mobile]' && Boolean(f.infrastructure) === refused), `exit ${r.code}, ${loadsOf(r)} loads: ${JSON.stringify(r.report.failures)}`);
+    }
+    r = await full(berlin({ status: 429, requests: ['https://cdn.example.com/pixel.gif'] }));
+    ok('second look: a page that is refused and asks another host for something: that still fails', r.code === 1 && r.report.failures.some((f) => f.message.includes('cdn.example.com') && !f.infrastructure) && r.report.failures.some((f) => f.infrastructure), JSON.stringify(r.report.failures));
+    r = await full(berlin({ status: 503, requests: ['https://cdn.example.com/pixel.gif'] }, {}));
+    ok('second look: a request to another host on the first load is never forgiven', r.code === 1 && r.report.failures.length === 1 && failed(r, '/courses/berlin [mobile]', 'cdn.example.com'), JSON.stringify(r.report.failures));
+    r = await full(berlin({ error: 'x is not a function' }, {}));
+    ok("second look: a page's own error counts at once, whatever another load would show", r.code === 1 && loadsOf(r) === 1 && r.reads.waited === 0 && failed(r, '/courses/berlin [mobile]', 'pageerror: x is not a function'), `exit ${r.code}, ${loadsOf(r)} loads`);
+    r = await full(berlin({ hidden: true }, {}));
+    ok('second look: so does a heading nobody can see', r.code === 1 && loadsOf(r) === 1 && failed(r, '/courses/berlin [mobile]', 'the <h1> is not visible'), `exit ${r.code}, ${loadsOf(r)} loads`);
+    r = await full(berlin(down, { h1: null }, {}));
+    ok('second look: opened again at once, it fails on its own: that counts', r.code === 1 && loadsOf(r) === 2 && failed(r, '/courses/berlin [mobile]', 'no <h1>'), `exit ${r.code}, ${loadsOf(r)} loads`);
+    r = await full(berlin(down), { base: 'http://localhost:3000', expect: null });
+    ok('second look: on this machine nothing waits', r.code === 1 && loadsOf(r) === 3 && r.reads.waited === 0, `waited ${r.reads.waited}`);
+    const everywhere = Object.fromEntries([...SELF_TEST_SITEMAP, '/stories', '/analyses', '/analyses/pacing-pattern', '/runners', '/courses', '/charts', '/privacy', '/request-analysis', '/methodology'].map((p) => [p, down]));
+    r = await full({ pages: everywhere }, { tabs: 1 });
+    const opened = Object.values(r.reads.loads).reduce((sum, n) => sum + n, 0);
+    ok('second look: a site that is down is not opened over and over', r.code === 1 && r.report.checks.every((c) => !c.ok) && opened === r.report.checks.length + 2 * SECOND_LOOK_MOST && r.report.perf.runs.length === 0 && r.out.includes('not measured: too many pages failed'), `exit ${r.code}, ${opened} loads for ${r.report.checks.length} checks`);
+
+    // The browser, sitemap.xml and version.json get another try as well.
+    r = await run({ start: [1] });
+    ok('a browser that starts on the second try: exit 0', r.code === 0 && r.reads.launches === 2, `exit ${r.code}, ${r.reads.launches} launches`);
+    r = await run({ start: [1, 2] });
+    ok('a browser that never starts: exit 3', r.code === 3 && failed(r, 'browser', 'did not start') && r.report.checks.length === 0, `exit ${r.code}`);
+    r = await run({ dead: [1] });
+    ok('a browser that gives up: the pages are opened in a new one', r.code === 0 && r.reads.launches === 2 && r.report.checks.length > 10, `exit ${r.code}, ${r.reads.launches} launches`);
+    r = await run({ dead: [1, 2, 3] });
+    ok('a browser that always gives up: nothing could be checked (exit 3), and a report is left', r.code === 3 && r.report.ok === false && r.report.failures.every((f) => f.infrastructure), `exit ${r.code}`);
+    r = await run({ sitemap: [503, 403, 429, 503, 200] });
+    ok('sitemap.xml is asked for five times', r.code === 0 && r.reads.sitemap === 5 && r.reads.waited === 50000, `exit ${r.code}, ${r.reads.sitemap} times in ${r.reads.waited} ms`);
+    r = await run({ sitemap: [404, 200] });
+    ok('sitemap.xml that is not there is final', r.code === 3 && r.reads.sitemap === 1, `exit ${r.code}, ${r.reads.sitemap} times`);
+    const quietly = async (...argv) => { const { error } = console; console.error = () => {}; try { return await main(argv, standIn({ versions: [THIS] }).deps); } finally { console.error = error; } };
+    for (const argv of [['--tabs', '0'], ['--tabs', '-1'], ['--tabs', '2.5'], ['--tabs', 'many'], ['--tabs'], ['--expect_sha', THIS]]) ok(`a command line that would check less than it says is refused: ${argv.join(' ')}`, (await quietly('--base', PRODUCTION, '--quick', ...argv)) === 2);
+
     // On a preview, whose address is one deployment, another commit is the change's own failure.
     r = await run({ versions: [OTHER] }, { base: PREVIEW });
     ok('preview: another commit and every page passes: exit 1', r.code === 1 && r.out.includes('\nFAIL: 1 problem') && failed(r, 'version.json', `serves commit ${OTHER}`) && !r.report.failures.some((f) => f.infrastructure || f.otherCommit), `exit ${r.code}`);
@@ -693,7 +833,7 @@ async function selfTest() {
     for (const failure of failures) console.error(`  ${failure}`);
     return 1;
   }
-  console.log(`autopilot-smoke self-test: ${checks} checks passed (version.json before and after everything, on production and on a preview, the search checks, exit codes, the third-party tripwire in checks and lab runs; a stand-in browser, no network)`);
+  console.log(`autopilot-smoke self-test: ${checks} checks passed (version.json before and after everything, on production and on a preview, the search checks, the second look, exit codes, the third-party tripwire in checks and lab runs; a stand-in browser, no network)`);
   return 0;
 }
 
