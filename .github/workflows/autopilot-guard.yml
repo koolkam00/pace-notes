@@ -15,6 +15,12 @@ concurrency:
   group: autopilot-guard-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# A download of the code that stands still for a minute is given up, and the checkout step tries again, three times in all.
+# On December 26, 2026 one hung until the time limit of its job, and with it everything that waited for that job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   autopilot-guard:
     name: autopilot-guard
