@@ -1,5 +1,6 @@
 import EndStrip from '@/components/EndStrip';
 import RunnerSearch from '@/components/RunnerSearch';
+import type { RaceDoor } from '@/components/runner/SearchResults';
 import ExampleRace from '@/components/runner/ExampleRace';
 import Arrow from '@/components/ui/Arrow';
 import { UnitLink as Link } from '@/components/UnitsProvider';
@@ -7,6 +8,9 @@ import { copyEditions } from '@/lib/duplicate-editions';
 import { pageMetadata } from '@/lib/seo';
 import { reportData } from '@/lib/split-check-server';
 import { coursePages } from '@/lib/course-page';
+import { racePages, placeOf } from '@/lib/races-server';
+import { raceDisplayName } from '@/lib/races-types';
+import { raceSearchWords } from '@/lib/race-names';
 import { profileUnderWater } from '@/lib/nuggets/courses';
 import { LINKED_BY_NAME, LINKED_REVIEW_HREF, LINKED_YEAR_WORDS, getLinkedEditions, linkedEditionReading } from '@/lib/linked-server';
 import { LINKED_VERDICT_CODES, type LinkedYears } from '@/lib/report-year';
@@ -26,6 +30,9 @@ function linkedYears(): LinkedYears {
   }
   return { words: LINKED_YEAR_WORDS, byName: LINKED_BY_NAME, reviewHref: LINKED_REVIEW_HREF, hrefs, rows };
 }
+
+/** Every marathon with a page, for a search that names a race: its name, its page and the other words it answers to. */
+const races = (): RaceDoor[] => racePages().map(page => [raceDisplayName(page), page.slug, [page.label, placeOf(page) ?? '', ...page.aliases, raceSearchWords(page.label)].filter(Boolean).join(' ')]);
 
 // A name lookup, not a page for search results: noindex (lib/seo-routes NOINDEX), and searches never enter the address.
 export const metadata = pageMetadata({
@@ -51,7 +58,7 @@ export default function RunnersPage() {
   // Read at build time from the verified story manifest, so the page carries the copy editions and their counts, and the
   // race report's hashes, opening groups and pacing-type cohort.
   return <div className="runner-page">
-      <RunnerSearch copyEditions={copyEditions()} report={reportData()} wet={wet} years={linkedYears()}
+      <RunnerSearch copyEditions={copyEditions()} report={reportData()} wet={wet} years={linkedYears()} races={races()}
         head={<header className="runner-head"><h1 className="t-title">Find a runner</h1>
           <p className="runner-dek">Look up any marathon or half finish by name and, where splits were recorded, see how the race was paced.</p></header>}
         example={<ExampleRace />}
