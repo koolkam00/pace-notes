@@ -25,6 +25,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { chromium } = require('playwright');
 const { respond } = require('./e2e/server.cjs');
+require('./lib/chromium.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'out');

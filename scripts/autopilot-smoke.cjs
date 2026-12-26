@@ -54,6 +54,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+require('./lib/chromium.cjs');
 
 const ROOT = path.join(__dirname, '..');
 // Nearly all of a check is the five-second watch, so many pages can be open at once. Measured on four processors on

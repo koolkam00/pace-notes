@@ -12,6 +12,7 @@
 // matched to a request by its address. The network log only checks that every PostHog request the browser made was one
 // the page handed over (inspect.cjs counts them per address); one that was not, or a body that could not be read, fails.
 const { chromium } = require('playwright');
+require('../lib/chromium.cjs');
 const { respond } = require('./server.cjs');
 const mock = require('./posthog-mock.cjs');
 

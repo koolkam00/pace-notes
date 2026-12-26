@@ -26,6 +26,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { respond } = require('../e2e/server.cjs');
+require('../lib/chromium.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SITE = 'https://splithappens.run';
