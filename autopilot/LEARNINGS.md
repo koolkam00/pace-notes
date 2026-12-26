@@ -24,4 +24,6 @@ Read this before choosing work. Each line is one thing that is true now, with th
 - **A number typed into a page goes stale.** Take it from the data file through `lib/nuggets/`, with its guard and its fallback.
 - **Many sentences are held word for word by a check.** When a check fails after a copy change, read what it protects before changing the copy again; the check itself is the owner's.
 - **Importing a tool's library into a page's client code** makes every page heavier. Pass the words as props from the server page.
+- **A course page counts only the editions it can compare**, so its years can be fewer than the race's (Boston: 2014 to 2026 of 2012 to 2026). Never print a race's years from `public/data/races` beside a link to it.
+- **Units have two sources:** the address first, then the stored choice. A page that tidies `units=` out of its address changes what a reload shows.
 - **A page opened from this machine is not the live site.** The live site refuses it; use a local build, or the "Autopilot watch" workflow for the live one.
