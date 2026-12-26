@@ -3,7 +3,10 @@ description: Sets up Node and node_modules, from the cache while package-lock.js
 
 inputs:
   save:
-    description: "'true' in the one job that may write the cache; every other job only reads it."
+    description: "'true' in the one job per machine image that may write the cache; every other job only reads it."
+    default: 'false'
+  browser:
+    description: "'true' also installs Chromium for Playwright."
     default: 'false'
 
 runs:
@@ -31,3 +34,6 @@ runs:
     - if: steps.read.outputs.cache-hit != 'true' && steps.keep.outputs.cache-hit != 'true'
       shell: bash
       run: npm ci --no-audit --no-fund
+    - if: inputs.browser == 'true'
+      shell: bash
+      run: npx playwright install --with-deps chromium

@@ -92,9 +92,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # This image's packages cache is written here, by one share: the autopilot's browser jobs read it too.
       - uses: ./.github/actions/packages
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+        with:
+          save: ${{ matrix.share == 1 }}
+          browser: 'true'
       - name: Build the static site with analytics compiled in (dummy key)
         run: npm run build
         env:

@@ -7,8 +7,9 @@
  *
  *   npm run verify:seo:live
  *   node scripts/verify-seo-live.cjs --base https://<preview>.vercel.app   path checks only; the host checks are skipped
+ *   node scripts/verify-seo-live.cjs --json <file>                         the results as JSON too (scripts/autopilot-smoke.cjs reads them)
  *
- * Needs network access and Node 18+ (fetch). Nothing is written anywhere. Each request is tried up to three times when
+ * Needs network access and Node 18+ (fetch). Nothing is written but the --json file. Each request is tried up to three times when
  * the network fails or the site answers 5xx or 429, so one dropped connection does not fail a check (the autopilot
  * merge workflow reverts a merge when this script fails after a deploy). Exit 0 when every check passes, 1 when one
  * fails, 3 when the only failures are requests that never got an answer (the site could not be checked).
@@ -17,6 +18,7 @@
 
 const args = process.argv.slice(2);
 const at = args.indexOf('--base');
+const jsonAt = args.indexOf('--json');
 const PRODUCTION = 'https://splithappens.run';
 const BASE = (at >= 0 ? args[at + 1] : PRODUCTION).replace(/\/$/, '');
 const IS_PRODUCTION = BASE === PRODUCTION;
@@ -132,8 +134,11 @@ async function main() {
           } catch (error) { bad.push(`${url} ${error.name === 'TimeoutError' ? 'timed out' : error.message}`); }
         }
       }));
-      if (bad.length && !answered) throw unanswered(new Error(`${bad.length} of ${locs.length} never answered: ${bad.slice(0, 8).join('; ')}${bad.length > 8 ? '; …' : ''}`));
-      expect(!bad.length, `${bad.length} of ${locs.length} did not answer 200: ${bad.slice(0, 8).join('; ')}${bad.length > 8 ? '; …' : ''}`);
+      // In one order and with no total, so that the same pages failing twice read the same (scripts/autopilot-merge.cjs
+      // compares what failed before a merge with what fails after it).
+      const named = `${bad.sort().slice(0, 8).join('; ')}${bad.length > 8 ? `; and ${bad.length - 8} more` : ''}`;
+      if (bad.length && !answered) throw unanswered(new Error(`never answered: ${named}`));
+      expect(!bad.length, `did not answer 200: ${named}`);
       return `${locs.length} of ${locs.length} answered 200`;
     });
   } else skip('every sitemap <loc>: 200 without a redirect', 'no sitemap to read');
@@ -208,6 +213,7 @@ async function main() {
   });
 
   for (const r of results) console.log(`${r.ok === null ? 'SKIP' : r.ok ? 'PASS' : 'FAIL'}  ${r.name}\n      ${r.detail}`);
+  if (jsonAt >= 0) require('node:fs').writeFileSync(args[jsonAt + 1], `${JSON.stringify({ base: BASE, results }, null, 2)}\n`);
   const failed = results.filter((r) => r.ok === false);
   console.log(`\n${failed.length ? `verify-seo-live: ${failed.length} of ${results.length} checks failed.` : `verify-seo-live: all ${results.filter((r) => r.ok).length} checks passed${results.some((r) => r.ok === null) ? ' (some skipped)' : ''}.`}`);
   if (failed.some((r) => /fetch failed/.test(r.detail)) && (process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {

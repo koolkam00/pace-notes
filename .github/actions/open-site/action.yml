@@ -1,0 +1,34 @@
+name: Open every page of a site
+description: Runs scripts/autopilot-smoke.cjs on a site and keeps its report (site.json) and exit code (exit) as an artifact. Never fails by itself.
+
+inputs:
+  name:
+    description: The artifact's name.
+    required: true
+  url:
+    description: The site's address.
+    required: true
+  sha:
+    description: The commit it has to serve, if that matters.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SITE_URL: ${{ inputs.url }}
+        SITE_SHA: ${{ inputs.sha }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/site"
+        status=0
+        node scripts/autopilot-smoke.cjs --base "$SITE_URL" ${SITE_SHA:+--expect-sha "$SITE_SHA"} --json "$RUNNER_TEMP/site/site.json" || status=$?
+        echo "$status" > "$RUNNER_TEMP/site/exit"
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ runner.temp }}/site/
+        overwrite: true
+        retention-days: 14
+        if-no-files-found: ignore

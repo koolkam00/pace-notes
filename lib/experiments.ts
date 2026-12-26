@@ -1,5 +1,5 @@
 // The A/B tests the site is running. This file is data only: add, pause or remove an experiment here, and wrap the
-// markup it changes in <Variant> (components/Experiment.tsx). The autopilot guard reads it without running it, so it
+// markup it changes in <Variant> (components/Experiment.tsx). verify-analytics reads it without running it, so it
 // holds exactly one `export const EXPERIMENTS = [ ... ] as const;` of literal entries and nothing else: no imports,
 // types, spreads, expressions or later changes. Comments, either kind of quote and trailing commas are fine.
 //

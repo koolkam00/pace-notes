@@ -32,7 +32,7 @@ export const experimentAttribute = (key: string) => 'data-exp-' + key;
 const running = (defs: readonly ExperimentDefinition[]) => defs.filter(def => def.status === 'running');
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-// What the autopilot guard accepts as a page (scripts/autopilot-guard.cjs): '*' or a lower-case site path.
+// A page as the registry names it: '*' or a lower-case site path.
 const CANONICAL_PAGE = /^(?:\*|\/(?:[a-z0-9_-]+(?:\/[a-z0-9_-]+)*)?)$/;
 const areaOf = (def: ExperimentDefinition) => def.area === undefined ? '*' : def.area;
 const pagesOf = (def: ExperimentDefinition): readonly string[] => Array.isArray(def.pages) ? def.pages : [];

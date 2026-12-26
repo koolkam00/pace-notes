@@ -318,11 +318,9 @@ const runtime = require('../lib/experiment-runtime.ts');
 const { EXPERIMENTS } = require('../lib/experiments.ts');
 assert.deepEqual(runtime.experimentProblems(EXPERIMENTS), [], 'lib/experiments.ts is a valid registry');
 assert.equal(runtime.EXPERIMENT_DEFINITIONS, EXPERIMENTS, 'The framework reads the registry itself');
-// The registry is data only (the autopilot guard reads it without running it): one exported literal array, optionally
-// `as const`, and nothing else. This reader is the guard's own (readExperimentRegistry in scripts/autopilot-guard.cjs),
-// copied without change, so a registry the guard accepts is one this check accepts: comments, either quote, escapes,
-// numbers with exponents and trailing commas are fine; imports, types, spreads, calls, other statements and later
-// changes are not.
+// The registry is data only: one exported literal array, optionally `as const`, and nothing else. This reader reads it
+// without running it: comments, either quote, escapes, numbers with exponents and trailing commas are fine; imports,
+// types, spreads, calls, other statements and later changes are not.
 function readRegistry(source) {
   if (source === null) return null;
   let at = 0;

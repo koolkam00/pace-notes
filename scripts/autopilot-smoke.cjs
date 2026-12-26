@@ -1,21 +1,20 @@
 #!/usr/bin/env node
 /**
- * Does the live (or a preview) site work? Opens its pages in Chromium and checks each one (docs/AUTOPILOT.md).
+ * Does the live site (or a preview) work? Opens its pages in Chromium, reads its search metadata, and says what is wrong
+ * (docs/AUTOPILOT.md). The merge workflow runs it on the preview, on the live site before a merge and again after it.
  *
- *   node scripts/autopilot-smoke.cjs --base https://splithappens.run                    every sitemap page
- *   node scripts/autopilot-smoke.cjs --base https://<preview>.vercel.app --quick --expect-sha <sha> --json smoke.json
- *   node scripts/autopilot-smoke.cjs --base https://splithappens.run --expect-sha <sha> --version-only
+ *   node scripts/autopilot-smoke.cjs --base https://splithappens.run                    every sitemap page and the search checks
+ *   node scripts/autopilot-smoke.cjs --base https://<preview>.vercel.app --expect-sha <sha> --json site.json
+ *   node scripts/autopilot-smoke.cjs --base https://splithappens.run --quick            key pages only, no search checks
  *
- *   --quick            a fixed list of key pages instead of the whole sitemap
- *   --expect-sha <sha> fail unless <base>/version.json (scripts/write-version.cjs) names this commit, read before the
- *                      pages and again after them. On a preview (*.vercel.app, one address per deployment) another
- *                      commit is a failure. On any other address (production), where a later deploy can replace it,
- *                      another commit at either reading means the run could not check this commit: exit 3 whatever
- *                      else failed, because what the pages showed may belong to the other commit
- *   --version-only     with --expect-sha: read <base>/version.json only, as a full run reads it (no browser, no
- *                      pages): exit 0 when it names that commit, 3 when it names another commit or cannot be read. The
- *                      merge workflow runs it after verify:seo:live, which comes after the smoke test's last reading
+ *   --quick            a fixed list of key pages instead of the whole sitemap, and no search checks
+ *   --expect-sha <sha> fail unless <base>/version.json (scripts/write-version.cjs) names this commit, read before
+ *                      everything else and again after it. On a preview (*.vercel.app, one address per deployment)
+ *                      another commit is a failure. On any other address (production), where a later deploy can replace
+ *                      it, another commit at either reading means the run could not check this commit: exit 3 whatever
+ *                      else failed, because what was seen may belong to the other commit
  *   --json <file>      write every result to <file>; stdout gets a short summary
+ *   --tabs <n>         pages open at once (16)
  *   --self-test        the exit codes and the third-party tripwire against a stand-in browser and site (no network)
  *
  * Each page opens at 390×844 (mobile); / and /tools also at 1366×900, and is scrolled to the bottom in steps (so
@@ -26,6 +25,10 @@
  * marked data-error-boundary), or a request to the site itself (a script, stylesheet or data file) answers 400 or
  * more. The quick list is opened again as Safari before 16.4 behaves (constructing a RegExp with lookbehind throws
  * SyntaxError), with the same checks.
+ *
+ * The search checks are scripts/verify-seo-live.cjs (redirects, robots.txt, the sitemap's addresses, headers), run beside
+ * the pages. Each one that fails is a failure here too ("search: <check>"), and one that never got an answer counts as
+ * something the run could not check.
  *
  * Every request, in every browser context (each check, its second load and each lab run below), is routed: the base
  * origin is allowed, *.posthog.com is aborted and counted (expected on production, never a failure; posthog-js also
@@ -39,8 +42,8 @@
  * and version.json are fetched up to three times.
  *
  * Exit 0 when every check passes, 1 when a page or check failed, 3 when the run could not finish: the browser did not
- * start, or sitemap.xml or version.json could not be read, and nothing failed; or production served another commit
- * before or after the pages, whatever else failed. The merge workflow then tries again or reports it, rather than
+ * start, or sitemap.xml, version.json or the search checks got no answer, and nothing failed; or production served
+ * another commit before or after, whatever else failed. The merge workflow then tries again or reports it, rather than
  * blaming the change.
  *
  * Needs Playwright with Chromium (npm ci, then npx playwright install chromium) and network access. Node's fetch
@@ -50,9 +53,12 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawn } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CONCURRENCY = 4;
+// Nearly all of a check is the five-second watch, so many pages can be open at once. Measured on four processors on
+// December 26, 2026 (226 pages, 255 checks, every one passing): 144 seconds with 12 tabs, 100 with 20.
+const TABS = 16;
 const NAV_TIMEOUT_MS = 45000;
 const SETTLE_MS = 1500;
 const OBSERVE_MS = 5000; // the least time a page is watched from the start of its navigation, so late errors show
@@ -161,20 +167,23 @@ async function servedVersion(base, expected, deps) {
   return version;
 }
 
-/** --version-only: exit 0 when <base>/version.json names `expected`, 3 when it names another commit or cannot be read. */
-async function versionOnly(base, expected, deps) {
-  let code = 3;
-  let line;
-  try {
-    const version = await servedVersion(base, expected, deps);
-    if (version.sha === expected) { code = 0; line = `serves commit ${expected}`; }
-    else line = `serves commit ${version.sha}, expected ${expected}`;
-  } catch (error) {
-    line = `could not be read: ${error.message} (expected ${expected})`;
-  }
-  deps.log(`autopilot-smoke: ${base}/version.json ${line}`);
-  if (deps.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(deps.env.GITHUB_STEP_SUMMARY, `### version.json: ${base}\n\n**${code === 0 ? 'Names the expected commit' : 'Does not name the expected commit'}**: ${line.replace(/\|/g, '\\|')}\n\n`);
-  return code;
+/**
+ * scripts/verify-seo-live.cjs against `base`, as a process of its own: its results, or null when it left none. Never
+ * throws: a search check that could not run is something the run could not check, not a broken site.
+ */
+function runSearchChecks(base) {
+  const file = path.join(os.tmpdir(), `autopilot-search-${process.pid}-${Date.now()}.json`);
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [path.join(__dirname, 'verify-seo-live.cjs'), '--base', base, '--json', file], { cwd: ROOT, stdio: 'ignore', timeout: 5 * 60000 });
+    const done = () => {
+      let results = null;
+      try { results = JSON.parse(fs.readFileSync(file, 'utf8')).results; } catch { /* it did not get as far as writing them */ }
+      fs.rmSync(file, { force: true });
+      resolve(Array.isArray(results) ? results : null);
+    };
+    child.on('error', done);
+    child.on('exit', done);
+  });
 }
 
 async function sitemapPaths(base, deps) {
@@ -199,13 +208,12 @@ async function main(argv, deps) {
   const QUICK = argv.includes('--quick');
   const JSON_FILE = option('--json');
   const EXPECT_SHA = option('--expect-sha');
-  const VERSION_ONLY = argv.includes('--version-only');
-  if (!BASE_ARG || (VERSION_ONLY && !EXPECT_SHA)) {
-    console.error('Usage: node scripts/autopilot-smoke.cjs --base <url> [--quick] [--json <file>] [--expect-sha <sha>] | --base <url> --expect-sha <sha> --version-only | --self-test');
+  const tabs = Number(option('--tabs')) || TABS;
+  if (!BASE_ARG) {
+    console.error('Usage: node scripts/autopilot-smoke.cjs --base <url> [--quick] [--json <file>] [--expect-sha <sha>] [--tabs <n>] | --self-test');
     return 2;
   }
   const base = new URL(BASE_ARG).origin;
-  if (VERSION_ONLY) return versionOnly(base, EXPECT_SHA, deps);
   const started = Date.now();
   const failures = [];
   const warnings = [];
@@ -213,12 +221,12 @@ async function main(argv, deps) {
   // otherCommit: production served another commit, so nothing the run saw is about this one (exit 3 whatever else failed).
   const fail = (where, message, { infrastructure = false, otherCommit = false } = {}) => failures.push({ where, message, ...(infrastructure ? { infrastructure } : {}), ...(otherCommit ? { otherCommit } : {}) });
   const preview = PREVIEW_HOST.test(new URL(base).hostname);
-  const report = { base, mode: QUICK ? 'quick' : 'full', startedAt: new Date(started).toISOString(), expectSha: EXPECT_SHA || null, version: null, versionAfter: null, routes: [], checks: [], perf: null, posthogRequests: 0, previewToolbarRequests: 0, thirdParty: [], failures, warnings, durationMs: 0 };
+  const report = { base, mode: QUICK ? 'quick' : 'full', startedAt: new Date(started).toISOString(), expectSha: EXPECT_SHA || null, version: null, versionAfter: null, routes: [], checks: [], search: null, perf: null, posthogRequests: 0, previewToolbarRequests: 0, thirdParty: [], failures, warnings, durationMs: 0 };
 
   // A preview's address belongs to one deployment, so another commit there is a failure. Production can move on to
   // another commit (a later merge, a deploy or rollback by hand) before the pages are checked or while they are, and
   // then a page that fails may be the other commit's: the run could not check this one, whatever the pages showed.
-  // So version.json is read before the pages and again after them (and the lab runs).
+  // So version.json is read before anything else and again after everything (the pages, the search checks, the lab runs).
   let versionReadAfter = false;
   async function checkVersion(when) {
     const where = when ? `version.json (${when})` : 'version.json';
@@ -281,6 +289,7 @@ async function main(argv, deps) {
       `autopilot-smoke: ${base} (${report.mode}: ${routes.length} pages, ${report.checks.length} checks, ${seconds(report.durationMs)})`,
       EXPECT_SHA ? `version.json: ${commit(report.version)}${versionReadAfter ? ` before the pages, ${commit(report.versionAfter)} after them` : ''} (expected ${EXPECT_SHA.slice(0, 12)})` : 'version.json: not checked (no --expect-sha)',
       `Pages: ${passed} of ${report.checks.length} checks passed; old Safari: ${oldSafari.filter((c) => c.ok).length} of ${oldSafari.length}${retried.length ? `; ${retried.length} passed only on a second load: ${retried.slice(0, 5).map((c) => `${c.route} [${c.device}${c.oldSafari ? ', old Safari' : ''}] (${c.firstAttemptProblems[0]})`).join('; ')}` : ''}`,
+      `Search checks: ${QUICK ? 'not part of a quick run' : report.search ? `${report.search.checked - report.search.failed} of ${report.search.checked} passed${report.search.skipped ? `, ${report.search.skipped} skipped (only production can answer them)` : ''}` : 'did not finish'}`,
       `PostHog requests aborted: ${report.posthogRequests}${report.posthogRequests ? ' (expected on production; never sent)' : ''}${preview ? `; Vercel preview toolbar requests aborted: ${report.previewToolbarRequests}` : ''}`,
       `Third-party requests: ${report.thirdParty.length ? report.thirdParty.map((t) => `${t.host} on ${t.pages.slice(0, 3).join(', ')}`).join('; ') : 'none'}`,
       !report.perf ? 'Home lab: not run' : m ? `Home lab (390 px, 4x CPU, 1.6 Mbps / 150 ms, median of ${labRuns}): LCP ${seconds(m.lcpMs || 0)}, CLS ${m.cls.toFixed(3)}, TBT ${Math.round(m.tbtMs)} ms` : 'Home lab: no run finished',
@@ -301,7 +310,7 @@ async function main(argv, deps) {
     deps.log(lines.join('\n'));
     if (deps.env.GITHUB_STEP_SUMMARY) {
       const verdict = otherCommit ? 'Could not finish: production is serving another commit' : incomplete ? 'Could not finish' : failures.length ? `Failed: ${failures.length} problem${failures.length === 1 ? '' : 's'}` : 'Passed';
-      const summary = [`### Smoke test: ${base} (${report.mode})`, '', `**${verdict}**`, '', ...lines.slice(1, 6).map((l) => `- ${l}`)];
+      const summary = [`### Smoke test: ${base} (${report.mode})`, '', `**${verdict}**`, '', ...lines.slice(1, 7).map((l) => `- ${l}`)];
       if (failures.length) summary.push('', ...failures.slice(0, 20).map((f) => `- \`${f.where}\`: ${f.message.replace(/\|/g, '\\|')}`));
       fs.appendFileSync(deps.env.GITHUB_STEP_SUMMARY, `${summary.join('\n')}\n\n`);
     }
@@ -443,8 +452,19 @@ async function main(argv, deps) {
       report.checks.push(await visit(task));
     }
   }
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, tasks.length) }, worker));
+  const search = QUICK ? null : deps.search(base);
+  await Promise.all(Array.from({ length: Math.min(tabs, tasks.length) }, worker));
   report.checks.sort((a, b) => tasks.findIndex((t) => t.route === a.route && t.device.name === a.device && t.oldSafari === a.oldSafari) - tasks.findIndex((t) => t.route === b.route && t.device.name === b.device && t.oldSafari === b.oldSafari));
+
+  if (search) {
+    const results = await search;
+    if (!results) fail('search', 'the search checks (verify:seo:live) did not finish', { infrastructure: true });
+    else {
+      const wrong = results.filter((r) => r.ok === false);
+      for (const r of wrong) fail(`search: ${r.name}`, String(r.detail).slice(0, 400), r.unanswered ? { infrastructure: true } : {});
+      report.search = { checked: results.filter((r) => r.ok !== null).length, failed: wrong.length, skipped: results.filter((r) => r.ok === null).length };
+    }
+  }
 
   // Home page lab performance, one load at a time. Its requests go through the same tripwire as a check's: another host fails the run.
   const runs = [];
@@ -484,7 +504,7 @@ async function main(argv, deps) {
     median: good.length ? { lcpMs: median(good.map((r) => r.lcp)), cls: median(good.map((r) => r.cls)), tbtMs: median(good.map((r) => r.tbt)), fcpMs: median(good.map((r) => r.fcp)) } : null,
   };
   if (!good.length) warnings.push({ where: '/ (performance)', message: `no lab run finished (reported, not a failure): ${runs.map((r) => r.error).join('; ')}` });
-  else if (report.perf.median.cls > CLS_LIMIT) fail('/ (performance)', `median CLS ${report.perf.median.cls.toFixed(3)} is above ${CLS_LIMIT}`);
+  else if (report.perf.median.cls > CLS_LIMIT) fail('/ (performance)', `the page moves while it loads: median CLS above ${CLS_LIMIT}`); // the number is in the lab line
   // Read again unless the first reading already named another commit: production may have moved on during the run.
   if (EXPECT_SHA && !(report.version && report.version.sha !== EXPECT_SHA)) {
     report.versionAfter = await checkVersion('after the pages');
@@ -562,7 +582,7 @@ async function selfTest() {
   const brokenPage = { '/tools': { h1: null } };
   let runs = 0;
   /** One run of main() against the stand-in: its exit code, printed summary, JSON report and step summary. */
-  const run = async (site, { base = PRODUCTION, expect = THIS } = {}) => {
+  const run = async (site, { base = PRODUCTION, expect = THIS, quick = true } = {}) => {
     runs += 1;
     const json = path.join(tmp, `run-${runs}.json`);
     const stepSummary = path.join(tmp, `summary-${runs}.md`);
@@ -570,21 +590,15 @@ async function selfTest() {
     const logs = [];
     deps.log = (text) => logs.push(text);
     deps.env = { GITHUB_STEP_SUMMARY: stepSummary };
-    const code = await main(['--base', base, '--quick', '--json', json, ...(expect ? ['--expect-sha', expect] : [])], deps);
+    let searched = null;
+    let readsWhenSearched = null;
+    // The search checks answer after a moment, as the real ones do, so a second reading of version.json before them shows.
+    deps.search = async (where) => { searched = where; await pause(30); readsWhenSearched = reads.version; return site.search === undefined ? [] : site.search; };
+    const code = await main(['--base', base, ...(quick ? ['--quick'] : []), '--json', json, ...(expect ? ['--expect-sha', expect] : [])], deps);
     const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return ''; } };
-    return { code, out: logs.join('\n'), report: JSON.parse(read(json) || '{}'), summary: read(stepSummary), reads };
+    return { code, out: logs.join('\n'), report: JSON.parse(read(json) || '{}'), summary: read(stepSummary), reads, searched, readsWhenSearched };
   };
   const failed = (r, where, text) => r.report.failures.some((f) => f.where === where && f.message.includes(text));
-  /** One --version-only run against the stand-in: its exit code, printed line, version.json reads and whether a browser started. */
-  const versionOnlyRun = async (versions) => {
-    const { reads, deps } = standIn({ versions });
-    const logs = [];
-    let launched = false;
-    deps.log = (text) => logs.push(text);
-    deps.launch = async () => { launched = true; throw new Error('no browser in --version-only'); };
-    const code = await main(['--base', PRODUCTION, '--expect-sha', THIS, '--version-only'], deps);
-    return { code, out: logs.join('\n'), reads, launched };
-  };
   const MOVED = 'COULD NOT FINISH: production is serving another commit';
 
   try {
@@ -615,15 +629,29 @@ async function selfTest() {
     r = await run({ pages: brokenPage }, { expect: null });
     ok('without --expect-sha version.json is never read', r.code === 1 && r.reads.version === 0 && r.out.includes('version.json: not checked'), `exit ${r.code}, ${r.reads.version} reads`);
 
-    // --version-only (the merge workflow's reading after verify:seo:live): version.json alone, read as a full run reads it.
-    let v = await versionOnlyRun([THIS]);
-    ok('--version-only: this commit: exit 0, one reading, no browser', v.code === 0 && v.reads.version === 1 && !v.launched && v.out === `autopilot-smoke: ${PRODUCTION}/version.json serves commit ${THIS}`, `exit ${v.code}, ${v.reads.version} reads: ${v.out}`);
-    v = await versionOnlyRun([OTHER]);
-    ok('--version-only: another commit: exit 3 after three readings, naming both commits', v.code === 3 && v.reads.version === 3 && !v.launched && v.out.includes(`serves commit ${OTHER}, expected ${THIS}`), `exit ${v.code}, ${v.reads.version} reads: ${v.out}`);
-    v = await versionOnlyRun([OTHER, THIS]);
-    ok('--version-only: an edge cache that catches up on a second reading is this commit: exit 0', v.code === 0 && v.reads.version === 2, `exit ${v.code}, ${v.reads.version} reads`);
-    v = await versionOnlyRun([null]);
-    ok('--version-only: version.json unreadable (503 on every try): exit 3', v.code === 3 && v.reads.version === 3 && v.out.includes('could not be read') && v.out.includes(`(expected ${THIS})`), `exit ${v.code}, ${v.reads.version} reads: ${v.out}`);
+    // The search checks run beside the pages of a full run, and version.json is read again only once both are done.
+    const good = { name: '/htw: 308 to /slowdown', ok: true, detail: '308' };
+    const skipped = { name: 'www host', ok: null, detail: 'needs the production host' };
+    const wrong = { name: '/robots.txt: 200 text/plain', ok: false, unanswered: false, detail: 'answered 404' };
+    const silent = { name: '/sitemap.xml: 200 XML', ok: false, unanswered: true, detail: 'timed out' };
+    r = await run({ search: [good, skipped] }, { quick: false });
+    ok('search checks: all pass: exit 0, counted', r.code === 0 && r.report.search.checked === 1 && r.report.search.skipped === 1 && r.searched === PRODUCTION && r.out.includes('Search checks: 1 of 1 passed, 1 skipped'), `exit ${r.code}: ${r.out}`);
+    r = await run({ search: [good, wrong] }, { quick: false });
+    ok('search checks: one fails: exit 1, named', r.code === 1 && failed(r, 'search: /robots.txt: 200 text/plain', 'answered 404') && !r.report.failures[0].infrastructure, `exit ${r.code}`);
+    r = await run({ search: [good, silent] }, { quick: false });
+    ok('search checks: one never got an answer: the run could not finish (exit 3)', r.code === 3 && r.report.failures[0].infrastructure === true, `exit ${r.code}`);
+    r = await run({ search: [silent, wrong] }, { quick: false });
+    ok('search checks: one fails and one got no answer: exit 1', r.code === 1, `exit ${r.code}`);
+    r = await run({ search: null }, { quick: false });
+    ok('search checks: they did not finish: exit 3', r.code === 3 && failed(r, 'search', 'did not finish') && r.report.search === null, `exit ${r.code}`);
+    r = await run({ search: null, pages: brokenPage }, { quick: false });
+    ok('search checks: they did not finish and a page fails: exit 1', r.code === 1 && failed(r, '/tools [mobile]', 'no <h1>'), `exit ${r.code}`);
+    r = await run({ search: [wrong], versions: [THIS, OTHER] }, { quick: false });
+    ok('search checks: one fails, and production then serves another commit: exit 3', r.code === 3 && r.out.includes(MOVED) && failed(r, 'search: /robots.txt: 200 text/plain', 'answered 404'), `exit ${r.code}`);
+    r = await run({ search: [good] }, { quick: false });
+    ok('search checks: version.json is read again only after they are done', r.readsWhenSearched === 1 && r.reads.version === 2, `${r.readsWhenSearched} readings when they finished, ${r.reads.version} in all`);
+    r = await run({ search: [wrong] });
+    ok('search checks: a quick run leaves them out', r.code === 0 && r.searched === null && r.out.includes('Search checks: not part of a quick run'), `exit ${r.code}`);
 
     // On a preview, whose address is one deployment, another commit is the change's own failure.
     r = await run({ versions: [OTHER] }, { base: PREVIEW });
@@ -664,7 +692,7 @@ async function selfTest() {
     for (const failure of failures) console.error(`  ${failure}`);
     return 1;
   }
-  console.log(`autopilot-smoke self-test: ${checks} checks passed (version.json before and after the pages on production and on a preview, --version-only, exit codes, the third-party tripwire in checks and lab runs; a stand-in browser, no network)`);
+  console.log(`autopilot-smoke self-test: ${checks} checks passed (version.json before and after everything, on production and on a preview, the search checks, exit codes, the third-party tripwire in checks and lab runs; a stand-in browser, no network)`);
   return 0;
 }
 
@@ -676,6 +704,7 @@ function realDeps() {
     fetch: (url, init) => globalThis.fetch(url, init),
     pause,
     launch: (options) => loadPlaywright().chromium.launch(options),
+    search: runSearchChecks,
     log: (text) => console.log(text),
   };
 }
