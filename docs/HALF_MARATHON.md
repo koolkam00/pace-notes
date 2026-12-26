@@ -788,3 +788,8 @@ The numbers, guards and fallbacks did not change (figures of `pace-notes-maratho
 `verify-half --html` recounts all of these from the published files.
 
 Changed the same day (review round 5): the two shares name what they count, since "28% faster" beside "3% slower" read as a pace; the text replaced, word for word: "and "28% faster" and "72% slower" in ink, each beside its own flank." The pacing dek is `half.paceBands` alone ("About 1% slower for finishes of 1:20 to 1:39, about 12% for 3:00 to 3:19."); `half.paceFaster` is still the guard of the shares on the plot. While `half.cities` falls back its beat's dek is "Races held in the same city in the same year.", which says what the rows are and no reading. "Your time" keeps the heading's 1:45 as an orange dot and marks the reader's time with an open ring on the curve.
+
+## The way to Instagram on /half and its story (December 26, 2026)
+
+One row to @run_with_kam, "New marathon math every week" with a Follow pill, stands after the last finding (Pacing) and before the tables of `/half`, and in the same place on `/stories/half-to-full` ([the follow row](WEBSITE_ARCHITECTURE.md#the-follow-row-december-26-2026)).
+It is outside every marked section and carries no figure, so the section ids, the readings and the two scopes of these pages are as they were.

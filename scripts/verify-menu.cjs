@@ -17,6 +17,10 @@
 //      recounted hints, the Menu button and the credit worded as the site words it; and each count is the one its
 //      page shows: /courses opens on a search of that many marathons, /tools lists that many rows, and the home
 //      page's Courses row gives the same figure and noun. None of the five places opens on a chapter's number.
+//   4. The way to @run_with_kam on Instagram (components/FollowRow.tsx; the owner's decision of December 26, 2026): the
+//      first line of every page's footer and, once more, a row after the findings of /half and /stories/half-to-full, in
+//      the decision's words and with the account's web address in the page itself; and the address a tap takes instead
+//      in Instagram's own browser, on an iPhone and on Android, and in no other browser (lib/follow.ts).
 //
 // Usage: node scripts/verify-menu.cjs [--html] [--out <folder>]
 const assert = require('node:assert/strict');
@@ -105,6 +109,19 @@ const hidden = narrow ? FOOT.filter(([href]) => narrow[1].split(', ').some((sel)
 check(JSON.stringify(hidden) === JSON.stringify(HIDDEN_NARROW), `under 1000 px the footer hides ${JSON.stringify(hidden)}, not the three links the menu carries`);
 check(/\.site-footer-links a\[aria-current\] \{[^}]*text-decoration: underline/.test(footerCss), 'the footer does not mark the current page');
 
+// ---------- The way to Instagram (4, read in the built pages below) ----------
+const FOLLOW = ['https://www.instagram.com/run_with_kam/', 'New marathon math every week', '@run_with_kam on Instagram', 'Follow'].join('|');
+const FOLLOW_PAGES = ['half.html', 'stories/half-to-full.html'];
+const { appAddress } = require(path.join(root, 'lib/follow.ts'));
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)', ANDROID = 'Mozilla/5.0 (Linux; Android 16; Pixel 9 Pro Build/BP3A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36';
+for (const [browser, agent, address] of [
+  ['Instagram on an iPhone', `${IPHONE} Mobile/15E148 Instagram 360.0.0.30.109 (iPhone15,2; iOS 18_1; en_US; en; scale=3.00; 1179x2556; 0)`, 'instagram://user?username=run_with_kam'],
+  ['Instagram on Android', `${ANDROID} Instagram 402.0.0.30.85 Android (36/16; 480dpi; 1080x2142; Google; Pixel 9 Pro; caiman; caiman; en_US; 812345678)`, 'intent://www.instagram.com/run_with_kam/#Intent;scheme=https;package=com.instagram.android;action=android.intent.action.VIEW;S.browser_fallback_url=https%3A%2F%2Fwww.instagram.com%2Frun_with_kam%2F;end'],
+  ['Safari', `${IPHONE} Version/18.1 Mobile/15E148 Safari/604.1`, null],
+  ['another app on Android', ANDROID, null],
+  ['Facebook', `${IPHONE} Mobile/15E148 [FBAN/FBIOS;FBAV/520.0]`, null],
+]) check(appAddress(agent) === address, `a tap on Follow in ${browser} takes ${appAddress(agent)}, not ${address}`);
+
 // ---------- 3. The built pages ----------
 const text = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#x27;/g, '\'');
 let pages = 0;
@@ -115,6 +132,7 @@ if (fs.existsSync(OUT)) {
   const built = (href) => { const p = href.split('#')[0]; return fs.existsSync(path.join(OUT, `${p === '/' ? '/index' : p}.html`)); };
   for (const [, href] of MAIN) check(built(href), `${href} is not a built page`);
   for (const [href] of MORE) check(built(href), `${href} is not a built page`);
+  for (const file of FOLLOW_PAGES) check(fs.existsSync(path.join(OUT, file)), `${file} is not a built page`);
   const wantMain = MAIN.map(([place, href, label]) => `${href}|${label}|${EXPECTED[place]}`).join('\n');
   const wantMore = MORE.map(([href, label]) => `${href}|${label}`).join('\n');
   for (const file of files) {
@@ -136,6 +154,12 @@ if (fs.existsSync(OUT)) {
     const current = [...foot.matchAll(/<a [^>]*aria-current="page"[^>]*>(.*?)<\/a>/g)].map((m) => text(m[1])).join(', ');
     const own = FOOT.find(([href]) => `${href.slice(1)}.html` === rel.replace(/\\/g, '/'));
     if (current !== (own ? own[1] : '')) check(false, `${rel}: the footer marks "${current}" as the current page, not "${own ? own[1] : ''}"`);
+    const footAt = html.indexOf('<footer class="site-footer">');
+    const follows = [...html.matchAll(/<div class="follow( is-ruled)?"><a href="([^"]*)" class="follow-row"><span class="follow-row-title">([^<]*)<\/span><span class="follow-row-line">([^<]*)<\/span><span class="follow-row-go">([^<]*)<\/span><\/a><p class="follow-note" role="status"><\/p><\/div>/g)];
+    const gotFollows = follows.map((m) => `${m.index < footAt ? 'page' : 'footer'}${m[1] ? ', ruled' : ''}: ${m.slice(2).join('|')}`).join('\n');
+    const wantFollows = [...(FOLLOW_PAGES.includes(rel.replace(/\\/g, '/')) ? [`page, ruled: ${FOLLOW}`] : []), `footer: ${FOLLOW}`].join('\n');
+    if (gotFollows !== wantFollows) check(false, `${rel}: the way to Instagram reads\n${gotFollows}\nnot\n${wantFollows}`);
+    if (!html.startsWith('<footer class="site-footer"><div class="container"><div class="follow">', footAt)) check(false, `${rel}: the footer does not open on the way to Instagram`);
     if (!/<button type="button" class="nav-toggle"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"[^>]*>/.test(html)) check(false, `${rel}: no Menu button`);
     if (!html.includes('<span class="header-credit">by Andrew Kam</span>') || !html.includes('<p class="menu-by">Pace Notes, by Andrew Kam. Free, nothing to sign up for.</p>')) check(false, `${rel}: the credit is not worded as the site words it`);
     if (/chapters-toggle|site-chapters|nav-primary/.test(html)) check(false, `${rel}: the Chapters drawer or the orange header link is back`);
@@ -168,4 +192,4 @@ if (failures.length) {
   for (const f of failures.slice(0, 8)) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`verify-menu: the menu's hints match a recount from the files (${EXPECTED.runners}; ${EXPECTED.courses}; ${EXPECTED.research}; ${EXPECTED.tools}); five places, six smaller links and the footer's seven in order${pages ? `; ${count(pages)} built pages carry that menu once` : '; no export to read (run after a build to check the pages)'}`);
+console.log(`verify-menu: the menu's hints match a recount from the files (${EXPECTED.runners}; ${EXPECTED.courses}; ${EXPECTED.research}; ${EXPECTED.tools}); five places, six smaller links and the footer's seven in order${pages ? `; ${count(pages)} built pages carry that menu once and open their footer on the way to Instagram` : '; no export to read (run after a build to check the pages)'}`);

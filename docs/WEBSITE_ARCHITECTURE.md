@@ -205,11 +205,24 @@ The root layout mounts `SiteAnalytics` for production-only PostHog pageviews, ex
 
 ## Pace Notes branding and analysis requests
 
-The public brand is **Pace Notes**, made by Andrew Kam: the footer's brand line reads "Pace Notes by Andrew Kam" on every page, the header carries a quiet unlinked "by Andrew Kam" beside the brand from 1000 px, the phone menu's last line reads "Pace Notes, by Andrew Kam. Free, nothing to sign up for." (`app/layout.tsx`, `components/MenuSheet.tsx`), and `/about` names him. The shell is described in the [design system](DESIGN_SYSTEM.md). The site links to no social account (the only Instagram mention is the campaign tags on the owner's own links, `lib/analytics-policy.ts`). Public page titles use this name; compatibility URLs, research provenance, package names and the splithappens.run host remain stable.
+The public brand is **Pace Notes**, made by Andrew Kam: the footer's brand line reads "Pace Notes by Andrew Kam" on every page, the header carries a quiet unlinked "by Andrew Kam" beside the brand from 1000 px, the phone menu's last line reads "Pace Notes, by Andrew Kam. Free, nothing to sign up for." (`app/layout.tsx`, `components/MenuSheet.tsx`), and `/about` names him. The shell is described in the [design system](DESIGN_SYSTEM.md). One row leads off the site to a social account, [the follow row](#the-follow-row-december-26-2026) to @run_with_kam on Instagram; the campaign tags on the owner's own links there are in `lib/analytics-policy.ts`. Public page titles use this name; compatibility URLs, research provenance, package names and the splithappens.run host remain stable.
 
 `/request-analysis` provides a question and optional context field. Its words fit where the visitor came from (December 25, 2026): "What should we look at next?" for a question the data might answer, and "Tell Andrew more" when it is opened from a page's feedback or from an empty runner search (`?about=/<path>`, taken only if it is a plain path of this site), when the draft opens with that page's address. `AnalysisRequest` prepares an encoded email to Andrew; visitors must send it through their own email app or Gmail. A copy fallback is available, through `lib/share.ts`, so it works inside an app's browser too. This is a client-side email composer, not a server-side delivery service: never report a draft as submitted or delivered. What a visitor types before the page's scripts arrive is kept (`components/useEarlyEntry.ts`). The page stores no request text, and nothing of the draft reaches analytics, which sees the page's clean path and that a link or an email was opened. No email provider keys or runtime API are required, preserving the static export. "Request an analysis" is in the footer and in `/about`'s text; the header and its menu hold no orange control.
 
 The home page names one finish total per sentence, with the set it belongs to. `CohortNote` (`components/CohortNote.tsx`, shown on `/methodology#totals`; `/` and `/research` still run its total checks through `assertCohortTotals()`) explains the two totals: the stories, the course pages and the tools with a Pace Notes data badge start from the story manifest's `analysis_n` (without any copy editions from `copyEditions()`; the tools then apply their own screens and print the total they use), and the ten analyses and the sustained-slowdown study use its `eligible_records`. While no copy edition is listed (since release 1652) the two totals are equal and the note says those pages and the analyses start from the same total. The tools without that badge start from no finishes, and the note says what each uses instead, from its badges; the home guide's bib takes the same list (`screenedPages()`). Every count, year and tool is read from the verified manifests and `lib/tools/registry.ts`, and the build stops if the study's or the personalized summary's cohort differs from `eligible_records`, the two totals do not differ by exactly the copies' finishes, or a data tool has no data file or one with another `analysis_n`. Counts are performances, not unique runners.
+
+### The follow row (December 26, 2026)
+
+"New marathon math every week", "@run_with_kam on Instagram" and a Follow pill, all one link ([owner decision](OWNER_DECISIONS.md), December 26, 2026; `components/FollowRow.tsx`).
+It is the first line of the footer on every page, and stands once more on the two half marathon pages, `/half` and `/stories/half-to-full`, after the last finding and before the tables.
+The account and its addresses are in `lib/follow.ts`.
+
+- **The link is the web page** `https://www.instagram.com/run_with_kam/`, so it works in every browser and without JavaScript.
+- **Inside Instagram's own browser a tap takes the app's address.** Nearly every visit from a reel is in that browser, which carries no sign-in: the web page opens signed out there, where nobody can follow. `FollowTap.client.tsx` (one listener for every such row, mounted in the footer) gives the link the app's address for the length of the tap: `instagram://user?username=run_with_kam` on an iPhone, an `intent:` address for the Instagram app on Android. The browser then follows it as the visitor's own tap; one a script opens by itself is dropped there.
+- **When nothing opens, the row says so.** Instagram documents neither address. If the page is still on screen 1.5 seconds after the tap, the line under the row reads "Nothing opened? Close this page, then tap Follow on @run_with_kam.", and the next tap takes the web page.
+- **Checked** by `verify-menu` (the words, the address and the place on every built page, and the address per browser) and by S6's job "the way to Instagram". Both run in Chromium under the names Instagram's browser gives itself; no check here can show that the app opens on a real phone.
+
+How a tap is counted: [analytics](ANALYTICS.md#events-and-starter-dashboard), "The way to Instagram".
 
 ## Visual system and stories
 
@@ -368,3 +381,7 @@ Changed on December 25, 2026 (the analytics work, #111), in "Display units" and 
 > A copy fallback is available.
 >
 > The page stores no request text, and analytics receives only the allowed page path.
+
+### Replaced on December 26, 2026 (the follow row)
+
+In "Pace Notes branding and analysis requests", word for word: "The site links to no social account (the only Instagram mention is the campaign tags on the owner's own links, `lib/analytics-policy.ts`)."
