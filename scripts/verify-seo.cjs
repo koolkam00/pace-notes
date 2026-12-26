@@ -819,6 +819,16 @@ let sitemapLocs = [];
   if (urlset.name !== 'urlset' || urlset.attributes.xmlns !== 'http://www.sitemaps.org/schemas/sitemap/0.9') fail('sitemap', 'sitemap.xml', `root is <${urlset.name} xmlns="${urlset.attributes.xmlns || ''}">, not the sitemaps.org 0.9 urlset`);
   let expected;
   try { expected = new Map(routes.sitemapEntries().map((e) => [e.path, e.lastmod])); } catch (error) { fail('sitemap', 'lib/seo-routes.ts', `sitemapEntries() throws: ${error.message}`); expected = new Map(); }
+  // A page whose words changed takes the day in CONTENT_DATES (AGENTS.md, the autopilot's playbook), so an entry there has
+  // to count for every page. Until December 26, 2026 most tools, races and analyses ignored one.
+  if (expected.size) {
+    const dates = routes.CONTENT_DATES, kept = { ...dates }, late = '9999-12-31';
+    try {
+      for (const pathname of expected.keys()) dates[pathname] = late;
+      const deaf = routes.sitemapEntries().filter((e) => e.lastmod !== late).map((e) => e.path);
+      if (deaf.length) fail('sitemap', 'lib/seo-routes.ts', `a date in CONTENT_DATES does nothing for ${deaf.length} pages (${deaf.slice(0, 4).join(', ')})`);
+    } finally { for (const pathname of expected.keys()) if (pathname in kept) dates[pathname] = kept[pathname]; else delete dates[pathname]; }
+  }
   const sourceDates = new Set(routes.allSourceDates());
   const seen = new Set();
   for (const url of urlset.children.filter((c) => c.name)) {
