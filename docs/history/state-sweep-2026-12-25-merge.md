@@ -1,6 +1,12 @@
 # The state sweep of December 25, 2026, after the merge of #112
 
-The lines of the documents below that still said the release of December 23, 2026 stood on a branch, waited for a merge or was not live, word for word as `main` holds them at `ef1274350`, the squash merge of #112. The branch `claude/record-112` replaced them. The lines of the [project handoff](../PROJECT_HANDOFF.md) are in [their own file](handoff-2026-12-25-current-state-before-merge-112.md). Only the targets of relative links are re-pointed, so that they resolve from this folder. Counts belong to the release they name.
+The lines of the documents below that still said the release of December 23, 2026 stood on a branch, waited for a merge or was not live, word for word as `main` holds them at `ef1274350`, the squash merge of #112, and the line of `AGENTS.md` that dated the guard's list of labels. The branch `claude/record-112` replaced them. The lines of the [project handoff](../PROJECT_HANDOFF.md) are in [their own file](handoff-2026-12-25-current-state-before-merge-112.md). Only the targets of relative links are re-pointed, so that they resolve from this folder. Counts belong to the release they name.
+
+## `AGENTS.md`
+
+Line 40.
+
+17. **Words the site never uses.** The owner does not want the word "arithmetic" anywhere on the site. Never "the wall" or "hit the wall" (say "sustained slowdown"), never "your chance" in any form, and never a release tag or its date in visible copy. The one exception is `/methodology`, which states the date of the input it uses (the marathon input's "as of" date and the day the half snapshot was taken; owner decision of November 20, 2026, on the lead's recommendation: a reader of the methods should see how current the data is). No other page prints a release's date. Enforced by `verify-tools` ("arithmetic" in `app/`, `components/` and `lib/`), `verify-seo` `banned-words` (the three phrases in every built page's text, metadata and JSON-LD), `verify-courses` (the phrases and the marathon release labels, on course pages), `scripts/lib/words.cjs` (`BANNED` and `RELEASE_LABEL`, the one full list of labels, including `pace-notes-marathon-half`, `20261113`, `20261130` and `20261223`, in `verify-charts`, `verify-half`, `verify-linked` and `verify-races`), the label checks of `verify-insights`, `verify-lookup`, `verify-tiers` and the two `-client` verifiers, and `scripts/autopilot-guard.cjs` (the same labels, each tag with what follows its prefix, on autopilot pull requests; the owner edits it, last on November 20, 2026 for the combined release).
 
 ## `analysis/ACCESS.md`
 
