@@ -4,6 +4,13 @@
    Imported by app/tools/predictor/layout.tsx. */
 
 .predictor { min-width: 0; }
+/* On a phone the five distances share one line, filled from edge to edge (December 26, 2026: "Other" stood alone on a second
+   line and pushed the answer 52 px down). They wrap again on a screen too narrow for them. */
+@media (max-width: 599.98px) {
+  .predictor-chips { gap: 6px; }
+  .tool-page .predictor-chips button { flex: 1 1 auto; padding: 0 8px; white-space: nowrap; }
+}
+@media (max-width: 359.98px) { .tool-page .predictor-chips button { flex-grow: 0; } }
 .predictor-optional { margin-left: 6px; font-size: var(--t-label); font-weight: 400; color: var(--ink-3); }
 
 /* ---------- Inputs ---------- */
