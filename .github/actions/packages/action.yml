@@ -31,9 +31,23 @@ runs:
       with:
         path: node_modules
         key: ${{ steps.image.outputs.key }}
+    # A download that stalls would hold a job for its whole time limit (one did on December 26, 2026, for more than ten
+    # minutes, while its three siblings took 35 seconds), so each gets two minutes, three times.
     - if: steps.read.outputs.cache-hit != 'true' && steps.keep.outputs.cache-hit != 'true'
       shell: bash
-      run: npm ci --no-audit --no-fund
+      run: |
+        for attempt in 1 2 3; do
+          timeout --kill-after=10 120 npm ci --no-audit --no-fund && exit 0
+          echo "npm ci did not finish (attempt $attempt of 3)"
+        done
+        exit 1
+    # The libraries Chromium needs are on GitHub's ubuntu-24.04 image. Playwright's --with-deps added only fonts for
+    # scripts this site does not use, from a mirror that can stall.
     - if: inputs.browser == 'true'
       shell: bash
-      run: npx playwright install --with-deps chromium
+      run: |
+        for attempt in 1 2 3; do
+          timeout --kill-after=10 120 npx playwright install chromium && exit 0
+          echo "the browser did not arrive (attempt $attempt of 3)"
+        done
+        exit 1
