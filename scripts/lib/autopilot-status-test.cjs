@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { CONFIG, MARK, BOT, ROOT } = require('../autopilot-merge.cjs');
 const { main, looksDue, pagesNext, queueOf, newerReleases, keysOf, SETTINGS, WATCH_LABEL, WATCH_MARK, WATCH_FILE, LABELS } = require('../autopilot-status.cjs');
+const workflows = require('./autopilot-workflows.cjs');
 
 const NOW = Date.parse('2026-12-31T12:00:00Z');
 const ago = (hours) => new Date(NOW - hours * 3600000).toISOString();
@@ -322,9 +323,9 @@ async function selfTest() {
   ok('wrong use: exit 2', await (async () => { const real = console.error; console.error = () => {}; try { return (await main(['watch'])) === 2 && (await main(['nonsense'])) === 2; } finally { console.error = real; } })());
 
   // The workflow: the browser's machine only reads, main's copy runs, and the two halves fit together.
-  const yml = fs.readFileSync(path.join(ROOT, '.github/workflows', WATCH_FILE), 'utf8');
+  const yml = workflows.read(WATCH_FILE);
   const [open, look] = yml.split(/^ {2}(?:open|look):$/m).slice(1);
-  ok('workflow: every checkout is main', (yml.match(/uses: actions\/checkout/g) || []).length === 2 && (yml.match(/^ {10}ref: main$/gm) || []).length === 2);
+  ok('workflow: every checkout is main, the second try too', (yml.match(/uses: actions\/checkout/g) || []).length === 4 && (yml.match(/^ {10}ref: main$/gm) || []).length === 4);
   ok('workflow: no permission unless a job names it', /^permissions: \{\}$/m.test(yml) && !/write/.test(open) && /persist-credentials: false/.test(open) && (look.match(/: write/g) || []).join() === ': write' && /issues: write/.test(look));
   ok('workflow: no trigger that a pull request can pull', !/pull_request|workflow_run|issue_comment/.test(yml) && /schedule:/.test(yml) && /workflow_dispatch:/.test(yml));
   ok('workflow: what one job writes the other reads', /name: site/.test(open) && /name: site/.test(look) && /watch --site "\$RUNNER_TEMP\/site"/.test(look) && !/packages|npm /.test(look));
