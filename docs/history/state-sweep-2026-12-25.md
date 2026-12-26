@@ -164,7 +164,7 @@ A rebuild whose cohort counts differ from the manifest in `public/data/linked/` 
 
 | 2026-12-25 | Units: a visitor whose device is set to a place outside the United States and the United Kingdom starts in kilometres until they choose; the time zone is read on the device and never sent. The units a link names hold for that visit and are no longer kept as the reader's own | every page (draft pull request #111) | [display units](../WEBSITE_ARCHITECTURE.md#display-units) |
 | 2026-12-25 | Feedback: "Did you find what you came for?" at the end of the home page and the six lists, and "Which race did you expect to find?" after a runner search that finds nobody; fixed answers only | the home page, `/tools`, `/research`, `/charts`, `/courses`, `/stories`, `/analyses`, `/runners` (draft pull request #111) | [analytics](../ANALYTICS.md) |
-| 2026-12-25 | The scorecard's `@v3` definitions, readers only: visits that look automated are left out, and an error that came only as the page was being left, which nobody sees, does not make an error visit | `autopilot/metrics.md` (draft pull request #111; in effect when the owner merges it) | [analytics](../ANALYTICS.md); [autopilot](../AUTOPILOT.md) |
+| 2026-12-25 | The scorecard's `@v3` definitions, readers only: visits that look automated are left out, and an error that came only as the page was being left, which nobody sees, does not make an error visit | `autopilot/metrics.md` (draft pull request #111; in effect when the owner merges it) | [analytics](../ANALYTICS.md); [autopilot](autopilot-2026-12-26.md) |
 
 ## `docs/RACES.md`
 
