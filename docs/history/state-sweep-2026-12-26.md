@@ -102,6 +102,10 @@ Line 35.
 
 **Everything at once.** `npm run autopilot:check` runs the `verify` job's commands, then `npm run autopilot:privacy`, then the autopilot guard against `origin/main`. Commit first, because the guard reads commits. `npm run autopilot:quick` leaves out `verify:data` and the browser scenarios ([AUTOPILOT.md](autopilot-2026-12-26.md#tools)).
 
+Line 42.
+
+- `node scripts/verify-chapters.cjs --html`, `node scripts/verify-half.cjs --html` and `node scripts/verify-menu.cjs --html`, after a build.
+
 Line 45.
 
 - `npm run verify:seo:live` reads the live site. The autopilot merge workflow runs it; owner merges do not.

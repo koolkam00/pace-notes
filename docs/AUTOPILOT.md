@@ -113,7 +113,7 @@ The live site turns away an automated browser from a Claude session. A run there
 | Command | What it does |
 | --- | --- |
 | `npm run autopilot:brief` | The first thing a run reads: one screen, with a line that starts with STOP, FIRST or START |
-| `npm run autopilot:quick` | The checks before a push, side by side: the guard, analytics, old browsers, every data check that takes seconds, the build and its search data. A commit that is built already is not built again. |
+| `npm run autopilot:quick` | The checks before a push, side by side: the guard, analytics, old browsers, every data check that takes seconds, the build and what is read in it. A commit that is built already is not built again. With the build of the version before in `/tmp/autopilot/before` it also lists every word that changed on the site, page by page, and fails when a page says something new under an old date. |
 | `npm run autopilot:check` | Everything GitHub checks, in one go |
 | `npm run autopilot:guard -- --base origin/main --head HEAD` | The guard on your branch |
 | `npm run autopilot:smoke -- --base <address>` | The [page test](#the-page-test) |
@@ -173,7 +173,7 @@ A run also reads text that anyone can write, such as comments on this public rep
 
 | | The autopilot before | Now |
 | --- | --- | --- |
-| What a run is told to read first | 684,546 bytes | about 45,000 bytes, the brief included |
+| What a run is told to read first | 684,546 bytes | about 46,000 bytes, the brief included |
 | The checks of a pull request | 21 to 33 minutes | 5 to 8 minutes |
 | From the last push to live and checked | 59 to 78 minutes | about a quarter of an hour, from its parts |
 

@@ -92,7 +92,7 @@ What good looks like here (all of it in `docs/DESIGN_SYSTEM.md`):
 Three things that are easily missed:
 - **What the share pictures are drawn from:** `app/styles/tokens.css`, `fonts.css` and `pages/charts.css`, `lib/units.ts`, `lib/nuggets/format.ts`, `ChartSvg`, `kit`, `rows`, `xy` and `grid` in `components/charts/`, and the rest of `CODE` in `scripts/share/cards.cjs`. A change there makes over 300 pictures out of date, more than one pull request can hold. Put new styles and helpers in files of their own; what needs one of these is a proposal to the owner.
 - **A page's own share picture** goes out of date when the words or the figure on it change. The check names the picture and the command that draws it again.
-- **Dates:** a page of the sitemap whose words changed takes today in `CONTENT_DATES` (`lib/seo-routes.ts`).
+- **Dates:** a page of the sitemap whose words changed takes today in `CONTENT_DATES` (`lib/seo-routes.ts`). The quick check names the pages and gives you the lines.
 
 ## 7. Check and look
 
@@ -102,6 +102,8 @@ node scripts/design/shoot.cjs --sheets --profiles=phone,dark,desktop,desktop-dar
 node scripts/design/lint-layout.cjs --routes=<the same>
 node scripts/design/blind.cjs --before=/tmp/autopilot/shots-before --after=/tmp/autopilot/shots-after --out=/tmp/autopilot/pairs
 ```
+
+The quick check ends with every word that changed on the site. Nothing may stand there that you did not mean, and no number that you did not take from a data file.
 
 Capture those pages from `/tmp/autopilot/before` too, where §4 did not. What only shows after typing or tapping needs `--steps` and `--name`, the same on both versions, and is then a pair of its own. Then open the pictures and look at them, the first phone screens first. Try what you changed: type, tap, tab through it; the longest race name, miles and kilometers, an empty answer, a 320 px screen. For something broken, run the check that showed it on both versions.
 
