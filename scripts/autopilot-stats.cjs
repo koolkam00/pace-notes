@@ -197,7 +197,7 @@ function describeComparison(result, { first, second, prepost }) {
   if (result.intervalExcludesZero) lines.push(`Reading: the 95% interval excludes zero, so ${result.difference > 0 ? 'an increase' : 'a decrease'} is likely real, though its size is uncertain (anywhere from ${points(lo)} to ${points(hi)}).`);
   else lines.push(`Reading: the 95% interval includes zero, so this does not show a difference${small ? '; the samples are small, so only a large effect could show up' : ''}. Call it inconclusive rather than a win or a loss.`);
   if (small) lines.push('Small sample: fewer than 100 visits or fewer than 10 events in a group; treat every number above as rough.');
-  if (prepost) lines.push('Before/after comparisons are not experiments: seasonality, traffic mix (a new link, a race weekend) and other changes can move the rate on their own. Prefer an A/B test when the decision matters.');
+  if (prepost) lines.push('Before/after comparisons are not experiments: seasonality, traffic mix (a new link, a race weekend) and other changes can move the rate on their own. Compare readers from the same source before you believe it.');
   return lines.join('\n');
 }
 

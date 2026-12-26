@@ -1,6 +1,10 @@
 -- How the site does for its readers: the last 28 whole days against the 28 before. Every n_ is a number of reader visits.
+-- The row "known" is November 28 to December 25, 2026, whose answer never changes: 410 readers, 175 got something, 189
+-- left with nothing. Another answer means that the way visits are counted has changed (autopilot/metrics.md).
 SELECT
-  if(started_at >= today() - 28, 'last 28 days', '28 days before') AS period,
+  arrayJoin(arrayConcat(
+    if(started_at >= today() - 28, ['last 28 days'], if(started_at >= today() - 56, ['28 days before'], [])),
+    if(started_at >= toDateTime('2026-11-28 00:00:00') AND started_at < toDateTime('2026-12-26 00:00:00'), ['known'], []))) AS period,
   count() AS readers,
   countIf(answered = 1) AS n_got_something,
   countIf(opened_second_page = 1) AS n_second_page,
@@ -20,6 +24,6 @@ SELECT
   countIf(source = 'Instagram') AS n_instagram,
   countIf(source = 'Search engine') AS n_search_engine
 FROM models.site_visits
-WHERE is_reader AND started_at >= today() - 56 AND started_at < today()
+WHERE is_reader AND started_at >= least(today() - 56, toDate('2026-11-28')) AND started_at < today()
 GROUP BY period
 ORDER BY period DESC
