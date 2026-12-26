@@ -3,8 +3,8 @@
 // Screenshots of the static export for design review (docs: the redesign spec, section 8.0).
 //
 //   node scripts/design/shoot.cjs --routes=/,/research,/stories/round-numbers --out=<dir>
-//        [--profiles=all|phone,desktop,tablet,dark,reduced,km,zoom,phone664,phone714] [--ix] [--dir=out]
-//        [--mask=canvas,.replay-hud] [--animations=allow] [--max-screens=60] [--no-scroll]
+//        [--profiles=all|phone,dark,desktop,desktop-dark,tablet,reduced,km,zoom,phone664,phone714] [--ix] [--dir=out]
+//        [--mask=canvas,.replay-hud] [--animations=allow] [--max-screens=60] [--no-scroll] [--sheets]
 //
 // --routes takes a comma list or @file (one route per line, # comments allowed). Pages are served from the export in
 // --dir (default out/) through scripts/e2e/server.cjs inside Playwright's routing, the way Vercel serves it: no port is
@@ -16,7 +16,8 @@
 // e.g. canvas,.replay-hud,.runner-track) paints those elements one flat colour, so a before/after comparison
 // (sheet.py diff) ignores the replay's moving dots and clock and the looping runners. --ix runs the
 // interaction scripts in scripts/design/interactions.cjs after the captures, on the phone and desktop profiles (and
-// at 200% zoom those that say so).
+// at 200% zoom those that say so). --sheets lays the whole page out in pictures that can be read as they are, instead of
+// one long one: four phone screens side by side, or two computer screens one under the other (-sheet1.png, -sheet2.png).
 //
 // Writes <out>/<profile>/<slug>-first.png and -full.png (default <out>: pace-notes-shots in the system temp folder), and
 // merges a JSON report into <out>/report.json.
@@ -42,6 +43,7 @@ const PROFILES = {
   // tool routes' cards change layout there (October 20, 2026: the planner's course-shape card).
   tablet: { context: { viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1, userAgent: DESKTOP_UA }, captures: ['first', 'full'], toolsOnly: true },
   dark: { context: phone, captures: ['first', 'full'], dark: true },   // the system setting dark (colorScheme)
+  'desktop-dark': { context: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, userAgent: DESKTOP_UA }, captures: ['first', 'full'], dark: true },
   reduced: { context: { ...phone, reducedMotion: 'reduce' }, captures: ['full'] },
   km: { context: phone, captures: ['first'], query: { units: 'km' } },
   zoom: { context: { ...phone, viewport: { width: 195, height: 332 } }, captures: ['first'] },
@@ -133,6 +135,24 @@ async function open(page, route, opts) {
   return { status, errors };
 }
 
+/** Cuts the picture of a whole page into sheets of four phone screens, or of two computer screens. Returns their files. */
+async function layOut(browser, picture, { width, height }, pageHeight, file) {
+  const wide = width > 800, each = wide ? 2 : 4, screens = Math.ceil(pageHeight / height), gap = 8;
+  const src = `data:image/png;base64,${picture.toString('base64')}`;
+  const files = [];
+  for (let from = 0; from < screens; from += each) {
+    const tiles = Array.from({ length: Math.min(each, screens - from) }, (_, i) => `<div><img src="${src}" style="margin-top:-${(from + i) * height}px"></div>`);
+    const span = tiles.length * ((wide ? height : width) + gap) - gap;
+    const page = await browser.newPage({ deviceScaleFactor: 1, viewport: wide ? { width, height: span } : { width: span, height } });
+    await page.setContent(`<style>body{margin:0;display:flex;flex-direction:${wide ? 'column' : 'row'};gap:${gap}px;background:#888}div{width:${width}px;height:${height}px;overflow:hidden;background:#888}img{display:block;width:${width}px}</style>${tiles.join('')}`);
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
+    files.push(file.replace(/\.png$/, `${files.length + 1}.png`));
+    await page.screenshot({ path: files[files.length - 1] });
+    await page.close();
+  }
+  return files;
+}
+
 /** The measurements every capture records alongside its pictures. */
 async function measure(page) {
   return page.evaluate(() => {
@@ -173,10 +193,15 @@ async function capture(browser, route, name, opts, ix) {
   for (const kind of profile.captures) {
     const file = path.join(dir, `${slug}-${kind}.png`);
     try {
+      const vp = page.viewportSize();
+      const max = vp.height * opts.maxScreens;
       if (kind === 'first') await page.screenshot({ ...shot, path: file });
-      else {
-        const vp = page.viewportSize();
-        const max = vp.height * opts.maxScreens;
+      else if (opts.sheets) {
+        const height = Math.min(metrics.scrollHeight, max);
+        const picture = await page.screenshot({ ...shot, fullPage: true, clip: { x: 0, y: 0, width: vp.width, height } });
+        files.sheets = (await layOut(browser, picture, vp, height, path.join(dir, `${slug}-sheet.png`))).map((f) => path.relative(opts.out, f));
+        continue;
+      } else {
         if (metrics.scrollHeight > max) {
           await page.screenshot({ ...shot, path: file, fullPage: true, clip: { x: 0, y: 0, width: vp.width, height: max } });
           files.truncatedAt = max;
@@ -198,7 +223,7 @@ async function capture(browser, route, name, opts, ix) {
 
 async function main() {
   const a = args(process.argv.slice(2));
-  if (a.help) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 20).join('\n')); return; }
+  if (a.help) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 25).join('\n')); return; }
   const routes = readRoutes(a.routes);
   const out = path.resolve(a.out || path.join(os.tmpdir(), 'pace-notes-shots'));
   const dir = path.resolve(ROOT, a.dir || 'out');
@@ -206,7 +231,7 @@ async function main() {
   const requested = !a.profiles || a.profiles === 'all' ? ALL : String(a.profiles).split(',').map((s) => s.trim());
   for (const p of requested) if (!PROFILES[p]) throw new Error(`Unknown profile ${p}; one of ${ALL.join(', ')}`);
   const explicit = a.profiles && a.profiles !== 'all';
-  const opts = { out, dir, mask: a.mask, animations: a.animations, noScroll: !!a['no-scroll'], maxScreens: Number(a['max-screens'] || 60) };
+  const opts = { out, dir, mask: a.mask, animations: a.animations, noScroll: !!a['no-scroll'], sheets: !!a.sheets, maxScreens: Number(a['max-screens'] || 60) };
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,

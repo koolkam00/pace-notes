@@ -1,6 +1,6 @@
 name: Autopilot watch
 
-# Once a day: does every page of the live site work, does main pass its checks, is main what is live, does every workflow
+# Once a day: does the live site work, does main pass its checks, is main what is live, does every workflow
 # still start, and does the autopilot still run? What is wrong goes into one issue, which the next run takes up first and
 # which closes by itself (scripts/autopilot-status.cjs, docs/AUTOPILOT.md). A run also starts it by hand when it wants the
 # live site read.
@@ -40,10 +40,21 @@ jobs:
       - uses: ./.github/actions/packages
         with:
           browser: 'true'
+      # The files stay the same until something is deployed. Then every page is opened, else the key pages are enough: a
+      # full look sends the site about 6,000 requests, and its free plan pauses the site after a million in a month.
+      - name: Was anything deployed since yesterday's look?
+        id: how
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          built=$(curl -fsS --max-time 20 --retry 3 https://splithappens.run/version.json | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).builtAt' || true)
+          if [ "$EVENT" = schedule ] && at=$(date -d "$built" +%s) && [ $(( $(date +%s) - at )) -gt 108000 ]; then echo "quick=true" >> "$GITHUB_OUTPUT"; fi
+          echo "live build: ${built:-unknown}"
       - uses: ./.github/actions/open-site
         with:
           name: site
           url: https://splithappens.run
+          quick: ${{ steps.how.outputs.quick }}
       # One bad minute is not a broken site: only what is wrong twice counts.
       - name: Was everything fine?
         id: first
@@ -56,6 +67,7 @@ jobs:
         with:
           name: site
           url: https://splithappens.run
+          quick: ${{ steps.how.outputs.quick }}
 
   look:
     needs: open

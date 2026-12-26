@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { CONFIG, MARK, BOT, ROOT } = require('../autopilot-merge.cjs');
 const { main, looksDue, pagesNext, queueOf, newerReleases, keysOf, SETTINGS, WATCH_LABEL, WATCH_MARK, WATCH_FILE, LABELS } = require('../autopilot-status.cjs');
 
@@ -213,6 +214,22 @@ async function selfTest() {
   ok('workflow: what one job writes the other reads', /name: site/.test(open) && /name: site/.test(look) && /watch --site "\$RUNNER_TEMP\/site"/.test(look) && !/packages|npm /.test(look));
   ok('workflow: looks after a browser job that failed', /if: \$\{\{ !cancelled\(\)/.test(look));
   ok('workflow: a second look before anything is called broken', (open.match(/actions\/open-site/g) || []).length === 2 && /if: steps\.first\.outputs\.exit != '0'/.test(open));
+  // The step that decides how much to open runs for real, with a stand-in for curl.
+  const step = /id: how\n[\s\S]*?run: \|\n((?: {10}.*\n)+)/.exec(open)[1].replace(/^ {10}/gm, '');
+  const how = (event, builtAt) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'autopilot-how-'));
+    fs.writeFileSync(path.join(dir, 'curl'), builtAt === null ? '#!/bin/sh\nexit 22\n' : `#!/bin/sh\necho '${JSON.stringify({ sha: sha('0'), builtAt })}'\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, 'out'), '');
+    const { status } = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', step], { env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, EVENT: event, GITHUB_OUTPUT: path.join(dir, 'out') }, encoding: 'utf8' });
+    const wrote = fs.readFileSync(path.join(dir, 'out'), 'utf8').trim();
+    fs.rmSync(dir, { recursive: true, force: true });
+    return status === 0 ? wrote || 'full' : `exit ${status}`;
+  };
+  const built = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
+  ok('workflow: every page after a deployment, the key pages otherwise', how('schedule', built(12)) === 'full' && how('schedule', built(29)) === 'full' && how('schedule', built(31)) === 'quick=true' && how('schedule', built(900)) === 'quick=true', [12, 29, 31, 900].map((h) => how('schedule', built(h))).join());
+  ok('workflow: every page when somebody asks, or when the build date is unknown', how('workflow_dispatch', built(900)) === 'full' && how('schedule', null) === 'full' && how('schedule', 'soon') === 'full' && how('schedule', undefined) === 'full', [how('workflow_dispatch', built(900)), how('schedule', null), how('schedule', 'soon'), how('schedule', undefined)].join());
+  const action = fs.readFileSync(path.join(ROOT, '.github/actions/open-site/action.yml'), 'utf8');
+  ok('workflow: both looks are of the same kind, and the action knows it', (open.match(/quick: \$\{\{ steps\.how\.outputs\.quick \}\}/g) || []).length === 2 && /SITE_QUICK: \$\{\{ inputs\.quick \}\}/.test(action) && /\$\{SITE_QUICK:\+--quick\}/.test(action));
   const gap = (Date.parse('2026-12-31') - Date.parse('2026-12-28')) / 86400000 + 1;
   ok('runs on Mondays and Thursdays never look late', SETTINGS.reportGapDays > gap);
 
