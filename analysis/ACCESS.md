@@ -1,6 +1,6 @@
 # Public export access
 
-Updated December 25, 2026 for **`pace-notes-marathon-half-20261223-1812`**, the release the three pins name on the branch `claude/data-20261223` (the owner asked for this update on December 25, 2026). What production serves is recorded in the [project handoff](../docs/PROJECT_HANDOFF.md#current-state). The release before it, `pace-notes-marathon-half-20261113-1113`, has its section [below](#pace-notes-marathon-half-20261113-1113-adopted-on-the-branch). Full source records, recorded names, overlays and the producer's documents are public research material. Files are compressed or plain, never encrypted.
+Updated December 25, 2026 for **`pace-notes-marathon-half-20261223-1812`**, the release the three pins name on `main` since pull request #112 (merged December 25, 2026, at the owner's request). What production serves is recorded in the [project handoff](../docs/PROJECT_HANDOFF.md#current-state). The release before it, `pace-notes-marathon-half-20261113-1113`, has its section [below](#pace-notes-marathon-half-20261113-1113-adopted-on-the-branch). Full source records, recorded names, overlays and the producer's documents are public research material. Files are compressed or plain, never encrypted.
 
 ## pace-notes-marathon-half-20261223-1812 (adopted December 25, 2026)
 

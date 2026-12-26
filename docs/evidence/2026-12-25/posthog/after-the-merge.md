@@ -21,3 +21,5 @@ The site's side of the new analytics went live with [#111](../../../PROJECT_HAND
 The third query was tried on five made-up rows with a known answer before it was saved. The first events of real visits were still to come when this was written.
 
 **The first visit** (read 21:09 UTC). No visit came for almost ten hours after the deploy; the first, at 20:35 UTC, sent `link_followed` and `page_read` with the fields [their contract](../../../ANALYTICS.md) names, and the shared view gives it one row as a reader. The other new events wait for a visit that does what they count.
+
+**After #112** (22:54 UTC). Annotation 723292: "Site update live (#112): the race results of December 23, 2026. The runner search finds about 400,000 more results, the race list shows 669 marathons (804 before), Irving has a page and Québec's two pages are one. Expect fewer searches that find nobody from here on." Nothing else was changed for it.
