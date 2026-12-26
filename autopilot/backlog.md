@@ -7,7 +7,7 @@ Numbers are reader visits over the 28 days to December 25, 2026 unless an item s
 ## Next
 
 1. **Readers who arrive on an inner page leave with nothing** (`/tools/predictor`, `/tools/plan`, `/stories/half-to-full`, `/courses/*`)
-   - 121 of 150 readers who arrived anywhere but the home page left with nothing. On the home page it was 66 of 260.
+   - 123 of 150 readers who arrived anywhere but the home page left with nothing. On the home page it was 66 of 260.
    - On the predictor (looked at on December 26), what runners really ran, the best part of the page, is a full screen down, under the formula, "Copy link" and two optional forms; and nothing says how the formula's median (4:11) and the typical marathon (4:15) belong together.
    - Look at each first phone screen as someone who followed a link and knows nothing about the site. Is the answer there? Is there one plain next step?
 2. **People open the runner search and never search** (`/runners`)
@@ -23,7 +23,7 @@ Numbers are reader visits over the 28 days to December 25, 2026 unless an item s
 7. **Bring in readers who search** (`/tools/marathon-pace-chart`, `/tools/marathon-pace/*`, `/tools/qualifying/*`, `/finish-times`)
    - 14 of 410 readers came from a search engine. These pages exist to answer a search. Do their titles say what people type, does the first line answer it, and do other pages link to them?
 8. **Something to share on every finding** (`/charts/*`, `/stories/*`)
-   - Nearly half of the readers come from Instagram, and nobody shared a page. Is the share row seen, and is the picture one a runner would post?
+   - Nearly half of the readers come from Instagram, and nobody shared a page. Is the share row seen, and do its words invite? The pictures are drawn by `scripts/`, so a better one is a proposal to the owner.
 9. **Parts of a page that did not load** (mostly Safari on iPhones: December 4, 18 and 21)
     - 4 of 410 readers met an error. `errors.sql` says since December 25 when each came and whose script it was. Repair the largest cause that is in page or component code.
 10. **A first look at `/research` is a wall of words** (`/research`)
@@ -34,7 +34,7 @@ Numbers are reader visits over the 28 days to December 25, 2026 unless an item s
 ## Small things seen on the way
 Too small to choose alone, good to take along when their page is open. One line each, with the page.
 - `/runners`: after "That looks like a race", the question "Which race did you expect to find?" still follows, though the reader just said it.
-- `/tools/predictor`: the labels over the chart crowd each other around the typical time.
+- `/tools/predictor`: the labels over the chart crowd each other around the typical time; the badge "Pace Notes data" (117 × 17 px) and, on a 320 px screen, the chip "Includes unverified half results" (213 × 24) are too small to tap.
 - `/tools/pace-band` on a computer: the left column is empty under the controls.
 
 ## Waiting for the owner
