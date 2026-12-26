@@ -85,7 +85,7 @@ const ELSEWHERE = {
   'verify-browser-compat.cjs': '.github/workflows/site-validation.yml',
   'verify-seo.cjs': '.github/workflows/site-validation.yml',
   'verify-replay-e2e.cjs': '.github/workflows/site-validation.yml',
-  'verify-seo-live.cjs': '.github/workflows/autopilot-merge.yml',
+  'verify-seo-live.cjs': 'scripts/autopilot-smoke.cjs',
   'verify-half-source.cjs': '.github/workflows/half.yml',
 };
 const COMMAND_OF = { 'verify-analytics.cjs': 'verify:analytics', 'verify-browser-compat.cjs': 'verify:compat', 'verify-seo.cjs': 'verify:seo', 'verify-replay-e2e.cjs': 'verify:replay-e2e' };
