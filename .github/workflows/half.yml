@@ -120,9 +120,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with:
+      # Two minutes, then a second try: sometimes this download does not end (docs/OPERATIONS.md, The download of the code).
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &code_options
           persist-credentials: false
+      - if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *code_options
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -143,10 +153,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-        with:
+      # The history without file contents: what a change touches is read from it.
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &history_options
           persist-credentials: false
           fetch-depth: 0
+          filter: blob:none
+      - if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *history_options
       - name: Does this change touch the half pin, policy, builders, a module they import, the downloader or the recount?
         id: scope
         env:
@@ -156,7 +177,7 @@ jobs:
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only "$BASE" "$HEAD" | grep -Eq '^(analysis/half-[a-z0-9-]+\.json|analysis/release\.json|analysis/race-registry\.json|analysis/marathon-cohort/manifest\.json|analysis/build_half\.py|analysis/half_[a-z0-9_]+\.py|analysis/(build_fast_start|insights_data|insights_stats|insights_round|charts_common|cohort|race_registry|adapt_combined|adapt_master|build_identity|link_repairs|download_release)\.py|analysis/link-repairs-[0-9-]+\.parquet|analysis/download_half\.py|analysis/requirements\.txt|scripts/verify-half-source\.cjs|scripts/half/[a-z0-9_-]+\.cjs|\.github/workflows/half\.yml)$'; then
+          if git diff --no-renames --name-only "$BASE" "$HEAD" | grep -Eq '^(analysis/half-[a-z0-9-]+\.json|analysis/release\.json|analysis/race-registry\.json|analysis/marathon-cohort/manifest\.json|analysis/build_half\.py|analysis/half_[a-z0-9_]+\.py|analysis/(build_fast_start|insights_data|insights_stats|insights_round|charts_common|cohort|race_registry|adapt_combined|adapt_master|build_identity|link_repairs|download_release)\.py|analysis/link-repairs-[0-9-]+\.parquet|analysis/download_half\.py|analysis/requirements\.txt|scripts/verify-half-source\.cjs|scripts/half/[a-z0-9_-]+\.cjs|\.github/workflows/half\.yml)$'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "skipped: this change touches no half pin, policy, builder, imported module, downloader or recount file"

@@ -2,7 +2,7 @@
 'use strict';
 // Runner lookup v2: the complete verifier of a build, from its files alone (docs/RUNNERS_AND_REPORT.md).
 //
-//   node scripts/verify-lookup.cjs [--data-root DIR] [--cohort FILE] [--race-notes FILE] [--pipeline DIR] [--never-shown FILE] [--allow-provisional] [--fixture] [--self-test] [--quiet]
+//   node scripts/verify-lookup.cjs [--data-root DIR] [--cohort FILE] [--race-notes FILE] [--pipeline DIR] [--never-shown FILE] [--allow-provisional] [--fixture] [--self-test] [--quiet] [--threads N]
 //
 // DIR holds the `runners` folder (default public/data). It reads every file once and collects every failure, so one
 // run shows them all. What it proves:
@@ -47,6 +47,12 @@
 // --never-shown FILE takes the keys of the rows that must not appear (rows left out, rows of editions set aside,
 // unnamed, placeholder names), written by that audit from the release, and checks that none is in a shard and that
 // their counts are the manifest's.
+// --threads N reads the shards and the leaves on N threads (default: one per processor, at most 8; 1 with --fixture).
+// The work is the same on any number of threads: the shards and the leaves are cut into ranges, each range goes through
+// the same loop as on one thread, and what the ranges found (accumulators, counts, names in order, failures) is added up
+// before the comparisons, which are made once. A range of leaves first reads the leaf before it, to know which posting
+// its first row follows, and that must be exactly where the range before it ended. --self-test holds both ways of
+// reading to the same result, on the build it is given and on every damaged copy of it.
 // Measured 2026-11-14 on the development build of pace-notes-marathon-half-20261113-1113: see the contract.
 
 const fs = require('node:fs');
@@ -54,6 +60,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const os = require('node:os');
+const { threadsFor, share, serve, isMainThread, workerData } = require('./lib/threads.cjs');
 const L = require('./lib/lookup.cjs');
 // The timing classes are the site's one module, lib/tiers.ts (plan decision D16): the builder holds a copy of its table
 // (analysis/lookup-timing.json) and every entry of that copy, and of each build's own table, is held to the module here.
@@ -65,6 +72,8 @@ const T = require('../lib/tiers.ts');
 
 const repo = path.resolve(__dirname, '..');
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+// One call for one short text (Node 20.12 and later); a Hash object for each costs about twice as much, forty million times.
+const digestOf = crypto.hash ? text => crypto.hash('sha256', text, 'buffer') : text => crypto.createHash('sha256').update(text).digest();
 const HEX64 = /^[a-f0-9]{64}$/;
 const PRODUCTION_RULES = { target_rows: 6000, max_rows: 8000, min_rows: 2000, heavy_over: 6000, order: 'code point' };
 const LIMITS = { leafBytes: 150000, shardBytes: 150000, leafProfiles: 1500, totalBytes: 850e6, autoShare: 0.999 };
@@ -83,6 +92,16 @@ class Collector {
     this.byCheck.set(check, entry);
   }
   check(ok, check, message) { if (!ok) this.fail(check, typeof message === 'function' ? message() : message); return ok; }
+  clear() { this.byCheck.clear(); this.total = 0; }
+  /** Adds the failures of a later range of the same pass. */
+  take(list) {
+    for (const [check, entry] of list) {
+      const mine = this.byCheck.get(check) || { count: 0, examples: [] };
+      mine.count += entry.count; this.total += entry.count;
+      mine.examples = mine.examples.concat(entry.examples).slice(0, 4);
+      this.byCheck.set(check, mine);
+    }
+  }
   lines() {
     const out = [];
     for (const [check, entry] of this.byCheck) {
@@ -97,7 +116,7 @@ class Collector {
 class Accumulators {
   constructor(size) { this.count = new Uint32Array(size); this.sum = new Uint32Array(size * 8); this.xor = new Uint32Array(size * 8); }
   add(slot, text) {
-    const digest = crypto.createHash('sha256').update(text).digest();
+    const digest = digestOf(text);
     const base = slot * 8;
     for (let lane = 0; lane < 8; lane++) {
       const value = digest.readUInt32LE(lane * 4);
@@ -114,6 +133,11 @@ class Accumulators {
       this.sum[from * 8 + lane] = 0; this.xor[from * 8 + lane] = 0;
     }
     this.count[to] += this.count[from]; this.count[from] = 0;
+  }
+  /** Adds another set, slot by slot (a sum and an exclusive-or do not depend on the order of the rows). */
+  addAll(other) {
+    for (let at = 0; at < this.sum.length; at++) { this.sum[at] = (this.sum[at] + other.sum[at]) >>> 0; this.xor[at] ^= other.xor[at]; }
+    for (let slot = 0; slot < this.count.length; slot++) this.count[slot] += other.count[slot];
   }
   same(other, slot) {
     if (this.count[slot] !== other.count[slot]) return false;
@@ -134,6 +158,15 @@ function meet(range, year, edition) {
 const keyCompare = (w1, o1, w2, o2) => cmp(w1, w2) || cmp(o1, o2);
 const sortedKeys = object => Object.fromEntries(Object.keys(object).sort().map(key => [key, object[key]]));
 const bitCount = mask => { let n = 0; for (let rest = mask; rest; rest >>>= 1) n += rest & 1; return n; };
+/** Adds an object of counts (and the objects inside it) to another. */
+const addCounts = (into, from) => { for (const [key, value] of Object.entries(from)) if (typeof value === 'number') into[key] = (into[key] || 0) + value; else addCounts(into[key] || (into[key] = {}), value); };
+/** Stands in for a digest while a range is read: keeps the text, so that the digest is made over every range in order. */
+class Kept {
+  constructor() { this.pieces = []; this.open = []; this.size = 0; }
+  update(text) { this.open.push(text); this.size += text.length; if (this.size > 1 << 20) this.close(); }
+  close() { this.pieces.push(Buffer.from(this.open.join(''), 'utf8')); this.open = []; this.size = 0; }
+  bytes() { this.close(); return Buffer.concat(this.pieces); }
+}
 
 /** The shortest beginning of `after` that still sorts after `before` (whole code points). */
 function separator(before, after) {
@@ -154,8 +187,11 @@ function postingKeys(words, heavy) {
   return keys;
 }
 
+// options.part = { pass: 'profiles' | 'leaves', from, to } reads one range of a pass and returns what it found, and
+// { pass: 'bodies' } returns the digests of every body in order; options.parts holds all of these and stands in for the
+// two loops, so that everything after them is the same code on one thread and on several (verifyInParts below).
 function verify(dataRoot, options = {}) {
-  const started = Date.now();
+  const started = options.started || Date.now(), part = options.part || null, parts = options.parts || null;
   const c = new Collector();
   const log = options.quiet ? () => {} : text => console.log(text);
   const root = path.join(dataRoot, 'runners');
@@ -272,12 +308,17 @@ function verify(dataRoot, options = {}) {
   if (!options.fixture) for (const entry of JSON.parse(fs.readFileSync(path.join(repo, 'analysis/lookup-placeholders.json'), 'utf8')).names) placeholderKeys.add(L.searchWords(entry.name).join(' '));
 
   // ---- 1. the chain: editions, directory pages, no stray file
-  const gunzipJson = (relative, bytes, expectBytes, expectSha, hash) => {
+  const gunzip = (relative, bytes, expectBytes, expectSha, hash) => {
     if (!bytes) { c.fail('chain', `${relative} is missing`); return null; }
     if (bytes.length !== expectBytes || sha256(bytes) !== expectSha) { c.fail('chain', `${relative} differs from the size or SHA-256 its parent lists`); return null; }
     let body;
     try { body = zlib.gunzipSync(bytes); } catch (error) { c.fail('chain', `${relative} is not gzip: ${error.message}`); return null; }
     if (hash) hash.update(body);
+    return body;
+  };
+  const gunzipJson = (relative, bytes, expectBytes, expectSha, hash) => {
+    const body = gunzip(relative, bytes, expectBytes, expectSha, hash);
+    if (!body) return null;
     const text = body.toString('utf8');
     if (text.includes(tag)) c.fail('privacy', `${relative} repeats the release tag`);
     if (/p[0-9]{2}_[0-9a-f]{16}/.test(text)) c.fail('privacy', `${relative} holds something shaped like a person id`);
@@ -433,12 +474,28 @@ function verify(dataRoot, options = {}) {
   for (const [word] of heaviest) { addQuery([word], 1, 'a heavy word alone'); addQuery([word], 2, 'a heavy word alone, as a beginning'); addQuery([head(word, 3)], 2, 'three letters of a heavy word'); }
   for (let i = 1; i < Lc; i++) if (keyC[i] === 1) { addQuery([keyW[i], keyO[i]].filter(Boolean), 1, 'a group cut across leaves'); addQuery([keyW[i], keyO[i]].filter(Boolean), 2, 'a group cut across leaves, as beginnings'); }
   for (const [word] of manifest.index.heavy) if (Array.from(word).length < 3) { addQuery([word], 1, 'a short heavy word alone'); if (queries.length > 400) break; }
-  const exactFirst = new Map(), prefixFirst = [];
+  // A query is only tried on a name that has a word it can start with: its first token whole, or that token's first character.
+  const exactFirst = new Map(), prefixFirst = new Map();
   for (const query of queries) {
     query.exact = query.tokens.map(token => L.tokenIsExact(token, query.stage));
     query.alone = query.stage === 1 && query.tokens.length === 1 && heavy.has(query.tokens[0]);
-    if (query.exact[0]) { if (!exactFirst.has(query.tokens[0])) exactFirst.set(query.tokens[0], []); exactFirst.get(query.tokens[0]).push(query); } else prefixFirst.push(query);
+    if (query.exact[0]) { if (!exactFirst.has(query.tokens[0])) exactFirst.set(query.tokens[0], []); exactFirst.get(query.tokens[0]).push(query); } else {
+      const head = query.tokens[0][0];
+      if (!prefixFirst.has(head)) prefixFirst.set(head, []);
+      prefixFirst.get(head).push(query);
+    }
   }
+
+  // ---- what this call reads: both passes whole, or the ranges of one part
+  if (part && part.pass === 'bodies') {
+    const profiles = crypto.createHash('sha256'), index = crypto.createHash('sha256');
+    shardEntries.forEach((entry, number) => gunzip(L.shardPath(number), readFile(L.shardPath(number)), entry[2], entry[3], profiles));
+    leafEntries.forEach((entry, number) => gunzip(L.leafPath(number), readFile(L.leafPath(number)), entry[4], entry[5], index));
+    return { part, profiles: profiles.digest('hex'), index: index.digest('hex') };
+  }
+  const shardRange = part ? (part.pass === 'profiles' ? [part.from, part.to] : [0, 0]) : parts ? [0, 0] : [0, L.PROFILE_SHARDS];
+  const leafRange = part ? (part.pass === 'leaves' ? [Math.max(0, part.from - 1), part.to] : [0, 0]) : parts ? [0, 0] : [0, Lc];
+  const rowsHere = shardEntries.slice(shardRange[0], shardRange[1]).reduce((sum, entry) => sum + entry[1], 0);
 
   // ---- the cohort this build names: its manifest now, its records after the profile pass
   let cohort = null, held = null;
@@ -452,23 +509,24 @@ function verify(dataRoot, options = {}) {
   } else if (!manifest.provisional.includes('cohort')) c.fail('cohort', 'the manifest names no cohort and does not say so in `provisional`');
   if (cohort && !options.fixture) {
     // every marathon result of an edition the cohort holds, kept in typed arrays for the record-by-record comparison
-    const size = cohort.manifest.editions.reduce((sum, entry) => sum + entry.raw, 0);
+    const size = part ? rowsHere : cohort.manifest.editions.reduce((sum, entry) => sum + entry.raw, 0);
     held = { n: 0, size, maxId: 0, id: new Float64Array(size), edition: new Uint16Array(size), status: new Uint8Array(size), sex: new Uint8Array(size), age: new Int16Array(size),
       confirmed: new Uint8Array(size), profile: new Float64Array(size), times: new Int32Array(size * 9).fill(-1) };
   }
 
   // ---- 3 to 5. the profile pass
   const expected = new Accumulators(Lc), actual = new Accumulators(Lc);
-  const resultKeys = new Float64Array(Math.max(1, manifest.counts.results | 0));
+  const resultKeys = new Float64Array(Math.max(1, part ? rowsHere : manifest.counts.results | 0));
   const perEdition = new Uint32Array(E), minId = new Float64Array(E).fill(Infinity), statusSeen = new Uint8Array(E);
-  const profilesHash = crypto.createHash('sha256'), namesHash = crypto.createHash('sha256');
+  const profilesHash = part ? null : crypto.createHash('sha256'), namesHash = part ? new Kept() : crypto.createHash('sha256');
   const wordCount = new Map();
   const count = { results: 0, profiles: 0, names: 0, searchNames: 0, oneRaceRows: 0, postings: 0, marathon: 0, half: 0, noFinish: { marathon: 0, half: 0 },
     tier: { marathon: {}, half: {} }, link: { marathon: {}, half: {} }, screen: { marathon: {}, half: {} }, status: {}, noComparison: {}, kinds: { one_result: 0, confirmed_only: 0, confirmed_and_possible: 0, possible_only: 0 } };
   const bump = (object, key) => { object[key] = (object[key] || 0) + 1; };
   const plans = { checked: 0, notFound: 0, overAuto: 0, overCap: 0, max: 0, leaves: {}, bytes: [] };
   let shardBytes = 0, largestShard = 0;
-  for (let number = 0; number < L.PROFILE_SHARDS; number++) {
+  if (part) c.clear();                              // what is wrong before the passes is reported once, by the call that adds the parts up
+  for (let number = shardRange[0]; number < shardRange[1]; number++) {
     const entry = shardEntries[number], relative = L.shardPath(number);
     const bytes = readFile(relative);
     const file = gunzipJson(relative, bytes, entry[2], entry[3], profilesHash);
@@ -628,7 +686,7 @@ function verify(dataRoot, options = {}) {
         if (plan.bytes > L.SEARCH_HARD_CAP) plans.overCap++;
         if (plan.bytes > plans.max) { plans.max = plan.bytes; plans.maxLeaves = plan.leaves.length; }
         bump(plans.leaves, plan.leaves.length);
-        if (plans.checked % 41 === 0) plans.bytes.push(plan.bytes);
+        if (part || plans.checked % 41 === 0) plans.bytes.push(plan.bytes);     // a sample of the sizes; a range keeps them all, so that the sample is the same
         const partner = !heavy.has(plan.primary) ? '' : plan.alone !== null ? '' : plan.partner !== null ? plan.partner : (words.find(word => word !== plan.primary) || '');
         let needed = leafOf(plan.primary, partner), found = words.includes(plan.primary) && (plan.alone === null || words.length === 1);
         for (; found; needed--) {
@@ -642,12 +700,123 @@ function verify(dataRoot, options = {}) {
           const list = exactFirst.get(word);
           if (list) for (const query of list) if ((!query.alone || words.length === 1) && L.rowMatches(words, query.tokens, query.stage)) query.truth.add(pointer);
         }
-        for (const query of prefixFirst) if (L.rowMatches(words, query.tokens, query.stage)) query.truth.add(pointer);
+        for (const head of new Set(words.map(word => word[0]))) for (const query of prefixFirst.get(head) || []) if (L.rowMatches(words, query.tokens, query.stage)) query.truth.add(pointer);
       }
       nameAt += u;
     }
   }
-  c.check(profilesHash.digest('hex') === manifest.content.profiles_raw_sha256, 'content', 'profiles_raw_sha256 differs from the shards');
+  if (part && part.pass === 'profiles') {
+    const words = Array.from(wordCount.keys()), kept = held ? Math.min(held.n, held.size) : 0;
+    return { part, failures: Array.from(c.byCheck), expected: { count: expected.count, sum: expected.sum, xor: expected.xor }, keys: resultKeys.slice(0, Math.min(count.results, resultKeys.length)),
+      perEdition, minId, statusSeen, names: namesHash.bytes(), words: words.join('\n'), wordCounts: Uint32Array.from(words, word => wordCount.get(word)), count,
+      plans: { ...plans, bytes: Uint32Array.from(plans.bytes) }, truth: queries.map(query => Array.from(query.truth)), shardBytes, largestShard,
+      held: held && Object.fromEntries(Object.entries(held).map(([key, value]) => [key, typeof value === 'number' ? value : value.slice(0, key === 'times' ? kept * 9 : kept)])) };
+  }
+  let keyed = 0, filled = 0, sized = 0;
+  for (const found of parts ? parts.profiles : []) {
+    c.take(found.failures);
+    expected.addAll(found.expected);
+    const room = Math.min(found.keys.length, resultKeys.length - keyed);
+    resultKeys.set(found.keys.subarray(0, room), keyed); keyed += room;
+    for (let e = 0; e < E; e++) { perEdition[e] += found.perEdition[e]; minId[e] = Math.min(minId[e], found.minId[e]); statusSeen[e] |= found.statusSeen[e]; }
+    namesHash.update(found.names);
+    if (found.wordCounts.length) found.words.split('\n').forEach((word, i) => wordCount.set(word, (wordCount.get(word) || 0) + found.wordCounts[i]));
+    addCounts(count, found.count);
+    for (const key of ['checked', 'notFound', 'overAuto', 'overCap']) plans[key] += found.plans[key];
+    plans.max = Math.max(plans.max, found.plans.max);
+    addCounts(plans.leaves, found.plans.leaves);
+    for (const bytes of found.plans.bytes) if (++sized % 41 === 0) plans.bytes.push(bytes);
+    found.truth.forEach((pointers, i) => { for (const pointer of pointers) queries[i].truth.add(pointer); });
+    if (held) {
+      const kept = Math.min(found.held.id.length, held.size - filled);
+      for (const key of ['id', 'edition', 'status', 'sex', 'age', 'confirmed', 'profile']) held[key].set(found.held[key].subarray(0, kept), filled);
+      held.times.set(found.held.times.subarray(0, kept * 9), filled * 9);
+      filled += kept; held.n += found.held.n; held.maxId = Math.max(held.maxId, found.held.maxId);
+    }
+    shardBytes += found.shardBytes; largestShard = Math.max(largestShard, found.largestShard);
+  }
+  log(`Read ${count.results.toLocaleString('en-US')} results in ${count.profiles.toLocaleString('en-US')} profiles (${count.searchNames.toLocaleString('en-US')} search names, ${wordCount.size.toLocaleString('en-US')} words); reading ${Lc.toLocaleString('en-US')} index leaves.`);
+
+  // ---- 5 and 6. the leaf pass
+  const indexHash = part ? null : crypto.createHash('sha256');
+  const shardProfiles = shardEntries.map(entry => entry[0]);
+  let indexBytes = 0, largestLeaf = 0, fewestRows = Infinity, mostRows = 0, fewestProfiles = Infinity, leafRows = 0;
+  let lastW = null, lastO = null, lastName = null, lastB = -1, lastP = -1;
+  const leafCache = new Map();
+  // A range starts one leaf early: that leaf is read from the directory's own key, only to know where its last row stands.
+  // What it finds is dropped, since the range before it counts it.
+  let began = null;
+  if (leafRange[0] > 0 || (part && part.from === 1)) { lastW = keyW[leafRange[0]]; lastO = keyO[leafRange[0]]; lastName = ''; }
+  for (let number = leafRange[0]; number < leafRange[1]; number++) {
+    if (part && part.from > 0 && number === part.from) {
+      began = [lastW, lastO, lastName, lastB, lastP];
+      c.clear(); actual.count.fill(0); actual.sum.fill(0); actual.xor.fill(0);
+      indexBytes = 0; largestLeaf = 0; fewestRows = Infinity; mostRows = 0; fewestProfiles = Infinity; leafRows = 0;
+    }
+    const entry = leafEntries[number], relative = L.leafPath(number);
+    const bytes = readFile(relative);
+    const file = gunzipJson(relative, bytes, entry[4], entry[5], indexHash);
+    if (!file) { lastW = null; continue; }
+    indexBytes += bytes.length; largestLeaf = Math.max(largestLeaf, bytes.length);
+    c.check(bytes.length <= LIMITS.leafBytes, 'limits', `${relative} is ${bytes.length} bytes, over ${LIMITS.leafBytes}`);
+    const d = file.data;
+    const N = Array.isArray(d.n) ? d.n.length : -1;
+    if (!c.check(d.v === L.SCHEMA_VERSION && N > 0 && ['b', 'o', 'e', 'y', 's', 'm', 'h', 'q', 'p', 'f', 'l'].every(key => Array.isArray(d[key]) && d[key].length === N), 'shape', `${relative}: columns are missing or of different lengths`)) { lastW = null; continue; }
+    c.check(N === entry[3], 'chain', `${relative}: its page lists ${entry[3]} rows, it holds ${N}`);
+    leafRows += N; fewestRows = Math.min(fewestRows, N); mostRows = Math.max(mostRows, N);
+    if (Lc > 1) c.check(N >= rules.min_rows && N < rules.max_rows + rules.min_rows, 'limits', `${relative} holds ${N} rows, outside ${rules.min_rows} to ${rules.max_rows + rules.min_rows - 1}`);
+    const people = new Set();
+    let firstW = null, firstO = null;
+    for (let at = 0; at < N; at++) {
+      const name = d.n[at], b = d.b[at], o = d.o[at], e = d.e[at], y = d.y[at], s = d.s[at], m = d.m[at], h = d.h[at], q = d.q[at], p = d.p[at], f = d.f[at], l = d.l[at];
+      const where = `${relative} row ${at}`;
+      const ok = typeof name === 'string' && name.length > 0 && Number.isSafeInteger(b) && b >= 0 && b < L.PROFILE_SHARDS && Number.isSafeInteger(o) && o >= 0 && o < shardProfiles[b] &&
+        Number.isSafeInteger(e) && e >= -1 && e < E && [f, l].every(value => Number.isSafeInteger(value) && value >= -1 && value < E) && [y, s, m, h, q].every(value => Number.isSafeInteger(value) && value >= 0) && (p === 0 || p === 1);
+      if (!c.check(ok, 'index', `${where}: a value is out of range`)) continue;
+      if (e >= 0) c.check(y === 0 && s === 0 && m === 0 && h === 0 && q === 0 && f === -1 && l === -1, 'index', `${where}: a row of one result carries a summary`);
+      else if (c.check(f >= 0 && l >= 0, 'index', `${where}: a row of several results names no first or latest race`)) c.check(editions[f].year === y && editions[l].year === y + s, 'index', `${where}: its first and latest race are not of its first and last year`);
+      if (e < 0) c.check(y >= 1900 && y + s <= 2100 && (p === 1 ? m === 0 && h === 0 && q >= 2 : m + h + q >= 2), 'index', `${where}: a summary that describes fewer than two results`);
+      people.add(b * 4194304 + o);
+      // which of the name's postings this row is: the smallest that sorts after the row before it
+      const words = L.searchWords(name);
+      let word = null, partner = null;
+      for (const [w, other] of postingKeys(words, heavy)) {
+        if (lastW !== null) {
+          const side = keyCompare(w, other, lastW, lastO) || cmp(name, lastName) || (b - lastB) || (o - lastP);
+          if (side <= 0) continue;
+        }
+        if (word === null || keyCompare(w, other, word, partner) < 0) { word = w; partner = other; }
+      }
+      if (word === null) { c.fail('index', `${where}: the row is out of order, or its name has no posting here`); continue; }
+      const target = leafOf(word, partner);
+      if (!(target === number || (runStart[target] === runStart[number]))) c.fail('index', `${where}: the row belongs to leaf ${target} by the directory`);
+      actual.add(number, postingText(word, partner, name, b, o, e, y, s, m, h, q, p, f, l));
+      if (firstW === null) { firstW = word; firstO = partner; }
+      lastW = word; lastO = partner; lastName = name; lastB = b; lastP = o;
+    }
+    fewestProfiles = Math.min(fewestProfiles, people.size);
+    if (!options.fixture) c.check(people.size >= LIMITS.leafProfiles, 'limits', `${relative} holds rows of ${people.size} profiles, under ${LIMITS.leafProfiles}`);
+    // the directory key, recomputed from the rows on each side of the cut
+    if (firstW !== null && number > 0 && leafEntries[number].previousLast) {
+      const [beforeW, beforeO] = leafEntries[number].previousLast;
+      const key = firstW !== beforeW ? [separator(beforeW, firstW), '', 0] : firstO !== beforeO ? [firstW, separator(beforeO, firstO), 0] : [firstW, firstO, 1];
+      c.check(key[0] === entry[0] && key[1] === entry[1] && key[2] === entry[2], 'directory', `${relative}: its key is ${JSON.stringify(entry.slice(0, 3))}, the rows give ${JSON.stringify(key)}`);
+      if (firstW === beforeW) c.check(heavy.has(firstW), 'directory', `${relative}: a light word is cut across two leaves`);
+    }
+    if (number + 1 < Lc && lastW !== null) Object.defineProperty(leafEntries[number + 1], 'previousLast', { value: [lastW, lastO], enumerable: false, configurable: true });
+  }
+  if (part) return { part, failures: Array.from(c.byCheck), actual: { count: actual.count, sum: actual.sum, xor: actual.xor }, indexBytes, largestLeaf, fewestRows, mostRows, fewestProfiles, leafRows, began, ended: [lastW, lastO, lastName, lastB, lastP] };
+  (parts ? parts.leaves : []).forEach((found, i) => {
+    c.take(found.failures);
+    actual.addAll(found.actual);
+    indexBytes += found.indexBytes; leafRows += found.leafRows;
+    largestLeaf = Math.max(largestLeaf, found.largestLeaf); mostRows = Math.max(mostRows, found.mostRows);
+    fewestRows = Math.min(fewestRows, found.fewestRows); fewestProfiles = Math.min(fewestProfiles, found.fewestProfiles);
+    if (i) c.check(JSON.stringify(found.began) === JSON.stringify(parts.leaves[i - 1].ended), 'index', `leaf ${found.part.from}: read on its own, it does not start where the leaf before it ends`);
+  });
+
+  // ---- what the profile pass found
+  c.check((parts ? parts.bodies.profiles : profilesHash.digest('hex')) === manifest.content.profiles_raw_sha256, 'content', 'profiles_raw_sha256 differs from the shards');
   c.check(namesHash.digest('hex') === manifest.content.names_normalized_sha256, 'parity', 'the JavaScript normalisation of the recorded names differs from the builder’s (names_normalized_sha256)');
   // every result once
   const keys = resultKeys.subarray(0, Math.min(count.results, resultKeys.length)).sort();
@@ -742,68 +911,9 @@ function verify(dataRoot, options = {}) {
   equal('heavy words', heavyFound, manifest.index.heavy);
   equal('heavy word count', heavyFound.length, counts.heavy_words);
   facts.results = count.results; facts.profiles = count.profiles; facts.searchNames = count.searchNames; facts.oneRaceRows = count.oneRaceRows; facts.words = wordCount.size;
-  log(`Read ${count.results.toLocaleString('en-US')} results in ${count.profiles.toLocaleString('en-US')} profiles (${count.searchNames.toLocaleString('en-US')} search names, ${wordCount.size.toLocaleString('en-US')} words); reading ${Lc.toLocaleString('en-US')} index leaves.`);
 
-  // ---- 5 and 6. the leaf pass
-  const indexHash = crypto.createHash('sha256');
-  const shardProfiles = shardEntries.map(entry => entry[0]);
-  let indexBytes = 0, largestLeaf = 0, fewestRows = Infinity, mostRows = 0, fewestProfiles = Infinity, leafRows = 0;
-  let lastW = null, lastO = null, lastName = null, lastB = -1, lastP = -1;
-  const leafCache = new Map();
-  for (let number = 0; number < Lc; number++) {
-    const entry = leafEntries[number], relative = L.leafPath(number);
-    const bytes = readFile(relative);
-    const file = gunzipJson(relative, bytes, entry[4], entry[5], indexHash);
-    if (!file) { lastW = null; continue; }
-    indexBytes += bytes.length; largestLeaf = Math.max(largestLeaf, bytes.length);
-    c.check(bytes.length <= LIMITS.leafBytes, 'limits', `${relative} is ${bytes.length} bytes, over ${LIMITS.leafBytes}`);
-    const d = file.data;
-    const N = Array.isArray(d.n) ? d.n.length : -1;
-    if (!c.check(d.v === L.SCHEMA_VERSION && N > 0 && ['b', 'o', 'e', 'y', 's', 'm', 'h', 'q', 'p', 'f', 'l'].every(key => Array.isArray(d[key]) && d[key].length === N), 'shape', `${relative}: columns are missing or of different lengths`)) { lastW = null; continue; }
-    c.check(N === entry[3], 'chain', `${relative}: its page lists ${entry[3]} rows, it holds ${N}`);
-    leafRows += N; fewestRows = Math.min(fewestRows, N); mostRows = Math.max(mostRows, N);
-    if (Lc > 1) c.check(N >= rules.min_rows && N < rules.max_rows + rules.min_rows, 'limits', `${relative} holds ${N} rows, outside ${rules.min_rows} to ${rules.max_rows + rules.min_rows - 1}`);
-    const people = new Set();
-    let firstW = null, firstO = null;
-    for (let at = 0; at < N; at++) {
-      const name = d.n[at], b = d.b[at], o = d.o[at], e = d.e[at], y = d.y[at], s = d.s[at], m = d.m[at], h = d.h[at], q = d.q[at], p = d.p[at], f = d.f[at], l = d.l[at];
-      const where = `${relative} row ${at}`;
-      const ok = typeof name === 'string' && name.length > 0 && Number.isSafeInteger(b) && b >= 0 && b < L.PROFILE_SHARDS && Number.isSafeInteger(o) && o >= 0 && o < shardProfiles[b] &&
-        Number.isSafeInteger(e) && e >= -1 && e < E && [f, l].every(value => Number.isSafeInteger(value) && value >= -1 && value < E) && [y, s, m, h, q].every(value => Number.isSafeInteger(value) && value >= 0) && (p === 0 || p === 1);
-      if (!c.check(ok, 'index', `${where}: a value is out of range`)) continue;
-      if (e >= 0) c.check(y === 0 && s === 0 && m === 0 && h === 0 && q === 0 && f === -1 && l === -1, 'index', `${where}: a row of one result carries a summary`);
-      else if (c.check(f >= 0 && l >= 0, 'index', `${where}: a row of several results names no first or latest race`)) c.check(editions[f].year === y && editions[l].year === y + s, 'index', `${where}: its first and latest race are not of its first and last year`);
-      if (e < 0) c.check(y >= 1900 && y + s <= 2100 && (p === 1 ? m === 0 && h === 0 && q >= 2 : m + h + q >= 2), 'index', `${where}: a summary that describes fewer than two results`);
-      people.add(b * 4194304 + o);
-      // which of the name's postings this row is: the smallest that sorts after the row before it
-      const words = L.searchWords(name);
-      let word = null, partner = null;
-      for (const [w, other] of postingKeys(words, heavy)) {
-        if (lastW !== null) {
-          const side = keyCompare(w, other, lastW, lastO) || cmp(name, lastName) || (b - lastB) || (o - lastP);
-          if (side <= 0) continue;
-        }
-        if (word === null || keyCompare(w, other, word, partner) < 0) { word = w; partner = other; }
-      }
-      if (word === null) { c.fail('index', `${where}: the row is out of order, or its name has no posting here`); continue; }
-      const target = leafOf(word, partner);
-      if (!(target === number || (runStart[target] === runStart[number]))) c.fail('index', `${where}: the row belongs to leaf ${target} by the directory`);
-      actual.add(number, postingText(word, partner, name, b, o, e, y, s, m, h, q, p, f, l));
-      if (firstW === null) { firstW = word; firstO = partner; }
-      lastW = word; lastO = partner; lastName = name; lastB = b; lastP = o;
-    }
-    fewestProfiles = Math.min(fewestProfiles, people.size);
-    if (!options.fixture) c.check(people.size >= LIMITS.leafProfiles, 'limits', `${relative} holds rows of ${people.size} profiles, under ${LIMITS.leafProfiles}`);
-    // the directory key, recomputed from the rows on each side of the cut
-    if (firstW !== null && number > 0 && leafEntries[number].previousLast) {
-      const [beforeW, beforeO] = leafEntries[number].previousLast;
-      const key = firstW !== beforeW ? [separator(beforeW, firstW), '', 0] : firstO !== beforeO ? [firstW, separator(beforeO, firstO), 0] : [firstW, firstO, 1];
-      c.check(key[0] === entry[0] && key[1] === entry[1] && key[2] === entry[2], 'directory', `${relative}: its key is ${JSON.stringify(entry.slice(0, 3))}, the rows give ${JSON.stringify(key)}`);
-      if (firstW === beforeW) c.check(heavy.has(firstW), 'directory', `${relative}: a light word is cut across two leaves`);
-    }
-    if (number + 1 < Lc && lastW !== null) Object.defineProperty(leafEntries[number + 1], 'previousLast', { value: [lastW, lastO], enumerable: false, configurable: true });
-  }
-  c.check(indexHash.digest('hex') === manifest.content.index_raw_sha256, 'content', 'index_raw_sha256 differs from the leaves');
+  // ---- what the leaf pass found
+  c.check((parts ? parts.bodies.index : indexHash.digest('hex')) === manifest.content.index_raw_sha256, 'content', 'index_raw_sha256 differs from the leaves');
   equal('index rows in the leaves', leafRows, counts.index_rows);
   for (let i = Lc - 1; i > 0; i--) if (runStart[i] !== i) { expected.merge(runStart[i], i); actual.merge(runStart[i], i); }
   let differing = 0;
@@ -932,6 +1042,38 @@ function verify(dataRoot, options = {}) {
   return { failures: c, facts, manifest };
 }
 
+/** What the parts of one verification are: both passes cut into ranges, and the digests of the bodies. */
+function cutInParts(leaves, pieces) {
+  const cut = (pass, total) => Array.from({ length: pieces }, (_, i) => ({ pass, from: Math.floor(total * i / pieces), to: Math.floor(total * (i + 1) / pieces) })).filter(range => range.to > range.from);
+  return [...cut('profiles', L.PROFILE_SHARDS), ...cut('leaves', leaves)];
+}
+/** Adds the parts up. A part that could not be read (the chain or the manifest is broken) sends the whole build back to one thread, which reports why. */
+function addUp(dataRoot, options, started, bodies, found) {
+  if ([bodies, ...found].some(result => !result.part)) return verify(dataRoot, options);
+  const of = pass => found.filter(result => result.part.pass === pass).sort((a, b) => a.part.from - b.part.from);
+  return verify(dataRoot, { ...options, started, parts: { bodies, profiles: of('profiles'), leaves: of('leaves') } });
+}
+/** The same verification, both passes read in `pieces` ranges by this one thread (what --self-test compares). */
+function verifyInParts(dataRoot, options, pieces) {
+  const started = Date.now(), read = part => verify(dataRoot, { ...options, quiet: true, part });
+  let leaves;
+  try { leaves = JSON.parse(fs.readFileSync(path.join(dataRoot, 'runners/manifest.json'), 'utf8')).index.leaves; } catch { return verify(dataRoot, options); }
+  return addUp(dataRoot, options, started, read({ pass: 'bodies' }), cutInParts(leaves, pieces).map(read));
+}
+/** The same verification, the ranges read by `threads` threads while this one makes the digests of the bodies. */
+async function verifyOnThreads(dataRoot, options, threads) {
+  const started = Date.now();
+  let leaves = 0;
+  try { leaves = JSON.parse(fs.readFileSync(path.join(dataRoot, 'runners/manifest.json'), 'utf8')).index.leaves; } catch { /* one thread reports it */ }
+  if (!(threads > 1) || !Number.isSafeInteger(leaves) || leaves < threads) return verify(dataRoot, options);
+  const reading = share(__filename, { dataRoot, options: { ...options, quiet: true } }, cutInParts(leaves, threads), threads);
+  reading.catch(() => {});                                                  // a failure is thrown where it is awaited
+  // The threads start while this one is still free; then it reads every body once, in order, for the two digests.
+  await new Promise(resolve => setTimeout(resolve, 50));
+  const bodies = verify(dataRoot, { ...options, quiet: true, part: { pass: 'bodies' } });
+  return addUp(dataRoot, options, started, bodies, await reading);
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // The planner on small made-up directories (always run), and the mutations of --self-test
 // ---------------------------------------------------------------------------------------------------------------
@@ -1018,10 +1160,22 @@ function plannerCases() {
   return failures;
 }
 
-function selfTest(dataRoot, options) {
+async function selfTest(dataRoot, options) {
   const problems = [];
   const base = verify(dataRoot, { ...options, quiet: true });
   if (base.failures.total) return ['the build given to --self-test does not verify, so its mutations prove nothing'].concat(base.failures.lines());
+  // Read in ranges, a build gives the same facts and the same failures as read whole. The two checks that look at the row
+  // before (index, directory) may count another number of failures where a damaged row ends a range, never none.
+  const outcome = result => JSON.stringify([Array.from(result.failures.byCheck, ([check, entry]) => check === 'index' || check === 'directory' ? [check] : [check, entry]), { ...result.facts, seconds: 0 }]);
+  const inParts = (name, root, whole) => {
+    for (const pieces of [2, 5]) {
+      const split = outcome(verifyInParts(root, { ...options, quiet: true }, pieces));
+      if (split !== outcome(whole)) problems.push(`self-test "${name}": read in ${pieces} ranges it gives ${split.slice(0, 600)}, read whole ${outcome(whole).slice(0, 600)}`);
+    }
+  };
+  inParts('the build as it is', dataRoot, base);
+  const threaded = outcome(await verifyOnThreads(dataRoot, { ...options, quiet: true }, 3));
+  if (threaded !== outcome(base)) problems.push(`self-test: read on 3 threads the build gives ${threaded.slice(0, 600)}`);
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-lookup-'));
   const gzip = body => zlib.gzipSync(body, { level: 9 });
   const encode = value => Buffer.from(JSON.stringify(value) + '\n');
@@ -1097,6 +1251,7 @@ function selfTest(dataRoot, options) {
       const target = copy(name.replace(/[^a-z]+/g, '-'));
       try { mutate(target); } catch (error) { problems.push(`self-test "${name}": the mutation could not be made (${error.message})`); continue; }
       const result = verify(target, { ...options, quiet: true });
+      inParts(name, target, result);
       if (!result.failures.byCheck.has(check)) problems.push(`self-test "${name}": expected a failure of the ${check} check, got ${result.failures.total ? Array.from(result.failures.byCheck.keys()).join(', ') : 'none'}`);
       fs.rmSync(target, { recursive: true, force: true });
     }
@@ -1104,7 +1259,7 @@ function selfTest(dataRoot, options) {
   return problems;
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const options = { fixture: false, allowProvisional: false, quiet: false, cohort: null, raceNotes: null, pipeline: null, neverShown: null };
   let dataRoot = path.join(repo, 'public/data'), self = false;
@@ -1118,19 +1273,20 @@ function main() {
     else if (args[i] === '--allow-provisional') options.allowProvisional = true;
     else if (args[i] === '--self-test') self = true;
     else if (args[i] === '--quiet') options.quiet = true;
-    else { console.error('Usage: node scripts/verify-lookup.cjs [--data-root DIR] [--cohort FILE] [--race-notes FILE] [--pipeline DIR] [--never-shown FILE] [--allow-provisional] [--fixture] [--self-test] [--quiet]'); process.exit(2); }
+    else if (args[i] === '--threads' && args[i + 1]) i++;                    // read by threadsFor
+    else { console.error('Usage: node scripts/verify-lookup.cjs [--data-root DIR] [--cohort FILE] [--race-notes FILE] [--pipeline DIR] [--never-shown FILE] [--allow-provisional] [--fixture] [--self-test] [--quiet] [--threads N]'); process.exit(2); }
   }
   const planner = plannerCases();
   if (planner.length) { console.error(`verify-lookup: ${planner.length} planner case${planner.length === 1 ? '' : 's'} failed`); for (const line of planner.slice(0, 40)) console.error(`  ${line}`); process.exit(1); }
   if (!options.quiet) console.log('The planner reaches every matching name on the made-up directories, at every leaf size.');
   if (options.fixture) console.log('FIXTURE MODE: index rules and floors are read from the manifest, and the repository’s pin and reviewed files are not compared. This is not a verification of a published build.');
   if (self) {
-    const problems = selfTest(dataRoot, options);
+    const problems = await selfTest(dataRoot, options);
     if (problems.length) { console.error(`verify-lookup --self-test: ${problems.length} problem${problems.length === 1 ? '' : 's'}`); for (const line of problems) console.error(`  ${line}`); process.exit(1); }
     console.log('verify-lookup --self-test: every mutation (a changed byte, swapped leaves, a missing posting, a posting to another profile, a wrong directory key, a wrong count, a repeated result, a changed name, a stray file, a screen off its links, a changed timing class, a wrong latest race, a first race on a one-result row, a tag in a body) failed the check that should catch it.');
     return;
   }
-  const { failures, facts, manifest } = verify(dataRoot, options);
+  const { failures, facts, manifest } = await verifyOnThreads(dataRoot, options, options.fixture && !args.includes('--threads') ? 1 : threadsFor(args));
   if (failures.total) {
     console.error(`verify-lookup: ${failures.total} failure${failures.total === 1 ? '' : 's'} in ${failures.byCheck.size} check${failures.byCheck.size === 1 ? '' : 's'}`);
     for (const line of failures.lines()) console.error(`  ${line}`);
@@ -1146,5 +1302,6 @@ function main() {
     `${n(facts.queries.refusedOver1MB)} planned over 1 MB and were not read.${facts.neverShown === undefined ? '' : ` None of the ${n(facts.neverShown)} rows that must not appear is in a shard.`}${facts.cohort ? ` ${n(facts.cohort.compared)} marathon results equal the cohort’s records in ${n(facts.cohort.editions)} editions.` : ''} ${facts.seconds} s, peak memory ${n(Math.round(process.resourceUsage().maxRSS / 1024))} MB.`);
 }
 
-if (require.main === module) main();
+if (!isMainThread) serve(part => verify(workerData.dataRoot, { ...workerData.options, part }));
+else if (require.main === module) main().catch(error => { console.error(`verify-lookup: ${error.stack || error}`); process.exit(1); });
 module.exports = { verify, plannerCases, selfTest };

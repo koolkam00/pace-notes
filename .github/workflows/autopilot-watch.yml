@@ -1,0 +1,106 @@
+name: Autopilot watch
+
+# Once a day: does the live site work, did every workflow pass on main, is main what is live, are the workflows switched on,
+# and does the autopilot still run? What is wrong goes into one issue, which the next run takes up first and which closes by
+# itself when it is repaired (scripts/autopilot-status.cjs, docs/AUTOPILOT.md). A run also starts it by hand when it wants
+# every page of the live site opened.
+
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: autopilot-watch
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  # The browser has a machine of its own and a token that only reads.
+  open:
+    if: github.repository == 'koolkam00/pace-notes'
+    # Pinned on 2026-11-19: Playwright 1.56.1 cannot install Chromium's system packages on the ubuntu-26.04
+    # image that ubuntu-latest now resolves to ("Playwright does not support chromium on ubuntu26.04-x64").
+    # Return to ubuntu-latest when the Playwright version here supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+    steps:
+      # Two minutes, then a second try: sometimes this download does not end (docs/OPERATIONS.md, The download of the code).
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &site_options
+          ref: main
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            app
+            scripts
+      - if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *site_options
+      # When this step fails, every page is opened.
+      - name: Does every page have to be opened, or are the key pages enough?
+        id: how
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/autopilot-status.cjs pages
+      - uses: ./.github/actions/packages
+        with:
+          browser: 'true'
+      - uses: ./.github/actions/open-site
+        with:
+          name: site
+          url: https://splithappens.run
+          quick: ${{ steps.how.outputs.quick }}
+
+  look:
+    needs: open
+    if: ${{ !cancelled() && github.repository == 'koolkam00/pace-notes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &code_options
+          ref: main
+          sparse-checkout: |
+            autopilot
+            scripts
+      - if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *code_options
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+      - name: Say what is wrong, or that all is well
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/autopilot-status.cjs watch --site "$RUNNER_TEMP/site"

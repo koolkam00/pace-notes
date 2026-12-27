@@ -1,15 +1,19 @@
 name: Autopilot guard
 
-# Early feedback on what an autopilot pull request may change (scripts/autopilot-guard.cjs, docs/AUTOPILOT.md).
-# Branches that do not start with autopilot/ pass at once. This run uses the pull request's own copy of this file and
-# of the guard, so a pull request that edits them can make it pass: it is feedback, not a control. The authoritative
-# run is the Autopilot merge workflow's, which runs main's copy before it merges anything.
+# Early feedback on what an autopilot pull request may change (scripts/autopilot-guard.cjs, docs/AUTOPILOT.md), and the
+# event that starts the Autopilot merge workflow. It runs the pull request's own copy of the guard, so it is feedback, not
+# a control: the merge workflow runs main's copy before it merges anything.
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, unlabeled]
 
 permissions:
   contents: read
+
+concurrency:
+  group: autopilot-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   autopilot-guard:
@@ -17,14 +21,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # The guard reads git objects only, so only scripts/ is checked out and file contents are fetched when git
-      # needs them (the full tree is several hundred megabytes).
-      - uses: actions/checkout@v4
-        with:
+      # The guard reads git objects only: the history without file contents, and only scripts/ on disk.
+      # Two minutes, then a second try: sometimes this download does not end (docs/OPERATIONS.md, The download of the code).
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &code_options
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: scripts
           persist-credentials: false
+      - if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *code_options
       - uses: actions/setup-node@v4
         with:
           node-version: '20'

@@ -71,7 +71,7 @@ Each entry is a single line; the example below is one line too (scroll sideways)
 
 ## Autopilot: the schedule rows of "What runs when" and the timer note (`docs/AUTOPILOT.md`, lines 13–14 and 18)
 
-| **Pace Notes autopilot** (Claude session) | Mondays and Thursdays at 7:56 a.m. US Eastern | A scheduled task in Claude. It reads PostHog, writes a run note on the "Autopilot log" issue, and opens at most one pull request. It is told never to merge; see [What the machinery cannot stop](../AUTOPILOT.md#what-the-machinery-cannot-stop). |
+| **Pace Notes autopilot** (Claude session) | Mondays and Thursdays at 7:56 a.m. US Eastern | A scheduled task in Claude. It reads PostHog, writes a run note on the "Autopilot log" issue, and opens at most one pull request. It is told never to merge; see [What the machinery cannot stop](autopilot-2026-12-26.md#what-the-machinery-cannot-stop). |
 | **Autopilot merge** workflow | Every 15 minutes, whenever "Website data validation" finishes, and when an autopilot pull request is labelled, unlabelled, marked ready, reopened or gets new commits | `.github/workflows/autopilot-merge.yml`, always from `main` |
 
 GitHub can start scheduled workflows a few minutes late, and turns them off after 60 days without any activity in the repository.
@@ -101,7 +101,7 @@ Checked on October 30, 2026. A scheduled run can only work when all of these hol
 1. **The scheduled task exists and is enabled.** "Pace Notes autopilot" is a scheduled task in Claude, created on October 15, 2026, with the schedule `CRON_TZ=America/New_York 56 7 * * 1,4` (Mondays and Thursdays at 7:56 a.m. US Eastern). Its prompt has the session attach the repository, read `AGENTS.md`, the constitution and the skill, follow the skill from step 0 to step 7, never merge, and post on the log issue even when the run is skipped, blocked or failed.
 2. **The session can attach the repository with push access.** It needs the `add_repo` (owner `koolkam00`, repo `pace-notes`, access `push`) and `register_repo_root` tools, and the repository must be in the task's authorized set. Without them the git proxy refuses the repository (403) and nothing can be pushed.
 3. **The connectors are attached to the task.** It needs the GitHub tools (issues, labels, pull requests) and PostHog (project 614669). On October 30, 2026 the task stored no connectors.
-4. **The labels exist.** On October 30, 2026 only `autopilot-log` and `autopilot:paused` did. The session must add `autopilot` to its pull request, and the gates read `autopilot:needs-owner` and `do-not-merge`, so create those three (and `autopilot-incident`) as in [optional hardening](../AUTOPILOT.md#optional-hardening-owner-steps). The open "Autopilot log" issue is #59, labelled `autopilot-log`.
+4. **The labels exist.** On October 30, 2026 only `autopilot-log` and `autopilot:paused` did. The session must add `autopilot` to its pull request, and the gates read `autopilot:needs-owner` and `do-not-merge`, so create those three (and `autopilot-incident`) as in [optional hardening](autopilot-2026-12-26.md#optional-hardening-owner-steps). The open "Autopilot log" issue is #59, labelled `autopilot-log`.
 5. **A browser for the smoke test.** The skill's step 0 uses Playwright's Chromium from `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` when it is there, and otherwise installs it.
 6. **The owner lifts the pause.** `autopilot:paused` has been on #59 since 2026-10-15T21:28:44Z, set while the StoryBrand redesign was built. Before removing it, the owner:
    - decides whether the metrics need `@v2` definitions. The answer signal "at least 3 distinct home chapters" counts `chapter-*` sections, and the home page has sent none since the StoryBrand home (`b7a675c`, #65; see `TRACKED_SECTIONS` in `lib/analytics-policy.ts`). That signal feeds `answered_visit_rate@v1` (the north star), `one_page_no_action_rate@v1` and `home_continuation_rate@v1`, and `home_depth@v1` counts the sections directly, so a before/after window across that change mixes two definitions. Only the owner edits `autopilot/metrics.md`. This has been open since October 16, 2026 ([record](handoff-2026-10-14-to-17.md#storybrand-series-what-is-live-and-what-is-open-october-16-2026));
@@ -118,7 +118,7 @@ Checked on October 30, 2026. A scheduled run can only work when all of these hol
 
 ## Operations runbook: the Autopilot merge row of the workflow table (`docs/OPERATIONS.md`, line 199)
 
-| Autopilot merge (`autopilot-merge.yml`) | When Website data validation completes; autopilot pull request events; every 15 minutes; manually | Gates, preview checks, merge, live checks and automatic revert ([AUTOPILOT.md](../AUTOPILOT.md)) |
+| Autopilot merge (`autopilot-merge.yml`) | When Website data validation completes; autopilot pull request events; every 15 minutes; manually | Gates, preview checks, merge, live checks and automatic revert ([AUTOPILOT.md](autopilot-2026-12-26.md)) |
 
 ## Project handoff: Current state, as checked on November 5, 2026 at 19:00 UTC (`docs/PROJECT_HANDOFF.md`, lines 7–22, the whole block)
 
@@ -145,7 +145,7 @@ Checked on October 30, 2026. A scheduled run can only work when all of these hol
 
 ## Project handoff: the Autopilot row of the subsystem index (`docs/PROJECT_HANDOFF.md`, line 62)
 
-| Autopilot | [autopilot](../AUTOPILOT.md), `autopilot/CONSTITUTION.md` | — | `verify:autopilot`, `autopilot-guard`, `autopilot-smoke` | `autopilot-guard.yml`, `autopilot-merge.yml` |
+| Autopilot | [autopilot](autopilot-2026-12-26.md), `autopilot/CONSTITUTION.md` | — | `verify:autopilot`, `autopilot-guard`, `autopilot-smoke` | `autopilot-guard.yml`, `autopilot-merge.yml` |
 
 ## Website analytics: the home page has no `chapter-*` sections (`docs/ANALYTICS.md`, line 129)
 

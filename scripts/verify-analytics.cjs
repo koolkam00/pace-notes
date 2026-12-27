@@ -318,11 +318,9 @@ const runtime = require('../lib/experiment-runtime.ts');
 const { EXPERIMENTS } = require('../lib/experiments.ts');
 assert.deepEqual(runtime.experimentProblems(EXPERIMENTS), [], 'lib/experiments.ts is a valid registry');
 assert.equal(runtime.EXPERIMENT_DEFINITIONS, EXPERIMENTS, 'The framework reads the registry itself');
-// The registry is data only (the autopilot guard reads it without running it): one exported literal array, optionally
-// `as const`, and nothing else. This reader is the guard's own (readExperimentRegistry in scripts/autopilot-guard.cjs),
-// copied without change, so a registry the guard accepts is one this check accepts: comments, either quote, escapes,
-// numbers with exponents and trailing commas are fine; imports, types, spreads, calls, other statements and later
-// changes are not.
+// The registry is data only: one exported literal array, optionally `as const`, and nothing else. This reader reads it
+// without running it: comments, either quote, escapes, numbers with exponents and trailing commas are fine; imports,
+// types, spreads, calls, other statements and later changes are not.
 function readRegistry(source) {
   if (source === null) return null;
   let at = 0;
@@ -860,8 +858,8 @@ for (const file of ['app', 'components'].flatMap(sourceFiles)) {
   for (const m of withoutComments(file).matchAll(/data-track-section=(?:"([^"]*)"|\{([^}]*)\})/g)) assert.ok(m[1] !== undefined && policy.TRACKED_SECTIONS.includes(m[1]), `${file}: data-track-section ${m[1] ?? m[2]} must be a literal id from TRACKED_SECTIONS`);
 }
 // The three ways to start (components/home/HomeDoors.tsx) are read where the page renders them. Since October 16, 2026
-// the home page has no chapter-* sections: autopilot/metrics.md counts chapter-* on / for home_depth@v1 and the answer
-// signal "at least 3 home chapters", which must not become automatic (docs/ANALYTICS.md).
+// the home page has no chapter-* sections: home_depth@v1 and the answer signal "at least 3 home chapters" counted those on
+// /, and a page that marks them again would make old and new numbers look alike (docs/ANALYTICS.md).
 const homeSource = read('app/(home)/page.tsx').replace(/<HomeDoors\b/, tag => read('components/home/HomeDoors.tsx') + tag);
 const homeSections = [...withoutComments('app/(home)/page.tsx').replace(/<HomeDoors\b/, tag => withoutComments('components/home/HomeDoors.tsx') + tag).matchAll(/data-track-section="([^"]+)"/g)].map(m => m[1]);
 // Since the redesign (WP1, October 17, 2026, on feat/redesign) the home page is four things: the hero with the three
@@ -872,35 +870,51 @@ const homeSections = [...withoutComments('app/(home)/page.tsx').replace(/<HomeDo
 assert.deepEqual(homeSections, ['hero', 'paths', 'guide', 'stakes', 'cta'], 'Home sections: hero, the ways to start, the five rows, the finding and the closing line');
 assert.ok(!homeSections.some(id => id.startsWith('chapter-')), 'The home page has no chapter-* sections');
 assert.match(homeSource, /<HomeDoors\b/, 'The home page renders its three ways to start');
-// autopilot/metrics.md @v2 (November 9, 2026) reads section ids by name. Renaming one would make a metric read zero
-// with no check failing, which is what happened to home_depth@v1 after October 16, 2026: so every id the @v2 queries
-// name must be an id its page marks, and the queries must still name the answer sections these pages mark.
-const metricsText = read('autopilot/metrics.md');
-const depthIds = (metricsText.match(/properties\.\$pathname = '\/' AND properties\.section IN \(([^)]*)\)/) || [])[1];
-assert.ok(depthIds, 'autopilot/metrics.md: the @v2 scorecard names the home sections it counts');
-const depthSections = [...depthIds.matchAll(/'([^']+)'/g)].map(m => m[1]);
-assert.equal(depthSections.length, 3, 'home_depth@v2 counts three home sections, 0 to 3');
-for (const id of depthSections) assert.ok(homeSections.includes(id), `home_depth@v2 counts "${id}", which the home page must mark`);
-for (const [file, id, pathname] of [['components/tools/RacePlan.tsx', 'result', '/tools/plan'], ['components/RunnerContext.tsx', 'report', '/runners'], ['components/report/ReportView.tsx', 'report', '/report']]) {
-  assert.ok(withoutComments(file).includes(`data-track-section="${id}"`), `${file} marks the "${id}" section that an @v2 answer signal reads`);
-  assert.ok(metricsText.includes(`properties.$pathname = '${pathname}' AND properties.section = '${id}'`), `autopilot/metrics.md reads "${id}" on ${pathname}`);
-}
-// December 25, 2026: every event a scorecard query names is one the site sends, and the two @v3 queries (the scorecard and
-// the experiment readout) leave out automated visits by one rule and read the events that came with @v3.
+// The numbers name sections, events and columns. Renaming one would make a number read zero with no check failing, which
+// is what happened to home_depth@v1 after October 16, 2026. So every name is one the site sends or marks.
+// 2026-12-26: the autopilot was rebuilt, and its queries moved from autopilot/metrics.md (@v2 and @v3, kept in
+// docs/history/autopilot-metrics-2026-12-26.md) to autopilot/queries/*.sql, on top of PostHog's view models.site_visits,
+// whose query is kept in docs/evidence. What is asserted is the same, read where it lives now. The @v3 experiment readout
+// went to the history file: no experiment is registered, and the autopilot runs none.
 {
-  const queries = [...metricsText.matchAll(/```sql\n([\s\S]*?)```/g)].map(m => m[1]);
-  const named = new Set(queries.flatMap(sql => [...sql.matchAll(/\bevent (?:!?= '([^']+)'|IN \(([^)]*)\))/g)].flatMap(m => m[1] ? [m[1]] : [...m[2].matchAll(/'([^']+)'/g)].map(quoted => quoted[1]))));
-  assert.ok(named.size >= 18); for (const name of named) assert.ok(sanitize(name, {}), `autopilot/metrics.md reads "${name}", an event the site must send`);
-  const readers = queries.filter(sql => sql.includes(' AS automated,')), rule = sql => sql.slice(sql.indexOf('    argMinIf(if('), sql.indexOf(' AS automated,'));
-  assert.equal(readers.length, 2, 'The @v3 scorecard and the @v3 experiment readout'); assert.equal(rule(readers[0]), rule(readers[1]), 'One rule says which visits are readers\'');
-  for (const sql of readers) { assert.match(sql, /'tool_used', 'report_exported', 'page_shared'\)/); assert.match(sql, /properties\.answer = 'yes' AND ifNull\(toString\(properties\.question\), ''\) != 'found'\)/); assert.match(sql, /HAVING (?:pageviews > 0 AND )?automated = 0/); }
-  // An error of a page being left is one nobody met. Weeks from before errors said when they came are told by how near the
-  // leave was, within the time the site itself allows (lib/analytics.ts); an experiment only runs after them.
+  const noComments = sql => sql.replace(/--.*$/gm, '');
+  const view = noComments(read('docs/evidence/2026-12-25/posthog/site_visits.sql'));
+  const queries = Object.fromEntries(fs.readdirSync(path.join(__dirname, '..', 'autopilot', 'queries')).sort().map(name => [name, noComments(read('autopilot/queries/' + name))]));
+  assert.deepEqual(Object.keys(queries), ['change.sql', 'errors.sql', 'landings.sql', 'pages.sql', 'pressed.sql', 'scorecard.sql', 'searches.sql'], 'autopilot/queries holds the seven queries autopilot/metrics.md lists');
+  for (const name of Object.keys(queries)) assert.ok(read('autopilot/metrics.md').includes(`](queries/${name})`), `autopilot/metrics.md says what ${name} answers`);
+  const quoted = list => [...list.matchAll(/'([^']+)'/g)].map(m => m[1]);
+  // Sections: the three of the home page, and those that say a reader saw a plan, a runner or a race report.
+  const depthSections = quoted((view.match(/e\.path = '\/' AND e\.section_name IN \(([^)]*)\)/) || ['', ''])[1]);
+  assert.equal(depthSections.length, 3, 'The view counts three home sections, 0 to 3');
+  for (const id of depthSections) assert.ok(homeSections.includes(id), `The view counts "${id}", which the home page must mark`);
+  for (const [file, id, pathname] of [['components/tools/RacePlan.tsx', 'result', '/tools/plan'], ['components/RunnerContext.tsx', 'report', '/runners'], ['components/report/ReportView.tsx', 'report', '/report']]) {
+    assert.ok(withoutComments(file).includes(`data-track-section="${id}"`), `${file} marks the "${id}" section that says a reader got something`);
+    assert.match(view, new RegExp(`'section_viewed' AND (?:e\\.)?path = '${pathname}' AND (?:e\\.)?section_name = '${id}'`), `The view reads "${id}" on ${pathname}`);
+  }
+  // Events: each one named is one the site sends.
+  const named = new Set([view, ...Object.values(queries)].flatMap(sql => [...sql.matchAll(/\b(?:event|e\.ev) (?:!?= ('[^']+')|IN \(([^)]*)\))/g)].flatMap(m => quoted(m[1] || m[2]))));
+  assert.ok(named.size >= 20, `The view and the queries name ${named.size} events`);
+  for (const name of named) assert.ok(sanitize(name, {}), `A query reads "${name}", an event the site must send`);
+  // Readers only: one rule, in the view, says which visits are readers', and every query asks for those.
+  assert.match(view, /v\.automated_why = '' AS is_reader,/, 'The view says which visits are readers\'');
+  const columns = new Set([...view.slice(0, view.indexOf('\nFROM (')).matchAll(/ AS ([a-z_]+)/g)].map(m => m[1]));
+  assert.ok(columns.size >= 40, `The view has ${columns.size} columns`);
+  for (const [name, sql] of Object.entries(queries)) {
+    const reads = sql.match(/models\.site_visits/g) || [], readers = sql.match(/models\.site_visits\s+WHERE is_reader\b/g) || [];
+    assert.ok(reads.length === 1 && readers.length === 1, `${name} counts reader visits, and only those`);
+    // Every plain name a query uses is a column of the view, a field of an event, or a name the query gives itself.
+    const own = new Set([...sql.matchAll(/ AS ([a-z0-9_]+)/g)].map(m => m[1]));
+    const used = [...sql.replace(/'[^']*'/g, "''").replace(/properties\.\$?\w+/g, '').matchAll(/(?<![\w$.])([a-z][a-z0-9_]*)\b(?!\s*\(|\.)/g)].map(m => m[1]);
+    for (const word of new Set(used)) assert.ok(columns.has(word) || own.has(word) || (/\bFROM events\b/.test(sql) && ['events', 'event', 'timestamp'].includes(word)), `${name} reads "${word}", which is no column of the view`);
+  }
+  // Got something: these count, and the answer to "did you find it?" after an empty search does not.
+  for (const rule of ["event = 'tool_used', 'Used another tool'", "event = 'report_exported',", "event = 'page_shared',", "event = 'page_feedback' AND answer_name = 'yes' AND question_name != 'found',"]) assert.ok(view.includes(rule), `The view counts as got something: ${rule}`);
+  // An error of a page being left is one nobody met. Visits from before errors said when they came are told by how near
+  // the leave was, within the time the site itself allows (lib/analytics.ts).
   const GOING = Number((read('lib/analytics.ts').match(/const GOING_MS = (\d+);/) || [])[1]);
-  assert.ok(readers[0].includes(`countIf(event = 'site_error' AND ifNull(toString(properties.phase), '') NOT IN ('', 'exit')) AS errors,`) && readers[0].includes(`groupArrayIf(timestamp, event = 'site_error' AND ifNull(toString(properties.phase), '') = '') AS older_errors,`), 'The scorecard counts an error that says when it came, and holds the older ones apart');
-  assert.ok(GOING && readers[0].includes(`countIf(errors > 0 OR arrayExists(e -> NOT arrayExists(l -> abs(dateDiff('millisecond', e, l)) <= ${GOING}, leaves), older_errors)) AS error_visits,`), 'An older error counts unless the page was left within the same second');
-  assert.ok(readers[1].includes(`countIf(event = 'site_error' AND ifNull(toString(properties.phase), '') != 'exit') AS errors`), 'The experiment readout leaves out an error of a page being left');
-  assert.match(readers[0], /if\(event = 'page_read', toFloat\(properties\.seconds\), toFloat\(properties\.\$prev_pageview_duration\)\)/, 'The time on a page also comes from page_read');
+  assert.ok(GOING && view.includes(`arrayFilter(f -> f.3 != 'exit' AND NOT (f.3 = '' AND arrayExists(l -> abs(dateDiff('millisecond', f.1, l)) <= ${GOING}, leaves)), failures) AS met_errors,`), 'An error counts unless it came as the page was being left');
+  assert.ok(queries['errors.sql'].includes("ifNull(toString(properties.phase), '') != 'exit'"), 'The list of errors leaves out those of a page being left');
+  assert.ok(view.includes("if(event = 'page_read', toFloat(properties.seconds), toFloat(properties.$prev_pageview_duration)) AS page_seconds"), 'The time on a page also comes from page_read');
 }
 const layoutSource = read('app/layout.tsx');
 assert.match(layoutSource, /<head>[^\n]*<ExperimentHead \/>[^\n]*<\/head>/, 'The experiments CSS and script are in <head>, before the page paints');

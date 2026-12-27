@@ -1,0 +1,54 @@
+name: Node and the locked packages
+description: Sets up Node and node_modules, from the cache while package.json and its lock file are the same, else with npm ci.
+
+inputs:
+  save:
+    description: "'true' in the one job per machine image that may write the cache; every other job only reads it."
+    default: 'false'
+  browser:
+    description: "'true' also installs Chromium for Playwright."
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+    # Both files are in the key: npm ci fails when they disagree, and a cache that knew only the lock file would hide that.
+    - id: image
+      shell: bash
+      run: echo "key=node_modules-$RUNNER_ARCH-${ImageOS:-linux}-node20-${{ hashFiles('package.json', 'package-lock.json') }}" >> "$GITHUB_OUTPUT"
+    # A pull request reads main's cache and writes only its own, so it can never change what main's jobs read.
+    - id: read
+      if: inputs.save != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: node_modules
+        key: ${{ steps.image.outputs.key }}
+    - id: keep
+      if: inputs.save == 'true'
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: ${{ steps.image.outputs.key }}
+    # A download that stalls would hold a job for its whole time limit (one did on December 26, 2026, for more than ten
+    # minutes, while its three siblings took 35 seconds), so each gets two minutes, three times.
+    - if: steps.read.outputs.cache-hit != 'true' && steps.keep.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          timeout --kill-after=10 120 npm ci --no-audit --no-fund && exit 0
+          echo "npm ci did not finish (attempt $attempt of 3)"
+        done
+        exit 1
+    # The libraries Chromium needs are on GitHub's ubuntu-24.04 image. Playwright's --with-deps added only fonts for
+    # scripts this site does not use, from a mirror that can stall.
+    - if: inputs.browser == 'true'
+      shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          timeout --kill-after=10 120 npx playwright install chromium && exit 0
+          echo "the browser did not arrive (attempt $attempt of 3)"
+        done
+        exit 1

@@ -58,6 +58,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const Module = require('node:module');
+require('./lib/chromium.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const OG_DIR = path.join(ROOT, 'public', 'og');
