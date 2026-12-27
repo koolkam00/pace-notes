@@ -16,12 +16,6 @@ concurrency:
 
 permissions: {}
 
-# A download of the code that stands still for a minute is given up, and the checkout step tries again, three times in all.
-# On December 26, 2026 one hung until the time limit of its job, and with it everything that waited for that job.
-env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
-  GIT_HTTP_LOW_SPEED_TIME: '60'
-
 jobs:
   # The browser has a machine of its own and a token that only reads.
   open:
@@ -36,8 +30,13 @@ jobs:
       contents: read
       issues: read
     steps:
-      - uses: actions/checkout@v4
-        with:
+      # Two minutes, then a second try: sometimes this download does not end (docs/OPERATIONS.md, The download of the code).
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &site_options
           ref: main
           persist-credentials: false
           filter: blob:none
@@ -45,6 +44,11 @@ jobs:
             .github
             app
             scripts
+      - if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *site_options
       # When this step fails, every page is opened.
       - name: Does every page have to be opened, or are the key pages enough?
         id: how
@@ -73,12 +77,21 @@ jobs:
       issues: write
       pull-requests: read
     steps:
-      - uses: actions/checkout@v4
-        with:
+      - id: code
+        name: Download the code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &code_options
           ref: main
           sparse-checkout: |
             autopilot
             scripts
+      - if: steps.code.outcome != 'success'
+        name: Download the code once more
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with: *code_options
       - uses: actions/setup-node@v4
         with:
           node-version: '20'

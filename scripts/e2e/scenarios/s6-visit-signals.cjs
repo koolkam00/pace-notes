@@ -5,7 +5,7 @@
 // "Was this useful?", tool use (edits outside the workspace count; jump and print buttons do not), runner search
 // results, Web Vitals sent as a tab closes (with and without a tap) and errors by kind only; the links followed, how long
 // each page was on screen, the parts of a page used, the two questions of December 25, 2026, and what was kept, or could not be inside another
-// app's browser. Then the error page (a
+// app's browser; where a tap on Follow leads there and elsewhere. Then the error page (a
 // render error, and a page chunk that fails to load), a file the page's HTML names failing on a direct load (the
 // page reloads itself and reports it once), and every page that fetches data with its data requests failing:
 // each reports data_fetch and shows its own error state. `$feature/*` may appear only for a running experiment in
@@ -545,6 +545,54 @@ async function insideAnApp(h) {
   h.check('each press that did nothing is one button_failed, and no print, save or edit is counted',
     JSON.stringify(named(run, 'button_failed').map(p => `${p.$pathname} ${p.action}`)) === '["/stories/final-kick save_image","/stories/final-kick share","/tools/plan print","/tools/plan save_image","/report save_image","/report share"]'
       && JSON.stringify(named(run, 'page_shared').map(p => `${p.item} ${p.method}`)) === '["page copy_link","page copy_link"]' && !named(run, 'tool_used').length, shown([...named(run, 'button_failed'), ...named(run, 'page_shared'), ...named(run, 'tool_used')]));
+}
+
+// The way to @run_with_kam (components/FollowRow.tsx, December 26, 2026): in Instagram's own browser a tap takes the app's
+// address, and the link reads as the web page again at once. While the page stays on screen nothing opened: the row says
+// so and the next tap takes the web page. A page the app has covered says nothing, and neither does any other browser.
+// Each tap is a link that leads off the site. The browser is kept from following it here, so no other site is asked.
+const ON_ANDROID = 'Mozilla/5.0 (Linux; Android 16; Pixel 9 Pro Build/BP3A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 Instagram 402.0.0.30.85 Android (36/16; 480dpi; 1080x2142; Google; Pixel 9 Pro; caiman; caiman; en_US; 812345678)';
+const PROFILE = 'https://www.instagram.com/run_with_kam/';
+async function followRow(h) {
+  const visit = async (name, userAgent) => {
+    const run = await h.run(name, { ...PHONE, ...(userAgent ? { userAgent } : {}) });
+    const page = await run.newPage();
+    const open = async pathname => {
+      await page.goto(SITE + pathname, { waitUntil: 'load' });
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => { window.__e2eWent = []; window.addEventListener('click', e => { const link = e.target.closest('a.follow-row'); if (link) { window.__e2eWent.push(link.href); e.preventDefault(); } }); });
+    };
+    const tap = async (selector, wait) => { await page.locator(selector).tap(); await page.waitForTimeout(wait); return page.evaluate(at => { const link = document.querySelector(at); return { went: window.__e2eWent, now: link.href, says: link.parentElement.querySelector('.follow-note').textContent }; }, selector); };
+    return { run, page, open, tap };
+  };
+  const inPage = 'main a.follow-row', inFooter = '.site-footer a.follow-row';
+  const iphone = await visit('follow, Instagram on an iPhone', IN_INSTAGRAM);
+  await iphone.open('/half');
+  const first = await iphone.tap(inPage, 200), late = await iphone.tap(inPage, 1700);
+  await iphone.open('/tools/plan');
+  await iphone.page.locator(inFooter).tap();
+  await iphone.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); });
+  await iphone.page.waitForTimeout(1800);
+  const covered = await iphone.page.evaluate(at => ({ went: window.__e2eWent, says: document.querySelector(at).parentElement.querySelector('.follow-note').textContent }), inFooter);
+  await iphone.run.close();
+  const android = await visit('follow, Instagram on Android', ON_ANDROID);
+  await android.open('/stories/half-to-full');
+  const stayed = await android.tap(inPage, 1800), again = await android.tap(inPage, 200);
+  await android.run.close();
+  const phone = await visit('follow, a phone\'s own browser');
+  await phone.open('/');
+  const own = await phone.tap(inFooter, 1800);
+  await phone.run.close();
+  const APP = 'instagram://user?username=run_with_kam', INTENT = /^intent:\/\/www\.instagram\.com\/run_with_kam\/#Intent;.*package=com\.instagram\.android;/;
+  const SAYS = 'Nothing opened? Close this page, then tap Follow on @run_with_kam.';
+  h.check('inside Instagram on an iPhone a tap on Follow takes the app\'s address, and the link is the web page again at once', first.went[0] === APP && first.now === PROFILE && first.says === '', first);
+  h.check('a page still on screen says that nothing opened', late.says === SAYS, late);
+  h.check('a page the app has covered says nothing', covered.went[0] === APP && covered.says === '', covered);
+  h.check('inside Instagram on Android it takes the app\'s address too, and after a tap that opened nothing the next takes the web page', INTENT.test(stayed.went[0]) && stayed.says === SAYS && again.went.length === 2 && again.went[1] === PROFILE, { stayed, again });
+  h.check('any other browser takes the web page, and the row stays as it was', own.went.length === 1 && own.went[0] === PROFILE && own.says === '', own);
+  const sent = [iphone, android, phone].map(v => named(v.run, 'link_followed').map(p => `${p.$pathname} ${p.link_from} → ${p.link_to}`));
+  h.check('each tap is one link that leads off the site, from the page or the footer', JSON.stringify(sent) === JSON.stringify([
+    ['/half page → external', '/half page → external', '/tools/plan footer → external'], ['/stories/half-to-full page → external', '/stories/half-to-full page → external'], ['/ footer → external']]), sent);
 }
 
 // A page restored from the back/forward cache. Headless Chromium does not keep pages there under Playwright, so the
@@ -1358,6 +1406,7 @@ module.exports = {
       { name: 'parts of a page used', weight: 24, run: partsUsed },
       { name: 'pictures and links kept', weight: 14, run: kept },
       { name: 'a browser inside another app', weight: 14, run: insideAnApp },
+      { name: 'the way to Instagram', weight: 12, run: followRow },
       { name: 'tool edits', weight: 8, run: toolEdits },
       { name: 'planner sections, print and copy link', weight: 8, run: planner },
       { name: 'planner splits choice', weight: 6, run: plannerSplits },

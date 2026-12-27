@@ -9,7 +9,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { CONFIG, GATES, LABELS, MARK, PATIENT, BOT, BOT_EMAIL, ROOT, main, createClient, undoOnMain, runGuardWithGit, summaryOf, fixes, short } = require('../autopilot-merge.cjs');
-const { LEDGER, RECORDS } = require('../autopilot-guard.cjs');
+const { LEDGER, RECORDS, protectedBy } = require('../autopilot-guard.cjs');
+const workflows = require('./autopilot-workflows.cjs');
 
 const SHA = (c) => c.repeat(40);
 const HEAD = SHA('a');     // the pull request's commit
@@ -833,9 +834,8 @@ async function selfTest() {
 
     // ---------- The workflows ----------
     const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-    const flow = read('.github/workflows/autopilot-merge.yml');
-    const code = flow.replace(/^\s*#.*$/gm, '').replace(/\s+#\s.*$/gm, '');
-    const jobs = Object.fromEntries(code.slice(code.indexOf('\njobs:')).split(/\n(?= {2}\w[\w-]*:\n)/).slice(1).map((text) => [/^ {2}([\w-]+):/.exec(text)[1], text]));
+    const code = workflows.read('autopilot-merge.yml');
+    const jobs = workflows.jobsOf(code);
     ok('workflow: its jobs', Object.keys(jobs).join() === 'gate,preview,production,merge,live,report', Object.keys(jobs).join());
     ok('workflow: never started by an event that would run beside a pull request with a token that writes', !/pull_request/.test(code), (/.*pull_request.*/.exec(code) || [''])[0]);
     ok('workflow: starts when checks of main or an autopilot branch finish, every hour, and by hand', /workflow_run:\s+workflows: \[Website data validation, Autopilot guard\]\s+types: \[completed\]\s+branches: \[main, 'autopilot\/\*\*'\]\n/.test(code) && /cron: '\d+ \* \* \* \*'/.test(code) && /workflow_dispatch:/.test(code));
@@ -847,7 +847,7 @@ async function selfTest() {
     ok('workflow: the jobs that open pages in a browser can write nothing, and leave no token on disk', ['preview', 'production', 'live'].every((name) => may(name) === '' && /persist-credentials: false/.test(jobs[name])), ['preview', 'production', 'live'].map(may).join(' | '));
     ok('workflow: the job that opens a pull request\'s pages never holds a token', !/token/i.test(jobs.preview), (/.*token.*/i.exec(jobs.preview) || [''])[0]);
     ok('workflow: a job that can write opens, installs and builds nothing', ['gate', 'merge', 'report'].every((name) => !/open-site|packages|npm |npx |playwright/.test(jobs[name])));
-    ok('workflow: every checkout is main', (code.match(/uses: actions\/checkout@/g) || []).length === 6 && (code.match(/^ {10}ref: main$/gm) || []).length === 6 && !/ref: \$\{\{/.test(code));
+    ok('workflow: every checkout is main, the second try too', Object.values(jobs).every((job) => (job.match(/uses: actions\/checkout@/g) || []).length === 2 && (job.match(/^ {10}ref: main$/gm) || []).length === 2) && !/ref: \$\{\{/.test(code));
     ok('workflow: nothing here writes the cache other jobs read', !/save:/.test(code));
     ok('workflow: the browser checks run side by side, before the merge', /needs: gate\n/.test(jobs.preview) && /needs: gate\n/.test(jobs.production) && /needs: \[gate, preview, production\]/.test(jobs.merge));
     ok('workflow: a cancelled run does not merge, but a merge is always reported, and one whose answer got lost is looked for', /if: \$\{\{ !cancelled\(\) && needs\.gate\.outputs\.ready == 'true' \}\}/.test(jobs.merge) && /if: \$\{\{ always\(\) && needs\.gate\.outputs\.ready == 'true' \}\}/.test(jobs.report) && /- name: Record that [^\n]*\n {8}if: needs\.merge\.outputs\.merge_sha != ''\n/.test(jobs.report) && /- if: always\(\)\n {8}run: node scripts\/autopilot-merge\.cjs reconcile\n/.test(jobs.report), jobs.report.slice(0, 200));
@@ -860,11 +860,30 @@ async function selfTest() {
     ok('workflow: text from outside reaches the shell only through the environment', ![...code.matchAll(/^ +run: (?:[|>][-+]?\n((?: {10,}.*\n)+)|(.*))$/gm)].some((m) => /\$\{\{(?! inputs\.dry_run)/.test(m[1] || m[2] || '')));
     ok('workflow: the switch is read where it counts', ['gate', 'merge'].every((name) => /AUTOPILOT_MERGE: \$\{\{ vars\.AUTOPILOT_MERGE \}\}/.test(jobs[name])));
     ok('workflow: a dry run is one', /evaluate \$\{\{ inputs\.dry_run && '--dry-run' \|\| '' \}\}/.test(jobs.gate));
-    const feedback = read('.github/workflows/autopilot-guard.yml').replace(/^\s*#.*$/gm, '');
+    const feedback = workflows.read('autopilot-guard.yml');
     ok("the guard's own workflow can write nothing, and runs when one is marked ready", /permissions:\n {2}contents: read\n/.test(feedback) && !/: write/.test(feedback) && /types: \[[^\]]*ready_for_review[^\]]*\]/.test(feedback) && /persist-credentials: false/.test(feedback));
     const siteChecks = read('.github/workflows/site-validation.yml');
     ok('the checks the gate asks for exist under those names', CONFIG.requiredChecks.every((name) => new RegExp(`^ {4}name: ${name}$`, 'm').test(siteChecks)));
-    ok('a download of the code that stands still is given up and tried again, in every workflow a merge depends on', ['site-validation', 'autopilot-guard', 'autopilot-merge', 'autopilot-watch'].every((name) => /^env:\n {2}GIT_HTTP_LOW_SPEED_LIMIT: '1000'\n {2}GIT_HTTP_LOW_SPEED_TIME: '60'$/m.test(read(`.github/workflows/${name}.yml`))));
+    // A download of the code that never ends would hold a merge for hours: in the autopilot's own workflows, and in those that
+    // a change it may make starts, because a merge waits for every check of its commit.
+    const starts = (name) => { const paths = workflows.pullRequestPaths(workflows.read(name)); return paths && (!paths.length || paths.some((one) => !protectedBy(one.replace(/\*+/g, 'x')))); };
+    const counted = workflows.names().filter((name) => name.startsWith('autopilot-') || starts(name));
+    ok('the workflows a merge depends on', counted.join() === 'autopilot-guard.yml,autopilot-merge.yml,autopilot-watch.yml,charts.yml,half.yml,runner-context.yml,site-validation.yml', counted.join());
+    const faults = counted.flatMap((name) => Object.entries(workflows.jobsOf(workflows.read(name))).map(([job, text]) => [name, job, workflows.downloadFault(text)]).filter(([, , fault]) => fault));
+    ok('each of their downloads of the code has a time limit and a second try', !faults.length, faults.map((one) => one.join(' ')).join('; '));
+    const sample = jobs.report;
+    const once = workflows.stepsOf(sample)[1];
+    for (const [what, bad] of [
+      ['no second try', sample.replace(`      - ${once}`, '')], ['a third one', sample.replace(`      - ${once}`, `      - ${once}      - ${once}`)],
+      ['a step between the two', sample.replace(`      - ${once}`, `      - run: true\n      - ${once}`)],
+      ['no limit', sample.replace('        timeout-minutes: 2\n', '')], ['a limit of 30 minutes', sample.replace('timeout-minutes: 2\n', 'timeout-minutes: 30\n')],
+      ['a first try that ends the job', sample.replace('        continue-on-error: true\n', '')], ['a first try under another name', sample.replace('id: code\n', 'id: other\n')],
+      ['a second one that always runs', sample.replace("if: steps.code.outcome != 'success'\n", 'if: always()\n')], ['a second one without a limit', sample.replace('        timeout-minutes: 5\n', '')],
+      ['a second one that hides its failure', sample.replace('        timeout-minutes: 5\n', '        timeout-minutes: 5\n        continue-on-error: true\n')],
+      ['another commit the second time', sample.replace(once, once.replace('ref: main', 'ref: other'))], ['another version the second time', sample.replace(once, once.replace('checkout@v4', 'checkout@v3'))],
+    ]) ok(`a download with ${what} is noticed`, bad !== sample && workflows.downloadFault(bad) !== '', workflows.downloadFault(bad));
+    ok('a part that is named and written nowhere is an error', (() => { try { workflows.expand('jobs:\n  a:\n    steps:\n      - *nothing\n'); return false; } catch (error) { return error.message.includes('*nothing is named'); } })());
+    ok('a list of paths is read in both forms, and none means every pull request', JSON.stringify(["    paths: ['a/**', 'b.yml']\n", "    paths:\n      - 'a/**'\n      - b.yml\n", ''].map((paths) => workflows.pullRequestPaths(`on:\n  pull_request:\n${paths}\njobs:\n`))) === '[["a/**","b.yml"],["a/**","b.yml"],[]]');
     ok('the records an undo keeps are the ones a run may write', RECORDS.includes(LEDGER) && RECORDS.every((f) => f.startsWith('autopilot/')), RECORDS.join());
   } catch (error) {
     failures.push(`threw ${error.stack || error.message}`);

@@ -415,7 +415,7 @@ Dated notes of where the built page differs from the sections above, which stay 
 
 - *Menu from 600 to 999 px:* not a sheet. A 420 px panel hangs from the header at the right gutter, Close stands where the Menu button was, there is no grab bar, and the header stays clear of the scrim. On a phone on its side the rows are 48 px and the panel scrolls inside.
 - *Menu under 360 px:* a row's hint under its name, "Distances in" over its switch.
-- *Footer:* the menu's six small links and "Request an analysis", all seven from 1000 px (there is no menu there); four under it. The current page is underlined.
+- *Footer:* the menu's six small links and "Request an analysis", all seven from 1000 px (there is no menu there); four under it. The current page is underlined. (December 26, 2026: over the brand line, the row to @run_with_kam on Instagram; [website architecture](../../WEBSITE_ARCHITECTURE.md#the-follow-row-december-26-2026).)
 - *Way back:* always the page's parent, never the page before it in the chain. A place the menu names has none, except the planner, which is also a row of Tools.
 - *Information pages* end on their last section, with no "Read the research" under a rule. `/about` uses both columns on desktop.
 
