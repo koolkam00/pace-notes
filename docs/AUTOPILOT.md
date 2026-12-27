@@ -84,7 +84,7 @@ It opens every page when something was deployed since the look before, when its 
 - **It ends with** 0 when everything passed, 1 when something is wrong, and 3 when it could not finish, was refused, or found another commit live.
 - **It costs** about 6,000 requests and 105 MB for all pages (measured December 26, 2026). Vercel's free plan covers a million requests and 100 GB a month, and [pauses a site that uses more](https://vercel.com/docs/plans/hobby). A pull request that ships needs at least three such tests, its preview and the live site before and after, and one commit gets them three times at most. The watch adds one after each deployment. `--quick` opens the key pages only.
 
-The live site turns away an automated browser from a Claude session. A run therefore tests its own build (`npm run autopilot:quick`) and starts the watch by hand when the live site has to be read.
+The live site turns away an automated browser from a Claude session. A run therefore tests its own build (`npm run autopilot:quick`), and reads from the daily watch what the live site shows. It cannot start the watch: a Claude session may not start a workflow (GitHub answered HTTP 403 on December 27, 2026). The timer starts it, or the owner does (on GitHub: Actions, Autopilot watch, Run workflow).
 
 ## What a pull request may change
 
