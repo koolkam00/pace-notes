@@ -33,9 +33,9 @@ The brief is one screen. The line that starts with STOP, FIRST or START decides.
 
 **FIRST:** that comes before everything else.
 - *An incident.* While it is open, only a pull request that says "Fixes #<incident>" can merge, and nothing else ships with that one. The issue's "Undo" line says where readers stand:
-  - **done:** the site is as it was before that whole pull request. Repair what broke, and bring the good parts back with it, each with a new `ship` line. If it is not worth repairing, put the idea back in the queue, say why on the issue, start the watch by hand (§9), and close the issue when the watch finds nothing wrong.
+  - **done:** the site is as it was before that whole pull request. Repair what broke, and bring the good parts back with it, each with a new `ship` line. If it is not worth repairing, put the idea back in the queue, say why on the issue, and close it when the daily watch has found nothing wrong since.
   - **not done:** readers still meet the broken change. Take it back now; the repair can wait.
-  - **not tried:** nobody could tell. Start the watch by hand, and go on with §3 to §5 meanwhile. After about a quarter of an hour the brief's "Daily watch" line has the answer. Nothing wrong: close the issue with a link to that run, and go on. Else do as under "not done".
+  - **not tried:** nobody could tell. The daily watch can: while an incident is open it opens every page of the live site, at about 11:17 UTC. The brief's "Daily watch" line has its answer. Nothing wrong since the incident: close the issue with a link to that run, and go on. Something wrong: do as under "not done". No look since the incident: go on with §3, set a `send_later` for 12:30 UTC, and decide then.
 - *An open autopilot pull request.* Read its labels, its comments and its open threads. When the owner holds it (the label `do-not-merge`, or a comment written by hand), do what is asked there. When nothing is asked, close it, say on it how to bring it back (reopen it, take the label off), and keep its branch. Any other, finish (§9), or close it and say why. Then start. A ledger line you add to it is dated within three days of its branch.
 - *The daily watch, or red checks on `main`.* Reproduce what it names, and repair it as this run's first improvement. A comment of the automatic review that a merged pull request left open: repair it, or answer it there, then resolve its thread (§9). What no run can repair (a protected file, GitHub itself, a run that never came) is a question to the owner (§2) and the first line of your report; then go on. If it keeps everything from merging, open your pull request all the same and say in the report what holds it: the next run finishes it.
 
@@ -143,16 +143,16 @@ Watch the pull request with `subscribe_pr_activity`, set a `send_later` for 40 m
 | "Live, and checked." | §10. |
 | A failed check | Read its log, reproduce it, repair the cause and push. Never touch the check. Only a job that died before its check began (a download, the machine) may run again, once: `gh api -X POST repos/koolkam00/pace-notes/actions/runs/<run>/rerun-failed-jobs`. |
 | A finding of the automatic review | Repair it, or answer why it stands, and resolve the thread. After a push, turn the pull request to draft and ready again, so that the new commit is reviewed too. |
-| "This does not merge for now", or a gate that blocks in the status comment | If the owner holds it (the label `do-not-merge`, a comment written by hand, a pause, `AUTOPILOT_MERGE`), never take that away: do what is asked there, and when nothing is, say in the log that it waits, with the link, and end. Otherwise do what it says. If `main` moved, `git fetch origin main && git merge origin/main` and push. If only threads of the automatic review were open, resolve them and start the merge by hand. |
+| "This does not merge for now", or a gate that blocks in the status comment | If the owner holds it (the label `do-not-merge`, a comment written by hand, a pause, `AUTOPILOT_MERGE`), never take that away: do what is asked there, and when nothing is, say in the log that it waits, with the link, and end. Otherwise do what it says. If `main` moved, `git fetch origin main && git merge origin/main` and push. If only threads of the automatic review were open, resolve them: the workflow's timer looks again, mostly within eight hours. |
 | An incident | Read its "Undo" line and do as in §1: at once when readers still meet the broken change or the cause is clear, else in the next run. |
 
 ```
 gh api repos/koolkam00/pace-notes/pulls/<n>/ccr/review_threads                                    # resolved, path, comment_ids
 gh api -X POST repos/koolkam00/pace-notes/pulls/<n>/ccr/comments/<comment id>/resolve
 gh api -X POST repos/koolkam00/pace-notes/pulls/<n>/ccr/convert_to_draft                          # then ready_for_review again
-gh api -X POST repos/koolkam00/pace-notes/actions/workflows/autopilot-merge.yml/dispatches -f ref=main   # the merge, by hand
-gh api -X POST repos/koolkam00/pace-notes/actions/workflows/autopilot-watch.yml/dispatches -f ref=main   # the watch: every page of the live site
 ```
+
+The merge and the watch start by themselves. You may not start a workflow; the owner can (on GitHub: Actions, its name, "Run workflow"). When one is needed at once, say so in the log.
 
 Never wait in a loop, never merge it yourself, and never leave it open unless the owner holds it: it goes live, or you close it and say why.
 

@@ -138,13 +138,13 @@ async function selfTest() {
 
   // The daily watch itself.
   r = await brief((s) => { s.runs = s.runs.filter((x) => x.workflow_id !== 4); });
-  ok('a watch that never ran is started first', word(r) === 'FIRST: the daily watch has not run yet: start it by hand' && /Daily watch: has not run yet/.test(r.out), r.out);
+  ok('a watch that never ran is started first', word(r) === 'FIRST: the daily watch has not run yet: ask the owner to start it (Actions, Autopilot watch, Run workflow)' && /Daily watch: has not run yet/.test(r.out), r.out);
   r = await brief((s) => { s.workflows = s.workflows.filter((w) => w.id !== 4); });
-  ok('so is one GitHub does not know yet', word(r) === 'FIRST: the daily watch has not run yet: start it by hand', word(r));
+  ok('so is one GitHub does not know yet', word(r) === 'FIRST: the daily watch has not run yet: ask the owner to start it (Actions, Autopilot watch, Run workflow)', word(r));
   r = await brief((s) => { s.runs.push(ran(4, 'schedule', 'failure', 2)); });
-  ok('a watch that failed is started first', word(r) === 'FIRST: the daily watch did not finish on December 31 (failure): start it by hand', word(r));
+  ok('a watch that failed is started first', word(r) === 'FIRST: the daily watch did not finish on December 31 (failure): ask the owner to start it (Actions, Autopilot watch, Run workflow)', word(r));
   r = await brief((s) => { s.runs.find((x) => x.workflow_id === 4).created_at = ago(49); });
-  ok('a watch that has not come for two days is started first', word(r) === 'FIRST: the daily watch has not run since December 29: start it by hand' && !/all well/.test(r.out), r.out);
+  ok('a watch that has not come for two days is started first', word(r) === 'FIRST: the daily watch has not run since December 29: ask the owner to start it (Actions, Autopilot watch, Run workflow)' && !/all well/.test(r.out), r.out);
   r = await brief((s) => { s.runs.find((x) => x.workflow_id === 4).created_at = ago(47); });
   ok("GitHub's timer may be late", word(r).startsWith('START') && /Daily watch: all well, December 29 13:00 UTC/.test(r.out), r.out);
   r = await brief((s) => { s.runs.push(ran(4, 'workflow_dispatch', 'failure', 2, { head_branch: 'claude/x' }), ran(4, 'schedule', null, 0.1)); });
@@ -313,6 +313,7 @@ async function selfTest() {
   ok('nothing was deployed since a look that finished: the key pages', await keyPages());
   ok('somebody asks: every page', (await every((s) => { s.event = 'workflow_dispatch'; })) === 'somebody asked for this look');
   ok('the issue is open: every page, or it could never say that all is well', /^#64 is open/.test(await every((s) => s.issues.push(old(['page:/tools/plan'])))));
+  ok('an incident is open: every page, because a run closes it on what the watch found', /^the incident #62 is open/.test(await every((s) => s.issues.push(incident(62, 120, 'not tried')))));
   ok('a deployment since the last look: every page', /something was deployed/.test(await every((s) => { s.builtAt = ago(10); })));
   ok('a build that was running while the last look began: every page', /something was deployed/.test(await every((s) => { s.builtAt = ago(24.5); })) && await keyPages((s) => { s.builtAt = ago(25.5); }));
   ok('a build without a date: every page', /something was deployed/.test(await every((s) => { s.builtAt = undefined; })) && /something was deployed/.test(await every((s) => { s.builtAt = 'soon'; })));

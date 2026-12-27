@@ -716,7 +716,7 @@ async function selfTest() {
     ok('report: an undo that crashed still opens the incident', r.code === 1 && s.created[0].body.includes('git is missing'), JSON.stringify(s.created));
     s = merged();
     r = await run(s, ['report', '--pr', '7', '--sha', MERGED, '--deploy', 'failure', '--deploy-reason', "Vercel's production deployment reported failure"]);
-    ok('report: a deployment that failed: incident, no undo', r.code === 1 && r.outputs.action === 'incident' && !r.undone.length && s.created[0].body.includes("Vercel's production deployment reported failure. The live site was not checked.") && s.created[0].body.includes('Start the workflow "Autopilot watch" by hand'), JSON.stringify(s.created));
+    ok('report: a deployment that failed: incident, no undo', r.code === 1 && r.outputs.action === 'incident' && !r.undone.length && s.created[0].body.includes("Vercel's production deployment reported failure. The live site was not checked.") && s.created[0].body.includes('The daily watch opens every page of the live site at about 11:17 UTC; the owner can start it at once'), JSON.stringify(s.created));
     s = merged();
     r = await run(s, ['report', '--pr', '7', '--sha', MERGED, '--deploy', '']);
     ok('report: a wait that was cut off: the same', r.code === 1 && s.created[0].body.includes('did not finish') && !r.undone.length, JSON.stringify(s.created));

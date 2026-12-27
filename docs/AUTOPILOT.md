@@ -52,7 +52,7 @@ One status comment on the pull request keeps the list and is edited in place. Wh
 | Not held back | It has none of the labels `autopilot:paused`, `autopilot:needs-owner` and `do-not-merge`, and `AUTOPILOT_MERGE` is unset or `on`. |
 | Not paused | No open issue or pull request carries `autopilot:paused`. An incident the workflow opened itself does not stop the pull request that says "Fixes #" with its number. |
 | History | Every autopilot merge of the last 14 days was checked live or has an incident. |
-| Not tried before | This commit's preview has not failed, GitHub has not refused to merge it, and its pages were not opened three times already. The next commit clears all three; without one, start the workflow by hand. |
+| Not tried before | This commit's preview has not failed, GitHub has not refused to merge it, and its pages were not opened three times already. The next commit clears all three; without one, the owner can start the workflow by hand. |
 | Guard | `main`'s copy of the guard finds [nothing it may not change](#what-a-pull-request-may-change). |
 | Review | Every review thread is resolved and nobody asks for changes; what people without a role in this repository write does not count. The automatic review has finished with this commit: it has 5 minutes to start and 20 to finish, and the merge goes on without it after that. |
 | Up to date | It merges cleanly and holds the latest `main`. |
@@ -73,7 +73,7 @@ What a workflow does with its own token starts no other workflow, so neither the
 
 It asks: does the live site work? Is `main` what is live? Did every workflow pass on `main` the last time it ran there? Are those a merge needs switched on, and does the timer still start? Has an incident or a pull request been open for more than a day? Did a run report in the last five days? Did something merge with a review comment nobody answered?
 
-It opens every page when something was deployed since the look before, when its issue is open, or when it was started by hand; else the key pages. All it finds goes into one issue, labelled `autopilot-watch`: written again every day, commented on when something new turns up, and closed by itself when nothing is left on the list. What it could not read it says, and never takes for "all well". The next run takes the issue up first, and also notices when the watch itself has not finished for two days.
+It opens every page when something was deployed since the look before, when its issue or an incident is open, or when it was started by hand; else the key pages. All it finds goes into one issue, labelled `autopilot-watch`: written again every day, commented on when something new turns up, and closed by itself when nothing is left on the list. What it could not read it says, and never takes for "all well". The next run takes the issue up first, and also notices when the watch itself has not finished for two days.
 
 ## The page test
 

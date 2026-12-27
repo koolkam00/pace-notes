@@ -587,7 +587,7 @@ async function tellBlocked(gh, deps, result) {
 /** This commit's pages were opened as often as they are by themselves, and it is still not merged: say so, once. */
 async function tellTries(gh, deps, result, why) {
   try {
-    await tell(gh, deps, result, MARK.held(result.sha, 'tests'), `**The pages of \`${short(result.sha)}\` were opened ${CONFIG.pageTests} times, and it is still not merged${why ? `:** ${plain(why)}.` : '.**'} That is not tried again by itself. The next commit starts afresh; without one, start the workflow "Autopilot merge" by hand.`);
+    await tell(gh, deps, result, MARK.held(result.sha, 'tests'), `**The pages of \`${short(result.sha)}\` were opened ${CONFIG.pageTests} times, and it is still not merged${why ? `:** ${plain(why)}.` : '.**'} That is not tried again by itself. The next commit starts afresh; without one, the owner can start the workflow "Autopilot merge" by hand.`);
   } catch (error) { deps.log(`#${result.number}: ${error.message}`); }
 }
 
@@ -961,9 +961,9 @@ function undoOnce(sha, { cwd, pr, now }) {
 const incidentsOf = async (gh, deps, number, state) => (await gh.list(`/repos/${deps.repo}/issues?state=${state}&labels=${encodeURIComponent(CONFIG.incidentLabel)}&per_page=100`, { pages: 3 })).filter((i) => from(i, BOT) && String(i.body || '').includes(MARK.incident(number)));
 
 /** What an incident asks for, by what became of the undo (the playbook's §1 says the same). */
-const nextStep = (undo) => (/^done/.test(undo) ? 'The change is taken back. Find the cause, and close this issue when the workflow "Autopilot watch", started by hand, finds nothing wrong with the live site.'
+const nextStep = (undo) => (/^done/.test(undo) ? 'The change is taken back. Find the cause, and close this issue when the daily watch has found nothing wrong with the live site since.'
   : /^not done/.test(undo) ? 'The broken change is still live. Take it back now, in a pull request of its own.'
-    : 'Start the workflow "Autopilot watch" by hand and read what it found: repair or take back what is broken, or close this issue when nothing is.');
+    : 'The daily watch opens every page of the live site at about 11:17 UTC; the owner can start it at once (Actions, "Autopilot watch", "Run workflow"). Read what it found: repair or take back what is broken, or close this issue when nothing is.');
 
 /**
  * Opens the issue that pauses every further merge (but its own fix), and says so on the pull request. When this merge
