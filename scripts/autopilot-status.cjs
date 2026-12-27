@@ -205,7 +205,7 @@ function decide(state, now) {
   for (const i of open.incidents) first.push(`${named(i)}: go by its "Undo" line, and ship nothing but its repair`);
   for (const p of pulls) first.push(holds(p).length ? `${named(p)} is held by the label ${list(holds(p))}: do what the owner asked for there` : `finish ${named(p)}: only one may be open at a time`);
   if (open.watch) first.push(`what the daily watch found: ${named(open.watch)}`);
-  else if (!unread(watch) && watchTrouble(watch, now)) first.push(`the daily watch ${watchTrouble(watch, now)}: start it by hand`);
+  else if (!unread(watch) && watchTrouble(watch, now)) first.push(`the daily watch ${watchTrouble(watch, now)}: ask the owner to start it (Actions, Autopilot watch, Run workflow)`);
   if (!unread(main) && main.failed.length) first.push(`main's checks fail: ${list(main.failed.map((r) => `${r.name} (${r.html_url})`))}`);
   return first.length ? ['FIRST', first.join('; ')] : ['START', 'nothing is paused, broken or half done'];
 }
@@ -292,6 +292,7 @@ function everyPage({ event, open, main, live, watch }, now) {
   const blind = Object.entries({ open, main, live, watch }).find(([, part]) => unread(part));
   if (blind) return `not everything could be read (${blind[0]}: ${unread(blind[1])})`;
   if (open.watch) return `#${open.watch.number} is open, and closes only when every page was opened`;
+  if (open.incidents.length) return `the incident #${open.incidents[0].number} is open, and a run closes it only when no page is broken`;
   if (live.sha !== main.sha) return `the live site serves ${short(live.sha)} and main is ${short(main.sha)}`;
   if (watchTrouble(watch, now)) return `the watch ${watchTrouble(watch, now)}`;
   // An hour, because a build that was running during the last look went live after it.

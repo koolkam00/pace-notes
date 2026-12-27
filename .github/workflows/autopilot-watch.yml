@@ -2,8 +2,8 @@ name: Autopilot watch
 
 # Once a day: does the live site work, did every workflow pass on main, is main what is live, are the workflows switched on,
 # and does the autopilot still run? What is wrong goes into one issue, which the next run takes up first and which closes by
-# itself when it is repaired (scripts/autopilot-status.cjs, docs/AUTOPILOT.md). A run also starts it by hand when it wants
-# every page of the live site opened.
+# itself when it is repaired (scripts/autopilot-status.cjs, docs/AUTOPILOT.md). Started by hand it opens every page of the
+# live site; the owner can do that, a Claude session cannot.
 
 on:
   schedule:
