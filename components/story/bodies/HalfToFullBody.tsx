@@ -17,6 +17,7 @@ import Values from '@/components/ui/Values';
 import PredictorLink from '@/components/half/PredictorLink.client';
 import { OverDouble } from '@/components/half/HalfCharts';
 import { HalfWay } from '@/components/half/HalfWays';
+import FollowRow from '@/components/FollowRow';
 import { Beat, Say, SayText, StoryHero, StoryPage, rich } from '../StoryPage';
 
 const PATH = '/stories/half-to-full';
@@ -46,7 +47,8 @@ const plus = (s: number) => `${s >= 0 ? '+' : '−'}${roundMinutes(Math.abs(s))}
  * minutes over double), then two beats: the marathons after each half time (a profile with a needle, the typical
  * marathon and the middle 80%, the share under the nearest round time, and the link into the predictor at the scrubbed
  * half), and women and men after the same half (the page's one guess, under a heading that does not give its answer
- * away; the reading comes with the reveal), then the way to /half. One All numbers fold at the foot.
+ * away; the reading comes with the reveal), then the way to /half and the way to @run_with_kam on Instagram (FollowRow,
+ * December 26, 2026). One All numbers fold at the foot.
  */
 export default function HalfToFullBody() {
   const story = STORIES.find((s) => s.slug === 'half-to-full')!;
@@ -225,6 +227,7 @@ export default function HalfToFullBody() {
         {/* The way on to every half finish, not only those linked to a marathon: no figure of its own (spec 3.4). */}
         <HalfWay className="story-way" lead="Where your half sits among half finishes:">The half marathon</HalfWay>
       </Beat>
+      <FollowRow ruled />
     </StoryPage>
   );
 }

@@ -1,0 +1,35 @@
+/* The follow row (components/FollowRow.tsx; December 26, 2026): the door row's words, whose type index-row.css sets, and
+   an ink Follow pill where a door has its arrow, since the row leads off the site. The pill is never orange: a page's own
+   primary button is the one orange control of a screen. */
+.follow-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title go" "line go"; align-content: center; align-items: center; gap: 4px var(--s-4);
+  min-height: 84px; padding: var(--s-4) 0; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+.follow-row:hover { color: var(--ink); text-decoration: none; }
+.follow-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.follow-row-title { grid-area: title; }
+.follow-row-line { grid-area: line; }
+.follow-row-go {
+  grid-area: go; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: var(--r-pill);
+  background: var(--ink); color: var(--paper); font-family: var(--sans); font-size: 1rem; font-weight: 600; line-height: 1;
+  transition: transform var(--d-release) var(--spring);
+}
+.follow-row:active .follow-row-go { transform: scale(.98); transition-duration: var(--d-press); }
+/* What to do when the app did not open (FollowTap.client.tsx): no room is taken until it is said. */
+.follow-note { margin: 0; font-family: var(--sans); font-size: var(--t-small); line-height: 1.5; color: var(--ink-2); }
+.follow-note:not(:empty) { padding-bottom: var(--s-4); }
+
+/* In the footer the row opens under the footer's own rule and is ruled off from the brand line. */
+.site-footer .follow { border-bottom: 1px solid var(--rule); }
+/* After a page's findings: the figures' measure, one beat's gap over it, and the tables' fold closes it with its rule. */
+.follow.is-ruled { max-width: var(--measure-figure); margin-top: var(--beat-gap); border-top: 1px solid var(--rule); }
+.follow.is-ruled + .values { margin-top: 0; }
+
+/* A printed page has nothing to tap. */
+@media print { .follow { display: none; } }
+
+/* 200% zoom: the pill goes under the words. */
+@media (max-width: 299.98px) {
+  .follow-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "line" "go"; }
+  .follow-row-go { justify-self: start; margin-top: var(--s-2); }
+}

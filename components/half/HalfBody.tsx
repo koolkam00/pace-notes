@@ -8,6 +8,7 @@ import Dumbbell from '@/components/viz/Dumbbell';
 import Values, { tablesNote } from '@/components/ui/Values';
 import ArrowTail from '@/components/ui/ArrowTail';
 import { UnitLink as Link } from '@/components/UnitsProvider';
+import FollowRow from '@/components/FollowRow';
 import { STORIES, storyHref, storyPublished } from '@/lib/stories';
 import HalfPage, { HALF_NAME, HALF_PATH, HalfCrumbs } from './HalfPage';
 import HalfPacing, { HalfPacingTable } from './HalfPacing';
@@ -50,7 +51,8 @@ const gapPoints = (half: number, marathon: number) => { const d = tenths(half) -
  * the H1, the action row), the half's tools, then four beats: where any time
  * sits (the share under it, scrubbable), the crowd in the minute before 2:00, women the majority of finishes from 2:15,
  * and the same city's half and marathon. One All numbers fold at the foot holds every chart's table. After it, on a
- * surface of its own with its own scope and chip, how halves are paced (HalfPacing; every usable result).
+ * surface of its own with its own scope and chip, how halves are paced (HalfPacing; every usable result). Then, before the
+ * tables, the way to @run_with_kam on Instagram (FollowRow, December 26, 2026).
  *
  * Beat 3 and its table are drawn only while women.json publishes the band medians (at least 20 editions; 15 qualify since
  * the stamp correction, October 30, 2026, so the page has three beats and the others keep their track ids). A beat whose
@@ -191,6 +193,7 @@ export default function HalfBody() {
       {/* The last finding before the page's tables (December 22, 2026, round 3: it stood under them, so "Tables 4" and the
           methods link came in the middle of the page and a second table fold after them). */}
       <HalfPacing />
+      <FollowRow ruled />
     </HalfPage>
   );
 }
