@@ -11,6 +11,7 @@ import { LinkTerm } from './ui/TierTag';
 import type { CopyEdition } from '@/lib/duplicate-editions-shared';
 import type { ReportData } from '@/lib/report';
 import type { LinkedYears } from '@/lib/report-year';
+import type { RaceDoor } from './runner/SearchResults';
 import { trackAnalytics } from '@/lib/analytics';
 import { unitHref } from '@/lib/unit-preference';
 import { loadErrorText } from '@/lib/error-text';
@@ -109,7 +110,7 @@ export function SelectedAnalysis({ races, manifest, units, copyEditions = NO_COP
  * early does nothing: the form's own submission would load the page again without the name), and a search made while the
  * search data still loads waits for it.
  */
-export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, example, starts, wet, years }: { copyEditions?: readonly CopyEdition[]; report?: ReportData; head?: ReactNode; example?: ReactNode; starts?: ReactNode; wet?: string[]; years?: LinkedYears }) {
+export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, example, starts, wet, years, races }: { copyEditions?: readonly CopyEdition[]; report?: ReportData; head?: ReactNode; example?: ReactNode; starts?: ReactNode; wet?: string[]; years?: LinkedYears; races?: readonly RaceDoor[] }) {
   const { units } = useUnits();
   const [manifest, setManifest] = useState<RunnerManifest | null>(null);
   const [manifestError, setManifestError] = useState('');
@@ -364,7 +365,7 @@ export default function RunnerSearch({ copyEditions = NO_COPIES, report, head, e
     {!searched && !busy && example}
     <div className="runner-steps" hidden={folded}>
     {manifest && searched && result && !searchLoading && !searchError && !reading && <section className="runner-results ph-no-capture" aria-labelledby="runner-results-title"><Suspense fallback={<p className="runner-note" role="status">Finding matching names…</p>}>
-      <SearchResults result={result} searched={searched} manifest={manifest} focusFirst={pressed.current && backTo === null} busy={busy} moreLoading={moreLoading} narrowing={narrowing} beginnings={!!allow.beginnings}
+      <SearchResults result={result} searched={searched} manifest={manifest} races={races} focusFirst={pressed.current && backTo === null} busy={busy} moreLoading={moreLoading} narrowing={narrowing} beginnings={!!allow.beginnings}
         page={page} onPage={setPage} filter={filter} onFilter={setFilter} loadingKey={profileLoading} back={backTo} onOpen={row => void openProfile(row)} onNarrow={narrow} onMore={step => void loadMore(step)} />
     </Suspense></section>}
     {profileError && <div className="runner-error" role="alert"><p>{profileError} Select the match again to retry.</p></div>}

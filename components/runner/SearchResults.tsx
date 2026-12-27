@@ -142,13 +142,36 @@ export function SearchMore({ result, searched, busy, onMore }: { result: RunnerS
   </>;
 }
 
+/** A marathon with a page: its name, its page's slug, and its other names (label, city, aliases). */
+export type RaceDoor = readonly [name: string, slug: string, names: readonly string[]];
+/** Words that say a race was meant, never which one. */
+const RACE_WORDS = new Set(['the', 'marathon', 'marathons', 'race', 'results', 'full']);
+const telling = (text: string) => plain(text).filter(word => !RACE_WORDS.has(word));
+/**
+ * The marathons a search names, when it is a race and not a runner (December 26, 2026: two in five searches found nobody,
+ * and "boston marathon" was told to check its spelling). A search names a race when it holds one of its names whole (its
+ * name, label, city or alias) and, a year and the words above aside, nothing that is not in one of them. So "de", "city
+ * marathon", a half ("boston half") and a person who shares a city's name ("Boston Smith") name none. It runs on this
+ * device over the list the page came with: nothing typed goes anywhere (AGENTS rule 18).
+ */
+export function racesNamed(searched: string, races: readonly RaceDoor[]): RaceDoor[] {
+  const words = telling(searched).filter(word => !/^(?:19|20)\d\d$/.test(word));
+  if (!words.length) return [];
+  return races.filter(([name, , others]) => {
+    const names = [name, ...others].map(telling).filter(own => own.length), own = new Set(names.flat());
+    return words.every(word => own.has(word)) && names.some(one => one.every(word => words.includes(word)));
+  });
+}
+
 /**
  * After a search finds no name: three ways on that need no name, the first two as the page named them before the search
  * (December 23, 2026, review round 5: five doors, two of them under other names); the races the search covers are links in
- * the hint above. The links are fixed addresses, so the search text never travels with them.
+ * the hint above. A search that names a marathon leads with its page (racesNamed). The links are fixed addresses, so the
+ * search text never travels with them.
  */
-export function NoMatchNext() {
+export function NoMatchNext({ named = [] }: { named?: readonly RaceDoor[] }) {
   return <nav className="runner-nomatch runner-nomatch-next" aria-label="Start without a name"><ul className="runner-rows">
+    {named.map(([name, slug]) => <li key={slug}><Link className="runner-row" href={`/courses/${slug}`}><b>{name}</b><span>What its recorded results show.</span><Arrow /></Link></li>)}
     <li><Link className="runner-row" href="/tools/compare"><b>Compare your finish</b><span>Only know the time? See where it sits.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/tools/split-check"><b>Split check</b><span>Enter your 5K splits and see where the race slowed.</span><Arrow /></Link></li>
     <li><Link className="runner-row" href="/request-analysis?about=/runners"><b>Ask for your race</b><span>Tell Andrew which race or year is missing.</span><Arrow /></Link></li>
@@ -218,7 +241,8 @@ export { default as ProfileView } from './ProfileView';
  * opened, as it keeps the search (RunnerSearch). `page` and `filter` are kept by the page, so the way back from a
  * profile returns to the same rows, with `back` (the row that was opened) in focus.
  */
-export default function SearchResults({ result, searched, manifest, focusFirst, busy, moreLoading, narrowing, beginnings, page, onPage, filter, onFilter, loadingKey, back, onOpen, onNarrow, onMore }: {
+export default function SearchResults({ result, searched, manifest, focusFirst, busy, moreLoading, narrowing, beginnings, page, onPage, filter, onFilter, loadingKey, back, onOpen, onNarrow, onMore, races = [] }: {
+  races?: readonly RaceDoor[];
   result: RunnerSearchResult; searched: string; manifest: RunnerManifest; focusFirst: boolean; busy: boolean; moreLoading: boolean; narrowing: boolean; beginnings: boolean;
   page: number; onPage: (page: number) => void; filter: string; onFilter: (value: string) => void;
   loadingKey: string | null; back: string | null; onOpen: (row: RunnerMatch) => void; onNarrow: (first: string) => void; onMore: (step: 'whole' | 'beginnings') => void;
@@ -243,14 +267,15 @@ export default function SearchResults({ result, searched, manifest, focusFirst, 
   const found = `${count(matches.length)} ${matches.length === 1 ? 'match' : 'matches'}`;
   // Nothing listed and nothing more a press could list: the search's own next steps show.
   const deadEnd = !matches.length && !result.more;
+  const named = useMemo(() => deadEnd && !result.alone && !result.capped ? racesNamed(searched, races) : [], [deadEnd, result, searched, races]);
   const opening = result.stage === 2 ? (beginnings ? 'Names that start with these words. ' : 'No recorded name has exactly these words, so these are names that start with them. ') : '';
   const filtering = plain(typed).length > 0;
   return <div ref={list}>
     {/* A very common word typed alone leads with how many names hold it and asks for a first name; the few records
         stored under that one word follow, under their own smaller line (review round 1, December 19, 2026: "3
         matching names" read as the whole answer for a surname 44,365 names hold). */}
-    <h2 id="runner-results-title" className="runner-h"><span role="status">{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? `${found} for ${name ?? `“${searched}”`}` : result.more ? 'No name listed yet' : 'No matching recorded name'}</span></h2>
-    {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : deadEnd && !result.capped ? <>Try the spelling on the original result, a surname, or fewer name parts. Not every race is here: see the <Link href="/courses">marathons</Link> and <Link href="/half/races">half marathons</Link>.</> : `For “${searched}”.`}</p>}
+    <h2 id="runner-results-title" className="runner-h"><span role="status">{alone ? `${count(alone.names)} names include “${searched}”` : matches.length ? `${found} for ${name ?? `“${searched}”`}` : result.more ? 'No name listed yet' : named.length ? 'That looks like a race' : 'No matching recorded name'}</span></h2>
+    {alone ? null : <p className="runner-note">{matches.length ? `${opening}People can share a name, so check the races.` : named.length ? 'This search finds runners. Open the race below, or type a runner’s name. Not every year is here.' : deadEnd && !result.capped ? <>Try the spelling on the original result, a surname, or fewer name parts. Not every race is here: see the <Link href="/courses">marathons</Link> and <Link href="/half/races">half marathons</Link>.</> : `For “${searched}”.`}</p>}
     {filterable && <div className="runner-filter ph-no-capture">
       <label htmlFor="runner-filter" className="runner-search-label">Which race or year?</label>
       <input id="runner-filter" className="input" type="search" enterKeyHint="done" autoComplete="off" maxLength={60} value={filter} onChange={event => { onFilter(event.target.value); onPage(0); }} placeholder="Boston 2015" />
@@ -262,6 +287,6 @@ export default function SearchResults({ result, searched, manifest, focusFirst, 
     {pages > 1 && <nav className="runner-pagination" aria-label="Search result pages"><button type="button" className="btn btn-secondary is-compact" disabled={page === 0} onClick={() => onPage(page - 1)}>Previous</button><span>{count(page * RUNNER_PAGE_SIZE + 1)}–{count(Math.min(shown.rows.length, (page + 1) * RUNNER_PAGE_SIZE))} of {count(shown.rows.length)}</span><button type="button" className="btn btn-secondary is-compact" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>Next</button></nav>}
     <SearchMore result={result} searched={searched} busy={moreLoading} onMore={onMore} />
     {/* What was missing is asked only where the search looked everywhere: a word too many names hold found them all. */}
-    {deadEnd && <><NoMatchNext />{alone || result.capped ? null : <WhatWasMissing />}</>}
+    {deadEnd && <><NoMatchNext named={named} />{alone || result.capped ? null : <WhatWasMissing />}</>}
   </div>;
 }

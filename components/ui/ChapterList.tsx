@@ -105,8 +105,8 @@ const PART_THREE = 'For your race';
 /** A part's heading in a list of rows (the contents, /stories, /analyses). */
 const partHeading = (part: 1 | 2 | 3) => (part === 3 ? PART_THREE : PARTS[part]);
 
-/** A chapter's other pages: "Also", then each link on a line of its own (December 22, 2026: they were one wrapping line
- *  with commas, and a comma stood alone where it broke). */
+/** A chapter's other pages: "Also", then its links, as many to a line as fit whole (December 22, 2026: they were one
+ *  wrapping line with commas, and a comma stood alone where it broke). */
 function AlsoIn({ links }: { links: { href: string; label: string }[] }) {
   if (!links.length) return null;
   return (

@@ -7,9 +7,9 @@ Read this before choosing work. Each line is one thing that is true now, with th
 - **Instagram is the front door:** 194 of 410 came from it and nearly all of them landed on the home page. One post can bring a week's readers in two days (167 visits on December 1 and 2). Without it the site has about 200 reader visits in four weeks.
 - **A page that does not answer at once is left at once.** Readers who came to `/runners` from another page and never searched stayed a median of 8 s (90 days to December 23).
 - **The race planner is what they use:** 141 of 410 saw a plan and it is the most used tool by far. Runner search is second: 86 opened it, 38 searched, 29 found someone.
-- **Arriving on an inner page usually ends there:** 121 of 150 left with nothing, against 66 of 260 on the home page.
+- **Arriving on an inner page usually ends there:** 123 of 150 left with nothing, against 66 of 260 on the home page.
 - **Nobody keeps anything:** 1 of 410 saved, printed, copied or shared.
-- **Two visits in three are robots** (1,063 of 1,462 from November 26 to December 23). Nearly every odd figure for computers turned out to be them. Use reader visits only.
+- **Nearly three visits in four are robots** (1,094 of 1,504 from November 28 to December 25). Nearly every odd figure for computers turned out to be them. Use reader visits only.
 - **Hardly anybody answers a question:** 2 answers in four weeks. Do not wait for feedback to decide.
 
 ## What makes a page better here
@@ -24,4 +24,6 @@ Read this before choosing work. Each line is one thing that is true now, with th
 - **A number typed into a page goes stale.** Take it from the data file through `lib/nuggets/`, with its guard and its fallback.
 - **Many sentences are held word for word by a check.** When a check fails after a copy change, read what it protects before changing the copy again; the check itself is the owner's.
 - **Importing a tool's library into a page's client code** makes every page heavier. Pass the words as props from the server page.
+- **A course page counts only the editions it can compare**, so its years can be fewer than the race's (Boston: 2014 to 2026 of 2012 to 2026). Never print a race's years from `public/data/races` beside a link to it.
+- **Units have two sources:** the address first, then the stored choice. A page that tidies `units=` out of its address changes what a reload shows.
 - **A page opened from this machine is not the live site.** The live site refuses it; use a local build, or the "Autopilot watch" workflow for the live one.

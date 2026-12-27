@@ -23,7 +23,7 @@ import { PACES_LABEL, pacesNote, pacesUnit, stretchCount, stretchesName, stretch
 import { formatDuration, formatHM, readTime, stepTime } from '@/lib/tools/time';
 import { GOAL_PROBLEM, MARATHON_GOAL } from '@/lib/tools/plan';
 import { KM_PER_MILE, matLabel, type UnitSystem } from '@/lib/units';
-import { homeUnits, unitHref } from '@/lib/unit-preference';
+import { unitHref, unitsFromSearch } from '@/lib/unit-preference';
 import { count } from '@/lib/viz/format';
 import { byRace, inRace, raceNoun, shortRace, theRace } from '@/lib/race-names';
 
@@ -94,7 +94,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
   const step = (delta: number) => setGoal(stepTime(goal, delta, { min: GOAL_MIN_S, max: GOAL_MAX_S, start: 4 * 3600 }));
 
   // The address carries units=km when the band is in kilometres (rows follow the units); the units the visitor's place
-  // starts with (miles, on the server) need no parameter, so that address stays clean. The Copy link button always names the units on screen.
+  // starts with (miles, on the server) need no parameter, so that address stays clean, unless the link itself named them (unitHref). The Copy link button always names the units on screen.
   // A goal from a link or from the visitor stays in the URL even when it is 4:00 (useQueryState drops defaults), so a
   // reload or a shared link does not present it as the example.
   const goalExplicit = fromUrl.has('goal') || changed.goal;
@@ -102,7 +102,7 @@ export default function PaceBand({ indexSha, profiles, unpublished, cities = {},
     if (!ready) return;
     const url = new URL(window.location.href);
     let dirty = false;
-    if (url.searchParams.get('units') !== (units === homeUnits() ? null : units)) dirty = true;
+    if (url.searchParams.get('units') !== unitsFromSearch(new URL(unitHref('/', units), url).search)) dirty = true;
     if (goalExplicit && !url.searchParams.has('goal')) { url.searchParams.set('goal', q.goal); dirty = true; }
     if (!dirty) return;
     const search = url.searchParams.toString().replace(/%3A/gi, ':').replace(/%2C/gi, ',');
