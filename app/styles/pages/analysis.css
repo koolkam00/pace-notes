@@ -76,7 +76,7 @@
 /* The dek's one quiet line while a selection is drawn on the card (HeroSwap "scope"). */
 .analysis-hero .reading-scope { display: block; margin-top: var(--s-2); font-size: var(--t-small); line-height: 1.45; color: var(--ink-3); }
 /* Directly under the answer (starting pace, the checkpoint) it belongs to it, so half the beat gap at every width. */
-.analysis-hero + .analysis-explore { padding-top: calc(var(--beat-gap) / 2); }
+.analysis-hero + .analysis-explore:not([data-beat]) { padding-top: calc(var(--beat-gap) / 2); }
 /* From a desktop width the row is a chip, not a field: at most 420 px (spec section 3.5), with half the beat gap above
    it and below it (critic round 4: an 832 px pill floating in 120 px of paper either side read as a text input). */
 @media (min-width: 900px) {
