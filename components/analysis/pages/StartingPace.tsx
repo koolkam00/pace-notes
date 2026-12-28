@@ -24,7 +24,7 @@ const capitalize = (s: string) => s.replace(/^[a-z]/, (c) => c.toUpperCase());
 /** A gap against the same pace in words: "1:48 ahead", "2:04 behind", "even". */
 const gap = (s: number) => { const r = Math.round(s); return r === 0 ? 'even' : `${ms(Math.abs(r))} ${r < 0 ? 'ahead' : 'behind'}`; };
 
-/** Chapter 02, page 1: the matched bank-and-pay answer, the U-curve of opening pace, then Make it yours. */
+/** Chapter 02, page 1: the matched bank-and-pay answer, Make it yours right under it (December 28, 2026: it stood under the curve and its table, a screen and a half down on a phone), then the U-curve of opening pace. */
 export default function StartingPace() {
   const definition = analysisBySlug('starting-pace')!;
   const bank = getNugget('kick.bank'), sweet = getNugget('kick.sweetspot');
@@ -57,8 +57,8 @@ export default function StartingPace() {
       dek={bank.guard && Number(v.slowdown) > Number(v.expected)
         ? <>Of these finishes, matched with others at the same race and pace, {pct(Number(v.slowdown))} had a <Link href={bank.term ?? '/methodology#sustained-slowdown'} className="term-link">sustained slowdown</Link>, against {pct(Number(v.expected))} of the others.</>
         : definition.title}>
+      <ExploreBeat track="chapter-2" inCard><FastStartAnalysis starts={starts} untouched="none" /></ExploreBeat>
       <Beat id="sweet-spot" track="chapter-1" label="By first 5K" title={sweet}><OpeningCurve /></Beat>
-      <ExploreBeat track="chapter-2"><FastStartAnalysis starts={starts} untouched="none" /></ExploreBeat>
     </AnalysisShell>
   );
 }
