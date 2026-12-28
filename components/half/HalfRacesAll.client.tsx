@@ -32,14 +32,16 @@ const nameIn = (wanted: string) => {
   return words;
 };
 /**
- * Which races a folded search finds: those that hold the phrase as typed, with any race called just its name ("oslo half
+ * Which races a folded search finds: those that hold the phrase as typed (or without its "the"), with any race called just its name ("oslo half
  * marathon" is Oslo too). Only when no race holds the phrase, those that hold the name inside it, then those with a word
  * starting on every word of it. The looser ways never mix into the closer one: "big half" is London Big Half alone.
  */
 const found = (races: string[], names: string[], wanted: string) => {
   const words = nameIn(wanted), name = words.join(' ');
-  const typed = races.map((race) => race.includes(wanted));
-  if (typed.includes(true)) return typed.map((hit, i) => hit || names[i] === name);
+  for (const phrase of [wanted, wanted.replace(/^the /, '')]) {
+    const typed = races.map((race) => race.includes(phrase));
+    if (typed.includes(true)) return typed.map((hit, i) => hit || names[i] === name);
+  }
   const named = races.map((race) => ` ${race}`.includes(` ${name}`));
   return named.includes(true) ? named : races.map((race) => words.every((word) => ` ${race}`.includes(` ${word}`)));
 };
