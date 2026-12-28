@@ -19,8 +19,25 @@ import { RaceFold } from './HalfRaceRows';
  */
 
 const STEP = 40;
-/** Accents, case and punctuation aside. */
-const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** Accents, case and punctuation aside, as the marathons' finder folds them ("tromso" finds Tromsø). */
+const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+/** What a reader types round a race's name and many recorded names leave out: "berlin half marathon" is listed as "Berlin". */
+const ROUND = new Set(['the', 'half', 'marathon', 'semi', 'mezza', 'maratona', 'halbmarathon', 'de', 'di']);
+/** The typed words that name a race, or every typed word when none does. */
+const naming = (wanted: string) => {
+  const words = wanted.replace(/\bnyc\b/g, 'new york').split(' ');
+  const left = words.filter((word) => !ROUND.has(word));
+  return left.length ? left : words;
+};
+/**
+ * Which folded races a folded search finds: those that hold the phrase as typed or the name inside it; only when none
+ * does, those with a word starting on every naming word ("york new"), so "new york half" is never a New Year's run in York.
+ */
+const found = (races: string[], wanted: string) => {
+  const words = naming(wanted), name = ` ${words.join(' ')}`;
+  const phrase = races.map((race) => race.includes(wanted) || ` ${race}`.includes(name));
+  return phrase.includes(true) ? phrase : races.map((race) => words.every((word) => ` ${race}`.includes(` ${word}`)));
+};
 
 export default function HalfRacesAll({ sha, total }: { sha: string; total: string }) {
   const [directory, setDirectory] = useState<HalfRaceDirectory | null>(null);
@@ -40,7 +57,11 @@ export default function HalfRacesAll({ sha, total }: { sha: string; total: strin
 
   const index = useMemo(() => (directory ? directory.races.map((race) => fold([race.name, race.place ?? '', ...(race.aliases ?? [])].join(' '))) : []), [directory]);
   const wanted = fold(query);
-  const matches = useMemo(() => (directory ? directory.races.filter((_, i) => !wanted || index[i].includes(wanted)) : []), [directory, index, wanted]);
+  const matches = useMemo(() => {
+    if (!directory || !wanted) return directory?.races ?? [];
+    const hits = found(index, wanted);
+    return directory.races.filter((_, i) => hits[i]);
+  }, [directory, index, wanted]);
   const listing = !!directory && (!!wanted || browse);
   const shown = listing ? matches.slice(0, limit) : [];
 
@@ -56,12 +77,13 @@ export default function HalfRacesAll({ sha, total }: { sha: string; total: strin
       <p className="field-hint" role="status">
         {state === 'loading' ? 'Loading the list…'
           : !listing ? ''
-            : matches.length === 1 ? '1 race' : `${matches.length.toLocaleString('en-US')} races${matches.length > shown.length ? `, the first ${shown.length} shown` : ''}`}
+            : !matches.length ? `No half marathon called “${query.trim()}” here. Try the city name.`
+              : matches.length === 1 ? '1 race' : `${matches.length.toLocaleString('en-US')} races${matches.length > shown.length ? `, the first ${shown.length} shown` : ''}`}
       </p>
       {shown.length ? <div className="half-race-folds">{shown.map((race) => <RaceFold key={race.label} race={race} codes={directory!.codes} />)}</div> : null}
       {listing && matches.length > shown.length ? <button type="button" className="btn btn-secondary is-compact" onClick={() => setLimit(limit + STEP)}>Show more</button> : null}
-      {!listing && !wanted ? (
-        <button type="button" className="btn btn-secondary is-compact half-races-browse" onClick={() => { setBrowse(true); open(); }} disabled={state === 'loading'}>{`Show all ${total} races`}</button>
+      {(!listing && !wanted) || (listing && !matches.length) ? (
+        <button type="button" className="btn btn-secondary is-compact half-races-browse" onClick={() => { setQuery(''); setBrowse(true); open(); }} disabled={state === 'loading'}>{`Show all ${total} races`}</button>
       ) : null}
     </div>
   );
