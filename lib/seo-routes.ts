@@ -183,8 +183,9 @@ export const CONTENT_DATES: Readonly<Record<string, string>> = {
   '/stories/courses': '2026-10-19',
   '/stories/who-holds-pace': '2026-11-05',
   '/stories/race-morning': '2026-10-19',
-  '/half': '2026-12-25',
-  '/stories/half-to-full': '2026-12-25',
+  // December 27: the Instagram row over their tables (#116, merged that day UTC) had left both at the 25th.
+  '/half': '2026-12-27',
+  '/stories/half-to-full': '2026-12-27',
   // The chapter Over the years (the linked-records family) and the half race list: new with the combined release.
   '/stories/fast-and-slow-years': '2026-12-25', '/stories/race-to-race': '2026-12-25', '/stories/recorded-bests': '2026-12-25', '/stories/getting-older': '2026-12-25',
   '/half/races': '2026-12-25',
