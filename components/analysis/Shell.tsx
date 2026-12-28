@@ -121,8 +121,9 @@ export function Beat({ id, track, label, title, term = false, children, classNam
 }
 
 /**
- * The explorer's beat: always the last one, holding the page's Make it yours explorer. `inCard`: it sits under the answer
- * card it redraws (AnswerCard `explore`), so it is part of the answer's beat and takes no row of its own in the chapter
+ * The explorer's beat, holding the page's Make it yours explorer: the last one, or directly under the answer (starting
+ * pace and the checkpoint, December 28, 2026). `inCard`: it sits under the answer
+ * (the card it redraws, AnswerCard `explore`), so it is part of the answer's beat and takes no row of its own in the chapter
  * rail or a tick on the reading bar (round 6: "Make it yours" beside the beats named by their findings read as chrome).
  */
 export function ExploreBeat({ track, inCard = false, children }: { track: Track; inCard?: boolean; children: ReactNode }) {

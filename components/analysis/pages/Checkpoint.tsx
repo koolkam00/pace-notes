@@ -12,7 +12,7 @@ const PATH = '/analyses/checkpoint';
 /** The page's methods, at the foot of its All numbers (the closing row is the way back alone). */
 const HOW = howWeKnowOf(PATH) ?? undefined;
 
-/** Chapter 04, page 1: even goal pace at 30K and how few made it, the cushion that made it a coin flip, then Make it yours. */
+/** Chapter 04, page 1: even goal pace at 30K and how few made it, Make it yours right under it (December 28, 2026: it stood under the cushion's curve and its table), then the cushion that made it a coin flip. */
 export default function Checkpoint() {
   const summary = getCourseSummary();
   const under = getNugget('checkpoint.under'), cushion = getNugget('checkpoint.cushion');
@@ -31,10 +31,10 @@ export default function Checkpoint() {
     // the 2-minute window that holds even pace, on every course.
     <AnalysisShell path={PATH} title={under} dek={`Finishes passing ${v.mat_km}K in ${hm(v.band_min)}–${hm(v.band_min + 2)}, every course.`}
       figure={{ value: clock(v.median_s), sr: spokenTime(v.median_s), size: 'm' }} unitLine={`median finish, from even pace at ${v.mat_km}K (${clock(even)})`} instrument={dots}>
-      <Beat id="cushion" track="chapter-1" label="The cushion" title={cushion}><Cushion goal={v.goal_min} mat={v.mat_km} /></Beat>
-      <ExploreBeat track="chapter-2">
+      <ExploreBeat track="chapter-2" inCard>
         <CheckpointExplorer summary={summary} initial={row ? { row, checkpoint: v.mat_km, elapsed: even } : null} />
       </ExploreBeat>
+      <Beat id="cushion" track="chapter-1" label="The cushion" title={cushion}><Cushion goal={v.goal_min} mat={v.mat_km} /></Beat>
     </AnalysisShell>
   );
 }

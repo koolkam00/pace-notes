@@ -19,6 +19,7 @@ Read this before choosing work. Each line is one thing that is true now, with th
 - **The maker is a poor judge.** In December's redesign every round of review by someone else found something real that the maker had passed.
 
 ## What to watch out for in this code
+- **Try a search with what people really type.** The list of half marathons found none of its 4,434 races when "half marathon" followed the name, and the first repair buried exact names under loose matches (December 28). The phrase as typed comes first; looser ways only when it finds nothing.
 - **Old iPhones:** Safari before 16.4 crashes on some regular expressions (`npm run verify:compat` finds them). It took down 79 of 115 pages once.
 - **`overflow: hidden` cuts focus rings** and `clip` does so only where one axis can be clipped alone (#104).
 - **A number typed into a page goes stale.** Take it from the data file through `lib/nuggets/`, with its guard and its fallback.

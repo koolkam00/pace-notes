@@ -75,6 +75,7 @@
 .half-races .half-race-editions td.is-text { text-align: left; }
 .half-races .half-race-mark { font-size: var(--t-small); color: var(--ink-2); }
 .half-races .half-races-all { display: grid; gap: var(--s-3); }
+.half-races .half-races-all .field-hint { overflow-wrap: anywhere; }
 .half-races .half-races-all .btn { justify-self: start; }
 .half-races .half-race-fold summary .race-name { font-weight: 600; }
 .half-races .half-race-fold summary .half-race-facts { display: block; margin-top: 2px; font-weight: 400; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
