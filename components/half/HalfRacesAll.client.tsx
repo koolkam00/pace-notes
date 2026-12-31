@@ -67,7 +67,10 @@ export default function HalfRacesAll({ sha, total }: { sha: string; total: strin
   const wanted = fold(query);
   const matches = useMemo(() => {
     if (!directory || !wanted) return directory?.races ?? [];
-    const hits = found(index, names, wanted);
+    // The list is of races, so a year typed with the name ("berlin half marathon 2024") is left out where nothing holds it.
+    let hits = found(index, names, wanted);
+    const timeless = wanted.replace(/\b(?:19|20)\d\d\b/g, ' ').replace(/ +/g, ' ').trim();
+    if (timeless && timeless !== wanted && !hits.includes(true)) hits = found(index, names, timeless);
     return directory.races.filter((_, i) => hits[i]);
   }, [directory, index, names, wanted]);
   const listing = !!directory && (!!wanted || browse);
