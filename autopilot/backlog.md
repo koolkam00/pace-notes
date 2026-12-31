@@ -8,12 +8,12 @@ Numbers are reader visits over the 28 days to December 25, 2026 unless an item s
 
 1. **Readers who arrive on an inner page leave with nothing** (`/tools/predictor`, `/tools/plan`, `/stories/half-to-full`, `/courses/*`)
    - 123 of 150 readers who arrived anywhere but the home page left with nothing. On the home page it was 66 of 260.
-   - On the predictor (looked at on December 26), what runners really ran, the best part of the page, is a full screen down, under the formula, "Copy link" and two optional forms; and nothing says how the formula's median (4:11) and the typical marathon (4:15) belong together.
+   - On the predictor (looked at again on December 31), nothing says which of its answers to plan for: 4:05–4:15, median 4:11, typical 4:15, 3:52 to 4:49. Moving what runners ran over the two optional forms was tried and dropped: the forms then stand too far from the estimate they change.
    - Look at each first phone screen as someone who followed a link and knows nothing about the site. Is the answer there? Is there one plain next step?
 2. **People open the runner search and never search** (`/runners`)
    - 48 of 86. What does the first screen ask for, and is it clear what they will get?
 3. **A search that finds nobody** (`/runners`)
-   - 31 of 77 searches, in 14 visits. Since December 26 a marathon's name leads to its page. A half marathon's name still finds nothing in the runner search (the list of half marathons at `/half/races` finds it since December 28), and a name with one wrong letter is only told to check its spelling. `searches.sql` says which kind of race was looked for since December 25.
+   - 31 of 77 searches, in 14 visits. Since December 26 a marathon's name leads to its page. A half marathon's name leads to the list of half marathons since December 31, where the name must be typed again. A name with one wrong letter is only told to check its spelling. `searches.sql` says which kind of race was looked for since December 25.
 4. **Turn a plan into something the reader keeps** (`/tools/plan`)
    - 141 visits saw a plan and one visit on the whole site kept anything. Is "Save pace card" found, and is the card worth keeping? `pressed.sql` shows what is pressed since December 25.
 5. **The most opened story is the least finished** (`/stories/half-to-full`)
@@ -37,6 +37,9 @@ Numbers are reader visits over the 28 days to December 25, 2026 unless an item s
 
 ## Small things seen on the way
 Too small to choose alone, good to take along when their page is open. One line each, with the page.
+- `/stories/who-holds-pace`: orange means women in the opener and the gap in the next chart; "4 min 19 s" stands twice in a row; the link to the half story is three lines of bold.
+- `/stories/places`: its opener prints 42% twice, as who holds pace did (`SharePair.tsx` could draw it).
+- `/courses/boston`: "Pace of 4:00 finishes against all courses, %. Plus is slower." is hard to read, and only the 4:00 row says what its black tick is.
 - `/runners`: after "That looks like a race", the question "Which race did you expect to find?" still follows, though the reader just said it.
 - `/tools/predictor`: the labels over the chart crowd each other around the typical time; the badge "Pace Notes data" (117 × 17 px) and, on a 320 px screen, the chip "Includes unverified half results" (213 × 24) are too small to tap.
 - `/analyses/checkpoint` and `/analyses/starting-pace`: "87 not" (not what?), and "1–4% slower" in a heading over a readout of "2–3% slower" reads as two answers.
@@ -52,6 +55,7 @@ Told to the owner; do not ask twice. New questions go in issues labelled `autopi
 
 ## Done lately
 The last ten; older ones are in the ledger and in [docs/history](../docs/history/README.md).
+- 2026-12-31: a half marathon's name in the runner search leads to the list of half marathons, that list takes a year with the name, and the women and men story says each share once.
 - 2026-12-28: a half marathon is found with "half marathon" typed after its name, "Make it yours" straight after the answer on two analyses, and the half pages' sitemap dates.
 - 2026-12-26: a link's units outlive a reload, a race's name in the runner search leads to the race, shorter `/research`, the predictor's answer higher.
 - 2026-12-26: the autopilot itself, rebuilt (#114).

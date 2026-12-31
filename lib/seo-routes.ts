@@ -181,7 +181,7 @@ export const CONTENT_DATES: Readonly<Record<string, string>> = {
   '/stories/places': '2026-10-19',
   '/stories/final-kick': '2026-11-20', // the seen-again beat (Over the years); 2026-10-19 before
   '/stories/courses': '2026-10-19',
-  '/stories/who-holds-pace': '2026-11-05',
+  '/stories/who-holds-pace': '2026-12-31',
   '/stories/race-morning': '2026-10-19',
   // December 27: the Instagram row over their tables (#116, merged that day UTC) had left both at the 25th.
   '/half': '2026-12-27',

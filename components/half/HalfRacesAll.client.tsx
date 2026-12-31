@@ -23,7 +23,7 @@ const STEP = 40;
 const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
 /** What a reader types before or after a race's name and many recorded names leave out: "berlin half marathon" is listed as "Berlin". */
 const BEFORE = new Set(['the', 'half', 'semi', 'mezza', 'marathon', 'maratona', 'de', 'di']);
-const AFTER = ['half', 'marathon', 'halbmarathon'];
+const AFTER = ['half', 'marathon', 'halfmarathon', 'halbmarathon'];
 /** The race's name in a folded search, whole again while its last word is still being typed ("berlin half mar"). */
 const nameIn = (wanted: string) => {
   const words = wanted.replace(/\bnyc\b/g, 'new york').split(' ');
@@ -67,7 +67,10 @@ export default function HalfRacesAll({ sha, total }: { sha: string; total: strin
   const wanted = fold(query);
   const matches = useMemo(() => {
     if (!directory || !wanted) return directory?.races ?? [];
-    const hits = found(index, names, wanted);
+    // The list is of races, so a year typed with the name ("berlin half marathon 2024") is left out where nothing holds it.
+    let hits = found(index, names, wanted);
+    const timeless = wanted.replace(/\b(?:19|20)\d\d\b/g, ' ').replace(/ +/g, ' ').trim();
+    if (timeless && timeless !== wanted && !hits.includes(true)) hits = found(index, names, timeless);
     return directory.races.filter((_, i) => hits[i]);
   }, [directory, index, names, wanted]);
   const listing = !!directory && (!!wanted || browse);
