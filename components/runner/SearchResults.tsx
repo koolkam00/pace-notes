@@ -167,23 +167,19 @@ export function racesNamed(searched: string, races: readonly RaceDoor[]): RaceDo
 const HALF_WORDS = new Set(['half', 'halfmarathon', 'halbmarathon']);
 /**
  * Whether a search that found nobody names a half marathon this search covers (December 31, 2026: "berlin half marathon"
- * was told to check its spelling). It says "half", and every other word but a year is a word of one such race's name:
- * so "Boston Smith half marathon" names none, and a runner's name alone never reads the races at all. With "half" and no
- * "marathon" it holds the whole name, since a person can be called Half. Read on this device from the list the search
- * already loaded; nothing typed goes anywhere (AGENTS rule 18).
+ * was told to check its spelling). It says "half", and its other words, a year aside, are the whole name of one such race
+ * or of a marathon with a page ("london half marathon", whose halves have longer names):
+ * part of a name is not enough, since races are named after people and places ("James Wilson Park"), and a search without
+ * "half" never reads the races at all. Read on this device from the list the search already loaded; nothing typed goes
+ * anywhere (AGENTS rule 18).
  */
-export function namesHalf(searched: string, editions: Editions): boolean {
-  const typed = plain(searched);
-  if (!typed.some(word => HALF_WORDS.has(word))) return false;
-  const loose = typed.some(word => word.startsWith('marathon') || word === 'halfmarathon' || word === 'halbmarathon');
-  const own = (text: string) => telling(text).flatMap(word => word === 'nyc' ? ['new', 'york'] : HALF_WORDS.has(word) || /^(?:19|20)\d\d$/.test(word) ? [] : [word]);
-  const wanted = new Set(own(searched));
-  if (!wanted.size) return false;
-  for (const race of new Set(editions.filter(edition => edition.distance === 'half').map(edition => edition.city))) {
-    const words = new Set(own(race));
-    if ((loose || words.size === wanted.size) && [...wanted].every(word => words.has(word))) return true;
-  }
-  return false;
+export function namesHalf(searched: string, editions: Editions, races: readonly RaceDoor[] = []): boolean {
+  const typed = plain(searched), rest = typed.filter(word => !HALF_WORDS.has(word));
+  if (rest.length === typed.length) return false;
+  if (racesNamed(rest.join(' '), races).length) return true;
+  const own = (text: string) => [...new Set(telling(text).flatMap(word => word === 'nyc' ? ['new', 'york'] : HALF_WORDS.has(word) || /^(?:19|20)\d\d$/.test(word) ? [] : [word]))].sort().join(' ');
+  const wanted = own(searched);
+  return !!wanted && [...new Set(editions.filter(edition => edition.distance === 'half').map(edition => edition.city))].some(race => own(race) === wanted);
 }
 
 /**
@@ -293,7 +289,7 @@ export default function SearchResults({ result, searched, manifest, focusFirst, 
   // Nothing listed and nothing more a press could list: the search's own next steps show.
   const deadEnd = !matches.length && !result.more;
   const named = useMemo(() => deadEnd && !result.alone && !result.capped ? racesNamed(searched, races) : [], [deadEnd, result, searched, races]);
-  const half = useMemo(() => deadEnd && !result.alone && !result.capped && !named.length && namesHalf(searched, manifest.editions), [deadEnd, result, named, searched, manifest]);
+  const half = useMemo(() => deadEnd && !result.alone && !result.capped && !named.length && namesHalf(searched, manifest.editions, races), [deadEnd, result, named, searched, manifest, races]);
   const race = named.length > 0 || half;
   const opening = result.stage === 2 ? (beginnings ? 'Names that start with these words. ' : 'No recorded name has exactly these words, so these are names that start with them. ') : '';
   const filtering = plain(typed).length > 0;

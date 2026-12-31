@@ -23,7 +23,7 @@ const STEP = 40;
 const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
 /** What a reader types before or after a race's name and many recorded names leave out: "berlin half marathon" is listed as "Berlin". */
 const BEFORE = new Set(['the', 'half', 'semi', 'mezza', 'marathon', 'maratona', 'de', 'di']);
-const AFTER = ['half', 'marathon', 'halbmarathon'];
+const AFTER = ['half', 'marathon', 'halfmarathon', 'halbmarathon'];
 /** The race's name in a folded search, whole again while its last word is still being typed ("berlin half mar"). */
 const nameIn = (wanted: string) => {
   const words = wanted.replace(/\bnyc\b/g, 'new york').split(' ');

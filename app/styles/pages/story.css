@@ -317,6 +317,7 @@
 .share-pair-track > i.is-signal { background: var(--signal); }
 .share-pair-track > i.is-ink { background: var(--ink); }
 @media (min-width: 900px) {
+  .share-pair { margin-top: var(--s-5); }
   /* The figure beside its bar, their middles level, the name after the figure. */
   .share-pair-row { grid-template-columns: 21rem minmax(0, 1fr); align-items: center; gap: var(--s-4); }
   .share-pair-track > i { height: 34px; }
