@@ -5,7 +5,7 @@ import { AxisTitle } from '@/components/viz/FrameHead';
  * Big moves after 30K (the redesign spec, section 7.6, #shuffle, under section 00): two bars on one scale, so the H2's
  * ratio ("3 to 1") reads as length. The first row is the H2's subject (big drops), the one signal mark; the other is
  * ink. Each bar is at least 12 px, so a small share never reads as a rendering sliver, and its share sits at its end.
- * Since December 23, 2026 it is also the opener's instrument on three stories (places, who holds pace, round numbers),
+ * Since December 23, 2026 it is also the opener's instrument on two stories (places, round numbers; who holds pace has SharePair.tsx),
  * where two labelled marks on a ruler left the comparison to be read off an axis; `title` names the measure over the bars.
  * HTML, exact proportions; the histogram behind it is in All numbers.
  */

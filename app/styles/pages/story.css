@@ -306,6 +306,22 @@
 .fingerprints .l-faint { fill: none; stroke: var(--mark-quiet); stroke-width: 1; stroke-linejoin: round; opacity: .55; }
 .fingerprints .viz-key-mark.is-line.is-quiet { background: var(--mark-quiet); box-shadow: none; height: 1px; opacity: .7; }
 
+/* The opener of who holds pace: each share's figure and name over its bar, on a track that is 100% (SharePair.tsx). */
+.share-pair { display: grid; gap: var(--s-5); margin-top: var(--s-4); }
+.share-pair-row { display: grid; gap: var(--s-3); }
+.share-pair-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s-3); margin: 0; }
+.share-pair-figure .big-number { margin-left: -.04em; }
+.share-pair-name { font-size: var(--t-body); font-weight: 600; line-height: 1.3; color: var(--ink-2); }
+.share-pair-track { display: block; background: var(--paper-sunk); }
+.share-pair-track > i { display: block; width: calc(100% * var(--f, 0)); height: 22px; }
+.share-pair-track > i.is-signal { background: var(--signal); }
+.share-pair-track > i.is-ink { background: var(--ink); }
+@media (min-width: 900px) {
+  /* The figure beside its bar, their middles level, the name after the figure. */
+  .share-pair-row { grid-template-columns: 21rem minmax(0, 1fr); align-items: center; gap: var(--s-4); }
+  .share-pair-track > i { height: 34px; }
+}
+
 /* Places after 30K (#shuffle): the field as one 100% bar, the gains bracketed, the tails named under its ends. */
 .place-shift .ps-rows { display: grid; gap: var(--s-4); }
 .place-shift .ps-row { display: grid; gap: 6px; }

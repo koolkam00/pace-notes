@@ -12,7 +12,7 @@ import ArrowTail from '@/components/ui/ArrowTail';
 import PairBars from '../charts/PairBars';
 import { HalfWay, halfStoryLive } from '@/components/half/HalfWays';
 import { UnitLink as Link } from '@/components/UnitsProvider';
-import PlaceShift from '../charts/PlaceShift';
+import SharePair from '../charts/SharePair';
 import { Beat, Say, StoryHero, StoryPage, rich } from '../StoryPage';
 
 const PATH = '/stories/who-holds-pace';
@@ -23,7 +23,7 @@ const slower = (v: number) => `${v > 0 ? '+' : v < 0 ? MINUS : ''}${Math.abs(one
 
 /**
  * Women and men, the who-holds-pace story (the redesign spec, section 7.9, under section 00): the reading (sustained slowdown, recorded
- * women against recorded men at the same finish times) as a pair of figures, then two beats: the gap over all finishes and like for like,
+ * women against recorded men at the same finish times) as a pair of figures, each over its bar, then two beats: the gap over all finishes and like for like,
  * both drawn, and how far behind recorded men recorded women ran at each mat in the band with the most matched finishes
  * (a scrub along the course; the ghost race's two-dot strip is cut). The gap at every finish time is cut: it restated
  * the opener.
@@ -67,17 +67,17 @@ export default function DemographicsBody() {
         rows={band.ghost_s.map((g, k) => [matLabel(MATS[k + 1]), ms(g)])} reading={peak - 1} />,
     ]}>
       <StoryHero path={PATH} title={story.heading ?? story.title} fallback={!gender.guard}
-        figures={[{ value: pct(w).replace('%', ''), unit: '%', sr: `${pct(w)} of recorded women's finishes`, key: 'Recorded women' }, { value: pct(m).replace('%', ''), unit: '%', sr: `${pct(m)} of recorded men's finishes`, key: 'Recorded men' }]}
-        // The H1 says who had fewer; the pair says how often each did, and the key under it what is counted (the
-        // term's first use, so it carries the link). A failed guard shows the plain sentence instead.
-        unitLine={gender.guard ? rich('of finishes had a sustained slowdown, at the same finish times', { term: true }) : undefined}
-        sentence={gender.guard ? undefined : <Say nugget={gender} term />}
-        // The pair on one scale, so "more than twice" is a distance: the figures give the values, the dots their names.
-        instrument={Number.isFinite(w) && Number.isFinite(m) ? (
-          <PlaceShift title="Share of finishes with a sustained slowdown"
-            rows={[{ id: 'women', label: 'Women', share: w, display: pct(w), tone: gender.guard ? 'signal' : 'ink' }, { id: 'men', label: 'Men', share: m, display: pct(m), tone: 'ink' }]}
-            label={`Sustained slowdown at the same finish times: recorded women ${pct(w)}, recorded men ${pct(m)}.`} />
-        ) : undefined} />
+        // Each share once: its figure, its name and its bar on a scale to 100% (December 31, 2026: the pair stood over two
+        // bars that printed both values again). The line over them says what is counted, whether the guard holds or not
+        // (the term's first use, so it carries the link); a failed guard adds the plain sentence.
+        stacked sentence={gender.guard ? undefined : <Say nugget={gender} />}
+        instrument={Number.isFinite(w) && Number.isFinite(m) ? (<>
+          <p className="reading-unit-line share-pair-of">{rich('Finishes with a sustained slowdown, at the same finish times', { term: true })}</p>
+          <SharePair rows={[
+            { id: 'women', label: 'Recorded women', share: w, value: pct(w).replace('%', ''), sr: `${pct(w)} of recorded women's finishes`, tone: gender.guard ? 'signal' : 'ink' },
+            { id: 'men', label: 'Recorded men', share: m, value: pct(m).replace('%', ''), sr: `${pct(m)} of recorded men's finishes`, tone: 'ink' },
+          ]} />
+        </>) : undefined} />
 
       {/* The H2 names its measure (second-20K slowing) and the like-for-like gap, the first pair drawn under it; the gap
           over all finishes follows as the quiet ghost. Each gap label is the unrounded difference (pointsApart), the same
